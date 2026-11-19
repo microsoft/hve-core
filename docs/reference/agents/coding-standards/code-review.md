@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                  |
-|-------------|--------------------------------------------------------|
-| Kind        | agent                                                  |
-| Source      | `.github/agents/coding-standards/code-review.agent.md` |
-| Invocation  | Selected from the chat agent picker as `Code Review`   |
-| Interactive | Yes                                                    |
+| Field       | Value                                                                   |
+|-------------|-------------------------------------------------------------------------|
+| Kind        | agent                                                                   |
+| Source      | `.github/plugins/sdlc-git/agents/coding-standards/code-review.agent.md` |
+| Invocation  | Selected from the chat agent picker as `Code Review`                    |
+| Interactive | Yes                                                                     |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
