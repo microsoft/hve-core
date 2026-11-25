@@ -1199,7 +1199,7 @@ Guard `github/codeql-action/upload-sarif` with `hashFiles('<sarif-path>') != ''`
 | `.markdownlint.json`                                                               | Markdown formatting rules    | `markdown-lint.yml`         |
 | `scripts/linting/markdown-link-check.config.json`                                  | Link checking configuration  | `markdown-link-check.yml`   |
 | `.cspell.json`                                                                     | Spell checking configuration | `spell-check.yml`           |
-| `.github/instructions/hve-core/markdown.instructions.md`                           | Markdown style guide         | All markdown workflows      |
+| `.github/plugins/sdlc/instructions/hve-core/markdown.instructions.md`              | Markdown style guide         | All markdown workflows      |
 | `.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md` | Commit message standards     | All workflows (informative) |
 
 ## Resources
