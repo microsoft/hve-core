@@ -139,7 +139,7 @@ Important file-management rules:
 Create a well-structured notebook with these cells:
 
 1. Title cell in Markdown with a clear title using `subject`.
-2. Package installation cell in Python that installs required packages with `%pip install pandas numpy matplotlib seaborn scipy`.
+2. Package installation cell in Python that installs the pinned packages with `%pip install pandas==3.1.1 numpy==2.5.5 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1`. These are the latest PyPI releases that support Python 3.12, the repository's Python version.
 3. Library import cell in Python.
 4. Data structure explanation in Markdown that explains the data structure and approach.
 5. Candidate preparation cell in Python for authorized `replace-local`, writing one candidate beside the confirmed target without modifying the target.

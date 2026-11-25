@@ -280,7 +280,12 @@ Python skills include a `pyproject.toml` validated by `validate:skills` via `Tes
 Workflows install PowerShell modules via the composite action
 `.github/actions/setup-ps-modules/action.yml`. This action caches modules
 keyed on `scripts/security/ps-module-versions.json` and retries installation
-with exponential backoff on PSGallery failures. The action always installs to
+with exponential backoff on PSGallery failures. Its `enable-cache` input defaults
+to `auto`, which skips the cache for tag pushes and for `release`, `workflow_run`,
+and `pull_request_target` events, and restores without saving on `merge_group`.
+Each pinned module is checked against its recorded SHA-256 content hash after
+install and after a cache restore. Regenerate the recorded hashes with
+`scripts/security/Get-PSModuleHash.ps1 -Generate` on every pin bump. The action always installs to
 `CurrentUser` scope because the cache path is hardcoded to the CurrentUser
 module location. Do not use inline `Install-Module` steps in workflows; use
 the composite action instead. The `copilot-setup-steps.yml` workflow calls

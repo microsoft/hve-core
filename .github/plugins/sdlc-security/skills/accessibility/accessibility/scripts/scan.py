@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -24,13 +25,14 @@ from runtime_a11y._errors import ScriptError as RuntimeScriptError
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 EXIT_USAGE = 2
-NPM_REGISTRY = "https://registry.npmjs.org/"
 # Separator-normalized prefixes that reach the network: UNC and protocol-relative
 # ("//"), and the Windows NT object namespace ("/??/"), which includes \??\UNC\.
 NETWORK_PATH_PREFIXES = ("//", "/??/")
 # Cap on each target-derived violation string copied into normalized output.
 MAX_VIOLATION_TEXT_CHARS = 1024
 SCANNER_NPM_ROOT = Path(__file__).resolve().parent / "scanner_npm"
+# Entry point of the @axe-core/cli release locked in scanner_npm/package-lock.json.
+AXE_CLI_BIN = SCANNER_NPM_ROOT / "node_modules/@axe-core/cli/dist/src/bin/cli.js"
 
 
 class ScriptError(Exception):
@@ -241,6 +243,18 @@ def resolve_scan_target(
     raise ScriptError("Local scan target does not exist", EXIT_USAGE)
 
 
+def _locate_chromedriver() -> str:
+    """Return the ChromeDriver on PATH, which the locked install does not download."""
+    chromedriver = shutil.which("chromedriver")
+    if chromedriver is None:
+        raise ScriptError(
+            "ChromeDriver is not on PATH. Install a ChromeDriver that matches your "
+            "Chrome version, put it on PATH, and re-run the scanner.",
+            EXIT_USAGE,
+        )
+    return chromedriver
+
+
 def run_scan(
     target: str,
     allow_hosts: list[str] | None = None,
@@ -252,11 +266,16 @@ def run_scan(
         allow_hosts=allow_hosts,
         allow_external=allow_external,
     )
+    if not AXE_CLI_BIN.is_file():
+        raise ScriptError(
+            "Node-based axe scanner is not installed. Run "
+            f"'npm ci --ignore-scripts' in {SCANNER_NPM_ROOT} and re-run the scanner.",
+            EXIT_USAGE,
+        )
     command = [
-        "npx",
-        "--yes",
-        f"--registry={NPM_REGISTRY}",
-        "@axe-core/cli@4.12.1",
+        "node",
+        str(AXE_CLI_BIN),
+        f"--chromedriver-path={_locate_chromedriver()}",
         "--stdout",
         "--",
         resolved_target,

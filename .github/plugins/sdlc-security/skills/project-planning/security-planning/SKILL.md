@@ -66,7 +66,7 @@ Scoring keeps deterministic geometry gates separate from advisory screenshot heu
 A Windows-native example uses the skill's locked Windows dependency group:
 
 ```bash
-uv run --project "<security-planning-skill-root>" --group windows \
+uv run --locked --project "<security-planning-skill-root>" --group windows \
   python "<security-planning-skill-root>/scripts/validate_tm7_with_tmt.py" model.tm7 \
   --evidence-dir ./artifacts/feedback \
   --feedback-loop \

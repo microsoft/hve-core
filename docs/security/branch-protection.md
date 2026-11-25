@@ -38,6 +38,8 @@ The `main-branch-protection` ruleset enforces the following on the default branc
 * Block deletion of the branch
 * Apply the repository code-quality rule at `errors` severity
 
+The `PR Validation Success` aggregate includes the OSV lockfile malware gate. A pull request that adds a lockfile entry with a malicious-package advisory fails that gate before any dependency install runs, so it cannot merge.
+
 The Copilot control above is the ruleset parameter `require_extra_approval_for_unattributed_changes`, which GitHub documents as
 [additional approval for unattributed Copilot pull requests](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#additional-approval-for-unattributed-copilot-pull-requests).
 When Copilot opens a pull request that is not attributed to a person, the ruleset requires one approval more than the configured count.
@@ -54,6 +56,30 @@ verification commands, and OpenSSF Scorecard status, see [Branch Protection Conf
 ## CODEOWNERS Coverage
 
 The repository's `CODEOWNERS` file assigns ownership for repository configuration and workflow definitions under the `.github/` path to the core team. That ownership is the review path that supports the ruleset requirement for Code Owner approval.
+
+Release-critical paths are intended to require review from a release-owner team. They are the release, signer,
+publish, and watch workflows; `scripts/extension/`; `.github/dependabot.yml`; the pinned module and tool
+manifests; the accepted-signer list; and the publisher toolchain digest. `CODEOWNERS` does not yet name a
+release-owner team for these paths, so the core team's Code Owner review and the two required approvals are the
+review gate on them today. Once the team exists, `CODEOWNERS` will list it on those paths, so a release owner
+must approve any change to them.
+
+## Release Tag Signing
+
+Release tags are not signed. The `v*` and `prerelease-v*` tags come from release automation, and no maintainer key signs them. This is a recorded decision. A tag signature adds a key that must be managed and rotated, and the controls below already bind each published package to its source commit, so the assurance a signature adds is low.
+
+The compensating controls are:
+
+* The `release-tags-creation-by-release-app` ruleset restricts creating `v*` and `prerelease-v*` tags. Its bypass list must hold only the release GitHub App, which keeps people from creating release tags by hand.
+* The `release-tags-immutable` ruleset blocks updates, deletions, and force pushes to those tags, and it has no bypass actors.
+* Release automation verifies each package's attestation with `gh attestation verify` against the source commit and the pinned signer digest before the draft release is published. The Marketplace publish workflow repeats that check before it publishes.
+* `main` accepts only GitHub-made squash merges through the merge queue, and the release branches accept changes only through pull requests that have an approval. Every source commit therefore traces to a reviewed pull request.
+
+To check the tag rulesets, run this for `release-tags-creation-by-release-app` and for `release-tags-immutable`:
+
+```bash
+gh api repos/microsoft/hve-core/rulesets/<ruleset-id> --jq '{name, bypass_actors}'
+```
 
 ## Rationale
 

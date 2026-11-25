@@ -1,8 +1,10 @@
 {
   "_comment": "Canonical pinned versions for PowerShell modules used across this repository. Single source of truth consumed by the test runner and Test-PSModulePins.ps1 validator. Update versions here; CI enforces consistency.",
+  "_hashing": "Each sha256 is the content hash that Get-PSModuleHash.ps1 computes for the installed version directory: the files' paths relative to that directory, with forward slashes, sorted ordinally, each listed as path:sha256 on its own LF-terminated line, and the digest is the SHA-256 of those lines. PSGetModuleInfo.xml is excluded because PowerShellGet writes it at install time. The values are identical for Windows and Linux installs. After a version change, run Get-PSModuleHash.ps1 -Generate, review the package, and copy the new values here.",
   "modules": {
     "Pester": {
       "version": "6.2.0",
+      "sha256": "6162fbb1d511bee60e1633f23972980f1d8d1abeab8fdefde7bb64aa4cffefb3",
       "purpose": "Test framework",
       "enforcedBy": [
         "scripts/tests/Invoke-PesterTests.ps1"
@@ -10,6 +12,7 @@
     },
     "PowerShell-Yaml": {
       "version": "0.4.7",
+      "sha256": "48c6fc1e8da05504e649c9e2a1633f9ca54e66839266a8aafae51058ab385bea",
       "purpose": "YAML parser used by linting and validation scripts",
       "enforcedBy": [
         "scripts/security/Test-PSModulePins.ps1"
@@ -17,6 +20,7 @@
     },
     "PSScriptAnalyzer": {
       "version": "1.25.0",
+      "sha256": "5e34ae3fbfd49c25689a53bd9b561f7e849b3ee6f6260e6a1958e84105bb4d63",
       "purpose": "PowerShell static analysis",
       "enforcedBy": [
         "scripts/security/Test-PSModulePins.ps1"

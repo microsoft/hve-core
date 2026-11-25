@@ -2,7 +2,7 @@
 title: GitHub Actions Workflows
 description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
 author: HVE Core Team
-ms.date: 2026-12-04
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - github actions
@@ -47,20 +47,27 @@ Modular reusable workflows following Single Responsibility Principle. Each workf
 
 Compose multiple reusable workflows for comprehensive validation and security scanning.
 
-| Workflow                          | Triggers                                                                     | Mode                          | Purpose                                                                           |
-|-----------------------------------|------------------------------------------------------------------------------|-------------------------------|-----------------------------------------------------------------------------------|
-| `pr-validation.yml`               | PR to main, develop, or either release branch; merge group to main; dispatch | Strict validation             | Pre-merge quality gate with the `PR Validation Success` required-check aggregator |
-| `release-prerelease-prepare.yml`  | Push to `main` (a merged PR); dispatch                                       | Reviewed PreRelease promotion | Open the target-based `main` to `release/prerelease` promotion PR                 |
-| `release-prerelease.yml`          | Push to `release/prerelease` (a merged PR)                                   | Managed PreRelease release    | Prepare the managed release PR or create the exact odd-minor tag and draft        |
-| `release-stable.yml`              | Published PreRelease; dispatch                                               | Reviewed Stable promotion     | Open the target-based `release/prerelease` to `release/stable` promotion PR       |
-| `release-stable-publish.yml`      | Push to `release/stable` (a merged PR)                                       | Managed Stable release        | Prepare the managed release PR or create the exact even-minor tag and draft       |
-| `release-vsix-publish.yml`        | Push of `v*` or `prerelease-v*`                                              | Post-tag release producer     | Validate, package, attest, verify, and publish the exact immutable release        |
-| `backlog-groom-orchestrator.yml`  | First-Monday schedule; manual dispatch                                       | Advisory multi-run sweep      | Assess one immutable backlog snapshot and retain a complete final aggregate       |
-| `backlog-groom-publisher.yml`     | Dispatched by the sweep, or manual replay with `sweep-run-id`                | Authenticated publication     | Update the compact trusted tracker and optionally publish immutable Pages history |
-| `weekly-security-maintenance.yml` | Schedule (Sun 2AM UTC)                                                       | Soft-fail warnings            | Weekly security posture                                                           |
-| `scorecard.yml`                   | Push to main, post-tag release, schedule (Sun 3AM UTC)                       | SARIF upload                  | OpenSSF Scorecard security posture                                                |
+| Workflow                          | Triggers                                                                     | Mode                          | Purpose                                                                              |
+|-----------------------------------|------------------------------------------------------------------------------|-------------------------------|--------------------------------------------------------------------------------------|
+| `pr-validation.yml`               | PR to main, develop, or either release branch; merge group to main; dispatch | Strict validation             | Pre-merge quality gate with the `PR Validation Success` required-check aggregator    |
+| `release-prerelease-prepare.yml`  | Push to `main` (a merged PR); dispatch                                       | Reviewed PreRelease promotion | Open the target-based `main` to `release/prerelease` promotion PR                    |
+| `release-prerelease.yml`          | Push to `release/prerelease` (a merged PR)                                   | Managed PreRelease release    | Prepare the managed release PR or create the exact odd-minor tag and draft           |
+| `release-stable.yml`              | Published PreRelease; dispatch                                               | Reviewed Stable promotion     | Open the target-based `release/prerelease` to `release/stable` promotion PR          |
+| `release-stable-publish.yml`      | Push to `release/stable` (a merged PR)                                       | Managed Stable release        | Prepare the managed release PR or create the exact even-minor tag and draft          |
+| `release-vsix-publish.yml`        | Push of `v*` or `prerelease-v*`                                              | Post-tag release producer     | Validate, package, attest, verify, and publish the exact immutable release           |
+| `backlog-groom-orchestrator.yml`  | First-Monday schedule; manual dispatch                                       | Advisory multi-run sweep      | Assess one immutable backlog snapshot and retain a complete final aggregate          |
+| `backlog-groom-publisher.yml`     | Dispatched by the sweep, or manual replay with `sweep-run-id`                | Authenticated publication     | Update the compact trusted tracker and optionally publish immutable Pages history    |
+| `weekly-security-maintenance.yml` | Schedule (Sun 2AM UTC)                                                       | Soft-fail warnings            | Weekly security posture                                                              |
+| `scorecard.yml`                   | Push to main, post-tag release, schedule (Sun 3AM UTC)                       | SARIF upload                  | OpenSSF Scorecard security posture                                                   |
+| `marketplace-release-watch.yml`   | Hourly schedule; manual dispatch                                             | Fail and alert                | Compare Marketplace versions with releases and verify each new package's attestation |
 
 The validation jobs in `pr-validation.yml` feed the `pr-validation-success` aggregator, which is the required merge signal. The `gate-completeness-check` job verifies that every validation job appears in that gate's `needs:` list.
+
+`osv-lockfile-gate` runs before the jobs that install or restore dependencies. It installs a checksum-verified
+OSV-Scanner, reads lockfiles only, and holds no credentials. `Test-OsvLockfileGate.ps1` decides from the JSON
+output: it fails on any `MAL-` advisory, and it also fails on scanner errors and unparsable output. Ordinary
+vulnerabilities pass and keep their existing owners. Every job that installs or restores dependencies lists the
+gate in `needs`, and a contract test enforces that. The gate is part of the required `PR Validation Success` check.
 
 ### Merge Queue Contract
 
@@ -172,9 +179,9 @@ release-prerelease-prepare.yml jobs: prepare-promotion, open-promotion-pr
 release-prerelease.yml jobs: resolve-merge, validate-trigger, release-please,
 sync-release-pr
 
-release-vsix-publish.yml jobs: validate-release, generate-dependency-sbom,
-extension-provenance, vex-attest, verify-provenance, sbom-diff,
-append-verification-notes, publish-release, close-milestone
+release-vsix-publish.yml jobs: validate-release, extension-provenance,
+vex-attest, verify-provenance, sbom-diff, append-verification-notes,
+publish-release, close-milestone, refresh-scorecard
 
 ### Release App Key Governance
 
@@ -195,6 +202,17 @@ commit merged (`commits/{sha}/pulls`, matched on merge commit and base branch)
 and passes its merged state, base, head branch, head repository, and head SHA to
 the existing checks. A push that is not a pull request merge, such as creating
 the branch, resolves to `merged=false` and releases nothing.
+
+The repository holds no copy of the release key, so `RELEASE_APP_PRIVATE_KEY` appears only in the `release-governance` environment's secret list. Rotation steps are in the [supply chain response runbook](../../docs/security/security-model.md#supply-chain-response-runbook).
+
+### Marketplace Publishing Controls
+
+`extension-marketplace-publish.yml` publishes from the `marketplace` environment, which requires a release-owner
+approval, prevents self-review, and disallows admin bypass. Its `prepare-publisher` job installs the publisher
+toolchain with lifecycle scripts disabled. Before `azure/login`, the publish job checks that toolchain's tree
+digest against the value committed on protected `main`. `publisher-toolchain-digest.yml` runs on pull requests
+that change the toolchain, and it fails when the committed digest is stale. `marketplace-release-watch.yml`
+runs hourly, compares Marketplace versions with releases and attestations, and opens one neutral issue on a mismatch.
 
 ### Release Channel Contract
 
@@ -663,6 +681,12 @@ All workflows in this repository follow security best practices:
   `GH_AW_GITHUB_MCP_SERVER_TOKEN`, and `GH_AW_GITHUB_TOKEN`; it does not inherit
   the caller's complete secret set
 * No hardcoded tokens or credentials
+* `COPILOT_GITHUB_TOKEN` is set on the steps that call the Copilot CLI or check for it, never at job level, so install, sync, and moderation steps do not receive it
+* Jobs that hold `id-token: write` or a secret do not restore the uv cache. Their `setup-uv` steps pass `enable-cache: 'false'`, or they have no `setup-uv` step
+
+### Coverage Uploads
+
+The test jobs in `pytest-tests.yml`, `node-tests.yml`, `docusaurus-tests.yml`, and `pester-tests.yml` run with `contents: read` and no OIDC permission. Each one passes its coverage artifact to a `codecov-upload` job that holds `id-token: write`. That job checks out the repository for the Codecov action, downloads the artifact, and uploads it, and it runs no project code. Callers grant `id-token: write` only on the calls that include an upload job.
 
 ## Maintenance
 
@@ -683,6 +707,8 @@ Dependabot is configured to automatically create PRs for:
 * GitHub Actions updates
 * npm package updates
 * Other dependency updates
+
+Dependabot waits seven days before it proposes a new version for any ecosystem (`cooldown.default-days: 7`), and security updates bypass the cooldown. Manual `uv lock --upgrade` runs are not age-gated, so urgent fixes are never blocked.
 
 The SHA staleness check workflow complements Dependabot by monitoring for stale pins between updates.
 

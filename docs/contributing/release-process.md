@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-12-07
+ms.date: 2026-12-10
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -220,10 +220,17 @@ fixed-name VSIX and dependency SBOM through digest-checked transfers. It never
 installs dependencies or packages the extension. No job both packages and
 signs.
 
-`release-vsix-publish.yml` sets `cache-mode: none`, so the post-tag producer
-and every workflow it calls, including the pinned signer, run without GitHub
-Actions cache access. Each release installs its dependencies fresh, and no
-cache written by another workflow can influence the signed VSIX.
+`setup-ps-modules` gates its module cache by event, as `setup-uv` does. With the default
+`enable-cache: auto`, it skips the cache for tag pushes and for `release`, `workflow_run`,
+and `pull_request_target` events, restores without saving on `merge_group`, and accepts
+`enable-cache: 'false'` to turn the cache off. Each pinned module version is checked against its
+recorded SHA-256 whether it was installed or restored from the cache.
+
+`release-vsix-publish.yml` passes `enable-cache: 'false'` to its module install, so
+the producer neither restores nor saves a module cache. The signer's `package` job
+installs npm dependencies without a cache. It runs `setup-ps-modules` at the signer's
+pinned revision, so the event gate reaches that job only after the signer revision is
+updated, as described below. The signed package is built from a minimal locked toolchain with install scripts disabled and checked against the source tree, effective once the pinned signer revision is updated in a follow-up change.
 
 The signer revision is pinned, and Dependabot ignores it. Update the caller in
 `release-vsix-publish.yml`, the expected signer revisions in the release and
@@ -539,6 +546,35 @@ publisher, which resolves the attesting workflow to the one constant both
 channels sign from. The publisher downloads the release asset, verifies its
 attestation against that signer, and publishes through Azure OIDC
 authentication.
+
+### Marketplace Approvals
+
+The `marketplace` environment gates every publish:
+
+* Required reviewers are the release owners. Each publish needs one approval from someone other than the person who started it.
+* Self-review is prevented, and repository admins cannot bypass the approval.
+* Deployments are allowed from `main`, and from the `v*` and `prerelease-v*` tags that release-event runs use.
+
+A solo emergency publish therefore needs a second release owner to approve it.
+
+### Publish Identity and Toolchain
+
+The publish job signs in to Azure without selecting a subscription (`allow-no-subscriptions: true`), so publishing needs no subscription-scoped role. Marketplace access comes from publisher membership. Remove the old subscription role assignment and environment secret only after a publish that uses this path succeeds.
+
+The publisher toolchain installs with lifecycle scripts disabled. Before `azure/login`, the publish job recomputes the tree digest of the extracted toolchain and compares it with `scripts/extension/marketplace-publisher/toolchain.sha256` on protected `main`. A pull request that changes the publisher lockfile fails until the digest is recomputed on Linux x64, as the [validation guide](validation.md#dependency-audit-coverage) describes.
+
+### Release Key Governance
+
+`RELEASE_APP_PRIVATE_KEY` is stored only as a `release-governance` environment secret, and the repository holds no copy of it. Every job that mints a release App token declares that environment. For rotation, follow the [supply chain response runbook](../security/security-model.md#supply-chain-response-runbook).
+
+### Marketplace Release Watch
+
+`marketplace-release-watch.yml` runs hourly, at 17 minutes past the hour, and on manual dispatch. It lists
+the extension's Marketplace versions, matches each one with a published release, and verifies each new
+package's attestation against the accepted signers. A version that predates attestations is pinned by digest
+in an allowlist, with its reason recorded. On a mismatch, the run fails, and one neutral issue titled
+"Marketplace verification mismatch" is opened or updated. Maintainers decide privately whether the mismatch is
+real, and escalate through the [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md) process.
 
 ### Manual Fallback
 

@@ -96,6 +96,18 @@
 .PARAMETER SkipOutputModeration
     Skip post-eval content moderation of model outputs. Default: $false.
 
+.PARAMETER DeferOutputModeration
+    Runs the eval specs and persists the state that output moderation needs, then
+    exits 0 without moderating model output or writing `eval-summary.json`. Use it in
+    a step that holds the Copilot token; a following token-free step runs
+    `-ResumeOutputModeration` over the same run directories. Cannot be combined with
+    `-ResumeOutputModeration` or `-EnableBaselineEquivalence`.
+
+.PARAMETER ResumeOutputModeration
+    Loads the state written by `-DeferOutputModeration`, moderates the queued model
+    outputs, and writes the final summary and exit code. The plan, manifest, and shard
+    arguments must match the deferring run; a mismatch exits 2.
+
 .PARAMETER ModerationThreshold
     Toxicity threshold (0.0-1.0) for content moderation. Defaults to 0.5.
     Individual specs may override this via the optional top-level
@@ -140,6 +152,8 @@ param(
     [switch]$FailFast,
     [switch]$SkipInputModeration,
     [switch]$SkipOutputModeration,
+    [switch]$DeferOutputModeration,
+    [switch]$ResumeOutputModeration,
     [double]$ModerationThreshold = 0.5,
     [string]$RepoRoot
 )
@@ -404,6 +418,15 @@ if ([string]::IsNullOrWhiteSpace($PlanPath) -xor [string]::IsNullOrWhiteSpace($S
     exit 2
 }
 
+if ($DeferOutputModeration -and $ResumeOutputModeration) {
+    Write-CIAnnotation -Level Error -Message 'DeferOutputModeration and ResumeOutputModeration are separate phases; supply one.'
+    exit 2
+}
+if (($DeferOutputModeration -or $ResumeOutputModeration) -and $EnableBaselineEquivalence) {
+    Write-CIAnnotation -Level Error -Message 'Deferred output moderation cannot be combined with baseline equivalence dispatch.'
+    exit 2
+}
+
 $canonicalPlan = $null
 $assignedShard = $null
 if ($resolvedPlanPath) {
@@ -541,6 +564,7 @@ if ($assignedShard) {
 }
 
 $summaryPath = Join-Path -Path $resolvedLogsDir -ChildPath 'eval-summary.json'
+$pendingStatePath = Join-Path -Path $resolvedLogsDir -ChildPath 'eval-pending-output-moderation.json'
 
 # Equivalence work can remain even when this shard has zero changed stimulus
 # artifacts (e.g. a skill-only PR whose changed skill promotes a parent agent).
@@ -672,7 +696,24 @@ $outputModerationRuns = [System.Collections.Generic.List[hashtable]]::new()
 $phaseTimings = [System.Collections.Generic.List[object]]::new()
 $inputDigest = Get-VallyInputDigest -RepoRoot $resolvedRoot
 
-foreach ($runKey in $uniqueSpecRuns.Keys) {
+$runKeysToExecute = @($uniqueSpecRuns.Keys)
+if ($ResumeOutputModeration) {
+    try {
+        $pending = Read-VallyPendingOutputModeration -Path $pendingStatePath -PlanRunKey $runKeysToExecute
+    }
+    catch {
+        Write-CIAnnotation -Level Error -Message $_.Exception.Message
+        exit 2
+    }
+    $specResults = $pending.SpecResults
+    $failedSpecs = $pending.FailedSpecs
+    $promotedRunKeys = $pending.PromotedRunKeys
+    $outputModerationRuns = $pending.OutputModerationRuns
+    $phaseTimings = $pending.PhaseTimings
+    $runKeysToExecute = @()
+}
+
+foreach ($runKey in $runKeysToExecute) {
     $run     = $uniqueSpecRuns[$runKey]
     $specRel = $run.specRel
     $specAbs = $run.specAbs
@@ -1018,6 +1059,19 @@ foreach ($runKey in $uniqueSpecRuns.Keys) {
             if ($FailFast) { break }
         }
     }
+}
+
+if ($DeferOutputModeration) {
+    Write-VallyPendingOutputModeration `
+        -Path $pendingStatePath `
+        -PlanRunKey @($uniqueSpecRuns.Keys) `
+        -SpecResults $specResults `
+        -FailedSpecs $failedSpecs `
+        -PromotedRunKey @($promotedRunKeys.Keys) `
+        -OutputModerationRun $outputModerationRuns.ToArray() `
+        -PhaseTiming $phaseTimings.ToArray()
+    Write-Host "Deferred output moderation for $($outputModerationRuns.Count) run(s); state written to $pendingStatePath"
+    exit 0
 }
 
 if (-not $SkipOutputModeration -and $outputModerationRuns.Count -gt 0) {

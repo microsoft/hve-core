@@ -46,8 +46,11 @@ The security scripts share common modules and follow a consistent pattern:
 * [`Get-UpstreamWatchStatus.ps1`](#get-upstreamwatchstatusps1): upstream catch-up watches
 * [`Test-ToolVersionConsistency.ps1`](#test-toolversionconsistencyps1): hard-coded tool versions against the manifest
 * [`Test-ActionPinProvenance.ps1`](#test-actionpinprovenanceps1): action pin comments and commits against upstream
-* [`Install-PSModules.ps1`](#install-psmodulesps1): centralized PS module install with retry
+* [`Install-PSModules.ps1`](#install-psmodulesps1): centralized PS module install with retry and content-hash verification
 * [`Test-PSModulePins.ps1`](#test-psmodulepinsps1): PS module version pin enforcement
+* [`Get-PSModuleHash.ps1`](#get-psmodulehashps1): PS module content hashes and generation of recorded hashes
+* [`Test-OsvLockfileGate.ps1`](#test-osvlockfilegateps1): malicious-package gate for OSV lockfile scans
+* [`Test-MarketplaceReleaseProvenance.ps1`](#test-marketplacereleaseprovenanceps1): Marketplace versions against releases and attestations
 * [`Sign-PlannerArtifacts.ps1`](#sign-plannerartifactsps1): planner artifact manifest and signing
 * [`Modules/SecurityClasses.psm1`](#modulessecurityclassespsm1): shared data types
 * [`Modules/SecurityHelpers.psm1`](#modulessecurityhelperspsm1): shared utilities
@@ -604,7 +607,8 @@ impostor commit from a fork looks.
 ### `Install-PSModules.ps1`
 
 Installs PowerShell modules declared in `ps-module-versions.json` with
-exponential-backoff retry for PSGallery transient failures.
+exponential-backoff retry for PSGallery transient failures, and verifies the
+SHA-256 content hash of every installed copy.
 
 Purpose: Provide a single, testable entry point for PS module provisioning
 across CI workflows, devcontainers, and local development. Retry logic lives
@@ -641,6 +645,29 @@ it to `scripts/lib/`.
 | `-Force`            | `switch`   | `$false`                                                                    | Re-install even if the module is already present at the correct version |
 | `-MaxAttempts`      | `int`      | `3`                                                                         | Maximum retry attempts per module                                       |
 | `-BaseDelaySeconds` | `int`      | `10`                                                                        | Initial backoff delay; doubles each retry                               |
+
+#### Content hash verification
+
+Each pinned module in `ps-module-versions.json` records a `sha256` content hash. The installer checks that
+hash for every copy of the pinned version it uses, whether the copy was just installed or restored from the
+Actions cache. A missing or malformed recorded hash stops the run before anything installs, and a mismatch
+stops the run before the module is imported. `Get-PSModuleHash.ps1` shares the method through
+`Modules/PSModuleHash.psm1`: it hashes every file under the version directory except the root-level
+`PSGetModuleInfo.xml`, which PowerShellGet writes at install time.
+
+#### Composite action and the enable-cache input
+
+The `setup-ps-modules` composite action (`.github/actions/setup-ps-modules/`) restores or saves a module cache
+around this script. Its `enable-cache` input accepts `auto` (the default), `true`, or `false`:
+
+| Value   | Behavior                                                                                                                   |
+|---------|----------------------------------------------------------------------------------------------------------------------------|
+| `auto`  | Caches on GitHub-hosted runners, except for tag pushes and the `release`, `workflow_run`, and `pull_request_target` events |
+| `true`  | Restores and saves the cache for every event                                                                               |
+| `false` | Neither restores nor saves the cache                                                                                       |
+
+On `merge_group` runs the cache is restored but never saved. The cache key covers the manifest hash and the
+selected modules. The release producer, `release-vsix-publish.yml`, passes `enable-cache: 'false'`, so it always installs fresh copies.
 
 #### Environment variable overrides
 
@@ -699,6 +726,59 @@ Purpose: Keep every module pin in the repository aligned with
 
 ```powershell
 ./scripts/security/Test-PSModulePins.ps1
+```
+
+### `Get-PSModuleHash.ps1`
+
+Computes the content hash of an installed PowerShell module version, or generates the hashes recorded in
+`ps-module-versions.json`.
+
+Purpose: Give maintainers the same hash method the installer checks, so a recorded value comes from a clean
+install rather than from a copied guess.
+
+#### Usage
+
+```powershell
+# Hash an installed module version (the newest installed Pester)
+./scripts/security/Get-PSModuleHash.ps1 -Path (Get-Module -Name Pester -ListAvailable | Select-Object -First 1).ModuleBase
+
+# Save every pinned module into a working folder and print its recorded hash
+./scripts/security/Get-PSModuleHash.ps1 -Generate -WorkingDirectory logs/psmodule-hash
+```
+
+Review each version change before you copy a generated hash into the manifest. Regenerate every recorded hash
+on each pin bump. A directory that contains links is rejected, because a link can resolve outside the tree.
+
+### `Test-OsvLockfileGate.ps1`
+
+Decides whether an OSV-Scanner lockfile scan clears the repository for dependency installs. It reads the JSON
+that `osv-scanner scan source --format json` writes, together with the scanner's exit code. It fails on any
+advisory whose identifier or alias starts with `MAL-`, on an exit code other than 0 or 1, on a missing, empty,
+or unparsable result file, and on exit code 1 with no advisories listed. Ordinary vulnerabilities pass.
+
+Parameters: `-ResultPath` (default `logs/osv-results.json`) and `-ScannerExitCode` (default `-1`, which fails
+the gate so that a missing value never passes). The `osv-lockfile-gate` job in `.github/workflows/pr-validation.yml`
+invokes it.
+
+```powershell
+./scripts/security/Test-OsvLockfileGate.ps1 -ResultPath logs/osv-results.json -ScannerExitCode 1
+```
+
+### `Test-MarketplaceReleaseProvenance.ps1`
+
+Compares each Marketplace version of the `ise-hve-essentials.hve-core` extension with published GitHub releases,
+and verifies the attestation of each new package. A version passes four checks, in order: a matching release
+exists; the downloaded package hashes to the value the Marketplace records; the package entries match the release
+asset when the bytes differ; and the release asset's build-provenance attestation comes from an accepted signer
+and is bound to the release tag. Versions listed in `marketplace-version-allowlist.json` are pinned by package
+digest instead. Verified versions go into a state file, so each package is checked once.
+
+Exit codes: 0 when every version is accounted for, 2 on a mismatch, and 1 on an error. A failed query is an error,
+and it never reports a mismatch. The script needs the GitHub CLI and a `GH_TOKEN` with read access to the
+repository, as the `marketplace-release-watch.yml` workflow provides.
+
+```powershell
+./scripts/security/Test-MarketplaceReleaseProvenance.ps1
 ```
 
 ### `Sign-PlannerArtifacts.ps1`

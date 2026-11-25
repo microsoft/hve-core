@@ -12,6 +12,8 @@ updates:
   # that deck's bundle with `npm run slides:build` before merging.
   - /slides/*
   - /.github/skills/experimental/hve-slides/templates/deck
+  - /.github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/runtime_a11y
+  - /.github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/scanner_npm
   groups:
     npm-dependencies:
       patterns:
@@ -64,11 +66,84 @@ updates:
   schedule:
     day: monday
     interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /
+  labels:
+  - dependencies
+  - devcontainer
+  open-pull-requests-limit: 5
+  package-ecosystem: devcontainers
+  schedule:
+    day: monday
+    interval: weekly
+# Dependabot's docker ecosystem updates Dockerfiles only. Compose files need docker-compose entries.
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /.devcontainer
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker
+  schedule:
+    day: monday
+    interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /evals/agent-behavior/fixtures/sssc-smoke
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker
+  schedule:
+    day: monday
+    interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /.github/skills/experimental/copilot-otel-metrics/examples
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker-compose
+  schedule:
+    day: monday
+    interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /.github/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker-compose
+  schedule:
+    day: monday
+    interval: weekly
 # One uv entry per project: a multi-directory uv entry runs security updates
 # against only its first directory. Add or remove an entry with each project.
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/sdlc-security/skills/accessibility/accessibility
   groups:
     security-updates:
@@ -90,6 +165,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/data-science-engineering/data-catalog
   groups:
     security-updates:
@@ -111,6 +188,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/data-science-engineering/dataops
   groups:
     security-updates:
@@ -132,6 +211,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/data-science-engineering/evaluation-design
   groups:
     security-updates:
@@ -153,6 +234,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/data-science-engineering/feasibility
   groups:
     security-updates:
@@ -174,6 +257,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/copilot-otel-metrics
   groups:
     security-updates:
@@ -195,6 +280,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/customer-card-render
   groups:
     security-updates:
@@ -216,6 +303,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/demo-video
   groups:
     security-updates:
@@ -237,6 +326,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/hve-demo-material
   groups:
     security-updates:
@@ -258,6 +349,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/mural
   groups:
     security-updates:
@@ -279,6 +372,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/tts-voiceover
   groups:
     security-updates:
@@ -300,6 +395,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/skills/experimental/vscode-playwright
   groups:
     security-updates:
@@ -321,6 +418,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/project-planning/skills/hve-core/architecture-diagrams
   groups:
     security-updates:
@@ -342,6 +441,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/sdlc/skills/hve-core/vally-tests
   groups:
     security-updates:
@@ -363,6 +464,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/project-planning/skills/project-planning/adr-author
   groups:
     security-updates:
@@ -384,6 +487,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/project-planning/skills/project-planning/gitlab
   groups:
     security-updates:
@@ -405,6 +510,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/project-planning/skills/project-planning/jira
   groups:
     security-updates:
@@ -426,6 +533,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/sdlc-security/skills/project-planning/security-planning
   groups:
     security-updates:
@@ -447,6 +556,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /.github/plugins/sdlc-security/skills/security/vex
   groups:
     security-updates:
@@ -468,6 +579,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /scripts/evals/moderation
   groups:
     security-updates:
@@ -489,6 +602,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /scripts/tools/pip-audit
   groups:
     security-updates:

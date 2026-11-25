@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: Publisher Toolchain Digest
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+    paths:
+      - "scripts/extension/marketplace-publisher/**"
+      - "scripts/extension/publisher-toolchain-digest.sh"
+      - ".github/workflows/publisher-toolchain-digest.yml"
+
+# Pull request runs supersede each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-digest:
+    name: Verify Committed Toolchain Digest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      # The same install as prepare-publisher, so the digest covers the archived tree.
+      - name: Install publisher toolchain
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+
+      - name: Compare with committed digest
+        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256

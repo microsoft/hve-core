@@ -506,8 +506,6 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix: ${{ fromJSON(needs.agent-plan.outputs.execution-matrix) }}
-    env:
-      COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -531,6 +529,9 @@ jobs:
 
       - name: Install uv
         uses: $/.github/actions/setup-uv
+        with:
+          # A restored cache could run code next to the Copilot token used later in this job.
+          enable-cache: 'false'
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -553,6 +554,8 @@ jobs:
       - name: Check Copilot token availability
         id: token-guard
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: |
           "COPILOT_HOME=$env:RUNNER_TEMP/copilot-home" >> $env:GITHUB_ENV
           if ([string]::IsNullOrWhiteSpace($env:COPILOT_GITHUB_TOKEN)) {
@@ -565,6 +568,8 @@ jobs:
       - name: Probe Copilot token
         if: env.EVAL_EXECUTE == 'true'
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: pwsh -NoProfile -File scripts/evals/Test-CopilotToken.ps1 -SmokeTest
 
       - name: Check stimulus presence
@@ -576,6 +581,7 @@ jobs:
         if: env.EVAL_EXECUTE == 'true'
         shell: pwsh
         env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
           MATRIX_KIND: ${{ matrix.kind }}
           MATRIX_SHARD: ${{ matrix.shard }}
         run: |
@@ -584,7 +590,33 @@ jobs:
             '-ChangedSpecManifestPath', 'logs/changed-spec-stimuli.json',
             '-Model', 'gpt-6-luna',
             '-ReasoningEffort', 'low',
-            '-SkipInputModeration'
+            '-SkipInputModeration',
+            '-DeferOutputModeration'
+          )
+          if (-not [string]::IsNullOrWhiteSpace($env:MATRIX_SHARD)) {
+            $arguments += @('-PlanPath', 'logs/agent-eval-plan.json', '-ShardId', $env:MATRIX_SHARD)
+          }
+          npm run ci:eval:execute -- @arguments
+          if ($LASTEXITCODE -ne 0) {
+            'EVAL_EXECUTE_FAILED=true' >> $env:GITHUB_ENV
+          }
+        continue-on-error: true
+
+      # Output moderation reads run transcripts from this job's workspace. Transcripts are
+      # never uploaded, so moderation runs here in a step that never receives the token.
+      - name: Moderate eval outputs
+        id: moderate-outputs
+        if: env.EVAL_EXECUTE == 'true' && env.EVAL_EXECUTE_FAILED != 'true' && !cancelled()
+        shell: pwsh
+        env:
+          MATRIX_KIND: ${{ matrix.kind }}
+          MATRIX_SHARD: ${{ matrix.shard }}
+        run: |
+          $arguments = @(
+            '-Kind', $env:MATRIX_KIND,
+            '-ChangedSpecManifestPath', 'logs/changed-spec-stimuli.json',
+            '-Model', 'gpt-6-luna',
+            '-ResumeOutputModeration'
           )
           if (-not [string]::IsNullOrWhiteSpace($env:MATRIX_SHARD)) {
             $arguments += @('-PlanPath', 'logs/agent-eval-plan.json', '-ShardId', $env:MATRIX_SHARD)
@@ -640,8 +672,6 @@ jobs:
             key: gpt
           - model: claude-sonnet-5
             key: claude
-    env:
-      COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -674,6 +704,8 @@ jobs:
 
       - name: Check Copilot token availability
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: |
           "COPILOT_HOME=$env:RUNNER_TEMP/copilot-home" >> $env:GITHUB_ENV
           if ([string]::IsNullOrWhiteSpace($env:COPILOT_GITHUB_TOKEN)) {
@@ -682,12 +714,15 @@ jobs:
 
       - name: Probe Copilot token
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: pwsh -NoProfile -File scripts/evals/Test-CopilotToken.ps1 -SmokeTest
 
       - name: Execute isolated model
         id: execute
         shell: pwsh
         env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
           SELECTED_MODEL: ${{ matrix.model }}
           COMPARE_SHARD_COUNT: ${{ inputs.compare-shard-count || 7 }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
@@ -769,8 +804,6 @@ jobs:
         include:
           - model: mai-code-1.1-flash
             key: mai
-    env:
-      COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -797,6 +830,8 @@ jobs:
 
       - name: Check Copilot token availability
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: |
           "COPILOT_HOME=$env:RUNNER_TEMP/copilot-home" >> $env:GITHUB_ENV
           if ([string]::IsNullOrWhiteSpace($env:COPILOT_GITHUB_TOKEN)) {
@@ -805,11 +840,14 @@ jobs:
 
       - name: Probe Copilot token
         shell: pwsh
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
         run: pwsh -NoProfile -File scripts/evals/Test-CopilotToken.ps1 -SmokeTest
 
       - name: Execute advisory model
         shell: pwsh
         env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
           ADVISORY_MODEL: ${{ matrix.model }}
           COMPARE_SHARD_COUNT: ${{ inputs.compare-shard-count || 7 }}
         run: |

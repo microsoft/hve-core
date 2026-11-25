@@ -22,19 +22,19 @@ This model covers the Path A axe CLI wrapper (`scripts/scan.py`), the Path B Pla
 
 ## Executive Summary
 
-The accessibility skill has two browser-backed scanning paths. Path A accepts explicitly authorized HTTP(S) targets or operator-selected local files and invokes the version-pinned axe CLI without a shell. Path B validates project configuration, authorizes its HTTP(S) base target, runs same-origin probes through Playwright's system Chrome channel, and writes bounded evidence beneath controlled run roots.
+The accessibility skill has two browser-backed scanning paths. Path A accepts explicitly authorized HTTP(S) targets or operator-selected local files and invokes the locked axe CLI without a shell. Path B validates project configuration, authorizes its HTTP(S) base target, runs same-origin probes through Playwright's system Chrome channel, and writes bounded evidence beneath controlled run roots.
 
 The skill controls initial destinations, configured routes and triggers, one direct-request redirect chain, machine identifiers, launch arguments, and evidence paths. It does not claim complete Chromium egress control or DNS-rebinding resistance. Endpoint application control owns system Chrome identity and patch posture, while browser-derived requests, inherited child environments, upstream parsers, and Path A remote redirects remain explicit residual risks.
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                                                                   |
-|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Runtime surface    | Python CLI and configuration guard; Node/Playwright runners; system Chrome; axe CLI; local evidence writers; offline design-intent adapter              |
-| Trust buckets      | B1 Path A targets, B2 Path A supply chain, B3 output, B4 caller/filesystem, B5 design intent, B6 Path B navigation, B7 browser, B8 evidence/environment |
-| Credentials        | No first-party credential store; child processes inherit the caller environment (G-INF-3)                                                               |
-| Network egress     | Authorized Path A HTTP(S), npm on Path A cache miss, Path B HTTP(S) browser/direct requests, and target-derived browser requests                        |
-| Open residual gaps | 8; highest per-skill residuals are Medium                                                                                                               |
+| Dimension          | Value                                                                                                                                                                            |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Python CLI and configuration guard; Node/Playwright runners; system Chrome; axe CLI; local evidence writers; offline design-intent adapter                                       |
+| Trust buckets      | B1 Path A targets, B2 Path A supply chain, B3 output, B4 caller/filesystem, B5 design intent, B6 Path B navigation, B7 browser, B8 evidence/environment                          |
+| Credentials        | No first-party credential store; child processes inherit the caller environment (G-INF-3)                                                                                        |
+| Network egress     | Authorized Path A HTTP(S), npm only during the explicit scanner install (`npm ci --ignore-scripts`), Path B HTTP(S) browser/direct requests, and target-derived browser requests |
+| Open residual gaps | 8; highest per-skill residuals are Medium                                                                                                                                        |
 
 ## Contents
 
@@ -57,7 +57,7 @@ The skill controls initial destinations, configured routes and triggers, one dir
 
 ### Components
 
-1. `scripts/scan.py` classifies a Path A target, authorizes non-loopback HTTP(S), invokes the pinned axe CLI from the isolated `scripts/scanner_npm` project, normalizes JSON, and writes output.
+1. `scripts/scan.py` classifies a Path A target, authorizes non-loopback HTTP(S), invokes the locked axe CLI from the `scripts/scanner_npm` install with `node` and a ChromeDriver from PATH, normalizes JSON, and writes output.
 2. `scripts/runtime_a11y/_config.py` loads Path B JSON configuration, enforces schema and URL semantics, and authorizes the base host.
 3. `scripts/runtime_a11y/__main__.py` selects surfaces and probes, then starts Node/npm/PowerShell children with the caller environment.
 4. `scripts/runtime_a11y/runner/*.mjs` validates navigation and identifiers, launches Playwright, drives probes, and emits evidence.
@@ -87,14 +87,14 @@ flowchart TD
         FILE["Existing regular local file"]
         RECORD["Authored intent and local results"]
     end
-    subgraph NPM["npm registry boundary"]
-        AXE["@axe-core/cli@4.12.1"]
+    subgraph NPM["Locked scanner install"]
+        AXE["@axe-core/cli@4.12.1 from package-lock.json"]
     end
     subgraph TARGET["Untrusted HTTP(S) target"]
         WEB["Authorized initial origin and target content"]
     end
     ACLI -->|"classify + authorize"| FILE
-    ACLI -->|"argv, no shell"| AXE
+    ACLI -->|"node entry point, no shell"| AXE
     AXE -->|"HTTP(S) fetch and render"| WEB
     AXE -->|"JSON stdout"| ACLI
     ACLI -->|"normalized JSON write"| OUT
@@ -133,10 +133,10 @@ flowchart TD
 
 | Boundary                                           | Assets Protected                                            | Controls Enforced                                                                                                                                                                                                                      |
 |----------------------------------------------------|-------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Path A CLI target to classifier                    | Host network position, local filesystem, argument semantics | Reject leading dash, credentials, unsupported/ambiguous schemes, network shares, remote file authorities, missing files, and directories; classify before npx                                                                          |
+| Path A CLI target to classifier                    | Host network position, local filesystem, argument semantics | Reject leading dash, credentials, unsupported/ambiguous schemes, network shares, remote file authorities, missing files, and directories; classify before the scanner starts                                                           |
 | Path A remote HTTP(S) target                       | Internal services reachable from the workstation            | Loopback permitted by default; other hosts require `--allow-host` or `--allow-external`; residual redirect, DNS, subresource, and browser egress remains G-INF-1                                                                       |
 | Path A local filesystem                            | Operator-selected local content                             | Accept an explicit existing regular local path or local `file:` URI; reject network-shaped resolved paths before any filesystem probe; reject non-local authority; access runs as the operator and is not repository-confined          |
-| npm registry                                       | Path A scanner integrity                                    | Exact package version; canonical registry pinned on the argv; scanner-local npm project prevents adopting-repository config inheritance; no lockfile integrity for npx resolution (G-SUP-1)                                            |
+| npm registry                                       | Path A scanner integrity                                    | Exact axe CLI version and transitive versions in the scanner-local `package-lock.json`, with public registry URLs and `sha512` integrity; `npm ci --ignore-scripts` installs without lifecycle scripts; registry trust remains G-SUP-1 |
 | Path B config and CLI to Python guard              | Browser destination and host network position               | JSON Schema; absolute credential-free HTTP(S); host authorization; external authorization never overrides scheme validation                                                                                                            |
 | Path B config/environment to JavaScript navigation | Navigation and artifact identity                            | Reassert and reauthorize the effective HTTP(S) base URL after CLI overrides; route paths and trigger destinations remain same-origin; portable path-bearing identifiers are rejected before writes                                     |
 | Python to Node/npm/PowerShell child                | Caller environment and execution context                    | Argument-list spawning; full inherited environment is explicit residual G-INF-3                                                                                                                                                        |
@@ -147,16 +147,16 @@ flowchart TD
 
 ## Assets
 
-| Id | Asset                                 | Lifetime                | Notes                                                                                                               |
-|----|---------------------------------------|-------------------------|---------------------------------------------------------------------------------------------------------------------|
-| A1 | Authorized remote target              | Invocation              | Initial HTTP(S) target and same-origin configured navigation                                                        |
-| A2 | Operator-selected local file          | Invocation              | Explicit existing regular file; readable with operator permissions; not repository-confined                         |
-| A3 | Path A and Path B toolchains          | Installation/invocation | axe CLI, skill-local Node dependencies, Python environment, and system Chrome                                       |
-| A4 | Runtime configuration and environment | Invocation              | Project config, CLI values, and inherited child environment                                                         |
-| A5 | Browser and AT execution context      | Invocation              | Ephemeral Playwright context/profile, endpoint-managed Chrome, Guidepup-managed NVDA, and foreground window binding |
-| A6 | Reports and runtime evidence          | Run lifetime            | JSON, traces, screenshots, measurements, transcripts, and hashes                                                    |
-| A7 | Design-intent record                  | Repository lifetime     | Human-authored committed source that the skill reads but does not rewrite                                           |
-| A8 | Verification artifact                 | CI/run lifetime         | Digest-bound result generated beside the authored record                                                            |
+| Id | Asset                                 | Lifetime                | Notes                                                                                                                                    |
+|----|---------------------------------------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| A1 | Authorized remote target              | Invocation              | Initial HTTP(S) target and same-origin configured navigation                                                                             |
+| A2 | Operator-selected local file          | Invocation              | Explicit existing regular file; readable with operator permissions; not repository-confined                                              |
+| A3 | Path A and Path B toolchains          | Installation/invocation | axe CLI and its scanner-local dependencies, skill-local Node dependencies, Python environment, ChromeDriver from PATH, and system Chrome |
+| A4 | Runtime configuration and environment | Invocation              | Project config, CLI values, and inherited child environment                                                                              |
+| A5 | Browser and AT execution context      | Invocation              | Ephemeral Playwright context/profile, endpoint-managed Chrome, Guidepup-managed NVDA, and foreground window binding                      |
+| A6 | Reports and runtime evidence          | Run lifetime            | JSON, traces, screenshots, measurements, transcripts, and hashes                                                                         |
+| A7 | Design-intent record                  | Repository lifetime     | Human-authored committed source that the skill reads but does not rewrite                                                                |
+| A8 | Verification artifact                 | CI/run lifetime         | Digest-bound result generated beside the authored record                                                                                 |
 
 ## Adversaries
 
@@ -209,16 +209,16 @@ flowchart TD
 
 ### Spoofing
 
-* The axe CLI package name, version, and canonical public registry are fixed. A scanner-local npm project prevents npm from inheriting project configuration from an adopting repository. Registry compromise or substitution of that exact release remains G-SUP-1.
+* The axe CLI version is exact in the scanner-local `package-lock.json`, which records public registry URLs and `sha512` integrity values for every installed package. A scanner-local npm project prevents npm from inheriting project configuration from an adopting repository. A registry compromise that alters a release before it is locked remains G-SUP-1.
 
 ### Tampering
 
-* `npx --yes --registry=https://registry.npmjs.org/ @axe-core/cli@4.12.1 --stdout -- <target>` runs from the scanner-local npm project and uses an argument list and parser boundary without a shell.
-* npx may resolve the pinned package at runtime without a committed integrity lock for this path.
+* `node <scanner-local install>/node_modules/@axe-core/cli/dist/src/bin/cli.js --chromedriver-path=<PATH driver> --stdout -- <target>` runs from the scanner-local install and uses an argument list and parser boundary without a shell.
+* The scanner does not resolve the axe package at scan time. `npm ci --ignore-scripts` skips the ChromeDriver package's download script, so the driver is the PATH executable that the operator supplies.
 
 ### Repudiation
 
-* npm/npx logs are external to the skill; no package-resolution audit record is generated by Path A.
+* npm install logs are external to the skill. Path A generates no package-resolution audit record at scan time.
 
 ### Information Disclosure
 
@@ -226,7 +226,7 @@ flowchart TD
 
 ### Denial of Service
 
-* Missing Node/npx or scanner failure produces a typed nonzero result rather than silent degradation.
+* A missing Node.js, an uninstalled scanner, or an absent ChromeDriver produces a typed exit `2` before the scanner starts. Scanner failure produces exit `1`. Neither degrades silently.
 
 ### Elevation of Privilege
 
@@ -234,11 +234,11 @@ flowchart TD
 
 ### Risk Rating
 
-| Threat                             | Likelihood | Impact | Residual Risk | Status                        |
-|------------------------------------|------------|--------|---------------|-------------------------------|
-| Substituted pinned scanner package | Low        | High   | Med           | Partially Mitigated (G-SUP-1) |
-| Target argument command injection  | Low        | High   | Low           | Mitigated                     |
-| Axe browser parser exploitation    | Low        | High   | Med           | Accepted upstream (G-TAM-1)   |
+| Threat                             | Likelihood | Impact | Residual Risk | Status                       |
+|------------------------------------|------------|--------|---------------|------------------------------|
+| Substituted pinned scanner package | Low        | High   | Low           | Mitigated (G-SUP-1 residual) |
+| Target argument command injection  | Low        | High   | Low           | Mitigated                    |
+| Axe browser parser exploitation    | Low        | High   | Med           | Accepted upstream (G-TAM-1)  |
 
 ## Bucket B3: Target-derived output
 
@@ -463,16 +463,16 @@ flowchart TD
 
 The following limitations let operators choose an appropriate execution environment. Severity values are project assessments, not CVSS scores.
 
-| Id      | Gap                                                                                                                                                                                                                                                            | Severity        | Status                                                                                                                                              |
-|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| G-SUP-1 | Path A pins `@axe-core/cli@4.12.1`, but npx resolves it without a committed integrity lock for that invocation. (audit: A-SUP-1)                                                                                                                               | SupplyChain-Low | Review upgrades and prefer pre-provisioned trusted caches where stronger integrity is required                                                      |
-| G-INF-1 | Path A authorizes the initial remote HTTP(S) host, but browser redirects, DNS rebinding/address changes, subresources, Service Workers, WebSockets, downloads, and browser-internal requests can still use the workstation network position. (audit: A-SSRF-1) | InfoDisc-Med    | Run only against intended targets from a network position with matching trust; use network-level egress policy for stronger isolation               |
-| G-TAM-1 | Path A renders targets in the browser engine bundled by the axe CLI toolchain. (audit: A-BRWS-1)                                                                                                                                                               | Tampering-Med   | Keep the toolchain patched and isolate hostile targets                                                                                              |
-| G-INF-2 | Reports, traces, screenshots, transcripts, and metadata from both paths can reproduce target-controlled content. (audit: A-INF-1)                                                                                                                              | InfoDisc-Med    | Treat evidence as untrusted and avoid secret or personal-data targets unless the workflow permits retention                                         |
-| G-SUP-2 | Path B selects endpoint-managed system Chrome but does not authenticate its binary, signature, installation source, or patch posture                                                                                                                           | SupplyChain-Med | Endpoint application control and patch management own Chrome trust                                                                                  |
-| G-TAM-2 | Playwright and system Chrome expose an independent parser, rendering, and automation surface to target content                                                                                                                                                 | Tampering-Med   | Keep locked dependencies and Chrome patched; use controlled workstations for untrusted content                                                      |
-| G-INF-3 | Node/npm/PowerShell children inherit the caller environment, which may contain ambient secrets or behavior-changing settings                                                                                                                                   | InfoDisc-Med    | Run in a least-privilege environment and avoid unrelated secrets; filtering awaits a supported cross-platform contract                              |
-| G-EOP-1 | Guidepup/NVDA sends OS-level input after foreground-window verification, but another application or system dialog can steal focus between verification and command dispatch                                                                                    | EoP-Med         | Reserve an unlocked interactive desktop, bind Chrome before and after action boundaries, use exact journey selection, and stop on focus uncertainty |
+| Id      | Gap                                                                                                                                                                                                                                                                                                                                             | Severity        | Status                                                                                                                                              |
+|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| G-SUP-1 | Path A installs `@axe-core/cli@4.12.1` and its transitive packages from the committed scanner-local `package-lock.json`, with `sha512` integrity checked by `npm ci --ignore-scripts`. The lock records what the registry served when it was generated, so a release compromised before it was locked is accepted by the lock. (audit: A-SUP-1) | SupplyChain-Low | Accepted residual: review lockfile diffs against the upstream release before merging, and rerun `npm ci --ignore-scripts` after each upgrade        |
+| G-INF-1 | Path A authorizes the initial remote HTTP(S) host, but browser redirects, DNS rebinding/address changes, subresources, Service Workers, WebSockets, downloads, and browser-internal requests can still use the workstation network position. (audit: A-SSRF-1)                                                                                  | InfoDisc-Med    | Run only against intended targets from a network position with matching trust; use network-level egress policy for stronger isolation               |
+| G-TAM-1 | Path A renders targets in the browser engine bundled by the axe CLI toolchain. (audit: A-BRWS-1)                                                                                                                                                                                                                                                | Tampering-Med   | Keep the toolchain patched and isolate hostile targets                                                                                              |
+| G-INF-2 | Reports, traces, screenshots, transcripts, and metadata from both paths can reproduce target-controlled content. (audit: A-INF-1)                                                                                                                                                                                                               | InfoDisc-Med    | Treat evidence as untrusted and avoid secret or personal-data targets unless the workflow permits retention                                         |
+| G-SUP-2 | Path B selects endpoint-managed system Chrome but does not authenticate its binary, signature, installation source, or patch posture                                                                                                                                                                                                            | SupplyChain-Med | Endpoint application control and patch management own Chrome trust                                                                                  |
+| G-TAM-2 | Playwright and system Chrome expose an independent parser, rendering, and automation surface to target content                                                                                                                                                                                                                                  | Tampering-Med   | Keep locked dependencies and Chrome patched; use controlled workstations for untrusted content                                                      |
+| G-INF-3 | Node/npm/PowerShell children inherit the caller environment, which may contain ambient secrets or behavior-changing settings                                                                                                                                                                                                                    | InfoDisc-Med    | Run in a least-privilege environment and avoid unrelated secrets; filtering awaits a supported cross-platform contract                              |
+| G-EOP-1 | Guidepup/NVDA sends OS-level input after foreground-window verification, but another application or system dialog can steal focus between verification and command dispatch                                                                                                                                                                     | EoP-Med         | Reserve an unlocked interactive desktop, bind Chrome before and after action boundaries, use exact journey selection, and stop on focus uncertainty |
 
 Path A local-file scanning is not folded into G-INF-1. It is an explicit operator-authorized capability to read any selected existing regular local file with the operator's permissions, without repository confinement. A separate local-file disclosure gap is warranted only if a less-trusted caller or confinement requirement becomes supported.
 

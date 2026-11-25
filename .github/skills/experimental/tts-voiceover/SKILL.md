@@ -48,7 +48,7 @@ Install dependencies:
 
 ```bash
 # run from this skill folder
-uv sync
+uv sync --locked
 ```
 
 ## Quick Start
@@ -56,13 +56,13 @@ uv sync
 Verify SSML templates without generating audio:
 
 ```bash
-uv run scripts/generate_voiceover.py --dry-run --content-dir path/to/content
+uv run --locked python scripts/generate_voiceover.py --dry-run --content-dir path/to/content
 ```
 
 Generate voice-over WAV files:
 
 ```bash
-uv run scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
+uv run --locked python scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
 ```
 
 Use `demo-video` to combine the WAV files with approved frames or clips.
@@ -95,7 +95,7 @@ Omit `--slide` to synthesize the whole deck.
 Generate with custom voice and rate:
 
 ```bash
-uv run scripts/generate_voiceover.py \
+uv run --locked python scripts/generate_voiceover.py \
   --content-dir content \
   --output-dir voice-over \
   --voice "en-US-Jenny:DragonHDLatestNeural" \
@@ -105,7 +105,7 @@ uv run scripts/generate_voiceover.py \
 Use a custom lexicon:
 
 ```bash
-uv run scripts/generate_voiceover.py \
+uv run --locked python scripts/generate_voiceover.py \
   --content-dir content \
   --lexicon custom-acronyms.yaml
 ```
@@ -114,7 +114,7 @@ Collapse newlines in speaker notes (recommended for block-scalar `|` notes,
 whose line breaks are otherwise spoken as pauses):
 
 ```bash
-uv run scripts/generate_voiceover.py \
+uv run --locked python scripts/generate_voiceover.py \
   --content-dir content \
   --collapse-newlines
 ```
@@ -177,5 +177,5 @@ Each `content.yaml` should contain a `speaker_notes:` field with the narration t
 | 401 with Entra ID auth                               | Verify custom domain on the Speech resource and `Cognitive Services Speech User` role. RBAC propagation takes up to 5 minutes. |
 | Empty WAV files or skipped slides                    | Verify `speaker_notes:` is present and non-empty in `content.yaml`.                                                            |
 | Mispronounced acronyms                               | Add entries to `acronyms.yaml` with phonetic aliases.                                                                          |
-| `azure-cognitiveservices-speech package is required` | Run `uv sync` in the skill directory.                                                                                          |
+| `azure-cognitiveservices-speech package is required` | Run `uv sync --locked` in the skill directory.                                                                                 |
 

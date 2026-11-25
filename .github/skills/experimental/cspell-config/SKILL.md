@@ -52,7 +52,7 @@ disable-model-invocation: true
 
 ### Step 4: Run Initial Spell Check
 
-1. Run cspell using the project command discovered in Step 1, or fall back to direct invocation, for example `npx cspell "**/*"` or `cspell "**/*"`.
+1. Run cspell using the project command discovered in Step 1, or fall back to direct invocation, for example `npx --no-install cspell "**/*"`, which runs an already-installed cspell and never downloads one, or `cspell "**/*"` when cspell is already on PATH.
 2. Collect unknown words from the output, excluding paths already covered by `ignorePaths`.
 
 ### Step 5: Curate and Categorize Tokens

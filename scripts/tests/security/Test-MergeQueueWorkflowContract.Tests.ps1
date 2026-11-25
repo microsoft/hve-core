@@ -36,6 +36,17 @@ BeforeDiscovery {
         @{ Name = 'a schedule'; Trusted = $false; EventName = 'schedule' }
         @{ Name = 'an unlisted repository_dispatch'; Trusted = $false; EventName = 'repository_dispatch' }
     )
+
+    # Each coverage lane: the reusable workflow, the job that runs its tests and
+    # produces the report, the job that uploads it, and the Codecov flag and name.
+    $script:TestWorkflowNames = @('pytest-tests.yml', 'node-tests.yml', 'docusaurus-tests.yml', 'pester-tests.yml')
+    $script:CoverageLanes = @(
+        @{ Workflow = 'pytest-tests.yml'; TestJob = 'pytest'; UploadJob = 'codecov-upload'; Flags = 'pytest'; Name = 'pytest-coverage-${{ inputs.working-directory }}${{ inputs.artifact-suffix }}' }
+        @{ Workflow = 'node-tests.yml'; TestJob = 'node-tests'; UploadJob = 'codecov-upload'; Flags = 'node'; Name = 'node-coverage-${{ inputs.working-directory }}' }
+        @{ Workflow = 'docusaurus-tests.yml'; TestJob = 'docusaurus'; UploadJob = 'codecov-upload'; Flags = 'docusaurus'; Name = 'docusaurus-coverage' }
+        @{ Workflow = 'pester-tests.yml'; TestJob = 'pester'; UploadJob = 'codecov-upload'; Flags = 'pester'; Name = 'pester-coverage' }
+        @{ Workflow = 'pester-tests.yml'; TestJob = 'pester-integration'; UploadJob = 'integration-codecov-upload'; Flags = 'pester'; Name = 'pester-integration-coverage' }
+    )
 }
 
 BeforeAll {
@@ -993,7 +1004,7 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         $directories | Should -Be @('.github/skills/example', 'scripts/evals/moderation', 'scripts/tools/pip-audit')
         $lines | Should -Contain 'has-projects=true'
         $audit = $script:AggregateWorkflow['jobs']['pip-audit']
-        @($audit['needs']) | Should -Be @('change-range', 'discover-python-audit-projects')
+        @($audit['needs']) | Should -Be @('change-range', 'discover-python-audit-projects', 'osv-lockfile-gate')
         $audit['if'] | Should -Match 'needs\.discover-python-audit-projects\.outputs\.has-projects'
         $audit['strategy']['matrix']['directory'] | Should -Match 'needs\.discover-python-audit-projects\.outputs\.directories'
         foreach ($job in @('python-lint', 'pytest')) {
@@ -1179,5 +1190,198 @@ Describe 'Aggregate merge-group ownership' -Tag 'Unit' {
         @($ActualWriteGrants | Sort-Object) | Should -BeExactly @($ExpectedWriteGrants | Sort-Object)
         $SecretNames | Should -BeExactly @('COPILOT_GITHUB_TOKEN')
         $AggregateText | Should -Not -Match 'secrets:\s*inherit'
+    }
+}
+
+Describe 'PR validation OSV lockfile gate' -Tag 'Unit' {
+    BeforeAll {
+        $script:OsvGateJob = 'osv-lockfile-gate'
+        # Listed explicitly: this job runs repository npm scripts rather than a lockfile
+        # install, and it must still wait for the gate.
+        $script:OsvGateExplicitJobs = @('rca-harness-tests')
+        $script:InstallRunPattern = '(?i)\bnpm\s+(ci|install)\b|\buv\s+sync\b|\bpip\s+install\b|install-skill-node-deps|\bInstall-(Module|PSModules)\b'
+        $script:InstallUsesPattern = '(?i)setup-uv|setup-ps-modules|actions/cache'
+
+        function Test-JobInstallsDependency {
+            <#
+            .SYNOPSIS
+                Reports whether a job restores or installs dependencies, directly or through a reusable workflow.
+            .PARAMETER Job
+                Parsed job mapping.
+            .PARAMETER WorkflowRoot
+                Directory that holds the reusable workflows a job may call.
+            .PARAMETER Depth
+                Reusable-workflow nesting depth already traversed.
+            .OUTPUTS
+                [bool]
+            #>
+            [CmdletBinding()]
+            [OutputType([bool])]
+            param(
+                [Parameter(Mandatory = $true)]
+                [AllowNull()]
+                [object]$Job,
+
+                [Parameter(Mandatory = $true)]
+                [string]$WorkflowRoot,
+
+                [Parameter(Mandatory = $true)]
+                [int]$Depth
+            )
+
+            if ($Job -isnot [System.Collections.IDictionary] -or $Depth -gt 5) { return $false }
+
+            foreach ($Step in @($Job['steps'])) {
+                if ($Step -isnot [System.Collections.IDictionary]) { continue }
+                $Run = [string]$Step['run']
+                $Uses = [string]$Step['uses']
+                if ($Run -match $script:InstallRunPattern -or $Uses -match $script:InstallUsesPattern) { return $true }
+                if ($Uses -match '^actions/setup-node@' -and $Step['with'] -is [System.Collections.IDictionary] -and $Step['with'].Contains('cache')) {
+                    return $true
+                }
+            }
+
+            $Called = [string]$Job['uses']
+            if ($Called -match '^\$/\.github/workflows/(.+\.yml)$') {
+                $CalleePath = Join-Path $WorkflowRoot $Matches[1]
+                $Callee = Get-Content -Raw -LiteralPath $CalleePath | ConvertFrom-Yaml
+                if ($Callee -isnot [System.Collections.IDictionary] -or $Callee['jobs'] -isnot [System.Collections.IDictionary]) { return $false }
+                foreach ($CalleeJob in $Callee['jobs'].Values) {
+                    if (Test-JobInstallsDependency -Job $CalleeJob -WorkflowRoot $WorkflowRoot -Depth ($Depth + 1)) { return $true }
+                }
+            }
+
+            return $false
+        }
+
+        function Get-OsvGateMissingJob {
+            <#
+            .SYNOPSIS
+                Lists dependency-installing jobs that do not wait for the OSV lockfile gate.
+            .PARAMETER WorkflowPath
+                Workflow file to inspect.
+            .PARAMETER WorkflowRoot
+                Directory that holds the reusable workflows the workflow may call.
+            .OUTPUTS
+                [string[]] job identifiers.
+            #>
+            [CmdletBinding()]
+            [OutputType([string[]])]
+            param(
+                [Parameter(Mandatory = $true)]
+                [string]$WorkflowPath,
+
+                [Parameter(Mandatory = $true)]
+                [string]$WorkflowRoot
+            )
+
+            $Document = Get-Content -Raw -LiteralPath $WorkflowPath | ConvertFrom-Yaml
+            $Missing = [System.Collections.Generic.List[string]]::new()
+            foreach ($JobEntry in $Document['jobs'].GetEnumerator()) {
+                if ($JobEntry.Key -in @($script:OsvGateJob, 'pr-validation-success')) { continue }
+                $Required = $JobEntry.Key -in $script:OsvGateExplicitJobs -or
+                (Test-JobInstallsDependency -Job $JobEntry.Value -WorkflowRoot $WorkflowRoot -Depth 0)
+                if ($Required -and @($JobEntry.Value['needs']) -notcontains $script:OsvGateJob) {
+                    $Missing.Add($JobEntry.Key)
+                }
+            }
+            return $Missing.ToArray()
+        }
+    }
+
+    It 'Runs the lockfile gate with read-only permissions, no credentials, and no installs' {
+        $Gate = $script:AggregateWorkflow['jobs'][$script:OsvGateJob]
+
+        $Gate | Should -Not -BeNullOrEmpty
+        @($Gate['permissions'].Keys) | Should -BeExactly @('contents')
+        $Gate['permissions']['contents'] | Should -BeExactly 'read'
+        (ConvertTo-Json -InputObject $Gate -Depth 30 -Compress) | Should -Not -Match 'secrets\.|id-token'
+        Test-JobInstallsDependency -Job $Gate -WorkflowRoot $script:WorkflowRoot -Depth 0 | Should -BeFalse
+        $Checkout = @($Gate['steps'] | Where-Object { [string]$_['uses'] -like 'actions/checkout@*' })
+        $Checkout | Should -HaveCount 1
+        $Checkout[0]['with']['persist-credentials'] | Should -BeFalse
+    }
+
+    It 'Gates every pr-validation job that installs or restores dependencies' {
+        Get-OsvGateMissingJob -WorkflowPath $script:AggregateWorkflowPath -WorkflowRoot $script:WorkflowRoot |
+            Should -BeNullOrEmpty
+    }
+
+    It 'Reports a dependency-installing job that omits the gate' {
+        $Fixture = Join-Path $TestDrive 'gate-omission.yml'
+        @'
+jobs:
+  osv-lockfile-gate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - run: echo scan
+  unguarded-install:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - run: npm ci
+  guarded-install:
+    needs: osv-lockfile-gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - run: npm ci
+  unguarded-reusable-call:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/pytest-tests.yml
+  lint-only:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - run: echo lint
+'@ | Set-Content -LiteralPath $Fixture -Encoding utf8NoBOM
+
+        $Missing = Get-OsvGateMissingJob -WorkflowPath $Fixture -WorkflowRoot $script:WorkflowRoot
+        $Missing | Should -Contain 'unguarded-install'
+        $Missing | Should -Contain 'unguarded-reusable-call'
+        $Missing | Should -Not -Contain 'guarded-install'
+        $Missing | Should -Not -Contain 'lint-only'
+    }
+
+    It 'Holds the aggregate gate on the lockfile gate' {
+        @($script:AggregateWorkflow['jobs']['pr-validation-success']['needs']) | Should -Contain $script:OsvGateJob
+    }
+}
+
+Describe 'Coverage upload job scopes' -Tag 'Unit' {
+    It 'Grants id-token only to coverage upload jobs that run no project code in <_>' -ForEach $script:TestWorkflowNames {
+        $Document = Get-Content -Raw -Path (Join-Path $script:WorkflowRoot $_) | ConvertFrom-Yaml
+        $IdTokenJobs = @($Document['jobs'].GetEnumerator() |
+                Where-Object { $_.Value['permissions'] -is [System.Collections.IDictionary] -and [string]$_.Value['permissions']['id-token'] -eq 'write' } |
+                ForEach-Object { $_.Key })
+
+        $IdTokenJobs | Should -Not -BeNullOrEmpty
+        foreach ($JobId in $IdTokenJobs) {
+            $Job = $Document['jobs'][$JobId]
+            @($Job['permissions'].Keys | Sort-Object) | Should -BeExactly @('contents', 'id-token')
+            $Uses = @($Job['steps'] | ForEach-Object { ([string]$_['uses']) -replace '@.*$', '' } | Where-Object { $_ } | Sort-Object -Unique)
+            $Uses | Should -BeExactly @('actions/checkout', 'actions/download-artifact', 'codecov/codecov-action')
+            @($Job['steps'] | Where-Object { $_.Contains('run') }) | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Uploads the <Flags> coverage from <TestJob> through <UploadJob> with its Codecov flag and name unchanged' -ForEach $script:CoverageLanes {
+        $Document = Get-Content -Raw -Path (Join-Path $script:WorkflowRoot $Workflow) | ConvertFrom-Yaml
+        $Job = $Document['jobs'][$UploadJob]
+        $Codecov = @($Job['steps'] | Where-Object { [string]$_['uses'] -like 'codecov/codecov-action@*' })
+
+        $Document['jobs'][$TestJob]['outputs'].Contains('coverage-artifact-id') | Should -BeTrue
+        @($Job['needs']) | Should -Contain $TestJob
+        [string]$Job['if'] | Should -Match "needs\.$([regex]::Escape($TestJob))\.outputs\.coverage-artifact-id != ''"
+        $Codecov | Should -HaveCount 1
+        $Codecov[0]['with']['use_oidc'] | Should -BeTrue
+        $Codecov[0]['with']['flags'] | Should -BeExactly $Flags
+        $Codecov[0]['with']['name'] | Should -BeExactly $Name
     }
 }

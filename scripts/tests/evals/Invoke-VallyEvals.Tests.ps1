@@ -1481,6 +1481,62 @@ Describe 'VallyRunner module' -Tag 'Unit' {
         }
     }
 
+    Context 'Pending output-moderation state' {
+        BeforeAll {
+            $script:PendingRuns = @(@{ runKey = 'skill-pr-reference.yaml'; runDir = 'logs/eval-runs/one'; threshold = 0.9 })
+            $script:PendingSpecResults = @{
+                'skill-pr-reference.yaml' = @{
+                    specRel          = 'evals/skill-pr-reference.yaml'
+                    exitCode         = 0
+                    assertionsFailed = 2
+                    status           = 'pass'
+                    diagnostics      = @{ schemaVersion = '2.0.0' }
+                }
+            }
+        }
+
+        It 'Restores the results, counters, and queued runs the execution phase wrote' {
+            $path = Join-Path $TestDrive 'roundtrip/state.json'
+            Write-VallyPendingOutputModeration -Path $path -PlanRunKey @('skill-pr-reference.yaml') `
+                -SpecResults $script:PendingSpecResults -FailedSpecs 1 -PromotedRunKey @('skill-pr-reference.yaml') `
+                -OutputModerationRun $script:PendingRuns -PhaseTiming @([ordered]@{ phase = 'ordinary-eval' })
+
+            $restored = Read-VallyPendingOutputModeration -Path $path -PlanRunKey @('skill-pr-reference.yaml')
+
+            $restored.SpecResults['skill-pr-reference.yaml'].status | Should -Be 'pass'
+            $restored.SpecResults['skill-pr-reference.yaml'].assertionsFailed | Should -Be 2
+            $restored.SpecResults['skill-pr-reference.yaml'].diagnostics.schemaVersion | Should -Be '2.0.0'
+            $restored.FailedSpecs | Should -Be 1
+            $restored.PromotedRunKeys.ContainsKey('skill-pr-reference.yaml') | Should -BeTrue
+            $restored.OutputModerationRuns | Should -HaveCount 1
+            $restored.OutputModerationRuns[0].runDir | Should -Be 'logs/eval-runs/one'
+            $restored.OutputModerationRuns[0].threshold | Should -Be 0.9
+            $restored.PhaseTimings | Should -HaveCount 1
+        }
+
+        It 'Rejects state written for a different execution plan' {
+            $path = Join-Path $TestDrive 'plan-mismatch/state.json'
+            Write-VallyPendingOutputModeration -Path $path -PlanRunKey @('skill-pr-reference.yaml') `
+                -SpecResults @{} -FailedSpecs 0 -PromotedRunKey @() -OutputModerationRun @() -PhaseTiming @()
+
+            { Read-VallyPendingOutputModeration -Path $path -PlanRunKey @('other.yaml') } |
+                Should -Throw '*different execution plan*'
+        }
+
+        It 'Rejects a missing state file and names the execution phase flag' {
+            { Read-VallyPendingOutputModeration -Path (Join-Path $TestDrive 'absent/state.json') -PlanRunKey @() } |
+                Should -Throw '*-DeferOutputModeration*'
+        }
+
+        It 'Rejects an unsupported schema major version' {
+            $path = Join-Path $TestDrive 'schema/state.json'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+            Set-Content -LiteralPath $path -Value '{"schemaVersion":"2.0.0","planRunKeys":[]}' -Encoding utf8
+
+            { Read-VallyPendingOutputModeration -Path $path -PlanRunKey @() } | Should -Throw '*schemaVersion*'
+        }
+    }
+
     Context 'Get-VallySpecRunPlan' {
         It 'Runs a single-backlink spec untagged with runKey equal to specRel' {
             $plan = Get-VallySpecRunPlan `
@@ -3436,6 +3492,57 @@ stimuli:
         $summary.perSpec[0].assertionsFailed | Should -Be 2
         $summary.perSpec[0].authoritativeFailed | Should -Be 2
         $summary.perSpec[0].advisoryFailed | Should -Be 0
+    }
+
+    It 'Defers output moderation to a resume phase that reaches the inline verdict' -ForEach @(
+        @{ Flag = '0'; ExpectedExit = 0; ExpectedStatus = 'pass' }
+        @{ Flag = '1'; ExpectedExit = 1; ExpectedStatus = 'content-moderation-output' }
+    ) {
+        $fx = New-ModerationFixture -SpecThreshold '0.9'
+        $stub = New-PythonThresholdStub
+        $env:PATH = "$($stub.Dir);$($script:OrigPath)"
+        $env:HVE_MODERATION_PYTHON = $stub.ScriptPath
+        $env:HVE_TEST_MODERATION_FLAG = $Flag
+        $env:STUB_VALLY_MODE = 'pass'
+        $common = @(
+            '-ManifestPath', $fx.ManifestPath, '-EvalRoot', $fx.EvalRoot, '-RepoRoot', $fx.Root,
+            '-VallyCommand', $script:StubPath, '-SkipInputModeration'
+        )
+        $inlineLogs = Join-Path $fx.Root 'logs-inline'
+        $deferredLogs = Join-Path $fx.Root 'logs-deferred'
+
+        & pwsh -NoProfile -File $script:ScriptPath @common -LogsDir $inlineLogs *> $null
+        $inlineExit = $LASTEXITCODE
+        $inlineExit | Should -Be $ExpectedExit
+        $invocationsBeforeDefer = @(Get-Content -LiteralPath $stub.MarkerPath).Count
+
+        & pwsh -NoProfile -File $script:ScriptPath @common -LogsDir $deferredLogs -DeferOutputModeration *> $null
+        $LASTEXITCODE | Should -Be 0
+        @(Get-Content -LiteralPath $stub.MarkerPath).Count | Should -Be $invocationsBeforeDefer -Because 'the execution phase must not moderate model output'
+        Test-Path -LiteralPath (Join-Path $deferredLogs 'eval-summary.json') | Should -BeFalse
+
+        & pwsh -NoProfile -File $script:ScriptPath @common -LogsDir $deferredLogs -ResumeOutputModeration *> $null
+        $LASTEXITCODE | Should -Be $inlineExit
+        @(Get-Content -LiteralPath $stub.MarkerPath).Count | Should -BeGreaterThan $invocationsBeforeDefer
+
+        $inline = Get-Content -LiteralPath (Join-Path $inlineLogs 'eval-summary.json') -Raw | ConvertFrom-Json
+        $deferred = Get-Content -LiteralPath (Join-Path $deferredLogs 'eval-summary.json') -Raw | ConvertFrom-Json
+        $deferred.perSpec[0].status | Should -Be $ExpectedStatus
+        $deferred.perSpec[0].status | Should -Be $inline.perSpec[0].status
+        $deferred.perSpec[0].assertionsFailed | Should -Be $inline.perSpec[0].assertionsFailed
+        $deferred.totals.failedSpecs | Should -Be $inline.totals.failedSpecs
+        $deferred.perArtifact[0].status | Should -Be $inline.perArtifact[0].status
+    }
+
+    It 'Exits 2 when output moderation resumes without deferred state' {
+        $fx = New-ModerationFixture -SpecThreshold '0.9'
+        $env:STUB_VALLY_MODE = 'pass'
+
+        & pwsh -NoProfile -File $script:ScriptPath -ManifestPath $fx.ManifestPath -EvalRoot $fx.EvalRoot `
+            -LogsDir $fx.LogsDir -RepoRoot $fx.Root -VallyCommand $script:StubPath -SkipInputModeration `
+            -ResumeOutputModeration *> $null
+
+        $LASTEXITCODE | Should -Be 2
     }
 }
 

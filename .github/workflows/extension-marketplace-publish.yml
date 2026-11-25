@@ -21,9 +21,6 @@ on:
       AZURE_TENANT_ID:
         description: "Tenant ID of the federated Azure identity used to publish"
         required: true
-      AZURE_SUBSCRIPTION_ID:
-        description: "Subscription ID for the Azure login"
-        required: true
 
 permissions:
   contents: read
@@ -37,6 +34,7 @@ jobs:
     outputs:
       release-digest: ${{ steps.validate.outputs.release-digest }}
       publisher-digest: ${{ steps.validate.outputs.publisher-digest }}
+      toolchain-digest: ${{ steps.validate.outputs.toolchain-digest }}
     steps:
       - name: Validate publication inputs
         id: validate
@@ -120,9 +118,18 @@ jobs:
             echo "::error::refs/heads/main does not resolve to a commit"
             exit 1
           fi
+          # The expected toolchain digest comes from the protected publisher commit,
+          # not from the build job, so a rebuilt toolchain cannot supply its own.
+          TOOLCHAIN_DIGEST=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$REPOSITORY/contents/scripts/extension/marketplace-publisher/toolchain.sha256?ref=$PUBLISHER_DIGEST")
+          if [[ ! "$TOOLCHAIN_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Committed publisher toolchain digest is missing or malformed"
+            exit 1
+          fi
           {
             echo "release-digest=$OBJECT_SHA"
             echo "publisher-digest=$PUBLISHER_DIGEST"
+            echo "toolchain-digest=$TOOLCHAIN_DIGEST"
           } >> "$GITHUB_OUTPUT"
 
   verify:
@@ -219,9 +226,10 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Lifecycle scripts run only in this unprivileged preparation job.
+      # Lifecycle scripts stay off: vsce publish never runs the @vscode/vsce-sign
+      # postinstall, because that package signs only when signing options are given.
       - name: Install publisher toolchain
-        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts=false
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
 
       - name: Archive publisher toolchain
         shell: bash
@@ -331,13 +339,62 @@ jobs:
             echo "::error::Publisher toolchain does not contain an executable vsce binary"
             exit 1
           fi
+          echo "VSCE_BIN=$VSCE_BIN" >> "$GITHUB_ENV"
+
+      # Runs before any extracted file executes, so the committed digest gates vsce.
+      - name: Verify publisher toolchain digest
+        shell: bash
+        env:
+          EXPECTED_DIGEST: ${{ needs.validate-inputs.outputs.toolchain-digest }}
+          PUBLISHER_ROOT: ${{ runner.temp }}/publisher
+        run: |
+          set -euo pipefail
+          # Mirrors tree_manifest in scripts/extension/publisher-toolchain-digest.sh.
+          manifest() {
+            find package.json node_modules \( -type f -o -type l \) \
+              ! -path node_modules/.package-lock.json -print0 |
+              LC_ALL=C sort -z |
+              while IFS= read -r -d '' entry; do
+                if [[ "$entry" == *$'\t'* || "$entry" == *$'\n'* ]]; then
+                  echo "::error::Unsupported character in a toolchain path"
+                  exit 1
+                fi
+                if [[ -L "$entry" ]]; then
+                  target="$(readlink -- "$entry")"
+                  if [[ "$target" == *$'\t'* || "$target" == *$'\n'* ]]; then
+                    echo "::error::Unsupported character in a toolchain link target"
+                    exit 1
+                  fi
+                  printf '%s\t-> %s\n' "$entry" "$target"
+                else
+                  hash="$(sha256sum -- "$entry")"
+                  printf '%s\t%s\n' "$entry" "${hash%% *}"
+                fi
+              done
+          }
+          cd "$PUBLISHER_ROOT"
+          if [[ ! -f package.json || ! -d node_modules ]]; then
+            echo "::error::Publisher toolchain is missing package.json or node_modules"
+            exit 1
+          fi
+          digest="$(manifest | sha256sum | cut -d' ' -f1)"
+          if [[ "$digest" != "$EXPECTED_DIGEST" ]]; then
+            echo "::error::Publisher toolchain digest $digest does not match the committed digest"
+            exit 1
+          fi
+
+      - name: Check publisher toolchain version
+        shell: bash
+        env:
+          PUBLISHER_ROOT: ${{ runner.temp }}/publisher
+        run: |
+          set -euo pipefail
           EXPECTED_VERSION=$(jq -r '.dependencies["@vscode/vsce"]' "$PUBLISHER_ROOT/package.json")
-          ACTUAL_VERSION=$($VSCE_BIN --version)
+          ACTUAL_VERSION=$("$VSCE_BIN" --version)
           if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
             echo "::error::Publisher toolchain version $ACTUAL_VERSION does not match $EXPECTED_VERSION"
             exit 1
           fi
-          echo "VSCE_BIN=$VSCE_BIN" >> "$GITHUB_ENV"
 
       # Publish credentials become active immediately before they are used.
       - name: Azure Login (OIDC)
@@ -345,7 +402,8 @@ jobs:
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          # Publishing needs no subscription, so the login selects none.
+          allow-no-subscriptions: true
 
       - name: Publish to VS Code Marketplace
         id: publish

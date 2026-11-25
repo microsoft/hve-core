@@ -3,7 +3,7 @@ title: Validation Commands and CI-Owned Lanes
 description: Choose local-safe validation defaults and reproduce CI-owned documentation and evaluation lanes when their prerequisites are available
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords:
   - validation
@@ -69,10 +69,12 @@ dependencies available.
 
 ## Dependency audit coverage
 
-`npm run audit:npm` audits the root, documentation, workflow validator and
-independently locked Marketplace publisher. `npm run audit:npm:publisher`
-checks only the publisher lock with the shared `audit-ci.json` policy; it does
-not require enabling publisher install hooks or publishing an extension.
+`npm run audit:npm` audits every committed npm lockfile root: the repository root, the documentation
+site, the workflow validator, the Marketplace publisher, the three slide decks, the slide deck template,
+the accessibility runtime, and the accessibility scanner. Each root also has an `audit:npm:*` script, and all
+of them use the shared `audit-ci.json` policy. The scanner's `@axe-core/cli` installs from its committed
+lockfile with `npm ci --ignore-scripts`, so no unlocked `npx` resolution runs. `npm run audit:npm:publisher`
+checks only the publisher lock, and it does not publish an extension.
 
 The local `npm run audit:pip` command already discovers moderation and scanner
 tool projects. PR validation uses separate audit-only Python discovery to cover
@@ -93,13 +95,15 @@ command does not apply per-project ignore files, while reusable CI auditing
 reads `pip-audit-known-vulnerabilities.txt`. Configured npm audits apply the
 shared allowlist. Report unfiltered findings separately from policy passes.
 
-Publisher compatibility checks need a separate restore at
-`scripts/extension/marketplace-publisher`, using the exact Node version in
-`.node-version`. Its `.npmrc` disables lifecycle scripts by default. Only after
-explicit approval for that root, run
-`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts=false`
-to enable the native hooks required by the production preparation path.
-That permission does not authorize credentials, signing or publication.
+Publisher compatibility checks use a separate restore at
+`scripts/extension/marketplace-publisher`, with the exact Node version in
+`.node-version`. Install it with `npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts`.
+The toolchain needs no lifecycle scripts, so its `.npmrc` keeps them disabled. The publish job verifies the
+tree digest before Azure sign-in. After a change to the publisher lockfile, recompute the digest on Linux x64
+with `bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher`, and commit
+the value to `scripts/extension/marketplace-publisher/toolchain.sha256`. Add
+`--expected scripts/extension/marketplace-publisher/toolchain.sha256` to check the committed value. The check
+does not authorize credentials, signing or publication.
 
 ## Python skill test baselines on Windows and Linux
 

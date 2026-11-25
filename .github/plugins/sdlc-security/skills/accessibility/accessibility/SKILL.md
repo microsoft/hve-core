@@ -2,12 +2,12 @@
 name: accessibility
 description: "Consolidated accessibility skill entrypoint for WCAG 2.2, ARIA Authoring Practices, cognitive accessibility, Section 508, EN 301 549, design intent verification, and the Accessibility Planner workflow."
 license: MIT
-compatibility: "Requires Python 3.11+ and uv; the scanner additionally needs Node.js and network access to fetch the pinned axe-core CLI from the public npm registry."
+compatibility: "Requires Python 3.11+ and uv; the scanner additionally needs Node.js, a one-time locked install with npm ci --ignore-scripts, and ChromeDriver on PATH."
 user-invocable: false
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-10-02"
+  last_updated: "2026-11-24"
 ---
 
 # Accessibility — Skill Entry
@@ -101,15 +101,21 @@ The scanner CLI ([scripts/scan.py](scripts/scan.py)) wraps the Node-based axe-co
 ### Prerequisites
 
 * Python 3.11+ with [uv](https://docs.astral.sh/uv/) available on PATH.
-* Node.js with `npx` available on PATH.
-* Network access on first run so `npx` can fetch `@axe-core/cli`.
+* Node.js available on PATH.
+* A one-time locked install of the axe CLI from the skill root:
+
+  ```bash
+  cd scripts/scanner_npm && npm ci --ignore-scripts
+  ```
+
+* A ChromeDriver that matches the installed Chrome, available on PATH. The locked install skips package install scripts, so the scanner does not download ChromeDriver. Provide it through your endpoint tooling.
 
 ### Quick Start
 
 ```bash
-uv run scripts/scan.py https://example.com --allow-host example.com
-uv run scripts/scan.py ./page.html --output results.json
-uv run scripts/scan.py file:///path/to/page.html
+uv run --locked python scripts/scan.py https://example.com --allow-host example.com
+uv run --locked python scripts/scan.py ./page.html --output results.json
+uv run --locked python scripts/scan.py file:///path/to/page.html
 ```
 
 Loopback HTTP(S) targets need no additional option. Every other remote host
@@ -156,18 +162,19 @@ only from a workstation whose network reach matches the target's trust level.
 * Exit codes:
   * `0` — scan completed successfully.
   * `1` — scan failed or returned invalid output.
-  * `2` — scanner unavailable (Node.js or `@axe-core/cli` missing).
+  * `2` — scanner unavailable (Node.js missing, the locked scanner install absent, or ChromeDriver not on PATH).
 
 ### Troubleshooting
 
-| Symptom                                  | Likely cause                               | Action                                                           | Exit code |
-|------------------------------------------|--------------------------------------------|------------------------------------------------------------------|-----------|
-| `scanner unavailable` error              | Node.js or `npx` not on PATH               | Install Node.js so `npx` resolves, then re-run.                  | `2`       |
-| Long pause or download on first run      | `npx` is fetching `@axe-core/cli`          | Allow network access on the first run; later runs use the cache. | —         |
-| `Refusing to probe non-loopback host`    | Remote host was not explicitly authorized  | Add `--allow-host HOST` or confirm with `--allow-external`.      | `2`       |
-| `Local scan target does not exist`       | Local path or file URI cannot be resolved  | Supply an existing regular local file, not a directory or share. | `2`       |
-| `scan failed or returned invalid output` | axe-core CLI errored or emitted non-JSON   | Confirm the target URL or file is reachable and well-formed.     | `1`       |
-| Empty `violations` but issues expected   | Page rendered after the scan, or rules N/A | Confirm the target fully loads; check `summary.inapplicable`.    | `0`       |
+| Symptom                                   | Likely cause                               | Action                                                           | Exit code |
+|-------------------------------------------|--------------------------------------------|------------------------------------------------------------------|-----------|
+| `scanner unavailable` error               | Node.js not on PATH                        | Install Node.js so `node` resolves, then re-run.                 | `2`       |
+| `Node-based axe scanner is not installed` | Locked scanner install not run             | Run `npm ci --ignore-scripts` in `scripts/scanner_npm`.          | `2`       |
+| `ChromeDriver is not on PATH`             | No ChromeDriver for the installed Chrome   | Install a matching ChromeDriver and put it on PATH.              | `2`       |
+| `Refusing to probe non-loopback host`     | Remote host was not explicitly authorized  | Add `--allow-host HOST` or confirm with `--allow-external`.      | `2`       |
+| `Local scan target does not exist`        | Local path or file URI cannot be resolved  | Supply an existing regular local file, not a directory or share. | `2`       |
+| `scan failed or returned invalid output`  | axe-core CLI errored or emitted non-JSON   | Confirm the target URL or file is reachable and well-formed.     | `1`       |
+| Empty `violations` but issues expected    | Page rendered after the scan, or rules N/A | Confirm the target fully loads; check `summary.inapplicable`.    | `0`       |
 
 ### Mapping findings to frameworks
 
@@ -216,7 +223,7 @@ npx --yes --registry=https://registry.npmjs.org/ @guidepup/setup@0.25.3 install 
 The commands configure the machine and write versioned assets to the Guidepup user cache. They are not part of ordinary dependency installation. Run the prerequisite-only probe before a calibration session:
 
 ```bash
-uv run scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
+uv run --locked scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
 ```
 
 The preflight reports the skill-local library, manifest-selected NVDA asset, and any conflicting NVDA process independently. Do not start a personal NVDA instance before an automated run; the harness starts an isolated session and rejects an existing process.
@@ -230,16 +237,16 @@ Use repeatable `run-calibration --journey <id>` arguments for an authorized live
 Run the harness through its script entrypoint. Invoke it from the skill root, which is the directory holding `pyproject.toml`, so uv resolves the skill's own environment. This matches the invocation convention used by `scan.py` and the other Python skills, and it needs no `PYTHONPATH`.
 
 ```bash
-uv run scripts/runtime_a11y/__main__.py run-all --config a11y-runtime.config.json --out results.json
-uv run scripts/runtime_a11y/__main__.py probe <probeId> --config a11y-runtime.config.json
-uv run scripts/runtime_a11y/__main__.py render-artifacts --matrix coverage-matrix-repo.json --output-dir .copilot-tracking/accessibility/coverage --repo-slug repo
-uv run scripts/runtime_a11y/__main__.py compose-evidence --help
+uv run --locked scripts/runtime_a11y/__main__.py run-all --config a11y-runtime.config.json --out results.json
+uv run --locked scripts/runtime_a11y/__main__.py probe <probeId> --config a11y-runtime.config.json
+uv run --locked scripts/runtime_a11y/__main__.py render-artifacts --matrix coverage-matrix-repo.json --output-dir .copilot-tracking/accessibility/coverage --repo-slug repo
+uv run --locked scripts/runtime_a11y/__main__.py compose-evidence --help
 ```
 
 To run from any other working directory, pin the skill as the uv project and use the same script path:
 
 ```bash
-uv run --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py run-all --config a11y-runtime.config.json --out results.json
+uv run --locked --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py run-all --config a11y-runtime.config.json --out results.json
 ```
 
 * `--config` resolves relative to the current working directory.
@@ -274,7 +281,7 @@ For a complete adopter path from an inactive template to a first retained bundle
 `capture-visual-review` records deterministic screenshot evidence for the configured surfaces and states. It requires `visualReview.enabled` to be `true` in the runtime config.
 
 ```bash
-uv run scripts/runtime_a11y/__main__.py capture-visual-review \
+uv run --locked scripts/runtime_a11y/__main__.py capture-visual-review \
   --config <path-to>/a11y-runtime.config.json \
   --run-root .copilot-tracking/accessibility/local-runs/<run-name>
 ```
@@ -415,7 +422,7 @@ This skill supplies the step that turns a probe run into a verdict against that 
 #### Invocation
 
 ```bash
-uv run --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py verify-intent \
+uv run --locked --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py verify-intent \
   --record design-intent/<surface-id>.intent.yaml \
   --results results.json
 ```
@@ -469,7 +476,7 @@ Graphics and diagram semantics have no runtime probe. Those expectations use `as
 A record states what must be true and how it is checked, but carries no implementation or delivery scope. Reviewers who want prose rather than YAML can render one:
 
 ```bash
-uv run --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py project-intent \
+uv run --locked --project <skill-root> <skill-root>/scripts/runtime_a11y/__main__.py project-intent \
   --record design-intent/<surface-id>.intent.yaml \
   --out handoff.md
 ```

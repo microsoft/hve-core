@@ -86,7 +86,7 @@ Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/EvalSpecSchema.
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
 if (-not (Get-Module -ListAvailable -Name 'powershell-yaml')) {
-    Write-Error "Required module 'powershell-yaml' is not installed. Run 'Install-Module powershell-yaml -Scope CurrentUser' before invoking this script."
+    Write-Error "Required module 'powershell-yaml' is not installed. Run 'Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Scope CurrentUser' before invoking this script."
     exit 2
 }
 Import-Module powershell-yaml -ErrorAction Stop

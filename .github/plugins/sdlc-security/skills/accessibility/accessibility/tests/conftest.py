@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 from coverage import Coverage
@@ -14,6 +15,21 @@ _POSIX_WRITERS = (
     r"^def (?:_open_absolute_directory|_open_destination_directory|"
     r"_reject_unsafe_final_entry|_write_verification_artifact)\("
 )
+
+
+@pytest.fixture
+def installed_scanner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Stand in for a completed scanner install and a ChromeDriver on PATH."""
+    cli_entry = tmp_path / "cli.js"
+    cli_entry.write_text("", encoding="utf-8")
+    chromedriver = tmp_path / "chromedriver"
+    chromedriver.write_text("", encoding="utf-8")
+    monkeypatch.setattr("scan.AXE_CLI_BIN", cli_entry)
+    monkeypatch.setattr(
+        "scan.shutil.which",
+        lambda name: str(chromedriver) if name == "chromedriver" else None,
+    )
+    return chromedriver
 
 
 @pytest.hookimpl(trylast=True)
