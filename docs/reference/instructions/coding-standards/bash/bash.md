@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                             |
-|-------------|-------------------------------------------------------------------|
-| Kind        | instruction                                                       |
-| Source      | `.github/instructions/coding-standards/bash/bash.instructions.md` |
-| Invocation  | Applied automatically to `**/*.sh`                                |
-| Interactive | No                                                                |
+| Field       | Value                                                                          |
+|-------------|--------------------------------------------------------------------------------|
+| Kind        | instruction                                                                    |
+| Source      | `.github/plugins/sdlc/instructions/coding-standards/bash/bash.instructions.md` |
+| Invocation  | Applied automatically to `**/*.sh`                                             |
+| Interactive | No                                                                             |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
