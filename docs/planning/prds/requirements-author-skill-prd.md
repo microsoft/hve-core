@@ -3,7 +3,7 @@ prd_id: "PRD-2026-Q2-REQUIREMENTS-AUTHOR"
 title: "Requirements-Author Shared Skill Product Requirements"
 description: "Product Requirements Document for the requirements-author shared skill, defining product goals, functional requirements, and acceptance criteria for the unified BRD and PRD authoring capability consumed by the project-planning package agents."
 author: "HVE Core Maintainers"
-ms.date: "2026-08-20"
+ms.date: "2026-11-29"
 ms.topic: "reference"
 keywords:
   - requirements-author
@@ -194,14 +194,14 @@ NFR-007: Skill asset paths resolve from repository, extension, and plugin contex
 
 ### Build and Release Consistency
 
-NFR-008: Changes to the skill keep `.github/plugin/marketplace.json` recipe membership, `plugins/`, and `extension/` generated outputs consistent through `plugin:generate` and `extension:prepare`, validated by `plugin:validate`. Verification: edit a skill asset, run the regeneration and validation scripts, and confirm generated outputs reflect the change with no manual edits.
+NFR-008: Changes to the skill keep `.github/plugin/marketplace.json` recipe membership, the root `plugin.json`, and `extension/` generated outputs consistent through `plugin:sync` and `extension:prepare`, validated by `plugin:validate`. Verification: edit a skill asset, run the regeneration and validation scripts, and confirm generated outputs reflect the change with no manual edits.
 
 ---
 
 ## Constraints
 
 * `CON-001`: The skill MUST serve both BRD and PRD authoring from one source; splitting into separate per-document skills is out of scope. Imposing source: consolidation objective / DD-002. Affected boundary: scope. Non-negotiability: avoids reintroducing drift. Category: organizational. Impact: design.
-* `CON-002`: Changes MUST keep the `.github/plugin/marketplace.json` recipe, `plugins/`, and `extension/` outputs consistent through the repository's regeneration scripts (`plugin:generate`, `extension:prepare`) validated by `plugin:validate`. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
+* `CON-002`: Changes MUST keep the `.github/plugin/marketplace.json` recipe, the root `plugin.json`, and `extension/` outputs consistent through the repository's regeneration scripts (`plugin:sync`, `extension:prepare`) validated by `plugin:validate`. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
 * `CON-003`: Skill content MUST follow the CC BY 4.0 cite-only standards posture. Imposing source: repository licensing. Affected boundary: compliance. Non-negotiability: licensing obligation. Category: contractual. Impact: acceptance.
 * `CON-004`: Specification and consolidation work MUST land by the 2026-06-30 milestone to align with the `feat/brd-skills` initiative. Imposing source: initiative schedule. Affected boundary: schedule. Non-negotiability: calendar-driven target. Category: organizational. Impact: delivery.
 
