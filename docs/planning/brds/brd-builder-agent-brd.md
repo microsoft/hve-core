@@ -3,7 +3,7 @@ brd_id: "BRD-2026-Q2-BRD-BUILDER"
 title: "BRD Builder Agent Requirements"
 description: "Business Requirements Document for the BRD Builder agent, capturing business goals, requirements, and traceability for the project-planning collection's BRD authoring workflow."
 author: "HVE Core Maintainers"
-ms.date: "2026-08-20"
+ms.date: "2026-11-30"
 ms.topic: "reference"
 keywords:
   - brd builder
@@ -208,7 +208,7 @@ NFR-008: The BRD Builder operates across HVE-Core distribution contexts (reposit
 ## Constraints
 
 * `CON-001`: The BRD Builder MUST preserve its three-phase lifecycle and external-skill template strategy; lifecycle restructuring is out of scope. Imposing source: product continuity / DD-003. Affected boundary: scope. Non-negotiability: avoids breaking existing workflows. Category: organizational. Impact: design.
-* `CON-002`: Changes MUST keep `collections/*.collection.yml/md`, `plugins/`, and `extension/` outputs consistent via regeneration scripts. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
+* `CON-002`: Changes MUST keep the root `plugin.json` and `extension/` outputs consistent via the repository's regeneration scripts (`plugin:sync`, `extension:prepare`). Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
 * `CON-003`: BRD documents MUST be markdownlint-clean and MUST NOT use document-wide disable markers (unlike PRDs). Imposing source: repository markdown conventions. Affected boundary: quality. Non-negotiability: CI enforcement. Category: technical. Impact: acceptance.
 * `CON-004`: Specification and migration work MUST land by the 2026-06-30 milestone to align with the `feat/brd-skills` initiative. Imposing source: initiative schedule / DD-003 continuity window. Affected boundary: schedule. Non-negotiability: calendar-driven target. Category: organizational. Impact: delivery.
 
