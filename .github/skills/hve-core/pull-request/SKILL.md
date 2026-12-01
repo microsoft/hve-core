@@ -34,8 +34,10 @@ after final PR-write approval. Push consent is separate and is reused for the sa
 Use the current checked-out branch as the head. Ask only for an input that cannot be inferred and
 changes the resulting pull request.
 
-Confirm the destination is GitHub before using a GitHub integration. A local Git remote alone
-does not identify the hosting provider.
+Confirm the destination is GitHub before starting `prepare`, `create`, or `update`. A local Git
+remote alone does not identify the hosting provider. If the destination is not GitHub, stop and
+report that `/pull-request` supports GitHub pull requests only; direct Azure Repos users to
+`/ado-pull-request`.
 
 ## Flow
 
@@ -162,8 +164,9 @@ user's behalf.
 
 ## Stop Rules
 
-* Stop as `Blocked` when branch identity, base identity, merge base, template choice, commit authority,
-   repair-delta isolation, or write authority cannot be resolved.
+* Stop as `Blocked` when the destination is not GitHub (direct Azure Repos users to
+  `/ado-pull-request`), or when branch identity, base identity, merge base, template choice, commit
+  authority, repair-delta isolation, or write authority cannot be resolved.
 * Stop as `Revise` before an external write when a required targeted preflight check fails or the
    description has an unsupported claim. A requested repair remains `Revise` until affected checks pass
    and its repair-only commit succeeds.

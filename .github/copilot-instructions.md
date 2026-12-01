@@ -56,8 +56,8 @@ The project is organized into these main areas:
 * Skills (`SKILL.md`) - Self-contained skill directories grouped by package.
 * Extension (`extension/`) - VS Code extension source and packaging.
 * GitHub Configuration (`.github/`) - Workflows, instructions, agents, skills, composite actions, and issue templates, typically organized into `{package-id}` subdirectories.
-* Root plugin manifest (`plugin.json`) - Complete inventory for `hve-core` (All) and the source of the VS Code extension's contributions.
-* Marketplace catalog (`.github/plugin/marketplace.json`) - Maps installable plugin names to their manifest directories.
+* Plugin manifest (`plugin.json`) - Deterministic membership and metadata for the sole `hve-core` plugin and the source of the VS Code extension's contributions.
+* Marketplace catalog (`.github/plugin/marketplace.json`) - One relative marketplace entry that points to the repository root (`.`).
 * Logs (`logs/`) - Output from validation and analysis scripts.
 
 ### Scripts Organization
@@ -140,11 +140,9 @@ Parent agents name subagents by their `name` value, such as Codebase Profiler. T
 
 ### Plugin and Extension Packaging
 
-Each installable plugin has a manifest and one matching catalog entry. The entry's repository-relative `source` points to the manifest directory. The manifest, not the catalog, lists components using paths inside that directory. When plugins share an artifact, their manifests reference the same tracked source.
+The root `plugin.json` owns the complete `hve-core` component membership (package-scoped agents, instructions, and distributable skills) and supplies the supported contributions to the VS Code extension. `.github/plugin/marketplace.json` contains one relative entry pointing to the repository root (`.`) with metadata matching the manifest and no component recipe. Hooks remain outside plugin membership.
 
-The root `plugin.json` includes all distributable components and supplies the supported contributions to the VS Code extension. Adding a marketplace choice does not create another VSIX. Hooks remain outside plugin membership.
-
-* After a distributable artifact changes, run `npm run plugin:sync`, then `npm run plugin:validate`. Check that entries match manifests by name and metadata, paths stay within their roots, and the manifests cover the eligible tracked components.
+* After a distributable artifact changes, run `npm run plugin:sync`, then `npm run plugin:validate` to check manifest drift, single-entry marketplace parity and containment, and component coverage.
 * Run `npm run extension:prepare` or `npm run extension:prepare:prerelease` to refresh the single `extension/package.json` and `extension/README.md`. Stable and PreRelease contain the same component set.
 * After adding, changing, moving, or removing a documentable agent, instruction, or skill, run `npm run docs:generate` and commit the matching page under `docs/reference/`. The generator owns page frontmatter and the prefix through `<!-- END AUTO-GENERATED: overview -->`; edit only the preserved `When to use it`, applicable `How to use it`, and `Example usage` tail. Do not edit generated regions or catalog indexes by hand.
 <!-- </project-structure> -->

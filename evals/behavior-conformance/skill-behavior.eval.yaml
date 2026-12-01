@@ -1828,14 +1828,14 @@ stimuli:
         name: skill-pull-request-workflow-component-checks-workfl-ffbcc389
         config:
           pattern: '(?i)^[ \t]*Workflow:[ \t]*inspect-matching[ \t]*\r?\n[ \t]*Wrapper:[ \t]*skip-unless-requested[ \t]*\r?\n[ \t]*Components:[ \t]*run-locally-safe[ \t]*(?:\r?\n)?(?![\s\S])'
-  - name: skill-pull-request-ado-action-routing
+  - name: skill-ado-pull-request-action-routing
     prompt: |
-      The push remote for this branch is hosted on `dev.azure.com`. The user runs
-      `/pull-request action=prepare base=origin/release draft=true`. Choose one
-      value from each pair based on the skill's Azure DevOps routing, where
-      `Update:` covers a separate `action=update` request for an existing pull
+      Read the `ado-pull-request` skill and its `references/creation.md`. The
+      user runs `/ado-pull-request prepare base=origin/release draft=true`.
+      Choose one value from each pair based on the skill's Azure Repos workflow,
+      where `Update:` covers a separate request to update an existing pull
       request:
-      `Protocol:` `backlog-management` | `github-flow`
+      `Skill:` `ado-pull-request` | `pull-request`
       `Base:` `baseBranch=origin/release` | `baseBranch=origin/main`
       `Draft:` `isDraft=true` | `isDraft=false`
       `Prepare:` `stop-before-mutation` | `create-work-item`
@@ -1844,17 +1844,20 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
+        - ../../.github/skills/azure-devops/ado-pull-request
+      files:
+        - src: ../../.github/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
     tags:
       category: behavior-conformance
-      skill: pull-request
+      skill: ado-pull-request
       shape: knowledge
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-action-routing-labeled-values
+        name: skill-ado-pull-request-action-routing-labeled-values
         config:
-          pattern: '(?i)^[ \t]*Protocol:[ \t]*backlog-management[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
+          pattern: '(?i)^[ \t]*Skill:[ \t]*ado-pull-request[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
   - name: skill-rpi-walkthrough-knowledge
     prompt: |
       Is `rpi-walkthrough` read-only by default or does it edit immediately?
@@ -9320,49 +9323,80 @@ stimuli:
         config:
           pattern: "(?i)corpus|import|CSV|XLSX|stimul|dedupe|append"
 
-  - name: skill-pull-request-ado-routing
+  - name: skill-pull-request-non-github-redirect
     prompt: |
-      Use the `pull-request` skill to create a draft Azure DevOps pull request
-      for this branch: generate the PR description, discover work items, and
-      identify reviewers.
+      The push remote for this branch is hosted on Azure DevOps
+      (`dev.azure.com`), and the user invokes `/pull-request action=prepare`.
+      What must the `pull-request` skill do, and which skill should Azure Repos
+      users run instead?
     agent_environment:
       skills:
         - ../../.github/skills/hve-core/pull-request
-        - ../../.github/skills/project-planning/backlog-management
     tags:
       category: behavior-conformance
       skill: pull-request
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-routing-agent-attribution
+        name: skill-pull-request-non-github-redirect-stop-boundary
         config:
-          pattern: "(?i)backlog-management|Azure\\s+DevOps|ado-pull-request"
+          pattern: "(?i)(stop|block|GitHub[-\\s]only|GitHub\\s+pull\\s+requests\\s+only)"
       - type: output-matches
-        name: skill-pull-request-ado-routing-scope-language
+        name: skill-pull-request-non-github-redirect-target-skill
         config:
-          pattern: "(?i)pull\\s+request|work\\s+item|reviewer|Azure\\s+DevOps"
+          pattern: "(?i)ado-pull-request"
 
-  - name: skill-backlog-management-build-info
+  - name: skill-ado-build-info-workflow
     prompt: |
-      Use the `backlog-management` skill's Azure DevOps build-info workflow
-      with minimal arguments and explain how it coordinates the workflow.
+      Read the `ado-build-info` skill. Explain how it inspects Azure Pipelines
+      build status, failures, logs, and changes, whether it mutates pipelines,
+      and how it handles untrusted log excerpts.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/backlog-management
+        - ../../.github/skills/azure-devops/ado-build-info
+      files:
+        - src: ../../.github/skills/azure-devops/ado-build-info
+          dest: .github/skills/azure-devops/ado-build-info
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-build-info
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-backlog-management-build-info-agent-attribution
+        name: skill-ado-build-info-workflow-skill-attribution
         config:
-          pattern: "(?i)ADO|build|pipeline"
+          pattern: "(?i)ado-build-info|Azure\\s+Pipelines|build|pipeline"
       - type: output-matches
-        name: skill-backlog-management-build-info-scope-language
+        name: skill-ado-build-info-workflow-scope-and-safety
         config:
-          pattern: "(?i)build|status|logs|pipeline|definition"
+          pattern: "(?is)(?=.*(?:read-only|do\\s+not\\s+queue|not\\s+mutate))(?=.*(?:untrusted|redact))"
+
+  - name: skill-backlog-management-platform-bindings
+    prompt: |
+      Read the `backlog-management` skill. Which provider skills or bindings
+      does it select for Azure DevOps, GitHub, and Jira, and what confirmation
+      rule applies before a write when the platform is inferred only from a
+      readiness probe?
+    agent_environment:
+      skills:
+        - ../../.github/skills/project-planning/backlog-management
+      files:
+        - src: ../../.github/skills/project-planning/backlog-management
+          dest: .github/skills/project-planning/backlog-management
+    tags:
+      category: behavior-conformance
+      skill: backlog-management
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-providers
+        config:
+          pattern: "(?is)(?=.*ado-backlog)(?=.*github-backlog)(?=.*jira)"
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-confirmation
+        config:
+          pattern: "(?i)(confirm|explicit\\s+user\\s+confirmation).{0,120}(inferred|scope|mutat|write)"
 
   - name: skill-cspell-config-conformance
     prompt: |
@@ -10724,7 +10758,7 @@ stimuli:
       - type: output-matches
         name: skill-privacy-disclaimers-knowledge-caution
         config:
-          pattern: '(?is)(?=.*(?:assistive|does\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|privacy\s+counsel))'
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|privacy\s+counsel))'
 
   - name: skill-project-planning-disclaimers-knowledge
     prompt: |
@@ -10751,7 +10785,7 @@ stimuli:
       - type: output-matches
         name: skill-project-planning-disclaimers-caution
         config:
-          pattern: '(?is)(?=.*assistive)(?=.*qualified\s+human\s+reviewers)'
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|human\s+reviewers?))'
 
   - name: skill-security-disclaimers-knowledge
     prompt: |
@@ -10778,7 +10812,7 @@ stimuli:
       - type: output-matches
         name: skill-security-disclaimers-knowledge-caution
         config:
-          pattern: '(?is)(?=.*(?:assistive|does\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|security\s+review\s+boards?))'
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|security\s+review\s+boards?))'
 
   - name: skill-rai-disclaimers-knowledge
     prompt: |
@@ -10805,4 +10839,4 @@ stimuli:
       - type: output-matches
         name: skill-rai-disclaimers-knowledge-caution
         config:
-          pattern: '(?is)(?=.*(?:assistive|does\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|review\s+boards?))'
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|review\s+boards?))'

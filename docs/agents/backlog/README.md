@@ -2,7 +2,7 @@
 title: Backlog Management
 description: Cross-platform work item discovery, triage, sprint planning, and execution for Azure DevOps, GitHub, and Jira
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-01
 ms.topic: concept
 keywords:
   - backlog management
@@ -53,7 +53,7 @@ graph TD
 
 ## How the Platform Is Resolved
 
-You do not declare a platform. The skill resolves it from your workspace, then runs a preflight for that platform before its first call.
+When starting from `/backlog-plan` or `/backlog-execute`, you do not need to declare a platform. The skill infers it from your workspace, then runs a preflight for that platform before its first call. If you already know the tracker, `/ado-backlog` and `/github-backlog` bind the platform directly.
 
 | Platform     | Resolution signal                                                      | Access mechanism                             |
 |--------------|------------------------------------------------------------------------|----------------------------------------------|
@@ -131,10 +131,10 @@ The workflows are the same on every platform. What differs is the vocabulary eac
 
 ### Delivery workflows are Azure DevOps only
 
-Pull request creation and build monitoring are not backlog workflows and are not part of these commands. They run through skills in the `hve-core` collection:
+Azure Repos pull request creation and Azure Pipelines build monitoring are not backlog workflows and are not part of `/backlog-plan` or `/backlog-execute`. They run through dedicated Azure DevOps skills:
 
-* `/pull-request` creates an Azure DevOps PR with a generated description, linked work items, and reviewers when the repository is hosted on Azure DevOps.
-* Asking for Azure DevOps build status loads the `backlog-management` build reference, which retrieves pipeline status and logs by PR, build ID, or branch.
+* `/ado-pull-request` prepares or creates an Azure Repos PR with a generated description, linked work items, and optional reviewers.
+* `/ado-build-info` retrieves Azure Pipelines build status, failures, logs, and changes by build ID, Azure Repos PR, or branch.
 
 ## Autonomy Levels
 

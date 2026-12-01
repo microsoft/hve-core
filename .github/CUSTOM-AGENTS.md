@@ -2,7 +2,7 @@
 title: GitHub Copilot Custom Agents
 description: Specialized AI agents for planning, research, prompt engineering, documentation, and code review workflows
 author: HVE Core Team
-ms.date: 2026-11-17
+ms.date: 2026-12-01
 ms.topic: guide
 keywords:
   - copilot
@@ -76,10 +76,10 @@ subagents, and skills.
 
 ### Platform Integration Agents
 
-| Agent                  | Purpose                                                                                             | Key Constraint                                                       |
-|------------------------|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO PR/build/sprint    | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
-| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses | Planning-only; never mutates a tracker                               |
+| Agent                  | Purpose                                                                                                | Key Constraint                                                       |
+|------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO build info and sprint | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
+| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses    | Planning-only; never mutates a tracker                               |
 
 ## Agent Details
 
@@ -290,7 +290,8 @@ Review-only: source and Git state stay read-only, and staging or posting to a PR
 
 **Workflow:** Platform and Intent Classification → Workflow Dispatch → Summary and Handoff
 
-**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates knowledge to the `backlog-management` skill, folds in ADO PR creation, build/pipeline info (and GitHub Actions), sprint, and task planning, routes PRD planning to the functional planner, and applies GitHub community-interaction guardrails for contributor-facing comments.
+**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates shared protocols to `backlog-management` and provider bindings to `ado-backlog`, `github-backlog`, and `jira`, and dispatches Azure Pipelines build info to `ado-build-info`.
+Coordinates sprint, task planning, and GitHub grooming, routes PRD planning to the functional planner, and applies `github-backlog` community-interaction guardrails for contributor-facing comments. Azure Repos pull requests use `/ado-pull-request` directly.
 
 ### functional-planner
 

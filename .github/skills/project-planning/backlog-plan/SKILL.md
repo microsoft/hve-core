@@ -83,6 +83,7 @@ Stop and ask rather than improvising when the logs are missing, when a completed
 
 * Stop when the platform cannot be resolved, or when two platforms remain plausible after the resolution heuristics.
 * Stop when the resolved platform's preflight fails; name the missing prerequisite instead of substituting another tracker.
+* Stop when `backlog-management` or the active provider skill (`ado-backlog`, `github-backlog`, or `jira`) does not resolve; name the missing skill and report that its planning or platform conventions are unavailable rather than reconstructing them locally.
 * Stop on any core Human Review Trigger, including an Uncertain similarity result and a one-to-many Similar fan-out.
 * Stop when resuming and the logs are missing, a completed operation has no recorded item key, or a placeholder cannot be resolved.
 * Report the stop condition and what the user must decide. Never substitute an assumption for a missing answer.
@@ -104,3 +105,5 @@ Stop and ask rather than improvising when the logs are missing, when a completed
 * The task-planning reference: assigned-work retrieval and enrichment into an implementation handoff.
 * The sprint-planning reference: coverage, capacity, gap, and dependency analysis for a delivery window.
 * The story-quality reference: work-item quality at epic, feature, user story, and task level, and the authoring and refinement loop.
+
+Activate `backlog-management` and the active provider skill by name. When either does not resolve, warn the user by name that the required conventions are unavailable and stop rather than reconstructing them locally.

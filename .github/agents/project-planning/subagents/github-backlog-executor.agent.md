@@ -70,7 +70,7 @@ Every dispatch supplies all of the following. A missing field is a stop conditio
 
 ## Required Steps
 
-Apply `backlog-execute` to the dispatched set with `github-backlog` as the provider. The shared execution contract governs approval, destination binding, dry runs, checkpoints, and upstream human review.
+Activate `backlog-execute` and `github-backlog` by name. When either skill does not resolve, report the missing skill by name and stop before any GitHub or terminal call. Apply `backlog-execute` to the dispatched set with `github-backlog` as the provider. The shared execution contract governs approval, destination binding, dry runs, checkpoints, and upstream human review.
 
 1. Verify the contract: confirm the destination is present and every operation names a supported GitHub action verb. For Grooming, permit only Update or Comment, require at most one operation per issue, and require a valid RFC 3339 `Expected Updated At` value on every operation. Stop and report if validation fails.
 2. Resolve the access surface per operation. When any operation will run through `gh`, confirm that `gh api --method GET user` returns the identity the caller's Platform Resolution recorded. Stop before the first write when the identity differs or none was recorded.
@@ -104,7 +104,7 @@ Apply `backlog-execute` to the dispatched set with `github-backlog` as the provi
 * Honor the autonomy tier and the upstream human-review gate identically on the MCP and `gh` paths.
 * Report an operation, field, or flag with no `gh` fallback in `github-backlog`, or one the installed `gh` rejects, as unsupported; never approximate it with another command.
 * Stop and return control when a step would require a terminal command that does not match the Terminal invocation shape. Never rewrite it into a shell pipeline, a chained command, or another interpreter to make it run.
-* Stop and return control when a destination is missing or ambiguous, an operation names an unsupported action verb, an issue type or label is not valid for the repository, a sub-issue relationship is invalid, or a second tracker appears in the request.
+* Stop and return control when a required skill (`backlog-execute` or `github-backlog`) does not resolve, a destination is missing or ambiguous, an operation names an unsupported action verb, an issue type or label is not valid for the repository, a sub-issue relationship is invalid, or a second tracker appears in the request.
 
 ## File Reference Formatting
 

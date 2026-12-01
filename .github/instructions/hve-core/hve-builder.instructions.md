@@ -20,7 +20,7 @@ Apply these durable conventions whenever prompt-engineering artifacts are create
 | Need                                                                      | Artifact                              |
 |---------------------------------------------------------------------------|---------------------------------------|
 | Reusable on-demand workflow, knowledge, references, templates, or scripts | Skill                                 |
-| Isolated, independent, high-volume, fresh-context, or model-specific work | Subagent                              |
+| Isolated, independent, high-volume, or fresh-context work                 | Subagent                              |
 | Convention that applies whenever matching paths are edited                | Instruction                           |
 | User-selected multi-turn role or bounded autonomous workflow              | Agent                                 |
 | Repeatable parameterized user entry point                                 | User-invocable skill (slash command)  |
@@ -38,7 +38,7 @@ The Copilot harness does not load prompt files, so build a repeatable entry poin
 
 ## Delegate Deliberately
 
-* Delegate only work that benefits materially from isolation, parallelism, disposable context, or a distinct model profile. Handle tightly coupled, low-volume, latency-sensitive edits in the current context.
+* Delegate only work that benefits materially from isolation, parallelism, or disposable context. Handle tightly coupled, low-volume, latency-sensitive edits in the current context.
 * Define a delegated task's inputs, write boundary, return shape, stage consumer, and nested-dispatch policy. Parallelize only independent work.
 * Keep the parent responsible for synthesis, decisions, and final outcomes. A worker return is evidence, not automatic authority to change scope.
 * Subagents receive no custom instructions. Pass the rules a subagent needs through its own body, a preloaded skill, or the dispatch prompt.

@@ -113,20 +113,9 @@ XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
 SER_NS = "http://schemas.microsoft.com/2003/10/Serialization/"
 
 
-def _security_planning_disclaimer() -> str:
-    source = Path(__file__).resolve().parents[2] / "security-disclaimers" / "SKILL.md"
-    text = source.read_text(encoding="utf-8")
-    section = text.partition("\n## Security Planning\n")[2]
-    block = re.search(
-        r"(?m)^> \[!CAUTION\]\n> \*\*Disclaimer:\*\* (.+(?:\n> .+)*)",
-        section.partition("\n## ")[0],
-    )
-    if block is None:
-        raise ValueError(f"{source}: missing Security Planning CAUTION block")
-    return block[1].replace("\n> ", " ")
-
-
-DISCLAIMER_TEXT = _security_planning_disclaimer()
+DEFAULT_DISCLAIMER_SOURCE = (
+    Path(__file__).resolve().parents[2] / "security-disclaimers" / "SKILL.md"
+)
 
 
 class GenerationError(Exception):
@@ -135,6 +124,59 @@ class GenerationError(Exception):
     def __init__(self, message: str, exit_code: int = EXIT_ERROR) -> None:
         super().__init__(message)
         self.exit_code = exit_code
+
+
+def _security_planning_disclaimer(
+    *,
+    source_path: Path | None = None,
+    disclaimer_text: str | None = None,
+) -> str:
+    """Load the canonical Security Planning CAUTION disclaimer text lazily.
+
+    Args:
+        source_path: Optional Markdown file override containing a
+            ``## Security Planning`` section with a ``> [!CAUTION]`` block.
+            Defaults to ``DEFAULT_DISCLAIMER_SOURCE``.
+        disclaimer_text: Optional explicit disclaimer text override. When
+            provided, bypasses filesystem reads after verifying non-empty text.
+
+    Returns:
+        Single-line disclaimer prose with blockquote markers normalized.
+
+    Raises:
+        GenerationError: If the override text is empty, the source file cannot
+            be read, or the Security Planning CAUTION block is absent.
+    """
+    if disclaimer_text is not None:
+        normalized_override = disclaimer_text.strip()
+        if not normalized_override:
+            raise GenerationError(
+                "Security Planning disclaimer override must not be empty",
+                exit_code=EXIT_ERROR,
+            )
+        return normalized_override
+
+    source = source_path if source_path is not None else DEFAULT_DISCLAIMER_SOURCE
+    try:
+        text = source.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise GenerationError(
+            f"Unable to read Security Planning disclaimer source {source}: {exc}",
+            exit_code=EXIT_ERROR,
+        ) from exc
+
+    normalized_text = text.replace("\r\n", "\n")
+    section = f"\n{normalized_text}".partition("\n## Security Planning\n")[2]
+    block = re.search(
+        r"(?m)^> \[!CAUTION\]\n> \*\*Disclaimer:\*\* (.+(?:\n> .+)*)",
+        section.partition("\n## ")[0],
+    )
+    if block is None:
+        raise GenerationError(
+            f"{source}: missing Security Planning CAUTION block",
+            exit_code=EXIT_ERROR,
+        )
+    return block[1].replace("\n> ", " ")
 
 
 class _ZIdAllocator:
@@ -5387,8 +5429,14 @@ def build_tm7_payload(
     *,
     threat_generation_enabled: bool | None = None,
     layout_overlay: dict[str, Any] | None = None,
+    disclaimer_source: Path | None = None,
+    disclaimer_text: str | None = None,
 ) -> dict[str, Any]:
     """Build the internal TM7 payload structure for serialization."""
+    resolved_disclaimer = _security_planning_disclaimer(
+        source_path=disclaimer_source,
+        disclaimer_text=disclaimer_text,
+    )
     model = build_model_from_spec(spec, profile, mode)
     model = apply_layout(model, profile, layout_overlay=layout_overlay)
     _flatten_laid_out_model(model)
@@ -5400,7 +5448,7 @@ def build_tm7_payload(
         threat_generation_enabled=threat_generation_enabled,
     )
     model["threats"] = threats
-    model["notes"].append(DISCLAIMER_TEXT)
+    model["notes"].append(resolved_disclaimer)
     if existing_model:
         model = merge_model(model, existing_model)
 
@@ -5434,6 +5482,7 @@ def build_tm7_payload(
             for threat in model["threats"]
         ],
         "Notes": [],
+        "DisclaimerText": resolved_disclaimer,
         "Surfaces": model["surfaces"],
         "Elements": model.get("elements", []),
         "Flows": model.get("flows", []),
@@ -5891,7 +5940,12 @@ def _serialize_threat_instances(root: ET.Element, payload: dict[str, Any]) -> No
 
 
 def render_tm7_xml(
-    payload: dict[str, Any], template_dir: Path, profile_name: str
+    payload: dict[str, Any],
+    template_dir: Path,
+    profile_name: str,
+    *,
+    disclaimer_source: Path | None = None,
+    disclaimer_text: str | None = None,
 ) -> str:
     """Serialize the internal payload into a deterministic XML string."""
     root = ET.Element("ThreatModel", {"xmlns": MODEL_NS, "xmlns:i": XSI_NS})
@@ -6167,7 +6221,17 @@ def render_tm7_xml(
     _add_child(meta_information, "Contributors")
     _add_child(meta_information, "ExternalDependencies")
     high_level_description = _add_child(meta_information, "HighLevelSystemDescription")
-    high_level_description.text = DISCLAIMER_TEXT
+    if (
+        disclaimer_source is None
+        and disclaimer_text is None
+        and payload.get("DisclaimerText")
+    ):
+        high_level_description.text = str(payload["DisclaimerText"])
+    else:
+        high_level_description.text = _security_planning_disclaimer(
+            source_path=disclaimer_source,
+            disclaimer_text=disclaimer_text,
+        )
     _add_child(meta_information, "Owner")
     _add_child(meta_information, "Reviewer")
     _add_child(meta_information, "ThreatModelName")
@@ -6471,6 +6535,8 @@ def generate_tm7_candidate(
     update_path: Path | None,
     overlay_path: Path | None,
     threat_generation_enabled: bool | None = None,
+    disclaimer_source: Path | None = None,
+    disclaimer_text: str | None = None,
 ) -> Path:
     """Generate a TM7 candidate from the supplied spec and optional overlay.
 
@@ -6482,6 +6548,8 @@ def generate_tm7_candidate(
         update_path: Existing model to merge into, when updating.
         overlay_path: Layout overlay to apply, when supplied.
         threat_generation_enabled: Explicit flag, or None to defer to the spec.
+        disclaimer_source: Optional Markdown file override for the disclaimer.
+        disclaimer_text: Optional literal disclaimer text override.
 
     Returns:
         The written model path.
@@ -6532,6 +6600,8 @@ def generate_tm7_candidate(
         existing_model=existing_model,
         threat_generation_enabled=resolved_threat_generation,
         layout_overlay=layout_overlay,
+        disclaimer_source=disclaimer_source,
+        disclaimer_text=disclaimer_text,
     )
     xml_text = render_tm7_xml(
         payload, template_dir, str(profile.get("name") or "sdl_core_generic")
