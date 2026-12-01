@@ -216,11 +216,14 @@ def test_caller_and_bootstrap_scope_declarations_match_exported_policy(
 ) -> None:
     repo_root = pathlib.Path(__file__).parents[5]
     skills = pathlib.Path(__file__).parents[3]
+    plugins = repo_root / ".github/plugins"
     paths = [
         skills / "experimental/mural/references/bootstrap.md",
         repo_root / ".github/agents/design-thinking/dt-coach.agent.md",
-        skills / "project-planning/rai-planner/references/mural-board-bootstrap.md",
-        repo_root / ".github/agents/project-planning/ux-ui-designer.agent.md",
+        plugins
+        / "sdlc-security/skills/project-planning/rai-planner"
+        / "references/mural-board-bootstrap.md",
+        plugins / "project-planning/agents/project-planning/ux-ui-designer.agent.md",
     ]
     documented_scopes = {
         scope

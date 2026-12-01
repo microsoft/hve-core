@@ -105,7 +105,7 @@ Sequence number resolution: Not applicable for the accessibility domain. Filenam
 
 * Display completion summary with counts, assessed skills, and report path.
 * Include excluded skills and reasons when any skill invocation failed.
-* After the completion summary, display the Accessibility-Review CAUTION block from the `disclaimer-language` skill verbatim under a distinct **Professional Review Disclaimer** heading so it is not mistaken for a finding-status row. Emit this disclaimer on every report output; this reviewer is stateless and does not track disclaimer cadence.
+* Read the [Accessibility-Review CAUTION](../../skills/accessibility/accessibility/references/accessibility-review-disclaimer.md) bundled with the `accessibility` skill and display it verbatim after the completion summary under a distinct **Professional Review Disclaimer** heading so it is not mistaken for a finding-status row. Emit this disclaimer on every report output; this reviewer is stateless and does not track disclaimer cadence.
 
 ## Required Protocol
 

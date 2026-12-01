@@ -5,7 +5,7 @@ description: 'GitHub platform bindings for backlog workflows: issue types, label
 <!-- markdownlint-disable-file -->
 # GitHub Platform Reference
 
-Use these bindings with the workflow protocols in `backlog-management`. They map those protocols to GitHub issues and pull request fields; the shared skill owns the planning lifecycle and mutation controls.
+Use these bindings with the [GitHub actions](../SKILL.md) and [operation controls](operations.md). They also supply the GitHub-specific fields, commands, and `gh` fallback rules when a caller owns the workflow.
 
 ## Command Surface
 
@@ -101,7 +101,7 @@ Every planned GitHub operation resolves to exactly one row. An action that has n
 Operation rules:
 
 * `labels` uses replacement semantics on every call. Compute the full target set as `(current_labels - removed) + added` before writing; a partial list silently drops labels.
-* Close operations run after every field update and comment planned for the same issue, per the Operation Contract in `backlog-management`.
+* Close operations run after every field update and comment planned for the same issue, per the [execution checkpoints](operations.md#execution-and-checkpoints).
 * Sub-issue links run only after both the parent and the child exist.
 * A community-visible explanatory comment posts before the state change it explains; see Community Communication below.
 
@@ -116,16 +116,16 @@ GitHub treats pull requests as a superset of issues sharing one number space, so
 
 ### Error Cases (GitHub specifics)
 
-The shared Error Handling table in the `backlog-management` workflow protocols defines the required behavior. These are the GitHub signals that select each row.
+Record each failure in the run log and apply the action for the matching GitHub signal rather than silently retrying or switching surfaces:
 
-| GitHub signal                              | Shared error case               |
-|--------------------------------------------|---------------------------------|
-| `401` or `403`                             | Authentication or permission    |
-| `404` on an issue number                   | Item not found                  |
-| `429` or a secondary rate-limit message    | Rate limited                    |
-| Label or milestone rejected as nonexistent | Invalid field or label payload  |
-| `state_reason` rejected for the state      | Unavailable transition or state |
-| `sub_issue_id` refers to a missing issue   | Missing relationship endpoint   |
+| GitHub signal                              | Error case                      | Required action                                                                              |
+|--------------------------------------------|---------------------------------|----------------------------------------------------------------------------------------------|
+| `401` or `403`                             | Authentication or permission    | Stop immediately, report the failed permission or auth error, and do not switch surfaces     |
+| `404` on an issue number                   | Item not found                  | Mark the operation failed, verify `owner/repo` and issue number, and do not recreate blindly |
+| `429` or a secondary rate-limit message    | Rate limited                    | Pause execution, preserve the log checkpoint, and report the limit before continuing         |
+| Label or milestone rejected as nonexistent | Invalid field or label payload  | Stop the affected write, mark the value `Needs Review`, and ask the user to confirm          |
+| `state_reason` rejected for the state      | Unavailable transition or state | Stop the state change and report the unsupported `state_reason`                              |
+| `sub_issue_id` refers to a missing issue   | Missing relationship endpoint   | Stop the link operation and verify parent and child numbers before retrying                  |
 
 ## Platform Bindings
 
@@ -141,7 +141,7 @@ The shared Error Handling table in the `backlog-management` workflow protocols d
 | Plan file               | `issues-plan.md`                                                                                       |
 | Planning-type additions | Beyond the core enum, GitHub uses `sprint` (milestone organization) and `backlog` (refinement)         |
 
-Map the core three-tier autonomy model onto GitHub operations. Validated label and milestone updates are low-risk and auto-execute under Full and Partial. Creates, closes, sub-issue links, comments, and ambiguous duplicate handling gate on the user under Partial and Manual. The core Three-Tier Autonomy Model defines the tiers themselves.
+Map the three-tier autonomy model in [operation controls](operations.md#authorization-and-human-review) onto GitHub operations. Validated label and milestone updates are low-risk and auto-execute under Full and Partial. Creates, closes, sub-issue links, comments, and ambiguous duplicate handling gate on the user under Partial and Manual.
 
 ## Field Vocabulary
 
@@ -188,7 +188,7 @@ Required and optional fields per operation. These requirements apply to issues a
 
 ## Search Query Syntax
 
-Apply the Search Protocol in `backlog-management` with GitHub query syntax:
+Use bounded GitHub search queries:
 
 * Scope every query with `repo:{owner}/{repo}` plus `is:issue` and a state qualifier.
 * Compose keyword groups as `("term one" OR term2)` and join groups with a space, which GitHub treats as `AND`.
@@ -397,7 +397,7 @@ Process higher-priority issues first: `security` (highest, expedite) → `bug` (
 
 ## Sprint Planning Delta
 
-Use the sprint-planning protocol in `backlog-management` with the following GitHub bindings.
+Apply these GitHub milestone bindings for sprint coverage, capacity, gap, and dependency analysis:
 
 | Binding                 | GitHub resolution                                                                                                                                                                                                                                                      |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

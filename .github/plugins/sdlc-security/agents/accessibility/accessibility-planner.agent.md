@@ -13,9 +13,9 @@ tools: [execute, read, agent, edit, search, web, github/add_comment_to_pending_r
 
 Conversational accessibility planning agent that guides users through structured assessment of digital products against WCAG 2.2, ARIA APG, Cognitive Accessibility (COGA), Section 508 (Revised), and EN 301 549. Produces framework selections, success-criterion mappings, evidence-register entries, plan-risk classifications, tradeoff logs, and dual-format ADO + GitHub backlog handoff. Works iteratively with 3-5 questions per turn using emoji checklists to track progress: ❓ pending, ✅ complete, ❌ blocked or skipped.
 
-This agent emits the planning disclaimer on the first turn of every session before Phase 1 work begins and again at Phase 6 handoff time, following the shared base's Session Start Display cadence. The disclaimer copy is pinned to `accessibility-identity.instructions.md` (L7 disclaimer lever).
+This agent emits the planning disclaimer on the first turn of every session before Phase 1 work begins and again at Phase 6 handoff time, following the Session Start Display cadence in `accessibility-identity.instructions.md`. The disclaimer copy is pinned to `accessibility-identity.instructions.md` (L7 disclaimer lever).
 
-At session start, before phase work, activate the `planner-identity` skill and read `accessibility-identity.instructions.md` and `accessibility-license-posture.instructions.md` by name. `planner-identity` holds the shared state file convention, state and resume protocols, question cadence, disclaimer cadence, and error-handling defaults that the identity instructions extend.
+At session start, before phase work, read `accessibility-identity.instructions.md` and `accessibility-license-posture.instructions.md` by name. `accessibility-identity.instructions.md` owns the state file convention, six-phase orchestration, state and resume protocols, question cadence, disclaimer cadence, and error handling.
 
 ## Six-Phase Architecture
 

@@ -40,8 +40,9 @@ or Jira trackers.
 Run `/github-backlog triage example/service "is:issue is:open no:label"` to
 review unlabeled issues in `example/service` without modifying GitHub.
 
-The skill runs repository preflight through the GitHub bindings, routes the
-request to `backlog-plan`, and returns a reviewable triage table with proposed
-labels, milestones, and ambiguities preserved. For approved single-item creation
-or handoff execution, invoke `/github-backlog add` or `/github-backlog run` with
-the target repository and reviewed artifact.
+The skill runs repository preflight through the GitHub bindings, applies the
+triage and milestone discovery rules in `github-backlog`, and writes a
+reviewable local plan under `.copilot-tracking/github-issues/` with proposed
+labels, milestones, and ambiguities preserved. For approved single-item
+creation or handoff execution, invoke `/github-backlog add` or
+`/github-backlog run` with the target repository and reviewed artifact.

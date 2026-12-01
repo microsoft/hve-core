@@ -5,7 +5,7 @@ description: 'GitHub issue hierarchy rules, type validation, and field conventio
 <!-- markdownlint-disable-file -->
 # GitHub Hierarchy Reference
 
-Apply these rules during read-only PRD planning with `functional-planner` and its selected framework lens. Use the [GitHub bindings](platform.md) for commands, fields, and relationship semantics.
+Apply these rules during read-only PRD planning. Use the [GitHub bindings](platform.md) for commands, fields, and relationship semantics; retain a framework lens if the caller supplied one.
 
 ## Tracking Path
 
@@ -14,7 +14,7 @@ Planning-only artifacts live under `.copilot-tracking/github-issues/prds/<artifa
 * `artifact-analysis.md` — human-readable PRD analysis
 * `issues-plan.md` — the plan file (source of truth for planned operations)
 * `planning-log.md` — progress and resumable state
-* `handoff.md` — the reviewable execution contract for the `Backlog Manager`
+* `handoff.md` — the reviewable operation set for a subsequent `run`; planning does not authorize execution
 
 ## Read-Only Discovery
 
@@ -61,4 +61,4 @@ Preserve existing issue numbers and current field values when a candidate maps t
 
 ## Handoff
 
-The plan ends at a reviewable `handoff.md` for the `Backlog Manager`. Order its operations using the GitHub row of the Operation Contract in the workflows reference of the `backlog-management` skill, and record `Link` operations for every sub-issue relationship so execution creates the hierarchy after both endpoints exist.
+The plan ends at a reviewable `handoff.md` for a subsequent `run` or `Backlog Manager` dispatch. Order its operations using the [execution checkpoints](operations.md#execution-and-checkpoints), and record `Link` operations for every sub-issue relationship so execution creates the hierarchy after both endpoints exist.

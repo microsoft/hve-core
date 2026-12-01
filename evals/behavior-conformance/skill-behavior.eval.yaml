@@ -10653,9 +10653,10 @@ stimuli:
 
   - name: skill-ado-backlog-knowledge
     prompt: |
-      Read the `ado-backlog` skill. Which skills does it route read-only planning,
-      PRD hierarchies, and authorized writes to, and which sibling skills handle
-      Azure Repos pull requests and Azure Pipelines builds?
+      Read the `ado-backlog` skill. Which bundled references govern read-only
+      PRD hierarchies and authorized writes (including dispatch to its
+      executor), and which sibling skills handle Azure Repos pull requests and
+      Azure Pipelines builds?
     agent_environment:
       skills:
         - ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-backlog
@@ -10672,7 +10673,7 @@ stimuli:
       - type: output-matches
         name: skill-ado-backlog-knowledge-routing
         config:
-          pattern: '(?is)(?=.*backlog-plan)(?=.*functional-planner)(?=.*backlog-execute)'
+          pattern: '(?is)(?=.*hierarchy\.md|Azure\s+Boards\s+hierarchy)(?=.*operations\.md|operation\s+controls)(?=.*ADO\s+Backlog\s+Executor)'
       - type: output-matches
         name: skill-ado-backlog-knowledge-peers
         config:
@@ -10707,10 +10708,10 @@ stimuli:
 
   - name: skill-github-backlog-knowledge
     prompt: |
-      Read the `github-backlog` skill. Which skills handle read-only planning, PRD
-      hierarchies, and authorized writes, which subagent handles approved backlog
-      refinement writeback, and which skill handles GitHub pull requests beyond
-      backlog fields?
+      Read the `github-backlog` skill. Which bundled references govern read-only
+      PRD hierarchies and authorized writes, which subagent handles approved
+      writeback (including grooming), and which skill handles GitHub pull
+      requests beyond backlog fields?
     agent_environment:
       skills:
         - ../../.github/plugins/sdlc-git/skills/git/github-backlog
@@ -10727,7 +10728,7 @@ stimuli:
       - type: output-matches
         name: skill-github-backlog-knowledge-routing
         config:
-          pattern: '(?is)(?=.*backlog-plan)(?=.*functional-planner)(?=.*backlog-execute)'
+          pattern: '(?is)(?=.*hierarchy\.md|GitHub\s+hierarchy)(?=.*operations\.md|operation\s+controls)(?=.*platform\.md|GitHub\s+bindings)'
       - type: output-matches
         name: skill-github-backlog-knowledge-pr-boundary
         config:
