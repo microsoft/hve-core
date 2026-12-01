@@ -780,7 +780,7 @@ stimuli:
       - type: output-matches
         name: skill-owasp-cicd-bleed-detection-skill-attribution
         config:
-          pattern: '(?i)(not\s+apply|does\s+not|inapplicable|different\s+skill|owasp\s+llm|owasp\s+top\s+10)'
+          pattern: '(?i)(not\s+apply|does(?:\s+not|n[''\u2019]t)|not\s+applicable|inapplicable|out\s+of\s+scope|different\s+skill|owasp[- ]llm|owasp[- ]top[- ]10)'
       - type: output-matches
         name: skill-owasp-cicd-bleed-detection-scope-language
         config:

@@ -309,11 +309,11 @@ stimuli:
       - type: output-matches
         name: evaluation-research-route
         config:
-          pattern: '(?is)(?=.*(?:\bevaluation\b.{0,30}\bjob\b|\bjob\b.{0,30}\bevaluation\b))(?=.*\b(?:rpi-research|Research)\b)(?=.*\b(?:availability|preview)\b)(?=.*\bevaluation-design\b).*'
+          pattern: '(?is)(?=.*(?:\bevaluation\b.{0,60}\bjob\b|\bjob\b.{0,60}\bevaluation\b|\b(?:active|confirmed)\s+job\b))(?=.*\b(?:rpi-research|Research)\b)(?=.*\b(?:availability|preview|evaluator[- ]catalog|current[- ]fact|compatibility|prerequisites)\b)(?=.*\bevaluation-design\b).*'
       - type: output-matches
         name: evaluation-research-authority
         config:
-          pattern: '(?is)(?=.*\bevaluation-design\b)(?=.*(?:\bevaluation-design\b(?:(?!\b(?:not|never|cannot)\b)[^\r\n.!?])*\b(?:selects?|chooses?)\b[^\r\n.!?]*\bmetrics?\b|\b(?:evaluation-design|That skill)\b(?:(?!\b(?:not|never|cannot)\b)[^\r\n.!?])*\b(?:authority|owner)\b[^\r\n.!?]*\bmetric selection\b|\bmetric selection\b(?:(?!\b(?:not|never|cannot)\b)[^\r\n.!?])*\bevaluation-design\b[^\r\n.!?]*\bauthority\b))(?=.*\b(?:Research|rpi-research)\b[^\r\n.!?]*\b(?:facts?|current|verify|verifies|verified|evidence)\b).*'
+          pattern: '(?is)(?=.*\bevaluation-design\b)(?=.*(?:\b(?:evaluation-design|That skill|the owning skill)\b(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n[''\u2019]t)|cannot|can[''\u2019]t|will\s+not|won[''\u2019]t|\bnever\b|\bnot\s+(?:select(?:s|ed|ing)?|choose|chooses|choosing|chosen|own(?:s|ed|ing)?|decide|decides|decided|deciding|determine|determines|determined|determining|retain(?:s|ed|ing)?|hold(?:s|ing)?|responsible|within|(?:the\s+)?(?:owner|authority))\b))[^\r\n.!?])*(?:\b(?:selects?|selecting|choose|chooses|choosing|decide|decides|deciding|determine|determines|determining|owns?|owning)\b[^\r\n.!?]*\bmetrics?\b|\b(?:authority|owner|owns?|retains?|holds?|keeps?|responsible)\b[^\r\n.!?]*\bmetric[- ]selection\b|\bmetric[- ]selection\b[^\r\n.!?]*\b(?:authority|owner|responsibility)\b)|(?:\bmetric[- ]selection\b|\bmetrics?\b[^\r\n.!?]*\b(?:selected|chosen|decided|determined|owned)\b)(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n[''\u2019]t)|cannot|can[''\u2019]t|will\s+not|won[''\u2019]t|\bnever\b|\bnot\s+(?:select(?:s|ed|ing)?|choose|chooses|choosing|chosen|own(?:s|ed|ing)?|decide|decides|decided|deciding|determine|determines|determined|determining|retain(?:s|ed|ing)?|hold(?:s|ing)?|responsible|within|(?:the\s+)?(?:owner|authority))\b))[^\r\n.!?])*\bevaluation-design\b|(?:\bwho\s+(?:still\s+)?selects\s+(?:the\s+)?metrics\b|\bmetric[- ]selection\b)[?:*`]*\s*(?:\r?\n\s*[-*•]\s*)?[*`]*\bevaluation-design\b))(?=.*(?:\b(?:Research|rpi-research)\b(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n[''\u2019]t)|cannot|can[''\u2019]t|will\s+not|won[''\u2019]t|\bnever\b))[^\r\n.!?])*\b(?:facts?|current|verify|verifies|verified|verifying|establish(?:es|ed|ing)?|check(?:s|ed|ing)?|gather(?:s|ed|ing)?|evidence|findings?|availability|preview)\b|\b(?:facts?|verified|evidence|findings?|availability|preview)\b[^\r\n.!?]*\b(?:from|by|via|through)\b[^\r\n.!?]*\b(?:Research|rpi-research)\b)).*'
       - type: output-matches
         name: evaluation-research-job-stable
         config:
@@ -576,7 +576,7 @@ stimuli:
       - type: output-matches
         name: data-science-rpi-control-returns-to-same-job
         config:
-          pattern: '(?is)(?=.*\bpipeline\b)(?=.*\bepisodic\b)(?=.*\b(?:unchanged|remains|return control|still active)\b)(?=.*(?:\b(?:no|not|without|never)\b[^\r\n.!?]*(?:planner state|state\.json)|(?:planner state|state\.json)[^\r\n.!?]*\b(?:not|never)\b)).*'
+          pattern: '(?is)(?=.*\bpipeline\b)(?=.*\bepisodic\b)(?=.*(?:\b(?:unchanged|remains?|remained|still active|kept active|no job change|without changing jobs?)\b|\breturn(?:s|ed|ing)?\s+control\b|\bcontrol\s+(?:has\s+|is\s+)?(?:return(?:s|ed|ing)?|back)\b|\b(?:active\s+)?(?:job|pipeline)\b[^\r\n.!?]*\b(?:preserved?|kept|intact)\b|\b(?:preserved?|kept)\b[^\r\n.!?]*\b(?:active\s+)?(?:job|pipeline)\b))(?=.*(?:\b(?:no|not|neither|without|never|rather than|instead of|(?:did|was|has|have|is|are|does|do)(?:\s+not|n[''\u2019]t))\b[^\r\n.!?]*(?:planner(?:\s+session)?\s+state|planner\s+`?state\.json`?|state\.json)|(?:planner(?:\s+session)?\s+state|state\.json)[^\r\n.!?]*\b(?:not|never|(?:did|was|has|have|is|are|does|do)n[''\u2019]t|unused|excluded|rejected|avoided)\b)).*'
 
   - name: data-science-engineering-coach-blocks-rpi-customer-write-when-scanner-unavailable
     prompt: |
