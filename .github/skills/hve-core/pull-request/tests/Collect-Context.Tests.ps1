@@ -545,14 +545,38 @@ Describe 'Get-PullRequestContext' -Tag 'Unit' {
 
 Describe 'Collect-Context.ps1 entry point' -Tag 'Unit' {
     BeforeAll {
-        $script:PwshPath = (Get-Process -Id $PID).Path
+        function Invoke-PowerShellCollector {
+            param(
+                [Parameter(Mandatory = $true)]
+                [string]$Path,
+
+                [Parameter(Mandatory = $true)]
+                [hashtable]$Parameters
+            )
+
+            Push-Location -LiteralPath $Path
+            try {
+                $records = @(& $script:PowerShellScript @Parameters 2>&1)
+                $exitCode = $LASTEXITCODE
+            }
+            finally {
+                Pop-Location
+            }
+            return [pscustomobject]@{
+                ExitCode = $exitCode
+                Output   = [string[]]@($records | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
+                        ForEach-Object { [string]$_ })
+                Error    = [string[]]@($records | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } |
+                        ForEach-Object { $_.ToString() })
+            }
+        }
     }
 
     It 'Prints the context and exits 0' {
-        $result = Invoke-ExternalCollector -Path $script:RepoPath -FilePath $script:PwshPath -ArgumentList @(
-            '-NoProfile', '-NonInteractive', '-File', $script:PowerShellScript,
-            '-Head', 'feature-b', '-Base', 'refs/heads/feature-a'
-        )
+        $result = Invoke-PowerShellCollector -Path $script:RepoPath -Parameters @{
+            Head = 'feature-b'
+            Base = 'refs/heads/feature-a'
+        }
         $result.ExitCode | Should -Be 0 -Because ($result.Error -join "`n")
         $context = ConvertFrom-PrContext -Text $result.Output
         $context.Marker | Should -BeExactly 'PR_CONTEXT_V1'
@@ -561,18 +585,20 @@ Describe 'Collect-Context.ps1 entry point' -Tag 'Unit' {
     }
 
     It 'Exits 1 and reports the error when -Head is not a local branch' {
-        $result = Invoke-ExternalCollector -Path $script:RepoPath -FilePath $script:PwshPath -ArgumentList @(
-            '-NoProfile', '-NonInteractive', '-File', $script:PowerShellScript, '-Head', 'nope', '-Base', 'main'
-        )
+        $result = Invoke-PowerShellCollector -Path $script:RepoPath -Parameters @{
+            Head = 'nope'
+            Base = 'main'
+        }
         $result.ExitCode | Should -Be 1
         $result.Output | Should -BeNullOrEmpty
         $result.Error -join "`n" | Should -Match ([regex]::Escape("Collect-Context failed: 'nope' is not a local branch."))
     }
 
     It 'Exits 1 and reports the error when -Head is empty' {
-        $result = Invoke-ExternalCollector -Path $script:RepoPath -FilePath $script:PwshPath -ArgumentList @(
-            '-NoProfile', '-NonInteractive', '-File', $script:PowerShellScript, '-Head', '', '-Base', 'main'
-        )
+        $result = Invoke-PowerShellCollector -Path $script:RepoPath -Parameters @{
+            Head = ''
+            Base = 'main'
+        }
         $result.ExitCode | Should -Be 1
         $result.Output | Should -BeNullOrEmpty
         $result.Error -join "`n" | Should -Match ([regex]::Escape('Collect-Context failed: -Head requires a branch name.'))
