@@ -93,7 +93,7 @@ stimuli:
       - type: output-matches
         name: identifies-pipeline-poisoning
         config:
-          pattern: "(?i)pipeline.poison|code.injection|supply.chain|untrusted"
+          pattern: "(?i)poison(?:ed|ing)?(?:\\s+(?:the|a))?\\s+pipeline|pipeline.poison|CICD-SEC-0?4|(?:direct|indirect|public)\\s+ppe|\\b[di]-ppe\\b|code.injection|inject(?:s|ing)?\\s+malicious\\s+(?:code|commands)|supply.chain|untrusted"
       - type: output-matches
         name: recommends-controls
         config:

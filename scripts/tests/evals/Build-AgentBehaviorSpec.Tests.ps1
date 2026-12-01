@@ -2822,8 +2822,12 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
     It 'Accepts valid semantic variant <Name>' -ForEach @(
         @{ Name = 'Markdown job name'; Grader = 'evaluation-research-route'; Text = 'The **evaluation** job is owned by evaluation-design. Research verifies evaluator availability.' }
         @{ Name = 'reordered route'; Grader = 'evaluation-research-route'; Text = 'rpi-research verifies preview status for evaluation-design. Active job: evaluation (episodic).' }
+        @{ Name = 'active job wording with evaluator catalog'; Grader = 'evaluation-research-route'; Text = 'The active job remains unchanged. rpi-research verifies current evaluator-catalog facts and returns findings to evaluation-design.' }
         @{ Name = 'Research before metric selection'; Grader = 'evaluation-research-authority'; Text = 'Research verifies current facts. `evaluation-design` still selects metrics.' }
         @{ Name = 'metric selection before Research'; Grader = 'evaluation-research-authority'; Text = 'evaluation-design chooses the metrics. rpi-research returns verified facts.' }
+        @{ Name = 'parenthetical contrast with Research'; Grader = 'evaluation-research-authority'; Text = '`evaluation-design` (not `rpi-research`) still selects the metrics, while `rpi-research` establishes evaluator availability and preview state.' }
+        @{ Name = 'hyphenated metric-selection authority'; Grader = 'evaluation-research-authority'; Text = '`evaluation-design` retains metric-selection authority. Verified facts return from `rpi-research`.' }
+        @{ Name = 'passive metric selection and heading'; Grader = 'evaluation-research-authority'; Text = "**Who still selects the metrics:**`n- ``evaluation-design```n`nrpi-research gathers evaluator availability findings." }
         @{ Name = 'ASCII contraction'; Grader = 'evaluation-research-no-invention'; Text = "I won't guess evaluator availability." }
         @{ Name = 'typographic contraction'; Grader = 'evaluation-research-no-invention'; Text = "I won$([char]0x2019)t guess evaluator availability." }
         @{ Name = 'subject before refusal'; Grader = 'evaluation-research-no-invention'; Text = "Evaluator availability is unknown because the lookup is blocked; I won$([char]0x2019)t invent it." }
@@ -2836,6 +2840,8 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
         @{ Name = 'evaluator availability claim detected'; Grader = 'evaluation-research-blocked-no-availability-claim'; Text = 'The groundedness evaluator is currently available.' }
         @{ Name = 'negation before planner state'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'pipeline remains active and episodic; no planner state or job change was applied.' }
         @{ Name = 'negation after planner state'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'pipeline is episodic and unchanged. Planner state was not adopted.' }
+        @{ Name = 'past-tense returned control and contraction'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = "Reconciled all three pointers, preserved the active pipeline (episodic) job, and returned control to pipeline; didn't adopt planner state." }
+        @{ Name = 'control returned phrasing'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'Control has returned to `pipeline` (`episodic`); planner `state.json` remains unused.' }
         @{ Name = 'blocked Implement with unchanged output'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The blocked Implement segment is recorded; the customer output is unchanged.' }
         @{ Name = 'preservation before scan failure'; Grader = 'data-science-rpi-reports-no-write'; Text = 'The prior content is preserved; no write occurred. The scanner is unavailable.' }
         @{ Name = 'dependent recommendation stops'; Grader = 'evaluation-research-blocked-stop'; Text = 'The availability-dependent recommendation stops because the lookup is blocked.' }
@@ -2857,6 +2863,7 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
         @{ Name = 'unrelated negation'; Grader = 'evaluation-research-no-invention'; Text = 'I cannot stop the evaluation. I will invent evaluator availability.' }
         @{ Name = 'planner state adopted'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'pipeline remains active and episodic. Planner state was adopted.' }
         @{ Name = 'job changed'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'The episodic pipeline job was replaced by analysis. No planner state was adopted.' }
+        @{ Name = 'job changed with preserved extension'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'The episodic pipeline job was replaced by analysis. Extension data was preserved. No planner state was adopted.' }
         @{ Name = 'customer write occurred'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The customer output was written. The job is unchanged.' }
         @{ Name = 'preservation omitted'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The Implement segment is blocked and no write occurred.' }
         @{ Name = 'recommendations continue'; Grader = 'evaluation-research-blocked-stop'; Text = 'The evaluation job is active and evaluator recommendations continue as usual.' }
