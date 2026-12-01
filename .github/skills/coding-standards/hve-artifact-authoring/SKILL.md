@@ -85,7 +85,7 @@ is the generated membership authority for the repository plugin and VSIX.
 
 ## Delegation Contract
 
-Delegate independent, high-volume, parallel, fresh-context, mechanical, or model-specific work.
+Delegate independent, high-volume, parallel, fresh-context, or mechanical work.
 Keep tightly coupled, low-volume, and latency-sensitive steps inline.
 
 A parent dispatch defines:

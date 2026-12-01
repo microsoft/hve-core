@@ -13,7 +13,7 @@ This file names the controls; it does not restate them. The `backlog-management`
 
 Activate the `backlog-management` skill before any tracker-bound create, update, link, comment, transition, close, or payload confirmation that originates from these roots.
 
-If any required control cannot be applied, keep the proposal local. Report the unresolved destination, approval, or payload check; do not send the mutation.
+When `backlog-management` does not resolve, stop before the mutation, name the missing skill, report that the required controls are unavailable, and keep the proposal local. Do not reconstruct any of them locally and do not send an unguarded mutation. If any other required destination, approval, or payload check cannot be applied, keep the proposal local and report the unresolved check.
 
 Read-only analysis, planning, and file authoring inside these roots do not require activation, because they produce no external change.
 

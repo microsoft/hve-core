@@ -150,6 +150,7 @@ For community-visible output on GitHub, apply Community Communication in `github
 ## Stop rules
 
 * Stop when the platform is unresolved, the destination is unconfirmed, or an inferred platform has not been confirmed.
+* Stop before any mutating call when `backlog-management` or the active provider skill (`ado-backlog`, `github-backlog`, or `jira`) does not resolve; warn the user by name that platform resolution, autonomy tiers, sanitization guards, or provider rules are unavailable, and do not reconstruct or improvise them locally.
 * Stop before a write if its operation cannot be bound to the confirmed destination, sanitized, or authorized under the active tier.
 * Stop when a handoff or planner artifact carries an unchecked human-review checkbox. Report the path and the specific item.
 * Stop on a probable secret or credential, and on any placeholder that can be neither resolved nor safely described.
@@ -170,3 +171,5 @@ For community-visible output on GitHub, apply Community Communication in `github
 * The core skill body: platform resolution, planning-file lifecycle, reference-ID scheme, similarity assessment, autonomy tiers, sanitization guards, state persistence, human review triggers.
 * The workflows reference: the execution protocol, operation contract, dry-run and error handling, and planning-file templates.
 * The story-quality reference: work-item quality at epic, feature, user story, and task level.
+
+Activate `backlog-management` and the active provider skill by name. When either does not resolve, warn the user by name that platform resolution, autonomy tiers, sanitization guards, or the operation contract are unavailable and stop before any mutating call rather than reconstructing or improvising them locally.

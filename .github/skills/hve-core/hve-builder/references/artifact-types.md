@@ -1,5 +1,5 @@
 ---
-description: 'Responsibility-based artifact architecture, delegation analysis, model fit, and load-timing and authority routing for hve-builder.'
+description: 'Responsibility-based artifact architecture, delegation analysis, host-deferred model selection, and load-timing and authority routing for hve-builder.'
 ---
 <!-- markdownlint-disable-file -->
 # Artifact Architecture and Routing
@@ -26,7 +26,7 @@ For every rule or fact the artifact would carry, place it where it loads at the 
 * Scoped by path: put conventions limited to particular files or languages in path-scoped instructions with an `applyTo` glob.
 * On demand: put recurring workflows and knowledge needed only sometimes in a skill body and its references.
 * Deferred detail: put full schemas, long examples, and reusable skeletons in skill references, templates, and assets.
-* Delegated: put isolated, high-volume, profile-specific, or verification work returning a summary in a subagent.
+* Delegated: put isolated, high-volume, or verification work returning a summary in a subagent.
 
 ### Authority
 
@@ -40,7 +40,7 @@ A single requirement often splits across both axes. For example, "do not write t
 Treat delegation as a first-class architecture decision, not an afterthought. During intake, before settling the shape, analyze what the skill or agent being authored could hand to a subagent.
 
 * Identify functionality a focused subagent could own: high-volume discovery, mechanical checks, or fresh-context review.
-* Weigh delegating against inlining. Delegate when context isolation, parallelism, or a distinct model responsibility repays the dispatch; keep tightly coupled, low-volume, or latency-sensitive work in the current context.
+* Weigh delegating against inlining. Delegate when context isolation or parallelism repays the dispatch; keep tightly coupled, low-volume, or latency-sensitive work in the current context.
 * Design the loop explicitly: define dispatch inputs, owned evidence, return schema, stage gate, and which later step consumes the result. Parallelize only independent work.
 * Favor reuse. Check whether an existing subagent already covers the responsibility before creating a new one, and prefer extending or adjusting an existing subagent over duplicating it.
 * Make the contract executable. A create-only worker writes its owned log once; progressive logs require edit capability. A parent that dispatches subagents declares its allowed agent set.

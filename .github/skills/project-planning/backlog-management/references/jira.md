@@ -9,7 +9,7 @@ Jira delta for the [backlog-management](../SKILL.md) skill. Read this with the c
 
 ## Command Surface
 
-Use the `jira` skill's CLI (`scripts/jira.py`, relative to that skill) for every Jira command. Preflight requires a terminal and a target project key. Let the CLI validate `JIRA_BASE_URL` and either `JIRA_API_TOKEN` or `JIRA_PAT` in process. On incomplete credentials, stop and report variable names only; never use another command path or run credential setup inline.
+Use the `jira` skill's CLI (`scripts/jira.py`, relative to that skill) for every Jira command. When `jira` does not resolve, report the missing skill by name, state that the Jira command surface is unavailable, and stop before any terminal call rather than guessing a path or reconstructing commands locally. Preflight requires a terminal and a target project key. Let the CLI validate `JIRA_BASE_URL` and either `JIRA_API_TOKEN` or `JIRA_PAT` in process. On incomplete credentials, stop and report variable names only; never use another command path or run credential setup inline.
 
 | Category | Command      | Purpose                                                                                                |
 |----------|--------------|--------------------------------------------------------------------------------------------------------|

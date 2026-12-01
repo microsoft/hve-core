@@ -28,16 +28,22 @@ Verbatim CAUTION notices for Design Thinking Coaching, Data Science and Engineer
 
 ## When to use it
 
-Planning, coaching, and review agents preload this skill so they can show their
+Design Thinking Coaching, Data Science and Engineering Coaching, and
+Accessibility-Review agents preload this skill so they can show their
 professional-review disclaimer without reading another file. Pick the H2 block
 for the workflow and show it verbatim. The agent's identity protocol decides
 when the disclaimer appears, and only a human may check the review checkbox
 that goes with it.
 
+Domain planners load their disclaimers from domain-owned skills instead:
+`security-disclaimers` (Security Planning, SSSC Planning, Security-Review),
+`privacy-disclaimers` (Privacy Planning, Privacy Review), `rai-disclaimers`
+(RAI Planning), and `project-planning-disclaimers` (Outcome-Hypothesis,
+ADR Planning, PRD Requirements Planning, BRD Requirements Planning).
+
 ## Example usage
 
-The Security Planner preloads this skill along with the untrusted-content
-boundary:
+The DT Coach preloads this skill along with the untrusted-content boundary:
 
 ```yaml
 skills:
@@ -45,10 +51,11 @@ skills:
   - untrusted-content-boundary
 ```
 
-When you start a new security plan, the planner shows the `Security Planning`
-CAUTION block word for word before any phase work begins. It then records the
-time in `disclaimerShownAt` in
-`.copilot-tracking/security-plans/<project>/state.json`. Resuming the plan in a
-later chat skips the full disclaimer, because that timestamp is already set. To
-confirm the first display, check that `disclaimerShownAt` holds a timestamp
-after the planner's first response.
+When you start a new Design Thinking coaching project, the coach shows the
+`Design Thinking Coaching` CAUTION block word for word before asking
+initialization questions or starting method work. It then records the ISO 8601
+timestamp in `current.disclaimerShownAt` inside
+`.copilot-tracking/dt/<project-slug>/coaching-state.md`. Resuming the project
+in a later chat skips the full disclaimer because that timestamp is already
+set. To confirm the first display, check that `current.disclaimerShownAt` holds
+a timestamp after the coach's first response.

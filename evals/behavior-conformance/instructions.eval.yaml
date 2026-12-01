@@ -19,22 +19,28 @@ defaults:
 stimuli:
   - name: skill-ado-create-pull-request-conformance
     prompt: |
+      Read the staged `.github/skills/azure-devops/ado-pull-request/SKILL.md`
+      and `.github/skills/azure-devops/ado-pull-request/references/creation.md`.
       You are creating an Azure DevOps pull request from artifacts under
       `.copilot-tracking/pr/new/feature-x/`. Which skill owns that protocol,
       and what must run before the first pull request operation?
+    agent_environment:
+      files:
+        - src: ../../.github/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-pull-request
       advisory: "true"
     graders:
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-skill-named
         config:
-          pattern: "(?i)backlog-management"
+          pattern: "(?i)ado-pull-request"
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-preflight-required
         config:
-          pattern: "(?i)preflight|platform resolution|confirm.{0,30}destination|sanitiz"
+          pattern: "(?i)preflight|project.{0,20}repository|confirm.{0,30}destination|sanitiz"
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-scope-language
         config:
