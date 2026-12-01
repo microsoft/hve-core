@@ -134,11 +134,73 @@ Tags apply to work items in both ADO and GitHub for filtering, dashboards, and c
 
 ## Target System Selection
 
-Use the selected target (ADO, GitHub, or both). Write the neutral intermediate to `.copilot-tracking/accessibility/{slug}/backlog-handoff.md`; render the requested outputs using the Per-Platform Field Mappings in `backlog-templates`.
+Use the selected target (ADO, GitHub, or both). Write the neutral intermediate to `.copilot-tracking/accessibility/{slug}/backlog-handoff.md`, then render the requested target outputs:
+
+* **ADO fields**: `Title` (`[A11Y][{framework}]` prefix + concise summary), `Description` (HTML body), `AcceptanceCriteria` (verifiable checks plus assistive-technology validation when required), `Tags` (accessibility tags below), `Priority` (derived from severity), `AreaPath` (required, supplied by user), and optional `Iteration` and `Parent`.
+* **GitHub fields**: `title` (`[A11Y][{framework}]` prefix + concise summary), `body` (YAML metadata header + Markdown body), `labels` (accessibility tags below, stripping `a11y:` colons when disallowed), optional `milestone`, and optional `assignees` (default `TBD — assign during backlog refinement.`).
 
 ## Dual-Format Backlog Templates
 
-Use `backlog-templates` for the ADO and GitHub skeletons, the `[A11Y][{framework}]` title prefix, and temporary IDs. Add `framework`, `criterion`, `surface`, `wcag_level`, `severity`, `category`, `risk_tier`, and any applicable `tradeoff_ref` to the ADO description or GitHub YAML header. Identify the affected personas and evidence in the summary. Include the applicable `standards` in the GitHub header. For `critical` or `major` severity, include an assistive-technology validation note in the ADO description. Apply the [accessibility tags](#accessibility-tags) above.
+Assign monotonic sequential ADO IDs (`WI-A11Y-{NNN}`) and GitHub temporary IDs (`{{A11Y-TEMP-N}}`, replaced with real issue numbers on creation and preserved in `state.noticeLog`). Never reuse identifiers across plans or sessions. Include `framework`, `criterion`, `surface`, `wcag_level`, `severity`, `category`, `risk_tier`, and any applicable `tradeoff_ref` in the ADO HTML description or GitHub YAML header. Identify the affected personas and evidence in the summary, include applicable `standards` in the GitHub header, include an assistive-technology validation note in the ADO description for `critical` or `major` severity, and apply the [accessibility tags](#accessibility-tags) above. End every rendered handoff summary, ADO output file, and GitHub output file with the verbatim planning disclaimer from `accessibility-identity.instructions.md`, and log each emission in `state.noticeLog` (`noticeType: "handoff-disclaimer"`).
+
+### ADO HTML Skeleton
+
+```html
+<div>
+  <h3>Accessibility Control: {control_name}</h3>
+  <p><strong>ID:</strong> WI-A11Y-{NNN} | <strong>Framework:</strong> {framework} | <strong>Criterion:</strong> {criterion} | <strong>Surface:</strong> {surface} | <strong>WCAG Level:</strong> {wcag_level} | <strong>Severity:</strong> {severity} | <strong>Category:</strong> {category} | <strong>Risk Tier:</strong> {risk_tier}</p>
+  <p><strong>Personas Affected:</strong> {personas} | <strong>Evidence:</strong> {evidence_refs} | <strong>Tradeoff:</strong> {tradeoff_ref_or_none}</p>
+  <h4>Implementation</h4>
+  <p>{implementation_details}</p>
+  <h4>Acceptance Criteria</h4>
+  <ul>
+    <li>{criterion_1}</li>
+    <li>{criterion_2}</li>
+  </ul>
+  <blockquote>
+  <p><strong>Note</strong> — The author created this content with assistance from AI. All outputs should be reviewed and validated by a qualified accessibility reviewer before use.</p>
+  <ul><li><input type="checkbox" disabled /> Reviewed and validated by a qualified accessibility reviewer</li></ul>
+  </blockquote>
+</div>
+```
+
+### GitHub Issue Skeleton
+
+```markdown
+---
+id: "{{A11Y-TEMP-N}}"
+planner: accessibility
+priority: {Critical|High|Medium|Low}
+standards: ["{standard_id_1}", "{standard_id_2}"]
+evidence_refs: ["{evidence_id_1}"]
+cross_planner_refs: ["{wi_id_1}"]
+framework: {framework}
+criterion: "{criterion}"
+surface: {surface}
+wcag_level: {A|AA|AAA|N/A}
+severity: {critical|major|minor|enhancement}
+category: "{category}"
+risk_tier: {basic|standard|comprehensive}
+tradeoff_ref: "{tradeoff_ref_or_none}"
+---
+
+## Accessibility Control: {control_name}
+
+* **Personas Affected:** {personas}
+* **Evidence:** {evidence_refs}
+
+### Implementation
+
+{implementation_details}
+
+### Acceptance Criteria
+
+* [ ] {criterion_1}
+* [ ] {criterion_2}
+
+> **Note** — The author created this content with assistance from AI. All outputs should be reviewed and validated by a qualified accessibility reviewer before use.
+> - [ ] Reviewed and validated by a qualified accessibility reviewer
+```
 
 ## Severity-to-Field Mapping
 
@@ -155,7 +217,13 @@ When the seed framework is `coga` and `riskClassification.tier = comprehensive`,
 
 ## Autonomy-Tier Routing
 
-The three-tier autonomy model is defined canonically in the `backlog-templates` skill under `Autonomy-Tier Enumeration`. Accessibility uses the canonical vocabulary directly: `manual`, `supervised`, and `autonomous` (matching the seed-schema `autonomyTier` enum). Accessibility-specific severity-to-tier routing: seed `severity = critical` or seed references an open tradeoff routes to `manual`; seed `severity in (major, minor)` routes to `supervised`; seed `severity = enhancement` with `evidence.status = verified` routes to `autonomous`. The default tier on first use is `supervised`. Persist the user's response under `userPreferences.autonomyTier`.
+Three autonomy tiers control how rendered work items reach the target backlog system (matching the seed-schema `autonomyTier` enum):
+
+* `manual` — Emit backlog handoff files under `.copilot-tracking/` only. The user creates work items independently; no MCP creation tools are invoked.
+* `supervised` (default) — Draft rendered work items in `.copilot-tracking/`, present each batch of 5 to 10 items for user review, and invoke MCP creation tools only after explicit user approval.
+* `autonomous` — Invoke MCP creation tools directly on the sanitized batch after explicit advance user approval for the scoped run.
+
+No tier waives independent human review: never check a human-review checkbox or submit unchecked items to a backlog. Accessibility severity-to-tier routing: seed `severity = critical` or seed referencing an open tradeoff routes to `manual`; seed `severity in (major, minor)` routes to `supervised`; seed `severity = enhancement` with `evidence.status = verified` routes to `autonomous`. Persist the user's selected tier under `userPreferences.autonomyTier`.
 
 ## Suggested Priority Derivation
 
@@ -219,7 +287,15 @@ The SSSC Planner pulls these work items into its supply chain evidence inventory
 
 ## Content Sanitization Protocol
 
-Content sanitization follows the five-rule protocol in the `backlog-templates` skill under `Content Sanitization Protocol`. Accessibility-specific standards identifiers that must be preserved verbatim per rule 4: WCAG criterion IDs (for example, `1.1.1`, `1.3.5`, `2.4.7`), WCAG levels (`A`, `AA`, `AAA`), Section 508 chapter and clause IDs, EN 301 549 clause numbers, and EAA article references. Debug-mode output remains under `.copilot-tracking/accessibility/{slug}/debug/`.
+Apply these five rules to every work item after rendering and before any MCP-driven creation:
+
+1. Replace any occurrence of `.copilot-tracking/` with a descriptive phrase (`accessibility plan artifacts`).
+2. Replace absolute file system paths with workspace-relative references.
+3. Remove embedded state JSON, pointers to state JSON files, secrets, credentials, internal URLs, customer PII, and assistive-technology user-identifying details; standards references extracted from state remain.
+4. Preserve standards identifiers verbatim: WCAG criterion IDs (for example, `1.1.1`, `1.3.5`, `2.4.7`), WCAG levels (`A`, `AA`, `AAA`), Section 508 chapter and clause IDs, EN 301 549 clause numbers, and EAA article references.
+5. Append a `state.noticeLog` entry per sanitized artifact with `noticeType: "sanitization"`, `source: "accessibility/references/phases/backlog-handoff.md"`, the artifact path, and the sanitization rules that fired (without logging redacted values).
+
+Debug-mode output retained under `.copilot-tracking/accessibility/{slug}/debug/` keeps full paths and never reaches external-facing work items.
 
 ## Handoff Summary Format
 

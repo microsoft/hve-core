@@ -88,7 +88,9 @@ Describe 'Planner startup disclosures' -Tag 'Unit' {
             Test-Path $script:accessibilityIdentityPath | Should -BeTrue -Because 'Accessibility identity instructions must exist'
             $content = Get-Content -Path $script:accessibilityIdentityPath -Raw
 
-            $content | Should -Match "The planner follows the shared base's Session Start Display cadence" -Because 'Accessibility should inherit shared startup cadence'
+            $content | Should -Match '(?m)^###\s+Session Start Display\s*$' -Because 'Accessibility identity must own its Session Start Display cadence'
+            $content | Should -Match 'state\.disclaimerShownAt.*null' -Because 'Accessibility startup display must gate on null disclaimerShownAt'
+            $content | Should -Match 'details\.reason: "user-requested-redisplay"' -Because 'Accessibility identity must define explicit user-requested redisplay logging'
             $content | Should -Match 'emit the canonical accessibility disclaimer block below verbatim before Phase 1 work begins' -Because 'Accessibility disclaimer must be upfront, not handoff-only'
         }
 

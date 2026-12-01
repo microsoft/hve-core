@@ -330,9 +330,9 @@ Escalation follows the role hierarchy defined in the repository's `GOVERNANCE.md
 
 ## Integration Instructions
 
-This file is a reference in the `backlog-management` skill. Each consumer loads it through that skill at the point where it composes text that contributors will see.
+This file is a reference in the `github-backlog` skill. Each consumer loads it through that skill at the point where it composes text that contributors will see.
 
-Ownership is split across two components, and both need this file. `Backlog Manager` selects the scenario and prepares the sanitized comment text; it holds no GitHub write tools. `GitHub Backlog Executor` holds the comment and close tools, so it performs the post and the state change and owns the comment-before-closure ordering at execution time. Neither can satisfy the contract alone.
+Ownership is split across two components, and both need this file. The caller (such as a direct `github-backlog` workflow or `Backlog Manager`) selects the scenario and prepares the sanitized comment text. `GitHub Backlog Executor` holds the comment and close tools, so it performs the post and the state change and owns the comment-before-closure ordering at execution time. Neither can satisfy the contract alone.
 
 Current live consumers:
 

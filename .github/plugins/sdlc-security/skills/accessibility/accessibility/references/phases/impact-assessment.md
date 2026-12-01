@@ -185,7 +185,7 @@ autonomyTier: supervised         # manual | supervised | autonomous
 
 ### Autonomy Tier Semantics
 
-The `autonomyTier` value controls how the Phase 6 handoff treats the seed. Semantics are inherited from the `backlog-templates` skill:
+The `autonomyTier` value controls how the Phase 6 handoff treats the seed:
 
 * `manual` — write the seed to a handoff file only; do not create a work item via MCP tools
 * `supervised` — present the seed to the user in a review batch before MCP creation; this is the default for new sessions

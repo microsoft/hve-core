@@ -13,10 +13,10 @@ with a qualitative similarity outcome, a repository-grounded disposition, and
 a maintainer-owned next step. Candidate issues remain unchanged unless a
 maintainer later approves a bounded handoff.
 
-Use the `backlog-management` skill for planning templates, qualitative
-similarity comparison, autonomy, and state persistence. Dispatch approved
-operations to `GitHub Backlog Executor`, which applies the `backlog-execute`
-protocol.
+Use the `github-backlog` skill and its `references/operations.md` for planning
+templates, autonomy, content sanitization, and state persistence. Dispatch
+approved operations to `GitHub Backlog Executor`, which enforces the GitHub
+operation controls, grooming field allowlist, and freshness check.
 
 ## Success Criteria
 
@@ -51,9 +51,8 @@ them.
 ## Grooming Assessment
 
 Assess activity and ownership context, missing or outdated information,
-staleness signals, and possible overlap with other issues. Use the qualitative
-similarity framework in the `backlog-management` skill rather than
-defining a second comparison policy.
+staleness signals, and possible overlap with other issues. Use qualitative
+similarity comparison rather than numeric thresholds:
 
 Every deeply assessed issue has exactly one outcome:
 
@@ -170,8 +169,9 @@ details.
 
 ## Approved Writeback
 
-Store interactive Grooming state under the `backlog` planning type defined by
-the `backlog-management` skill. A grooming handoff may contain only
+Store interactive Grooming state under the `backlog` planning type
+(`.copilot-tracking/github-issues/backlog/<scope>/`) defined by
+`github-backlog`. A grooming handoff may contain only
 `Update` or `Comment` operations and at most one mutating operation per issue.
 It never contains `Close`.
 

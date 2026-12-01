@@ -29,12 +29,12 @@ Plan and apply Azure Boards backlog operations in one Azure DevOps project. Use 
 ## When to use it
 
 Invoke `/ado-backlog` when inspecting, planning, triaging, or applying work-item
-operations in a single Azure DevOps project. It routes read-only planning to
-`backlog-plan`, PRD decomposition to `functional-planner` with Azure Boards
-hierarchy rules, and authorized writes to `backlog-execute` under
-`backlog-management` controls. Use `ado-pull-request` for Azure Repos pull
-requests, `ado-build-info` for Azure Pipelines builds, or `github-backlog` and
-`jira` for other trackers.
+operations in a single Azure DevOps project. It runs read-only discovery, triage,
+sprint, and PRD hierarchy planning directly against the Azure Boards bindings
+and applies authorized writes through `ADO Backlog Executor` under its bundled
+operation controls. Use `ado-pull-request` for Azure Repos pull requests,
+`ado-build-info` for Azure Pipelines builds, or `github-backlog` and `jira` for
+other trackers.
 
 ## Example usage
 

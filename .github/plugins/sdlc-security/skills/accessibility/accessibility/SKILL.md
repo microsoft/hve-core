@@ -26,6 +26,7 @@ This skill is the canonical accessibility reference contract for HVE Core. Agent
 Assessment reference (cross-cutting, not a conformance framework):
 
 * [Assistive-technology announcement model](references/frameworks/at-announcement-model.md) — read this when deciding the announcement-class criteria (WCAG 1.3.1, 4.1.2, 4.1.3): what a screen-reader user should hear, and how to decide it with an accessibility-tree assertion or a manual AT pass.
+* [Accessibility-Review CAUTION](references/accessibility-review-disclaimer.md) — verbatim professional-review disclaimer displayed by `Accessibility Reviewer` after each report summary.
 
 ## Accessibility Planner workflow
 
