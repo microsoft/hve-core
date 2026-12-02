@@ -70,9 +70,10 @@ Both agents use templates to structure their output, ensuring consistent section
 
 ### Quality Controls
 
-* Emoji refinement checklist for tracking section completion
-* Conflict resolution hierarchy: user statements > recent documents > older references
-* Cross-referencing between gathered requirements and codebase analysis
+* Emoji refinement checklist that tracks each question as unanswered, answered, or not applicable, so the agent does not ask the same question twice across turns
+* Section and gate readiness graded by the `BRD Quality Reviewer` and `PRD Quality Reviewer` subagents (`BRD_QUALITY_REPORT_V1` and `PRD_QUALITY_REPORT_V1`)
+* Conflict resolution priority: user statements take precedence over recent documents, which take precedence over older references
+* Cross-referencing between gathered requirements and codebase analysis (PRD Builder)
 
 ## Key Differences
 
@@ -91,60 +92,7 @@ The PRD Builder's longer lifecycle reflects its deeper requirement-building, int
 > [!TIP]
 > Select the agent using the agent picker in the Copilot Chat pane before entering a prompt.
 
-### Option 1: Prompt Shortcut
-
-**BRD Builder:**
-
-```text
-Create a BRD for migrating our authentication service from ADAL to MSAL.
-The current auth implementation is in src/auth/ and serves 12 internal
-applications with ~8,000 daily active users.
-Scope:
-- Business justification for the migration (ADAL end-of-support timeline)
-- Stakeholder impact across the 12 consuming applications
-- Cost analysis: migration effort vs ongoing vulnerability risk
-- Compliance requirements (SOC 2, FedRAMP) affected by the transition
-- Success metrics: zero-downtime migration, no auth regression in any app
-Output using the canonical BRD template from `.github/skills/project-planning/requirements-author/templates/brd/brd-full.md`.
-Save session state to .copilot-tracking/brd-sessions/ for multi-session work.
-```
-
-```text
-Resume my BRD session for the inventory management project. I've
-completed stakeholder interviews and have new data:
-- Warehouse ops team processes 3,000 SKUs daily with 15% error rate
-- Current system downtime costs $12K/hour during peak season
-- Three vendor proposals are in evaluation
-Continue from the Define phase with this evidence.
-```
-
-**PRD Builder:**
-
-```text
-Create a PRD for the self-service analytics dashboard. Target users are
-regional sales managers who currently rely on weekly email reports from
-the BI team. The existing data pipeline is in src/etl/ and writes to
-Azure Synapse.
-Define requirements for:
-- Real-time revenue and pipeline metrics with 15-minute refresh
-- Drill-down from region to territory to individual rep performance
-- Export to PDF and Excel for quarterly business reviews
-- Role-based access: managers see their region, directors see all regions
-Acceptance criteria: dashboard load time under 3 seconds for 90th percentile,
-data freshness within 15 minutes of source system updates.
-```
-
-```text
-Resume my PRD session for the notification system. The Discover phase
-identified 3 notification channels (push, email, in-app) and I've now
-clarified the priority order with stakeholders:
-1. In-app alerts (MVP, needed for Q2 launch)
-2. Push notifications (Q3 follow-up)
-3. Email digests (Q4, low priority)
-Continue building requirements with this phased delivery model.
-```
-
-### Option 2: Direct Agent
+### Option 1: Direct Agent
 
 Select the BRD Builder or PRD Builder using the agent picker in the Copilot Chat pane, then describe your requirements:
 
@@ -173,9 +121,35 @@ Requirements focus:
 - Performance: sub-3-second load for dashboards with up to 1M rows
 ```
 
+```text
+Create a BRD for migrating our authentication service from ADAL to MSAL.
+The current auth implementation is in src/auth/ and serves 12 internal
+applications with ~8,000 daily active users.
+Scope:
+- Business justification for the migration (ADAL end-of-support timeline)
+- Stakeholder impact across the 12 consuming applications
+- Cost analysis: migration effort vs ongoing vulnerability risk
+- Compliance requirements (SOC 2, FedRAMP) affected by the transition
+- Success metrics: zero-downtime migration, no auth regression in any app
+```
+
+```text
+Create a PRD for the self-service analytics dashboard. Target users are
+regional sales managers who currently rely on weekly email reports from
+the BI team. The existing data pipeline is in src/etl/ and writes to
+Azure Synapse.
+Define requirements for:
+- Real-time revenue and pipeline metrics with 15-minute refresh
+- Drill-down from region to territory to individual rep performance
+- Export to PDF and Excel for quarterly business reviews
+- Role-based access: managers see their region, directors see all regions
+Acceptance criteria: dashboard load time under 3 seconds for 90th percentile,
+data freshness within 15 minutes of source system updates.
+```
+
 The PRD Builder begins with its Assess phase and the BRD Builder with Discover. Each checks for existing sessions and evaluates available context before proceeding to questions.
 
-### Option 3: Resume Session
+### Option 2: Resume Session
 
 Continue an interrupted session by referencing the project and providing new context:
 
@@ -184,6 +158,25 @@ Resume my BRD for the customer portal migration. Since our
 last session I've confirmed the budget allocation ($150K for FY26) and
 identified the technical lead for each of the 4 workstreams.
 Continue from where we left off in the Define phase.
+```
+
+```text
+Resume my BRD session for the inventory management project. I've
+completed stakeholder interviews and have new data:
+- Warehouse ops team processes 3,000 SKUs daily with 15% error rate
+- Current system downtime costs $12K/hour during peak season
+- Three vendor proposals are in evaluation
+Continue from the Define phase with this evidence.
+```
+
+```text
+Resume my PRD session for the notification system. The Discover phase
+identified 3 notification channels (push, email, in-app) and I've now
+clarified the priority order with stakeholders:
+1. In-app alerts (MVP, needed for Q2 launch)
+2. Push notifications (Q3 follow-up)
+3. Email digests (Q4, low priority)
+Continue building requirements with this phased delivery model.
 ```
 
 The agent detects session files at `.copilot-tracking/brd-sessions/` or `.copilot-tracking/prd-sessions/` and picks up from the last completed phase.
@@ -324,7 +317,7 @@ Output the PRD with measurable requirements in every section.
 * ✅ Provide a clear project name or scope at invocation to accelerate the opening phase (Assess for a PRD, Discover for a BRD)
 * ✅ Answer iterative questions thoroughly; the agent builds sections as information accumulates
 * ✅ Use output modes (`summary`, `section [name]`, `full`, `diff`) to review progress during long sessions
-* ✅ Let the agent cross-reference requirements against codebase artifacts for consistency
+* ✅ Let the PRD Builder cross-reference requirements against codebase artifacts for consistency
 * ✅ Name `analyze`, `contribute`, or `draft` and name the approved BRD or PRD path for proposal-response work
 * ✅ Follow the `next_operation` value each proposal-response turn reports rather than guessing the next step
 * ❌ Do not skip the Discover phase by providing all requirements up front (the agent needs context)
@@ -341,7 +334,8 @@ Output the PRD with measurable requirements in every section.
 | Session not detected on resume      | Verify session files exist at `.copilot-tracking/brd-sessions/` or `prd-sessions/`                    |
 | Incomplete sections in output       | Use the Section output mode to identify gaps, then answer follow-up questions                         |
 | Template sections feel generic      | Provide domain-specific details during the requirement-building phase for richer content              |
-| Document conflicts with codebase    | Let the Integrate phase run to cross-reference; resolve flagged conflicts before Validate             |
+| Document conflicts with codebase    | PRD: let the Integrate phase cross-reference; resolve flagged conflicts before Validate               |
+| Reference documents conflict        | BRD: resolve the conflicts the agent flags during Define, before the Govern gate                      |
 | Response evidence is incomplete     | Keep the affected claim qualified and assign the smallest human evidence or decision need             |
 | Named source path does not resolve  | Supply the correct path to the approved BRD or PRD; the skill stops rather than answering from memory |
 | Draft recorded but no file appeared | Drafting and rendering are separate; ask for the response draft or appendix explicitly                |
