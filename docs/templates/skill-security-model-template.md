@@ -3,7 +3,7 @@ title: Skill Security Model Template
 description: 'Canonical structure for per-skill STRIDE security models (SECURITY.md) mirroring the repo-wide security model, with data-flow and trust-boundary diagrams, risk-rating tables, and a G-prefixed gap register'
 sidebar_position: 1
 author: microsoft/hve-core
-ms.date: 2026-08-20
+ms.date: 2026-12-02
 ms.topic: reference
 estimated_reading_time: 8
 keywords:
@@ -20,6 +20,16 @@ USAGE: Copy this file to `.github/skills/<package>/<skill>/SECURITY.md` and repl
 rating MUST be derived from the skill's actual runtime — never invent threats or ratings.
 Delete sections only when a category genuinely does not apply, and say so explicitly.
 This template mirrors `docs/security/security-model.md` so per-skill models reach full parity.
+
+Use it only for a skill whose shipped scripts meet a trigger in "When a Model Is Required" in
+`.github/instructions/skill-security-model.instructions.md`, which owns the conformance rules.
+In the copy, replace this page's frontmatter: set `title` to "{{Skill}} Skill Security Model",
+write the skill's own `description`, `keywords`, `ms.date`, and `estimated_reading_time`, keep
+`author: microsoft/hve-core` and `ms.topic: reference`, and drop `sidebar_position`.
+In the same change, add the skill's row (runtime surface and primary residual gaps) to the
+Skill Security Models table in `docs/security/security-model.md`, and remove any `pending` or
+`exempt` entry for the skill from `scripts/linting/skill-security-classification.json`;
+`npm run validate:skills` fails a skill that has a SECURITY.md and still carries an entry.
 -->
 # {{Skill}} Skill Security Model
 
@@ -166,8 +176,10 @@ The following are known limitations recorded so operators can make informed depl
 | G-{{CAT}}-1 | {{gap}} | {{Category-Level, e.g., InfoDisc-Med}} | {{disposition}} |
 
 <!-- Gap IDs are per-file-scoped: G-{STRIDE-token}-{N}. Tokens: SPF, TAM, REP, INF, DOS, EOP,
-plus SUP (supply chain) and TLS (transport) specials. Cite public links only; never reference
-internal `.copilot-tracking/` paths in this shipped artifact. -->
+plus SUP (supply chain) and TLS (transport) specials. Severity is a bare {Category}-{Level}
+token; qualifiers go in the Gap or Status prose. A gap that traces to a cross-skill audit
+finding keeps an `(audit: <old-id>)` parenthetical in its Gap prose. Cite public links only;
+never reference internal `.copilot-tracking/` paths in this shipped artifact. -->
 
 For an active issue tracker entry covering these gaps, see the [hve-core issues list](https://github.com/microsoft/hve-core/issues).
 
