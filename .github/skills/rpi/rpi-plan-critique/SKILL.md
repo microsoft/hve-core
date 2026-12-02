@@ -14,11 +14,11 @@ Return one substantive, evidence-grounded credibility assessment of an RPI imple
 
 ## Flow
 
-1. Confirm the task identity, plan, evidence, requirements, decisions, dependencies, task Requirements, critique output path, critique depth, and any lens reasoning effort supplied by the caller. Use `standard` when depth is omitted. Use `deep` only when the caller records explicit user direction; otherwise downgrade an unsupported deep request to standard and record the limitation. Standalone use needs only these inputs; no planning parent is required.
+1. Confirm the task identity, plan, evidence, requirements, decisions, dependencies, task Requirements, critique output path, critique depth, and any lens reasoning effort supplied by the caller. Use `standard` when depth is omitted. Use `deep` only when the caller records explicit user or coordinating-session direction; otherwise downgrade an unsupported deep request to standard and record the limitation. Standalone use needs only these inputs; no planning parent is required.
 2. Read the plan's headings and its phase, task, and requirement IDs, plus the earlier critique when one is supplied. Do not read unsupplied artifacts, perform open-ended research, browse for additional concerns, or infer missing evidence as fact.
 3. Before any lens runs, write the critique record at the output path from [templates/plan-critique.md](templates/plan-critique.md) with `Critique execution: started`, the inputs and boundary, and one Lens Assessments row per lens with status `queued`. The record grows as the critique runs, so a reader can follow it while it runs.
 4. Decide who assesses the lenses, following [references/lens-assessment.md](references/lens-assessment.md).
-   * When the plan has more than one phase, a dispatch tool is available, and the user's subagent direction allows lens subagents, dispatch the lenses to `RPI Plan Critic`. Without assessing the plan yourself, choose the lenses and their scope from those IDs, select each lens's reasoning effort, using the user's or caller's level when one is set and otherwise the level the lens's work needs, and send every lens in one parallel batch. The reference covers the fallback when `RPI Plan Critic` is unavailable.
+   * When the plan has more than one phase, a dispatch tool is available, and direction from the user or coordinating session allows lens subagents, dispatch the lenses to `RPI Plan Critic`. Without assessing the plan yourself, choose the lenses and their scope from those IDs, select each lens's reasoning effort, using the user's or caller's level when one is set and otherwise the level the lens's work needs, and send every lens in one parallel batch. The reference covers the fallback when `RPI Plan Critic` is unavailable.
    * Otherwise, assess each lens yourself, one at a time, with the same lens questions. Set a lens's row to `in progress` when you start it.
 5. Merge each lens's result as it finishes, as [Merge the returns](references/lens-assessment.md#merge-the-returns) describes: set its row's status, add its verified findings under Findings, merge a duplicate into the finding already recorded, and save the record before the next lens or return. The merged set covers the full boundary across requirements, research, phase and task Goals, task Requirements, Details, References, dependencies, decisions, risks, and missed concerns. For a follow-up critique, mark each earlier finding resolved, still open, or superseded against the current plan rather than repeating it, and add new findings for gaps the revision introduced.
    * Assess coverage across the supplied plan and evidence as a whole. Do not require a task to repeat requirements already established elsewhere solely for restatement. A stated requirement alone does not prove implementation coverage; ground required changes in demonstrated omissions, contradictions, or material evidence gaps.
@@ -37,9 +37,9 @@ Return one substantive, evidence-grounded credibility assessment of an RPI imple
 * Dependencies and task Requirements
 * One critique output path
 * The earlier critique and the plan sections changed since then, when this is a follow-up critique
-* Critique depth and provenance: `standard` by default or `deep` from explicit user direction
+* Critique depth and provenance: `standard` by default or `deep` from explicit user or coordinating-session direction
 * Lens reasoning effort: `auto` by default, which selects each lens's effort from its work, or a user- or caller-set level for every lens or for named lenses
-* Subagent use: `auto` by default, which dispatches the lenses of a multi-phase plan when a dispatch tool is available, or the user's direction, such as `none` or only named uses
+* Subagent use: `auto` by default, which dispatches the lenses of a multi-phase plan when a dispatch tool is available, or direction from the user or coordinating session, such as `none` or only named uses
 
 ## Success criteria
 
@@ -55,7 +55,7 @@ Return one substantive, evidence-grounded credibility assessment of an RPI imple
 * Do not perform research beyond the supplied inputs. Route a material research gap to the planning parent as a Blocked or Revise finding.
 * Do not grade formatting, document cosmetics, or template adherence unless the issue conceals a substantive planning risk.
 * Confirmed user requests and answers outrank critique advice. A conflicting recommendation is rejected when current user direction already resolves it. Classify a significant or divergent issue as a user decision only when current user direction does not resolve it.
-* Do not invoke this skill recursively or request another critique; only the user starts a follow-up critique.
+* Do not invoke this skill recursively or request another critique; only the user or coordinating session starts a follow-up critique.
 * Use plain-text workspace-relative paths in the output artifact.
 
 ## Conversation guidance

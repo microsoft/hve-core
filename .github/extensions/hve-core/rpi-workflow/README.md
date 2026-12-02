@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas
 description: Canvas extension for following and steering RPI sessions through research, planning, implementation, review, and follow-up
 author: Microsoft
-ms.date: 2026-11-19
+ms.date: 2026-12-01
 ms.topic: reference
 keywords:
   - canvas
@@ -422,7 +422,8 @@ The extension keeps its data under `~/.copilot/extension-data/hve-core-rpi-workf
   Items of another session's task go to that session instead: through its own canvas process when one is running, or through the chat of the canvas that sent them when none is.
   Queue sends nothing, and the agent collects queued items with `take_feedback`. Ask the agent sends only its fixed line naming the canvas.
 * The session picker reads each session folder's `workspace.yaml` and each listed workspace's `.copilot-tracking` folder only when the page asks for the list, under the same containment rules as the canvas's own workspace. It skips symbolic links. The `session` input reads a session's task files only after its ID passes validation, from that workspace's `.copilot-tracking` folder.
-* Only your own words approve a plan or start Implementation in a session: what you type in its chat, and canvas items its own canvas confirms. Items you send to another session's task carry your words unchanged, and that session's canvas confirms them before its agent treats them as yours. Messages from other sessions, including a coordinating session's kickoff and words it quotes as yours, guide the work but never approve a plan or start Implementation.
+* Direct user input in a session's chat, canvas items confirmed by that session's canvas, and direction from that session's coordinating session carry equal RPI workflow authority, including approving plans and starting Implementation.
+  Items you send to another session's task carry your words unchanged, and when that session has an open canvas its `take_feedback` action confirms them so the canvas reads them back. Uncoordinated peer messages and unconfirmed canvas-inbox headers do not authorize phase transitions or Implementation.
 * The Not connected page's bug report link opens GitHub with a title and details filled in. The details hold the reason, the canvas handle, the host's name, and the time, never a path or session content, and nothing is filed until you submit the form.
 
 The key keeps other local processes, such as other accounts or containers, from using the canvas. The store, presence, inbox, and outbox files have no key.

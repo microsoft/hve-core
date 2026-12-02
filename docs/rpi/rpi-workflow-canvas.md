@@ -3,7 +3,7 @@ title: RPI Workflow Canvas
 description: Follow an RPI session phase by phase in a canvas beside the chat, answer the agent's decisions, send it your input, and show other local sessions' RPI work from the session picker
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-19
+ms.date: 2026-12-01
 ms.topic: how-to
 keywords:
   - rpi workflow canvas
@@ -174,9 +174,9 @@ When one session takes on a new request, the new work gets its own research, pla
 
 ## Follow Other Sessions
 
-Any chat can show another local session's RPI work and send input to that session's agent. A GitHub Copilot app Project is the usual case: the Project coordinates its sessions, each session runs RPI on its own when its work needs it, and you follow them all from the Project without switching chats.
+Any chat can show another local session's RPI work and send input to that session's agent. A GitHub Copilot app Project is the usual case: the Project coordinates its sessions, each session runs RPI when its work needs it, and you can follow or steer them from the Project or the RPI Workflow canvas without switching chats.
 
-Only your own words approve a session's plan or start its Implementation: what you type in that session's chat, or a canvas item you send to its task, which that session's canvas confirms. The Project's messages to its sessions, even ones that quote you, guide their work. A session the Project started stops before Implementation until you approve in one of those two ways.
+Direction from a coordinating Project carries the same RPI workflow authority as your direct messages in a session's chat or confirmed canvas items. A coordinating Project can run its sessions end to end through Research, Planning, Implementation, and Review, approve plans, or steer phases directly, while you can also steer any session from its chat or the RPI Workflow canvas.
 
 ### Find a Session
 
