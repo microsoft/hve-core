@@ -190,10 +190,10 @@ ADRs are durable, version-controlled artifacts that travel with the repository a
 
 ## ASR Trigger Schema (GP-07)
 
-Architecturally Significant Requirements (ASRs) are recorded in the ADR frontmatter under `asrTriggers`. Each entry is a 3-field object:
+Architecturally Significant Requirements (ASRs) are recorded in the ADR frontmatter under `asr_triggers` (the session state keeps them in `state.asrTriggers`). Each entry is a 3-field object:
 
 ```yaml
-asrTriggers:
+asr_triggers:
   - kind: cost | performance | security | compliance | availability | scalability | maintainability | evolvability
     evidence: <free-text reference; required>
     note: <≤280 char rationale; required>
