@@ -38,7 +38,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remark-directive": "4.0.0",
-    "remark-github-blockquote-alert": "2.1.0"
+    "remark-github-blockquote-alert": "2.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
@@ -46,7 +46,7 @@
     "@docusaurus/types": "3.10.2",
     "@happy-dom/jest-environment": "21.0.4",
     "@playwright/test": "1.65.1",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/jest": "30.0.0",
     "@types/jest-axe": "3.5.9",
@@ -57,7 +57,7 @@
     "eslint-plugin-jsx-a11y-x": "0.2.0",
     "eslint-plugin-mdx": "3.10.1",
     "express": "5.3.0",
-    "express-rate-limit": "8.7.4",
+    "express-rate-limit": "8.7.5",
     "identity-obj-proxy": "3.0.0",
     "jest": "30.5.2",
     "jest-axe": "11.0.0",
@@ -85,18 +85,19 @@
     "brace-expansion@^2": "2.1.7",
     "brace-expansion@^5": "5.0.12",
     "browserslist": "4.28.8",
+    "cross-spawn@^7": "7.1.2",
     "dompurify": "3.4.17",
     "express": "5.3.0",
     "fast-uri": "3.1.9",
-    "glob@^10": "14.0.3",
-    "glob@^13": "14.0.3",
+    "glob@^10": "14.0.7",
+    "glob@^13": "14.0.7",
     "handlebars": "4.7.10",
     "happy-dom": "21.0.4",
     "@istanbuljs/load-nyc-config": {
       "js-yaml": "4.3.2"
     },
     "http-cache-semantics": "4.3.0",
-    "http-proxy-middleware": "2.0.10",
+    "http-proxy-middleware": "2.0.12",
     "image-size": "npm:image-size-next@2.1.1",
     "ip-address": "10.7.4",
     "js-yaml@^4": "4.3.2",
@@ -104,8 +105,9 @@
     "katex": "0.18.2",
     "lodash-es": "4.18.1",
     "minimatch@^3": "3.1.5",
-    "minimatch@^9": "11.0.3",
-    "minimatch@^10": "11.0.3",
+    "minimatch@^9": "11.0.10",
+    "minimatch@^10": "11.0.10",
+    "minimatch@^11": "11.0.10",
     "nanoid": "3.3.18",
     "picomatch": "4.0.4",
     "postcss": "8.5.25",
@@ -116,10 +118,14 @@
     "shell-quote": "1.11.0",
     "source-map-js": "1.2.2",
     "svgo@^3": "3.3.5",
+    "terser@^5": "5.51.4",
     "tinypool": "2.2.0",
     "undici": "8.12.2",
     "uuid": "14.0.0",
     "webpack-dev-middleware": "7.4.6",
-    "webpack-dev-server": "5.2.6"
+    "webpack-dev-server": "5.2.6",
+    "websocket-driver": "0.8.3",
+    "ws@^7": "7.5.14",
+    "ws@^8": "8.23.1"
   }
 }
