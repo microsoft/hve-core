@@ -2,7 +2,7 @@
 title: SSSC Planner - Product Requirements Document
 description: Product requirements for an SSSC Planner that helps HVE-Core and downstream projects keep supply chain security planning consistent, auditable, and actionable.
 author: GitHub Copilot
-ms.date: 2026-08-26
+ms.date: 2026-12-03
 ms.topic: concept
 sidebar_position: 1
 keywords: [prd, sssc, supply chain security, planner, governance]
@@ -31,7 +31,7 @@ Version 0.1 draft | Status Draft for maintainer review | Owner HVE-Core maintain
 
 ### Context
 
-The Secure Software Supply Chain (SSSC) Planner is a phase-based conversational planning capability for HVE-Core and downstream adopters. It guides a user from supply chain scoping through capability assessment, standards mapping, gap analysis, backlog generation, and final handoff. The planner coordinates three product surfaces: the SSSC Planner agent, entry prompts and instructions, and the `supply-chain-security` skill that holds durable standards and taxonomy references.
+The Secure Software Supply Chain (SSSC) Planner is a phase-based conversational planning capability for HVE-Core and downstream adopters. It guides a user from supply chain scoping through capability assessment, standards mapping, gap analysis, backlog generation, and final handoff. The planner coordinates three product surfaces: the SSSC Planner agent, its entry modes and identity instructions, and the `supply-chain-security` skill that holds durable standards and taxonomy references.
 
 HVE-Core distributes reusable AI-assisted engineering assets. When downstream projects adopt those assets, supply chain planning guidance can shape how other teams evaluate dependency risk, build integrity, artifact signing, SBOM readiness, and remediation backlog priorities. The SSSC Planner therefore needs product-grade behavior: explicit state, clear user gates, standards-backed references, review boundaries, and a high-quality handoff experience.
 
@@ -43,7 +43,7 @@ The opportunity is to turn supply chain security planning from scattered guidanc
 
 | Goal ID | Statement | Type | Baseline | Target | Timeframe | Priority |
 |---------|-----------|------|----------|--------|-----------|----------|
-| G-001 | Make the generalized SSSC Planner discoverable and usable from security and project-planning workflows. | Adoption | Planner artifacts exist but need product-level PRD alignment | The `hve-core` recipe exposes agent, prompts, instructions, and skill references consistently | Target release v4.1 prerelease | Must have |
+| G-001 | Make the generalized SSSC Planner discoverable and usable from security and project-planning workflows. | Adoption | Planner artifacts exist but need product-level PRD alignment | The root `plugin.json` exposes the agent, instructions, and skill references consistently | Target release v4.1 prerelease | Must have |
 | G-002 | Preserve SSSC planning state across sessions without losing gates, notices, references, or handoff decisions. | Quality | State schema and tests exist | 100% SSSC state schema and context preservation tests pass | Target release v4.1 prerelease | Must have |
 | G-003 | Produce evidence-backed assessments against recognized supply chain security references. | Security | Supply chain skill packages durable references | Every assessment maps findings to the skill reference set or explicitly delegates research | Target release v4.1 prerelease | Must have |
 | G-004 | Convert prioritized gaps into the existing shared HVE-Core backlog handoff contract for backlog managers. | Delivery | Shared backlog handoff conventions exist | Every generated item includes acceptance criteria, adoption steps, priority, evidence, standards traceability, downstream applicability context, and review boundaries | Target release v4.1 prerelease | Must have |
@@ -54,11 +54,11 @@ The opportunity is to turn supply chain security planning from scattered guidanc
 
 ### Current Situation
 
-Supply chain security planning guidance exists across the SSSC Planner agent, consolidated instructions, entry prompts, state schema, tests, marketplace metadata, and the `supply-chain-security` skill. The current foundation is strong, but the product intent needs a complete PRD that aligns the agent, prompts, instructions, skill, validation, diagrams, and handoff expectations around a single user experience.
+Supply chain security planning guidance exists across the SSSC Planner agent, consolidated instructions, state schema, tests, plugin manifest, and the `supply-chain-security` skill. The current foundation is strong, but the product intent needs a complete PRD that aligns the agent, entry modes, instructions, skill, validation, diagrams, and handoff expectations around a single user experience.
 
 ### Problem Statement
 
-HVE-Core needs an SSSC Planner that feels like a coherent product rather than a set of related artifacts. Without a product-level requirements model, maintainers can unintentionally change prompts, instructions, skill references, state schema, or generated outputs in ways that weaken the planner experience, fragment standards attribution, or create downstream supply chain risk.
+HVE-Core needs an SSSC Planner that feels like a coherent product rather than a set of related artifacts. Without a product-level requirements model, maintainers can unintentionally change entry modes, instructions, skill references, state schema, or generated outputs in ways that weaken the planner experience, fragment standards attribution, or create downstream supply chain risk.
 
 ### Root Causes
 
@@ -75,11 +75,11 @@ If the SSSC Planner remains underspecified as a product, users may receive incon
 
 | Persona | Goals | Pain Points | Impact |
 |---------|-------|-------------|--------|
-| HVE-Core maintainer | Ship reliable planner artifacts through the marketplace recipe and extension packaging | Needs confidence that agent, prompts, instructions, skill, tests, and generated outputs stay aligned | Fewer regressions and clearer release readiness |
+| HVE-Core maintainer | Ship reliable planner artifacts through `plugin.json` membership and extension packaging | Needs confidence that agent, instructions, skill, tests, and generated outputs stay aligned | Fewer regressions and clearer release readiness |
 | Security reviewer | Validate assessment evidence, standards mappings, and backlog items | Needs traceable findings and explicit review boundaries | Higher confidence in remediation priorities |
 | Agent and instruction author | Improve planner behavior without duplicating standards content | Needs a clear source of truth for orchestration versus domain references | Easier maintenance and lower drift risk |
 | Downstream project owner | Apply HVE-Core supply chain planning to a local repository | Needs practical recommendations that fit the local stack | Safer adoption and better backlog quality |
-| Release manager | Package and publish SSSC assets | Needs recipe, plugin, and extension outputs to stay consistent | Cleaner releases and fewer packaging surprises |
+| Release manager | Package and publish SSSC assets | Needs `plugin.json` and extension packaging outputs to stay consistent | Cleaner releases and fewer packaging surprises |
 | Governance stakeholder | Audit planning controls and evidence | Needs durable state, notices, and artifact integrity options | Better evidence posture |
 
 ### Journeys
@@ -108,7 +108,7 @@ journey
 ### In Scope
 
 * SSSC Planner agent behavior and startup contract.
-* SSSC entry prompts for capture, PRD-seeded, BRD-seeded, and security-plan-seeded flows.
+* SSSC entry modes for capture, PRD-seeded, BRD-seeded, and security-plan-seeded flows, resolved by the agent from the user's request, supplied artifacts, or an incoming handoff.
 * Consolidated SSSC planner instructions for phase orchestration, state, questions, handoff, and recovery.
 * `supply-chain-security` skill usage for standard catalogs, capabilities inventory, mappings, adoption taxonomies, and priority derivation.
 * Persistent PRD-seeded product requirements for state schema, validation tests, packaging, and documentation.
@@ -163,8 +163,8 @@ The SSSC Planner helps teams create auditable, standards-aware supply chain secu
 ```mermaid
 graph LR
   accTitle: SSSC Planner System Architecture
-  accDescr: Entry prompts invoke the planner, which combines instructions, session state, supply-chain standards, and research to produce reviewed assessment artifacts for backlog handoff.
-    User["User or reviewer"] --> Entry["Entry prompt<br/>capture, from PRD, from BRD, from security plan"]
+  accDescr: Entry modes seed the planner, which combines instructions, session state, supply-chain standards, and research to produce reviewed assessment artifacts for backlog handoff.
+    User["User or reviewer"] --> Entry["Entry mode<br/>capture, from PRD, from BRD, from security plan"]
     Entry --> Agent["SSSC Planner agent"]
     Agent --> Instructions["SSSC planner instructions<br/>phase protocol and state rules"]
     Agent --> State["state.json<br/>phase, gates, notices, references"]
@@ -197,16 +197,16 @@ flowchart TD
     P6 -.-> A5["handoff files and optional manifest"]
 ```
 
-  ### Entry Prompt Contracts
+  ### Entry Mode Contracts
 
-  | Prompt | Entry mode | Primary source | Required behavior | Fallback |
-  |--------|------------|----------------|-------------------|----------|
-  | `sssc-capture.prompt.md` | capture | Conversation and repository pre-scan | Initialize a fresh SSSC session, preserve startup notice state, pre-populate Phase 1 where evidence exists, and ask focused scoping questions. | Ask for a project slug when one is not provided. |
-  | `sssc-from-prd.prompt.md` | from-prd | PRD artifacts and supporting context | Locate PRD sources, extract product scope and supply chain-relevant constraints, and present confirmed and missing context as a checklist. | Fall back to capture mode when no PRD artifacts are found. |
-  | `sssc-from-brd.prompt.md` | from-brd | BRD artifacts and supporting context | Locate BRD sources, extract business drivers, compliance expectations, stakeholder criteria, and missing technical supply chain context. | Fall back to capture mode when no BRD artifacts are found. |
-  | `sssc-from-security-plan.prompt.md` | from-security-plan | Security Planner artifacts | Locate existing Security Planner state and artifacts, extract relevant technology, threat, control, and gap context, and set `securityPlannerLink`. | Fall back to capture mode when no Security Planner artifacts are found. |
+  | Entry mode | Selected when | Primary source | Required behavior | Fallback |
+  |------------|---------------|----------------|-------------------|----------|
+  | capture | The user starts without seed artifacts | Conversation and repository pre-scan | Initialize a fresh SSSC session, preserve startup notice state, pre-populate Phase 1 where evidence exists, and ask focused scoping questions. | Ask for a project name when one is not provided. |
+  | from-prd | The user asks to start from product requirements or supplies a PRD | PRD artifacts and supporting context | Locate PRD sources, extract product scope and supply chain-relevant constraints, and present confirmed and missing context as a checklist. | Fall back to capture mode when no PRD artifacts are found. |
+  | from-brd | The user asks to start from business requirements or supplies a BRD | BRD artifacts and supporting context | Locate BRD sources, extract business drivers, compliance expectations, stakeholder criteria, and missing technical supply chain context. | Fall back to capture mode when no BRD artifacts are found. |
+  | from-security-plan | The user asks to extend a completed Security Planner assessment or arrives through its handoff | Security Planner artifacts | Locate existing Security Planner state and artifacts, extract relevant technology, threat, control, and gap context, and set `securityPlannerLink`. | Fall back to capture mode when no Security Planner artifacts are found. |
 
-  Each prompt must display the SSSC planning caution and framework attribution before analysis when required by state, scan the shared supporting context sources defined by the consolidated instructions, initialize `.copilot-tracking/sssc-plans/{project-slug}/state.json`, and avoid restating standards tables that belong in the `supply-chain-security` skill.
+  Each entry mode must display the SSSC planning caution and framework attribution before analysis when required by state, scan the shared supporting context sources defined by the consolidated instructions, initialize `.copilot-tracking/sssc-plans/{project-slug}/state.json`, and avoid restating standards tables that belong in the `supply-chain-security` skill.
 
 ### State and Artifact Model
 
@@ -254,7 +254,7 @@ erDiagram
     NOTICE {
       string noticeType
       string shownAt
-      string sourceFile
+      string source
     }
     HANDOFF_ITEM {
       string targetSystem
@@ -268,19 +268,20 @@ erDiagram
 ```mermaid
 graph TD
   accTitle: SSSC Planner Distribution Pipeline
-  accDescr: Agent, prompt, instruction, and skill sources feed the marketplace recipe, which generates plugin and extension outputs that are checked by the repository test suites.
+  accDescr: Agent, instruction, and skill sources feed the root plugin manifest, which drives extension packaging, and the generated reference pages; the repository test suites check each output.
     Source["Source artifacts"] --> AgentFile[".github/agents/security/sssc-planner.agent.md"]
-    Source --> PromptFiles[".github/prompts/security/sssc-*.prompt.md"]
     Source --> InstructionFile[".github/instructions/security/sssc-planner.instructions.md"]
     Source --> SkillFiles[".github/skills/security/supply-chain-security/"]
-    AgentFile --> Recipe[".github/plugin/marketplace.json<br/>hve-core recipe"]
-    PromptFiles --> Recipe
-    InstructionFile --> Recipe
-    SkillFiles --> Recipe
-    Recipe --> Plugins["plugins/hve-core generated output"]
-    Recipe --> Extension["HVE Core extension manifest and README"]
-    Tests["schema, context, skill, marketplace tests"] --> Recipe
-    Tests --> Plugins
+    AgentFile --> Manifest["plugin.json<br/>root plugin manifest"]
+    InstructionFile --> Manifest
+    SkillFiles --> Manifest
+    AgentFile --> RefDocs["docs/reference/ generated asset pages"]
+    InstructionFile --> RefDocs
+    SkillFiles --> RefDocs
+    Catalog[".github/plugin/marketplace.json<br/>hve-core locator"] --> Manifest
+    Manifest --> Extension["HVE Core extension manifest and README"]
+    Tests["schema, context, skill, plugin manifest tests"] --> Manifest
+    Tests --> RefDocs
     Tests --> Extension
 ```
 
@@ -288,47 +289,48 @@ graph TD
 
   The SSSC Planner product shall follow the existing HVE-Core artifact processes instead of defining a parallel implementation path.
 
-  * Prompt files under `.github/prompts/security/sssc-*.prompt.md` are entry wrappers. They select capture, PRD-seeded, BRD-seeded, or Security Planner-seeded mode, initialize or resume state, and delegate conversation ownership to `agent: SSSC Planner`.
-  * Prompt files shall not duplicate shared phase protocols, durable standards tables, backlog handoff contracts, or telemetry vocabulary.
+  * Entry modes (capture, PRD-seeded, BRD-seeded, or Security Planner-seeded) are resolved by the SSSC Planner agent from the user's request, supplied artifacts, or an incoming handoff. The repository ships no `.github/prompts/` entry wrappers; the agent and its identity instructions own entry-mode discovery, pre-scan, and fallback rules.
+  * Entry-mode guidance shall not duplicate shared phase protocols, durable standards tables, backlog handoff contracts, or telemetry vocabulary.
   * `.github/agents/security/sssc-planner.agent.md` owns user-facing orchestration, phase progression, gate behavior, handoff sequencing, cross-planner routing, and skill-loading contracts.
-  * `.github/instructions/security/sssc-planner.instructions.md` owns auto-applied behavior for SSSC plan artifacts, state expectations, phase protocols, required notices, session recovery, and opt-in artifact signing defaults.
+  * `.github/instructions/security/sssc-planner.instructions.md` owns auto-applied behavior for SSSC plan artifacts, state expectations, phase protocols, required notices, session recovery, and opt-in artifact signing defaults. It extends the shared `planner-identity` skill.
+  * `.github/skills/shared/planner-identity/SKILL.md` owns the state file convention, State and Resume Protocols, question cadence, and disclaimer cadence shared by the phase-based planners, while `.github/skills/shared/disclaimer-language/SKILL.md` owns the canonical SSSC Planning disclaimer wording.
   * `.github/skills/security/supply-chain-security/SKILL.md` owns durable supply chain security standards references, the capability inventory, mappings, taxonomies, and priority derivation rules.
   * `.github/skills/shared/telemetry-foundations/SKILL.md` owns telemetry vocabulary, while `.github/instructions/shared/telemetry-overlay.instructions.md` applies telemetry acceptance-criteria expectations to PRD sessions and SSSC planning artifacts.
-  * `docs/templates/sssc-plan-template.md` owns the final SSSC plan output structure. Product requirements may reference the template but should not fork its section contract.
+  * `.github/instructions/security/sssc-planner.instructions.md` also owns the skeleton of the consolidated plan the planner writes at `ssscPlanFile` (`sssc-plan.md`). `docs/templates/sssc-plan-template.md` documents a reference SSSC assessment structure. Product requirements may reference either but should not fork their section contracts.
   * `scripts/linting/schemas/sssc-state.schema.json` owns persisted SSSC state validity. Pester tests validate schema fixtures and protect inline state-context copies from drifting across agent and instruction files.
-  * The `hve-core` entry in `.github/plugin/marketplace.json` owns packaged discoverability for the SSSC prompt, instruction, agent, skill, and shared dependency surfaces.
-  * Source artifacts shall be updated first. Generated plugin and extension outputs shall be regenerated through repository scripts and shall not be edited directly.
+  * The root `plugin.json` owns packaged discoverability for the SSSC instruction, agent, skill, and shared dependency surfaces. `.github/plugin/marketplace.json` holds only the `hve-core` locator that points at the repository root.
+  * Source artifacts shall be updated first. `plugin.json` and the `docs/reference/` asset pages are committed generated outputs, regenerated through `npm run plugin:sync` and `npm run docs:generate`; `npm run extension:prepare` writes the local extension packaging outputs. None of these shall be edited directly.
   * PRD and documentation edits shall follow the repository Markdown, Docusaurus, writing-style, and telemetry overlay instructions that apply to `docs/**` and `.copilot-tracking/prd-sessions/**`.
 
 ## 6. Functional Requirements
 
 | FR ID | Title | Description | Goals | Personas | Priority | Acceptance | Notes |
 |-------|-------|-------------|-------|----------|----------|------------|-------|
-| FR-001 | Entry mode selection | The planner shall support capture, from-PRD, from-BRD, and from-security-plan entry modes. | G-001, G-006 | User, maintainer | Must | Each entry prompt initializes or pre-populates Phase 1 context, displays required startup notices, scans shared supporting context, and records processed references. | Aligns to existing prompt set |
-| FR-002 | Startup disclaimer and attribution | The planner shall display required SSSC planning disclaimer and standards attribution before analysis when `disclaimerShownAt` is null. | G-002, G-005 | Security reviewer, governance stakeholder | Must | State records `disclaimerShownAt` and appends a notice entry. | Full wording remains in shared disclaimer instructions |
+| FR-001 | Entry mode selection | The planner shall support capture, from-PRD, from-BRD, and from-security-plan entry modes. | G-001, G-006 | User, maintainer | Must | Each entry mode initializes or pre-populates Phase 1 context, displays required startup notices, scans shared supporting context, and records processed references. | Aligns to the agent's four entry modes |
+| FR-002 | Startup disclaimer and attribution | The planner shall display required SSSC planning disclaimer and standards attribution before analysis when `disclaimerShownAt` is null. | G-002, G-005 | Security reviewer, governance stakeholder | Must | State records `disclaimerShownAt` and appends a notice entry. | Full wording remains in the shared `disclaimer-language` skill |
 | FR-003 | Phase-gated workflow | The planner shall enforce the six SSSC phases with hard gates at Phases 1, 4, and 6. | G-002, G-006 | User, security reviewer | Must | Hard gates require explicit confirmation and timestamp before advancement. | Phases 2, 3, and 5 summarize and advance unless blocked |
 | FR-004 | Progressive scoping interview | The planner shall begin Phase 1 with user-centered discovery before introducing standards vocabulary. | G-006 | User, downstream project owner | Should | Phase 1 asks 3 to 5 focused questions per turn and records skipped or answered items. | Supports exploration-first coaching |
 | FR-005 | Skill reference loading | The planner shall load required `supply-chain-security` skill references at each phase entry before analysis. | G-003 | Agent author, security reviewer | Must | Missing references halt phase analysis with a clear error instead of improvised standards content. | Protects against stale or fabricated mappings |
 | FR-006 | Capability assessment | The planner shall assess the target repository against the combined supply chain capability inventory. | G-003 | Security reviewer | Must | `supply-chain-assessment.md` records current state, evidence, uncertainty, and reviewer notes for each applicable capability. | Capability catalog remains in skill |
 | FR-007 | Standards mapping | The planner shall map assessment posture against OpenSSF Scorecard, SLSA, Best Practices Badge, Sigstore, and SBOM references. | G-003 | Security reviewer, governance stakeholder | Must | `standards-mapping.md` includes current and target posture with source references. | External research is delegated when embedded references are insufficient |
 | FR-008 | Gap analysis | The planner shall compare current and target posture, then categorize and size gaps. | G-003, G-004 | Security reviewer, maintainer | Must | `gap-analysis.md` sorts gaps by derived risk and includes adoption category, effort, rationale, and dependencies. | Phase 4 is a hard gate |
-| FR-009 | Backlog generation | The planner shall convert accepted gaps into the existing shared HVE-Core backlog handoff contract. | G-004 | Maintainer, release manager | Must | Each item has priority, acceptance criteria, standards traceability, evidence, adoption steps, affected files, dependencies, downstream applicability context, and review boundaries. | Target backlog systems are selected by users and backlog managers |
+| FR-009 | Backlog generation | The planner shall convert accepted gaps into the existing shared HVE-Core backlog handoff contract. | G-004 | Maintainer, release manager | Must | Each item has priority, acceptance criteria, standards traceability, evidence, adoption steps, affected files, dependencies, downstream applicability context, and review boundaries. | Target backlog systems are selected by users and backlog managers; `userPreferences.targetSystem` records `ado`, `github`, or `both` |
 | FR-010 | Handoff finalization | The planner shall produce a final consolidated SSSC plan and shared-format handoff for backlog managers. | G-004, G-005 | User, backlog manager | Must | Phase 6 output lists every produced artifact, review status, posture recap, and backlog-manager next steps. | `ssscPlanFile` is primary durable deliverable |
 | FR-011 | Artifact integrity option | The planner shall offer optional SHA-256 manifest generation and signing for final session artifacts. | G-002, G-005 | Release manager, governance stakeholder | Should | State records `signingRequested` and `signingManifestPath` when selected. | Signing is always opt-in and must not block Phase 6 handoff completion |
 | FR-012 | Downstream applicability capture | The planner shall capture downstream context before generating project-specific recommendations outside HVE-Core. | G-005 | Downstream project owner, security reviewer | Must | Handoff includes the current required SSSC state context fields: tech stack, package managers, CI platform, release strategy, and compliance targets. Local security ownership is captured when provided and remains advisory for v4.1 prerelease. | Prevents unsafe copy-paste adoption |
 | FR-013 | Resume and recovery | The planner shall resume from existing state and recover after context summarization. | G-002, G-006 | User, maintainer | Must | Resume flow reads state, validates required fields, summarizes progress, and continues from next incomplete action. | Missing state is reconstructed when feasible |
 | FR-014 | Cross-agent integration | The planner shall cross-link relevant Security Planner and RAI Planner artifacts without duplicating their analysis. | G-001, G-005 | Security reviewer, maintainer | Should | State records `securityPlannerLink` and `raiPlannerLink` when artifacts exist. | Security Planner can dispatch to SSSC |
-| FR-015 | Recipe and packaging alignment | The product shall keep agent, prompt, instruction, and skill artifacts registered in the `hve-core` recipe and generated outputs. | G-001 | Maintainer, release manager | Must | Marketplace validation passes and generated plugin or extension outputs reflect the same planner surface. | Generated files are not edited directly |
+| FR-015 | Manifest and packaging alignment | The product shall keep agent, instruction, and skill artifacts registered in the root `plugin.json` and generated outputs. | G-001 | Maintainer, release manager | Must | `npm run plugin:validate` passes and `plugin.json` and extension packaging outputs reflect the same planner surface. | Generated files are not edited directly |
 
 ### Feature Hierarchy
 
 ```text
 SSSC Planner Product
-  Entry Surfaces
-    sssc-capture prompt
-    sssc-from-prd prompt
-    sssc-from-brd prompt
-    sssc-from-security-plan prompt
+  Entry Modes
+    capture
+    from-prd
+    from-brd
+    from-security-plan
   Planner Orchestration
     startup notices
     six-phase workflow
@@ -346,12 +348,13 @@ SSSC Planner Product
     standards-mapping.md
     gap-analysis.md
     sssc-backlog.md
+    sssc-plan.md
     handoff files
     optional manifest
   Quality System
     schema validation
     context preservation tests
-    marketplace validation
+    plugin manifest validation
     skill validation
     markdown and frontmatter validation where applicable
 ```
@@ -361,15 +364,15 @@ SSSC Planner Product
 | NFR ID | Category | Requirement | Metric/Target | Priority | Validation | Notes |
 |--------|----------|-------------|---------------|----------|------------|-------|
 | NFR-001 | Reliability | Planner sessions shall preserve required state across resume and context summarization. | 100% pass rate for SSSC state schema and context preservation tests | Must | `npm run test:ps -- -TestPath scripts/tests/linting/` or narrower approved test path | Uses canonical schema |
-| NFR-002 | Maintainability | Standards catalogs and taxonomies shall remain in the `supply-chain-security` skill, not duplicated in agent or PRD content. | No duplicated full framework tables in agent, prompts, or PRD | Must | Review and skill validation | Keeps content durable and centralized |
-| NFR-003 | Usability | The planner shall ask focused questions in small groups and track status visibly. | 3 to 5 questions per turn except when user context calls for fewer | Should | Prompt review and manual scenario testing | Reduces cognitive load |
+| NFR-002 | Maintainability | Standards catalogs and taxonomies shall remain in the `supply-chain-security` skill, not duplicated in agent or PRD content. | No duplicated full framework tables in agent, instructions, or PRD | Must | Review and skill validation | Keeps content durable and centralized |
+| NFR-003 | Usability | The planner shall ask focused questions in small groups and track status visibly. | 3 to 5 questions per turn except when user context calls for fewer | Should | Agent review and manual scenario testing | Reduces cognitive load |
 | NFR-004 | Security | Planner output shall not include secrets, credentials, internal URLs, or PII in backlog handoff content. | 0 known sensitive data leaks in generated handoff artifacts | Must | Content sanitization review | Applies to shared handoff content and downstream backlog-manager transformations |
 | NFR-005 | Privacy | Telemetry and audit guidance shall follow default-deny PII handling. | Any proposed telemetry field that could contain PII has redaction strategy before emission | Must | Telemetry-foundations review | Use `user.id` only as opaque hash when needed |
 | NFR-006 | Observability | Operational success metrics shall use OpenTelemetry-aligned vocabulary where service telemetry is required. | Metrics use existing semantic conventions or approved proposed additions | Should | Telemetry-foundations review | Avoid ad hoc telemetry names |
 | NFR-007 | Accessibility | Diagrams and tables shall have surrounding prose that explains their meaning. | Every major concept has diagram, table, or concrete example | Should | Documentation review | Supports Docusaurus readability |
 | NFR-008 | Compatibility | Documentation diagrams shall render in Docusaurus using Mermaid. | No Mermaid syntax errors in PRD diagrams | Should | Docusaurus build or markdown preview | Avoid hardcoded theme colors |
 | NFR-009 | Auditability | Notices, references, gates, and handoff decisions shall be recorded in state or final artifacts. | Required audit fields present for completed sessions | Must | State schema and fixture review | Supports governance stakeholders |
-| NFR-010 | Packaging Quality | Marketplace recipe and generated output validation shall pass before release. | `npm run plugin:validate` returns 0 errors | Must | Release validation | Generated plugin and extension outputs stay in sync |
+| NFR-010 | Packaging Quality | Plugin manifest and generated output validation shall pass before release. | `npm run plugin:validate` returns 0 errors | Must | Release validation | `plugin.json` and extension packaging outputs stay in sync |
 
 ## 8. Data & Analytics
 
@@ -394,7 +397,8 @@ SSSC Planner Product
 | Standards mapping | `.copilot-tracking/sssc-plans/{project-slug}/standards-mapping.md` | Record framework posture |
 | Gap analysis | `.copilot-tracking/sssc-plans/{project-slug}/gap-analysis.md` | Prioritize remediation needs |
 | Backlog | `.copilot-tracking/sssc-plans/{project-slug}/sssc-backlog.md` | Store neutral work item set |
-| Handoff files | `.copilot-tracking/sssc-plans/{project-slug}/` | Feed backlog managers through the shared planner handoff contract |
+| Consolidated plan | `.copilot-tracking/sssc-plans/{project-slug}/sssc-plan.md` | Primary durable deliverable recorded in `ssscPlanFile` |
+| Handoff files | `.copilot-tracking/workitems/backlog/{project-slug}-sssc/work-items.md` (ADO) and `.copilot-tracking/github-issues/discovery/{project-slug}-sssc/issues-plan.md` (GitHub) | Feed backlog managers through the shared planner handoff contract |
 | Optional manifest | `.copilot-tracking/sssc-plans/{project-slug}/sssc-manifest.json` | Support artifact integrity |
 
 ### Instrumentation Plan
@@ -411,7 +415,7 @@ SSSC Planner Product
 |--------|------|----------|--------|--------|--------|
 | State schema pass rate | Quality | Tests exist | 100% pass | Per PR and release | Pester summary |
 | Context preservation pass rate | Quality | Tests exist | 100% pass | Per PR and release | Pester summary |
-| Marketplace validation errors | Packaging | TBD | 0 errors | Per release | `plugin:validate` output |
+| Plugin manifest validation errors | Packaging | TBD | 0 errors | Per release | `plugin:validate` output |
 | Handoff completeness | Product quality | TBD | 100% of generated items include acceptance criteria, priority, standards trace, and review note | Per SSSC session | Handoff review |
 | Advisory threshold behavior | Product quality | Open threshold posture | Planner reports posture and creates handoff items without blocking Phase 6 on minimum Scorecard, SLSA, SBOM, dependency pinning, or signing posture | Per SSSC session | Session state and handoff review |
 | Downstream applicability coverage | Governance | TBD | 100% of downstream handoffs include local context assumptions and local reviewer owner | Per downstream session | Handoff review |
@@ -423,9 +427,9 @@ SSSC Planner Product
 |------------|------|-------------|-------|------|------------|
 | `supply-chain-security` skill | Domain reference | High | Security maintainers | Standards references drift or are not loaded | Phase-entry read contract and skill validation |
 | SSSC planner instructions | Orchestration | High | Agent authors | Phase behavior drifts from product requirements | Review against PRD and schema tests |
-| SSSC prompts | Entry surface | Medium | Agent authors | Seeded modes miss required context | Prompt tests and manual walkthroughs |
+| SSSC entry modes | Entry surface | Medium | Agent authors | Seeded modes miss required context | Agent behavior evals and manual walkthroughs |
 | State schema | Validation | High | Maintainers | Resume breaks or audit fields disappear | Schema tests and fixtures |
-| Marketplace recipe | Packaging | High | Release managers | Users cannot discover planner assets | Marketplace validation and generated output checks |
+| Plugin manifest | Packaging | High | Release managers | Users cannot discover planner assets | `plugin:validate` and generated output checks |
 | Backlog manager conventions | Handoff | Medium | Backlog workflow owners | Generated work items are rejected or ambiguous | Shared templates and target-system validation |
 | `rpi-research` | External research capability | Medium | RPI maintainers | Emerging standards needs exceed embedded references | Activate bounded external research with documented evidence paths |
 
@@ -438,7 +442,7 @@ SSSC Planner Product
 | R-003 | Downstream users apply HVE-Core recommendations without local adaptation. | High | Medium | Require downstream context capture and local reviewer ownership before handoff. | Downstream security reviewers | Open |
 | R-004 | State schema and fixtures drift from actual planner behavior. | High | Medium | Keep schema tests, context preservation tests, and state fixtures in release validation. | Maintainers | Open |
 | R-005 | Backlog items are technically correct but too generic to execute. | Medium | Medium | Require adoption steps, acceptance criteria, affected files, dependencies, evidence, shared handoff fields, and review boundaries. | Agent authors | Open |
-| R-006 | Marketplace or generated package outputs omit one of the planner surfaces. | Medium | Medium | Validate the recipe and regenerate plugin and extension outputs after manifest changes. | Release managers | Open |
+| R-006 | The plugin manifest or generated package outputs omit one of the planner surfaces. | Medium | Medium | Run `plugin:sync` and `plugin:validate`, and regenerate extension outputs after source artifact changes. | Release managers | Open |
 | R-007 | Artifact integrity preference is not recorded for high-governance handoffs. | Medium | Medium | Offer signing during Phase 6 and record accepted or skipped decisions in state. | Release managers | Open |
 | R-008 | Mermaid diagrams or PRD content fail documentation validation. | Medium | Low | Use Docusaurus Mermaid syntax and run markdown validation. | Maintainers | Open |
 
@@ -477,9 +481,9 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 | Aspect | Requirement | Notes |
 |--------|-------------|-------|
 | Deployment | Planner artifacts ship through the HVE Core plugin and VS Code extension identity. | Generated outputs must be regenerated through npm scripts, not edited directly. |
-| Rollback | Revert marketplace and source artifact changes together if release validation fails. | Avoid partial rollback that leaves plugin or extension outputs stale. |
+| Rollback | Revert `plugin.json` and source artifact changes together if release validation fails. | Avoid partial rollback that leaves plugin or extension outputs stale. |
 | Monitoring | Track validation command outcomes and state-session quality using bounded telemetry vocabulary. | Use OpenTelemetry-aligned resource attributes where telemetry is emitted. |
-| Alerting | Release validation failures should block or flag packaging workflows. | Focus on schema, marketplace, skill, markdown, and generated output validation. |
+| Alerting | Release validation failures should block or flag packaging workflows. | Focus on schema, plugin manifest, skill, markdown, and generated output validation. |
 | Support | Maintainers triage user reports about missing assets, state resume failures, and handoff formatting issues. | Link issues to affected artifact surface. |
 | Capacity Planning | The planner runs locally in VS Code chat; no dedicated service capacity is expected. | Large repository scans may require scoped searches and staged analysis. |
 | Data Retention | `.copilot-tracking/` artifacts are local planning outputs and should be reviewed before sharing. | Avoid storing secrets or raw PII. |
@@ -494,7 +498,7 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 | Maintainer review | v4.1 prerelease | Shared handoff contract confirmed and advisory launch thresholds recorded | HVE-Core maintainer |
 | Requirements hardening | TBD | FRs and NFRs updated from maintainer feedback | Agent author |
 | Validation pass | TBD | Relevant tests and validation commands pass or unrelated failures are documented | Release manager |
-| Release readiness | TBD | Marketplace recipe, generated outputs, documentation, and handoff samples are aligned | Maintainers |
+| Release readiness | TBD | `plugin.json`, generated outputs, documentation, and handoff samples are aligned | Maintainers |
 
 ### Feature Flags
 
@@ -527,6 +531,7 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 
 | Version | Date | Author | Summary | Type |
 |---------|------|--------|---------|------|
+| 0.4 | 2026-12-03 | Community contributor | Revalidated against the repository: entry modes replace the retired entry prompts, `plugin.json` replaces the marketplace recipe, and handoff, disclaimer, and plan-file references match the shipped artifacts. | Revalidation |
 | 0.3 | 2026-06-14 | GitHub Copilot | Resolved downstream context and local security owner advisory decisions. | Refinement |
 | 0.2 | 2026-06-14 | GitHub Copilot | Added explicit artifact ownership and repository process-alignment contract. | Refinement |
 | 0.1 | 2026-06-13 | GitHub Copilot | Created initial PRD from SSSC BRD, planner agent, consolidated instructions, and supply chain skill context. | Draft |
@@ -540,12 +545,12 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 | REF-003 | Instructions | `.github/instructions/security/sssc-planner.instructions.md` | Detailed orchestration, state schema, phase protocols, and handoff behavior | Used for state and phase requirements |
 | REF-004 | Skill | `.github/skills/security/supply-chain-security/SKILL.md` | Supply chain standard reference layout and usage guidance | Used for standards source-of-truth requirements |
 | REF-005 | Telemetry skill | `.github/skills/shared/telemetry-foundations/SKILL.md` | OpenTelemetry-aligned vocabulary and PII handling guidance | Used for analytics and operational telemetry requirements |
-| REF-006 | Prompts | `.github/prompts/security/sssc-*.prompt.md` | Capture, PRD-seeded, BRD-seeded, and Security Planner-seeded entry contracts | Used for prompt-surface requirements and entry-mode behavior |
-| REF-007 | Template | `docs/templates/sssc-plan-template.md` | Canonical final SSSC plan output structure | Used for output ownership requirements |
+| REF-006 | Agent | `.github/agents/security/sssc-planner.agent.md` (Entry Modes) | Capture, PRD-seeded, BRD-seeded, and Security Planner-seeded entry contracts; the `.github/prompts/security/sssc-*.prompt.md` wrappers cited when this PRD was drafted are retired | Used for entry-mode requirements |
+| REF-007 | Template | `docs/templates/sssc-plan-template.md` | Reference SSSC assessment document structure | Used for output ownership requirements |
 | REF-008 | Schema | `scripts/linting/schemas/sssc-state.schema.json` | Persisted state schema for SSSC planning sessions | Used for state validation requirements |
 | REF-009 | Test | `scripts/tests/linting/Test-SsscStateSchema.Tests.ps1` | Pester tests for valid and invalid SSSC state fixtures | Used for validation requirements |
 | REF-010 | Test | `scripts/tests/linting/Test-SsscContextPreservation.Tests.ps1` | Pester tests protecting inline SSSC context and phase-gate drift | Used for maintainability requirements |
-| REF-011 | Marketplace | `.github/plugin/marketplace.json` | Complete HVE Core recipe for SSSC artifacts and shared dependencies | Used for discoverability and release alignment requirements |
+| REF-011 | Plugin manifest | `plugin.json` and `.github/plugin/marketplace.json` | Root manifest listing the SSSC artifacts and shared dependencies, and the marketplace locator that points at it | Used for discoverability and release alignment requirements |
 | REF-013 | Instructions | `.github/instructions/docusaurus-edits.instructions.md` | Documentation authoring conventions for `docs/**` | Used for PRD editing constraints |
 | REF-014 | Instructions | `.github/instructions/hve-core/markdown.instructions.md` | Markdown authoring conventions | Used for PRD editing constraints |
 | REF-015 | Instructions | `.github/instructions/hve-core/writing-style.instructions.md` | HVE-Core writing style conventions | Used for PRD editing constraints |
