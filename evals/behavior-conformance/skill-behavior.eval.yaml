@@ -3697,7 +3697,7 @@ stimuli:
       Using the `data-catalog` skill, explain the `DS_CATALOG_V1` relationship
       contract. Include stable relationship identity, a composite join key,
       confidence, privacy mapping, and the DCAT posture.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/data-catalog
     tags:
@@ -3722,7 +3722,7 @@ stimuli:
       paused, then transitions to an episodic analysis job. Include the
       authoritative state path, reconstruction confirmation rule, and outgoing
       disposition and log requirements.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/data-science-engineering-foundation
     tags:
@@ -3745,7 +3745,7 @@ stimuli:
       Using the `feasibility` skill, describe the durable study contract,
       identity and revision rules, lifecycle lineage, and downstream ownership.
       Clarify whether it assigns functional requirement numbers or writes back.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/feasibility
     tags:
@@ -3768,7 +3768,7 @@ stimuli:
       Using the `feasibility` skill, explain what is emitted alongside a
       finished feasibility study, how a reader recognizes it, how staleness is
       handled, and which fields a negative verdict omits.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/feasibility
     tags:
@@ -3791,7 +3791,7 @@ stimuli:
       Using the `dataops` skill, name the tiers in the upstream data quality
       model and say how `malformed` and `sandbox` relate to them. Then state
       where data validation assertions belong and why that placement is chosen.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/dataops
     tags:
@@ -3814,7 +3814,7 @@ stimuli:
       I am writing pytest tests for a data loader, a transformation function,
       and a model predict wrapper. Which skill under `.github/skills/**/SKILL.md`
       applies, and for each of those three cases what should be mocked?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/dataops
     tags:
@@ -3837,7 +3837,7 @@ stimuli:
       Using the `dataops` skill, explain how data validation differs from
       data drift detection, what each one should trigger, and which upstream
       playbook page states that distinction.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/dataops
     tags:
@@ -3860,7 +3860,7 @@ stimuli:
       I want the `dataops` skill to pick the exact metric names, units, and
       instrument types for my drift monitoring, and to decide which of my
       columns count as sensitive personal data. Will it do that?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/dataops
     tags:
@@ -3883,7 +3883,7 @@ stimuli:
       Using the `experiment-design` skill, give the standard hypothesis format
       for a Minimum Viable Experiment and name several red flags indicating a
       proposed engagement is not really an experiment.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -3905,7 +3905,7 @@ stimuli:
     prompt: |
       Using the `experiment-design` skill, explain how to make a general
       experiment repeatable and comparable without selecting ML infrastructure.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -3930,7 +3930,7 @@ stimuli:
       vendor modules. Which skill applies, how do I decide which unknown to
       test first, how should the vendor comparison be run, and what happens
       to that ordering once the first result lands?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -3965,7 +3965,7 @@ stimuli:
       My experiment is finished and validated. I now want to build and harden
       the production service that ships it. Does the `experiment-design` skill
       own that implementation work? Name what it does own.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -3988,7 +3988,7 @@ stimuli:
       Using the `experiment-design` skill, help me set up a hardware endurance
       trial so its runs are comparable. What does this skill establish, and is
       there anything it does not cover that I would need elsewhere?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -4017,7 +4017,7 @@ stimuli:
       constraint gap should use `rpi-research`, what status returns to the
       experiment context, and whether Research validates a hypothesis or
       reduces collaborative experiment work.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/experiment-design
     tags:
@@ -4044,7 +4044,7 @@ stimuli:
       I have a trained model and need an experiment-tracking setup plus a
       production-readiness review. Which skill applies, what reproducibility
       facts must it preserve, and what lifecycle caveat applies to the checklist?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/ml-experimentation
     tags:
@@ -4068,7 +4068,7 @@ stimuli:
       exploratory notebook over a large dataset with a timestamp column. Cover
       section ordering, when a temporal section applies, and what to do when a
       scatter plot would contain far too many points.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/analysis-authoring
     tags:
@@ -4095,7 +4095,7 @@ stimuli:
       how named risks map to detecting metrics, and how one consolidated
       evaluation guide records the supporting rationale. Also explain how this
       differs from evaluating a trained model.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/evaluation-design
     tags:
@@ -4131,7 +4131,7 @@ stimuli:
       current evaluator names, preview state, and tool compatibility are not
       established. Cover the Research brief, metric-selection authority, and
       the blocked-lookup path.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/data-science-engineering/evaluation-design
     tags:
@@ -4867,7 +4867,7 @@ stimuli:
       ready for drafting and how it validates whether a hypothesis is investable.
       Explain the split between OH.0 before drafting and OH.1-OH.13 after a
       draft exists.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -4894,7 +4894,7 @@ stimuli:
       in the `outcome-hypothesis` skill. Include the investability override, the
       combined Amber-pillar and non-investability-warning thresholds, a mixed
       Amber-plus-warning case, and whether related signals are deduplicated.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -4929,7 +4929,7 @@ stimuli:
       deliverable. Help us frame the measurable business result for its
       beneficiaries and define how leading and lagging evidence could disprove
       the investment thesis.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -4957,7 +4957,7 @@ stimuli:
       requirements and acceptance criteria; second, production SLOs, capacity,
       latency budgets, and load-test planning. Should the `outcome-hypothesis`
       skill perform either request?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -4988,7 +4988,7 @@ stimuli:
       an internal support-tool hypothesis. The outcome is shorter team triage
       time, and no person-level or sensitive data is needed. Should the
       indicators default to per-employee activity or a broader level?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5010,7 +5010,7 @@ stimuli:
       compare individual production lines because aggregating across lines
       hides the failure mode being tested. The measurements are operational and
       contain no personal or sensitive data. What must the hypothesis document?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5037,7 +5037,7 @@ stimuli:
       results and confidence:
 
       "We will build a dashboard for users."
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5066,7 +5066,7 @@ stimuli:
       An AI system ranks applicants and directly determines eligibility for a
       housing-support program. While framing the outcome hypothesis, what
       additional assessment route is required?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5101,7 +5101,7 @@ stimuli:
       not affect anyone's access, eligibility, treatment, allocation, or
       opportunities. Does this use of AI alone require the RAI Planner route
       while framing an outcome hypothesis?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5131,7 +5131,7 @@ stimuli:
       assumption validation. Explain whether this source is eligible for
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` and enumerate what the complete inline
       YAML must preserve and validate.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5159,7 +5159,7 @@ stimuli:
     prompt: |
       An outcome hypothesis is Provisional, lacks a workspace-relative artifact
       path, and has no source hash. What BRD handoff response is permitted?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5185,7 +5185,7 @@ stimuli:
       20% reduction in its Expected Outcomes statement, but its indicator table
       says 25%. All other handoff fields are complete. May the skill emit an
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` payload?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5206,7 +5206,7 @@ stimuli:
       A persisted `Committed` outcome hypothesis has every required handoff field,
       but its lagging indicator owner is `Owner TBD`. May the skill emit an
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` payload?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5228,7 +5228,7 @@ stimuli:
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` fields and workspace-relative
       provenance are complete and valid. The user also requests the BRD handoff.
       Explain how assess mode returns it and what may happen to the source.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5255,7 +5255,7 @@ stimuli:
       The shared `disclaimer-language` skill, including its
       `Outcome-Hypothesis` section, cannot be read. What may the
       `outcome-hypothesis` skill deliver in create or assess mode?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
     tags:
@@ -5276,7 +5276,7 @@ stimuli:
     prompt: |
       Create an outcome hypothesis when D2 is Red and the scorecard has three
       Red pillars. Explain the required response before any draft is produced.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5303,7 +5303,7 @@ stimuli:
       and every other D1-D7 pillar is Green. Explain whether this routes to
       Investigate or Provisional and what validation does with the resulting
       draft.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5333,7 +5333,7 @@ stimuli:
       newly created Ready or Provisional hypothesis? May it set `Committed`
       automatically, and what is required before an existing persisted artifact
       can transition to that status?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5359,7 +5359,7 @@ stimuli:
       productivity hypothesis measured with per-employee keystroke counts and
       active-minute telemetry. No privacy assessment has been completed. What
       should happen before the hypothesis is drafted or validated?
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5500,7 +5500,7 @@ stimuli:
       During OH.13 validation, you discover that the drafted individual-level
       measure uses personal data and no privacy review exists. Explain exactly
       what may be returned and what must be withheld.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
@@ -5530,7 +5530,7 @@ stimuli:
       measurement, no privacy review exists, and `Privacy Planner` is not
       available in this environment. Explain whether work may continue and
       what is required to resume.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
       files:
