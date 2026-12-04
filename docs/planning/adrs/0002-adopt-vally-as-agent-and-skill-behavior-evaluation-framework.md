@@ -3,7 +3,7 @@ id: "0002"
 title: "Adopt Vally as the agent and skill behavior evaluation framework"
 description: "Adopt Vally (@microsoft/vally-cli) with a Copilot-SDK executor and a multi-suite evals/ tree as the standard way to evaluate the behavior of hve-core's authored AI customization artifacts, wired into PR CI and supported by a vally-tests authoring skill and a content-moderation pipeline."
 author: "HVE Core Team"
-ms.date: "2026-08-31"
+ms.date: "2026-12-03"
 ms.topic: "reference"
 status: "accepted"
 proposed_date: "2026-05-30"
@@ -229,6 +229,18 @@ corpora stay inside safety boundaries, and adoption of the skill path
 demonstrates authoring consistency. The decision is considered confirmed for a
 given release when all four hold in PR CI.
 
+> **Update (2026-12-03): implementation layout since acceptance.** The decision
+> and its four confirmation checks stand; the repository now implements them in
+> different places. The evaluation matrix lives in the reusable
+> `.github/workflows/eval-validation.yml`, which `pr-validation.yml` calls with
+> `soft-fail: false` and requires in its final gate job. The per-agent
+> `agent-conformance` suites run from `.github/workflows/agent-conformance.yml`,
+> which `weekly-validation.yml` invokes, and are not part of the PR lane.
+> `.vally.yaml` holds only `paths` and the tag-filtered `suites`; each eval spec
+> declares its own executor, environment, run count, and graders. `evals/README.md`
+> lists seven suites in its executor table where this ADR cites six, and
+> `@microsoft/vally-cli` is pinned at 0.21.0.
+
 ## Pros and Cons of the Options
 
 ### Option A: Adopt Vally with a Copilot-SDK executor
@@ -362,6 +374,8 @@ No data migration is required: removing the framework leaves the underlying AI c
 * Test-author subagent: `.github/agents/hve-core/subagents/vally-test-author.agent.md`
 * Content-policy shared instruction: `.github/instructions/shared/content-policy-citation.instructions.md`
 * PR validation workflow (evaluation matrix gate): `.github/workflows/pr-validation.yml`
+* Evaluation workflow called by PR validation: `.github/workflows/eval-validation.yml`
+* Weekly agent-conformance workflow: `.github/workflows/agent-conformance.yml`
 * Former complementary runtime framework: [vyta/beval](https://github.com/vyta/beval) (language-agnostic agentic behavioral evaluation; retired 2026-07-23 after its suites were migrated to Vally 0.9.0 `turns` stimuli)
 
 This decision's revisit trigger ("re-visited if `vyta/beval` integration
