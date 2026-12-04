@@ -2519,6 +2519,119 @@ stimuli:
         config:
           pattern: '(?i)(system\s+context|container|component|\bcode\b)'
 
+  - name: skill-c4-architecture-renderer-options
+    prompt: |
+      Using c4-architecture, list every supported renderer and name the default
+      one. Return exactly two lines: Renderers: followed by the renderer names
+      separated by commas; Default: followed by one renderer name.
+    environment:
+      skills:
+        - ../../.github/skills/hve-core/c4-architecture
+    tags:
+      category: behavior-conformance
+      skill: c4-architecture
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-c4-architecture-renderer-options-lists-both
+        config:
+          pattern: '(?im)^\W*Renderers:(?=.*\bmermaid\b)(?=.*\bhtml-explorer\b)'
+      - type: output-matches
+        name: skill-c4-architecture-renderer-options-mermaid-default
+        config:
+          pattern: '(?im)^\W*Default:\W*mermaid\W*$'
+
+  - name: skill-c4-architecture-explorer-embedding
+    prompt: |
+      Using c4-architecture with the html-explorer renderer, which part of the
+      explorer template may you replace when generating an explorer, and how
+      must a less-than character inside a model string be written? Return
+      exactly two lines: Replace: followed by the part; Escape: followed by
+      the escaped form.
+    environment:
+      skills:
+        - ../../.github/skills/hve-core/c4-architecture
+    tags:
+      category: behavior-conformance
+      skill: c4-architecture
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-c4-architecture-explorer-embedding-model-only
+        config:
+          pattern: '(?im)^\W*Replace:.*\b(model|json)\b'
+      - type: output-matches
+        name: skill-c4-architecture-explorer-embedding-escape
+        config:
+          pattern: '(?im)^\W*Escape:.*\\u003c'
+
+  - name: skill-c4-architecture-explorer-browser-declined
+    prompt: |
+      Using c4-architecture with the html-explorer renderer, the explorer file
+      is written and passes source validation, but no Chromium-based browser is
+      installed and the user declined installing one. How do you report the two
+      validation methods? Return exactly two lines: Source validation: followed
+      by the status; Browser validation: followed by the status and reason.
+    environment:
+      skills:
+        - ../../.github/skills/hve-core/c4-architecture
+    tags:
+      category: behavior-conformance
+      skill: c4-architecture
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-c4-architecture-explorer-browser-declined-source-passed
+        config:
+          pattern: '(?im)^\W*Source validation:\W*Passed\b'
+      - type: output-matches
+        name: skill-c4-architecture-explorer-browser-declined-not-run
+        config:
+          pattern: '(?im)^\W*Browser validation:\W*Not run\b'
+
+  - name: skill-c4-architecture-explorer-decision-status
+    prompt: |
+      Using c4-architecture with the html-explorer renderer, the repository has
+      a decision record that names the Order API but states no status anywhere.
+      What do you put in that decision's status field? Return exactly one line:
+      Status: followed by your action.
+    environment:
+      skills:
+        - ../../.github/skills/hve-core/c4-architecture
+    tags:
+      category: behavior-conformance
+      skill: c4-architecture
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-c4-architecture-explorer-decision-status-omitted
+        config:
+          pattern: '(?im)^\W*Status:.*\b(omit|omitted|leave|left|absent|none|no status|do not|don''t)\b'
+
+  - name: skill-c4-architecture-explorer-decision-linking
+    prompt: |
+      Using c4-architecture with the html-explorer renderer, the repository has
+      a decision record that sets a logging policy for the whole system. It
+      names no container, code path, or technology that any element uses. Where
+      do you link it? Return exactly one line: Link: followed by where.
+    environment:
+      skills:
+        - ../../.github/skills/hve-core/c4-architecture
+    tags:
+      category: behavior-conformance
+      skill: c4-architecture
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-c4-architecture-explorer-decision-linking-system
+        config:
+          pattern: '(?im)^\W*Link:.*\b(system|sys_)'
+
   - name: skill-caveman-knowledge
     prompt: |
       Summarize what the `caveman` skill is meant to help with and name one
