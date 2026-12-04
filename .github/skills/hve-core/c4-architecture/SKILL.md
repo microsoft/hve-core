@@ -3,11 +3,11 @@ name: c4-architecture
 description: "Model and document existing or planned software architectures with the C4 model across System Context, Container, and Component levels plus deployment diagrams, then emit diagrams through a selected renderer. Use when an architect needs audience-appropriate software architecture documentation; use the 'architecture-diagrams' skill for infrastructure topology."
 license: CC-BY-4.0 AND MIT
 user-invocable: true
-compatibility: "Generates Mermaid source in any chat context. Preview needs a Mermaid-capable Markdown host. CLI render validation needs Node.js, @mermaid-js/mermaid-cli (mmdc) on PATH plus a Chrome/Chromium runtime; install may need package-manager and network access."
+compatibility: "Generates Mermaid source in any chat context. Preview needs a Mermaid-capable Markdown host. CLI render validation needs Node.js, @mermaid-js/mermaid-cli (mmdc) on PATH plus a Chrome/Chromium runtime; install may need package-manager and network access. The html-explorer renderer writes one self-contained HTML file that opens offline in a JavaScript-enabled browser; its browser validation needs a headless-capable Chromium-based browser such as Microsoft Edge, Google Chrome, or Chromium."
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: 2026-08-13
+  last_updated: 2026-12-04
   content_based_on: "https://c4model.com/; https://mermaid.js.org/"
 ---
 
@@ -33,9 +33,12 @@ These defaults apply when creating new diagrams. Updates change only what the re
 
 Read the selected renderer reference in full before generating or modifying diagrams. Apply every relevant rule.
 
-| Renderer  | Reference                                                        | Status  |
-|-----------|------------------------------------------------------------------|---------|
-| `mermaid` | [references/renderer-mermaid.md](references/renderer-mermaid.md) | Default |
+| Renderer        | Reference                                                                    | Status  |
+|-----------------|------------------------------------------------------------------------------|---------|
+| `mermaid`       | [references/renderer-mermaid.md](references/renderer-mermaid.md)             | Default |
+| `html-explorer` | [references/renderer-html-explorer.md](references/renderer-html-explorer.md) | Opt-in  |
+
+Use `mermaid` unless the user asks for another renderer. `html-explorer` emits one interactive HTML file from [templates/c4-explorer.html](templates/c4-explorer.html) in which readers click through the levels; use it when the user asks for an interactive or click-through architecture view.
 
 ## Process
 
@@ -78,5 +81,7 @@ Derived and original material share files here, so the boundary is marked inline
 | Path                                      | License           | Origin                                                                                         |
 |-------------------------------------------|-------------------|------------------------------------------------------------------------------------------------|
 | `references/renderer-mermaid.md`          | CC-BY-4.0 AND MIT | Repository renderer rules, paraphrased C4 concepts, and MIT-derived Mermaid syntax conventions |
+| `references/renderer-html-explorer.md`    | CC-BY-4.0         | Repository renderer rules with paraphrased C4 concepts                                         |
+| `templates/c4-explorer.html`              | MIT               | Repository-original explorer runtime and illustrative sample model                             |
 | `references/c4-modelling-instructions.md` | CC-BY-4.0         | Repository modelling rules with paraphrased C4 concepts                                        |
 | `SKILL.md` and remaining package content  | CC-BY-4.0         | Repository-original with paraphrased C4 concepts                                               |
