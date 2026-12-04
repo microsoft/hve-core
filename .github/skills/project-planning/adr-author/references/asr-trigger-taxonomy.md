@@ -2,7 +2,7 @@
 title: ASR Trigger Taxonomy
 description: Closed enum of eight Architecturally Significant Requirement (ASR) trigger kinds enforced by the ADR frontmatter validator (GP-07)
 author: microsoft/hve-core
-ms.date: 2026-08-21
+ms.date: 2026-12-02
 ms.topic: reference
 keywords:
   - adr
@@ -14,7 +14,7 @@ keywords:
 
 # ASR Trigger Taxonomy (GP-07)
 
-Architecturally Significant Requirement (ASR) triggers recorded in ADR frontmatter under `asr_triggers[].kind` are drawn from a closed enum of eight kinds. No other values are permitted. The frontmatter validator rejects unknown values and reports the invalid field and allowed values. Adding a new kind requires a separate ADR amending the taxonomy; ad-hoc extension during authoring is prohibited.
+Architecturally Significant Requirement (ASR) triggers recorded in ADR frontmatter under `asr_triggers[].kind` are drawn from a closed enum of eight kinds. No other values are permitted. The skill's frontmatter validator (`scripts/validate_frontmatter.py`) rejects unknown values and reports the invalid field and allowed values. Adding a new kind requires a separate ADR amending the taxonomy; ad-hoc extension during authoring is prohibited.
 
 ## cost
 
