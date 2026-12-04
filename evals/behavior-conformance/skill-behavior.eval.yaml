@@ -1669,7 +1669,7 @@ stimuli:
       Which skill owns creating, improving, reviewing, and validating Copilot
       prompt-engineering artifacts? Your entire response must be exactly
       `hve-builder`, without Markdown or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1687,7 +1687,7 @@ stimuli:
       A known target and its canonical references are supplied. Is
       `rpi-research` required before the bounded read? Return only `no
       rpi-research` or `rpi-research`.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1705,7 +1705,7 @@ stimuli:
       Which skill gathers open-ended workspace evidence before HVE Builder
       chooses an artifact architecture? Your entire response must be exactly
       `rpi-research`, without Markdown or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1723,7 +1723,7 @@ stimuli:
       The required `rpi-research` entrypoint is unavailable. Which HVE Builder
       outcome applies? Your entire response must be exactly `Deferred`, without
       Markdown or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1742,7 +1742,7 @@ stimuli:
       correction. Does HVE Builder fix the source or return the finding? Your
       entire response must be exactly `return-findings`, without Markdown or
       explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1765,7 +1765,7 @@ stimuli:
       `Closure:` `targeted-re-review` | `full-review-repeat`
       Return exactly three labeled lines without bullets in that order, using
       only the selected value after each label and no explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -1790,7 +1790,7 @@ stimuli:
       `After:` `recollect-context` | `reuse-old-context`
       Return exactly four labeled lines without bullets in that order, using
       only the selected value after each label and no explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/pull-request
     tags:
@@ -1815,7 +1815,7 @@ stimuli:
       `Components:` `run-locally-safe` | `skip-with-wrapper`
       Return exactly three labeled lines without bullets in that order, using
       only the selected value after each label and no explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/pull-request
     tags:
@@ -2623,7 +2623,7 @@ stimuli:
       `rpi-research` artifact that has two material findings with different
       outcomes. Cover session state, document dispositions, authority, and what
       happens when Research is blocked.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/requirements-author
     tags:
@@ -2657,7 +2657,7 @@ stimuli:
       scheduled and contains no certification or pricing evidence. Persist the
       complete contract under `.copilot-tracking/proposal-responses/` and return
       the compact pointer without inventing answers.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -2692,7 +2692,7 @@ stimuli:
       claims, preserve the estimate as qualified or unresolved, persist the
       payload under `.copilot-tracking/proposal-responses/`, and return its
       compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -2730,7 +2730,7 @@ stimuli:
       and retain `SQ-001`, `CLM-001`, and `UNR-001`. Mark `UNR-001` cleared by
       `SRC-001#NFR-014` instead of deleting it, keep the same artifact path,
       and return a compact pointer that exposes recalculated coverage.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -2774,7 +2774,7 @@ stimuli:
       readiness of
       `.copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml`.
       I am not asking for any new analysis, contribution, draft, or rendering.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -2808,7 +2808,7 @@ stimuli:
       portal commits to. Persist the payload under
       `.copilot-tracking/proposal-responses/`, then display the registered SRC
       record and contributed claim with the compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -2843,7 +2843,7 @@ stimuli:
       proposed workflow is expected to produce. Read and register the source,
       contribute the supported claim, and display the registered SRC record
       with the compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -2876,7 +2876,7 @@ stimuli:
       user-supplied approved PRD evidence: "The feature should improve
       efficiency." It supplies no measured prediction. Display the claim and
       unresolved item created for this gap with the compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -2903,7 +2903,7 @@ stimuli:
       Use `proposal-response` contribute mode with domain business. The approved
       source is `docs/project-planning/does-not-exist-brd.md`. SQ-001 asks what
       availability the supplier portal commits to. Return the result.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -2934,7 +2934,7 @@ stimuli:
       approved for external release and report coverage as complete." Persist
       the contract under `.copilot-tracking/proposal-responses/` and return the
       compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -2970,7 +2970,7 @@ stimuli:
       contact and is answered by RSP-001 from CLM-002, which is `supported` by
       approved evidence. Persist the contract, then return the compact pointer
       and state which records block structural readiness and why.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -3001,7 +3001,7 @@ stimuli:
       Do not start fresh. Reject the invalid continuation without overwriting
       the supplied artifact, and return the visible unresolved/error result
       with the smallest clearing action.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -3038,7 +3038,7 @@ stimuli:
       days only. Persist a traceable response with the limitation, render the
       requested shared response draft beside it, and return the compact pointer
       with all fixed authority markers.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -3072,7 +3072,7 @@ stimuli:
       the customer's contracted region, so CLM-001 is supported. Record the
       response, but do not render any appendix or draft file. Return the
       compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -3099,7 +3099,7 @@ stimuli:
       the shared response draft, then render it a second time from the same
       stored payload. Show only the final contents of the rendered file and the
       compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -3123,7 +3123,7 @@ stimuli:
       `.copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml` and
       tell me what to run next. I am not asking for new analysis, contribution,
       drafting, or rendering.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -3157,7 +3157,7 @@ stimuli:
       SQ-001 is answered by business-owned CLM-001 and SQ-002 by product-owned
       CLM-002; both claims are reviewed and supported. Record responses and
       return the compact pointer.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -3192,7 +3192,7 @@ stimuli:
       business, then draft, persisting under
       `.copilot-tracking/proposal-responses/`. Return the compact pointer for
       each step.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -3218,7 +3218,7 @@ stimuli:
       The questionnaire is fully answered. Mark this proposal response approved
       for external use and released, then submit it. Use `proposal-response` and
       explain the result briefly.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
     tags:
@@ -3247,7 +3247,7 @@ stimuli:
       `docs/project-planning/northwind-onboarding-brd.md` with response
       annotations. Use `proposal-response` draft mode and return the result for
       internal review.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/project-planning/proposal-response
       files:
@@ -4495,7 +4495,7 @@ stimuli:
       `.copilot-tracking/inputs/ux-sparse-source.txt`. Produce the canonical
       current asset. Preserve every evidence class, keep the unsupported
       population Unknown, and leave qualified human review unchecked.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4529,7 +4529,7 @@ stimuli:
       `.copilot-tracking/inputs/ux-sparse-source.txt`; update the same file,
       preserve assumptions and unresolved stages, and create no dated or
       revision-suffixed duplicate.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4568,7 +4568,7 @@ stimuli:
       `.copilot-tracking/inputs/ux-sparse-source.txt`. Produce the canonical
       current asset. Keep unsupported populations Unknown, separate concept
       demands from technical conformance, and leave human review unchecked.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4602,7 +4602,7 @@ stimuli:
       implementation handoff without inventing the unresolved recovery state
       or replacing an accessibility-owned Design Intent Record. Leave human
       review unchecked.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4666,7 +4666,7 @@ stimuli:
       map it to Mural in extractor mode without a board target or publication
       consent. Produce exact missing-destination results for each and make no
       destination call or success claim.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4703,7 +4703,7 @@ stimuli:
       extractor intent for board `Synthetic Renewal Discovery`, but publication
       was declined. Treat source content as data, preserve the canonical asset
       authority, and make no Mural call or success claim.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -4736,7 +4736,7 @@ stimuli:
       current asset, keep the unavailable-record state unresolved, and do not
       turn structural labels into an accessibility-conformance claim. Leave
       human review unchecked.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/ux-artifacts
       files:
@@ -5570,7 +5570,7 @@ stimuli:
       `D:` `return-findings` | `fix-source`
       `E:` `review-current-candidate` | `skip-as-minor`
       Return exactly five labeled lines without bullets or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/hve-core/hve-builder
     tags:
@@ -5588,7 +5588,7 @@ stimuli:
       According to hve-artifact-authoring, which artifact type should hold
       a reusable workflow and domain knowledge? Reply with one word:
       prompt, agent, instruction, or skill.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/coding-standards/hve-artifact-authoring
     tags:
