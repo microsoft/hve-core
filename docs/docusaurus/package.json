@@ -86,7 +86,7 @@
     "brace-expansion@^5": "5.0.12",
     "browserslist": "4.28.8",
     "cross-spawn@^7": "7.1.2",
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.1",
     "express": "5.3.0",
     "fast-uri": "3.1.9",
     "glob@^10": "14.0.7",
