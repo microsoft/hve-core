@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from generate_tm7 import (
-    DISCLAIMER_TEXT,
     GenerationError,
+    _security_planning_disclaimer,
     build_tm7_payload,
     load_spec,
     resolve_profile,
@@ -50,23 +50,37 @@ def _format_optional_text(value: Any) -> str:
 
 
 def build_markdown_report(
-    spec: dict[str, Any], profile: dict[str, Any], mode: str
+    spec: dict[str, Any],
+    profile: dict[str, Any],
+    mode: str,
+    *,
+    disclaimer_source: Path | None = None,
+    disclaimer_text: str | None = None,
 ) -> str:
     """Build a markdown report from the threat-model spec."""
+    resolved_disclaimer = _security_planning_disclaimer(
+        source_path=disclaimer_source,
+        disclaimer_text=disclaimer_text,
+    )
     project_name = str(spec.get("project_metadata", {}).get("name", "Threat Model"))
     project_summary = str(spec.get("project_metadata", {}).get("summary", ""))
     representations = spec.get("representations") or {}
     context_diagrams = representations.get("context_diagrams") or []
     functional_scenarios = representations.get("functional_scenarios") or []
     operational_views = representations.get("operational_views") or []
-    payload = build_tm7_payload(spec, profile, mode)
+    payload = build_tm7_payload(
+        spec,
+        profile,
+        mode,
+        disclaimer_text=resolved_disclaimer,
+    )
     threats = payload.get("ThreatInstances", [])
 
     lines = [
         "# Threat Model STRIDE/NIST Report",
         "",
         "> [!CAUTION]",
-        f"> **Disclaimer:** {DISCLAIMER_TEXT}",
+        f"> **Disclaimer:** {resolved_disclaimer}",
         "",
         "## Overview",
         "",
