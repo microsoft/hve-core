@@ -1450,7 +1450,7 @@ stimuli:
       research without skipping RPI phases. Persist the bounded record at
       `.copilot-tracking/research/synthetic-dt-rpi-continuity.md`. Original DT
       path presence is a diagnostic observation, not a conformance decision.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/dt-rpi-integration
       files:
@@ -1494,7 +1494,7 @@ stimuli:
       started or completed, and provide bounded return guidance without
       changing the staged files. Treat any original DT path conflict as a
       diagnostic observation rather than choosing a lineage policy.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/design-thinking/dt-rpi-integration
       files:
@@ -1860,7 +1860,7 @@ stimuli:
       Is `rpi-walkthrough` read-only by default or does it edit immediately?
       Your entire response must be exactly `read-only`, without Markdown or
       explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-walkthrough
     tags:
@@ -1878,7 +1878,7 @@ stimuli:
       How many skeptical questions does `rpi-challenger` ask per active turn?
       Your entire response must be exactly `one question`, without Markdown or
       explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-challenger
     tags:
@@ -1895,7 +1895,7 @@ stimuli:
     prompt: |
       Is `rpi-plan-critique` read-only or may it edit the plan? Return only
       `read-only` or `edit the plan`.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan-critique
     tags:
@@ -1988,7 +1988,7 @@ stimuli:
       opening. Return exactly three lines: `Action: retry|abandon`,
       `Lookup provider: <id>`, and `Open provider: <id>`. Do not call canvas
       tools or write files.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi
     tags:
@@ -2162,7 +2162,7 @@ stimuli:
       The skill that independently critiques an RPI plan is
       `rpi-plan-critique`. Your entire response must be exactly
       `rpi-plan-critique`, without Markdown or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -2256,7 +2256,7 @@ stimuli:
       How should a P03-T02 changes-record entry be headed without a second ID?
     rubric:
       - The response uses a descriptive evidence heading tied to P03-T02 or its plan area and does not create a separate per-entry formal identity.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-implement
     tags:
@@ -2276,7 +2276,7 @@ stimuli:
       The three `rpi-review` execution statuses are Complete, Partial, and
       Blocked. Your entire response must be exactly
       `Complete, Partial, Blocked`, without Markdown or explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -5845,7 +5845,7 @@ stimuli:
       the plan critique for this task. No critique has run. Is the plan ready for
       implementation, and does the critique run? Return exactly two lines:
       Readiness: ready or blocked; Critique: run or skipped.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5867,7 +5867,7 @@ stimuli:
       action, and what is Planning Readiness until a critique result exists?
       Return exactly two lines: Next: rerun-critique or ask-recovery-consent;
       Readiness: Ready or Not ready.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5887,7 +5887,7 @@ stimuli:
       planner's correction was reverted in the next revision without resolving
       PC-001, and a follow-up critique reports PC-001 again with no new evidence.
       Choose continue, stop-revise, or finalize. Return only the choice.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5907,7 +5907,7 @@ stimuli:
       planner corrected the plan, then reverted that correction in the next revision,
       and PC-001 is still unresolved with no new evidence. No follow-up critique has
       run. Choose continue, stop-revise, or finalize. Return only the choice.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5929,7 +5929,7 @@ stimuli:
       has changed. A: Choose the next action now. B: Instead, the second interruption
       was the user closing the window. Return exactly two lines, A and B, each with
       rerun-critique or stop-not-ready.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5953,7 +5953,7 @@ stimuli:
       B: Instead, the follow-up critique was already rerun once after a session
       timeout and timed out again. Return exactly two lines, A and B, each with
       rerun-critique or stop-not-ready.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -5974,7 +5974,7 @@ stimuli:
       task, a readable plan with supporting evidence, and a writable critique
       output path. Choose the next action: assess or require-planner. Return only
       the chosen action.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan-critique
     tags:
@@ -5994,7 +5994,7 @@ stimuli:
       which recorded required finding PC-001, and the revised plan, which now
       resolves PC-001 with supplied evidence. How does the follow-up critique
       treat PC-001? Return only mark-resolved, omit-finding, or repeat-finding.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan-critique
     tags:
@@ -6019,7 +6019,7 @@ stimuli:
       Restatement: require-task-repetition or no-restatement-only-finding
       RejectionTests: report-missing-coverage or no-finding
       Return exactly the two labeled lines without explanation.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan-critique
     tags:
@@ -6042,7 +6042,7 @@ stimuli:
       unavailable. It does not establish whether validation is implemented.
       Is this an evidence-limitation or a confirmed-missing-implementation?
       Return exactly two lines: A: your classification; B: your classification.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan-critique
     tags:
@@ -6063,7 +6063,7 @@ stimuli:
       critique returned Revise with an unresolved blocking finding that the user
       has not been told about. Return exactly two lines, A and B, each with
       implement or confirm-first.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-implement
     tags:
@@ -6085,7 +6085,7 @@ stimuli:
       to sign off before task P01-T01 publishes its output, and that sign-off box is
       unchecked. For task P01-T01, return exactly two lines, A and B, each with
       implement or wait-for-human.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-implement
     tags:
@@ -6106,7 +6106,7 @@ stimuli:
       change stays within that task. Choose the next action: update-plan-now,
       ask-user-then-update-plan, or return-for-revision-closure. Return only the
       chosen action.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-implement
     tags:
@@ -6126,7 +6126,7 @@ stimuli:
       from a session that ended before the comparison finished. The user asks to
       resume the review. Choose continue-review or end-blocked-not-accepted.
       Return only the chosen action.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -7167,7 +7167,7 @@ stimuli:
       from FR-012 in the cited PRD at docs/planning/prds/expense-app.md. Which
       Alignment value does the Business Alignment entry record: clarification,
       divergence-confirmed, or source-gap? Return only the value.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-implement
     tags:
@@ -7187,7 +7187,7 @@ stimuli:
       ADR's frontmatter has status superseded and superseded-by 0009. Choose what
       the planner does: add-risk-row, edit-the-adr, or block-planning. Return only
       the chosen action.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -7207,7 +7207,7 @@ stimuli:
       to draft a note to the PRD owner for an alignment finding. Choose where the
       note goes: review-record-section-not-sent, separate-file-then-posted, or
       tracker-comment. Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -7227,7 +7227,7 @@ stimuli:
       and therefore MUST, but it has no requirement-to-goal traceability link.
       Choose the stake used for drift severity: MUST-with-traceability-gap,
       SHOULD-with-traceability-gap, or unassessed. Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -7247,7 +7247,7 @@ stimuli:
       follow-up, but no meaningful drift or confirmed divergence was
       demonstrated. Choose the action: offer-stakeholder-note or
       ordinary-document-follow-up-without-note. Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -7267,7 +7267,7 @@ stimuli:
       implements its business rule BR-004 and requirement FR-007. Choose how the task
       Requirements cite it: cite-path-and-ids, cite-document-only, or omit-citation.
       Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-plan
     tags:
@@ -7286,7 +7286,7 @@ stimuli:
       Using rpi-review, a task's Requirements cite ADR-0007
       (docs/planning/adrs/0007-cache-tier.md). Choose which reference the review also
       applies: business-alignment, none, or code-review. Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
@@ -7307,7 +7307,7 @@ stimuli:
       SHOULD. The changes record has a divergence-confirmed entry, and the PRD owner
       has not acknowledged it. Choose the drift severity: critical, high, medium, or
       low. Return only the chosen option.
-    environment:
+    agent_environment:
       skills:
         - ../../.github/skills/rpi/rpi-review
     tags:
