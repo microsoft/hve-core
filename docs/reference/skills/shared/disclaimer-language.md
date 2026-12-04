@@ -1,9 +1,9 @@
 ---
 title: disclaimer-language
-description: "Verbatim CAUTION notices for Design Thinking Coaching, Data Science and Engineering Coaching, and Accessibility-Review, plus the session-state field that tracks display."
+description: "Verbatim CAUTION notices for Design Thinking Coaching and Data Science and Engineering Coaching, plus the session-state field that tracks display."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-01
 ms.topic: reference
 keywords:
   - skill
@@ -23,23 +23,24 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Verbatim CAUTION notices for Design Thinking Coaching, Data Science and Engineering Coaching, and Accessibility-Review, plus the session-state field that tracks display.
+Verbatim CAUTION notices for Design Thinking Coaching and Data Science and Engineering Coaching, plus the session-state field that tracks display.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Design Thinking Coaching, Data Science and Engineering Coaching, and
-Accessibility-Review agents preload this skill so they can show their
-professional-review disclaimer without reading another file. Pick the H2 block
-for the workflow and show it verbatim. The agent's identity protocol decides
-when the disclaimer appears, and only a human may check the review checkbox
-that goes with it.
+Design Thinking Coaching and Data Science and Engineering Coaching agents
+preload this skill so they can show their professional-review disclaimer
+without reading another file. Pick the H2 block for the workflow and show it
+verbatim. The agent's identity protocol decides when the disclaimer appears,
+and only a human may check the review checkbox that goes with it.
 
-Domain planners load their disclaimers from domain-owned skills instead:
-`security-disclaimers` (Security Planning, SSSC Planning, Security-Review),
-`privacy-disclaimers` (Privacy Planning, Privacy Review), `rai-disclaimers`
-(RAI Planning), and `project-planning-disclaimers` (Outcome-Hypothesis,
-ADR Planning, PRD Requirements Planning, BRD Requirements Planning).
+Domain planners and reviewers load their disclaimers from domain-owned skills
+instead: `security-disclaimers` (Security Planning, SSSC Planning,
+Security-Review), `privacy-disclaimers` (Privacy Planning, Privacy Review),
+`rai-disclaimers` (RAI Planning), `project-planning-disclaimers`
+(Outcome-Hypothesis, ADR Planning, PRD Requirements Planning, BRD Requirements
+Planning), `code-review` (Code-Review), and `accessibility`
+(Accessibility-Review).
 
 ## Example usage
 
