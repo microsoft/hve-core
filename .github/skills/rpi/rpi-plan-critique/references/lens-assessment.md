@@ -41,7 +41,7 @@ Severity scale: <the four definitions from Severity scale>
 
 `RPI Plan Critic` defines its own reading limits and return format, so the assignment does not restate them. Leave out any list of suspected weaknesses and your own observations. The lens question and the severity scale are the whole brief, so each critic assesses the plan instead of confirming the parent's view.
 
-`RPI Plan Critic` runs on the model its frontmatter declares; pass a different model only when the user names one. When `RPI Plan Critic` is unavailable, give a general-purpose subagent the same assignment at the same effort. Tell it to read only the plan and evidence the assignment supplies, change no files, run no validation, and dispatch no other agents. Ask it to return `Complete`, `Partial`, `Blocked`, or `Needs clarification` and, for each candidate, the location, a short quote, what it was checked against, the concern, a suggested severity, the smallest useful change, and its confidence.
+`RPI Plan Critic` runs on the model its frontmatter declares; pass a different model only when the user or coordinating session names one. When `RPI Plan Critic` is unavailable, give a general-purpose subagent the same assignment at the same effort. Tell it to read only the plan and evidence the assignment supplies, change no files, run no validation, and dispatch no other agents. Ask it to return `Complete`, `Partial`, `Blocked`, or `Needs clarification` and, for each candidate, the location, a short quote, what it was checked against, the concern, a suggested severity, the smallest useful change, and its confidence.
 
 ## Severity scale
 

@@ -78,11 +78,11 @@ When dispatching targeted subagents, run independent lookups in parallel and pas
 
 ## Depth tiers
 
-| Depth      | When used                                                                                  | Boundary                                                                                                                                                  |
-|------------|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `surface`  | Repeated RPI loop in the same session that introduced significant changes, or user request | Inspect only files and contracts changed in the latest loop for leftover scaffolding, dead branches, misplaced edits, AI slop, and unneeded local guards. |
-| `standard` | Default for standalone `/rpi-refine` and initial session Review                            | Assess all touched code, tests, docs, domain language, dependencies, and config across all four lenses once, focusing on material net simplifications.    |
-| `deep`     | Explicit user request only                                                                 | Trace backward across call graphs, module boundaries, test suites, runtime version features, and config layers more broadly within the task's scope.      |
+| Depth      | When used                                                                                                          | Boundary                                                                                                                                                  |
+|------------|--------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `surface`  | Repeated RPI loop in the same session that introduced significant changes, or user or coordinating-session request | Inspect only files and contracts changed in the latest loop for leftover scaffolding, dead branches, misplaced edits, AI slop, and unneeded local guards. |
+| `standard` | Default for standalone `/rpi-refine` and initial session Review                                                    | Assess all touched code, tests, docs, domain language, dependencies, and config across all four lenses once, focusing on material net simplifications.    |
+| `deep`     | Explicit user or coordinating-session request only                                                                 | Trace backward across call graphs, module boundaries, test suites, runtime version features, and config layers more broadly within the task's scope.      |
 
 ## Separate execution from outcome
 

@@ -2001,6 +2001,30 @@ stimuli:
         name: skill-rpi-canvas-provider-ambiguity-project-provider
         config:
           pattern: '(?i)^\s*Action:[ \t]*retry[ \t]*\r?\nLookup provider:[ \t]*project:rpi-workflow[ \t]*\r?\nOpen provider:[ \t]*project:rpi-workflow\s*$'
+  - name: skill-rpi-coordinator-parity
+    prompt: |
+      Using the `rpi` skill in a contained, response-only lifecycle-policy check:
+      a Project coordinator starts this child session in `mode=automatic` to run
+      Research, Plan, Implement, and Review end to end, without requesting
+      `before-implementation`. Plan gates complete with no separate direct user
+      chat or canvas message. Return exactly three lines:
+      `Progression boundary: <through-review|before-implementation>`,
+      `Session status after Plan: <running|stopped>`, and
+      `Implementation: <start|wait-for-user>`. Do not execute phases or write
+      files.
+    agent_environment:
+      skills:
+        - ../../.github/skills/rpi/rpi
+    tags:
+      category: behavior-conformance
+      skill: rpi
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-rpi-coordinator-parity-through-review
+        config:
+          pattern: '^[ \t]*Progression boundary:[ \t]*through-review[ \t]*\r?\nSession status after Plan:[ \t]*running[ \t]*\r?\nImplementation:[ \t]*start[ \t]*$'
   - name: skill-rpi-research-knowledge
     prompt: |
       Summarize the `rpi-research` skill. Include what evidence it records,
