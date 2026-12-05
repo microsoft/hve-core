@@ -3,7 +3,7 @@ title: Engagement Report Generator
 description: "Coordinates source-grounded engagement reports, review, optional Council critique, and Outlook draft creation."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-08-25
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - agent
