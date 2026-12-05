@@ -3,7 +3,7 @@ prd_id: "PRD-2026-Q2-BRD-BUILDER"
 title: "BRD Builder Agent Product Requirements"
 description: "Product Requirements Document for the BRD Builder agent, defining product goals, functional requirements, and acceptance criteria for the guided Business Requirements Document authoring workflow in the project-planning package."
 author: "HVE Core Maintainers"
-ms.date: "2026-12-03"
+ms.date: "2026-12-05"
 ms.topic: "reference"
 keywords:
   - brd builder
@@ -14,7 +14,7 @@ version: "1.0.0"
 owners: ["microsoft/hve-core"]
 reviewers: ["project-planning-maintainers"]
 created_date: "2026-06-14"
-last_updated: "2026-12-03"
+last_updated: "2026-12-05"
 product_goal_ids: ["GOAL-001", "GOAL-002", "GOAL-003"]
 product_goal_smart_status: "graded"
 fr_to_ac_coverage_threshold_pct: 80.0
@@ -33,7 +33,7 @@ requirement_id_prefixes:
 license: "CC-BY 4.0 (Microsoft HVE-Core)"
 ---
 
-> **PRD-2026-Q2-BRD-BUILDER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-12-03
+> **PRD-2026-Q2-BRD-BUILDER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-12-05
 
 ## Executive Summary
 
@@ -49,11 +49,18 @@ Scope is limited to the BRD Builder agent, its external-template strategy, and i
 
 ## Product Context
 
-HVE-Core ships AI agent customizations (agents, prompts, instructions, and skills) whose membership the root `plugin.json` manifest lists and which are distributed through the `hve-core` plugin and a VS Code extension. The `project-planning` package includes twin requirements agents (the BRD Builder and the PRD Builder) that share a Q&A authoring architecture.
+HVE-Core ships AI agent customizations (agents, instructions, and skills) whose membership the root `plugin.json` manifest lists and which are distributed through the `hve-core` plugin and a VS Code extension. The `project-planning` package includes twin requirements agents (the BRD Builder and the PRD Builder) that share a Q&A authoring architecture.
 
 The user problem is requirement drift and duplication: when authoring logic lives inline in each agent, the BRD and PRD flows diverge over time, producing inconsistent taxonomies, quality gates, and handoffs. The `feat/brd-skills` changeset renames `brd-author` to `requirements-author` and restructures its references into `_shared/`, `brd/`, and `prd/` groupings so both document types draw from one canonical source.
 
 The BRD Builder is the more consolidated of the two agents: it already sources its template and lifecycle from the shared skill. The product vision for this release is to harden that consumption (keeping the three-phase user experience, the quality contracts, and the PRD handoff stable as the shared skill changes) so the BRD Builder remains a dependable front door for business-requirements capture.
+
+The shipped agent (`.github/agents/project-planning/brd-builder.agent.md`) also integrates with skills outside `requirements-author`. These integrations are optional or supporting paths around the three-phase lifecycle, and the seven functional requirements in this PRD do not specify them:
+
+* `proposal-response` extension: activates only on an explicit proposal, RFI, RFP, questionnaire, tender, or bid-response request. The agent records the activation in `extensionsLoaded` and the produced artifacts in `proposalResponseArtifacts` in session state.
+* RPI segments: Discover can activate `rpi-research` for a named external evidence gap, and Define can propose a Plan segment followed by an Implement segment, all under `requirements-author` reference `references/_shared/rpi-research-integration.md`. Each activation appends an `rpiInvocations` entry to session state.
+* `architecture-diagrams` delegation: during Define, a BRD section that needs an architecture or network diagram uses that skill; ordinary process diagrams stay inline.
+* Preloaded skills: the agent frontmatter declares `disclaimer-language` (the BRD Requirements Planning CAUTION block shown once per session) and `untrusted-content-boundary`.
 
 External constraints include the repository's authoring conventions (markdownlint, frontmatter schemas, and plugin manifest, reference page, and extension regeneration) and the CC BY 4.0 licensing posture for skill content.
 
@@ -93,7 +100,7 @@ GOAL-003: Maintain a consistent requirements taxonomy and a clean handoff to the
 Priority: SHOULD
 KPI: BRDs use the FR/AC/NFR/CON/BR taxonomy and emit a valid `BRD_TO_PRD_HANDOFF_V1` payload.
 
-**SMART Evaluation** (assessed at Validate→Finalize gate per `requirements-quality` skill):
+**SMART Evaluation** (assessed at Validate→Finalize gate per the `requirements-author` skill reference `references/_shared/smart-rubric.md`):
 
 * [x] **S**pecific: each goal names a concrete outcome: standards-aligned BRD output (GOAL-001), preserved three-phase UX and resume/recovery (GOAL-002), and a consistent taxonomy plus clean PRD handoff (GOAL-003).
 * [x] **M**easurable: each goal carries a verifiable KPI: passing the quality contracts with no blocking findings (GOAL-001), no phase or pause/resume regression (GOAL-002), and a valid handoff payload using the canonical taxonomy (GOAL-003).
@@ -160,7 +167,7 @@ Product Goals: GOAL-003.
 
 ## Non-Functional Requirements
 
-*Organized by NIST SP 800-160 NFR category buckets (per `requirements-quality` skill)*
+*Organized by NIST SP 800-160 NFR category buckets (per the `requirements-author` skill reference `references/prd/nist-800-160-nfr.md`)*
 
 ### Performance and Capacity
 
