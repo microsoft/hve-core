@@ -3,7 +3,7 @@ title: Shared/Content Policy Citation
 description: Content-policy and terms-of-service guardrails for public output and eval stimuli
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-08-27
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - instruction
