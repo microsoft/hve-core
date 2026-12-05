@@ -3,7 +3,7 @@ id: "0003"
 title: "Generalize the requirements-author skill as the shared source of truth for BRD and PRD authoring"
 description: "Generalize the existing requirements-author skill (renamed from brd-author) in place into a references/_shared core plus per-type references/brd and references/prd overrides, so both the BRD Builder and PRD Builder agents and both quality reviewers bind to one skill while BRD and PRD content stays deliberately isolated."
 author: "HVE Core Maintainers"
-ms.date: "2026-12-03"
+ms.date: "2026-12-05"
 ms.topic: "reference"
 status: "proposed"
 proposed_date: "2026-06-14"
@@ -180,21 +180,27 @@ Compliance with this decision is confirmed by the following checks:
 2. Both builders and both quality reviewers reference only `references/_shared/` plus their own type subfolder.
 3. `npm run lint:frontmatter` and `npm run lint:md-links` pass for the skill tree and the supporting PRD documents.
 
-> **Update (2026-12-03): implementation state since this ADR was proposed.** The
+> **Update (2026-12-05): implementation state since this ADR was proposed.** The
 > decision is unchanged; this note records where the repository stands against
 > it. The PRD Builder now runs the seven-phase PRD lifecycle that the
 > `requirements-author` skill defines and reads `templates/prd/prd-full.md` from
 > it, and both builders load `references/_shared/rpi-research-integration.md`.
-> Both builder agents still carry their own state-tracking, questioning-strategy,
-> and reference-integration sections, so the builder asymmetry described in the
-> Context is reduced but not removed. The skill also ships a `templates/` tree
+> Both builder agents still carry their own state-tracking, resume/recovery,
+> questioning-strategy, and reference-integration sections (`Resume and Recovery`
+> in the BRD Builder, `Resume Workflow` in the PRD Builder), so the builder
+> asymmetry described in the Context is reduced but not removed. The skill also ships a `templates/` tree
 > (`templates/brd/` and `templates/prd/`) beside `references/`. Each quality
 > reviewer links only to its own type subfolder and not to `references/_shared/`
 > directly. Check 1 does not hold as written: no `references/brd/` file links into
 > `references/prd/`, but three `references/_shared/` files link into
 > `references/brd/` (`atomicity-checklist.md`, `design-decisions.md`,
 > `iso-29148-quality-attrs.md`) and four `references/prd/` files link into
-> `references/brd/`. The leakage scan is still manual; no `npm run lint:*` script
+> `references/brd/`. Check 1 also calls for no BRD-only or PRD-only tokens in
+> `references/_shared/`, and some remain: `smart-rubric.md` and
+> `standards-excerpts.md` are written in BRD-only terms, `standards-excerpts.md`
+> still names the legacy `brd-author` skill, and `standards-excerpts.md` and
+> `requirements-definition.md` cite ISO/IEC 25010, the BRD side of the DD-02
+> taxonomy boundary. The leakage scan is still manual; no `npm run lint:*` script
 > covers it.
 
 ## Pros and Cons of the Options
