@@ -3,7 +3,7 @@ title: "Stage 7: Review"
 description: Validate implementations through code review, PR management, and quality assessment
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-07
+ms.date: 2026-12-01
 ms.topic: how-to
 keywords:
   - ai-assisted project lifecycle
@@ -43,12 +43,13 @@ You enter Review after completing implementation work in [Stage 6: Implementatio
 
 ### Other Skills and Agents
 
-| Tool               | Type  | How to Invoke                                          | Purpose                                                                                              |
-|--------------------|-------|--------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| pull-request       | Skill | `/pull-request`                                        | Create a GitHub or Azure DevOps pull request for current changes                                     |
-| documentation      | Agent | Select **documentation** agent                         | Audit, drift, author, and validate documentation                                                     |
-| git-commit         | Skill | `/git-commit`                                          | Commit staged changes, or write a message with `mode=message-only`, using commit message conventions |
-| backlog-management | Skill | Loaded by backlog workflows such as `/backlog-execute` | Applies community communication templates to GitHub-visible comments                                 |
+| Tool             | Type  | How to Invoke                                           | Purpose                                                                                              |
+|------------------|-------|---------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| pull-request     | Skill | `/pull-request`                                         | Create a GitHub pull request for current changes                                                     |
+| ado-pull-request | Skill | `/ado-pull-request`                                     | Prepare or create an Azure Repos pull request with optional work items and reviewers                 |
+| documentation    | Agent | Select **documentation** agent                          | Audit, drift, author, and validate documentation                                                     |
+| git-commit       | Skill | `/git-commit`                                           | Commit staged changes, or write a message with `mode=message-only`, using commit message conventions |
+| github-backlog   | Skill | `/github-backlog` or loaded by GitHub backlog workflows | Applies community communication templates to GitHub-visible comments                                 |
 
 ## Role-Specific Guidance
 
@@ -81,7 +82,7 @@ validation on the new endpoints.
 ```
 
 ```text
-/pull-request action=create draft=true base=origin/main Create the pull request in the
+/ado-pull-request create adoProject=hve-core draft=true base=main Create the pull request in the
 hve-core Azure DevOps project and link work items 54321 and 54322.
 ```
 
