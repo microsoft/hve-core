@@ -3,7 +3,7 @@ title: Data Science and Engineering Coach
 description: "Coach a persistent data science and data engineering workstream through explicit jobs, durable state, routed skill authority, and safe customer-artifact writes."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-08-19
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - agent
