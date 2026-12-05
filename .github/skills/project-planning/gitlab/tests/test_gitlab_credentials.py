@@ -397,6 +397,55 @@ def test_profile_issuer_must_be_origin_only() -> None:
         credentials.validate_profile(profile)
 
 
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://[::1]:8080",
+    ],
+)
+def test_profile_issuer_accepts_loopback_http(issuer: str) -> None:
+    profile = _profile()
+    profile["issuer"] = issuer
+
+    credentials.validate_profile(profile)
+
+
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://127.example.com",
+        "http://127.0.0.1.example.com:8080",
+        "http://gitlab.example.com",
+    ],
+)
+def test_profile_issuer_rejects_non_loopback_http(issuer: str) -> None:
+    profile = _profile()
+    profile["issuer"] = issuer
+
+    with pytest.raises(credentials.CredentialValidationError, match="HTTPS"):
+        credentials.validate_profile(profile)
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("localhost", True),
+        ("::1", True),
+        ("[::1]", True),
+        ("127.0.0.1", True),
+        ("127.1.2.3", True),
+        ("127.example.com", False),
+        ("0.0.0.0", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_is_loopback_host(host: str | None, expected: bool) -> None:
+    assert credentials.is_loopback_host(host) is expected
+
+
 def test_delete_profile_reports_presence() -> None:
     store = {"schema_version": 1, "profiles": {"default": _profile()}}
 

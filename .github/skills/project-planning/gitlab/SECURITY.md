@@ -2,7 +2,7 @@
 title: GitLab Skill Security Model
 description: STRIDE threat model for the GitLab skill covering API egress, credentials, git project resolution, caller input, the OAuth callback listener, and profile storage
 author: microsoft/hve-core
-ms.date: 2026-11-26
+ms.date: 2026-12-05
 ms.topic: reference
 estimated_reading_time: 11
 keywords:
@@ -150,13 +150,13 @@ flowchart TD
 
 ## Adversaries
 
-| Id    | Adversary                                             | In-scope mitigations                                                                                                                                                                              |
-|-------|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ADV-a | Same-uid malware on the operator workstation          | **Not defended.** A process running as the operator can read the environment and git config directly. Workstation hygiene is the controlling defense.                                             |
-| ADV-b | Network attacker on the CLI ↔ GitLab channel          | TLS with stdlib certificate validation; HTTP redirects refused (`_NoRedirect`); HTTPS required for non-loopback hosts; capped response reads, with a content-type check on OAuth token responses. |
-| ADV-c | Hostile or malformed GitLab server / response         | No-redirect opener; response size cap (`MAX_BODY_BYTES`); OAuth token responses fail closed on a non-JSON content type; error and non-JSON bodies redacted and size-previewed before display.     |
-| ADV-d | Hostile local git remote                              | Subprocess uses an arg list (no shell) with an explicit timeout; embedded credentials stripped for logging (`_sanitize_remote_url`); resolved path validated (`_validate_project_path`).          |
-| ADV-e | Hostile caller process controlling argv / stdin / env | Inputs validated/encoded; `GITLAB_URL` canonicalized to origin-only; `state`/`ref`/numeric IDs validated; JSON read from stdin size-capped before parse.                                          |
+| Id    | Adversary                                             | In-scope mitigations                                                                                                                                                                                                                  |
+|-------|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ADV-a | Same-uid malware on the operator workstation          | **Not defended.** A process running as the operator can read the environment and git config directly. Workstation hygiene is the controlling defense.                                                                                 |
+| ADV-b | Network attacker on the CLI ↔ GitLab channel          | TLS with stdlib certificate validation; HTTP redirects refused (`_NoRedirect`); HTTPS required for non-loopback hosts; capped response reads, with a JSON content-type check on OAuth token and REST responses (job traces excepted). |
+| ADV-c | Hostile or malformed GitLab server / response         | No-redirect opener; response size cap (`MAX_BODY_BYTES`); OAuth token responses and REST responses fail closed on a non-JSON content type; error bodies and job traces are redacted and size-previewed before display.                |
+| ADV-d | Hostile local git remote                              | Subprocess uses an arg list (no shell) with an explicit timeout; embedded credentials stripped for logging (`_sanitize_remote_url`); resolved path validated (`_validate_project_path`).                                              |
+| ADV-e | Hostile caller process controlling argv / stdin / env | Inputs validated/encoded; `GITLAB_URL` canonicalized to origin-only; `state`/`ref`/numeric IDs validated; JSON read from stdin size-capped before parse.                                                                              |
 
 ## Bucket B1: CLI → GitLab API
 
@@ -182,8 +182,8 @@ All REST calls target the configured `GITLAB_URL` over `urllib.request` through 
 
 * OAuth uses `Authorization: Bearer`; explicit legacy mode uses `PRIVATE-TOKEN`. Both are sent only over TLS and are never logged.
 * The token-bearing opener blocks 30x, preventing a hostile redirect from forwarding the token to a non-GitLab origin (`_NoRedirect`).
-* OAuth token responses fail closed on a missing or non-JSON content type and on a body over `MAX_TOKEN_BODY_BYTES` (`_parse_json_response`). REST responses are read through `_read_capped` and truncated at `MAX_BODY_BYTES`. `_request_bytes` implements a JSON content-type check behind `require_json`, but `request()` and `cmd_job_log` call it with `require_json=False`, so a non-JSON REST body is printed as a redacted, size-limited preview instead of being rejected.
-* HTTP error bodies are parsed first, then redacted for presentation; a dict error without `message`/`error` produces a single structured redacted summary (`_request_bytes`). Non-JSON bodies that the CLI prints for usability are passed through `_redact` and capped via `_preview_text`.
+* OAuth token responses fail closed on a missing or non-JSON content type and on a body over `MAX_TOKEN_BODY_BYTES` (`_parse_json_response`). `request()` reads REST responses through `_read_capped` and rejects one over `MAX_BODY_BYTES`. It calls `_request_bytes` with its default `require_json=True`, so a non-empty REST response whose content type is not `application/json` is rejected with a `GitLabAPIError` instead of being printed. `cmd_job_log` is the one deliberate exception: GitLab returns the CI trace as plain text, so it calls `_request_bytes` with `require_json=False` and emits the redacted, truncated trace.
+* HTTP error bodies are parsed first, then redacted for presentation; a dict error without `message`/`error` produces a single structured redacted summary (`_request_bytes`). Error bodies and job traces that the CLI prints for usability are passed through `_redact` and capped via `_preview_text`.
 * `_redact` scrubs the `Bearer`/`Basic` scheme-plus-value pair first, then `PRIVATE-TOKEN`/`X-API-Key`/`Authorization`/`Proxy-Authorization`/`Cookie`/`Set-Cookie`/`token`/`password`/`secret` and query-string secrets. It additionally applies `_REDACT_PATTERNS`, which mask every `_REDACT_KEYS` entry in JSON shape (`"key": "value"`), bare form shape (`key=value`, with no leading `?` or `&` required), and Azure Blob SAS query strings. `code_challenge` is deliberately excluded because a PKCE challenge is public by design and masking it would corrupt an authorization URL.
 * Transport failures raise `GitLabAPIError`, whose `__str__` renders only the status, method, query-stripped resource, redacted summary, and a character-validated request ID. The raw response body, the query-bearing request URL, and the header dictionary are never part of the rendered string (`_scrub_url`, `_response_request_id`).
 * The resolved credential lives only on the frozen `AuthContext`, whose `token` field carries `repr=False`. There is no module-level token global, so `repr(globals())`, an accidental `repr(auth_context)`, and traceback frame dumps cannot surface the PAT. A source-contract test asserts the global stays absent.
@@ -199,7 +199,7 @@ All REST calls target the configured `GITLAB_URL` over `urllib.request` through 
 
 ### TLS posture
 
-Every GitLab call uses the stdlib opener with no custom `SSLContext`, CA-bundle flag, or pinning. Operators inherit Python's default HTTPS behavior: validation uses the system trust store; internal CAs require `SSL_CERT_FILE`/`SSL_CERT_DIR`; there is no pinning or mTLS (G-TLS-1). HTTPS is required for non-loopback hosts; plaintext `http://` is refused for non-loopback hosts even when `GITLAB_ALLOW_INSECURE=1` is set, and is permitted only for loopback hosts when `GITLAB_ALLOW_INSECURE=1` is explicitly set — an opt-in gate mirroring the jira skill. The loopback test (`_is_loopback`, and the stored-issuer check in `_gitlab_credentials.py`) accepts `localhost`, `::1`, and any host that begins with `127.`; that last part is a string prefix, so a DNS name such as `127.example.com` also passes it. `cmd_job_log` continues to emit redacted, untrusted CI trace content with truncation.
+Every GitLab call uses the stdlib opener with no custom `SSLContext`, CA-bundle flag, or pinning. Operators inherit Python's default HTTPS behavior: validation uses the system trust store; internal CAs require `SSL_CERT_FILE`/`SSL_CERT_DIR`; there is no pinning or mTLS (G-TLS-1). HTTPS is required for non-loopback hosts; plaintext `http://` is refused for non-loopback hosts even when `GITLAB_ALLOW_INSECURE=1` is set, and is permitted only for loopback hosts when `GITLAB_ALLOW_INSECURE=1` is explicitly set — an opt-in gate mirroring the jira skill. The loopback test (`_is_loopback`, and the stored-issuer check in `_gitlab_credentials.py`) accepts only `localhost`, or a host that parses as an IP address and reports `is_loopback` (`ipaddress` module, for example `127.0.0.1` or `::1`; bracketed IPv6 literals are unwrapped first). A DNS name such as `127.example.com` is rejected, because a name can resolve to any address. Both checks share `is_loopback_host` in `_gitlab_credentials.py`. `cmd_job_log` continues to emit redacted, untrusted CI trace content with truncation.
 
 ### Risk Rating
 
@@ -267,7 +267,7 @@ When `GITLAB_PROJECT` is unset, the skill resolves the project from the local gi
 
 ### Information Disclosure
 
-* `_sanitize_remote_url` strips `user[:password]@` from `http://` and `https://` remote URLs before they appear in any error message, so a remote like `https://user:pass@host/group/project.git` never leaks its secret to stderr. Its pattern is anchored to those two schemes, so userinfo in another URL form (for example `ssh://user:pass@host/group/project.git`) is not removed.
+* `_sanitize_remote_url` strips `user[:password]@` from any `scheme://` remote URL (`http`, `https`, `ssh`, `git+ssh`, `git`, and so on) before it appears in any error message, so a remote like `https://user:pass@host/group/project.git` or `ssh://user:pass@host/group/project.git` never leaks its secret to stderr.
 
 ### Denial of Service
 
@@ -425,9 +425,6 @@ The following are known limitations recorded so operators can make informed depl
 | G-EOP-1 | Local logout cannot revoke OAuth authorization, and the skill cannot revoke a leaked OAuth access token, refresh token, or legacy PAT.                                                                                                                                        | EoP-Med         | Upstream control; rotate or revoke at the GitLab instance on suspicion of compromise.                         |
 | G-SUP-1 | The CLI has no runtime dependencies, and the development and fuzz tool dependencies are hash-locked in `uv.lock`, but no SBOM is published. Fuzzing covers 11 input-validation and profile-parsing helpers; transport, git-remote parsing, and redaction have no fuzz target. | SupplyChain-Med | Tracked at the repository level.                                                                              |
 | G-TLS-1 | No certificate pinning for the GitLab origin; TLS validation depends entirely on the system trust store.                                                                                                                                                                      | InfoDisc-Low    | Operator-acceptable for a managed GitLab endpoint; documented for customers whose policy mandates pinning.    |
-| G-TLS-2 | The plain-HTTP gate (`_is_loopback` in `gitlab.py`, the stored-issuer check in `_gitlab_credentials.py`) treats any hostname starting with `127.` as local, so with `GITLAB_ALLOW_INSECURE=1` a DNS name such as `127.example.com` is accepted over HTTP.                     | InfoDisc-Low    | Open; tracked in #3561. Leave `GITLAB_ALLOW_INSECURE` unset outside local testing.                            |
-| G-INF-4 | `_sanitize_remote_url` strips credentials only from `http://` and `https://` remotes, so userinfo embedded in an `ssh://` origin is not removed before logging.                                                                                                               | InfoDisc-Low    | Open; tracked in #3561. Set `GITLAB_PROJECT`, or keep credentials out of remote URLs.                         |
-| G-TAM-1 | `request()` and `cmd_job_log` call `_request_bytes` with `require_json=False`, so a non-JSON REST response is shown as a redacted preview instead of being rejected.                                                                                                          | Tampering-Low   | Open; tracked in #3561.                                                                                       |
 
 These gaps were first tracked in [microsoft/hve-core#2225](https://github.com/microsoft/hve-core/issues/2225), which is now closed.
 

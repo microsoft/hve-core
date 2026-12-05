@@ -29,6 +29,19 @@ def test_is_loopback_rejects_empty_host() -> None:
     assert gitlab._is_loopback(None) is False
 
 
+@pytest.mark.parametrize("host", ["localhost", "LOCALHOST", "127.0.0.1", "::1", "[::1]"])
+def test_is_loopback_accepts_loopback_hosts(host: str) -> None:
+    assert gitlab._is_loopback(host) is True
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["127.example.com", "127.0.0.1.example.com", "127.evil", "example.com", "10.0.0.1"],
+)
+def test_is_loopback_rejects_dns_names_and_non_loopback_ips(host: str) -> None:
+    assert gitlab._is_loopback(host) is False
+
+
 def test_validate_project_path_rejects_traversal() -> None:
     with pytest.raises(gitlab.GitLabError):
         gitlab._validate_project_path("../escape")
