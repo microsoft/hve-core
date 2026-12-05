@@ -1282,24 +1282,32 @@ function Merge-BaselineModelSummary {
 
     return [ordered]@{
         schemaVersion = '2.1.0'; agent = [string]$summaries[0].agent; tier = [string]$summaries[0].tier
-        model = 'gpt-6-luna'; models = @($summaries.model); driverRunIds = @($DriverRunId)
+        model = 'gpt-6-luna'
+        models = @($summaries | ForEach-Object { [string]$_.model })
+        driverRunIds = @($DriverRunId)
         runs = $runs; ties = [int](& $sum 'ties'); baselineWins = [int](& $sum 'baselineWins')
         treatmentWins = [int](& $sum 'treatmentWins'); meanScore = [math]::Round((& $weighted 'meanScore'), 4)
         ciLow = [math]::Round([double](($summaries | Measure-Object -Property ciLow -Maximum).Maximum), 4)
         ciHigh = [math]::Round([double](($summaries | Measure-Object -Property ciHigh -Minimum).Minimum), 4)
         winRate = [math]::Round((& $weighted 'winRate'), 4); invariantFailures = $invariantFailures
-        runHealthFailures = $runHealthFailures; executionDiagnostics = @($summaries.executionDiagnostics)
-        invocationEvidence = @($summaries.invocationEvidence); invocationFailures = [int](& $sum 'invocationFailures')
+        runHealthFailures = $runHealthFailures
+        executionDiagnostics = @($summaries | ForEach-Object { @($_.executionDiagnostics) })
+        invocationEvidence = @($summaries | ForEach-Object { @($_.invocationEvidence) })
+        invocationFailures = [int](& $sum 'invocationFailures')
         divergenceGuardFailures = $divergenceGuardFailures; divergenceGuardsEvaluated = $divergenceGuardsEvaluated
-        failedDivergenceGuards = @($summaries.failedDivergenceGuards); dataQualityViolations = $dataQualityViolations
+        failedDivergenceGuards = @($summaries | ForEach-Object { @($_.failedDivergenceGuards) })
+        dataQualityViolations = $dataQualityViolations
         judgeErrors = $judgeErrors; judgeErrorRate = if (($runs + $judgeErrors) -gt 0) { [math]::Round($judgeErrors / ($runs + $judgeErrors), 6) } else { 0.0 }
         equivalentTrials = $equivalentTrials; equivalentTies = $equivalentTies
         divergenceTrials = [int](& $sum 'divergenceTrials')
         tieRatio = if ($equivalentTrials -gt 0) { [math]::Round($equivalentTies / $equivalentTrials, 4) } else { 0.0 }
-        comparisonCalibration = @($summaries.comparisonCalibration); comparisonStatus = 'report-only'
-        dataQualityDiagnostics = @($summaries.dataQualityDiagnostics); equivalenceGate = $gates.EquivalenceGate
+        comparisonCalibration = @($summaries | ForEach-Object { @($_.comparisonCalibration) })
+        comparisonStatus = 'report-only'
+        dataQualityDiagnostics = @($summaries | ForEach-Object { @($_.dataQualityDiagnostics) })
+        equivalenceGate = $gates.EquivalenceGate
         documentedDivergenceGate = $gates.DocumentedDivergenceGate; verdict = $gates.Verdict
-        variants = $summaries[0].variants; compareLogs = @($summaries.compareLogs)
+        variants = $summaries[0].variants
+        compareLogs = @($summaries | ForEach-Object { @($_.compareLogs) })
         phaseTimings = @($summaries | ForEach-Object {
                 if ($_.PSObject.Properties['phaseTimings']) { @($_.phaseTimings) }
             })

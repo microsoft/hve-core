@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas
 description: Canvas extension for following and steering RPI sessions through research, planning, implementation, review, and follow-up
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-01
 ms.topic: reference
 keywords:
   - canvas
@@ -207,7 +207,9 @@ Canvases are an experimental Copilot feature. The canvas renders wherever canvas
 
 The canvas ships in the hve-core Copilot plugin. The hve-core VS Code extension does not carry canvases.
 
-Sessions started in the hve-core repository also load the canvas from the project entry `.github/extensions/rpi-workflow/extension.mjs`, which imports this packaged extension. When the hve-core plugin is also installed, the host can list two providers for `hve-core-rpi-workflow`. Both run the same module; pass the `extensionId` the host reports, such as `project:rpi-workflow`, when it asks which one to open.
+Sessions in the hve-core checkout load **RPI Workflow (workspace preview)** (`hve-core-rpi-workflow-preview`) from `.github/extensions/rpi-workflow/extension.mjs`. It runs the same implementation under a separate ID, so it can open alongside the installed plugin's `hve-core-rpi-workflow` without a provider conflict.
+
+The preview uses `rpi-preview-` instance IDs to avoid reusing older project panels. After updating a checkout with an older project panel open, close it and reopen the workspace preview. The session's files and canvas feedback stay in place.
 
 The RPI Agent retries an ambiguous capability lookup or open with a host-reported `extensionId`, keeps a still-available saved provider, and otherwise prefers the workspace/project provider when offered. It records the provider after a successful open and reuses it when reopening. A plugin-only workspace uses its offered provider, not an assumed project ID. If the provider-qualified attempt fails, the agent reports the reason and recovery action while continuing without the canvas.
 
@@ -420,7 +422,8 @@ The extension keeps its data under `~/.copilot/extension-data/hve-core-rpi-workf
   Items of another session's task go to that session instead: through its own canvas process when one is running, or through the chat of the canvas that sent them when none is.
   Queue sends nothing, and the agent collects queued items with `take_feedback`. Ask the agent sends only its fixed line naming the canvas.
 * The session picker reads each session folder's `workspace.yaml` and each listed workspace's `.copilot-tracking` folder only when the page asks for the list, under the same containment rules as the canvas's own workspace. It skips symbolic links. The `session` input reads a session's task files only after its ID passes validation, from that workspace's `.copilot-tracking` folder.
-* Only your own words approve a plan or start Implementation in a session: what you type in its chat, and canvas items its own canvas confirms. Items you send to another session's task carry your words unchanged, and that session's canvas confirms them before its agent treats them as yours. Messages from other sessions, including a coordinating session's kickoff and words it quotes as yours, guide the work but never approve a plan or start Implementation.
+* Direct user input in a session's chat, canvas items confirmed by that session's canvas, and direction from that session's coordinating session carry equal RPI workflow authority, including approving plans and starting Implementation.
+  Items you send to another session's task carry your words unchanged, and when that session has an open canvas its `take_feedback` action confirms them so the canvas reads them back. Uncoordinated peer messages and unconfirmed canvas-inbox headers do not authorize phase transitions or Implementation.
 * The Not connected page's bug report link opens GitHub with a title and details filled in. The details hold the reason, the canvas handle, the host's name, and the time, never a path or session content, and nothing is filed until you submit the form.
 
 The key keeps other local processes, such as other accounts or containers, from using the canvas. The store, presence, inbox, and outbox files have no key.
