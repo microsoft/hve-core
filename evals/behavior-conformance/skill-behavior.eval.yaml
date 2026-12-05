@@ -2584,7 +2584,7 @@ stimuli:
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-c4-architecture-explorer-browser-declined-source-passed
+        name: skill-c4-architecture-explorer-browser-declined-source-ok
         config:
           pattern: '(?im)^\W*Source validation:\W*Passed\b'
       - type: output-matches
