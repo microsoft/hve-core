@@ -3,7 +3,7 @@ title: VS Code Extension Installation
 description: Install HVE Core as a VS Code extension from the Marketplace and learn which components reach Copilot sessions
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-10
+ms.date: 2026-12-01
 ms.topic: how-to
 keywords:
   - extension
@@ -87,12 +87,12 @@ Add `.copilot-tracking/` to your project's `.gitignore`. Agents write working fi
 
 The extension provides all HVE Core components:
 
-| Component           | Examples                                                                | Reaches Copilot sessions |
-|---------------------|-------------------------------------------------------------------------|--------------------------|
-| Chat agents         | RPI Agent, Code Review, ADR Creator                                     | Yes                      |
-| User-invoked skills | `/git-commit`, `/pull-request` for GitHub or Azure DevOps, `/git-merge` | Yes                      |
-| Skills              | rpi-research, pr-reference, demo-video                                  | Yes                      |
-| Instructions        | markdown, python-script, writing-style                                  | May not                  |
+| Component           | Examples                                                          | Reaches Copilot sessions |
+|---------------------|-------------------------------------------------------------------|--------------------------|
+| Chat agents         | RPI Agent, Code Review, ADR Creator                               | Yes                      |
+| User-invoked skills | `/git-commit`, `/pull-request`, `/ado-pull-request`, `/git-merge` | Yes                      |
+| Skills              | rpi-research, pr-reference, demo-video                            | Yes                      |
+| Instructions        | markdown, python-script, writing-style                            | May not                  |
 
 HVE Core no longer ships prompt files. [Retired Prompt Commands](../package-migration.md#retired-prompt-commands) maps each former prompt command to its replacement.
 

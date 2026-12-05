@@ -146,6 +146,30 @@ Describe 'Import-DisclaimerSource' -Tag 'Unit' {
         { Import-DisclaimerSource -SourcePath (Join-Path $script:TempTestDir 'nonexistent.md') } | Should -Throw '*not found*'
     }
 
+    It 'Rejects a directory path via leaf-only path check' {
+        { Import-DisclaimerSource -SourcePath $script:TempTestDir } | Should -Throw '*not found*'
+    }
+
+    It 'Rejects duplicate disclaimer slugs within a single source file' {
+        $source = Join-Path $script:TempTestDir 'duplicate-within-file.md'
+        $content = @"
+# Disclaimer Language
+
+## RAI Planning
+
+> [!CAUTION]
+> **Disclaimer:** First RAI text.
+
+## RAI Review
+
+<!-- disclaimer-id: rai -->
+> [!CAUTION]
+> **Disclaimer:** Duplicate RAI text.
+"@
+        Set-Content -Path $source -Value $content -Encoding utf8
+        { Import-DisclaimerSource -SourcePath $source } | Should -Throw '*already been added*'
+    }
+
     It 'Throws when markdown contains no disclaimer sections' {
         $badSource = Join-Path $script:TempTestDir 'no-sections.md'
         Set-Content -Path $badSource -Value "# Empty`n`nNo H2 sections here." -Encoding utf8
@@ -797,6 +821,172 @@ $($script:Tier1Text)
             $json = $raw | ConvertFrom-Json
             $json.totalFiles | Should -BeGreaterOrEqual 2
             $json.results | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    Context 'Multi-source disclaimer loading and resolution' {
+        BeforeAll {
+            $script:MultiRepoRoot = Join-Path $script:TempTestDir 'multi-repo'
+            $multiConfigDir = Join-Path $script:MultiRepoRoot '.github/config'
+            $multiInstructionDir = Join-Path $script:MultiRepoRoot '.github/instructions'
+            $multiSecurityDir = Join-Path $multiInstructionDir 'security'
+            $script:MultiDisclaimerDir = Join-Path $script:MultiRepoRoot 'multi-disclaimers'
+            foreach ($dir in @($multiConfigDir, $multiInstructionDir, $multiSecurityDir, $script:MultiDisclaimerDir)) {
+                New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            }
+            Copy-Item -Path $script:FooterConfigPath -Destination (Join-Path $multiConfigDir 'footer-with-review.yml') -Force
+
+            $script:RaiOnlyRelative = 'multi-disclaimers/rai.md'
+            $script:RaiOnlyPath = Join-Path $script:MultiRepoRoot $script:RaiOnlyRelative
+            Set-Content -Path $script:RaiOnlyPath -Value @"
+# RAI Disclaimers
+
+## RAI Planning
+
+> [!CAUTION]
+> **Disclaimer:** This agent is an assistive tool only. It does not provide legal, regulatory, or compliance advice.
+"@ -Encoding utf8
+
+            $script:SsscOnlyRelative = 'multi-disclaimers/sssc.md'
+            $script:SsscOnlyPath = Join-Path $script:MultiRepoRoot $script:SsscOnlyRelative
+            Set-Content -Path $script:SsscOnlyPath -Value @"
+# Security Disclaimers
+
+## SSSC
+
+> [!CAUTION]
+> **Disclaimer:** This SSSC agent is an assistive tool only. It does not provide security, legal, or compliance advice.
+"@ -Encoding utf8
+
+            $script:DuplicateRaiRelative = 'multi-disclaimers/rai-duplicate.md'
+            $script:DuplicateRaiPath = Join-Path $script:MultiRepoRoot $script:DuplicateRaiRelative
+            Set-Content -Path $script:DuplicateRaiPath -Value @"
+# Duplicate RAI Disclaimers
+
+## RAI Planning
+
+> [!CAUTION]
+> **Disclaimer:** Duplicate RAI disclaimer that must not shadow the primary source.
+"@ -Encoding utf8
+
+            Set-Content -Path (Join-Path $multiInstructionDir 'handoff-summary.instructions.md') -Value @"
+---
+description: RAI handoff
+---
+
+# Template for handoff-summary
+
+$($script:Tier1Text)
+
+$($script:CheckboxText)
+
+$($script:DisclaimerText)
+"@ -Encoding utf8
+
+            Set-Content -Path (Join-Path $multiSecurityDir 'sssc-handoff-summary.instructions.md') -Value @"
+---
+description: SSSC handoff
+---
+
+# Template for sssc-handoff-summary
+
+$($script:Tier1Text)
+
+$($script:CheckboxText)
+
+$($script:SsscDisclaimerText)
+"@ -Encoding utf8
+        }
+
+        It 'Merges disclaimers across multiple -DisclaimerSourcePath entries' {
+            Mock git { $script:MultiRepoRoot } -ParameterFilter { $args[0] -eq 'rev-parse' }
+            Mock Write-CIAnnotation {}
+            Mock Test-CIEnvironment { $false }
+            Mock Get-StandardTimestamp { '2025-01-01T00:00:00Z' }
+            Mock Write-Host {}
+
+            $result = Test-AIArtifactValidation `
+                -Paths @('.github/instructions') `
+                -FooterConfigPath '.github/config/footer-with-review.yml' `
+                -DisclaimerSourcePath @($script:RaiOnlyRelative, $script:SsscOnlyRelative) `
+                -FailOnMissing
+
+            $result.FilesWithArtifacts | Should -Be 2
+            $result.FilesWithIssues | Should -Be 0
+            $result.HasFailures | Should -BeFalse
+        }
+
+        It 'Resolves absolute paths supplied in -DisclaimerSourcePath' {
+            $outsideDir = Join-Path ([System.IO.Path]::GetTempPath()) "ExternalDisclaimer_$([guid]::NewGuid().ToString('N'))"
+            New-Item -ItemType Directory -Path $outsideDir -Force | Out-Null
+            try {
+                $absoluteDisclaimerPath = Join-Path $outsideDir 'external-sssc.md'
+                Copy-Item -Path $script:SsscOnlyPath -Destination $absoluteDisclaimerPath -Force
+
+                Mock git { $script:MultiRepoRoot } -ParameterFilter { $args[0] -eq 'rev-parse' }
+                Mock Write-CIAnnotation {}
+                Mock Test-CIEnvironment { $false }
+                Mock Get-StandardTimestamp { '2025-01-01T00:00:00Z' }
+                Mock Write-Host {}
+
+                $result = Test-AIArtifactValidation `
+                    -Paths @('.github/instructions') `
+                    -FooterConfigPath '.github/config/footer-with-review.yml' `
+                    -DisclaimerSourcePath @($script:RaiOnlyPath, $absoluteDisclaimerPath) `
+                    -FailOnMissing
+
+                $result.FilesWithArtifacts | Should -Be 2
+                $result.FilesWithIssues | Should -Be 0
+                $result.HasFailures | Should -BeFalse
+            }
+            finally {
+                Remove-Item -Path $outsideDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        It 'Rejects cross-file duplicate disclaimer slugs' {
+            Mock git { $script:MultiRepoRoot } -ParameterFilter { $args[0] -eq 'rev-parse' }
+            Mock Write-CIAnnotation {}
+            Mock Test-CIEnvironment { $false }
+            Mock Write-Host {}
+
+            {
+                Test-AIArtifactValidation `
+                    -Paths @('.github/instructions') `
+                    -FooterConfigPath '.github/config/footer-with-review.yml' `
+                    -DisclaimerSourcePath @($script:RaiOnlyRelative, $script:DuplicateRaiRelative) `
+                    -FailOnMissing
+            } | Should -Throw '*already been added*'
+        }
+
+        It 'Declares and loads all six default canonical disclaimer sources without duplicate slugs' {
+            $scriptFile = (Resolve-Path (Join-Path $PSScriptRoot '../../linting/Validate-PlannerArtifacts.ps1')).Path
+            $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+            $paramAst = (Get-Command $scriptFile).ScriptBlock.Ast.ParamBlock.Parameters |
+                Where-Object { $_.Name.VariablePath.UserPath -eq 'DisclaimerSourcePath' }
+            $defaultSources = @(
+                $paramAst.DefaultValue.FindAll(
+                    { param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] },
+                    $true
+                ) | ForEach-Object { $_.Value }
+            )
+
+            $defaultSources | Should -HaveCount 6
+            $defaultSources | Should -Be @(
+                '.github/skills/project-planning/security-disclaimers/SKILL.md'
+                '.github/skills/privacy/privacy-disclaimers/SKILL.md'
+                '.github/skills/rai/rai-disclaimers/SKILL.md'
+                '.github/skills/project-planning/project-planning-disclaimers/SKILL.md'
+                '.github/skills/coding-standards/code-review/references/code-review-disclaimer.md'
+                '.github/skills/shared/disclaimer-language/SKILL.md'
+            )
+
+            $mergedDisclaimers = @{}
+            foreach ($source in $defaultSources) {
+                $loaded = Import-DisclaimerSource -SourcePath ([IO.Path]::GetFullPath($source, $repoRoot))
+                $mergedDisclaimers += $loaded.disclaimers
+            }
+            $mergedDisclaimers.Count | Should -BeGreaterOrEqual 14
         }
     }
 }

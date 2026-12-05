@@ -5516,3 +5516,134 @@ def test_given_alias_expansion_payload_when_loaded_then_no_uncaught_exception(
         # exhausting memory or raising something uncaught, so a clean load and
         # a GenerationError are both correct.
         pass
+
+
+def test_given_isolated_skill_layout_when_cli_help_runs_then_exits_zero(
+    tmp_path: Path,
+) -> None:
+    # Arrange: copy scripts into a directory with no sibling security-disclaimers.
+    isolated_scripts = tmp_path / "standalone" / "security-planning" / "scripts"
+    shutil.copytree(SCRIPTS_DIR, isolated_scripts)
+
+    # Act
+    tm7_help = subprocess.run(
+        [sys.executable, str(isolated_scripts / "generate_tm7.py"), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    md_help = subprocess.run(
+        [sys.executable, str(isolated_scripts / "generate_markdown.py"), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    # Assert
+    assert tm7_help.returncode == 0, tm7_help.stderr
+    assert md_help.returncode == 0, md_help.stderr
+
+
+def test_given_colocated_disclaimer_source_when_loaded_then_returns_caution_text() -> (
+    None
+):
+    # Act
+    disclaimer = generate_tm7._security_planning_disclaimer()
+
+    # Assert
+    assert disclaimer
+    assert "assistive tool" in disclaimer
+    assert "\n" not in disclaimer
+
+
+def test_given_disclaimer_overrides_when_generating_then_override_is_embedded(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    custom_source = tmp_path / "custom-disclaimers.md"
+    custom_source.write_text(
+        "# Custom\n\n## Security Planning\n\n"
+        "> [!CAUTION]\n> **Disclaimer:** First line\n> second line.\n",
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "override.tm7"
+    spec = generate_tm7.load_spec(SPEC_PATH)
+    profile = generate_tm7.resolve_profile(spec, None, ROOT)
+
+    # Act
+    from_source = generate_tm7._security_planning_disclaimer(source_path=custom_source)
+    generate_tm7.generate_tm7_candidate(
+        spec_path=SPEC_PATH,
+        output_path=output_path,
+        template=None,
+        mode=None,
+        update_path=None,
+        overlay_path=None,
+        disclaimer_text="Explicit test disclaimer.",
+    )
+    report = generate_markdown.build_markdown_report(
+        spec,
+        profile,
+        "pre-populated-comprehensive",
+        disclaimer_source=custom_source,
+    )
+    root = parse_tm7(output_path)
+    description = root.findtext("{*}MetaInformation/{*}HighLevelSystemDescription")
+
+    # Assert
+    assert from_source == "First line second line."
+    assert description == "Explicit test disclaimer."
+    assert "> **Disclaimer:** First line second line." in report
+
+
+def test_given_missing_disclaimer_source_when_loading_then_raises_generation_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    missing_source = tmp_path / "missing-disclaimers.md"
+    output_path = tmp_path / "missing.tm7"
+    monkeypatch.setattr(generate_tm7, "DEFAULT_DISCLAIMER_SOURCE", missing_source)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["generate_tm7.py", str(SPEC_PATH), "-o", str(output_path)],
+    )
+
+    # Act & Assert
+    with pytest.raises(generate_tm7.GenerationError) as exc_info:
+        generate_tm7._security_planning_disclaimer()
+    assert exc_info.value.exit_code == generate_tm7.EXIT_ERROR
+    assert generate_tm7.main() == generate_tm7.EXIT_ERROR
+
+
+@pytest.mark.parametrize(
+    ("content", "match"),
+    [
+        ("# No Security Section\n\n## Other\n\nText.\n", "missing Security Planning"),
+        (
+            "## Security Planning\n\nNo caution block here.\n",
+            "missing Security Planning",
+        ),
+    ],
+)
+def test_given_malformed_disclaimer_source_when_loading_then_raises_generation_error(
+    tmp_path: Path,
+    content: str,
+    match: str,
+) -> None:
+    # Arrange
+    malformed = tmp_path / "malformed.md"
+    malformed.write_text(content, encoding="utf-8")
+
+    # Act & Assert
+    with pytest.raises(generate_tm7.GenerationError, match=match) as exc_info:
+        generate_tm7._security_planning_disclaimer(source_path=malformed)
+    assert exc_info.value.exit_code == generate_tm7.EXIT_ERROR
+
+
+def test_given_blank_disclaimer_override_when_loading_then_raises_error() -> None:
+    # Act & Assert
+    with pytest.raises(generate_tm7.GenerationError, match="must not be empty") as exc:
+        generate_tm7._security_planning_disclaimer(disclaimer_text="   ")
+    assert exc.value.exit_code == generate_tm7.EXIT_ERROR
