@@ -2,7 +2,7 @@
 title: SSSC Planner - Product Requirements Document
 description: Product requirements for an SSSC Planner that helps HVE-Core and downstream projects keep supply chain security planning consistent, auditable, and actionable.
 author: GitHub Copilot
-ms.date: 2026-12-03
+ms.date: 2026-12-05
 ms.topic: concept
 sidebar_position: 1
 keywords: [prd, sssc, supply chain security, planner, governance]
@@ -116,6 +116,7 @@ journey
 * Shared HVE-Core backlog handoff contract requirements for backlog managers.
 * Human-review boundaries, disclaimer recording, standards attribution, and local applicability assumptions.
 * Optional artifact integrity support through session manifest generation and signing.
+* VEX stand-up planning: when a request concerns standing up VEX in a target project, the planner uses the `vex` skill and `vex-standards.instructions.md` to encode the OpenVEX stand-up steps as backlog work items. Task-* agents perform the implementation; the planner does not implement VEX in the target project.
 
 ### Out of Scope
 
@@ -194,7 +195,7 @@ flowchart TD
     P3 -.-> A2["standards-mapping.md"]
     P4 -.-> A3["gap-analysis.md"]
     P5 -.-> A4["sssc-backlog.md"]
-    P6 -.-> A5["handoff files and optional manifest"]
+    P6 -.-> A5["sssc-plan.md, handoff files,<br/>and optional manifest"]
 ```
 
   ### Entry Mode Contracts
@@ -295,6 +296,9 @@ graph TD
   * `.github/instructions/security/sssc-planner.instructions.md` owns auto-applied behavior for SSSC plan artifacts, state expectations, phase protocols, required notices, session recovery, and opt-in artifact signing defaults. It extends the shared `planner-identity` skill.
   * `.github/skills/shared/planner-identity/SKILL.md` owns the state file convention, State and Resume Protocols, question cadence, and disclaimer cadence shared by the phase-based planners, while `.github/skills/shared/disclaimer-language/SKILL.md` owns the canonical SSSC Planning disclaimer wording.
   * `.github/skills/security/supply-chain-security/SKILL.md` owns durable supply chain security standards references, the capability inventory, mappings, taxonomies, and priority derivation rules.
+  * `.github/skills/shared/backlog-templates/SKILL.md` owns the ADO work item and GitHub issue templates, the work item ID naming convention, the content sanitization protocol, and the autonomy-tier enumeration. The SSSC planner instructions delegate their handoff item formats to it.
+  * `.github/skills/security/vex/SKILL.md` and `.github/instructions/security/vex-standards.instructions.md` own the VEX implement playbook and VEX standards. The agent's VEX Planning Capability section uses them as its normative references when it plans OpenVEX stand-up steps as backlog work items.
+  * The agent also preloads the shared `untrusted-content-boundary` skill beside `disclaimer-language`, and applies `.github/instructions/shared/coaching-patterns.instructions.md` for exploration-first coaching in `capture` mode and Phase 1 discovery.
   * `.github/skills/shared/telemetry-foundations/SKILL.md` owns telemetry vocabulary, while `.github/instructions/shared/telemetry-overlay.instructions.md` applies telemetry acceptance-criteria expectations to PRD sessions and SSSC planning artifacts.
   * `.github/instructions/security/sssc-planner.instructions.md` also owns the skeleton of the consolidated plan the planner writes at `ssscPlanFile` (`sssc-plan.md`). `docs/templates/sssc-plan-template.md` documents a reference SSSC assessment structure. Product requirements may reference either but should not fork their section contracts.
   * `scripts/linting/schemas/sssc-state.schema.json` owns persisted SSSC state validity. Pester tests validate schema fixtures and protect inline state-context copies from drifting across agent and instruction files.
@@ -431,6 +435,7 @@ SSSC Planner Product
 | State schema | Validation | High | Maintainers | Resume breaks or audit fields disappear | Schema tests and fixtures |
 | Plugin manifest | Packaging | High | Release managers | Users cannot discover planner assets | `plugin:validate` and generated output checks |
 | Backlog manager conventions | Handoff | Medium | Backlog workflow owners | Generated work items are rejected or ambiguous | Shared templates and target-system validation |
+| `vex` skill and `vex-standards.instructions.md` | Domain reference | Medium | Security maintainers | VEX stand-up plans drift from the implement playbook or the VEX standards | Use the skill and instructions as the normative references; Task-* agents implement from the same sources |
 | `rpi-research` | External research capability | Medium | RPI maintainers | Emerging standards needs exceed embedded references | Activate bounded external research with documented evidence paths |
 
 ## 10. Risks & Mitigations
@@ -531,6 +536,7 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 
 | Version | Date | Author | Summary | Type |
 |---------|------|--------|---------|------|
+| 0.5 | 2026-12-05 | Community contributor | Added the VEX Planning Capability, the `backlog-templates` delegation, the `untrusted-content-boundary` and coaching-patterns dependencies, and `sssc-plan.md` in the Phase 6 diagram node. | Revalidation |
 | 0.4 | 2026-12-03 | Community contributor | Revalidated against the repository: entry modes replace the retired entry prompts, `plugin.json` replaces the marketplace recipe, and handoff, disclaimer, and plan-file references match the shipped artifacts. | Revalidation |
 | 0.3 | 2026-06-14 | GitHub Copilot | Resolved downstream context and local security owner advisory decisions. | Refinement |
 | 0.2 | 2026-06-14 | GitHub Copilot | Added explicit artifact ownership and repository process-alignment contract. | Refinement |
@@ -555,6 +561,9 @@ The planner should avoid collecting PII. If telemetry or audit events need user 
 | REF-014 | Instructions | `.github/instructions/hve-core/markdown.instructions.md` | Markdown authoring conventions | Used for PRD editing constraints |
 | REF-015 | Instructions | `.github/instructions/hve-core/writing-style.instructions.md` | HVE-Core writing style conventions | Used for PRD editing constraints |
 | REF-016 | Instructions | `.github/instructions/shared/telemetry-overlay.instructions.md` | Telemetry acceptance-criteria expectations for PRD sessions and planner artifacts | Used for telemetry process requirements |
+| REF-017 | Skill | `.github/skills/security/vex/SKILL.md` | VEX implement playbook and OpenVEX generation references | Used for VEX stand-up planning scope |
+| REF-018 | Instructions | `.github/instructions/security/vex-standards.instructions.md` | VEX standards the planner and Task-* agents follow | Used for VEX stand-up planning scope |
+| REF-019 | Skill | `.github/skills/shared/backlog-templates/SKILL.md` | ADO and GitHub handoff item templates, ID convention, sanitization protocol, and autonomy tiers | Used for handoff ownership requirements |
 
 ### Citation Usage
 
