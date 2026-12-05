@@ -1,9 +1,9 @@
 ---
 brd_id: "BRD-2026-Q2-BRD-BUILDER"
 title: "BRD Builder Agent Requirements"
-description: "Business Requirements Document for the BRD Builder agent, capturing business goals, requirements, and traceability for the project-planning collection's BRD authoring workflow."
+description: "Business Requirements Document for the BRD Builder agent, capturing business goals, requirements, and traceability for the project-planning agents' BRD authoring workflow."
 author: "HVE Core Maintainers"
-ms.date: "2026-08-20"
+ms.date: "2026-11-30"
 ms.topic: "reference"
 keywords:
   - brd builder
@@ -14,9 +14,9 @@ version: "1.0.0"
 owners: ["microsoft/hve-core"]
 reviewers: ["project-planning-maintainers"]
 created_date: "2026-06-13"
-last_updated: "2026-06-14"
+last_updated: "2026-11-30"
 business_goal_ids: ["BG-001", "BG-002", "BG-003"]
-business_goal_smart_status: "graded"
+business_goal_smart_status: "pass"
 fr_to_ac_coverage_threshold_pct: 80.0
 diagram_format: "mermaid"
 lineage:
@@ -32,13 +32,13 @@ requirement_id_prefixes:
 license: "CC-BY 4.0 (Microsoft HVE-Core)"
 ---
 
-> **BRD-2026-Q2-BRD-BUILDER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-06-14
+> **BRD-2026-Q2-BRD-BUILDER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-11-30
 
 ## Executive Summary
 
 The BRD Builder is an HVE-Core project-planning agent that produces high-quality Business Requirements Documents (BRDs) through a guided, multi-turn question-and-answer workflow. It transforms business needs and stakeholder intent into structured, traceable, and reviewable requirements artifacts, with state persistence that lets contributors pause and resume across conversations.
 
-This BRD captures the business need for the BRD Builder as a product within the `project-planning` collection. The strategic driver is the `feat/brd-skills` initiative, which renames the former `brd-author` skill to the shared `requirements-author` skill and reorganizes its references into `_shared/`, `brd/`, and `prd/` groupings.
+This BRD captures the business need for the BRD Builder as a product within the `project-planning` agent folder (`.github/agents/project-planning/`). The strategic driver is the `feat/brd-skills` initiative, which renames the former `brd-author` skill to the shared `requirements-author` skill and reorganizes its references into `_shared/`, `brd/`, and `prd/` groupings.
 The BRD Builder already consumes this external skill for its template, taxonomy, traceability, and three-phase lifecycle (Discover → Define → Govern); the initiative makes that shared foundation the canonical home for requirements-authoring logic across both BRD and PRD agents.
 
 The primary success metric is that the BRD Builder reliably produces standards-aligned BRDs that pass the embedded quality contracts (`BRD_STANDARD_FINDINGS_V1` and `BRD_QUALITY_REPORT_V1`) and can emit a clean `BRD_TO_PRD_HANDOFF_V1` payload to seed downstream PRD authoring. Secondary outcomes include a consistent requirement taxonomy (FR/AC/NFR/CON/BR) and traceability model shared with the PRD Builder.
@@ -49,12 +49,12 @@ Scope is limited to the BRD Builder agent, its quality and handoff contracts, an
 
 ## Business Context
 
-HVE-Core ships AI agent customizations bundled into collections and distributed via plugins and a VS Code extension. The `project-planning` collection includes twin requirements agents (the BRD Builder and the PRD Builder) that share a guided Q&A architecture and session persistence.
+HVE-Core ships AI agent customizations from package-scoped `.github/` directories, distributed via the root `plugin.json` and a VS Code extension. The `.github/agents/project-planning/` folder includes twin requirements agents (the BRD Builder and the PRD Builder) that share a guided Q&A architecture and session persistence.
 
 The `feat/brd-skills` changeset renames `brd-author` to `requirements-author` and restructures references into `_shared/` (atomicity, MoSCoW, SMART, RACI, traceability, stakeholder analysis, and related cross-cutting guidance), `brd/` (BRD quality formats, findings/report contracts, ISO/IEC 25010 NFR taxonomy, ISO/IEC/IEEE 29148 quality attributes, ISTQB testability, and the BRD-to-PRD handoff), and `prd/` (new PRD assets).
 The BRD Builder is the reference consumer of this skill: it already uses the external template and quality rubric, validates via the BRD Quality Reviewer subagent, and emits the handoff contract.
 
-External constraints include the repository's authoring conventions (markdownlint, frontmatter schemas, collection/plugin/extension regeneration) and the CC BY 4.0 cite-only standards posture for skill content. The BRD Builder must keep its outputs and contracts aligned with the shared skill as that skill evolves to also serve the PRD Builder.
+External constraints include the repository's authoring conventions (markdownlint, frontmatter schemas, plugin/docs/extension regeneration) and the CC BY 4.0 cite-only standards posture for skill content. The BRD Builder must keep its outputs and contracts aligned with the shared skill as that skill evolves to also serve the PRD Builder.
 
 ---
 
@@ -65,7 +65,7 @@ External constraints include the repository's authoring conventions (markdownlin
 | wberry (named sign-off authority)       | Accountable approver (DRI) for the Discover, Define, and Govern gates | High   | High     | Manage closely; final gate decision rests with this approver              |
 | project-planning collection maintainers | Own the BRD/PRD agents and `requirements-author` skill                | High   | High     | Manage closely; collaborate on Define and Govern gate reviews             |
 | Business analysts and product managers  | End users who run the BRD Builder to author BRDs                      | Medium | High     | Keep informed; validate UX continuity and quality-gate usefulness         |
-| HVE-Core platform maintainers           | Own collections, plugin generation, and extension packaging           | High   | Medium   | Keep satisfied; ensure manifest/plugin/extension regeneration stays green |
+| HVE-Core platform maintainers           | Own plugin generation and extension packaging                         | High   | Medium   | Keep satisfied; ensure manifest/plugin/extension regeneration stays green |
 | PRD Builder agent                       | Consumes `BRD_TO_PRD_HANDOFF_V1` to seed PRDs                         | Low    | High     | Keep informed; preserve handoff payload schema                            |
 | BRD Quality Reviewer subagent           | Validates BRDs against the quality rubric                             | Medium | High     | Collaborate; keep findings/report contracts stable                        |
 
@@ -94,7 +94,7 @@ BG-003: Maintain a consistent requirements taxonomy and a clean handoff to the P
 Priority: SHOULD
 KPI: BRDs use the FR/AC/NFR/CON/BR taxonomy and emit a valid `BRD_TO_PRD_HANDOFF_V1` payload.
 
-**SMART Evaluation** (assessed at Define→Govern gate per `requirements-definition` skill):
+**SMART Evaluation** (assessed at Define→Govern gate per the `requirements-author` skill's `requirements-definition` reference):
 
 * [x] **S**pecific: each goal names a concrete outcome: standards-aligned BRD output (BG-001), preserved three-phase UX and resume/recovery (BG-002), and a consistent taxonomy plus clean PRD handoff (BG-003).
 * [x] **M**easurable: each goal carries a verifiable KPI: passing `BRD_STANDARD_FINDINGS_V1`/`BRD_QUALITY_REPORT_V1` with no blocking findings (BG-001), no phase or pause/resume regression (BG-002), and a valid `BRD_TO_PRD_HANDOFF_V1` payload using the FR/AC/NFR/CON/BR taxonomy (BG-003).
@@ -102,7 +102,7 @@ KPI: BRDs use the FR/AC/NFR/CON/BR taxonomy and emit a valid `BRD_TO_PRD_HANDOFF
 * [x] **R**elevant: all three goals directly serve the `feat/brd-skills` consolidation onto the shared `requirements-author` skill (DD-003 continuity window).
 * [x] **T**ime-bound: target milestone 2026-06-30.
 
-Status: graded (all five SMART criteria satisfied at the Define→Govern assessment; time-bound target 2026-06-30).
+Status: pass (all five SMART criteria satisfied at the Define→Govern assessment; time-bound target 2026-06-30).
 
 ---
 
@@ -169,7 +169,7 @@ Business Goals: BG-003.
 
 ## Non-Functional Requirements
 
-*Organized by ISO/IEC 25010 Quality Characteristics (per `requirements-definition` skill)*
+*Organized by ISO/IEC 25010 Quality Characteristics (per the `requirements-author` skill's `requirements-definition` reference)*
 
 ### Functional Suitability
 
@@ -208,7 +208,7 @@ NFR-008: The BRD Builder operates across HVE-Core distribution contexts (reposit
 ## Constraints
 
 * `CON-001`: The BRD Builder MUST preserve its three-phase lifecycle and external-skill template strategy; lifecycle restructuring is out of scope. Imposing source: product continuity / DD-003. Affected boundary: scope. Non-negotiability: avoids breaking existing workflows. Category: organizational. Impact: design.
-* `CON-002`: Changes MUST keep `collections/*.collection.yml/md`, `plugins/`, and `extension/` outputs consistent via regeneration scripts. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
+* `CON-002`: Changes MUST keep the root `plugin.json` and `docs/reference/` consistent via the regeneration scripts (`plugin:sync`, `docs:generate`; a changed agent or skill also needs `docs:generate`). `extension/` packaging comes from `extension:prepare` (gitignored output); `extension/templates/` is hand-maintained. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery.
 * `CON-003`: BRD documents MUST be markdownlint-clean and MUST NOT use document-wide disable markers (unlike PRDs). Imposing source: repository markdown conventions. Affected boundary: quality. Non-negotiability: CI enforcement. Category: technical. Impact: acceptance.
 * `CON-004`: Specification and migration work MUST land by the 2026-06-30 milestone to align with the `feat/brd-skills` initiative. Imposing source: initiative schedule / DD-003 continuity window. Affected boundary: schedule. Non-negotiability: calendar-driven target. Category: organizational. Impact: delivery.
 
@@ -294,7 +294,7 @@ Coverage: 7/7 = 100.0%.
 ### Risk Register
 
 * Risk: Shared-skill evolution for the PRD Builder regresses BRD-specific behavior. Probability: Medium. Impact: High. Mitigation: keep `_shared/` vs `brd/` reference separation and validate via the quality rubric.
-* Risk: Generated collection/plugin/extension outputs drift after edits. Probability: Medium. Impact: Medium. Mitigation: run regeneration and validation scripts as part of acceptance (CON-002).
+* Risk: Generated plugin, docs and extension outputs drift after edits. Probability: Medium. Impact: Medium. Mitigation: run regeneration and validation scripts as part of acceptance (CON-002).
 
 ---
 
