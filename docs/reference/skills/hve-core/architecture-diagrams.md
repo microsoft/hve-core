@@ -36,6 +36,10 @@ Use `data-catalog` first when entity meaning, endpoints, cardinality, join keys,
 or confidence have not been declared. The diagram skill renders those facts but
 does not infer them from SQL or ORM sources.
 
+Use `c4-architecture` instead to document a software system: its containers,
+its components, and the people and systems around it. `architecture-diagrams`
+covers infrastructure topology and data models only.
+
 ## Example usage
 
 Ask for a Mermaid diagram from a data catalog containing Customer and Sales
