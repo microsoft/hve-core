@@ -29,7 +29,9 @@ def test_is_loopback_rejects_empty_host() -> None:
     assert gitlab._is_loopback(None) is False
 
 
-@pytest.mark.parametrize("host", ["localhost", "LOCALHOST", "127.0.0.1", "::1", "[::1]"])
+@pytest.mark.parametrize(
+    "host", ["localhost", "LOCALHOST", "127.0.0.1", "::1", "[::1]"]
+)
 def test_is_loopback_accepts_loopback_hosts(host: str) -> None:
     assert gitlab._is_loopback(host) is True
 
