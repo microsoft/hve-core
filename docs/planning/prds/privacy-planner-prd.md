@@ -3,7 +3,7 @@ prd_id: "PRD-2026-Q2-PRIVACY-PLANNER"
 title: "Privacy Planner PRD"
 description: "Product requirements for adding a first-class Privacy Planner, privacy-standards skill, and Privacy Reviewer to the hve-core planner family."
 author: "GitHub Copilot"
-ms.date: 2026-08-20
+ms.date: 2026-12-01
 ms.topic: concept
 sidebar_position: 2
 keywords: [prd, privacy, planner, privacy standards, data protection]
@@ -13,7 +13,7 @@ version: "0.1.0"
 owners: ["microsoft/hve-core"]
 reviewers: ["project-planning-maintainers", "security-maintainers", "compliance-legal-reviewers"]
 created_date: "2026-06-21"
-last_updated: "2026-06-30"
+last_updated: "2026-12-01"
 product_goal_ids: ["PG-001", "PG-002", "PG-003"]
 product_goal_smart_status: "seeded-from-approved-brd"
 fr_to_ac_coverage_threshold_pct: 80.0
@@ -55,7 +55,7 @@ Version 0.1 approved | Status Approved for downstream handoff | Owner HVE-Core m
 
 The hve-core planner family includes accessibility, security, RAI, and SSSC planning capabilities, but it does not yet include a first-class privacy planner. Teams that handle personal data currently route privacy concerns through security and RAI assessment flows. That workaround leaves privacy-specific obligations unnamed, weakens traceability to privacy law and standards, and makes downstream backlog handoff harder to interpret.
 
-Privacy Planner closes that family gap. It adds a six-phase Privacy Planner agent built on the shared `planner-identity-base`, a `privacy-standards` skill that owns domain knowledge, and a thin Privacy Reviewer that follows the existing reviewer pattern. The product emits `cross_planner_refs` when privacy overlaps with sibling planners, while leaving reconciliation and deduplication to backlog managers.
+Privacy Planner closes that family gap. It adds a six-phase Privacy Planner agent built on the shared `planner-identity`, a `privacy-standards` skill that owns domain knowledge, and a thin Privacy Reviewer that follows the existing reviewer pattern. The product emits `cross_planner_refs` when privacy overlaps with sibling planners, while leaving reconciliation and deduplication to backlog managers.
 
 ### Core Opportunity
 
@@ -83,7 +83,7 @@ HVE-Core needs a first-class Privacy Planner that makes personal-data risk asses
 
 In scope:
 
-* Privacy Planner agent behavior and six-phase orchestration over `planner-identity-base`.
+* Privacy Planner agent behavior and six-phase orchestration over `planner-identity`.
 * `privacy-standards` skill content for NIST Privacy Framework / NISTIR 8062, GDPR, CCPA, and OWASP Top 10 Privacy Risks.
 * Data-flow reasoning for collection, processing, retention, sharing, and deletion.
 * DPIA threshold classification and hard gate from Phase 2 to Phase 5 when triggered.
@@ -103,15 +103,15 @@ Out of scope:
 
 ## 3. Users and Personas
 
-| Persona                     | Goals                                                                               | Pain Points                                                              | Product Impact                                                                        |
-|-----------------------------|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| Data-handling practitioner  | Assess privacy risk for processing activities                                       | Needs practical guidance without legal overclaiming                      | Primary planner interaction must be clear, gated, and traceable                       |
-| Compliance / legal reviewer | Validate privacy finding fidelity                                                   | Needs verbatim source-control citations and review boundaries            | Findings must expose source controls and avoid acting as approval                     |
-| HVE-Core maintainer         | Ship planner assets consistently across marketplace recipes and extension packaging | Needs privacy to fit the family pattern without bespoke drift            | Artifacts must follow existing planner structure and validation paths                 |
-| Security Planner owner      | Understand overlap between privacy and security findings                            | Needs machine-detectable handoff without duplicated reconciliation logic | `cross_planner_refs` must flag overlap but stop at the seam                           |
-| RAI Planner owner           | Coordinate AI personal-data overlap                                                 | Needs compatible classification and impact-assessment shape              | DPIA gate mirrors the P2 classification to P5 impact pattern                          |
-| Backlog manager             | Convert privacy findings into actionable work items                                 | Needs stable augmentation fields and severity-to-priority mapping        | Handoff fields must be structured and parser-friendly                                 |
-| End user / data subject     | Benefit from reduced privacy harm                                                   | Needs privacy risks to be surfaced before implementation                 | Data-subject harms inform risk framing, with direct evidence tracked as an assumption |
+| Persona                     | Goals                                                                                     | Pain Points                                                              | Product Impact                                                                        |
+|-----------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| Data-handling practitioner  | Assess privacy risk for processing activities                                             | Needs practical guidance without legal overclaiming                      | Primary planner interaction must be clear, gated, and traceable                       |
+| Compliance / legal reviewer | Validate privacy finding fidelity                                                         | Needs verbatim source-control citations and review boundaries            | Findings must expose source controls and avoid acting as approval                     |
+| HVE-Core maintainer         | Ship planner assets consistently through `plugin.json` membership and extension packaging | Needs privacy to fit the family pattern without bespoke drift            | Artifacts must follow existing planner structure and validation paths                 |
+| Security Planner owner      | Understand overlap between privacy and security findings                                  | Needs machine-detectable handoff without duplicated reconciliation logic | `cross_planner_refs` must flag overlap but stop at the seam                           |
+| RAI Planner owner           | Coordinate AI personal-data overlap                                                       | Needs compatible classification and impact-assessment shape              | DPIA gate mirrors the P2 classification to P5 impact pattern                          |
+| Backlog manager             | Convert privacy findings into actionable work items                                       | Needs stable augmentation fields and severity-to-priority mapping        | Handoff fields must be structured and parser-friendly                                 |
+| End user / data subject     | Benefit from reduced privacy harm                                                         | Needs privacy risks to be surfaced before implementation                 | Data-subject harms inform risk framing, with direct evidence tracked as an assumption |
 
 ### Primary Journey
 
@@ -146,25 +146,25 @@ journey
 
 ## 5. Product Goals
 
-| Goal ID | Requirement                                                                    | Measurement                                                                                            | Acceptance Signal                                                                                                        |
-|---------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| PG-001  | Privacy Planner conforms to the shared planner family architecture.            | Structural validation passes for the agent, skill, reviewer, state, and marketplace recipe membership. | One planner, one skill, and one reviewer are packaged and validated by 2026-09-30.                                       |
-| PG-002  | Every privacy finding is traceable to an authoritative privacy source control. | Citation coverage across emitted findings.                                                             | 100% of emitted findings carry `gdpr_article`, `ccpa_section`, NIST PF function/category, or OWASP entry ID.             |
-| PG-003  | Cross-planner overlap is machine-detectable downstream.                        | Handoff schema coverage and caller registration.                                                       | Privacy is registered as the 5th `backlog-templates` caller and emits `cross_planner_refs` whenever overlap is detected. |
+| Goal ID | Requirement                                                                    | Measurement                                                                                       | Acceptance Signal                                                                                                        |
+|---------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| PG-001  | Privacy Planner conforms to the shared planner family architecture.            | Structural validation passes for the agent, skill, reviewer, state, and `plugin.json` membership. | One planner, one skill, and one reviewer are packaged and validated by 2026-09-30.                                       |
+| PG-002  | Every privacy finding is traceable to an authoritative privacy source control. | Citation coverage across emitted findings.                                                        | 100% of emitted findings carry `gdpr_article`, `ccpa_section`, NIST PF function/category, or OWASP entry ID.             |
+| PG-003  | Cross-planner overlap is machine-detectable downstream.                        | Handoff schema coverage and caller registration.                                                  | Privacy is registered as the 5th `backlog-templates` caller and emits `cross_planner_refs` whenever overlap is detected. |
 
 ## 6. Business Rules
 
 | Rule ID | Rule                                                                                                                                              | Category    | Enforceability | Enforcing FRs  |
 |---------|---------------------------------------------------------------------------------------------------------------------------------------------------|-------------|----------------|----------------|
 | BR-001  | Every privacy finding must cite its source control verbatim through `gdpr_article`, `ccpa_section`, NIST PF function/category, or OWASP entry ID. | Regulatory  | Mandatory      | FR-004         |
-| BR-002  | The Privacy Planner must conform to the shared planner identity base and six-phase orchestration contract.                                        | Operational | Mandatory      | FR-001, FR-006 |
+| BR-002  | The Privacy Planner must conform to the shared `planner-identity` skill and six-phase orchestration contract.                                     | Operational | Mandatory      | FR-001, FR-006 |
 | BR-003  | Reproduced and paraphrased standards content must carry upstream license attribution under the mixed-license posture.                             | Regulatory  | Mandatory      | FR-002, FR-004 |
 
 ## 7. Functional Requirements
 
 | FR ID  | Requirement                                   | Actor                                       | Trigger                                                      | Expected Outcome                                                                                                                                                   | Goals          | Acceptance Criteria |
 |--------|-----------------------------------------------|---------------------------------------------|--------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|---------------------|
-| FR-001 | Privacy Planner scaffolding                   | Data-handling practitioner                  | Practitioner starts a privacy planning session               | A Privacy Planner agent runs six-phase orchestration over `planner-identity-base` with state management and session recovery isomorphic to sibling planners.       | PG-001         | AC-001              |
+| FR-001 | Privacy Planner scaffolding                   | Data-handling practitioner                  | Practitioner starts a privacy planning session               | A Privacy Planner agent runs six-phase orchestration over `planner-identity` with state management and session recovery isomorphic to sibling planners.            | PG-001         | AC-001              |
 | FR-002 | Data-flow reasoning super-power               | Privacy Planner through `privacy-standards` | A processing activity is described during assessment         | The skill identifies personal data and maps collection, processing, retention, sharing, and deletion, attaching lawful basis and processing purpose to each stage. | PG-001, PG-002 | AC-002              |
 | FR-003 | Classification gate and DPIA threshold        | Privacy Planner                             | Phase 2 classifies processing activity by privacy risk       | When processing meets the DPIA threshold predicate, a hard gate blocks progression until Phase 5 impact assessment is completed.                                   | PG-001         | AC-003              |
 | FR-004 | Standards traceability                        | Privacy Planner / Privacy Reviewer          | A finding is emitted                                         | The finding cites its source control verbatim across the four-standard backbone.                                                                                   | PG-002         | AC-004              |
@@ -192,7 +192,7 @@ NFR-004: Session structure, question cadence, and disclaimer presentation match 
 
 ### Reliability
 
-NFR-005: Session state persists and recovers per `planner-identity-base`, so an interrupted privacy assessment resumes without losing phase progress, classification decisions, or DPIA gate status.
+NFR-005: Session state persists and recovers per `planner-identity`, so an interrupted privacy assessment resumes without losing phase progress, classification decisions, or DPIA gate status.
 
 ### Security and Privacy
 
@@ -204,7 +204,7 @@ NFR-007: The Privacy Planner and Privacy Reviewer remain thin orchestration over
 
 ### Portability
 
-NFR-008: The components install and run through the same marketplace recipe, plugin, and extension packaging path as sibling planners with no privacy-specific runtime dependency.
+NFR-008: The components install and run through the same `plugin.json` membership and extension packaging path as sibling planners with no privacy-specific runtime dependency.
 
 ### Scalability and Elasticity
 
@@ -215,7 +215,7 @@ NFR-009: Privacy Planner must support growth in standards mappings, handoff fiel
 | Constraint ID | Constraint                                                                                                       | Source                       | Category       | Affected Boundary  | Non-Negotiability                                                                                 | Impact                                                                                  |
 |---------------|------------------------------------------------------------------------------------------------------------------|------------------------------|----------------|--------------------|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
 | CON-001       | Standards backbone is fixed to NIST Privacy Framework / NISTIR 8062, GDPR, CCPA, and OWASP Top 10 Privacy Risks. | DD-001                       | Technical      | Scope              | Backbone was deliberately locked during discovery and cannot expand without a follow-up decision. | Requirement and acceptance scope cannot add new standards without a follow-up decision. |
-| CON-002       | Mixed licensing includes OWASP CC-BY-SA-4.0, NIST public domain, and paraphrased GDPR/CCPA.                      | Upstream standards licensing | Regulatory     | Compliance         | Upstream license terms are external and must be preserved.                                        | Standards content must preserve attribution and licensing posture.                      |
+| CON-002       | Mixed licensing includes OWASP CC-BY-SA-3.0, NIST public domain, and paraphrased GDPR/CCPA.                      | Upstream standards licensing | Regulatory     | Compliance         | Upstream license terms are external and must be preserved.                                        | Standards content must preserve attribution and licensing posture.                      |
 | CON-003       | The planner detects and flags cross-planner overlap only; reconciliation is out of scope.                        | DD-002                       | Organizational | Scope and delivery | Reconciliation belongs to backlog managers and is not owned by Privacy Planner.                   | Product handoff must stop at `cross_planner_refs` and not merge sibling findings.       |
 
 ## 10. Process Models
@@ -244,7 +244,7 @@ flowchart LR
 flowchart TB
   accTitle: Privacy Planner Product Architecture
   accDescr: The planner combines shared identity guidance, privacy standards, session state, cross-planner references, and backlog handoff while the reviewer applies the same standards to its report.
-    A[Privacy Planner agent] --> B[planner-identity-base]
+    A[Privacy Planner agent] --> B[planner-identity]
     A --> C[privacy-standards skill]
     C --> D[NIST PF / NISTIR 8062]
     C --> E[GDPR]
@@ -259,7 +259,7 @@ flowchart TB
 
 ## 11. Acceptance Criteria
 
-AC-001 (FR-001): Given a practitioner starts a privacy planning session, when the Privacy Planner initializes, then it runs the six-phase orchestration over `planner-identity-base` with state persistence and session recovery, passing the same structural validation that sibling planners pass.
+AC-001 (FR-001): Given a practitioner starts a privacy planning session, when the Privacy Planner initializes, then it runs the six-phase orchestration over `planner-identity` with state persistence and session recovery, passing the same structural validation that sibling planners pass.
 
 AC-002 (FR-002): Given a processing activity is described, when the `privacy-standards` skill reasons over it, then it identifies personal data, maps collection, processing, retention, sharing, and deletion, and attaches a lawful basis and processing purpose to each stage.
 
@@ -357,7 +357,7 @@ Metrics must avoid unbounded dimensions such as raw user prompts, file paths con
 
 ### Packaging and Release
 
-Privacy Planner artifacts must follow the same marketplace recipe, plugin, and extension packaging path as sibling planners. The first release includes planner agent assets, `privacy-standards` skill assets, Privacy Reviewer assets, marketplace recipe membership, and validation coverage for the shared handoff contract.
+Privacy Planner artifacts must follow the same `plugin.json` membership and extension packaging path as sibling planners. The first release includes planner agent assets, `privacy-standards` skill assets, Privacy Reviewer assets, `plugin.json` membership, and validation coverage for the shared handoff contract.
 
 ### Support and Review
 
