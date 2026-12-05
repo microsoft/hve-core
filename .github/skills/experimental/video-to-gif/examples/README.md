@@ -2,7 +2,7 @@
 title: Video-to-GIF Examples
 description: Usage examples and test data generation for video-to-gif skill
 author: Microsoft
-ms.date: 2026-08-20
+ms.date: 2026-12-02
 ms.topic: reference
 keywords:
   - video
@@ -127,12 +127,15 @@ Smaller dimensions dramatically reduce file size. 320px width works well for thu
 
 ### Trim Source Duration
 
-Shorter videos produce smaller GIFs. Trim before conversion:
+Shorter clips produce smaller GIFs. Convert only the part you need with `--start` and `--duration` (seconds), so no separate trim step is needed:
 
 ```bash
-# Extract 3 seconds starting at 00:05
-ffmpeg -i video.mp4 -ss 00:00:05 -t 3 -c copy trimmed.mp4
-../scripts/convert.sh trimmed.mp4
+# Convert 3 seconds starting at 00:05
+../scripts/convert.sh --input video.mp4 --start 5 --duration 3
+```
+
+```powershell
+../scripts/convert.ps1 -InputPath video.mp4 -Start 5 -Duration 3
 ```
 
 ### Combine Optimizations
