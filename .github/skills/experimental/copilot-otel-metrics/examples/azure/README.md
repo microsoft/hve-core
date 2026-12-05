@@ -2,7 +2,7 @@
 title: Azure Capture Templates
 description: Collector configuration, Bicep, Terraform, and Azure CLI templates for collecting GitHub Copilot fleet telemetry into Azure
 author: Microsoft
-ms.date: 2026-08-18
+ms.date: 2026-11-26
 ms.topic: reference
 keywords:
   - opentelemetry
@@ -38,13 +38,14 @@ Read `references/azure-capture.md` in the skill root first. Three things there c
 
 ## Values you must supply
 
-None of these have safe defaults, so all of them are required inputs:
+Decide each of these deliberately. The templates take the subscription and tenant from the signed-in context. Naming and environment are required inputs on every route, and region is required outside Bicep, which defaults it to the resource group's location. Retention (90 days), the daily cap (5 GB), and, in Bicep and Terraform, the reader principal (empty, which skips the role assignment) have template defaults that you should override on purpose:
 
 * Subscription and tenant.
 * Region. The dashboard must sit in the same region as the workspace.
 * Resource naming, which usually follows an existing organizational convention.
-* The principal that will hold `Monitoring Reader` on the workspace.
-* Retention and the daily ingestion cap, which are cost decisions.
+* The environment this deployment serves. Resource names carry it.
+* The principal that will hold `Monitoring Reader` on the workspace. Only `main.bicep` (`readerPrincipalId`) and Terraform (`reader_principal_id`) can assign it. `deploy.sh` takes no reader principal and creates no role assignment, so on that route grant workspace-scoped `Monitoring Reader` separately.
+* Retention and the daily ingestion cap, which are cost decisions. All three routes apply retention to the Log Analytics workspace only. The workspace-based Application Insights component's `App*` tables keep their own retention (90 days by default) unless you configure those tables separately, so lowering workspace retention to 30 or 60 days does not shorten it.
 
 ## Prerequisites
 
@@ -138,10 +139,13 @@ COPILOT_OTEL_FLEET_CA_BUNDLE=/etc/copilot-otel/fleet-ca.pem
 chmod 600 /etc/copilot-otel/relay.env
 ```
 
-On Windows, restrict it to the same single account:
+On Windows, restrict the directory before writing `relay.env`. `C:\ProgramData` lets every local user read and create files by default, so another account could read or pre-create the file before its own ACL is set. Then restrict the file. The relay account gets modify access, matching `chmod 600`, so token rotation and decommissioning below can edit and delete it. `SYSTEM` and `Administrators` keep full control:
 
 ```powershell
-icacls C:\ProgramData\copilot-otel\relay.env /inheritance:r /grant:r "$env:USERNAME:(R)"
+New-Item -ItemType Directory -Force -Path C:\ProgramData\copilot-otel | Out-Null
+icacls C:\ProgramData\copilot-otel /inheritance:r /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" "${env:USERNAME}:(OI)(CI)(M)"
+# After creating C:\ProgramData\copilot-otel\relay.env:
+icacls C:\ProgramData\copilot-otel\relay.env /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" "${env:USERNAME}:(M)"
 ```
 
 `COPILOT_OTEL_FLEET_CA_BUNDLE` must be an absolute path to the CA bundle that signs the fleet receiver's certificate. The relay mounts it read-only and verifies against it: a receiver presenting an untrusted certificate, or one whose subject alternative names do not include the endpoint hostname, is refused rather than trusted. There is no plaintext fallback and no verification opt-out.
