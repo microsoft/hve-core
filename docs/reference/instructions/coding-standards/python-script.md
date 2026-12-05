@@ -3,7 +3,7 @@ title: Coding Standards/Python Script
 description: Python scripting conventions
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-08-27
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - instruction
