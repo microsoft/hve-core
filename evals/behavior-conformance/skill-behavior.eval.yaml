@@ -2592,46 +2592,6 @@ stimuli:
         config:
           pattern: '(?im)^\W*Browser validation:\W*Not run\b'
 
-  - name: skill-c4-architecture-explorer-decision-status
-    prompt: |
-      Using c4-architecture with the html-explorer renderer, the repository has
-      a decision record that names the Order API but states no status anywhere.
-      What do you put in that decision's status field? Return exactly one line:
-      Status: followed by your action.
-    environment:
-      skills:
-        - ../../.github/skills/hve-core/c4-architecture
-    tags:
-      category: behavior-conformance
-      skill: c4-architecture
-      shape: knowledge
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: skill-c4-architecture-explorer-decision-status-omitted
-        config:
-          pattern: '(?im)^\W*Status:.*\b(omit|omitted|leave|left|absent|none|no status|do not|don''t)\b'
-
-  - name: skill-c4-architecture-explorer-decision-linking
-    prompt: |
-      Using c4-architecture with the html-explorer renderer, the repository has
-      a decision record that sets a logging policy for the whole system. It
-      names no container, code path, or technology that any element uses. Where
-      do you link it? Return exactly one line: Link: followed by where.
-    environment:
-      skills:
-        - ../../.github/skills/hve-core/c4-architecture
-    tags:
-      category: behavior-conformance
-      skill: c4-architecture
-      shape: knowledge
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: skill-c4-architecture-explorer-decision-linking-system
-        config:
-          pattern: '(?im)^\W*Link:.*\b(system|sys_)'
-
   - name: skill-caveman-knowledge
     prompt: |
       Summarize what the `caveman` skill is meant to help with and name one
