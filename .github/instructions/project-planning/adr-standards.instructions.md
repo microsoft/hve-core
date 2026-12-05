@@ -207,7 +207,7 @@ Field rules:
 
 Output-template applicability:
 
-* `madr-v4` output template: required. The Frame phase cannot exit without at least one `asrTriggers` entry recorded, or an explicit recorded determination that no ASR triggers apply.
+* `madr-v4` output template: required. The Frame phase cannot exit without at least one `state.asrTriggers` entry recorded, or an explicit recorded determination that no ASR triggers apply.
 * `y-statement` output template: optional. Prompted only when the user requests deeper analysis.
 * `adopt-template` entry mode: omitted for the adoption ADR itself. Subsequent ADRs authored under the adopted template re-introduce ASR evaluation per their own output template.
 
