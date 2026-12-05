@@ -34,8 +34,9 @@ transitions, YAML-in-Markdown session state, artifact-based reconstruction,
 and flow-preserving interruption gates.
 
 Do not invoke it as a standalone data science and engineering workflow. Load `data-catalog`,
-`dataops`, `feasibility`, `experiment-design`, or `ml-experimentation`
-for job-specific methods and outputs.
+`dataops`, `feasibility`, `experiment-design`, `ml-experimentation`,
+`analysis-authoring`, or `evaluation-design` for job-specific methods and
+outputs.
 
 ## RPI depth matrix
 

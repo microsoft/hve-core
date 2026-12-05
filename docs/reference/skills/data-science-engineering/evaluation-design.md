@@ -32,6 +32,8 @@ Use this skill when building or reviewing an evaluation dataset for a system who
 
 Reach for `ml-experimentation` instead when the subject is a trained model's predictive performance, which is a different measurement problem. Route to `rai-planner` when the interview surfaces a risk that needs assessment rather than a test case.
 
+Before treating a dataset's machine facts as evidence, validate its JSON and CSV pair with `scripts/validate_evaluation_dataset.py`. Before naming live evaluators or committing a platform-backed metric plan, follow the skill's Current Evaluator Research contract, which uses `rpi-research` to confirm current evaluator names, availability, and compatibility instead of relying on a frozen catalog.
+
 The Data Science and Engineering Coach loads this skill automatically when the user confirms the evaluation job, which also places any durable write behind the workstream's sensitive-content scan gate.
 
 ## Example usage

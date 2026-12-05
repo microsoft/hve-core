@@ -38,6 +38,13 @@ Use `experiment-design` to frame a specific experiment and
 may consume the study, but this skill does not allocate functional requirement
 numbers or write downstream mappings into the source.
 
+On every confirmed Recommend exit, the skill also emits a sibling
+`feasibility-to-prd-handoff` artifact that summarizes the verdict, evidence,
+constraints, and gaps for downstream planning. The study stays the authority
+for every machine fact; regenerate the handoff after any material study
+revision, then validate both files with
+`scripts/validate_feasibility.py <study.md> --handoff <handoff.yml>`.
+
 ## Example usage
 
 Assess whether six months of historical interaction and outcome data supports a
