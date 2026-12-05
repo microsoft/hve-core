@@ -3,7 +3,7 @@ title: architecture-diagrams
 description: Architecture diagram authoring for cloud infrastructure and declared data catalogs. Use when rendering Azure IaC or DS_CATALOG_V1 relationships as caller-selected ASCII or Mermaid diagrams.
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-08-19
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - skill
