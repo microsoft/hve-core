@@ -174,7 +174,7 @@ FUZZ_TARGETS = [
 
 def fuzz_dispatch(data: bytes) -> None:
     """Route input to one fuzz target."""
-    if len(data) < 2:
+    if len(data) < 1:
         return
     target_index = data[0] % len(FUZZ_TARGETS)
     FUZZ_TARGETS[target_index](data[1:])
@@ -223,6 +223,14 @@ class TestGitLabFuzzHarness:
     )
     def test_load_json_payload(self, raw_payload: str, expected: object) -> None:
         assert gitlab.load_json_payload(raw_payload, "usage: gitlab") == expected
+
+    def test_dispatch_allows_empty_payload(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        calls: list[bytes] = []
+        monkeypatch.setattr(sys.modules[__name__], "FUZZ_TARGETS", [calls.append])
+
+        fuzz_dispatch(b"\x00")
+
+        assert calls == [b""]
 
 
 if __name__ == "__main__" and FUZZING:
