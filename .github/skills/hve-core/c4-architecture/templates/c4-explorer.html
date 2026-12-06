@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en" data-c4-validation="pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="c4-architecture skill, html-explorer renderer, runtime 1.0.0">
+<title>C4 architecture explorer</title>
+<style>
+:root { --ink: #1f2933; --muted: #52606d; --line: #d5dbe3; --bg: #f5f7fa; --accent: #0b4884; --sel: #f5a623; --bad: #b42318; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+header { background: #0f2a44; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+header .sub { color: #c9d6e3; font-size: 13px; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #e7f0fa; color: #0b4884; vertical-align: middle; }
+.tag.planned { background: #fff4e5; color: #8a4b00; }
+.status { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; margin-right: 6px; }
+.status.agreed { background: #e6f4ea; color: #1e6b34; }
+.status.pending { background: #fff4e5; color: #8a4b00; }
+.status.retired { background: #eef0f2; color: #52606d; }
+.status.neutral { background: #e7f0fa; color: #0b4884; }
+ul.decisions { list-style: none; padding-left: 0; }
+ul.decisions li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+ul.decisions li:hover, ul.decisions li:focus-within { border-color: var(--accent); }
+.meta { color: var(--muted); font-size: 12px; }
+nav.levels { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+nav.levels button { background: transparent; color: #fff; border: 1px solid #6d8aa6; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+nav.levels button[aria-current="true"] { background: #fff; color: #0f2a44; border-color: #fff; font-weight: 600; }
+.subbar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+.crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.crumbs li + li::before { content: "\203A"; color: var(--muted); margin-right: 4px; }
+.linkish, .crumbs button, .siblings button { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; padding: 2px 4px; text-decoration: underline; text-align: left; }
+.crumbs button[aria-current="page"] { color: var(--ink); text-decoration: none; font-weight: 600; cursor: default; }
+.siblings { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.siblings button { border: 1px solid var(--line); border-radius: 12px; text-decoration: none; padding: 2px 10px; }
+.siblings button[aria-current="true"] { border-color: var(--accent); background: #e7f0fa; font-weight: 600; }
+.help { color: var(--muted); font-size: 12px; margin-left: auto; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - 120px); }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+.stage { padding: 14px 20px; overflow: auto; }
+.stage h2 { margin: 0 0 4px; font-size: 17px; }
+.stage h2:focus { outline: none; }
+.viewnote { margin: 0 0 10px; color: var(--muted); }
+.canvas { background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: auto; }
+svg.c4 { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+aside { background: #fff; border-left: 1px solid var(--line); padding: 16px 18px; overflow: auto; }
+aside h2 { margin: 0 0 2px; font-size: 17px; }
+aside h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+aside ul { margin: 0; padding-left: 18px; }
+aside li { margin: 3px 0; }
+.stereo { color: var(--muted); font-style: italic; }
+.primary { background: var(--accent); color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; margin-top: 10px; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 12.5px; }
+.node { cursor: pointer; outline: none; }
+.node:focus-visible .shape, .node.selected .shape { stroke: var(--sel); stroke-width: 4; }
+.dim { opacity: .25; }
+.edge path { fill: none; stroke: #6b7682; stroke-width: 1.4; }
+.edge.hi path { stroke: #0f2a44; stroke-width: 2.4; }
+.edge-label rect { fill: #fff; opacity: .92; }
+.edge-label text { font-size: 11.5px; fill: #38424e; }
+.edge-label.hi text { fill: #0f2a44; font-weight: 600; }
+.drill circle { fill: #fff; stroke: #0f2a44; stroke-width: 1.5; }
+.drill path { stroke: #0f2a44; stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.banner { background: #fdecea; color: var(--bad); border: 1px solid #f5c2c0; padding: 10px 14px; margin: 12px 20px; border-radius: 6px; }
+.banner ul { margin: 6px 0 0; padding-left: 20px; }
+details.tables { margin-top: 8px; }
+details.tables summary { cursor: pointer; color: var(--accent); }
+table.c4t { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0 16px; background: #fff; }
+table.c4t caption { text-align: left; font-weight: 600; padding: 4px 0; }
+table.c4t th, table.c4t td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); background: #fff; }
+@media print { nav.levels, .subbar, aside, details.tables { display: none; } main { display: block; } }
+@media (prefers-reduced-motion: no-preference) { .dim { transition: opacity .15s; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="c4-title">C4 architecture explorer</h1>
+    <div class="sub" id="c4-sub"></div>
+  </div>
+  <nav class="levels" id="c4-levels" aria-label="C4 level"></nav>
+</header>
+<div class="subbar">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol id="c4-crumbs"></ol></nav>
+  <div class="siblings" id="c4-siblings"></div>
+  <span class="help">Select a box for details. Double-click it, use its &#8853; button, or press Enter twice to open the next level. Press Esc to go back.</span>
+</div>
+<div id="c4-errors" class="banner" role="alert" hidden></div>
+<noscript><p class="banner">This architecture explorer needs JavaScript to draw its diagrams.</p></noscript>
+<main id="c4-main" hidden>
+  <section class="stage" aria-labelledby="c4-view-title">
+    <h2 id="c4-view-title" tabindex="-1"></h2>
+    <p class="viewnote" id="c4-view-note"></p>
+    <div class="canvas"><svg id="c4-diagram" class="c4" role="group" aria-label="Diagram" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="legend" id="c4-legend" role="list" aria-label="Legend"></div>
+    <details class="tables"><summary>Elements and relationships in this view as tables</summary><div id="c4-tables"></div></details>
+  </section>
+  <aside id="c4-panel" aria-live="polite" aria-label="Details"></aside>
+</main>
+<footer>Notation: C4 model by Simon Brown (c4model.com), CC BY 4.0. Diagram content comes from the embedded model.</footer>
+<pre id="c4-validation-report" hidden></pre>
+
+<!-- C4 MODEL START: replace only the JSON inside this script element. Write every "<" inside strings as \u003c. -->
+<script type="application/json" id="c4-model">
+{
+  "schema": "c4-explorer/1",
+  "title": "Storefront",
+  "description": "Illustrative sample model. Replace it with the model of the system you document.",
+  "state": "current",
+  "updated": "2026-12-04",
+  "decisions": {
+    "0001-order-storage": { "ref": "ADR 0001", "title": "Store orders in PostgreSQL", "status": "Accepted", "date": "2026-03-02", "summary": "Use a relational store for orders and carts.", "href": "docs/decisions/0001-order-storage.md" },
+    "pricing-rules-as-plugins": { "title": "Load discount rules as plugins", "status": "Proposed", "summary": "Let teams add discount rules without changing the Pricing Engine.", "href": "docs/design/pricing-rules.md#decision" }
+  },
+  "elements": {
+    "person_customer": { "type": "person", "name": "Retail Customer", "description": "Buys products online" },
+    "sys_storefront": { "type": "system", "name": "Storefront", "description": "Lets customers browse and order", "view": "containers" },
+    "ext_payment_gateway": { "type": "external", "name": "Payment Gateway", "description": "Authorizes card payments" },
+    "ext_inventory_erp": { "type": "external", "name": "Inventory ERP", "description": "System of record for stock" },
+    "ctr_web_app": { "type": "container", "name": "Web Application", "tech": "React", "description": "Renders the shopping UI", "evidence": ["src/web/package.json"] },
+    "ctr_order_api": { "type": "container", "name": "Order API", "tech": ".NET 8", "description": "Handles carts and orders", "details": "Owns the order lifecycle from cart to confirmed order.", "evidence": ["src/OrderApi/OrderApi.csproj"], "decisions": ["0001-order-storage"], "view": "components-order-api" },
+    "ctr_order_db": { "type": "container", "store": true, "name": "Order Database", "tech": "PostgreSQL", "description": "Stores orders and carts", "evidence": ["src/OrderApi/Migrations"], "decisions": ["0001-order-storage"] },
+    "cmp_order_controller": { "type": "component", "name": "Order Controller", "tech": "ASP.NET", "description": "Exposes order endpoints" },
+    "cmp_pricing_engine": { "type": "component", "name": "Pricing Engine", "description": "Applies discounts and tax", "decisions": ["pricing-rules-as-plugins"], "view": "code-pricing-engine" },
+    "cmp_order_repository": { "type": "component", "name": "Order Repository", "tech": "EF Core", "description": "Persists orders" },
+    "code_pricingengine": { "type": "code", "kind": "Class", "name": "PricingEngine", "description": "Price(Order order): PriceBreakdown" },
+    "code_idiscountrule": { "type": "code", "kind": "Interface", "name": "IDiscountRule", "description": "Applies(Order order): bool; Apply(PriceBreakdown running): PriceBreakdown", "decisions": ["pricing-rules-as-plugins"] },
+    "code_taxcalculator": { "type": "code", "kind": "Class", "name": "TaxCalculator", "description": "AddTax(PriceBreakdown running, Address shipTo): PriceBreakdown" },
+    "code_volumediscountrule": { "type": "code", "kind": "Class", "name": "VolumeDiscountRule", "description": "Discounts large orders" },
+    "code_loyaltydiscountrule": { "type": "code", "kind": "Class", "name": "LoyaltyDiscountRule", "description": "Discounts returning customers" },
+    "code_pricebreakdown": { "type": "code", "kind": "Class", "name": "PriceBreakdown", "description": "Subtotal, Discount, Tax, Total" },
+    "deploy_browser": { "type": "deployment-node", "name": "Web Browser", "tech": "Chrome, Edge, Safari" },
+    "ctr_web_app_i": { "type": "container-instance", "instanceOf": "ctr_web_app", "name": "Web Application", "tech": "React", "description": "Renders the shopping UI" },
+    "deploy_azure": { "type": "deployment-node", "name": "Microsoft Azure", "tech": "West Europe" },
+    "deploy_app_gateway": { "type": "deployment-node", "name": "Azure Application Gateway", "tech": "WAF_v2" },
+    "infra_app_gateway": { "type": "infrastructure", "name": "Gateway Instance", "description": "Terminates TLS and applies WAF rules" },
+    "deploy_container_apps": { "type": "deployment-node", "name": "Azure Container Apps" },
+    "ctr_order_api_i": { "type": "container-instance", "instanceOf": "ctr_order_api", "name": "Order API", "tech": ".NET 8", "description": "6 replicas across 3 availability zones" },
+    "deploy_postgresql": { "type": "deployment-node", "name": "Azure Database for PostgreSQL" },
+    "ctr_order_db_i": { "type": "container-instance", "instanceOf": "ctr_order_db", "store": true, "name": "Order Database", "description": "Flexible Server, zone redundant, with 1 read replica" }
+  },
+  "views": [
+    {
+      "id": "context",
+      "level": "context",
+      "title": "Storefront",
+      "summary": "Who uses Storefront and which outside systems it depends on.",
+      "bands": { "top": ["person_customer"], "center": ["sys_storefront"], "bottom": ["ext_payment_gateway", "ext_inventory_erp"] },
+      "relationships": [
+        { "from": "person_customer", "to": "sys_storefront", "label": "browses and places orders via", "tech": "HTTPS" },
+        { "from": "sys_storefront", "to": "ext_payment_gateway", "label": "requests payment authorization from", "tech": "REST/HTTPS" },
+        { "from": "sys_storefront", "to": "ext_inventory_erp", "label": "reads stock levels from", "tech": "SOAP" }
+      ]
+    },
+    {
+      "id": "containers",
+      "level": "container",
+      "parent": "context",
+      "title": "Storefront",
+      "summary": "The separately deployable parts of Storefront and how they communicate.",
+      "bands": { "top": ["person_customer"], "center": ["sys_storefront"], "bottom": ["ext_payment_gateway", "ext_inventory_erp"] },
+      "groups": { "sys_storefront": ["ctr_web_app", "ctr_order_api", "ctr_order_db"] },
+      "relationships": [
+        { "from": "person_customer", "to": "ctr_web_app", "label": "uses", "tech": "HTTPS" },
+        { "from": "ctr_web_app", "to": "ctr_order_api", "label": "calls", "tech": "JSON/HTTPS" },
+        { "from": "ctr_order_api", "to": "ctr_order_db", "label": "reads from and writes to", "tech": "TCP 5432" },
+        { "from": "ctr_order_api", "to": "ext_payment_gateway", "label": "authorizes payments via", "tech": "REST/HTTPS" },
+        { "from": "ctr_order_api", "to": "ext_inventory_erp", "label": "reads stock levels from", "tech": "SOAP" }
+      ]
+    },
+    {
+      "id": "components-order-api",
+      "level": "component",
+      "parent": "containers",
+      "title": "Order API",
+      "summary": "The main building blocks inside the Order API.",
+      "bands": { "top": ["ctr_web_app"], "center": ["ctr_order_api"], "bottom": ["ctr_order_db"] },
+      "groups": { "ctr_order_api": ["cmp_order_controller", "cmp_pricing_engine", "cmp_order_repository"] },
+      "relationships": [
+        { "from": "ctr_web_app", "to": "cmp_order_controller", "label": "calls", "tech": "JSON/HTTPS" },
+        { "from": "cmp_order_controller", "to": "cmp_pricing_engine", "label": "calculates totals using", "tech": "in-process call" },
+        { "from": "cmp_order_controller", "to": "cmp_order_repository", "label": "loads and saves orders through", "tech": "in-process call" },
+        { "from": "cmp_order_repository", "to": "ctr_order_db", "label": "reads from and writes to", "tech": "TCP 5432" }
+      ]
+    },
+    {
+      "id": "code-pricing-engine",
+      "level": "code",
+      "parent": "components-order-api",
+      "title": "Pricing Engine",
+      "summary": "The code constructs that implement the Pricing Engine component.",
+      "bands": { "center": ["cmp_pricing_engine"] },
+      "groups": { "cmp_pricing_engine": ["code_volumediscountrule", "code_idiscountrule", "code_loyaltydiscountrule", "code_taxcalculator", "code_pricingengine", "code_pricebreakdown"] },
+      "relationships": [
+        { "from": "code_pricingengine", "to": "code_idiscountrule", "label": "applies each" },
+        { "from": "code_pricingengine", "to": "code_taxcalculator", "label": "delegates tax to" },
+        { "from": "code_pricingengine", "to": "code_pricebreakdown", "label": "produces" },
+        { "from": "code_volumediscountrule", "to": "code_idiscountrule", "label": "implements" },
+        { "from": "code_loyaltydiscountrule", "to": "code_idiscountrule", "label": "implements" }
+      ]
+    },
+    {
+      "id": "deployment-production",
+      "level": "deployment",
+      "parent": "containers",
+      "title": "Production",
+      "summary": "Where the Storefront containers run in production.",
+      "bands": { "top": ["deploy_browser"], "center": ["deploy_azure"], "bottom": ["ext_payment_gateway", "ext_inventory_erp"] },
+      "groups": {
+        "deploy_browser": ["ctr_web_app_i"],
+        "deploy_azure": ["deploy_app_gateway", "deploy_container_apps", "deploy_postgresql"],
+        "deploy_app_gateway": ["infra_app_gateway"],
+        "deploy_container_apps": ["ctr_order_api_i"],
+        "deploy_postgresql": ["ctr_order_db_i"]
+      },
+      "relationships": [
+        { "from": "ctr_web_app_i", "to": "infra_app_gateway", "label": "calls", "tech": "JSON/HTTPS" },
+        { "from": "infra_app_gateway", "to": "ctr_order_api_i", "label": "forwards requests to", "tech": "HTTPS" },
+        { "from": "ctr_order_api_i", "to": "ctr_order_db_i", "label": "reads from and writes to", "tech": "TCP 5432" },
+        { "from": "ctr_order_api_i", "to": "ext_payment_gateway", "label": "authorizes payments via", "tech": "REST/HTTPS" },
+        { "from": "ctr_order_api_i", "to": "ext_inventory_erp", "label": "reads stock levels from", "tech": "SOAP" }
+      ]
+    }
+  ]
+}
+</script>
+<!-- C4 MODEL END -->
+
+<script>
+/* C4 explorer runtime 1.0.0. Copy unchanged; the model above is the only per-system content. */
+(() => {
+  'use strict';
+
+  const RUNTIME_VERSION = '1.0.0';
+  const SCHEMA = 'c4-explorer/1';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const BANDS = ['top', 'center', 'bottom'];
+
+  const LEVELS = [
+    { key: 'context', short: 'L1', label: 'L1 System Context', parent: null },
+    { key: 'container', short: 'L2', label: 'L2 Containers', parent: 'context' },
+    { key: 'component', short: 'L3', label: 'L3 Components', parent: 'container' },
+    { key: 'code', short: 'L4', label: 'L4 Code', parent: 'component' },
+    { key: 'deployment', short: 'Deployment', label: 'Deployment', parent: 'container' },
+  ];
+  const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.key, l]));
+
+  const TYPES = {
+    person: { prefix: 'person_', stereotype: 'Person', fill: '#08427b', stroke: '#052e56', text: '#ffffff', rx: 34 },
+    system: { prefix: 'sys_', stereotype: 'Software System', fill: '#1168bd', stroke: '#0b4884', text: '#ffffff', rx: 3 },
+    container: { prefix: 'ctr_', stereotype: 'Container', fill: '#438dd5', stroke: '#2e6295', text: '#ffffff', rx: 12 },
+    component: { prefix: 'cmp_', stereotype: 'Component', fill: '#85bbf0', stroke: '#5d82a8', text: '#000000', rx: 3 },
+    external: { prefix: 'ext_', stereotype: 'External System', fill: '#999999', stroke: '#6b6b6b', text: '#ffffff', rx: 3 },
+    infrastructure: { prefix: 'infra_', stereotype: 'Infrastructure Node', fill: '#b0c4de', stroke: '#7b899b', text: '#000000', rx: 3 },
+    'container-instance': { prefix: 'ctr_', stereotype: 'Container Instance', fill: '#438dd5', stroke: '#2e6295', text: '#ffffff', rx: 12 },
+    code: { prefix: 'code_', stereotype: 'Code', fill: '#ffffff', stroke: '#5d82a8', text: '#000000', rx: 3 },
+    'deployment-node': { prefix: 'deploy_', stereotype: 'Deployment Node' },
+    boundary: { prefix: 'bnd_', stereotype: 'Boundary' },
+  };
+  const ALLOWED = {
+    context: ['person', 'system', 'external'],
+    container: ['person', 'system', 'container', 'external', 'boundary'],
+    component: ['person', 'container', 'component', 'external', 'boundary'],
+    code: ['component', 'code', 'boundary'],
+    deployment: ['deployment-node', 'container-instance', 'infrastructure', 'external'],
+  };
+  const GROUP_TYPES = new Set(['system', 'container', 'component', 'deployment-node', 'boundary']);
+  const GROUP_ONLY = new Set(['deployment-node', 'boundary']);
+  const DRILL = { system: 'container', container: 'component', component: 'code' };
+  const STATE_LABEL = { current: 'Current state', planned: 'Planned', mixed: 'Current and planned' };
+  const ID_RE = /^[a-z]+_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+  const VIEW_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const DECISION_ID_RE = /^[a-z0-9]+(?:[-_.][a-z0-9]+)*$/;
+  const G = { NODE_W: 210, NODE_H: 128, GAP_X: 120, ROW_GAP: 80, BAND_GAP: 124, PAD: 26, TITLE_H: 50, MARGIN: 36, MIN_GROUP_W: 280, PER_ROW_BAND: 4, PER_ROW_GROUP: 3, RY: 10 };
+
+  const isText = (v) => typeof v === 'string' && v.trim() !== '';
+  const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+
+  function safeHref(href) {
+    if (!isText(href) || /[\u0000-\u001f\u007f\\]/.test(href) || href.startsWith('//')) return false;
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
+    return !scheme || ['http', 'https'].includes(scheme[1].toLowerCase());
+  }
+  function safeEvidence(path) {
+    return isText(path) && !/^[a-z][a-z0-9+.-]*:/i.test(path) && !path.startsWith('/') && !/[\u0000-\u001f\u007f\\]/.test(path) && !path.split(/[/#]/).includes('..');
+  }
+  function stereotype(e) {
+    let base = TYPES[e.type].stereotype;
+    if (e.type === 'external' && e.store) base = 'External Data Store';
+    if ((e.type === 'code' || e.type === 'boundary') && isText(e.kind)) base = e.kind;
+    return '[' + base + (isText(e.tech) ? ': ' + e.tech : '') + ']';
+  }
+
+  /* ---------- Model validation ---------- */
+
+  function validateModel(m) {
+    const errors = [];
+    const err = (msg) => errors.push(msg);
+    const placed = {};
+    if (!isObj(m)) { err('The model must be a JSON object.'); return { errors, placed }; }
+    if (m.schema !== SCHEMA) err(`schema must be "${SCHEMA}".`);
+    if (!isText(m.title)) err('title must be a non-empty string.');
+    if (m.state !== undefined && !STATE_LABEL[m.state]) err('state must be "current", "planned", or "mixed".');
+    if (m.sourceBase !== undefined && (!safeHref(m.sourceBase) || !m.sourceBase.endsWith('/'))) err('sourceBase must be a relative path or an http(s) URL ending in "/".');
+    const els = m.elements;
+    if (!isObj(els) || !Object.keys(els).length) { err('elements must be a non-empty object keyed by element id.'); return { errors, placed }; }
+
+    const decs = m.decisions === undefined ? {} : m.decisions;
+    if (!isObj(decs)) err('decisions must be an object keyed by decision id.');
+    else for (const [did, d] of Object.entries(decs)) {
+      const at = `decisions.${did}`;
+      if (!DECISION_ID_RE.test(did)) err(`${at}: ids are lowercase letters and digits joined by "-", "_", or ".".`);
+      if (!isObj(d)) { err(`${at}: must be an object.`); continue; }
+      if (!isText(d.title)) err(`${at}: title must be a non-empty string.`);
+      if (!safeHref(d.href)) err(`${at}: href must be a relative path or an http(s) URL to the decision record.`);
+      for (const k of ['ref', 'status', 'date', 'summary']) if (d[k] !== undefined && !isText(d[k])) err(`${at}: ${k} must be a non-empty string when present.`);
+    }
+
+    for (const [id, e] of Object.entries(els)) {
+      const at = `elements.${id}`;
+      if (!ID_RE.test(id)) err(`${at}: ids are lowercase snake_case with a type prefix.`);
+      if (!isObj(e)) { err(`${at}: must be an object.`); continue; }
+      const t = TYPES[e.type];
+      if (!t) { err(`${at}: unknown type "${e.type}".`); continue; }
+      if (!id.startsWith(t.prefix)) err(`${at}: a ${e.type} id starts with "${t.prefix}".`);
+      if (!isText(e.name)) err(`${at}: name must be a non-empty string.`);
+      for (const k of ['description', 'tech', 'details', 'kind', 'view', 'instanceOf']) if (e[k] !== undefined && !isText(e[k])) err(`${at}: ${k} must be a non-empty string when present.`);
+      for (const k of ['planned', 'store']) if (e[k] !== undefined && typeof e[k] !== 'boolean') err(`${at}: ${k} must be true or false.`);
+      if (e.store && !['container', 'external', 'container-instance'].includes(e.type)) err(`${at}: only containers, container instances, and external systems can be data stores.`);
+      if (e.type === 'container-instance') {
+        const of = els[e.instanceOf];
+        if (!of || of.type !== 'container') err(`${at}: instanceOf must name a container element.`);
+        else if (id !== `${e.instanceOf}_i` && !id.startsWith(`${e.instanceOf}_i_`)) err(`${at}: an instance id is "${e.instanceOf}_i" or "${e.instanceOf}_i_<qualifier>".`);
+      } else if (e.instanceOf !== undefined) err(`${at}: only container instances use instanceOf.`);
+      if (e.evidence !== undefined && (!Array.isArray(e.evidence) || !e.evidence.every(safeEvidence))) err(`${at}: evidence must list repository-relative paths without "..", a leading "/", backslashes, or a scheme.`);
+      if (e.links !== undefined) {
+        if (!Array.isArray(e.links)) err(`${at}: links must be an array.`);
+        else e.links.forEach((l, i) => { if (!isObj(l) || !isText(l.label) || !safeHref(l.href)) err(`${at}.links[${i}]: needs a label and a relative or http(s) href.`); });
+      }
+      if (e.view !== undefined && !DRILL[e.type]) err(`${at}: a ${e.type} cannot open a detailed view.`);
+      if (e.decisions !== undefined) {
+        if (!Array.isArray(e.decisions) || !e.decisions.every((d) => isObj(decs) && isObj(decs[d]))) err(`${at}: decisions must list ids defined in the top-level decisions.`);
+        else if (new Set(e.decisions).size !== e.decisions.length) err(`${at}: decisions lists an id more than once.`);
+      }
+    }
+    if (isObj(decs)) {
+      const linked = new Set(Object.values(els).flatMap((e) => (isObj(e) && Array.isArray(e.decisions) ? e.decisions : [])));
+      for (const did of Object.keys(decs)) if (!linked.has(did)) err(`decisions.${did}: no element references this decision.`);
+    }
+
+    if (!Array.isArray(m.views) || !m.views.length) { err('views must be a non-empty array.'); return { errors, placed }; }
+    const views = {};
+    m.views.forEach((v, i) => {
+      if (!isObj(v)) { err(`views[${i}]: must be an object.`); return; }
+      if (!isText(v.id) || !VIEW_ID_RE.test(v.id)) err(`views[${i}]: id must be lowercase kebab-case.`);
+      else if (views[v.id]) err(`views[${i}]: duplicate view id "${v.id}".`);
+      else views[v.id] = v;
+    });
+
+    const where = {};
+    const hasLevel = (lv) => Object.values(views).some((v) => v.level === lv);
+    const systems = Object.keys(els).filter((id) => isObj(els[id]) && els[id].type === 'system');
+    if (systems.length > 1) err(`Only the software system in focus is a "system"; model ${systems.slice(1).join(', ')} as external.`);
+    for (const v of Object.values(views)) {
+      const at = `view "${v.id}"`;
+      const lvl = LEVEL[v.level];
+      if (!lvl) { err(`${at}: level must be one of ${LEVELS.map((l) => l.key).join(', ')}.`); continue; }
+      if (!isText(v.title)) err(`${at}: title must be a non-empty string.`);
+      if (v.summary !== undefined && !isText(v.summary)) err(`${at}: summary must be a non-empty string when present.`);
+      if (!lvl.parent) { if (v.parent != null) err(`${at}: a context view has no parent.`); }
+      else if (v.parent == null) { if (hasLevel(lvl.parent)) err(`${at}: parent must name the ${lvl.parent} view it details.`); }
+      else if (!views[v.parent]) err(`${at}: parent must name an existing view.`);
+      else if (views[v.parent].level !== lvl.parent) err(`${at}: the parent of a ${v.level} view is a ${lvl.parent} view.`);
+
+      const map = new Map();
+      placed[v.id] = map;
+      const put = (id, slot) => {
+        if (!isText(id) || !els[id]) { err(`${at}: "${id}" is not a defined element.`); return; }
+        if (map.has(id)) { err(`${at}: "${id}" is placed more than once.`); return; }
+        map.set(id, slot);
+      };
+      if (!isObj(v.bands)) { err(`${at}: bands must be an object.`); continue; }
+      for (const b of Object.keys(v.bands)) if (!BANDS.includes(b)) err(`${at}: unknown band "${b}".`);
+      if (!Array.isArray(v.bands.center) || !v.bands.center.length) err(`${at}: bands.center must list at least one element.`);
+      for (const b of BANDS) {
+        if (v.bands[b] === undefined) continue;
+        if (!Array.isArray(v.bands[b])) { err(`${at}: bands.${b} must be an array.`); continue; }
+        v.bands[b].forEach((id) => put(id, 'band:' + b));
+      }
+      const groups = v.groups === undefined ? {} : v.groups;
+      if (!isObj(groups)) { err(`${at}: groups must be an object.`); continue; }
+      for (const [gid, kids] of Object.entries(groups)) {
+        if (!els[gid]) { err(`${at}: group "${gid}" is not a defined element.`); continue; }
+        if (!GROUP_TYPES.has(els[gid].type)) err(`${at}: a ${els[gid].type} cannot be drawn as a boundary.`);
+        if (!Array.isArray(kids) || !kids.length) { err(`${at}: group "${gid}" must list at least one child.`); continue; }
+        kids.forEach((id) => put(id, gid));
+      }
+      let cyclic = false;
+      for (const gid of Object.keys(groups)) if (els[gid] && !map.has(gid)) err(`${at}: group "${gid}" is not placed in a band or another group.`);
+      for (const id of map.keys()) {
+        const seen = new Set([id]);
+        for (let slot = map.get(id); slot && !slot.startsWith('band:'); slot = map.get(slot)) {
+          if (seen.has(slot)) { err(`${at}: boundaries nest in a cycle around "${id}".`); cyclic = true; break; }
+          seen.add(slot);
+        }
+        if (cyclic) break;
+      }
+      if (cyclic) continue;
+      for (const [id, slot] of map) {
+        const t = els[id].type;
+        if (!ALLOWED[v.level].includes(t)) err(`${at}: a ${t} does not belong in a ${v.level} view.`);
+        (where[id] = where[id] || []).push(v.id);
+        if (GROUP_ONLY.has(t) && !groups[id]) err(`${at}: ${t} "${id}" must be drawn as a boundary with children in groups.`);
+        const inside = !slot.startsWith('band:');
+        if (v.level === 'container' && t === 'container' && !inside) err(`${at}: container "${id}" must sit inside a boundary.`);
+        if (v.level === 'component' && t === 'component' && !inside) err(`${at}: component "${id}" must sit inside a boundary.`);
+        if (v.level === 'deployment' && t === 'container-instance' && !inside) err(`${at}: instance "${id}" must sit inside a deployment node.`);
+        if (v.level === 'deployment' && t === 'infrastructure' && !inside) err(`${at}: infrastructure node "${id}" must sit inside a deployment node.`);
+        if (v.level === 'container' && t === 'system' && !groups[id]) err(`${at}: the system in focus is drawn as the boundary around its containers.`);
+        if (inside && els[slot] && v.level === 'deployment' && els[slot].type !== 'deployment-node') err(`${at}: deployment views nest elements in deployment nodes only.`);
+      }
+
+      const rels = v.relationships === undefined ? [] : v.relationships;
+      if (!Array.isArray(rels)) { err(`${at}: relationships must be an array.`); continue; }
+      const seen = new Set();
+      rels.forEach((r, i) => {
+        const rw = `${at} relationships[${i}]`;
+        if (!isObj(r)) { err(`${rw}: must be an object.`); return; }
+        for (const end of ['from', 'to']) if (!map.has(r[end])) err(`${rw}: ${end} "${r[end]}" is not placed in this view.`);
+        if (!isText(r.label)) err(`${rw}: label must describe the interaction.`);
+        if (r.tech !== undefined && !isText(r.tech)) err(`${rw}: tech must be a non-empty string when present.`);
+        if (r.from === r.to) err(`${rw}: from and to must differ.`);
+        else if (map.has(r.from) && map.has(r.to) && (contains(map, r.from, r.to) || contains(map, r.to, r.from))) err(`${rw}: an element cannot relate to a boundary that contains it.`);
+        const key = `${r.from}|${r.to}|${r.label}`;
+        if (seen.has(key)) err(`${rw}: duplicate relationship.`);
+        seen.add(key);
+      });
+    }
+
+    const levelsOf = (id) => (where[id] || []).map((vid) => views[vid].level);
+    for (const [id, e] of Object.entries(els)) {
+      if (!where[id]) { err(`elements.${id}: is not placed in any view.`); continue; }
+      const lv = levelsOf(id);
+      const first = ['person', 'system', 'external'].includes(e.type) ? 'context' : e.type === 'container' ? 'container' : e.type === 'component' ? 'component' : null;
+      if (first && hasLevel(first) && !lv.includes(first)) err(`elements.${id}: a ${e.type} must first appear in a ${first} view.`);
+      if (e.type === 'external' && lv.includes('deployment') && hasLevel('container') && !lv.includes('container')) err(`elements.${id}: an external element on a deployment view must also appear in a container view.`);
+      if (e.type === 'container-instance' && els[e.instanceOf] && hasLevel('container') && !levelsOf(e.instanceOf).includes('container')) err(`elements.${id}: its container "${e.instanceOf}" must appear in a container view.`);
+      if (e.view !== undefined) {
+        const target = views[e.view];
+        if (!target) err(`elements.${id}: view "${e.view}" does not exist.`);
+        else if (DRILL[e.type] && target.level !== DRILL[e.type]) err(`elements.${id}: a ${e.type} opens a ${DRILL[e.type]} view, not a ${target.level} view.`);
+        else if (!where[id].includes(target.parent)) err(`elements.${id}: the view it opens ("${e.view}") must be a child of a view that shows it.`);
+      }
+    }
+    if (m.state === 'current' && Object.values(els).some((e) => isObj(e) && e.planned)) err('A "current" model cannot contain planned elements; use state "mixed".');
+    const opened = new Set(Object.values(els).filter((e) => isObj(e) && isText(e.view)).map((e) => e.view));
+    for (const v of Object.values(views)) if (['container', 'component', 'code'].includes(v.level) && v.parent != null && !opened.has(v.id)) err(`view "${v.id}": no element opens this view; set "view" on the element it details.`);
+    if (m.state === 'mixed' && !Object.values(els).some((e) => isObj(e) && e.planned)) err('A "mixed" model marks at least one element as planned.');
+    return { errors, placed };
+  }
+
+  function contains(map, outer, id) {
+    for (let slot = map.get(id); slot && !slot.startsWith('band:'); slot = map.get(slot)) if (slot === outer) return true;
+    return false;
+  }
+  function bandOf(map, id) {
+    let slot = map.get(id);
+    while (slot && !slot.startsWith('band:')) slot = map.get(slot);
+    return slot ? slot.slice(5) : null;
+  }
+
+  /* ---------- Layout ---------- */
+
+  function layoutView(v) {
+    const groups = v.groups || {};
+    const size = {};
+    const pos = {};
+    const rowW = (r) => r.reduce((s, k) => s + measure(k).w, 0) + (r.length - 1) * G.GAP_X;
+    const rowH = (r) => Math.max(...r.map((k) => measure(k).h));
+    function measure(id) {
+      if (size[id]) return size[id];
+      const kids = groups[id];
+      if (!kids) return (size[id] = { w: G.NODE_W, h: G.NODE_H });
+      const rows = chunk(kids, G.PER_ROW_GROUP);
+      const w = Math.max(G.MIN_GROUP_W, Math.max(...rows.map(rowW)) + 2 * G.PAD);
+      const h = G.TITLE_H + rows.reduce((s, r) => s + rowH(r), 0) + (rows.length - 1) * G.ROW_GAP + G.PAD;
+      return (size[id] = { w, h, rows });
+    }
+    function placeRows(rows, x0, y0, width) {
+      let y = y0;
+      for (const r of rows) {
+        const h = rowH(r);
+        let x = x0 + (width - rowW(r)) / 2;
+        for (const k of r) { const s = measure(k); placeAt(k, x, y + (h - s.h) / 2); x += s.w + G.GAP_X; }
+        y += h + G.ROW_GAP;
+      }
+      return y - G.ROW_GAP;
+    }
+    function placeAt(id, x, y) {
+      const s = measure(id);
+      pos[id] = { x, y, w: s.w, h: s.h, group: !!groups[id] };
+      if (groups[id]) placeRows(s.rows, x + G.PAD, y + G.TITLE_H, s.w - 2 * G.PAD);
+    }
+    const bandRows = {};
+    let width = 0;
+    for (const b of BANDS) {
+      const ids = v.bands[b] || [];
+      if (!ids.length) continue;
+      bandRows[b] = chunk(ids, G.PER_ROW_BAND);
+      for (const r of bandRows[b]) width = Math.max(width, rowW(r));
+    }
+    let y = G.MARGIN;
+    for (const b of BANDS) if (bandRows[b]) y = placeRows(bandRows[b], G.MARGIN, y, width) + G.BAND_GAP;
+    return { pos, width: width + 2 * G.MARGIN, height: y - G.BAND_GAP + G.MARGIN };
+  }
+
+  function checkLayout(v, lay, map) {
+    const errs = [];
+    const ext = {};
+    for (const id of map.keys()) {
+      const p = lay.pos[id];
+      if (!p || ![p.x, p.y, p.w, p.h].every(Number.isFinite)) { errs.push(`view "${v.id}": "${id}" has no position.`); continue; }
+      const b = bandOf(map, id);
+      ext[b] = ext[b] || { top: Infinity, bottom: -Infinity };
+      ext[b].top = Math.min(ext[b].top, p.y);
+      ext[b].bottom = Math.max(ext[b].bottom, p.y + p.h);
+    }
+    const present = BANDS.filter((b) => ext[b]);
+    for (let i = 1; i < present.length; i++) if (!(ext[present[i - 1]].bottom < ext[present[i]].top)) errs.push(`view "${v.id}": band "${present[i - 1]}" is not above band "${present[i]}".`);
+    const leaves = [...map.keys()].filter((id) => !(v.groups && v.groups[id]) && lay.pos[id]);
+    for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
+      const a = lay.pos[leaves[i]], b = lay.pos[leaves[j]];
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) errs.push(`view "${v.id}": "${leaves[i]}" overlaps "${leaves[j]}".`);
+    }
+    return errs;
+  }
+
+  /* ---------- DOM helpers ---------- */
+
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  function fill(el, ...kids) {
+    el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  }
+  function s(tag, attrs, parent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, String(v));
+    if (parent) parent.append(el);
+    return el;
+  }
+  function wrap(text, max, maxLines) {
+    const lines = [];
+    let cur = '';
+    for (let word of String(text || '').trim().split(/\s+/).filter(Boolean)) {
+      while (word.length > max) { if (cur) { lines.push(cur); cur = ''; } lines.push(word.slice(0, max - 1) + '-'); word = word.slice(max - 1); }
+      if (!cur) cur = word;
+      else if (cur.length + 1 + word.length <= max) cur += ' ' + word;
+      else { lines.push(cur); cur = word; }
+    }
+    if (cur) lines.push(cur);
+    if (maxLines !== undefined && lines.length > maxLines) {
+      const kept = lines.slice(0, maxLines);
+      if (maxLines > 0) kept[maxLines - 1] = kept[maxLines - 1].slice(0, Math.max(1, max - 1)).replace(/\s+\S*$/, '') + '\u2026';
+      return kept;
+    }
+    return lines;
+  }
+  function textBlock(parent, x, y, lines, lineH, attrs) {
+    if (!lines.length) return;
+    const t = s('text', Object.assign({ x, y }, attrs), parent);
+    lines.forEach((line, i) => { const sp = s('tspan', { x, dy: i ? lineH : 0 }, t); sp.textContent = line; });
+  }
+
+  /* ---------- Boot ---------- */
+
+  const root = document.documentElement;
+  const report = { runtime: RUNTIME_VERSION, schema: SCHEMA, status: 'failed', views: 0, elements: 0, errors: [] };
+  const $ = (id) => document.getElementById(id);
+  let model = null;
+  let check = { errors: [], placed: {} };
+  const layouts = {};
+  try {
+    model = JSON.parse($('c4-model').textContent);
+  } catch (ex) {
+    report.errors.push('The embedded model is not valid JSON: ' + ex.message);
+  }
+  if (model !== null) {
+    check = validateModel(model);
+    report.errors.push(...check.errors);
+    if (isObj(model)) {
+      report.views = Array.isArray(model.views) ? model.views.length : 0;
+      report.elements = isObj(model.elements) ? Object.keys(model.elements).length : 0;
+    }
+    if (!report.errors.length) {
+      for (const v of model.views) {
+        try {
+          layouts[v.id] = layoutView(v);
+          report.errors.push(...checkLayout(v, layouts[v.id], check.placed[v.id]));
+        } catch (ex) {
+          report.errors.push(`view "${v.id}": layout failed: ${ex.message}`);
+        }
+      }
+    }
+  }
+
+  const svg = $('c4-diagram');
+  const views = report.errors.length ? {} : Object.fromEntries(model.views.map((v) => [v.id, v]));
+  const els = report.errors.length ? {} : model.elements;
+
+  function centre(p) { return [p.x + p.w / 2, p.y + p.h / 2]; }
+  function clipToward(p, c, t) {
+    const dx = t[0] - c[0], dy = t[1] - c[1];
+    const k = Math.min(dx ? (p.w / 2) / Math.abs(dx) : Infinity, dy ? (p.h / 2) / Math.abs(dy) : Infinity);
+    return Number.isFinite(k) ? [c[0] + dx * k, c[1] + dy * k] : c;
+  }
+  function segHits(p, q, r) {
+    let t0 = 0, t1 = 1;
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - r.x], [dx, r.x + r.w - p[0]], [-dy, p[1] - r.y], [dy, r.y + r.h - p[1]]]) {
+      if (pp === 0) { if (qq < 0) return false; continue; }
+      const t = qq / pp;
+      if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return true;
+  }
+  function route(a, b, offset, obstacles) {
+    const ca = centre(a), cb = centre(b);
+    const dx = cb[0] - ca[0], dy = cb[1] - ca[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const sa = [ca[0] + nx * offset, ca[1] + ny * offset], sb = [cb[0] + nx * offset, cb[1] + ny * offset];
+    const p0 = clipToward(a, sa, sb), p1 = clipToward(b, sb, sa);
+    const clear = (pts) => !obstacles.some((o) => pts.some((pt, i) => i && segHits(pts[i - 1], pt, o)));
+    if (clear([p0, p1])) return { d: `M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`, pts: [p0, p1] };
+    const mid = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2];
+    for (const bend of [80, -80, 160, -160, 240, -240]) {
+      const c = [mid[0] + nx * (bend + offset), mid[1] + ny * (bend + offset)];
+      const q0 = clipToward(a, ca, c), q1 = clipToward(b, cb, c);
+      const pts = [];
+      for (let i = 0; i <= 16; i++) { const t = i / 16, u = 1 - t; pts.push([u * u * q0[0] + 2 * u * t * c[0] + t * t * q1[0], u * u * q0[1] + 2 * u * t * c[1] + t * t * q1[1]]); }
+      if (clear(pts)) return { d: `M${q0[0]},${q0[1]} Q${c[0]},${c[1]} ${q1[0]},${q1[1]}`, pts };
+    }
+    return { d: `M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`, pts: [p0, p1] };
+  }
+  function pointAt(pts, f) {
+    const seg = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); total += l; }
+    let d = total * f;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const t = seg[i] ? Math.min(1, d / seg[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; }
+      d -= seg[i];
+    }
+    return pts[0];
+  }
+  const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  function drawGroup(layer, id, p, vid) {
+    const e = els[id];
+    const solid = e.type === 'deployment-node';
+    const colour = solid ? '#2e6295' : '#888888';
+    const g = s('g', { class: 'node group', 'data-id': id, tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': `${e.name}, ${stereotype(e)} boundary${e.planned ? ', planned' : ''}` }, layer);
+    s('rect', { class: 'shape', x: p.x, y: p.y, width: p.w, height: p.h, rx: 6, fill: solid ? 'rgba(46,98,149,0.035)' : 'rgba(136,136,136,0.035)', stroke: colour, 'stroke-width': 1.5, 'stroke-dasharray': solid ? null : '6 5' }, g);
+    const drill = canDrill(id, vid);
+    const name = wrap(e.name, Math.floor((p.w - (drill ? 56 : 28)) / 8.2), 1);
+    textBlock(g, p.x + 14, p.y + 22, name, 17, { 'font-size': 14, 'font-weight': 700, fill: solid ? '#2e6295' : '#4a4a4a' });
+    textBlock(g, p.x + 14, p.y + 39, wrap(stereotype(e) + (e.planned ? ' (planned)' : ''), Math.floor((p.w - 28) / 6.4), 1), 14, { 'font-size': 11.5, 'font-style': 'italic', fill: solid ? '#2e6295' : '#4a4a4a' });
+    if (drill) drawDrill(g, p.x + p.w - 18, p.y + 18, views[e.view].title);
+  }
+
+  function drawDrill(g, cx, cy, target) {
+    const d = s('g', { class: 'drill' }, g);
+    s('title', {}, d).textContent = 'Open the detailed view' + (target ? ': ' + target : '');
+    s('circle', { cx, cy, r: 10 }, d);
+    s('path', { d: `M${cx - 5},${cy} H${cx + 5} M${cx},${cy - 5} V${cy + 5}` }, d);
+  }
+
+  function drawNode(layer, id, p, vid) {
+    const e = els[id];
+    const t = TYPES[e.type];
+    const st = stereotype(e);
+    const g = s('g', { class: 'node', 'data-id': id, tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': `${e.name}, ${st}${e.planned ? ', planned' : ''}` }, layer);
+    if (isText(e.description)) s('title', {}, g).textContent = e.description;
+    const common = { class: 'shape', fill: t.fill, stroke: t.stroke, 'stroke-width': 1.5, 'stroke-dasharray': e.planned ? '7 4' : null };
+    let top = p.y;
+    if (e.store) {
+      const { x, y, w, h: hh } = p, ry = G.RY;
+      s('path', Object.assign({ d: `M${x},${y + ry} L${x},${y + hh - ry} A${w / 2},${ry} 0 0 0 ${x + w},${y + hh - ry} L${x + w},${y + ry} A${w / 2},${ry} 0 0 0 ${x},${y + ry} Z` }, common), g);
+      s('path', { d: `M${x},${y + ry} A${w / 2},${ry} 0 0 0 ${x + w},${y + ry}`, fill: 'none', stroke: t.stroke, 'stroke-width': 1.5 }, g);
+      top += 2 * ry;
+    } else {
+      s('rect', Object.assign({ x: p.x, y: p.y, width: p.w, height: p.h, rx: t.rx }, common), g);
+    }
+    const drill = canDrill(id, vid);
+    const inner = p.w - 24;
+    const name = wrap(e.name, Math.floor((inner - (drill ? 26 : 0)) / 8.2), 2);
+    const stereo = wrap(st, Math.floor(inner / 6.3), 2);
+    const avail = p.y + p.h - top - 12;
+    const used = name.length * 17 + stereo.length * 14 + 6;
+    const descLines = isText(e.description) ? Math.max(0, Math.floor((avail - used - 6) / 15)) : 0;
+    const desc = descLines ? wrap(e.description, Math.floor(inner / 6.4), descLines) : [];
+    const total = used + (desc.length ? 6 + desc.length * 15 : 0);
+    let ty = top + 6 + (avail - total) / 2 + 13;
+    const cx = p.x + p.w / 2;
+    const base = { 'text-anchor': 'middle', fill: t.text };
+    textBlock(g, cx, ty, name, 17, Object.assign({ 'font-size': 14, 'font-weight': 700 }, base));
+    ty += name.length * 17 + 2;
+    textBlock(g, cx, ty, stereo, 14, Object.assign({ 'font-size': 11.5, 'font-style': 'italic' }, base));
+    ty += stereo.length * 14 + 6;
+    textBlock(g, cx, ty, desc, 15, Object.assign({ 'font-size': 12 }, base));
+    if (e.planned) {
+      const pg = s('g', {}, g);
+      s('rect', { x: p.x + 8, y: top - 8, width: 58, height: 16, rx: 8, fill: '#fff4e5', stroke: '#8a4b00' }, pg);
+      textBlock(pg, p.x + 37, top + 4, ['Planned'], 0, { 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle', fill: '#8a4b00' });
+    }
+    if (drill) drawDrill(g, p.x + p.w - 16, top + 16, views[e.view].title);
+  }
+
+  function canDrill(id, vid) {
+    const e = els[id];
+    return !!(e && isText(e.view) && views[e.view] && e.view !== vid);
+  }
+
+  function renderDiagram(vid) {
+    const v = views[vid];
+    const lay = layouts[vid];
+    const map = check.placed[vid];
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', `0 0 ${lay.width} ${lay.height}`);
+    svg.setAttribute('width', lay.width);
+    svg.setAttribute('height', lay.height);
+    svg.setAttribute('aria-label', `${LEVEL[v.level].label} diagram: ${v.title}`);
+    const defs = s('defs', {}, svg);
+    for (const [mid, colour] of [['c4-arrow', '#6b7682'], ['c4-arrow-hi', '#0f2a44']]) {
+      const mk = s('marker', { id: mid, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse' }, defs);
+      s('path', { d: 'M0,0 L10,5 L0,10 z', fill: colour }, mk);
+    }
+    const depth = (id) => { let d = 0; for (let slot = map.get(id); slot && !slot.startsWith('band:'); slot = map.get(slot)) d++; return d; };
+    const groupLayer = s('g', {}, svg);
+    const edgeLayer = s('g', {}, svg);
+    const nodeLayer = s('g', {}, svg);
+    const labelLayer = s('g', {}, svg);
+    const ids = [...map.keys()];
+    ids.filter((id) => lay.pos[id].group).sort((a, b) => depth(a) - depth(b)).forEach((id) => drawGroup(groupLayer, id, lay.pos[id], vid));
+    ids.filter((id) => !lay.pos[id].group).forEach((id) => drawNode(nodeLayer, id, lay.pos[id], vid));
+    const pairs = {};
+    for (const r of v.relationships || []) { const k = [r.from, r.to].sort().join('|'); pairs[k] = (pairs[k] || 0) + 1; }
+    const used = {};
+    const leaves = ids.filter((id) => !lay.pos[id].group);
+    const labelBoxes = [];
+    const nodeBoxes = leaves.map((id) => { const p = lay.pos[id]; return { x: p.x, y: p.y, w: p.w, h: p.h }; });
+    for (const r of v.relationships || []) {
+      const k = [r.from, r.to].sort().join('|');
+      const n = pairs[k], i = (used[k] = (used[k] || 0) + 1) - 1;
+      const sign = r.from < r.to ? 1 : -1;
+      const obstacles = leaves.filter((id) => id !== r.from && id !== r.to).map((id) => { const p = lay.pos[id]; return { x: p.x - 6, y: p.y - 6, w: p.w + 12, h: p.h + 12 }; });
+      const path = route(lay.pos[r.from], lay.pos[r.to], sign * (i - (n - 1) / 2) * 22, obstacles);
+      const eg = s('g', { class: 'edge', 'data-from': r.from, 'data-to': r.to }, edgeLayer);
+      s('path', { d: path.d, 'marker-end': 'url(#c4-arrow)' }, eg);
+      const lines = wrap(r.label, 20, 3).concat(isText(r.tech) ? wrap('[' + r.tech + ']', 24, 1) : []);
+      const lg = s('g', { class: 'edge-label', 'data-from': r.from, 'data-to': r.to }, labelLayer);
+      const bg = s('rect', {}, lg);
+      let best = null;
+      for (const f of [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8]) {
+        const [px, py] = pointAt(path.pts, f);
+        const old = lg.querySelector('text');
+        if (old) old.remove();
+        textBlock(lg, px, py - (lines.length - 1) * 7 + 4, lines, 14, { 'text-anchor': 'middle' });
+        let box = null;
+        try { const b = lg.querySelector('text').getBBox(); box = { x: b.x - 4, y: b.y - 2, w: b.width + 8, h: b.height + 4 }; } catch (ex) { box = null; }
+        if (!box || !box.w) { best = { f, box: null }; break; }
+        if (!best) best = { f, box };
+        if (!labelBoxes.some((o) => overlaps(o, box)) && !nodeBoxes.some((o) => overlaps(o, box))) { best = { f, box }; break; }
+      }
+      if (lg.querySelector('text') && best && best.box) {
+        const [px, py] = pointAt(path.pts, best.f);
+        lg.querySelector('text').remove();
+        textBlock(lg, px, py - (lines.length - 1) * 7 + 4, lines, 14, { 'text-anchor': 'middle' });
+        for (const [k2, val] of Object.entries({ x: best.box.x, y: best.box.y, width: best.box.w, height: best.box.h, rx: 3 })) bg.setAttribute(k2, val);
+        labelBoxes.push(best.box);
+      } else {
+        bg.remove();
+      }
+      if (isText(r.tech)) { const tsp = lg.querySelectorAll('tspan'); tsp[tsp.length - 1].setAttribute('font-style', 'italic'); }
+    }
+  }
+
+  function renderCheck(vid) {
+    const map = check.placed[vid];
+    const v = views[vid];
+    const errs = [];
+    for (const id of map.keys()) if (!svg.querySelector(`.node[data-id="${id}"]`)) errs.push(`view "${vid}": "${id}" was not drawn.`);
+    const edges = svg.querySelectorAll('.edge').length;
+    if (edges !== (v.relationships || []).length) errs.push(`view "${vid}": drew ${edges} of ${(v.relationships || []).length} relationships.`);
+    return errs;
+  }
+
+  if (!report.errors.length) {
+    for (const v of model.views) {
+      try { renderDiagram(v.id); report.errors.push(...renderCheck(v.id)); } catch (ex) { report.errors.push(`view "${v.id}": drawing failed: ${ex.message}`); }
+    }
+  }
+
+  report.status = report.errors.length ? 'failed' : 'passed';
+  root.dataset.c4Validation = report.status;
+  $('c4-validation-report').textContent = JSON.stringify(report, null, 2);
+  if (report.status === 'failed') {
+    const box = $('c4-errors');
+    box.replaceChildren(h('strong', null, `The embedded C4 model failed validation (${report.errors.length} problem${report.errors.length === 1 ? '' : 's'}).`), h('ul', null, report.errors.slice(0, 50).map((m) => h('li', null, m))));
+    box.hidden = false;
+    console.error('[c4-explorer] validation failed', report.errors);
+    return;
+  }
+  console.info(`[c4-explorer] validation passed: ${report.views} views, ${report.elements} elements`);
+
+  /* ---------- Interactive explorer ---------- */
+
+  const rootId = (model.views.find((v) => v.level === 'context') || model.views[0]).id;
+  const state = { view: null, sel: null, focusTitle: false };
+  const chain = (vid) => { const out = []; for (let v = views[vid]; v; v = views[v.parent]) out.unshift(v.id); return out; };
+  const viewsAt = (level) => model.views.filter((v) => v.level === level);
+  const hashFor = (vid, sel) => '#' + encodeURIComponent(vid) + (sel ? '/' + encodeURIComponent(sel) : '');
+  const label = (vid) => `${LEVEL[views[vid].level].short} ${views[vid].title}`;
+
+  $('c4-main').hidden = false;
+  $('c4-title').textContent = model.title;
+  const sub = $('c4-sub');
+  sub.append('C4 architecture explorer');
+  if (model.state) sub.append(' \u00b7 ', h('span', { class: model.state === 'current' ? 'tag' : 'tag planned' }, STATE_LABEL[model.state]));
+  if (isText(model.updated)) sub.append(` \u00b7 Updated ${model.updated}`);
+  if (isText(model.description)) sub.append(h('div', null, model.description));
+
+  function navigate(vid, sel) { state.focusTitle = true; location.hash = hashFor(vid, sel); }
+  function select(id) {
+    const target = hashFor(state.view, id);
+    if (location.hash === target) return;
+    location.replace(target);
+  }
+  function drill(id) { if (canDrill(id, state.view)) navigate(els[id].view, null); }
+  function levelTarget(level) {
+    const up = chain(state.view).find((vid) => views[vid].level === level);
+    if (up) return up;
+    const down = model.views.find((v) => v.level === level && chain(v.id).includes(state.view));
+    return (down || viewsAt(level)[0]).id;
+  }
+
+  function apply() {
+    let raw = '';
+    try { raw = decodeURIComponent(location.hash.replace(/^#/, '')); } catch (ex) { raw = ''; }
+    let [vid, sel] = raw.split('/');
+    if (!views[vid]) { vid = rootId; sel = null; }
+    if (sel && !check.placed[vid].has(sel)) sel = null;
+    if (vid !== state.view) {
+      state.view = vid;
+      renderDiagram(vid);
+      renderChrome();
+      renderLegend();
+      renderTables();
+      document.title = `${views[vid].title} \u00b7 ${LEVEL[views[vid].level].label} \u00b7 ${model.title}`;
+    }
+    state.sel = sel || null;
+    applySelection();
+    renderPanel();
+    if (state.focusTitle) { state.focusTitle = false; $('c4-view-title').focus(); }
+  }
+
+  function renderChrome() {
+    const v = views[state.view];
+    fill($('c4-levels'), LEVELS.filter((l) => viewsAt(l.key).length).map((l) =>
+      h('button', { type: 'button', 'aria-current': String(l.key === v.level), onclick: () => navigate(levelTarget(l.key)) }, l.label)));
+    const path = chain(state.view);
+    fill($('c4-crumbs'), path.map((vid) => h('li', null,
+      h('button', { type: 'button', 'aria-current': vid === state.view ? 'page' : null, onclick: () => { if (vid !== state.view) navigate(vid); } }, label(vid)))));
+    const peers = model.views.filter((x) => x.level === v.level && x.parent === v.parent);
+    fill($('c4-siblings'), peers.length > 1 ? [h('span', { class: 'stereo' }, 'Also at this level:'), peers.map((x) =>
+      h('button', { type: 'button', 'aria-current': String(x.id === v.id), onclick: () => navigate(x.id) }, x.title))] : []);
+    $('c4-view-title').replaceChildren(h('span', { class: 'tag' }, LEVEL[v.level].label), ' ', v.title);
+    $('c4-view-note').textContent = v.summary || '';
+  }
+
+  function legendKey(id) {
+    const e = els[id];
+    if (views[state.view].groups && views[state.view].groups[id]) return e.type === 'deployment-node' ? 'deployment-node' : 'boundary';
+    return e.store ? e.type + '-store' : e.type;
+  }
+  const LEGEND = [
+    ['person', 'Person'], ['system', 'Software system'], ['container', 'Container'], ['container-store', 'Internal data store'],
+    ['component', 'Component'], ['code', 'Code element'], ['external', 'External system'], ['external-store', 'External data store'],
+    ['container-instance', 'Container instance'], ['container-instance-store', 'Data store instance'], ['infrastructure', 'Infrastructure node'],
+    ['boundary', 'Boundary'], ['deployment-node', 'Deployment node'],
+  ];
+  function swatch(key) {
+    const sv = s('svg', { width: 34, height: 20, viewBox: '0 0 34 20', 'aria-hidden': 'true' });
+    if (key === 'boundary' || key === 'deployment-node') {
+      s('rect', { x: 1, y: 2, width: 32, height: 16, rx: 3, fill: 'none', stroke: key === 'boundary' ? '#888888' : '#2e6295', 'stroke-width': 1.5, 'stroke-dasharray': key === 'boundary' ? '4 3' : null }, sv);
+      return sv;
+    }
+    const t = TYPES[key.replace(/-store$/, '')];
+    if (key.endsWith('-store')) {
+      s('path', { d: 'M1,5 L1,15 A16,4 0 0 0 33,15 L33,5 A16,4 0 0 0 1,5 Z', fill: t.fill, stroke: t.stroke }, sv);
+      s('path', { d: 'M1,5 A16,4 0 0 0 33,5', fill: 'none', stroke: t.stroke }, sv);
+    } else {
+      s('rect', { x: 1, y: 2, width: 32, height: 16, rx: Math.min(8, t.rx / 4), fill: t.fill, stroke: t.stroke }, sv);
+    }
+    return sv;
+  }
+  function renderLegend() {
+    const present = new Set([...check.placed[state.view].keys()].map(legendKey));
+    const items = LEGEND.filter(([k]) => present.has(k)).map(([k, text]) => h('span', { role: 'listitem' }, swatch(k), text));
+    if ([...check.placed[state.view].keys()].some((id) => els[id].planned)) {
+      const sv = s('svg', { width: 34, height: 20, viewBox: '0 0 34 20', 'aria-hidden': 'true' });
+      s('rect', { x: 1, y: 2, width: 32, height: 16, rx: 3, fill: '#ffffff', stroke: '#52606d', 'stroke-width': 1.5, 'stroke-dasharray': '5 3' }, sv);
+      items.push(h('span', { role: 'listitem' }, sv, 'Planned, not yet built'));
+    }
+    const arrow = s('svg', { width: 34, height: 20, viewBox: '0 0 34 20', 'aria-hidden': 'true' });
+    s('path', { d: 'M2,10 H26', stroke: '#6b7682', 'stroke-width': 1.5 }, arrow);
+    s('path', { d: 'M24,5 L32,10 L24,15 z', fill: '#6b7682' }, arrow);
+    items.push(h('span', { role: 'listitem' }, arrow, 'Relationship, pointing from initiator to dependency'));
+    if ([...check.placed[state.view].keys()].some((id) => canDrill(id, state.view))) {
+      const sv = s('svg', { width: 20, height: 20, viewBox: '0 0 20 20', 'aria-hidden': 'true' });
+      s('circle', { cx: 10, cy: 10, r: 8, fill: '#fff', stroke: '#0f2a44', 'stroke-width': 1.5 }, sv);
+      s('path', { d: 'M6,10 H14 M10,6 V14', stroke: '#0f2a44', 'stroke-width': 2 }, sv);
+      items.push(h('span', { role: 'listitem' }, sv, 'Opens a more detailed view'));
+    }
+    $('c4-legend').replaceChildren(...items);
+  }
+
+  function renderTables() {
+    const v = views[state.view];
+    const ids = [...check.placed[state.view].keys()];
+    const elTable = h('table', { class: 'c4t' }, h('caption', null, 'Elements'),
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Name'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Description'))),
+      h('tbody', null, ids.map((id) => h('tr', null, h('td', null, els[id].name + (els[id].planned ? ' (planned)' : '')), h('td', null, stereotype(els[id])), h('td', null, els[id].description || '')))));
+    const relTable = h('table', { class: 'c4t' }, h('caption', null, 'Relationships'),
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'From'), h('th', { scope: 'col' }, 'Relationship'), h('th', { scope: 'col' }, 'To'), h('th', { scope: 'col' }, 'Technology'))),
+      h('tbody', null, (v.relationships || []).map((r) => h('tr', null, h('td', null, els[r.from].name), h('td', null, r.label), h('td', null, els[r.to].name), h('td', null, r.tech || '')))));
+    const vd = decisionsIn(state.view);
+    const decTable = vd.length ? h('table', { class: 'c4t' }, h('caption', null, 'Decisions'),
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Decision'), h('th', { scope: 'col' }, 'Status'), h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Applies to'))),
+      h('tbody', null, vd.map((did) => { const d = model.decisions[did]; return h('tr', null, h('td', null, decisionName(d)), h('td', null, d.status || ''), h('td', null, d.date || ''), h('td', null, affectedBy(did).map((id) => els[id].name).join(', '))); }))) : null;
+    fill($('c4-tables'), elTable, relTable, decTable);
+  }
+
+  function decisionName(d) { return (d.ref ? d.ref + ': ' : '') + d.title; }
+  function decisionsIn(vid) {
+    const ids = new Set([...check.placed[vid].keys()].flatMap((id) => els[id].decisions || []));
+    return Object.keys(model.decisions || {}).filter((did) => ids.has(did));
+  }
+  function affectedBy(did) { return [...check.placed[state.view].keys()].filter((id) => (els[id].decisions || []).includes(did)); }
+  function statusTone(text) {
+    const t = text.toLowerCase();
+    if (/\b(supersed|deprecat|reject|withdr|retir|obsolete|abandon|declin|revok)/.test(t)) return 'retired';
+    if (/\bnot\b/.test(t)) return 'neutral';
+    if (/\b(propos|draft|review|pending|open|undecided|discuss|tbd|to decide|wip)/.test(t)) return 'pending';
+    if (/\b(accept|approv|adopt|agreed|decided|implement|done|complete|active|final|ratif)/.test(t)) return 'agreed';
+    return 'neutral';
+  }
+  function decisionItem(did, withScope) {
+    const d = model.decisions[did];
+    const affected = affectedBy(did);
+    const li = h('li', null,
+      d.status ? h('span', { class: 'status ' + statusTone(d.status) }, d.status) : null,
+      h('a', { href: d.href, target: '_blank', rel: 'noopener noreferrer' }, decisionName(d)),
+      d.date ? h('div', { class: 'meta' }, d.date) : null,
+      d.summary ? h('div', null, d.summary) : null,
+      withScope && affected.length ? h('div', { class: 'meta' }, 'Applies to ' + affected.map((id) => els[id].name).join(', ')) : null);
+    if (withScope) {
+      li.addEventListener('mouseenter', () => highlight(affected));
+      li.addEventListener('focusin', () => highlight(affected));
+      li.addEventListener('mouseleave', applySelection);
+      li.addEventListener('focusout', applySelection);
+    }
+    return li;
+  }
+  function highlight(ids) {
+    const map = check.placed[state.view];
+    const keep = new Set(ids);
+    for (const id of ids) for (let slot = map.get(id); slot && !slot.startsWith('band:'); slot = map.get(slot)) keep.add(slot);
+    svg.querySelectorAll('.node').forEach((g) => { g.classList.toggle('dim', !keep.has(g.dataset.id)); g.classList.toggle('selected', ids.includes(g.dataset.id)); });
+    svg.querySelectorAll('.edge, .edge-label').forEach((g) => { g.classList.remove('hi'); g.classList.add('dim'); });
+  }
+
+  function applySelection() {
+    const v = views[state.view];
+    const map = check.placed[state.view];
+    const sel = state.sel;
+    const keep = new Set();
+    if (sel) {
+      keep.add(sel);
+      for (const r of v.relationships || []) { if (r.from === sel) keep.add(r.to); if (r.to === sel) keep.add(r.from); }
+      for (const id of map.keys()) if (contains(map, sel, id)) keep.add(id);
+      for (const id of [...keep]) for (let slot = map.get(id); slot && !slot.startsWith('band:'); slot = map.get(slot)) keep.add(slot);
+    }
+    svg.querySelectorAll('.node').forEach((g) => {
+      const id = g.dataset.id;
+      g.classList.toggle('selected', id === sel);
+      g.classList.toggle('dim', !!sel && !keep.has(id));
+      g.setAttribute('aria-pressed', String(id === sel));
+    });
+    svg.querySelectorAll('.edge, .edge-label').forEach((g) => {
+      const on = !!sel && (g.dataset.from === sel || g.dataset.to === sel);
+      g.classList.toggle('hi', on);
+      g.classList.toggle('dim', !!sel && !on);
+      if (g.classList.contains('edge')) g.querySelector('path').setAttribute('marker-end', on ? 'url(#c4-arrow-hi)' : 'url(#c4-arrow)');
+    });
+  }
+
+  function hrefFor(path) {
+    if (!isText(model.sourceBase)) return null;
+    const [file, frag] = path.split('#');
+    return model.sourceBase + file.split('/').map(encodeURIComponent).join('/') + (frag ? '#' + encodeURIComponent(frag) : '');
+  }
+
+  function renderPanel() {
+    const panel = $('c4-panel');
+    const v = views[state.view];
+    const ids = [...check.placed[state.view].keys()];
+    if (!state.sel) {
+      const vd = decisionsIn(state.view);
+      fill(panel,
+        h('h2', null, v.title),
+        h('div', { class: 'stereo' }, LEVEL[v.level].label),
+        v.summary ? h('p', null, v.summary) : null,
+        h('p', null, 'Select an element in the diagram, or from the list below, to see its details and relationships.'),
+        vd.length ? [h('h3', null, 'Decisions in this view'), h('p', { class: 'meta' }, 'Point at a decision to highlight the elements it applies to.'), h('ul', { class: 'decisions' }, vd.map((did) => decisionItem(did, true)))] : null,
+        h('h3', null, 'Elements in this view'),
+        h('ul', null, ids.map((id) => h('li', null, h('button', { type: 'button', class: 'linkish', onclick: () => select(id) }, els[id].name), ' ', h('span', { class: 'stereo' }, stereotype(els[id]))))));
+      return;
+    }
+    const id = state.sel;
+    const e = els[id];
+    const rels = (v.relationships || []).filter((r) => r.from === id || r.to === id);
+    const others = model.views.filter((x) => x.id !== state.view && check.placed[x.id].has(id));
+    const relItem = (r) => {
+      const out = r.from === id;
+      const other = out ? r.to : r.from;
+      return h('li', null, out ? `${r.label} ` : '',
+        h('button', { type: 'button', class: 'linkish', onclick: () => select(other) }, els[other].name),
+        out ? '' : ` ${r.label} this`, r.tech ? h('span', { class: 'stereo' }, ` [${r.tech}]`) : null);
+    };
+    const outgoing = rels.filter((r) => r.from === id), incoming = rels.filter((r) => r.to === id);
+    fill(panel,
+      h('button', { type: 'button', class: 'linkish', onclick: () => select(null) }, '\u2190 Back to the view summary'),
+      h('h2', null, e.name),
+      h('div', { class: 'stereo' }, stereotype(e)),
+      e.planned ? h('p', null, h('span', { class: 'tag planned' }, 'Planned'), ' Not yet built.') : null,
+      e.description ? h('p', null, e.description) : null,
+      ...(isText(e.details) ? e.details.split(/\n\s*\n/).map((para) => h('p', null, para)) : []),
+      canDrill(id, state.view) ? h('button', { type: 'button', class: 'primary', onclick: () => drill(id) }, `Open ${LEVEL[views[e.view].level].label}: ${views[e.view].title}`) : null,
+      outgoing.length ? [h('h3', null, 'Depends on'), h('ul', null, outgoing.map(relItem))] : null,
+      incoming.length ? [h('h3', null, 'Used by'), h('ul', null, incoming.map(relItem))] : null,
+      e.decisions && e.decisions.length ? [h('h3', null, 'Decisions'), h('ul', { class: 'decisions' }, e.decisions.map((did) => decisionItem(did, false)))] : null,
+      others.length ? [h('h3', null, 'Also appears in'), h('ul', null, others.map((x) => h('li', null, h('button', { type: 'button', class: 'linkish', onclick: () => navigate(x.id, id) }, label(x.id)))))] : null,
+      e.evidence && e.evidence.length ? [h('h3', null, 'Evidence'), h('ul', null, e.evidence.map((p) => h('li', null, hrefFor(p) ? h('a', { href: hrefFor(p), target: '_blank', rel: 'noopener noreferrer' }, h('code', null, p)) : h('code', null, p))))] : null,
+      e.links && e.links.length ? [h('h3', null, 'Links'), h('ul', null, e.links.map((l) => h('li', null, h('a', { href: l.href, target: '_blank', rel: 'noopener noreferrer' }, l.label))))] : null);
+  }
+
+  svg.addEventListener('click', (ev) => {
+    const node = ev.target.closest('.node');
+    if (node && ev.target.closest('.drill')) { drill(node.dataset.id); return; }
+    select(node ? node.dataset.id : null);
+  });
+  svg.addEventListener('dblclick', (ev) => { const node = ev.target.closest('.node'); if (node) drill(node.dataset.id); });
+  svg.addEventListener('keydown', (ev) => {
+    const node = ev.target.closest && ev.target.closest('.node');
+    if (!node || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    const id = node.dataset.id;
+    if (state.sel === id && canDrill(id, state.view)) drill(id); else select(id);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+    if (state.sel) select(null);
+    else if (views[state.view].parent) navigate(views[state.view].parent);
+  });
+  window.addEventListener('hashchange', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
