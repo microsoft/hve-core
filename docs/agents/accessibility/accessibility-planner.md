@@ -14,7 +14,7 @@ tags:
   - agents
   - accessibility
 author: Microsoft
-ms.date: 2026-12-02
+ms.date: 2026-12-06
 ms.topic: concept
 estimated_reading_time: 7
 ---
@@ -89,7 +89,7 @@ The phase also prepares the tradeoff log and work-item seeds that Phase 6 render
 
 ### Phase 6: Backlog Handoff
 
-Renders Phase 5 outputs into dual-format ADO + GitHub backlog files, applies the review rubric, attaches autonomy tiers (default `partial`), sanitizes content, and emits the planning disclaimer block. ADO items use `WI-A11Y-{NNN}` IDs and are written to `.copilot-tracking/workitems/backlog/{project-slug}-a11y/`; GitHub issues use `{{A11Y-TEMP-N}}` IDs and are written to `.copilot-tracking/github-issues/discovery/{project-slug}-a11y/`.
+Renders Phase 5 outputs into dual-format ADO + GitHub backlog files, applies the review rubric, attaches autonomy tiers (default `supervised`), sanitizes content, and emits the planning disclaimer block. ADO items use `WI-A11Y-{NNN}` IDs and are written to `.copilot-tracking/workitems/backlog/{project-slug}-a11y/`; GitHub issues use `{{A11Y-TEMP-N}}` IDs and are written to `.copilot-tracking/github-issues/discovery/{project-slug}-a11y/`.
 
 ## Outputs
 

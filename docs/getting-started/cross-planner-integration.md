@@ -11,7 +11,7 @@ keywords:
   - SSSC planner
   - evidence register
 author: Microsoft
-ms.date: 2026-09-08
+ms.date: 2026-12-06
 ms.topic: concept
 estimated_reading_time: 4
 ---
