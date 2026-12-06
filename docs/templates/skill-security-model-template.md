@@ -18,7 +18,7 @@ keywords:
 USAGE: Copy this file to `.github/skills/<package>/<skill>/SECURITY.md` and replace every
 {{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary, mitigation, and risk
 rating MUST be derived from the skill's actual runtime — never invent threats or ratings.
-Delete sections only when a category genuinely does not apply, and say so explicitly.
+Keep all six STRIDE headings per bucket and write "Not applicable. <reason>." when a category genuinely does not apply.
 This template mirrors `docs/security/security-model.md` so per-skill models reach full parity.
 
 Use it only for a skill whose shipped scripts meet a trigger in "When a Model Is Required" in
