@@ -34,7 +34,7 @@ flowchart LR
   end
 
   subgraph Handoff ["State Transfer"]
-    ST["security plan state.json\naiComponents\nthreat count\nproject context"]
+    ST["security plan state.json<br/>aiComponents<br/>threat count<br/>project context"]
   end
 
   subgraph RP ["RAI Planner"]
@@ -74,11 +74,11 @@ Phase 6 produces a review summary covering observations across six dimensions. T
 flowchart TD
   accTitle: RAI Review Summary Synthesis
   accDescr: The rai-plan.md sections written in Phases 1 through 5 all feed the Phase 6 review summary, which reports observations across six dimensions.
-  P1["Phase 1\nAI System Scoping"] --> RS["Phase 6\nReview Summary"]
-  P2["Phase 2\nRisk Classification"] --> RS
-  P3["Phase 3\nStandards Mapping"] --> RS
-  P4["Phase 4\nSecurity Model"] --> RS
-  P5["Phase 5\nImpact Assessment"] --> RS
+  P1["Phase 1<br/>AI System Scoping"] --> RS["Phase 6<br/>Review Summary"]
+  P2["Phase 2<br/>Risk Classification"] --> RS
+  P3["Phase 3<br/>Standards Mapping"] --> RS
+  P4["Phase 4<br/>Security Model"] --> RS
+  P5["Phase 5<br/>Impact Assessment"] --> RS
 ```
 
 ### Review Dimensions
