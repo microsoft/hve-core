@@ -3,7 +3,7 @@ brd_id: "BRD-2026-Q2-PRIVACY-PLANNER"
 title: "Privacy Planner BRD"
 description: "Business requirements for adding a first-class Privacy Planner, privacy-standards skill, and Privacy Reviewer to the hve-core planner family."
 author: "HVE Core Maintainers"
-ms.date: 2026-08-20
+ms.date: 2026-12-03
 ms.topic: reference
 keywords:
   - privacy planner
@@ -14,9 +14,9 @@ version: "1.0.0"
 owners: ["microsoft/hve-core"]
 reviewers: ["project-planning-maintainers", "security-maintainers"]
 created_date: "2026-06-20"
-last_updated: "2026-06-30"
+last_updated: "2026-12-03"
 business_goal_ids: ["BG-001", "BG-002", "BG-003"]
-business_goal_smart_status: "graded"
+business_goal_smart_status: "pass"
 fr_to_ac_coverage_threshold_pct: 80.0
 diagram_format: "mermaid"
 lineage:
@@ -32,7 +32,7 @@ requirement_id_prefixes:
 license: "CC-BY 4.0 (Microsoft HVE-Core)"
 ---
 
-> **BRD-2026-Q2-PRIVACY-PLANNER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-06-20
+> **BRD-2026-Q2-PRIVACY-PLANNER** | Status: approved | Version: 1.0.0 | Last Updated: 2026-12-03
 
 ## Executive Summary
 
@@ -42,15 +42,15 @@ This initiative adds privacy as a first-class member of the planner family throu
 
 Cross-domain backlog deduplication, aggregation, and reconciliation are explicitly out of scope; that capability belongs to the backlog managers on a separate future thread. The privacy planner detects and flags overlap only; it never reconciles.
 
-Success is measured by family isomorphism (the Privacy Planner conforms to the shared six-phase identity base), verbatim standards traceability (100% of findings cite an authoritative source control), and clean cross-planner handoff (privacy registers as a `backlog-templates` caller and emits `cross_planner_refs`). All three goals are time-bound to 2026-09-30.
+Success is measured by family isomorphism (the Privacy Planner conforms to the shared `planner-identity` skill and its six-phase template), verbatim standards traceability (100% of findings cite an authoritative source control), and clean cross-planner handoff (privacy registers as a `backlog-templates` caller and emits `cross_planner_refs`). All three goals are time-bound to 2026-09-30.
 
 ---
 
 ## Business Context
 
-This is an internal platform-capability initiative within the hve-core project. The existing planner family establishes a proven pattern: a shared identity base (`planner-identity-base`), six-phase orchestration, a domain super-power skill, a thin reviewer, and a backlog handoff via `backlog-templates`. Privacy is the missing domain in this family.
+This is an internal platform-capability initiative within the hve-core project. The existing planner family establishes a proven pattern: a shared identity skill (`planner-identity`), six-phase orchestration, a domain super-power skill, a thin reviewer, and a backlog handoff via `backlog-templates`. Privacy is the missing domain in this family.
 
-The standards backbone is locked to NIST Privacy Framework / NISTIR 8062, GDPR, CCPA, and OWASP Top 10 Privacy Risks. Licensing is mixed (OWASP CC-BY-SA-4.0, NIST public domain, paraphrased GDPR/CCPA). Findings must cite source controls verbatim.
+The standards backbone is locked to NIST Privacy Framework / NISTIR 8062, GDPR, CCPA, and OWASP Top 10 Privacy Risks. Licensing is mixed (OWASP CC-BY-SA-3.0, NIST public domain, paraphrased GDPR/CCPA). Findings must cite source controls verbatim.
 
 The driver is an internal capability gap rather than an external regulatory deadline: privacy concerns currently surface inside security and RAI assessments where they cannot be traced to privacy law. There is no fixed compliance date; the initiative is sequenced behind the established planner family so the privacy member ships as an isomorphic extension rather than a bespoke build.
 
@@ -97,7 +97,7 @@ DD-004: Privacy augmentation fields for the `backlog-templates` handoff are fina
 
 BG-001: Ship the Privacy Planner as an isomorphic member of the planner family.
 Priority: MUST
-KPI: Privacy Planner conforms to `planner-identity-base` and the six-phase orchestration contract, validated by the same structural/frontmatter checks the sibling planners pass. Baseline: 0 privacy planners exist. Target: 1 Privacy Planner agent + `privacy-standards` skill + Privacy Reviewer passing family structural validation. Timeframe: by 2026-09-30.
+KPI: Privacy Planner conforms to `planner-identity` and the six-phase orchestration contract, validated by the same structural/frontmatter checks the sibling planners pass. Baseline: 0 privacy planners exist. Target: 1 Privacy Planner agent + `privacy-standards` skill + Privacy Reviewer passing family structural validation. Timeframe: by 2026-09-30.
 
 BG-002: Guarantee verbatim standards traceability for every privacy finding.
 Priority: MUST
@@ -115,7 +115,7 @@ KPI: Privacy registers as the 5th `backlog-templates` caller and emits `cross_pl
 * [x] **R**elevant: closes the named planner-family privacy gap and the verbatim-traceability requirement from compliance reviewers.
 * [x] **T**ime-bound: all three goals target 2026-09-30.
 
-Status: graded
+Status: pass
 
 ---
 
@@ -127,13 +127,13 @@ Rationale: Compliance/legal reviewers require traceability to authoritative law 
 Enforceability: Mandatory
 Enforcing FRs: FR-004
 
-BR-002: The Privacy Planner must conform to the shared planner identity base and six-phase orchestration contract.
+BR-002: The Privacy Planner must conform to the shared `planner-identity` skill and six-phase orchestration contract.
 Category: Operational
 Rationale: Family isomorphism keeps the planner maintainable and predictable.
 Enforceability: Mandatory
 Enforcing FRs: FR-001, FR-006
 
-BR-003: Reproduced and paraphrased standards content carries its upstream license attribution per the mixed-license posture (OWASP CC-BY-SA-4.0, NIST public domain, paraphrased GDPR/CCPA).
+BR-003: Reproduced and paraphrased standards content carries its upstream license attribution per the mixed-license posture (OWASP CC-BY-SA-3.0, NIST public domain, paraphrased GDPR/CCPA).
 Category: Regulatory
 Rationale: Mixed-license content must preserve attribution to remain redistributable.
 Enforceability: Mandatory
@@ -146,7 +146,7 @@ Enforcing FRs: FR-002, FR-004
 FR-001: Privacy Planner scaffolding.
 Actor: Data-handling practitioner.
 Trigger: Practitioner starts a privacy planning session.
-Expected Outcome: A Privacy Planner agent runs six-phase orchestration over `planner-identity-base` with state management and session recovery isomorphic to the sibling planners.
+Expected Outcome: A Privacy Planner agent runs six-phase orchestration over `planner-identity` with state management and session recovery isomorphic to the sibling planners.
 Acceptance Criteria: AC-001.
 Business Goals: BG-001.
 
@@ -216,7 +216,7 @@ NFR-004: Session structure, question cadence, and disclaimer presentation match 
 
 ### Reliability
 
-NFR-005: Session state persists and recovers per `planner-identity-base`, so an interrupted privacy assessment resumes without loss of phase progress or classification decisions.
+NFR-005: Session state persists and recovers per `planner-identity`, so an interrupted privacy assessment resumes without loss of phase progress or classification decisions.
 
 ### Security
 
@@ -228,7 +228,7 @@ NFR-007: The Privacy Planner and Privacy Reviewer are thin orchestration over `p
 
 ### Portability
 
-NFR-008: The components install and run through the same collection/extension packaging path as the sibling planners with no privacy-specific runtime dependency.
+NFR-008: The components install and run through the same `plugin.json` membership and extension packaging path as the sibling planners with no privacy-specific runtime dependency.
 
 ---
 
@@ -241,7 +241,7 @@ Non-negotiability: Backbone was deliberately locked during DT scoping.
 Category: Technical
 Impact: Requirement and acceptance.
 
-CON-002: Mixed licensing (`license: mixed`): OWASP CC-BY-SA-4.0, NIST public domain, paraphrased GDPR/CCPA.
+CON-002: Mixed licensing (`license: CC-BY-4.0 AND CC-BY-SA-3.0 AND MIT`): OWASP CC-BY-SA-3.0, NIST public domain, paraphrased GDPR/CCPA.
 Imposing source: Upstream standards licensing.
 Affected boundary: Compliance.
 Non-negotiability: Upstream license terms are external.
@@ -272,7 +272,7 @@ flowchart LR
     F --> G[Emit cross_planner_refs + backlog handoff]
 ```
 
-Phase numbering follows the family six-phase spine; the DPIA hard gate sits at the Phase 2 → Phase 5 transition per DD-003.
+Phase numbering follows the family six-phase spine; the DPIA hard gate sits at the Phase 2 → Phase 5 transition per DD-003. The shipped planner numbers this differently: the `privacy-standards` skill's `references/privacy-identity.md` places both the risk classification and the DPIA threshold gate in Phase 3 (Risk + DPIA), and that gate blocks progression before Phase 5 (Impact).
 
 ---
 
@@ -281,7 +281,7 @@ Phase numbering follows the family six-phase spine; the DPIA hard gate sits at t
 AC-001 (FR-001):
 Given a practitioner starts a privacy planning session,
 When the Privacy Planner initializes,
-Then it runs the six-phase orchestration over `planner-identity-base` with state persistence and session recovery, passing the same structural validation the sibling planners pass.
+Then it runs the six-phase orchestration over `planner-identity` with state persistence and session recovery, passing the same structural validation the sibling planners pass.
 
 AC-002 (FR-002):
 Given a processing activity is described,
