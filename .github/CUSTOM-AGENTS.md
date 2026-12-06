@@ -2,7 +2,7 @@
 title: GitHub Copilot Custom Agents
 description: Specialized AI agents for planning, research, prompt engineering, documentation, and code review workflows
 author: HVE Core Team
-ms.date: 2026-11-17
+ms.date: 2026-12-06
 ms.topic: guide
 keywords:
   - copilot
@@ -124,7 +124,7 @@ After Review, an automatic session offers ranked follow-up choices plus **Stop a
 
 **Handoffs:** Delegates to `prd-builder` for formal product requirements and `backlog-plan` for tracked work items, and hands off to `RPI Agent`, starting with `rpi-research`, for technical feasibility research.
 
-**Critical:** Research-only. Does not generate UI designs or visual mockups. Produces artifacts that designers translate into Figma flows. Treats accessibility as a foundational constraint.
+**Critical:** Conducts no user research and never claims research occurred. Preserves the `Observed`, `Reported`, `Assumed`, and `Unresolved` evidence labels through every handoff, routes technical accessibility to `accessibility` without stating inline conformance values, leaves every human-review checkbox unchecked, and writes to Figma, FigJam, or Mural only after explicit confirmation of the exact target and change.
 
 ### prd-builder
 
