@@ -3,7 +3,7 @@ title: HVE Core Identity and Channels
 description: Understand the single HVE Core identity, its Copilot plugin registration, and its VS Code extension PreRelease and Stable channels
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-06
+ms.date: 2026-12-04
 ms.topic: overview
 keywords:
   - packages
@@ -29,7 +29,7 @@ This numbering describes how releases are published, not how VS Code selects or 
 
 The release workflows are configured to promote source from `main` to a `release/prerelease` branch and then to `release/stable`. A promotion merge creates no tag; release-please then opens a managed pull request on the target branch, and merging it creates the channel's `prerelease-v<version>` or `v<version>` tag and draft release. Release branches, tags, and published releases hold release history, and PreRelease publication doesn't sync versions or `CHANGELOG.md` back into `main`.
 
-Those two release branches don't exist in the repository right now, so the workflows that run on them can't start until the branches are created. Whether to restore or retire this promotion path is tracked in [issue #3117](https://github.com/microsoft/hve-core/issues/3117).
+Maintainers create each release branch by hand before its first release, as [Starting the Release Channels](../contributing/release-process#starting-the-release-channels) describes. The release branches carry extension release history only; plugins always follow `main`.
 
 When the release workflow publishes a channel release, it applies review and release gates, produces one VSIX with SBOM and provenance files for that exact tag, attaches attestations, and verifies provenance. That release assurance covers the published extension only. The plugin follows `main` and has none.
 

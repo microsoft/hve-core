@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-10-31
+ms.date: 2026-12-07
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -175,7 +175,11 @@ flowchart TD
 ### Stable Flow
 
 1. A published PreRelease event runs `Stable Release Preparation`. A recovery
-    dispatch must provide the published `prerelease-v<version>` tag.
+    dispatch must provide the published `prerelease-v<version>` tag. A
+    dispatch may also set `target-major` to start a new major line; the
+    promotion then proposes `<target-major>.0.0`. The first Stable release
+    uses the one-time bootstrap in
+    [Starting the Release Channels](#starting-the-release-channels) instead.
 2. The workflow derives a promotion head from the validated source tag,
     refreshes it from `release/stable`, validates the published source tag,
     version, and branch ancestry, and merges only that tag commit. It restores
@@ -256,9 +260,14 @@ repository administrator completes this audit:
 
 1. Open **Settings → Rules → Rulesets** for `microsoft/hve-core`.
 2. Confirm `release-tags-creation-by-release-app` is active and lists only the
-    Release App as a bypass actor.
+    Release App as a bypass actor, with bypass mode **Always**.
 3. Confirm `release-tags-immutable` is active and lists no bypass actors.
 4. Stop the release if either check fails.
+
+The `marketplace` environment must also allow the `prerelease-v*` and `v*`
+tags, alongside `main`, as deployment refs. The Marketplace workflows run on the
+release tag, so without these patterns automatic publication waits for the
+[manual fallback](#manual-fallback).
 
 > [!IMPORTANT]
 > This release architecture does not establish SLSA Build Level 3. Future
@@ -294,7 +303,7 @@ release-please opens its managed PR:
 | PreRelease | Current `release/prerelease` version | Same major, minor plus two, patch zero              |
 | Stable     | Promoted PreRelease version          | Promoted major, promoted minor plus one, patch zero |
 
-For example, the ordinary sequence is `3.3.101` to `3.5.0` to `3.6.0`.
+For example, after `4.0.0` the ordinary sequence is `4.1.0` to `4.3.0` to `4.4.0`.
 PreRelease reads only `release/prerelease`. Stable derives its candidate from
 the promoted PreRelease version; the current Stable version only rejects a
 candidate that does not advance it. The plugin manifest and VSIX use the
@@ -307,9 +316,24 @@ identical channel version.
 > and behavior. It is not a requirement of `MAJOR.MINOR.PATCH` syntax.
 
 Ordinary release allocation has no commit classification and no automatic
-patch, minor, or major release class. Stable has no release-class recovery
-dispatch. A major-line transition or a Stable patch or hotfix requires a
+patch, minor, or major release class. A Stable patch or hotfix requires a
 separate explicit manifest and release-state decision.
+
+### Major-Line Transitions
+
+A new major line is an explicit maintainer input, never inferred from commits:
+
+1. Publish the PreRelease to promote through the normal path, for example
+    `prerelease-v4.5.0`.
+2. Dispatch `Stable Release Preparation` with `prerelease-tag` set to that tag
+    and `target-major` set to the new major, for example `5`. The promotion
+    pull request proposes `5.0.0`. When the published event already opened a
+    promotion for the ordinary candidate, the dispatch refreshes the same pull
+    request. Confirm its `release-as` reads `5.0.0` before merging.
+3. Merge the promotion and then the managed release pull request as usual.
+
+PreRelease preparation reads the current `release/stable` version, so the next
+PreRelease after a Stable `4.0.0` resolves to `4.1.0` without another input.
 
 ## For Contributors
 
@@ -337,6 +361,38 @@ For more details, see the [commit message conventions in the `git-commit` skill]
 The checks in this section are authorized manual operations against GitHub and
 release clients. Local documentation validation does not execute or verify
 them.
+
+### Starting the Release Channels
+
+The release branches are seeded by hand, each just before its first use, at
+the `bootstrap-sha` in its channel configuration. The `release-branches`
+ruleset blocks deleting or force-pushing either branch, so verify each commit
+before pushing it and correct a wrong seed forward through a reviewed pull
+request. The first Stable release comes from `main` directly. Complete these
+steps in order and stop at the first failure:
+
+1. Complete the tag ruleset audit and confirm the `marketplace` deployment refs
+    in [Required Tag Governance](#required-tag-governance).
+2. Create `release/stable` at the `bootstrap-sha` in `release-please-config.json`.
+3. Dispatch `Stable Release Preparation` with `bootstrap` enabled, an empty
+    `prerelease-tag`, and `target-major` when the release starts a new major.
+    This one-time mode promotes the current `main` commit through the
+    `release-promotion--main--to--release-stable--bootstrap` pull request. It
+    runs only while `release/stable` sits at its seed and no `v<version>` tag
+    exists, so it switches itself off once the first Stable release is tagged.
+4. Confirm the promotion's `release-as`, merge it, and continue with the
+    [Stable review steps](#reviewing-the-stable-release).
+5. Once the Stable release is out, create `release/prerelease` at the
+    `bootstrap-sha` in `release-please-prerelease-config.json` and run
+    `Pre-Release Promotion Preparation`. The first PreRelease steps above the
+    Stable line, for example `4.1.0` after `4.0.0`.
+
+The first promotion from each seed takes the release configuration and plugin
+catalog from the promoted source.
+
+Merging a managed release pull request creates an immutable tag, and Marketplace
+publication cannot be withdrawn. Use the recovery sections below rather than
+moving or deleting a tag.
 
 ### Recovering the Post-Tag Producer
 
@@ -430,13 +486,18 @@ preparation workflow.
 The promotion and managed release PR are separate review boundaries. When ready to release:
 
 1. Review the `release/prerelease` to `release/stable` promotion PR and its
-    `PR Validation Success` check. Auto-merge is intentionally disabled.
+    `PR Validation Success` check. Auto-merge is intentionally disabled. For
+    the first Stable release, review the `main` to `release/stable` bootstrap
+    promotion PR instead.
 2. Confirm the head is
     `release-promotion--release-prerelease--to--release-stable--<source-tag>`,
     the suffix matches the selected published PreRelease tag, the source commit
     has matching release provenance, and the proposed version is
     even-minor. A
-    newer branch tip or another selected tag must not enter the promotion.
+    newer branch tip or another selected tag must not enter the promotion. A
+    first-release head is `release-promotion--main--to--release-stable--bootstrap`;
+    confirm `release/stable` was still at its `bootstrap-sha`, no `v<version>`
+    tag existed, and the proposed version is the intended even-minor release.
 3. Merge the promotion and verify it creates no tag. Confirm the resulting
     `Stable Release Preparation` (`release-stable-publish.yml`) run opens the
     managed PR in PR-only mode.
