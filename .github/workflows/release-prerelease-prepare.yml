@@ -34,6 +34,8 @@ env:
   PROMOTION_HEAD: release-promotion--main--to--release-prerelease
   TARGET_CONFIG: release-please-prerelease-config.json
   TARGET_MANIFEST: .release-please-prerelease-manifest.json
+  STABLE_BRANCH: release/stable
+  STABLE_MANIFEST: .release-please-manifest.json
 
 jobs:
   prepare-promotion:
@@ -182,11 +184,31 @@ jobs:
             exit 1
           fi
 
+          # After a Stable major-line transition the ordinary PreRelease
+          # candidate can trail Stable, so the resolver also reads the current
+          # Stable version once release/stable exists.
+          STABLE_BASELINE=''
+          if git ls-remote --exit-code --heads origin "$STABLE_BRANCH" >/dev/null 2>&1; then
+            git fetch --no-tags origin "+refs/heads/$STABLE_BRANCH:refs/remotes/origin/$STABLE_BRANCH"
+            STABLE_BASELINE=$(git show "refs/remotes/origin/$STABLE_BRANCH:$STABLE_MANIFEST" | jq -r '.["."] // ""')
+            if [[ "$STABLE_BASELINE" == *$'\n'* || "$STABLE_BASELINE" == *$'\r'* || ! "$STABLE_BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$STABLE_BRANCH $STABLE_MANIFEST has no MAJOR.MINOR.PATCH version"
+              exit 1
+            fi
+            STABLE_MINOR=${STABLE_BASELINE#*.}
+            STABLE_MINOR=${STABLE_MINOR%%.*}
+            if (( 10#$STABLE_MINOR % 2 != 0 )); then
+              echo "::error::Stable baseline $STABLE_BASELINE has an odd minor"
+              exit 1
+            fi
+          fi
+
           {
             echo "continue=true"
             echo "bootstrap-sha=$BOOTSTRAP_SHA"
             echo "source-sha=$SOURCE_SHA"
             echo "prerelease-baseline=$PRERELEASE_BASELINE"
+            echo "stable-baseline=$STABLE_BASELINE"
           } >> "$GITHUB_OUTPUT"
 
       - name: Resolve exact PreRelease version
@@ -194,12 +216,19 @@ jobs:
         if: ${{ steps.state.outputs.continue == 'true' }}
         env:
           PRERELEASE_BASELINE: ${{ steps.state.outputs.prerelease-baseline }}
+          STABLE_BASELINE: ${{ steps.state.outputs.stable-baseline }}
         run: |
           set -euo pipefail
+          RESOLVE_ARGS=(
+            -Channel PreRelease
+            -CurrentPreReleaseVersion "$PRERELEASE_BASELINE"
+            -AsJson
+          )
+          if [ -n "$STABLE_BASELINE" ]; then
+            RESOLVE_ARGS+=(-CurrentStableVersion "$STABLE_BASELINE")
+          fi
           RESOLVED=$(pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Resolve-ReleasePromotionVersion.ps1" \
-              -Channel PreRelease \
-              -CurrentPreReleaseVersion "$PRERELEASE_BASELINE" \
-              -AsJson)
+              "${RESOLVE_ARGS[@]}")
 
           VERSION=$(printf '%s' "$RESOLVED" | jq -r '.Version // ""')
           if [[ "$VERSION" == *$'\n'* || "$VERSION" == *$'\r'* || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -359,7 +388,11 @@ jobs:
           # ordinary steady-state release settings on the branch.
           BASE_TIP=$(git rev-parse "refs/remotes/origin/$BASE_BRANCH")
           if [ "$BASE_TIP" = "$BOOTSTRAP_SHA" ]; then
-            echo "::notice::$BASE_BRANCH is still at its bootstrap seed; the merged source $TARGET_CONFIG becomes its first branch-local release configuration"
+            echo "::notice::$BASE_BRANCH is still at its bootstrap seed; the merged source $TARGET_CONFIG and .github/plugin/marketplace.json become its first branch-local release state"
+            # The seed predates the single-entry catalog, so the restored seed
+            # catalog is replaced by the merged source catalog before versions
+            # are normalized.
+            git checkout "$SOURCE_SHA" -- .github/plugin/marketplace.json
           else
             restore_from_base optional "$TARGET_CONFIG"
           fi
