@@ -978,7 +978,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
 
     It 'Limits the reusable signer to one protected release-tag push caller' {
         $callers = @(Get-ChildItem -LiteralPath $script:WorkflowDirectory -Filter '*.yml' |
-            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# main PR #3269\s*$')
+            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# snapshot-20261207\s*$')
         $callers | Should -HaveCount 1
         Split-Path -Path $callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
 

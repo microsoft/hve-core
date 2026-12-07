@@ -310,7 +310,7 @@ jobs:
     name: Package and Attest VS Code Extension
     needs: [validate-release]
     if: ${{ needs.validate-release.outputs.release-state == 'draft' }}
-    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3 # main PR #3269
+    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3 # snapshot-20261207
     with:
       source-ref: ${{ github.sha }}
       version: ${{ needs.validate-release.outputs.version }}
