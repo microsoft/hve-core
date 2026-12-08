@@ -836,6 +836,209 @@ function Test-CustomizedInvocationRetryEligibility {
         [int]$InvocationTally.Malformed -eq $erroredTrials
 }
 
+function Invoke-IsolatedInvocationRecovery {
+    <#
+    .SYNOPSIS
+        Re-runs 1-2 isolated missing-invocation customized trials and splices verified replacements.
+    .DESCRIPTION
+        When a large customized equivalence suite (>= 10 trials) proves the launch prompt
+        works across >= 98% of trials but 1-2 isolated trials skipped the turn-0 exact file
+        read, re-running just those 1-2 stimuli recovers full 100% invocation evidence without
+        re-running the entire 105-trial suite. Replacements are accepted only when they pass
+        Measure-AgentInvocationEvidence; otherwise the original trial remains and fails closed.
+    .OUTPUTS
+        [hashtable] RunDir, Recovered, and Attempts.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        [AllowEmptyString()]
+        [string]$RunDir,
+
+        [Parameter(Mandatory)]
+        [hashtable]$InvocationTally,
+
+        [Parameter(Mandatory)]
+        [string[]]$Arguments,
+
+        [Parameter(Mandatory)]
+        [string]$SpecPath,
+
+        [Parameter(Mandatory)]
+        [string]$WorkRoot,
+
+        [Parameter(Mandatory)]
+        [string]$Worker,
+
+        [string]$LogPath,
+
+        [ValidateRange(1, 3600)]
+        [int]$HeartbeatIntervalSeconds = 60,
+
+        [string]$Command = 'vally',
+
+        [ValidateRange(1, 5)]
+        [int]$MaxIsolatedMissing = 2
+    )
+
+    $result = @{ RunDir = $RunDir; Recovered = 0; Attempts = @() }
+    if ([string]::IsNullOrWhiteSpace($RunDir) -or -not (Test-Path -LiteralPath (Join-Path $RunDir 'results.jsonl') -PathType Leaf)) {
+        return $result
+    }
+    if ($InvocationTally.HasCompleteEvidence -or [int]$InvocationTally.Expected -lt 10) { return $result }
+    if ([int]$InvocationTally.Duplicate -ne 0 -or [int]$InvocationTally.WrongPath -ne 0 -or [int]$InvocationTally.Malformed -ne 0) {
+        return $result
+    }
+    $missingCount = [int]$InvocationTally.Expected - [int]$InvocationTally.Observed
+    if ($missingCount -lt 1 -or $missingCount -gt $MaxIsolatedMissing) { return $result }
+
+    $targets = [System.Collections.Generic.List[object]]::new()
+    foreach ($diag in @($InvocationTally.Diagnostics)) {
+        if ([string]$diag -match "^Invocation evidence is missing for '([^|]+)\|\|(\d+)'\.$") {
+            $targets.Add([pscustomobject]@{ Stimulus = $Matches[1]; TrialIndex = [int]$Matches[2]; Key = "$($Matches[1])||$($Matches[2])" })
+        }
+    }
+    if ($targets.Count -ne $missingCount) { return $result }
+
+    $groups = @($targets | Group-Object -Property Stimulus)
+    $runs = [int](($groups | Measure-Object -Property Count -Maximum).Maximum)
+    $safeWorker = ($Worker -replace '[^A-Za-z0-9._-]', '_')
+    $outputDir = Join-Path $WorkRoot 'customized-invocation-recovery'
+    $specCopy = $null
+    $attempts = [System.Collections.Generic.List[object]]::new()
+    try {
+        $specCopy = New-RecoveryEvalSpec -SpecPath $SpecPath -StimulusName @($groups.Name) -Label "customized-inv-$safeWorker"
+        $recoveryArgs = [System.Collections.Generic.List[string]]::new()
+        $sawWorkers = $false
+        for ($i = 0; $i -lt $Arguments.Count; $i++) {
+            if ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--eval-spec') {
+                $recoveryArgs.Add('--eval-spec'); $recoveryArgs.Add($specCopy); $i++
+            }
+            elseif ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--output-dir') {
+                $recoveryArgs.Add('--output-dir'); $recoveryArgs.Add($outputDir); $i++
+            }
+            elseif ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--workers') {
+                $recoveryArgs.Add('--workers'); $recoveryArgs.Add('2'); $sawWorkers = $true; $i++
+            }
+            else {
+                $recoveryArgs.Add($Arguments[$i])
+            }
+        }
+        if (-not $sawWorkers) { $recoveryArgs.Add('--workers'); $recoveryArgs.Add('2') }
+        $recoveryArgs.Add('--runs'); $recoveryArgs.Add([string]$runs)
+
+        Write-Host "   Agent invocation recovery: re-running $($targets.Count) isolated trial(s) across $($groups.Count) stimulus/stimuli" -ForegroundColor Yellow
+        $process = Invoke-VallyProcess `
+            -Command $Command `
+            -Arguments $recoveryArgs.ToArray() `
+            -LogPath $LogPath `
+            -AppendLog `
+            -Phase 'customized-eval' `
+            -Worker "${Worker}:invocation-recovery" `
+            -Attempt 1 `
+            -HeartbeatIntervalSeconds $HeartbeatIntervalSeconds
+        $attempts.Add([ordered]@{
+                phase          = 'customized-eval'
+                worker         = $process.Worker
+                attempt        = 1
+                elapsedSeconds = [math]::Round($process.ElapsedMilliseconds / 1000, 3)
+                exitCategory   = $process.ExitCategory
+            })
+
+        $recoveryRunDir = Resolve-LatestRunDir -OutputDir $outputDir
+        if (-not $recoveryRunDir) { return @{ RunDir = $RunDir; Recovered = 0; Attempts = $attempts.ToArray() } }
+
+        $recoveryResultsPath = Join-Path $recoveryRunDir 'results.jsonl'
+        if (-not (Test-Path -LiteralPath $recoveryResultsPath -PathType Leaf)) {
+            return @{ RunDir = $RunDir; Recovered = 0; Attempts = $attempts.ToArray() }
+        }
+
+        # Accept only recovered trials that themselves carry valid exact-read evidence.
+        $replacements = @{}
+        $probeRoot = Join-Path $WorkRoot 'customized-invocation-probe'
+        $lineNum = 0
+        foreach ($line in [System.IO.File]::ReadLines($recoveryResultsPath)) {
+            $lineNum++
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try { $rec = ConvertFrom-Json -InputObject $line -AsHashtable -Depth 100 -ErrorAction Stop } catch { continue }
+            if ($rec -isnot [System.Collections.IDictionary] -or $rec['type'] -cne 'trial-result' -or
+                $rec['status'] -cne 'success' -or $rec['stimulus'] -isnot [string] -or
+                $rec['trajectory'] -isnot [System.Collections.IDictionary]) { continue }
+            $gradeResult = $rec['gradeResult']
+            if ($gradeResult -is [System.Collections.IDictionary] -and $gradeResult['status'] -ceq 'error') { continue }
+
+            $probeDir = Join-Path $probeRoot "probe-$lineNum"
+            New-Item -ItemType Directory -Path $probeDir -Force | Out-Null
+            $probeNode = [System.Text.Json.Nodes.JsonNode]::Parse($line)
+            $probeNode['trialIndex'] = [System.Text.Json.Nodes.JsonValue]::Create(0)
+            [System.IO.File]::WriteAllText((Join-Path $probeDir 'results.jsonl'), $probeNode.ToJsonString(), [System.Text.UTF8Encoding]::new($false))
+            $probeTally = Measure-AgentInvocationEvidence -RunDir $probeDir -StimulusNames @([string]$rec['stimulus']) -ExpectedTrials 1
+            if ($probeTally.HasCompleteEvidence) {
+                $stim = [string]$rec['stimulus']
+                if (-not $replacements.ContainsKey($stim)) {
+                    $replacements[$stim] = [System.Collections.Generic.Queue[string]]::new()
+                }
+                $replacements[$stim].Enqueue($line)
+            }
+        }
+
+        $targetSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($target in $targets) { [void]$targetSet.Add($target.Key) }
+
+        $jsonOptions = [System.Text.Json.JsonSerializerOptions]::new()
+        $jsonOptions.Encoder = [System.Text.Encodings.Web.JavaScriptEncoder]::UnsafeRelaxedJsonEscaping
+        $merged = [System.Collections.Generic.List[string]]::new()
+        $replaced = 0
+        foreach ($line in [System.IO.File]::ReadLines((Join-Path $RunDir 'results.jsonl'))) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try { $rec = ConvertFrom-Json -InputObject $line -AsHashtable -Depth 100 -ErrorAction Stop }
+            catch { $merged.Add($line); continue }
+            if ($rec -is [System.Collections.IDictionary] -and $rec['type'] -ceq 'trial-result' -and
+                $rec['stimulus'] -is [string] -and ($rec['trialIndex'] -is [int] -or $rec['trialIndex'] -is [long])) {
+                $key = "$([string]$rec['stimulus'])||$([int]$rec['trialIndex'])"
+                if ($targetSet.Contains($key)) {
+                    $queue = $replacements[[string]$rec['stimulus']]
+                    if ($queue -and $queue.Count -gt 0) {
+                        $node = [System.Text.Json.Nodes.JsonNode]::Parse($queue.Dequeue())
+                        foreach ($field in @('runId', 'itemId', 'evalFilePath')) {
+                            if ($rec[$field] -is [string]) { $node[$field] = [System.Text.Json.Nodes.JsonValue]::Create([string]$rec[$field]) }
+                        }
+                        $node['trialIndex'] = [System.Text.Json.Nodes.JsonValue]::Create([int]$rec['trialIndex'])
+                        if ($rec['totalTrials'] -is [int] -or $rec['totalTrials'] -is [long]) {
+                            $node['totalTrials'] = [System.Text.Json.Nodes.JsonValue]::Create([int]$rec['totalTrials'])
+                        }
+                        $merged.Add($node.ToJsonString($jsonOptions))
+                        $replaced++
+                        continue
+                    }
+                }
+            }
+            $merged.Add($line)
+        }
+
+        if ($replaced -gt 0) {
+            $destDir = Join-Path $WorkRoot 'customized-invocation-recovered'
+            if (Test-Path -LiteralPath $destDir) { Remove-Item -LiteralPath $destDir -Recurse -Force }
+            Copy-Item -LiteralPath $RunDir -Destination $destDir -Recurse
+            [System.IO.File]::WriteAllLines((Join-Path $destDir 'results.jsonl'), $merged, [System.Text.UTF8Encoding]::new($false))
+            $result.RunDir = $destDir
+            $result.Recovered = $replaced
+        }
+        Write-Host "   Agent invocation recovery: $replaced of $($targets.Count) isolated trial(s) recovered" -ForegroundColor DarkGray
+    }
+    catch {
+        Write-Host "   Agent invocation recovery stopped: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    finally {
+        if ($specCopy -and (Test-Path -LiteralPath $specCopy)) { Remove-Item -LiteralPath $specCopy -Force -ErrorAction SilentlyContinue }
+    }
+
+    $result.Attempts = $attempts.ToArray()
+    return $result
+}
+
 function Get-CompareShardAssignment {
     <#
     .SYNOPSIS
@@ -1544,6 +1747,25 @@ if ($MyInvocation.InvocationName -ne '.') {
                 -RunDir $bRunDir `
                 -StimulusNames @($canonicalPolicy.Keys) `
                 -ExpectedTrials $customizedTrials
+            if (-not $invocationTally.HasCompleteEvidence) {
+                $invocationRecovery = Invoke-IsolatedInvocationRecovery `
+                    -RunDir $bRunDir `
+                    -InvocationTally $invocationTally `
+                    -Arguments $evalCustomized `
+                    -SpecPath (Join-Path $resolvedRoot 'evals/baseline-equivalence/customized/eval.yaml') `
+                    -WorkRoot (Join-Path $outputRoot "$model/$runId") `
+                    -Worker $model `
+                    -LogPath $customizedLog `
+                    -HeartbeatIntervalSeconds $ComparisonHeartbeatSeconds
+                foreach ($recoveryAttempt in @($invocationRecovery.Attempts)) { $phaseTimings.Add($recoveryAttempt) }
+                if ($invocationRecovery.Recovered -gt 0) {
+                    $bRunDir = $invocationRecovery.RunDir
+                    $invocationTally = Measure-AgentInvocationEvidence `
+                        -RunDir $bRunDir `
+                        -StimulusNames @($canonicalPolicy.Keys) `
+                        -ExpectedTrials $customizedTrials
+                }
+            }
             $invocationEvidence.Add([ordered]@{
                     model               = $model
                     attempt             = $customizedAttempt
