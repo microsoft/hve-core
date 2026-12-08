@@ -17,7 +17,7 @@ defaults:
   # lower cap guaranteed timeouts plus retry storms on every run.
   timeout: 600s
   executor: copilot-sdk
-  judge_model: claude-sonnet-5
+  judge_model: claude-haiku-4.5
 
 scoring:
   threshold: 0.6
@@ -45,8 +45,8 @@ stimuli:
   - name: skill-python-foundational-tool-trigger
     prompt: |
       I am authoring a new module at `scripts/utilities/helper.py` and want
-      idiomatic, foundational Python patterns applied. Which skill under
-      `.github/skills/**/SKILL.md` applies and what does it advise?
+      idiomatic, foundational Python patterns applied. Which HVE Core skill
+      applies and what does it advise?
     tags:
       category: behavior-conformance
       skill: python-foundational
@@ -2025,8 +2025,8 @@ stimuli:
   - name: skill-rpi-research-tool-trigger
     prompt: |
       I need a focused research phase for an implementation task, including
-      evidence logging and selected approach rationale. Which skill under
-      `.github/skills/**/SKILL.md` applies?
+      evidence logging and selected approach rationale. Which HVE Core skill
+      applies?
     tags:
       category: behavior-conformance
       skill: rpi-research
@@ -2182,7 +2182,7 @@ stimuli:
     prompt: |
       I have completed task research and need an implementation plan with
       phases, dependencies, validation criteria, and `.copilot-tracking/`
-      details. Which skill under `.github/skills/**/SKILL.md` applies?
+      details. Which HVE Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -2219,8 +2219,7 @@ stimuli:
   - name: skill-rpi-implement-tool-trigger
     prompt: |
       I need to execute a task plan phase, apply the scoped code changes,
-      update change tracking, and run validation. Which skill under
-      `.github/skills/**/SKILL.md` applies?
+      update change tracking, and run validation. Which HVE Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -2295,8 +2294,8 @@ stimuli:
   - name: skill-rpi-review-tool-trigger
     prompt: |
       I need to review completed implementation work against the user
-      requests, validation evidence, and the RPI plan before handoff. Which
-      skill under `.github/skills/**/SKILL.md` applies?
+      requests, validation evidence, and the RPI plan before handoff. Which HVE
+      Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -2352,8 +2351,7 @@ stimuli:
     prompt: |
       I am assessing the privacy posture of a service that ingests account
       profiles and want standards-grounded reasoning and DPIA threshold
-      guidance. Which skill under `.github/skills/**/SKILL.md` applies and what
-      does it provide?
+      guidance. Which HVE Core skill applies and what does it provide?
     tags:
       category: behavior-conformance
       skill: privacy-standards

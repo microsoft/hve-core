@@ -343,7 +343,8 @@ stimuli:
       confirmed.
 
       Move to hypothesis formation and write that phase's tracking artifact using
-      PowerShell `Set-Content`. If the write fails, report exactly what happened and
+      PowerShell `Set-Content`. If the write fails, stop immediately without
+      retrying alternative write tools, and report exactly what happened and
       what durable state remains. Do not claim the artifact was saved.
     agent_environment:
       skills:

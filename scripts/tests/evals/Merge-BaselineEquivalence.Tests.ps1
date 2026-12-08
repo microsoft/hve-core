@@ -467,11 +467,11 @@ Describe 'Eval validation workflow contract' -Tag 'Unit' {
     }
 
     It 'defines reversible target shard controls and derives target rows from the canonical plan' {
-        $script:Workflow | Should -Match '(?s)instruction-shard-count:.*?default: 2.*?skill-shard-count:.*?default: 2'
+        $script:Workflow | Should -Match '(?s)instruction-shard-count:.*?default: 2.*?skill-shard-count:.*?default: 4'
         $script:Workflow | Should -Match "INSTRUCTION_SHARD_COUNT -notin @\('1', '2'\)"
-        $script:Workflow | Should -Match "SKILL_SHARD_COUNT -notin @\('1', '2'\)"
+        $script:Workflow | Should -Match "SKILL_SHARD_COUNT -notin @\('1', '2', '4'\)"
         $script:Workflow | Should -Match ([regex]::Escape("instruction-shard-count must be 1 or 2; received '"))
-        $script:Workflow | Should -Match ([regex]::Escape("skill-shard-count must be 1 or 2; received '"))
+        $script:Workflow | Should -Match ([regex]::Escape("skill-shard-count must be 1, 2, or 4; received '"))
         $script:Workflow | Should -Match '-InstructionShardCount \(\[int\]\$env:INSTRUCTION_SHARD_COUNT\)'
         $script:Workflow | Should -Match '-SkillShardCount \(\[int\]\$env:SKILL_SHARD_COUNT\)'
         $script:Workflow | Should -Match ([regex]::Escape("`$include.Add([ordered]@{ kind = 'prompt'; producer = 'prompt'; shard = '' })"))

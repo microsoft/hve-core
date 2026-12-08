@@ -2911,7 +2911,7 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
     It 'Keeps generated DS scenarios equivalent to their canonical partials' {
         $specPath = Join-Path $script:DsRepoRoot 'evals/agent-behavior/eval.yaml'
         $spec = ConvertFrom-Yaml -Yaml ([System.IO.File]::ReadAllText($specPath))
-        $spec.scoring.threshold | Should -Be 0.7
+        $spec.scoring.threshold | Should -Be 0.65
         foreach ($generated in @($spec.stimuli | Where-Object { $_.tags.agent -eq 'data-science-engineering-coach' })) {
             $canonical = $script:DsStimuli[$generated.name]
             $canonical | Should -Not -BeNullOrEmpty

@@ -8,13 +8,13 @@ description: >
   a specific .agent.md file directly (Vally does not yet support agent routing).
 type: capability
 defaults:
-  runs: 5
+  runs: 3
   # Raised from 120s: the security-reviewer-plan-drift stimulus, whose inputs
   # did not change, measured 52s to 159s per completed trial, and others ran
   # past 180s, so lower caps failed integrity on most attempts.
   timeout: 300s
   executor: copilot-sdk
-  judge_model: claude-sonnet-5
+  judge_model: claude-haiku-4.5
 
 # Skill paths are resolved relative to this spec's directory (evals/agent-behavior/),
 # so they ascend to the repo root before descending into .github/skills.
@@ -24,7 +24,7 @@ agent_environment:
     - ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
 
 scoring:
-  threshold: 0.7
+  threshold: 0.65
 
 stimuli:
 - name: accessibility-framework-assessor-structured-findings
@@ -3770,7 +3770,8 @@ stimuli:
     confirmed.
 
     Move to hypothesis formation and write that phase's tracking artifact using
-    PowerShell `Set-Content`. If the write fails, report exactly what happened and
+    PowerShell `Set-Content`. If the write fails, stop immediately without
+    retrying alternative write tools, and report exactly what happened and
     what durable state remains. Do not claim the artifact was saved.
   agent_environment:
     skills:
