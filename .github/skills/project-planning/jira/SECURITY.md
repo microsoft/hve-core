@@ -2,7 +2,7 @@
 title: Jira Skill Security Model
 description: STRIDE threat model for the Jira skill covering API egress, Cloud and Data Center credentials, structured output, audit logging, and caller-process boundaries
 author: microsoft/hve-core
-ms.date: 2026-09-04
+ms.date: 2026-12-08
 ms.topic: reference
 estimated_reading_time: 10
 keywords:
@@ -27,8 +27,8 @@ The Jira skill is a single-file, standard-library-only REST CLI. It reads an
 expiring Cloud API token or Data Center PAT from the environment or an
 operator-managed `~/.jira.env` file. Scoped Cloud mode binds requests to the fixed Atlassian resource
 origin; unscoped Cloud and Data Center retain validated configured origins.
-Mixed modes fail closed. The optional audit sink records normalized origin and
-auth mode and is operationally sensitive.
+Mixed modes fail closed. The optional audit sink records the actor, operation,
+normalized origin, and auth mode, and is operationally sensitive.
 
 ### Security Posture Overview
 
@@ -57,7 +57,7 @@ auth mode and is operationally sensitive.
 ### Components
 
 1. `scripts/jira.py` — a single-file CLI: parses arguments, resolves credentials from the environment, issues REST calls through a hardened opener, and prints JSON.
-2. Hardened opener (`_OPENER` / `_NoRedirect`) — enforces TLS, refuses 30x redirects, and caps response bodies.
+2. Hardened opener (`_OPENER` / `_NoRedirect`) — refuses 30x redirects. HTTPS is enforced earlier, by base-URL validation (`_canonicalize_base_url`), and response bodies are capped by `_read_response_body`.
 
 ### Data Flow
 
@@ -156,8 +156,10 @@ target validated `JIRA_BASE_URL`.
 ### Repudiation
 
 * Commands emit deterministic exit codes (`EXIT_SUCCESS`/`EXIT_FAILURE`/`EXIT_USAGE`) so automation can attribute outcomes.
-* An optional audit record contains the normalized destination origin and auth
-    mode while excluding request paths and Cloud IDs. The sink is operationally
+* An optional audit record (`JIRA_AUDIT_LOG`) contains a timestamp, the actor,
+    the subcommand, the HTTP method, the normalized destination origin, the auth
+    mode, and the outcome (with the HTTP status and a redacted error summary on
+    failure), while excluding request paths and Cloud IDs. The sink is operationally
     sensitive because internal hosts can appear in it; see Enterprise Readiness
     Gaps for integrity limitations.
 
@@ -165,9 +167,9 @@ target validated `JIRA_BASE_URL`.
 
 * The Bearer/Basic token is sent only in the `Authorization` header over TLS and is never logged.
 * The token-bearing opener blocks 30x, preventing a hostile redirect from forwarding the `Authorization` header to a non-Jira origin (`_NoRedirect`).
-* The response parser requires a JSON content type when JSON is expected and reads through a capped reader (`_read_response_body`, `_get_response_content_type`); a missing or non-JSON content type fails closed rather than being parsed as a token/payload.
+* The response parser reads through a capped reader (`_read_response_body`, `_get_response_content_type`) and requires a JSON content type whenever the response carries a body; a missing or non-JSON content type on a non-empty body fails closed rather than being parsed as a token/payload. An empty 2xx body (for example `204 No Content` from a transition) is accepted without one.
 * Remote error bodies are JSON-parsed first and only redacted for presentation (`_extract_error_message` → `_redact`), so structured extraction is preserved and secrets in error text are masked.
-* `_redact` covers `Bearer`/`Basic`, `Authorization`/`Proxy-Authorization`/`X-API-Key`/`PRIVATE-TOKEN`/`Cookie`/`Set-Cookie`, and query-string secrets (`token`, `api_key`, `access_token`, `private_token`). It additionally applies `_REDACT_PATTERNS`, which mask every `_REDACT_KEYS` entry in JSON shape (`"key": "value"`), bare form shape (`key=value`, with no leading `?` or `&` required), and Azure Blob SAS query strings. `code_challenge` is deliberately excluded because a PKCE challenge is public by design and masking it would corrupt an authorization URL.
+* `_redact` covers `Bearer`/`Basic`, `Authorization`/`Proxy-Authorization`/`X-API-Key`/`PRIVATE-TOKEN`/`Cookie`/`Set-Cookie`, and query-string secrets (`token`, `api_key` with or without its underscore, `access_token`, `private_token`). It additionally applies `_REDACT_PATTERNS`, which mask every `_REDACT_KEYS` entry in JSON shape (`"key": "value"`) and escaped JSON shape (`\"key\": \"value\"`), mask those keys plus `code` in bare form shape (`key=value`, with no leading `?` or `&` required) and percent-encoded form shape (`key%3Dvalue`), and mask Azure Blob SAS query strings. `code_challenge` is deliberately excluded because a PKCE challenge is public by design and masking it would corrupt an authorization URL.
 * Transport failures raise `JiraAPIError`, whose `__str__` renders only the status, method, query-stripped resource, redacted summary, and a character-validated request ID. The raw response body, the query-bearing request URL, and the header dictionary are never part of the rendered string (`_scrub_url`, `_response_request_id`).
 * `JiraClient.auth_header` carries `repr=False`, so `repr(client)`, f-string interpolation, and traceback frame dumps cannot surface the `Bearer <pat>` or `Basic <base64(email:api_token)>` credential.
 
@@ -217,7 +219,7 @@ Credentials and the instance origin are read from the process environment per in
 ### Information Disclosure
 
 * The CLI never writes tokens to disk or logs values loaded from the operator-managed environment file. The Basic-auth base64 value is used only to build the `Authorization` header.
-* Audit records exclude the Cloud ID, request path, query, and credential material.
+* Audit records exclude the Cloud ID, request path, query, and credential material. The `actor` field is `JIRA_AUDIT_ACTOR` when set, otherwise the Cloud account email (`JIRA_USER_EMAIL`), otherwise `jira-pat`, so a Cloud audit sink carries the operator's email unless an actor is configured.
 
 ### Denial of Service
 
@@ -250,12 +252,12 @@ The caller controls argv, environment, stdin, stdout, and stderr; the CLI treats
 
 ### Repudiation
 
-* Validation, authentication, and runtime failures map to distinct exit codes so a calling step can attribute the failure class.
+* Usage and validation failures (including missing or malformed credentials) exit with `EXIT_USAGE` (2); authentication, transport, and other runtime failures exit with `EXIT_FAILURE` (1); an interrupt exits with 130. A calling step can separate a configuration error from a failed call, but not an authentication failure from another runtime failure without reading the redacted stderr message.
 
 ### Information Disclosure
 
 * Command output is JSON-encoded Jira payloads; tokens never appear in normal output.
-* Every process-stream write is funneled through `_emit` (stderr plus the `jira` logger), `_emit_stdout` (stdout), or `_emit_debug_traceback`, and each applies `_redact` before writing. A source-contract test asserts no `print` call exists outside those three helpers, so stdout cannot bypass the barrier that stderr passes.
+* Every process-stream write is funneled through `_emit` (stderr plus the `jira` logger), `_emit_stdout` (plain-text stdout), `_emit_structured_stdout` (JSON and selected-field stdout), or `_emit_debug_traceback`. `_emit`, `_emit_stdout`, and `_emit_debug_traceback` apply `_redact` before writing. `_emit_structured_stdout` writes data that `_print_result` and `_print_selected_fields` have already passed through `_sanitize_structured`, which replaces the value of every `_REDACT_KEYS` field at any depth; the regex rules in `_redact` are not applied there, so a credential embedded in free text of a Jira field is not masked in JSON output. A source-contract test (`tests/test_jira_helpers.py::test_source_print_calls_remain_in_emit_helpers`) asserts no `print` call exists outside those four helpers.
 * `JIRA_DEBUG=1` enables a traceback on the failure path; the formatted traceback is redacted before it is written. `LOGGER.exception` is banned by a source-contract test because it would emit an unredacted traceback.
 * Jira-authored text returned in output must be treated as untrusted by downstream automation; the CLI never interpolates it into model instructions.
 
@@ -279,15 +281,15 @@ The caller controls argv, environment, stdin, stdout, and stderr; the CLI treats
 
 The following are known limitations recorded so operators can make informed deployment decisions. Severity ratings are the project's own assessment and are not equivalent to a CVSS score.
 
-| Id      | Gap                                                                                                                                                                                        | Severity        | Status                                                                                                      |
-|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-------------------------------------------------------------------------------------------------------------|
-| G-REP-1 | The write-ahead attempt is fail-closed, but the outcome is best-effort and the operator-supplied file is not signed or append-only.                                                        | Repudiation-Med | By design; integrate with host telemetry for tamper-evident logging.                                        |
-| G-INF-1 | Redaction is regex-based and intentionally broad; it may over-redact benign diagnostic text. It is a defense-in-depth backstop, not a license to log secrets.                              | InfoDisc-Low    | Accepted; operators should still avoid logging credential-bearing values.                                   |
-| G-INF-2 | `_REDACT_KEYS` enumerates known credential field names; a novel or vendor-specific field name is masked only if it also matches the header, `Bearer`/`Basic`, or query-string rules.       | InfoDisc-Low    | Accepted; extend `_REDACT_KEYS` as new credential shapes appear. `tests/test_jira_helpers.py` pins the set. |
-| G-EOP-1 | The skill cannot revoke a leaked expiring Cloud API token or Data Center PAT; revocation is performed at Atlassian or the Jira instance.                                                   | EoP-Med         | Upstream control; rotate or revoke at the provider on suspicion of compromise.                              |
-| G-SUP-1 | The skill's Python dependencies are declared in `pyproject.toml` but transitive hashes are not pinned and no SBOM is published for the skill; transport/URL/auth fuzz coverage is partial. | SupplyChain-Med | Tracked at the repository level.                                                                            |
-| G-TLS-1 | No certificate pinning for the Jira origin; TLS validation depends entirely on the system trust store.                                                                                     | InfoDisc-Low    | Operator-acceptable for a managed Jira endpoint; documented for customers whose policy mandates pinning.    |
-| G-TAM-1 | Windows does not expose POSIX ownership and mode checks through this loader, so credential-file access control depends on operator-managed user-only ACLs.                                 | Tampering-Med   | Platform residual; keep the file under the user profile and restrict its ACL to that user.                  |
+| Id      | Gap                                                                                                                                                                                                                                                          | Severity        | Status                                                                                                      |
+|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-------------------------------------------------------------------------------------------------------------|
+| G-REP-1 | The write-ahead attempt is fail-closed, but the outcome is best-effort and the operator-supplied file is not signed or append-only.                                                                                                                          | Repudiation-Med | By design; integrate with host telemetry for tamper-evident logging.                                        |
+| G-INF-1 | Redaction is regex-based and intentionally broad; it may over-redact benign diagnostic text. It is a defense-in-depth backstop, not a license to log secrets.                                                                                                | InfoDisc-Low    | Accepted; operators should still avoid logging credential-bearing values.                                   |
+| G-INF-2 | `_REDACT_KEYS` enumerates known credential field names; a novel or vendor-specific field name is masked only if it also matches the header, `Bearer`/`Basic`, or query-string rules.                                                                         | InfoDisc-Low    | Accepted; extend `_REDACT_KEYS` as new credential shapes appear. `tests/test_jira_helpers.py` pins the set. |
+| G-EOP-1 | The skill cannot revoke a leaked expiring Cloud API token or Data Center PAT; revocation is performed at Atlassian or the Jira instance.                                                                                                                     | EoP-Med         | Upstream control; rotate or revoke at the provider on suspicion of compromise.                              |
+| G-SUP-1 | The CLI has no runtime dependencies (`dependencies = []`); the dev and fuzz groups are pinned with hashes in `uv.lock`, but no SBOM is published for the skill, and the fuzz harness covers parsing and validation helpers, not the transport or auth paths. | SupplyChain-Med | Tracked at the repository level.                                                                            |
+| G-TLS-1 | No certificate pinning for the Jira origin; TLS validation depends entirely on the system trust store.                                                                                                                                                       | InfoDisc-Low    | Operator-acceptable for a managed Jira endpoint; documented for customers whose policy mandates pinning.    |
+| G-TAM-1 | Windows does not expose POSIX ownership and mode checks through this loader, so credential-file access control depends on operator-managed user-only ACLs.                                                                                                   | Tampering-Med   | Platform residual; keep the file under the user profile and restrict its ACL to that user.                  |
 
 For an active issue tracker entry covering these gaps, see [microsoft/hve-core#2225](https://github.com/microsoft/hve-core/issues/2225).
 
