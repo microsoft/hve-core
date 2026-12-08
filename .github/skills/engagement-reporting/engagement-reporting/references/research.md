@@ -1,7 +1,7 @@
 ---
 title: Engagement Reporting Research
 description: Source discovery, WorkIQ retrieval, board normalization, and coverage gates for engagement reporting.
-ms.date: 2026-09-01
+ms.date: 2026-12-08
 ms.topic: reference
 ---
 
@@ -13,7 +13,8 @@ coverage gap.
 
 ## Research depth
 
-Use the configured report option:
+Use the configured `research_depth` report option (`reports.<type>.research_depth`
+in `engagement.yaml`; the template sets `standard`):
 
 * `standard` for routine weekly reporting. Limit retrieval to the requested
   period, combine stakeholder and meeting-series queries where possible, reuse
@@ -104,8 +105,8 @@ When natural-language retrieval is unavailable:
 
 If a broad chat endpoint fails in delegated context, enumerate `/me/chats`,
 filter by stakeholders, meeting series, topic, and activity date, then fetch
-messages per chat. Record blocked chat IDs and metadata in a coverage-gaps
-section rather than reporting no chat activity.
+messages per chat. Record blocked chat IDs as a coverage gap in `coverage.md`
+rather than reporting no chat activity.
 
 ## Board research
 
@@ -113,7 +114,7 @@ Boards are optional. Detect the configured provider and available capability.
 Query work items and pull requests changed during the reporting period, then
 normalize findings:
 
-For an ADO board with `query_path` configured:
+For an ADO board (`board.type: ado`) with `query_path` configured:
 
 1. Validate that `org`, `project`, and `query_path` are non-empty and use the
    configured organization and project scope
@@ -131,6 +132,10 @@ resolution or execution fails, record the ADO source as `partial` or
 `unavailable` and ask for user direction only when the resulting coverage gap
 is material. Retrieve pull-request activity separately with the configured ADO
 repository or project read operations.
+
+For a GitHub board (`board.type: github`), search the configured `repo` for
+issues and pull requests updated during the reporting period, then read only
+the items the report needs.
 
 ```markdown
 ## Board Findings
@@ -171,7 +176,8 @@ supporting evidence.
 
 ## Local transcripts
 
-Accept only a workspace-relative transcript path beneath the engagement
+Accept only a workspace-relative transcript path (`sources.transcripts` in
+`engagement.yaml`, `transcripts/` in the template) beneath the engagement
 workspace's `transcripts/` root. Resolve it canonically, reject absolute paths
 and parent traversal, and verify that the resolved directory remains beneath
 that root. Stop with `Needs configuration` when confinement cannot be
