@@ -14,12 +14,12 @@ on:
 engine:
   id: copilot
   # Pinned Copilot CLI; scripts/security/tool-checksums.json records it.
-  version: "1.0.87"
+  version: "1.0.103"
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 runtimes:
   node:
-    version: "24.21.0"
+    version: "26.13.1"
 # runtimes.node opts the agent into Node registry and CDN domains; the agent
 # installs no packages, so the Node ecosystem stays blocked.
 network:

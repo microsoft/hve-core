@@ -5,11 +5,11 @@
   "private": true,
   "license": "MIT",
   "dependencies": {
-    "@vscode/vsce": "4.1.0"
+    "@vscode/vsce": "4.1.1"
   },
   "overrides": {
-    "@vscode/vsce@4.0.0": {
-      "minimatch": "11.0.3"
+    "@vscode/vsce": {
+      "minimatch": "11.0.10"
     },
     "@azure/identity": {
       "@azure/msal-node": "7.1.1"

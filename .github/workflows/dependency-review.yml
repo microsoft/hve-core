@@ -43,7 +43,7 @@ jobs:
         run: mkdir -p continuous-sbom
 
       - name: Generate main dependency SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
           format: spdx-json
@@ -98,7 +98,7 @@ jobs:
           persist-credentials: false
 
       - name: Submit uv.lock dependencies
-        uses: advanced-security/component-detection-dependency-submission-action@a02aeda7a175ad4dd38a13c4d3ff2df9da8f2cf0 # v0.2.0
+        uses: advanced-security/component-detection-dependency-submission-action@9887d3a4295305f4e7b03a1cfdb2099d44cadf52 # v0.2.1
         with:
           detectorArgs: "UvLock=EnableIfDefaultOff"
 
@@ -124,7 +124,7 @@ jobs:
           persist-credentials: false
 
       - name: Dependency Review
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           retry-on-snapshot-warnings: true
           retry-on-snapshot-warnings-timeout: 120
@@ -238,6 +238,14 @@ jobs:
           # uncertainty, not a copyleft obligation.
           # pkg:npm/hve-core-marketplace-publisher is the private nested
           # root package (never published to npm) and is locally MIT.
+          # pkg:npm/docusaurus@0.0.0 is the private docs/docusaurus site
+          # manifest (never published to npm) and is locally MIT; when
+          # comparing against a stacked branch without a prior snapshot, the
+          # dependency graph matches the public npm placeholder docusaurus@0.0.0
+          # (BSD-3-Clause AND LicenseRef-github-NOASSERTION).
+          # pkg:npm/hve-core-workflow-validator and pkg:npm/hve-updates-deck
+          # are private nested root packages (never published to npm) and are
+          # locally MIT.
           # pkg:npm/rpi-with-hve is the private root package of the
           # slides/rpi-with-hve deck (never published to npm) and is locally
           # MIT; the dependency graph cannot resolve a license for it.
@@ -321,7 +329,10 @@ jobs:
             pkg:npm/%40axe-core/playwright,
             pkg:npm/through2,
             pkg:npm/hve-core,
+            pkg:npm/docusaurus@0.0.0,
             pkg:npm/hve-core-marketplace-publisher,
+            pkg:npm/hve-core-workflow-validator,
+            pkg:npm/hve-updates-deck,
             pkg:npm/rpi-with-hve,
             pkg:npm/rai-planner,
             pkg:npm/%40vscode/vsce-sign,

@@ -2,7 +2,7 @@
 title: Linting Scripts
 description: PowerShell scripts for code quality validation and documentation checks
 author: HVE Core Team
-ms.date: 2026-10-31
+ms.date: 2026-11-24
 ms.topic: reference
 keywords:
   - powershell
@@ -94,8 +94,10 @@ Configuration file for PSScriptAnalyzer rules.
 
 Validates every workflow and composite action with GitHub's own parser
 (`@actions/workflow-parser`) and runs the pinned shellcheck over every bash and
-sh `run:` script. It needs no ignore rules, disables no checks, and accepts
-current syntax such as `concurrency.queue`, `job.workflow_sha`, and `$/`.
+sh `run:` script. It needs no ignore rules, disables no checks, accepts
+current syntax such as `concurrency.queue`, `job.workflow_sha`, and `$/`, and
+overlays documented `cache-mode` values until `@actions/workflow-parser` ships
+<https://github.com/actions/languageservices/issues/397>.
 
 ##### Features
 
@@ -118,21 +120,22 @@ current syntax such as `concurrency.queue`, `job.workflow_sha`, and `$/`.
   `package-lock.json`, covered by Dependabot and `npm run audit:npm`
 * Runs custom checks (`checks.mjs`) for errors the parser accepts:
 
-  | Rule                                         | Flags                                                                                                                 |
-  |----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-  | `workflow-check/undefined-need`              | A `needs.<job>` reference to a job the current job does not list in `needs`                                           |
-  | `workflow-check/undefined-step`              | A `steps.<id>` reference to a step id the job does not define                                                         |
-  | `workflow-check/undefined-matrix-key`        | A `matrix.<key>` reference to a key the job's literal matrix does not define                                          |
-  | `workflow-check/undefined-input`             | An `inputs.<name>` reference to an input the workflow or action does not declare                                      |
-  | `workflow-check/unknown-context-property`    | A property that the `github`, `runner`, `job`, or `strategy` context, a step, or a `needs` entry does not provide     |
-  | `workflow-check/always-true-if`              | An `if:` that mixes `${{ }}` with other text, so it is a non-empty string and always true                             |
-  | `workflow-check/invalid-env-name`            | An `env` name that is not a shell identifier                                                                          |
-  | `workflow-check/invalid-path-filter`         | A branch, tag, or path filter that is not a valid glob                                                                |
-  | `workflow-check/deprecated-workflow-command` | A `run:` script that uses the disabled `set-output`, `save-state`, `set-env`, or `add-path` workflow commands         |
-  | `workflow-check/unknown-action-input`        | A `with:` input or `secrets:` entry the referenced action or reusable workflow does not declare                       |
-  | `workflow-check/missing-required-input`      | A required reusable-workflow input or secret that is not passed; `secrets: inherit` satisfies secrets                 |
-  | `workflow-check/action-metadata-unavailable` | An action or reusable workflow whose metadata cannot be read, so its inputs were not verified; the check fails closed |
-  | `workflow-check/sourced-helper-unavailable`  | A gh-aw helper a `run:` script sources that cannot be read at the pinned `github/gh-aw-actions/setup` commit          |
+  | Rule                                           | Flags                                                                                                                 |
+  |------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+  | `workflow-check/undefined-need`                | A `needs.<job>` reference to a job the current job does not list in `needs`                                           |
+  | `workflow-check/undefined-step`                | A `steps.<id>` reference to a step id the job does not define                                                         |
+  | `workflow-check/undefined-matrix-key`          | A `matrix.<key>` reference to a key the job's literal matrix does not define                                          |
+  | `workflow-check/undefined-input`               | An `inputs.<name>` reference to an input the workflow or action does not declare                                      |
+  | `workflow-check/unknown-context-property`      | A property that the `github`, `runner`, `job`, or `strategy` context, a step, or a `needs` entry does not provide     |
+  | `workflow-check/always-true-if`                | An `if:` that mixes `${{ }}` with other text, so it is a non-empty string and always true                             |
+  | `workflow-check/invalid-env-name`              | An `env` name that is not a shell identifier                                                                          |
+  | `workflow-check/invalid-path-filter`           | A branch, tag, or path filter that is not a valid glob                                                                |
+  | `workflow-check/deprecated-workflow-command`   | A `run:` script that uses the disabled `set-output`, `save-state`, `set-env`, or `add-path` workflow commands         |
+  | `workflow-check/unknown-action-input`          | A `with:` input or `secrets:` entry the referenced action or reusable workflow does not declare                       |
+  | `workflow-check/missing-required-input`        | A required reusable-workflow input or secret that is not passed; `secrets: inherit` satisfies secrets                 |
+  | `workflow-check/reusable-workflow-permissions` | A reusable-workflow call whose callee, or a workflow it calls, requests more than the calling job grants              |
+  | `workflow-check/action-metadata-unavailable`   | An action or reusable workflow whose metadata cannot be read, so its inputs were not verified; the check fails closed |
+  | `workflow-check/sourced-helper-unavailable`    | A gh-aw helper a `run:` script sources that cannot be read at the pinned `github/gh-aw-actions/setup` commit          |
 
   Remote action metadata is fetched by commit SHA from
   `raw.githubusercontent.com` and cached in
@@ -141,10 +144,11 @@ current syntax such as `concurrency.queue`, `job.workflow_sha`, and `$/`.
 
 ##### Capability probes
 
-`probes/` holds one small workflow per known-bad pattern plus a `modern-syntax`
-sample that must stay clean. `probes/probes.json` records each probe's expected
-parser outcome and which check covers the gap today (`parser`, a
-`workflow-check/*` rule, `pinning`, `runner-policy`, or `zizmor`).
+`probes/` holds one small workflow per known-bad pattern plus `modern-syntax`
+and `cache-mode` samples that should parse cleanly. `probes/probes.json` records
+each probe's expected parser outcome and which check covers the gap today
+(`parser`, `schema-overlay`, a `workflow-check/*` rule, `pinning`,
+`runner-policy`, or `zizmor`).
 `run-probes.mjs` runs the probes against the parser alone and writes
 observations for `Get-UpstreamWatchStatus.ps1`:
 

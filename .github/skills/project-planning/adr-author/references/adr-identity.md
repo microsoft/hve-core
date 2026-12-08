@@ -53,7 +53,7 @@ Three sequential phases structure each ADR session in `capture` and `from-planne
 ### Phase 1: Frame
 
 * **Entry criteria**: New session started or `capture` / `from-planner-handoff` entry mode activated; `state.json` initialized.
-* **Activities**: Establish decision context, scope, decision-makers, drivers, and constraints. When `outputTemplate == "madr-v4"`, evaluate ASR triggers per `adr-standards.instructions.md` and record results in `asrTriggers[]`. Capture diagram-format preference in `state.userPreferences.diagramFormat`.
+* **Activities**: Establish decision context, scope, decision-makers, drivers, and constraints. When `outputTemplate == "madr-v4"`, evaluate ASR triggers per `adr-standards.instructions.md` and record results in `state.asrTriggers[]`. Capture diagram-format preference in `state.userPreferences.diagramFormat`.
   Ask whether the target repository is public, private, or unknown and persist the answer to `state.repoVisibility`; this gates internal-URL detection. Load the Frame section of the `adr-author` skill before phase work.
 * **Exit criteria**: Hard gate. Before advancing, surface the Frame summary as a confirmation invitation covering scope, deciders, drivers, ASR triggers, repository visibility, and diagram format. The phase cannot advance until all of the following are recorded and the user confirms the summary: scope statement, deciders list, decision drivers, ASR triggers determination (when `outputTemplate` is `madr-v4`), `repoVisibility`, and `userPreferences.diagramFormat`.
 * **Artifacts**: Frame section of the in-progress ADR draft.

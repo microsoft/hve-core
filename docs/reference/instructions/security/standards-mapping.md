@@ -3,7 +3,7 @@ title: Security/Standards Mapping
 description: "OWASP and NIST security standards references with rpi-research activation for CIS, WAF, CAF, and other runtime lookups"
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-08-27
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - instruction

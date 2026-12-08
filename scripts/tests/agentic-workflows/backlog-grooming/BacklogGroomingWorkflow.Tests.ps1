@@ -364,7 +364,8 @@ Describe 'Backlog grooming workflow source' -Tag 'Unit' {
         $script:Source | Should -Match '(?ms)^permissions:\s+contents: read\s+issues: read\s+pull-requests: read$'
         $script:Lock | Should -Match '"GITHUB_TOOLSETS": "context,repos,issues,pull_requests"'
         $script:Lock | Should -Match '"min-integrity": "unapproved"'
-        $script:Source | Should -Not -Match '(?ms)^  noop:\s+max:'
+        # gh-aw v1.0 raised the compiler's noop default to 2, so the source pins the single unreported noop.
+        $script:Source | Should -Match '(?m)^  noop:\r?\n    max: 1\r?\n    report-as-issue: false$'
         $script:Source | Should -Match '(?m)^    publish-backlog-grooming-result:$'
         $script:Source | Should -Match '(?ms)^    publish-backlog-grooming-result:.*?max: 5'
         $script:Source | Should -Match '(?ms)^    publish-backlog-grooming-result:.*?permissions:\s+contents: read'
@@ -415,8 +416,8 @@ Describe 'Backlog grooming workflow source' -Tag 'Unit' {
         $script:Source | Should -Not -Match '(?m)^\s+target: "\*"$'
         $script:Source | Should -Match '(?m)^  report-failure-as-issue: false$'
         $script:Source | Should -Match '(?m)^  report-incomplete: false$'
-        $script:Source | Should -Match '(?m)^  missing-tool: false$'
-        $script:Source | Should -Match '(?m)^  missing-data: false$'
+        $script:Source | Should -Match '(?m)^  report-missing-tool: false$'
+        $script:Source | Should -Match '(?m)^  report-missing-data: false$'
     }
 
     It 'contains no prohibited mutation or code-scanning output' {
@@ -1035,7 +1036,7 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Match '(?m)^  workflow_call:$'
         $script:Lock | Should -Not -Match '(?m)^  schedule:$'
         $script:Lock | Should -Not -Match '(?m)^  workflow_dispatch:$'
-        $script:Lock | Should -Match '(?m)^      issues: read$'
+        $script:Lock | Should -Match '(?m)^      issues: read # .+\r?$'
         $script:Lock | Should -Match 'runtime-import \.github/instructions/project-planning/github-backlog-grooming\.instructions\.md'
     }
 
@@ -1080,8 +1081,8 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Match 'Invoke-BacklogGroomResultCollector\.ps1'
         $script:Lock | Should -Match 'result-output/shard-result\.json'
         $script:Lock | Should -Match 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
-        $script:Lock | Should -Not -Match '(?m)^\s*issues: write$'
-        $script:Lock | Should -Not -Match '(?m)^\s*security-events: write$'
+        $script:Lock | Should -Not -Match '(?m)^\s*issues: write(?:\s*#.*)?\r?$'
+        $script:Lock | Should -Not -Match '(?m)^\s*security-events: write(?:\s*#.*)?\r?$'
         $script:Lock | Should -Not -Match 'create_code_scanning_alert'
     }
 
@@ -1553,7 +1554,7 @@ Describe 'Interactive grooming route and fresh-state execution' -Tag 'Unit' {
 
     It 'suppresses stale mutations and requires renewed approval' {
         $script:Executor | Should -Match 'Immediately before an Update or Comment carrying `Expected Updated At`'
-        $script:Executor | Should -Match 'Compare the returned `updated_at` string exactly'
+        $script:Executor | Should -Match 'Compare the returned `updated_at` string, or `updatedAt` on the `gh` path, exactly with `Expected Updated At`'
         $script:Executor | Should -Match 'do not call a mutation tool'
         $script:Executor | Should -Match 'Skipped: stale approval'
         $script:Executor | Should -Match 'Expected Updated At` and `Observed Updated At`'
@@ -1917,7 +1918,8 @@ Describe 'Backlog grooming sweep snapshot and checkpoint contracts' -Tag 'Unit' 
         }
         $script:Orchestrator | Should -Not -Match 'retention-days: 7'
         $script:Source | Should -Match '(?ms)Upload immutable shard result.*?retention-days: 30'
-        $script:Lock | Should -Match '(?ms)Upload immutable shard result.*?retention-days: 30'
+        # gh-aw lets a GH_AW_DEFAULT_ARTIFACT_RETENTION_DAYS variable override compiled retention; the source value stays the fallback.
+        $script:Lock | Should -Match "(?ms)Upload immutable shard result.*?retention-days: \$\{\{ vars\.GH_AW_DEFAULT_ARTIFACT_RETENTION_DAYS \|\| '30' \}\}"
     }
 
     It 'S06 accepts only a contiguous digest-bound checkpoint chain' {

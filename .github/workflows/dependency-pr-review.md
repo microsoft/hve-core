@@ -15,12 +15,12 @@ on:
 engine:
   id: copilot
   # Pinned Copilot CLI; scripts/security/tool-checksums.json records it.
-  version: "1.0.87"
+  version: "1.0.103"
 runs-on: ubuntu-24.04
 runs-on-slim: ubuntu-24.04
 runtimes:
   node:
-    version: "24.21.0"
+    version: "26.13.1"
 # runtimes.node opts the agent into every Node ecosystem domain. The dependency
 # reviewer reads package metadata from registry.npmjs.org, so only that domain
 # stays reachable; the rest of the Node ecosystem is blocked. Blocked domains
@@ -50,7 +50,6 @@ network:
     - repo.yarnpkg.com
     - skimdb.npmjs.com
     - storage.googleapis.com
-    - telemetry.vercel.com
     - www.npmjs.com
     - www.npmjs.org
     - yarnpkg.com

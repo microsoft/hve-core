@@ -3,7 +3,7 @@ title: architecture-diagrams
 description: Architecture diagram authoring for cloud infrastructure and declared data catalogs. Use when rendering Azure IaC or DS_CATALOG_V1 relationships as caller-selected ASCII or Mermaid diagrams.
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-08-19
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - skill
@@ -35,6 +35,10 @@ entity relationship diagram generated from declared relationships.
 Use `data-catalog` first when entity meaning, endpoints, cardinality, join keys,
 or confidence have not been declared. The diagram skill renders those facts but
 does not infer them from SQL or ORM sources.
+
+Use `c4-architecture` instead to document a software system: its containers,
+its components, and the people and systems around it. `architecture-diagrams`
+covers infrastructure topology and data models only.
 
 ## Example usage
 
