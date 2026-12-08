@@ -24,7 +24,7 @@
 .PARAMETER InstructionShardCount
     Maximum instruction shard count. Supported values are 1 and 2.
 .PARAMETER SkillShardCount
-    Maximum skill shard count. Supported values are 1 and 2.
+    Maximum skill shard count. Supported values are 1, 2, and 4.
 .PARAMETER BaselineSubject
     Agent whose affected status requires baseline equivalence.
 .PARAMETER RepoRoot
@@ -45,8 +45,8 @@ param(
     [int]$OrdinaryShardCount = 4,
     [ValidateSet(1, 2)]
     [int]$InstructionShardCount = 2,
-    [ValidateSet(1, 2)]
-    [int]$SkillShardCount = 2,
+    [ValidateSet(1, 2, 4)]
+    [int]$SkillShardCount = 4,
     [ValidateNotNullOrEmpty()]
     [string]$BaselineSubject = 'rpi-agent',
     [string]$RepoRoot
@@ -252,7 +252,7 @@ function New-AgentEvalPlanValue {
         [Parameter(Mandatory = $true)][string]$EvalRoot,
         [Parameter(Mandatory = $true)][ValidateSet(1, 4)][int]$ShardCount,
         [ValidateSet(1, 2)][int]$InstructionShardCount = 2,
-        [ValidateSet(1, 2)][int]$SkillShardCount = 2,
+        [ValidateSet(1, 2, 4)][int]$SkillShardCount = 4,
         [Parameter(Mandatory = $true)][string]$BaselineSubject
     )
 

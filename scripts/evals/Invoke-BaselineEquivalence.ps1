@@ -1445,6 +1445,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                     })
                 $baselineRunDir = Resolve-LatestRunDir -OutputDir $aDir
                 $executionDiagnostics.Add((Get-VallyExecutionDiagnostic -RunDir $baselineRunDir -Model $model -Variant baseline -Attempt 1 -ExitCode $codeA))
+                $baselineTransient = $baselineProcess.ExitCategory -in @('rate-limited', 'timeout', 'connection', 'authentication')
                 $baselineRecovery = Invoke-ErroredTrialRecovery `
                     -RunDir $baselineRunDir `
                     -Arguments $evalBaseline `
@@ -1454,7 +1455,11 @@ if ($MyInvocation.InvocationName -ne '.') {
                     -Worker $model `
                     -ExpectedTrials ($canonicalPolicy.Count * $baselineTrials) `
                     -LogPath $baselineLog `
-                    -HeartbeatIntervalSeconds $ComparisonHeartbeatSeconds
+                    -HeartbeatIntervalSeconds $ComparisonHeartbeatSeconds `
+                    -MaxRounds 3 `
+                    -MaxErroredFraction $(if ($baselineTransient) { 0.5 } else { 0.2 }) `
+                    -RecoveryWorkers 2 `
+                    -RetryDelaySeconds $(if ($baselineTransient) { 15 } else { 0 })
                 foreach ($recoveryAttempt in @($baselineRecovery.Attempts)) { $phaseTimings.Add($recoveryAttempt) }
                 $baselineRunDir = $baselineRecovery.RunDir
                 $codeA = Get-VallyRecoveredExitCode -ExitCode $codeA -Recovery $baselineRecovery -RunDir $baselineRunDir
@@ -1516,6 +1521,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             $bRunDir = Resolve-LatestRunDir -OutputDir $bDir
             $customizedDiagnostic = Get-VallyExecutionDiagnostic -RunDir $bRunDir -Model $model -Variant customized -Attempt $customizedAttempt -ExitCode $codeB
             $executionDiagnostics.Add($customizedDiagnostic)
+            $customizedTransient = $customizedProcess.ExitCategory -in @('rate-limited', 'timeout', 'connection', 'authentication')
             $customizedRecoveryParameters = @{
                 Arguments                = $evalCustomized
                 SpecPath                 = (Join-Path $resolvedRoot 'evals/baseline-equivalence/customized/eval.yaml')
@@ -1525,6 +1531,10 @@ if ($MyInvocation.InvocationName -ne '.') {
                 ExpectedTrials           = ($canonicalPolicy.Count * $customizedTrials)
                 LogPath                  = $customizedLog
                 HeartbeatIntervalSeconds = $ComparisonHeartbeatSeconds
+                MaxRounds                = 3
+                MaxErroredFraction       = $(if ($customizedTransient) { 0.5 } else { 0.2 })
+                RecoveryWorkers          = 2
+                RetryDelaySeconds        = $(if ($customizedTransient) { 15 } else { 0 })
             }
             $customizedRecovery = Invoke-ErroredTrialRecovery -RunDir $bRunDir @customizedRecoveryParameters
             foreach ($recoveryAttempt in @($customizedRecovery.Attempts)) { $phaseTimings.Add($recoveryAttempt) }

@@ -1450,15 +1450,37 @@ function Invoke-VallyCompareShard {
     return $attempts.ToArray()
 }
 
+function Test-VallyTrialHasRecoverableError {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        $Record
+    )
+
+    if ($Record -isnot [System.Collections.IDictionary] -or $Record['type'] -cne 'trial-result') { return $false }
+    if ($Record['status'] -ceq 'error') { return $true }
+    $gradeResult = $Record['gradeResult']
+    if ($gradeResult -is [System.Collections.IDictionary]) {
+        if ($gradeResult['status'] -ceq 'error') { return $true }
+        foreach ($detail in @($gradeResult['details'])) {
+            if ($detail -is [System.Collections.IDictionary] -and $detail['status'] -ceq 'error') { return $true }
+        }
+    }
+    return $false
+}
+
 function Get-ErroredTrialRecord {
     <#
     .SYNOPSIS
-        Lists the executor-errored trials in a run's results.jsonl.
+        Lists the executor-errored or grading-errored trials in a run's results.jsonl.
     .DESCRIPTION
-        A trial that errored before the agent produced a trajectory leaves a hole in
-        every population the evidence gates reconcile. Only `trial-result` records with
-        `status: error`, a stimulus name, and an integer trial index are returned;
-        graded failures and malformed lines stay with the existing gates.
+        A trial that errored during execution or during LLM-judge grading leaves an
+        integrity gap in the evidence gates. Returns `trial-result` records with
+        `status: error` or a `gradeResult` / grader detail `status: error` that carry
+        a stimulus name and an integer trial index; clean failures and malformed lines
+        stay with the existing gates.
     .PARAMETER RunDir
         Run directory holding results.jsonl, or null when the run produced none.
     .OUTPUTS
@@ -1486,7 +1508,7 @@ function Get-ErroredTrialRecord {
         catch {
             continue
         }
-        if ($record -isnot [System.Collections.IDictionary] -or $record['type'] -cne 'trial-result' -or $record['status'] -cne 'error') { continue }
+        if (-not (Test-VallyTrialHasRecoverableError -Record $record)) { continue }
         $stimulus = $record['stimulus']
         $trialIndex = $record['trialIndex']
         if ($stimulus -isnot [string] -or [string]::IsNullOrWhiteSpace($stimulus)) { continue }
@@ -1593,8 +1615,8 @@ function Merge-RecoveredTrial {
                 continue
             }
             if ($record -isnot [System.Collections.IDictionary] -or $record['type'] -cne 'trial-result' -or
-                $record['status'] -cne 'success' -or $record['stimulus'] -isnot [string] -or
-                $record['trajectory'] -isnot [System.Collections.IDictionary]) { continue }
+                $record['status'] -cne 'success' -or (Test-VallyTrialHasRecoverableError -Record $record) -or
+                $record['stimulus'] -isnot [string] -or $record['trajectory'] -isnot [System.Collections.IDictionary]) { continue }
             if (-not $replacements.ContainsKey($record['stimulus'])) {
                 $replacements[$record['stimulus']] = [System.Collections.Generic.Queue[string]]::new()
             }
@@ -1620,7 +1642,7 @@ function Merge-RecoveredTrial {
         if ($record -is [System.Collections.IDictionary] -and $record['type'] -ceq 'run-summary') {
             $summaryIndex = $merged.Count
         }
-        elseif ($record -is [System.Collections.IDictionary] -and $record['type'] -ceq 'trial-result' -and $record['status'] -ceq 'error') {
+        elseif (Test-VallyTrialHasRecoverableError -Record $record) {
             $queue = $replacements[[string]$record['stimulus']]
             $trialIndex = $record['trialIndex']
             if ($queue -and $queue.Count -gt 0 -and ($trialIndex -is [int] -or $trialIndex -is [long])) {
@@ -1644,10 +1666,18 @@ function Merge-RecoveredTrial {
     if ($summaryIndex -ge 0 -and $replaced -gt 0 -and $remaining -eq 0) {
         $summary = [System.Text.Json.Nodes.JsonNode]::Parse($merged[$summaryIndex])
         $summary['hadExecutionErrors'] = [System.Text.Json.Nodes.JsonValue]::Create($false)
+        if ($null -ne $summary['hadGradingErrors']) {
+            $summary['hadGradingErrors'] = [System.Text.Json.Nodes.JsonValue]::Create($false)
+        }
         $evals = $summary['evals']
         if ($evals -is [System.Text.Json.Nodes.JsonArray]) {
             foreach ($entry in $evals) {
-                if ($entry -is [System.Text.Json.Nodes.JsonObject]) { $entry['hadExecutionErrors'] = [System.Text.Json.Nodes.JsonValue]::Create($false) }
+                if ($entry -is [System.Text.Json.Nodes.JsonObject]) {
+                    $entry['hadExecutionErrors'] = [System.Text.Json.Nodes.JsonValue]::Create($false)
+                    if ($null -ne $entry['hadGradingErrors']) {
+                        $entry['hadGradingErrors'] = [System.Text.Json.Nodes.JsonValue]::Create($false)
+                    }
+                }
             }
         }
         $merged[$summaryIndex] = $summary.ToJsonString($jsonOptions)
@@ -1698,6 +1728,10 @@ function Invoke-ErroredTrialRecovery {
         Recovery rounds allowed.
     .PARAMETER MaxErroredFraction
         Largest errored share of ExpectedTrials that is treated as transient.
+    .PARAMETER RecoveryWorkers
+        Concurrent worker count used during recovery invocations.
+    .PARAMETER RetryDelaySeconds
+        Base delay in seconds before recovery rounds when rate-limited or timed out.
     .OUTPUTS
         [hashtable] RunDir, Errored, Recovered, Remaining, and Attempts.
     #>
@@ -1743,7 +1777,13 @@ function Invoke-ErroredTrialRecovery {
         [int]$MaxRounds = 2,
 
         [ValidateRange(0.0, 1.0)]
-        [double]$MaxErroredFraction = 0.2
+        [double]$MaxErroredFraction = 0.2,
+
+        [ValidateRange(1, 64)]
+        [int]$RecoveryWorkers = 2,
+
+        [ValidateRange(0, 300)]
+        [int]$RetryDelaySeconds = 0
     )
 
     $errored = @(Get-ErroredTrialRecord -RunDir $RunDir)
@@ -1757,7 +1797,13 @@ function Invoke-ErroredTrialRecovery {
     $attempts = [System.Collections.Generic.List[object]]::new()
     $currentDir = $RunDir
     $safeWorker = ($Worker -replace '[^A-Za-z0-9._-]', '_')
+    $lastExitCategory = 'unknown'
     for ($round = 1; $round -le $MaxRounds -and $errored.Count -gt 0; $round++) {
+        if ($RetryDelaySeconds -gt 0 -and ($round -eq 1 -or $lastExitCategory -in @('rate-limited', 'connection', 'timeout'))) {
+            $delay = [Math]::Min(60, $RetryDelaySeconds * $round)
+            Write-Host "   Trial recovery: waiting ${delay}s before round $round to ease rate-limit pressure" -ForegroundColor DarkGray
+            Start-Sleep -Seconds $delay
+        }
         $groups = @($errored | Group-Object -Property Stimulus)
         $runs = [int](($groups | Measure-Object -Property Count -Maximum).Maximum)
         $outputDir = Join-Path $WorkRoot "$Phase-recovery-$round"
@@ -1765,10 +1811,31 @@ function Invoke-ErroredTrialRecovery {
         try {
             $specCopy = New-RecoveryEvalSpec -SpecPath $SpecPath -StimulusName @($groups.Name) -Label "$Phase-$safeWorker-$round"
             $recoveryArguments = [System.Collections.Generic.List[string]]::new()
+            $sawWorkers = $false
             for ($i = 0; $i -lt $Arguments.Count; $i++) {
-                $recoveryArguments.Add($Arguments[$i])
-                if ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--eval-spec') { $recoveryArguments.Add($specCopy); $i++ }
-                elseif ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--output-dir') { $recoveryArguments.Add($outputDir); $i++ }
+                if ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--eval-spec') {
+                    $recoveryArguments.Add('--eval-spec')
+                    $recoveryArguments.Add($specCopy)
+                    $i++
+                }
+                elseif ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--output-dir') {
+                    $recoveryArguments.Add('--output-dir')
+                    $recoveryArguments.Add($outputDir)
+                    $i++
+                }
+                elseif ($i + 1 -lt $Arguments.Count -and $Arguments[$i] -ceq '--workers') {
+                    $recoveryArguments.Add('--workers')
+                    $recoveryArguments.Add([string]$RecoveryWorkers)
+                    $sawWorkers = $true
+                    $i++
+                }
+                else {
+                    $recoveryArguments.Add($Arguments[$i])
+                }
+            }
+            if (-not $sawWorkers) {
+                $recoveryArguments.Add('--workers')
+                $recoveryArguments.Add([string]$RecoveryWorkers)
             }
             $recoveryArguments.Add('--runs')
             $recoveryArguments.Add([string]$runs)
@@ -1782,6 +1849,7 @@ function Invoke-ErroredTrialRecovery {
                 -Worker "${Worker}:recovery" `
                 -Attempt $round `
                 -HeartbeatIntervalSeconds $HeartbeatIntervalSeconds
+            $lastExitCategory = [string]$process.ExitCategory
             $attempts.Add([ordered]@{
                     phase          = $Phase
                     worker         = $process.Worker
@@ -1922,11 +1990,13 @@ function Invoke-VallySpec {
         [string]$VallyCommand = 'vally',
         [string]$LogPath,
         [string]$Tag,
-        [ValidateRange(1, 64)][int]$Workers = 8,
+        [ValidateRange(1, 64)][int]$Workers = 4,
         [int]$MaxErroredRetries = 2,
         [string]$RunKey,
         [string]$InputDigest,
         [string]$Worker,
+        [string]$ReasoningEffort,
+        [ValidateRange(0, 300)][int]$RetryDelaySeconds = 15,
         [ValidateRange(1, 3600)][int]$HeartbeatIntervalSeconds = 60
     )
 
@@ -1941,6 +2011,9 @@ function Invoke-VallySpec {
         '--output-dir', $OutputDir
         '--workers', $Workers
     )
+    if (-not [string]::IsNullOrWhiteSpace($ReasoningEffort)) {
+        $vallyArgs += @('--reasoning-effort', $ReasoningEffort)
+    }
     if (-not [string]::IsNullOrWhiteSpace($Tag)) {
         $vallyArgs += @('--tag', $Tag)
     }
@@ -1984,6 +2057,9 @@ function Invoke-VallySpec {
         $runDir = Resolve-VallyRunDir -OutputDir $attemptOutput
         $expectedTrials = 0
         foreach ($expected in @($configuration.stimuli.Values)) { $expectedTrials += [int]$expected.runs }
+        $isTransientError = $processResult.ExitCategory -in @('rate-limited', 'timeout', 'connection', 'authentication')
+        $recoveryFraction = if ($isTransientError) { 0.5 } else { 0.2 }
+        $recoveryDelay = if ($isTransientError) { $RetryDelaySeconds } else { 0 }
         $recovery = Invoke-ErroredTrialRecovery `
             -RunDir $runDir `
             -Arguments $vallyArgs `
@@ -1994,7 +2070,11 @@ function Invoke-VallySpec {
             -ExpectedTrials $expectedTrials `
             -LogPath $LogPath `
             -HeartbeatIntervalSeconds $HeartbeatIntervalSeconds `
-            -Command $VallyCommand
+            -Command $VallyCommand `
+            -MaxRounds 3 `
+            -MaxErroredFraction $recoveryFraction `
+            -RecoveryWorkers 2 `
+            -RetryDelaySeconds $recoveryDelay
         foreach ($recoveryAttempt in @($recovery.Attempts)) { $phaseTimings.Add($recoveryAttempt) }
         $runDir = $recovery.RunDir
         $attemptExitCode = Get-VallyRecoveredExitCode -ExitCode $processResult.ExitCode -Recovery $recovery -RunDir $runDir
@@ -2039,6 +2119,11 @@ function Invoke-VallySpec {
 
         if ([int]$aggregate.errored -le 0) { break }
         if ($attempt -lt $maxAttempts) {
+            if ($isTransientError -and $RetryDelaySeconds -gt 0) {
+                $retryWait = [Math]::Min(60, $RetryDelaySeconds * $attempt)
+                Write-Host "vally: waiting ${retryWait}s after $($processResult.ExitCategory) before retrying '$specLabel'..." -ForegroundColor DarkGray
+                Start-Sleep -Seconds $retryWait
+            }
             Write-Host "vally: $([int]$aggregate.errored) trial(s) errored for spec '$specLabel'; retrying to obtain a clean count (attempt $attempt of $($maxAttempts - 1) retries)..."
         }
     }
