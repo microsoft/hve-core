@@ -3,7 +3,7 @@ title: data-science-engineering-foundation
 description: "State, resume, reconstruction, job-lifecycle, transition, and flow-state mechanics for the Data Science and Engineering Coach. Loaded by the coach; not a user entry point."
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-08-19
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - skill
@@ -34,8 +34,9 @@ transitions, YAML-in-Markdown session state, artifact-based reconstruction,
 and flow-preserving interruption gates.
 
 Do not invoke it as a standalone data science and engineering workflow. Load `data-catalog`,
-`dataops`, `feasibility`, `experiment-design`, or `ml-experimentation`
-for job-specific methods and outputs.
+`dataops`, `feasibility`, `experiment-design`, `ml-experimentation`,
+`analysis-authoring`, or `evaluation-design` for job-specific methods and
+outputs.
 
 ## RPI depth matrix
 

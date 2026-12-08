@@ -3,7 +3,7 @@ title: Backlog Manager
 description: "Read-only backlog orchestrator for Azure DevOps, GitHub, and Jira. Classifies, plans, and grooms requests, and dispatches every mutation to a per-platform executor."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-08-18
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - agent
