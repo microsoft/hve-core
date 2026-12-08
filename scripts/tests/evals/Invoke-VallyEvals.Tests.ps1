@@ -1201,7 +1201,7 @@ Describe 'VallyRunner module' -Tag 'Unit' {
             $argv | Should -Not -Contain '--tag'
             $workersIndex = [array]::IndexOf($argv, '--workers')
             $workersIndex | Should -BeGreaterThan -1
-            $argv[$workersIndex + 1] | Should -Be '4'
+            $argv[$workersIndex + 1] | Should -Be '3'
         }
 
         It 'Forwards --reasoning-effort when -ReasoningEffort is supplied' {
@@ -4098,6 +4098,18 @@ stimuli:
             $workersIdx = [array]::IndexOf($script:CapturedRecoveryArgs, '--workers')
             $workersIdx | Should -BeGreaterThan -1
             $script:CapturedRecoveryArgs[$workersIdx + 1] | Should -Be '2'
+        }
+    }
+
+    Context 'Get-VallyExitCategory (transient transport classification)' {
+        It 'Classifies <Message> as <Expected>' -ForEach @(
+            @{ Message = 'HTTP Too Many Requests from upstream'; Expected = 'rate-limited' }
+            @{ Message = 'Request deadline exceeded before turn finished'; Expected = 'timeout' }
+            @{ Message = 'Error: Connection is disposed during stream'; Expected = 'connection' }
+            @{ Message = 'Upstream returned 503 Service Unavailable'; Expected = 'connection' }
+            @{ Message = 'socket hang up while reading response'; Expected = 'connection' }
+        ) {
+            Get-VallyExitCategory -ExitCode 1 -OutputText $Message | Should -Be $Expected
         }
     }
 

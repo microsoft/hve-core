@@ -1457,7 +1457,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                     -LogPath $baselineLog `
                     -HeartbeatIntervalSeconds $ComparisonHeartbeatSeconds `
                     -MaxRounds 3 `
-                    -MaxErroredFraction $(if ($baselineTransient) { 0.5 } else { 0.2 }) `
+                    -MaxErroredFraction $(if ($baselineProcess.ExitCategory -ne 'model-unavailable') { 0.5 } else { 0.2 }) `
                     -RecoveryWorkers 2 `
                     -RetryDelaySeconds $(if ($baselineTransient) { 15 } else { 0 })
                 foreach ($recoveryAttempt in @($baselineRecovery.Attempts)) { $phaseTimings.Add($recoveryAttempt) }
@@ -1532,7 +1532,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                 LogPath                  = $customizedLog
                 HeartbeatIntervalSeconds = $ComparisonHeartbeatSeconds
                 MaxRounds                = 3
-                MaxErroredFraction       = $(if ($customizedTransient) { 0.5 } else { 0.2 })
+                MaxErroredFraction       = $(if ($customizedProcess.ExitCategory -ne 'model-unavailable') { 0.5 } else { 0.2 })
                 RecoveryWorkers          = 2
                 RetryDelaySeconds        = $(if ($customizedTransient) { 15 } else { 0 })
             }

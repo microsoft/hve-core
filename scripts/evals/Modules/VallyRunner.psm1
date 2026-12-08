@@ -1080,9 +1080,9 @@ function Get-VallyExitCategory {
     $category = switch -Regex ($OutputText) {
         '(?i)\b(401|403|unauthorized|forbidden|authentication)\b' { 'authentication'; break }
         '(?i)\bmodel\b[^\r\n]*(not supported|unsupported|not found|unavailable|not available|not enabled)' { 'model-unavailable'; break }
-        '(?i)\b(429|rate[ -]?limit|quota)\b' { 'rate-limited'; break }
-        '(?i)\b(timeout|timed out|ETIMEDOUT)\b' { 'timeout'; break }
-        '(?i)\b(ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed)\b' { 'connection'; break }
+        '(?i)\b(429|rate[ -]?limit|too\s+many\s+requests|quota)\b' { 'rate-limited'; break }
+        '(?i)\b(timeout|timed out|ETIMEDOUT|deadline\s+exceeded)\b' { 'timeout'; break }
+        '(?i)\b(ECONNRESET|ECONNREFUSED|ECONNABORTED|ENOTFOUND|EPIPE|fetch failed|socket\s+hang\s+up|connection\s+(?:is\s+|got\s+)?(?:disposed|closed)|bad\s+gateway|service\s+unavailable|stream\s+error|502|503|504)\b' { 'connection'; break }
         default { 'unknown' }
     }
     return $category
@@ -1799,7 +1799,7 @@ function Invoke-ErroredTrialRecovery {
     $safeWorker = ($Worker -replace '[^A-Za-z0-9._-]', '_')
     $lastExitCategory = 'unknown'
     for ($round = 1; $round -le $MaxRounds -and $errored.Count -gt 0; $round++) {
-        if ($RetryDelaySeconds -gt 0 -and ($round -eq 1 -or $lastExitCategory -in @('rate-limited', 'connection', 'timeout'))) {
+        if ($RetryDelaySeconds -gt 0 -and ($round -eq 1 -or $lastExitCategory -ne 'success')) {
             $delay = [Math]::Min(60, $RetryDelaySeconds * $round)
             Write-Host "   Trial recovery: waiting ${delay}s before round $round to ease rate-limit pressure" -ForegroundColor DarkGray
             Start-Sleep -Seconds $delay
@@ -1990,7 +1990,7 @@ function Invoke-VallySpec {
         [string]$VallyCommand = 'vally',
         [string]$LogPath,
         [string]$Tag,
-        [ValidateRange(1, 64)][int]$Workers = 4,
+        [ValidateRange(1, 64)][int]$Workers = 3,
         [int]$MaxErroredRetries = 2,
         [string]$RunKey,
         [string]$InputDigest,
@@ -2057,9 +2057,10 @@ function Invoke-VallySpec {
         $runDir = Resolve-VallyRunDir -OutputDir $attemptOutput
         $expectedTrials = 0
         foreach ($expected in @($configuration.stimuli.Values)) { $expectedTrials += [int]$expected.runs }
-        $isTransientError = $processResult.ExitCategory -in @('rate-limited', 'timeout', 'connection', 'authentication')
-        $recoveryFraction = if ($isTransientError) { 0.5 } else { 0.2 }
-        $recoveryDelay = if ($isTransientError) { $RetryDelaySeconds } else { 0 }
+        $allowExtendedRecovery = $processResult.ExitCategory -ne 'model-unavailable'
+        $effectiveRetryDelay = if ($PSBoundParameters.ContainsKey('RetryDelaySeconds') -or $VallyCommand -eq 'vally') { $RetryDelaySeconds } else { 0 }
+        $recoveryFraction = if ($allowExtendedRecovery) { 0.5 } else { 0.2 }
+        $recoveryDelay = if ($allowExtendedRecovery -and $processResult.ExitCode -ne 0) { $effectiveRetryDelay } else { 0 }
         $recovery = Invoke-ErroredTrialRecovery `
             -RunDir $runDir `
             -Arguments $vallyArgs `
@@ -2119,8 +2120,8 @@ function Invoke-VallySpec {
 
         if ([int]$aggregate.errored -le 0) { break }
         if ($attempt -lt $maxAttempts) {
-            if ($isTransientError -and $RetryDelaySeconds -gt 0) {
-                $retryWait = [Math]::Min(60, $RetryDelaySeconds * $attempt)
+            if ($allowExtendedRecovery -and $effectiveRetryDelay -gt 0) {
+                $retryWait = [Math]::Min(60, $effectiveRetryDelay * $attempt)
                 Write-Host "vally: waiting ${retryWait}s after $($processResult.ExitCategory) before retrying '$specLabel'..." -ForegroundColor DarkGray
                 Start-Sleep -Seconds $retryWait
             }
