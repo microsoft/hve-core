@@ -3,7 +3,7 @@ id: "0001"
 title: "Adopt phase-gated ADR Creator aligned with peer planners"
 description: "Adopt a phase-gated ADR Creator agent and supporting skills/instructions that align ADR authoring with peer planners (Security, RAI, SSSC) under MADR v4.0.0 plus hve-core extensions for IDs, lineage, and ASR triggers."
 author: "HVE Core Maintainers"
-ms.date: "2026-08-20"
+ms.date: "2026-12-03"
 ms.topic: "reference"
 status: "accepted"
 proposed_date: "2026-05-01"
@@ -168,6 +168,20 @@ Compliance with this decision is confirmed by four mechanisms:
 3. Plugin generation: at the time of this decision, `npm run plugin:generate` regenerated the `project-planning` plugin from `collections/project-planning.collection.yml`. Its current replacement is `npm run plugin:sync`, which derives the sole root `plugin.json` from git-tracked `.github` paths; `npm run lint:plugin-manifest` reports drift without writing.
 4. Self-validation: this ADR itself was produced by the ADR Creator under `entryMode: capture`, `outputTemplate: madr-v4`, `diagramFormat: mermaid`, and `autonomyTier: full`, exercising every Frame and Decide gate plus the Govern allocator and frontmatter validator end-to-end.
 
+> **Update (2026-12-03): implementation layout since acceptance.** The decision
+> and its confirmation mechanisms stand; some of the artifacts they name have
+> moved. The identity contract is now the `adr-author` skill's
+> `references/adr-identity.md`, and the disclaimer text is the
+> `disclaimer-language` skill at `.github/skills/shared/disclaimer-language/SKILL.md`.
+> The `adr-identity.instructions.md` and `disclaimer-language.instructions.md`
+> files no longer exist, so the instruction split is `adr-standards`,
+> `adr-byo-template`, and `adr-handoff` plus that skill reference.
+> `npm run test:py` runs every Python skill suite and takes no skill-name
+> argument, and the `adr-author` suite has grown beyond the count cited above.
+> `lint:adr-consistency` is chained from `npm run validate:local` and runs in PR
+> validation through `.github/workflows/adr-consistency-validation.yml`, which
+> closes the gap recorded under Risks and Mitigations.
+
 ## Pros and Cons of the Options
 
 ### Option A
@@ -298,6 +312,9 @@ No data migration is required: ADRs are markdown files with stable frontmatter a
 * Handoff protocol: `.github/instructions/project-planning/adr-handoff.instructions.md`
 * Disclaimer language: `.github/instructions/shared/disclaimer-language.instructions.md`
 * Skill: `.github/skills/project-planning/adr-author/SKILL.md`
+* Identity contract, current location: `.github/skills/project-planning/adr-author/references/adr-identity.md`
+* Disclaimer language, current location: `.github/skills/shared/disclaimer-language/SKILL.md`
+* Consistency validation workflow: `.github/workflows/adr-consistency-validation.yml`
 * Project ADR configuration: `docs/planning/adrs/.adr-config.yml`
 * Frontmatter and consistency schemas: `scripts/linting/schemas/adr-frontmatter.schema.json`, `scripts/linting/schemas/adr-config.schema.json`, `scripts/linting/schemas/adr-consistency-rules.schema.json`, routed via `scripts/linting/schemas/schema-mapping.json`.
 * PowerShell frontmatter validation: `scripts/linting/Validate-MarkdownFrontmatter.ps1` consumes the shared schemas through `scripts/linting/Modules/FrontmatterValidation.psm1`.
