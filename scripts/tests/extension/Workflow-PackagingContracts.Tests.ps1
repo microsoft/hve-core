@@ -1027,7 +1027,11 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string]$authorize['environment'] | Should -BeExactly 'release-governance'
         [string[]]@($document['jobs']['package']['needs']) | Should -Be @('authorize')
 
-        $document['on']['workflow_call'].Contains('secrets') | Should -BeFalse
+        [string[]]@($document['on']['workflow_call']['secrets'].Keys) | Should -Be @('RELEASE_APP_PRIVATE_KEY')
+        [bool]$document['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] | Should -BeTrue
+        $stepNames = [string[]]@($authorize['steps'] | ForEach-Object { [string]$_['name'] })
+        [array]::IndexOf($stepNames, 'Validate governance key delivery') |
+            Should -BeLessThan ([array]::IndexOf($stepNames, 'Generate governance-read Release App token'))
         $token = Get-NamedJobStep -Document $document -JobName 'authorize' `
             -StepName 'Generate governance-read Release App token'
         $token['with'].Contains('permission-administration') | Should -BeFalse
