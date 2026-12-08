@@ -1,0 +1,331 @@
+<!doctype html>
+<!-- Copyright (c) Microsoft Corporation. Licensed under the MIT License. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Introducing HVE Core</title>
+  <link rel="stylesheet" href="vendor/reveal.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="components.css">
+  <script defer src="vendor/reveal.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="content.js"></script>
+  <script defer src="components.js"></script>
+  <script defer src="deck.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#presenter-controls">Skip to presentation controls</a>
+  <div id="startup" role="status">Loading the presentation. Run npm ci and npm run build in slides/hve-core-intro/, then open dist/index.html.</div>
+  <noscript>Enable JavaScript for the presentation controls. This deck does not run a live agent.</noscript>
+  <div class="reveal">
+    <main class="slides" tabindex="0" aria-label="Introducing HVE Core presentation">
+
+      <section id="opening" class="cover-slide" data-title="Introducing HVE Core" data-chapter="Introduction" data-sources="hve-readme,plugin-inventory">
+        <div class="eyebrow">MICROSOFT / HVE CORE · DECEMBER 2026</div>
+        <h1 data-deck-title>Introducing HVE Core</h1>
+        <p class="lead" data-deck-description>An enterprise-grade agentic SDLC framework for GitHub Copilot.</p>
+        <div class="principle-bar"><strong>Core principle:</strong> AI carries the rules, humans keep the judgment.</div>
+        <div class="two-up">
+          <article class="panel">
+            <h2>What it is</h2>
+            <p>Reusable agents, skills, instructions, and canvases that bring ~80+ engineering standards into Copilot sessions.</p>
+          </article>
+          <article class="panel">
+            <h2>What we will cover</h2>
+            <p>Agentic SDLC architecture, built-in artifacts, how Vally evals earn trust, and adopting via the plugin.</p>
+          </article>
+        </div>
+        <div class="slide-bottom"><span>microsoft/hve-core · plugin.json v3.2.2</span><span>Snapshot: December 7, 2026 · Includes scripted examples</span></div>
+        <aside class="notes">Welcome! Today is a 15-minute introduction to HVE Core — Hypervelocity Engineering Core — for teams who haven't used it yet. We will cover four things: why HVE Core exists for enterprise agentic SDLCs, what agents, skills, and instructions ship out of the box, how our evaluation pipeline builds confidence in AI artifacts, and how to adopt it in your own repo with the Copilot plugin. Keep one sentence in mind throughout: AI carries the rules, humans keep the judgment.</aside>
+      </section>
+
+      <section id="what-is-hve-core" data-title="What HVE Core solves" data-chapter="Overview" data-sources="hve-readme,rpi-workflow">
+        <div class="eyebrow">01 / OVERVIEW</div>
+        <h2>Move standards from tribal memory into the workflow</h2>
+        <div class="slide-body">
+          <div class="compare-grid">
+            <article class="compare-card">
+              <span class="label">AD HOC AI CODING</span>
+              <h3>Every chat starts from zero</h3>
+              <ul>
+                <li>Security, privacy, and coding rules depend on what each developer remembers to prompt.</li>
+                <li>Context fills up and resets across sessions, losing decisions and rationale.</li>
+                <li>Reviewers receive opaque diffs with no written trace of assumptions or checks.</li>
+              </ul>
+            </article>
+            <article class="compare-card accent">
+              <span class="label">WITH HVE CORE</span>
+              <h3>Structured, repeatable engineering</h3>
+              <ul>
+                <li>Standards load automatically via path-scoped instructions and domain skills.</li>
+                <li>Durable Markdown artifacts in <code>.copilot-tracking/</code> preserve context across chats.</li>
+                <li>Explicit human gates keep accountability for tradeoffs, sign-off, and architecture.</li>
+              </ul>
+            </article>
+          </div>
+          <div class="gate-banner"><strong>Adoption posture:</strong> HVE Core is an opinionated, fast-moving pattern library — use it as-is via the plugin or adapt patterns into your own repository with <code>/hve-builder</code>.</div>
+        </div>
+        <aside class="notes">Most teams already use Copilot for individual prompts, and quickly hit the same three walls: standards live in wikis nobody pastes into chat, long sessions lose earlier decisions when context compacts, and reviewers get large AI-generated diffs with no paper trail. HVE Core solves this by encoding your standards and workflow into Copilot itself. Also notice the honest caveat at the bottom from our README: HVE Core evolves quickly, so treat it as a living source of engineering patterns that you can adopt directly or fork and tailor for your organization.</aside>
+      </section>
+
+      <section id="agentic-sdlc" data-title="Enterprise-grade agentic SDLC" data-chapter="Agentic SDLC" data-sources="hve-guide,hve-readme">
+        <div class="eyebrow">02 / AGENTIC SDLC</div>
+        <h2>Nine stages from discovery to operations</h2>
+        <div class="slide-body">
+          <ol class="lifecycle-bands" aria-label="Nine-stage AI-assisted project lifecycle">
+            <li>
+              <span class="label">DISCOVER &amp; DEFINE</span>
+              <h3>Shape the right work</h3>
+              <ul class="stage-list">
+                <li><span class="stage-num">01</span><span>Setup &amp; repo onboarding</span></li>
+                <li><span class="stage-num">02</span><span>Discovery &amp; research</span></li>
+                <li><span class="stage-num">03</span><span>Product &amp; ADR definition</span></li>
+              </ul>
+            </li>
+            <li>
+              <span class="label">PLAN &amp; BUILD</span>
+              <h3>Break down and execute</h3>
+              <ul class="stage-list">
+                <li><span class="stage-num">04</span><span>Backlog decomposition</span></li>
+                <li><span class="stage-num">05</span><span>Sprint planning</span></li>
+                <li><span class="stage-num">06</span><span>Guided implementation</span></li>
+              </ul>
+            </li>
+            <li>
+              <span class="label">VERIFY &amp; OPERATE</span>
+              <h3>Ship and sustain safely</h3>
+              <ul class="stage-list">
+                <li><span class="stage-num">07</span><span>Acceptance &amp; code review</span></li>
+                <li><span class="stage-num">08</span><span>PR delivery &amp; release</span></li>
+                <li><span class="stage-num">09</span><span>Docs, RCA &amp; operations</span></li>
+              </ul>
+            </li>
+          </ol>
+          <div class="governance-strip">
+            <div class="gov-item"><strong>~80+ shift-left standards</strong><span>OWASP, NIST AI RMF, WCAG 2.2, MCSB, OpenSSF, and privacy built in.</span></div>
+            <div class="gov-item"><strong>9 role guides</strong><span>Tailored entry points for Engineers, TPMs, Architects, Security, DS, SRE, and UX.</span></div>
+            <div class="gov-item"><strong>Human sign-off enforced</strong><span>Agents never check human review boxes; backlog tools halt until a human approves.</span></div>
+          </div>
+        </div>
+        <aside class="notes">What makes an agentic SDLC enterprise-grade isn't faster autocomplete — it's coverage across the entire delivery lifecycle with governance built in from day one. HVE Core maps tooling to nine stages, from Setup and Discovery through Review, Delivery, and Operations, with feedback loops for rework, hotfixes, and next iterations. Nine role guides help engineers, TPMs, architects, security leads, data scientists, SREs, and UX practitioners find the right tools for their stage. Crucially, human review checkboxes are enforced as a hard rule: agents are prohibited from checking them off.</aside>
+      </section>
+
+      <section id="rpi-workflow" data-title="The RPI execution loop" data-chapter="Agentic SDLC" data-sources="rpi-workflow,hve-guide">
+        <div class="eyebrow">02 / AGENTIC SDLC · CORE ENGINE</div>
+        <h2>RPI turns complex changes into auditable checkpoints</h2>
+        <div class="slide-body">
+          <ol class="story-flow" aria-label="Research, Plan, Implement, and Review phases">
+            <li>
+              <strong>1. Research</strong>
+              <span>Gather repo facts, constraints, and open questions before proposing edits.</span>
+              <span class="artifact-pill">research.md</span>
+            </li>
+            <li>
+              <strong>2. Plan</strong>
+              <span>Draft phased tasks, validation checks, and run an independent plan critique.</span>
+              <span class="artifact-pill">plan.md</span>
+            </li>
+            <li>
+              <strong>3. Implement</strong>
+              <span>Execute approved tasks in scope, record deviations, and run targeted tests.</span>
+              <span class="artifact-pill">changes.md</span>
+            </li>
+            <li>
+              <strong>4. Review</strong>
+              <span>Verify acceptance criteria (<code>rpi-review</code>) and simplify (<code>rpi-refine</code>).</span>
+              <span class="artifact-pill">review.md</span>
+            </li>
+          </ol>
+          <div class="gate-banner"><strong>Flexible control:</strong> Run each phase manually with slash commands (<code>/rpi-research</code>, <code>/rpi-plan</code>) or coordinate end-to-end with <strong>RPI Agent</strong> and the live <strong>RPI Workflow</strong> canvas.</div>
+        </div>
+        <aside class="notes">At the heart of day-to-day engineering in HVE Core is RPI: Research, Plan, Implement, and Review. Instead of asking a model to one-shot a ten-file change, each phase writes a durable Markdown artifact into .copilot-tracking/. Those files survive chat compaction, let teammates inspect reasoning before a single line of code is touched, and allow you to resume in a fresh chat without re-explaining context. You can invoke individual phase skills yourself or pick RPI Agent to coordinate the loop and open the interactive RPI Workflow canvas beside your chat.</aside>
+      </section>
+
+      <section id="artifact-architecture" data-title="Agents, skills, and instructions" data-chapter="Artifacts" data-sources="ai-artifacts,plugin-inventory">
+        <div class="eyebrow">03 / ARTIFACTS · COPILOT HARNESS</div>
+        <h2>Three primitives customize Copilot without custom tooling</h2>
+        <div class="slide-body">
+          <div class="primitive-grid">
+            <article class="primitive-card featured">
+              <span class="label">.AGENT.MD</span>
+              <div class="primitive-stat"><strong>28</strong><span>+ 23 subagents</span></div>
+              <h3>Agents &amp; Subagents</h3>
+              <p>Orchestrate multi-step workflows, preload required skills via <code>skills:</code>, and delegate isolated context to subagents via <code>task</code>.</p>
+            </article>
+            <article class="primitive-card">
+              <span class="label">SKILL.MD</span>
+              <div class="primitive-stat"><strong>95</strong><span>skill packages</span></div>
+              <h3>Skills (Slash Commands)</h3>
+              <p>Reusable procedures, domain references, and scripts. User-invocable skills run as <code>/slash</code> commands (replacing legacy <code>.prompt.md</code> files).</p>
+            </article>
+            <article class="primitive-card">
+              <span class="label">.INSTRUCTIONS.MD</span>
+              <div class="primitive-stat"><strong>36</strong><span>rule files</span></div>
+              <h3>Instructions</h3>
+              <p>Coding standards and guardrails scoped with <code>applyTo:</code> globs — applied automatically when matching files are read or edited.</p>
+            </article>
+          </div>
+          <div class="canvas-strip">
+            <div><strong>Plus 3 plugin Canvas extensions:</strong> interactive side-panel UIs rendered beside chat (experimental Copilot feature).</div>
+            <div><code>RPI Workflow</code> · <code>Code Review</code> · <code>Session Log</code></div>
+          </div>
+        </div>
+        <aside class="notes">HVE Core targets the Copilot harness — the runtime behind VS Code's default Copilot sessions and Copilot CLI — using three clean artifact primitives defined in root plugin.json v3.2.2. First, 28 agents plus 23 specialized subagents orchestrate workflows and isolate heavy context. Second, 95 skills bundle reusable procedures, templates, and scripts; in the Copilot harness, user-invocable skills are your slash commands, replacing the older .prompt.md pattern. Third, 36 instruction files attach automatically via applyTo globs whenever you read or edit matching files. Finally, the plugin adds 3 interactive canvases: RPI Workflow, Code Review, and Session Log.</aside>
+      </section>
+
+      <section id="catalog-overview" data-title="What ships out of the box" data-chapter="Artifacts" data-sources="plugin-inventory,hve-guide">
+        <div class="eyebrow">03 / ARTIFACTS · CAPABILITY MAP</div>
+        <h2>Reusable domain expertise across the stack</h2>
+        <div class="slide-body">
+          <div class="catalog-grid">
+            <article class="catalog-card">
+              <span class="label">DELIVERY &amp; ENGINEERING</span>
+              <h3>Core workflows &amp; languages</h3>
+              <p>RPI phases, functional code review, Git &amp; PR automation, documentation, and language/IaC coding standards.</p>
+              <div class="catalog-examples"><code>RPI Agent</code><code>/code-review</code><code>/pull-request</code><code>/hve-builder</code><code>Python · C# · Rust · TS · Bicep · TF</code></div>
+            </article>
+            <article class="catalog-card">
+              <span class="label">SECURITY, RAI &amp; COMPLIANCE</span>
+              <h3>Shift-left planners &amp; reviewers</h3>
+              <p>Six-phase planners, threat modeling, supply-chain hardening, Responsible AI, privacy, and WCAG 2.2 accessibility.</p>
+              <div class="catalog-examples"><code>Security Planner</code><code>SSSC Planner</code><code>RAI Planner</code><code>Privacy</code><code>Accessibility</code><code>OWASP · NIST · MCSB</code></div>
+            </article>
+            <article class="catalog-card">
+              <span class="label">PRODUCT, ARCHITECTURE &amp; UX</span>
+              <h3>Requirements to backlog</h3>
+              <p>Design Thinking coaching, BRD/PRD authoring, Architecture Decision Records, C4 diagrams, and tracker sync.</p>
+              <div class="catalog-examples"><code>PRD / BRD Builder</code><code>ADR Creator</code><code>System Arch Reviewer</code><code>DT Coach</code><code>ADO · GitHub · Jira</code></div>
+            </article>
+            <article class="catalog-card">
+              <span class="label">DATA SCIENCE, SRE &amp; OPS</span>
+              <h3>Evidence-driven operations</h3>
+              <p>DataOps, ML experimentation, SLO planning, hypothesis-driven root cause analysis, and engagement reporting.</p>
+              <div class="catalog-examples"><code>DS/ML Coach</code><code>/root-cause-analysis</code><code>/performance-slo-planner</code><code>/incident-response</code></div>
+            </article>
+          </div>
+        </div>
+        <aside class="notes">Here is how those 180-plus components group into four everyday areas. In core engineering, you get RPI, functional code review, PR creation, HVE Builder for authoring your own customizations, and instructions for Python, C#, Rust, TypeScript, PowerShell, Bash, Bicep, and Terraform. In security and compliance, dedicated planners and reviewers bring OWASP web/LLM/Agentic/MCP, NIST AI RMF, MCSB, supply-chain security, privacy, and WCAG 2.2 accessibility directly into design reviews. Product and architecture cover BRDs, PRDs, ADRs, Design Thinking, and ADO/GitHub/Jira backlogs. Data Science and SRE cover ML experimentation, SLOs, and hypothesis-driven root cause analysis.</aside>
+      </section>
+
+      <section id="walkthrough" class="demo-slide" data-title="Walkthrough: RPI in action" data-chapter="Walkthrough" data-sources="rpi-workflow,ai-artifacts">
+        <div class="slide-meta"><span class="tag">Scripted walkthrough</span></div>
+        <h2>Walkthrough: from request to reviewed diff</h2>
+        <div class="slide-body"><div class="demo" data-demo="rpiWalkthrough"></div></div>
+        <aside class="notes">Let's walk through a quick 4-step example using Next step — this is a scripted browser-local illustration, not a live agent run. Step 1: a developer picks RPI Agent and asks for webhook signature verification. Step 2: RPI Agent asks how much autonomy you want — here we choose "Research and plan with me" so it stops before editing code. Step 3: path-scoped instructions load automatically, producing a durable plan with an unchecked human review gate. Step 4: after approval, rpi-implement applies the scoped diff, checks off tasks, and hands verified evidence to rpi-review.</aside>
+      </section>
+
+      <section id="evals-confidence" data-title="Confidence through evals" data-chapter="Evals" data-sources="evals-overview,evals-ci">
+        <div class="eyebrow">04 / EVALUATIONS · TRUSTING AI ARTIFACTS</div>
+        <h2>We test prompts and agents like production code</h2>
+        <div class="slide-body">
+          <div class="eval-layers">
+            <article class="eval-card">
+              <span class="label">LAYER 1 · DETERMINISTIC GATES</span>
+              <h3>Fast static &amp; structural checks</h3>
+              <ul>
+                <li><strong>Frontmatter &amp; skill hygiene:</strong> JSON schema checks and <code>vally lint</code> over every <code>SKILL.md</code>.</li>
+                <li><strong>Cold-start byte budgets:</strong> <code>lint:cold-start</code> blocks bloat in preloaded agent context.</li>
+                <li><strong>Supply-chain &amp; unit tests:</strong> SHA-pinned workflows, Pester, Pytest, and link/markdown validation.</li>
+              </ul>
+            </article>
+            <article class="eval-card behavioral">
+              <span class="label">LAYER 2 · VALLY BEHAVIORAL EVALS</span>
+              <h3>Real model trials via <code>copilot-sdk</code></h3>
+              <ul>
+                <li><strong>Skill &amp; agent behavior:</strong> multi-run trials (<code>runs: 3+</code>) verify domain guidance under non-determinism.</li>
+                <li><strong>Multi-turn conformance:</strong> staged workspaces + model-judge graders test planners end to end.</li>
+                <li><strong>Baseline equivalence:</strong> compares customized <code>rpi-agent</code> against bare GPT &amp; Claude baselines.</li>
+              </ul>
+            </article>
+          </div>
+          <div class="gate-banner"><strong>Fail-closed CI assurance:</strong> Every PR builds a digest-signed eval plan (<code>agent-eval-plan.json</code>), isolates <code>COPILOT_HOME</code> per shard, retries transient executor faults, and fails closed if any required evidence is missing or malformed.</div>
+        </div>
+        <aside class="notes">A fair question from any engineering leader is: how do we know an edited prompt or new model version won't silently break our agents? In HVE Core, we treat AI artifacts like production software with two layers of verification. Layer 1 runs fast deterministic gates on every PR: frontmatter schemas, vally lint skill-hygiene checks, and static cold-start byte budgets so agents don't bloat your context window. Layer 2 runs behavioral evaluations using Vally and the Copilot SDK — multi-run trials, multi-turn planner conformance with staged workspaces and judge graders, and baseline-equivalence tests against uncustomized GPT and Claude models. CI builds a digest-signed plan and fails closed if any required producer evidence is missing.</aside>
+      </section>
+
+      <section id="plugin-adoption" data-title="Adopt with the Copilot plugin" data-chapter="Adoption" data-sources="install-guide,plugin-inventory">
+        <div class="eyebrow">05 / ADOPTION · PLUGIN &amp; TEAM ROLLOUT</div>
+        <h2>Bring HVE Core to any project in two commands</h2>
+        <div class="slide-body">
+          <div class="adopt-split">
+            <ul class="adopt-routes" aria-label="HVE Core installation routes">
+              <li class="recommended">
+                <strong>1. Copilot Plugin (Recommended)</strong>
+                <span>Full agents, skills, instructions, and canvases in VS Code and Copilot CLI. Follows <code>main</code>.</span>
+              </li>
+              <li>
+                <strong>2. Team Repository Default</strong>
+                <span>Commit <code>.github/copilot/settings.json</code> to offer the plugin to every contributor without copying files.</span>
+              </li>
+              <li>
+                <strong>3. Repository-Owned Copy</strong>
+                <span>Run <code>hve-core-installer</code> to copy manifest files into <code>.github/</code> when you want local forks or pinning.</span>
+              </li>
+              <li>
+                <strong>4. VS Code Marketplace Extension</strong>
+                <span><code>ise-hve-essentials.hve-core</code> — release-gated VSIX with SPDX/provenance attestations (no canvases).</span>
+              </li>
+            </ul>
+            <div data-example="pluginConfig"></div>
+          </div>
+        </div>
+        <aside class="notes">Adopting HVE Core in another project takes less than two minutes. The recommended route for most developers is the single hve-core Copilot plugin: run those two CLI commands — or use /plugin marketplace add microsoft/hve-core and /plugin install hve-core@hve-core in VS Code Copilot Chat. VS Code discovers plugins installed by the CLI automatically. To roll it out across a whole team without copying a single agent file into your repo, commit that short .github/copilot/settings.json snippet. If your team needs to customize or pin versions, use the hve-core-installer skill to copy the manifest components into your repo, or install the release-gated VS Code Marketplace extension for SPDX and provenance attestations.</aside>
+      </section>
+
+      <section id="getting-started" class="closing-slide" data-title="First 5 minutes on your project" data-chapter="Next Steps" data-sources="install-guide,hve-readme">
+        <div class="eyebrow">06 / NEXT STEPS</div>
+        <h2>Try HVE Core on a real task today</h2>
+        <div class="slide-body">
+          <ol class="start-steps" aria-label="Three steps to start using HVE Core">
+            <li>
+              <span class="step-num">STEP 01</span>
+              <strong>Install the plugin</strong>
+              <p>Add <code>microsoft/hve-core</code> and install <code>hve-core@hve-core</code> in the Copilot harness, then reload VS Code.</p>
+            </li>
+            <li>
+              <span class="step-num">STEP 02</span>
+              <strong>Ignore tracking state</strong>
+              <p>Add <code>.copilot-tracking/</code> to your project's <code>.gitignore</code> so working research and plans stay local.</p>
+            </li>
+            <li>
+              <span class="step-num">STEP 03</span>
+              <strong>Run your first RPI loop</strong>
+              <p>Pick <strong>RPI Agent</strong> (or type <code>/hve-core:</code>) and start with Research + Plan on your next multi-file change.</p>
+            </li>
+          </ol>
+          <div class="guardrail-row">
+            <div class="guardrail-card"><strong>Pick one install route at a time:</strong> installing both the plugin and the extension registers duplicate agents.</div>
+            <div class="guardrail-card"><strong>Make it yours:</strong> run <code>/hve-builder</code> to author or review custom agents, skills, and instructions for your team.</div>
+          </div>
+        </div>
+        <div class="slide-bottom"><span>microsoft/hve-core · https://microsoft.github.io/hve-core/</span><span>Controls: S Sources · N Notes · O Slides · ? Keys</span></div>
+        <aside class="notes">To wrap up, here is your 5-minute quickstart. First, install the hve-core plugin in the Copilot harness and reload VS Code so path-specific instructions register. Second, add .copilot-tracking/ to your project's .gitignore so durable working artifacts stay out of git history. Third, open Copilot Chat, select RPI Agent or type /hve-core: to browse skills, and try Research plus Plan on a real change. Just remember to keep one install route active at a time so agents don't appear twice, and whenever you want to adapt patterns to your team's conventions, invoke /hve-builder. Thank you — happy to take questions!</aside>
+      </section>
+
+    </main>
+  </div>
+  <nav id="presenter-controls" aria-label="Presentation controls">
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span> HVE CORE <span id="chapter-label">Introduction</span></div>
+    <div class="utility-controls">
+      <button type="button" id="overview-button">Slides</button>
+      <button type="button" data-dialog="sources">Sources</button>
+      <button type="button" data-dialog="notes">Notes</button>
+      <button type="button" data-dialog="help">Keys</button>
+      <button type="button" id="motion-button" aria-pressed="false">Motion off</button>
+      <button type="button" id="fullscreen-button" aria-pressed="false">Full screen</button>
+    </div>
+    <div class="slide-controls">
+      <button type="button" id="previous-slide" aria-label="Previous slide">&#8592;</button>
+      <output id="slide-count" aria-label="Current slide"></output>
+      <button type="button" id="next-slide" aria-label="Next slide">&#8594;</button>
+    </div>
+  </nav>
+  <div id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <dialog id="detail-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header"><h2 id="dialog-title"></h2><button type="button" id="close-dialog">Close <kbd>Esc</kbd></button></div>
+    <div id="dialog-content" tabindex="0"></div>
+  </dialog>
+</body>
+</html>

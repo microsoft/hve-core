@@ -1,0 +1,5 @@
+{
+  "title": "Introducing HVE Core",
+  "description": "An enterprise-grade agentic SDLC framework for GitHub Copilot: architecture, artifacts, evaluations, and plugin adoption.",
+  "sourceNote": "Product facts and component counts reflect microsoft/hve-core (plugin.json v3.2.2) as of December 7, 2026. Walkthrough conversations, plans, and diffs are scripted examples."
+}
