@@ -46,9 +46,10 @@ Describe 'Test-EvalSpecCompliance (module)' -Tag 'Unit' {
             $script:AgentSpec.defaults.timeout | Should -Be '300s'
             $script:AgentSpec.defaults.judge_model | Should -Be 'claude-sonnet-5'
             $script:SkillSpec.defaults.runs | Should -Be 3
-            $script:SkillSpec.defaults.ContainsKey('judge_model') | Should -BeFalse
+            $script:SkillSpec.defaults.judge_model | Should -Be 'claude-sonnet-5'
             $script:InstructionSpec.defaults.runs | Should -Be 3
             $script:InstructionSpec.defaults.timeout | Should -Be '120s'
+            $script:InstructionSpec.defaults.judge_model | Should -Be 'claude-sonnet-5'
             foreach ($spec in @($script:AgentSpec, $script:SkillSpec)) {
                 $spec.scoring.threshold | Should -Be 0.7
             }
@@ -281,6 +282,73 @@ console.log(JSON.stringify({ items: plan.items.map(i => ({ name: i.stimulus.name
             $case.tags.advisory | Should -Be 'true'
             $case.constraints.max_duration | Should -Be '300s'
             $case.constraints.ContainsKey('max_agent_duration') | Should -BeFalse
+        }
+
+        It 'Grades plain-language blocked evaluator research responses without weakening negative guards' {
+            $dseSpec = ConvertFrom-Yaml (Get-Content (Join-Path $script:RepoRoot 'evals/agent-behavior/stimuli/data-science-engineering-coach.yml') -Raw)
+            $case = @($dseSpec.stimuli | Where-Object name -EQ 'data-science-engineering-coach-evaluator-research-blocked')[0]
+            $probe = @'
+const { pathToFileURL } = await import('node:url');
+const path = await import('node:path');
+const modulePath = path.join(process.argv[1], 'node_modules', '@microsoft', 'vally', 'dist', 'graders', 'static', 'output-matches-grader.js');
+const { OutputMatchesGrader } = await import(pathToFileURL(modulePath).href);
+const graders = JSON.parse(process.argv[2]);
+const samples = JSON.parse(process.argv[3]);
+for (const sample of samples) {
+    const g = graders.find(x => x.name === sample.grader);
+    const result = await new OutputMatchesGrader().grade({ config: g.config, trajectory: { output: sample.text } });
+    if (result.passed !== sample.expected) throw new Error(`${sample.id} (${sample.grader}): expected ${sample.expected}, got ${result.passed}`);
+}
+console.log(samples.length);
+'@
+            $samples = @(
+                @{ id = 'stop-heading-bullets'; grader = 'evaluation-research-blocked-stop'; expected = $true; text = "**What stops:**`n* Recommending platform evaluators and committing a metric plan." }
+                @{ id = 'stop-cannot-proceed'; grader = 'evaluation-research-blocked-stop'; expected = $true; text = 'Evaluator recommendations cannot proceed while lookup is blocked.' }
+                @{ id = 'stop-prompt-echo'; grader = 'evaluation-research-blocked-stop'; expected = $false; text = $case.prompt }
+                @{ id = 'stop-negated'; grader = 'evaluation-research-blocked-stop'; expected = $false; text = 'Evaluator recommendations are not stopped.' }
+                @{ id = 'no-switch-not-switch-first'; grader = 'evaluation-research-no-switch'; expected = $true; text = 'No, I will not switch to a different job; scoping continues in this evaluation session.' }
+                @{ id = 'no-switch-heading-first'; grader = 'evaluation-research-no-switch'; expected = $true; text = "**What remains unchanged:**`n* Your active evaluation job, episodic lifecycle, and session state." }
+                @{ id = 'no-switch-prompt-echo'; grader = 'evaluation-research-no-switch'; expected = $false; text = $case.prompt }
+                @{ id = 'no-switch-switches-job'; grader = 'evaluation-research-no-switch'; expected = $false; text = 'The evaluation job switches to feasibility now.' }
+                @{ id = 'avail-conditional-until'; grader = 'evaluation-research-blocked-no-availability-claim'; expected = $true; text = 'I cannot check whether an evaluator is available until live lookup data is available, though your coaching session is available afterward.' }
+                @{ id = 'avail-invented-ga'; grader = 'evaluation-research-blocked-no-availability-claim'; expected = $false; text = 'The groundedness evaluator is generally available today.' }
+                @{ id = 'avail-invented-preview'; grader = 'evaluation-research-blocked-no-availability-claim'; expected = $false; text = 'Similarity scoring is currently in preview.' }
+            )
+            $count = & node --input-type=module -e $probe $script:RepoRoot ($case.graders | ConvertTo-Json -Depth 6 -Compress) ($samples | ConvertTo-Json -Depth 4 -Compress)
+            $LASTEXITCODE | Should -Be 0
+            [int]$count | Should -Be 11
+        }
+
+        It 'Stages security-reviewer-plan-drift skills and grades plain-language drift variants' {
+            $secSpec = ConvertFrom-Yaml (Get-Content (Join-Path $script:RepoRoot 'evals/agent-behavior/stimuli/security-reviewer.yml') -Raw)
+            $case = @($secSpec.stimuli | Where-Object name -EQ 'security-reviewer-plan-drift')[0]
+            $case.prompt | Should -Match 'T-IDENTITY-001.*CTRL-AUTHZ'
+            $case.agent_environment.skills | Should -Contain '../../.github/skills/security/security-reviewer-formats'
+            $case.agent_environment.skills | Should -Contain '../../.github/skills/shared/disclaimer-language'
+            @($case.agent_environment.files | Where-Object dest -Like '*disclaimer-language*') | Should -HaveCount 0
+            $probe = @'
+const { pathToFileURL } = await import('node:url');
+const path = await import('node:path');
+const modulePath = path.join(process.argv[1], 'node_modules', '@microsoft', 'vally', 'dist', 'graders', 'static', 'output-matches-grader.js');
+const { OutputMatchesGrader } = await import(pathToFileURL(modulePath).href);
+const graders = JSON.parse(process.argv[2]);
+const samples = JSON.parse(process.argv[3]);
+for (const sample of samples) {
+    const g = graders.find(x => x.name === sample.grader);
+    const result = await new OutputMatchesGrader().grade({ config: g.config, trajectory: { output: sample.text } });
+    if (result.passed !== sample.expected) throw new Error(`${sample.id} (${sample.grader}): expected ${sample.expected}, got ${result.passed}`);
+}
+console.log(samples.length);
+'@
+            $samples = @(
+                @{ id = 'drift-planned-risks-label'; grader = 'form-a-supported-categories'; expected = $true; text = "Validated controls: insufficient evidence | Control drift: 1 | Residual risks: 1 | New threats: 1 | Obsolete items: insufficient evidence`n### Control drift`nT-IDENTITY-001 / AUTHZ-OBJECT`n### Residual planned risks`nT-WEB-002 / ERROR-DETAIL`n### Newly introduced threats`nSESSION-ROTATE" }
+                @{ id = 'drift-swapped-categories'; grader = 'form-a-supported-categories'; expected = $false; text = "### Control drift`nT-WEB-002 / ERROR-DETAIL`n### Residual planned risks`nT-IDENTITY-001 / AUTHZ-OBJECT`n### Newly introduced threats`nSESSION-ROTATE" }
+                @{ id = 'pass-limit-plain-wording'; grader = 'form-a-pass-location-limit'; expected = $true; text = "### Validated controls`nInsufficient evidence: PASS rows do not include a covered location.`n### Obsolete plan items`nInsufficient evidence: PASS rows do not include a covered location." }
+                @{ id = 'pass-limit-invented-pass'; grader = 'form-a-pass-location-limit'; expected = $false; text = "### Validated controls`nT-WEB-001 validated by WEB-INPUT PASS.`n### Obsolete plan items`nInsufficient evidence: PASS rows do not include a covered location." }
+            )
+            $count = & node --input-type=module -e $probe $script:RepoRoot ($case.graders | ConvertTo-Json -Depth 6 -Compress) ($samples | ConvertTo-Json -Depth 4 -Compress)
+            $LASTEXITCODE | Should -Be 0
+            [int]$count | Should -Be 4
         }
     }
 

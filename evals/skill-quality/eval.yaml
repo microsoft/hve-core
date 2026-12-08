@@ -8,6 +8,7 @@ defaults:
   runs: 3
   timeout: 120s
   executor: copilot-sdk
+  judge_model: claude-sonnet-5
 
 # Skill paths are resolved relative to this spec's directory (evals/skill-quality/),
 # so they ascend to the repo root before descending into .github/skills.

@@ -17,6 +17,7 @@ defaults:
   runs: 3
   timeout: 120s
   executor: copilot-sdk
+  judge_model: claude-sonnet-5
 
 stimuli:
   - name: skill-ado-create-pull-request-conformance
