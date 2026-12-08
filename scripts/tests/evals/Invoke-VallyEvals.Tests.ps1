@@ -1741,7 +1741,7 @@ Describe 'Invoke-VallyEvals.ps1 entry script' -Tag 'Integration' {
         @{ Advisory = 'true'; ExitCode = 0; Status = 'advisory-fail'; ArtifactStatus = 'advisory-fail'; FailedSpecs = 0 }
         @{ Advisory = 'false'; ExitCode = 1; Status = 'integrity-failure'; ArtifactStatus = 'fail'; FailedSpecs = 1 }
     ) {
-        # One errored trial of three exceeds the recovery limit, so the gap reaches the integrity gate.
+        # One persistent errored trial of three survives recovery, so the gap reaches the integrity gate.
         $spec = @{
             name = 'integrity'; defaults = @{ runs = 3 }; scoring = @{ threshold = 0.7 }
             stimuli = @(@{ name = 'synthetic'; prompt = 'synthetic'; tags = @{ skill = 'pr-reference'; advisory = $Advisory }
@@ -1750,7 +1750,7 @@ Describe 'Invoke-VallyEvals.ps1 entry script' -Tag 'Integration' {
         $fx = New-EvalFixture -Artifacts @(@{ kind = 'skill'; artifactId = 'pr-reference'; path = '.github/skills/shared/pr-reference/SKILL.md'; status = 'M' }) `
             -Specs @(@{ Name = 'integrity.yaml'; Yaml = $spec })
         $env:STUB_VALLY_MODE = 'diagnostic'
-        $env:STUB_VALLY_DIAGNOSTIC_CASE = 'transient-error'
+        $env:STUB_VALLY_DIAGNOSTIC_CASE = 'persistent-error'
         try {
             & pwsh -NoProfile -File $script:ScriptPath -ManifestPath $fx.ManifestPath -EvalRoot $fx.EvalRoot `
                 -LogsDir $fx.LogsDir -RepoRoot $fx.Root -VallyCommand $script:StubPath -SkipInputModeration -SkipOutputModeration *> $null
