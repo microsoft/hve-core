@@ -14,11 +14,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs, stripVTControlCharacters } from 'node:util';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_REPO_ROOT = path.resolve(SCRIPT_DIR, '../../../..');
 export const MAX_FILE_BYTES = 1024 * 1024;
-export const ALIAS_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const ALIAS_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PLUGIN_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 const MANIFEST_CANDIDATES = [
   'plugin.json',
@@ -34,9 +35,6 @@ const WRITE_EXCL_FLAGS =
   (fs.constants.O_NOFOLLOW ?? 0);
 const DEFAULT_CLI_TIMEOUT_MS = 15_000;
 const DEFAULT_CLI_MAX_BUFFER = 1024 * 1024;
-
-// eslint-disable-next-line no-control-regex
-const ANSI_ESCAPE_RE = /\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\)|[@-Z\\-_])/g;
 
 const USAGE = `Usage:
   node .github/skills/setup-local-dev/scripts/local-plugin.mjs <command> [args...] [options]
@@ -63,16 +61,8 @@ Options:
   --json                     Machine-readable JSON output for \`list\`
   -h, --help                 Show this help message`;
 
-function hasOwn(obj, key) {
-  return obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
-}
-
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function stripAnsi(text) {
-  return String(text ?? '').replace(ANSI_ESCAPE_RE, '');
 }
 
 function tryRealpath(targetPath) {
@@ -83,7 +73,7 @@ function tryRealpath(targetPath) {
   }
 }
 
-export function getCopilotHome(env = process.env) {
+function getCopilotHome(env = process.env) {
   const custom = env?.COPILOT_HOME;
   if (typeof custom === 'string' && custom.trim()) {
     return path.resolve(custom.trim());
@@ -107,7 +97,7 @@ function assertNoSymlinksUnderRoot(baseRoot, targetPath, { createDirs = false, d
     throw new Error(`Path "${resolvedTarget}" escapes base directory "${resolvedBase}".`);
   }
 
-  const checkOrCreateDir = (dirPath) => {
+  const checkOrCreateDir = (dirPath, recursive = false) => {
     try {
       const stat = fs.lstatSync(dirPath);
       if (stat.isSymbolicLink()) {
@@ -121,7 +111,11 @@ function assertNoSymlinksUnderRoot(baseRoot, targetPath, { createDirs = false, d
         if (!createDirs) {
           return false;
         }
-        fs.mkdirSync(dirPath, dirMode !== undefined ? { mode: dirMode } : undefined);
+        const mkdirOpts = {
+          ...(recursive ? { recursive: true } : {}),
+          ...(dirMode !== undefined ? { mode: dirMode } : {}),
+        };
+        fs.mkdirSync(dirPath, Object.keys(mkdirOpts).length > 0 ? mkdirOpts : undefined);
         const created = fs.lstatSync(dirPath);
         if (created.isSymbolicLink() || !created.isDirectory()) {
           throw new Error(`Directory creation safety check failed at: ${dirPath}`);
@@ -136,7 +130,7 @@ function assertNoSymlinksUnderRoot(baseRoot, targetPath, { createDirs = false, d
     return true;
   };
 
-  if (!checkOrCreateDir(resolvedBase)) {
+  if (!checkOrCreateDir(resolvedBase, true)) {
     return;
   }
 
@@ -168,24 +162,9 @@ function assertNoSymlinksUnderRoot(baseRoot, targetPath, { createDirs = false, d
 
 function readRegularFileText(filePath, { maxBytes = MAX_FILE_BYTES, allowMissing = false, baseRoot } = {}) {
   const resolvedFile = path.resolve(filePath);
-  if (baseRoot) {
-    assertNoSymlinksUnderRoot(baseRoot, resolvedFile, { createDirs: false });
-  } else {
-    try {
-      const lstat = fs.lstatSync(resolvedFile);
-      if (lstat.isSymbolicLink()) {
-        throw new Error(`Refusing to read symbolic link: ${resolvedFile}`);
-      }
-    } catch (err) {
-      if (err?.code === 'ENOENT' && allowMissing) {
-        return null;
-      }
-      if (err?.code === 'ENOENT') {
-        throw new Error(`File not found: ${resolvedFile}`);
-      }
-      throw err;
-    }
-  }
+  assertNoSymlinksUnderRoot(baseRoot ?? path.dirname(resolvedFile), resolvedFile, {
+    createDirs: false,
+  });
 
   let fd;
   try {
@@ -193,6 +172,9 @@ function readRegularFileText(filePath, { maxBytes = MAX_FILE_BYTES, allowMissing
   } catch (err) {
     if (err?.code === 'ENOENT' && allowMissing) {
       return null;
+    }
+    if (err?.code === 'ENOENT') {
+      throw new Error(`File not found: ${resolvedFile}`);
     }
     if (err?.code === 'ELOOP') {
       throw new Error(`Refusing to read symbolic link: ${resolvedFile}`);
@@ -230,49 +212,46 @@ function readRegularFileText(filePath, { maxBytes = MAX_FILE_BYTES, allowMissing
   }
 }
 
+function scanJsonStringEnd(src, quoteStart) {
+  let escaped = false;
+  for (let i = quoteStart + 1; i < src.length; i += 1) {
+    const ch = src[i];
+    if (escaped) {
+      escaped = false;
+    } else if (ch === '\\') {
+      escaped = true;
+    } else if (ch === '"') {
+      return i;
+    }
+  }
+  return src.length - 1;
+}
+
 function stripJsoncDetailed(rawInput) {
   const raw = rawInput.startsWith('\uFEFF') ? rawInput.slice(1) : rawInput;
-  let withoutComments = '';
+  const commentFreeChunks = [];
+  let chunkStart = 0;
   let hasComments = false;
-  let inString = false;
-  let escaped = false;
 
   for (let i = 0; i < raw.length; i += 1) {
     const ch = raw[i];
-    const next = raw[i + 1];
-
-    if (inString) {
-      withoutComments += ch;
-      if (escaped) {
-        escaped = false;
-      } else if (ch === '\\') {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-
     if (ch === '"') {
-      inString = true;
-      withoutComments += ch;
+      i = scanJsonStringEnd(raw, i);
       continue;
     }
-
-    if (ch === '/' && next === '/') {
+    if (ch === '/' && raw[i + 1] === '/') {
       hasComments = true;
+      commentFreeChunks.push(raw.slice(chunkStart, i));
       i += 2;
       while (i < raw.length && raw[i] !== '\n' && raw[i] !== '\r') {
         i += 1;
       }
-      if (i < raw.length) {
-        withoutComments += raw[i];
-      }
+      chunkStart = i;
       continue;
     }
-
-    if (ch === '/' && next === '*') {
+    if (ch === '/' && raw[i + 1] === '*') {
       hasComments = true;
+      commentFreeChunks.push(raw.slice(chunkStart, i));
       i += 2;
       let closed = false;
       while (i < raw.length) {
@@ -282,57 +261,42 @@ function stripJsoncDetailed(rawInput) {
           break;
         }
         if (raw[i] === '\n' || raw[i] === '\r') {
-          withoutComments += raw[i];
+          commentFreeChunks.push(raw[i]);
         }
         i += 1;
       }
       if (!closed) {
         throw new SyntaxError('Unterminated block comment in JSONC.');
       }
-      continue;
+      chunkStart = i + 1;
     }
-
-    withoutComments += ch;
   }
+  commentFreeChunks.push(raw.slice(chunkStart));
+  const withoutComments = commentFreeChunks.join('');
 
   // Strip trailing commas before closing `}` or `]` outside strings.
-  let cleaned = '';
-  inString = false;
-  escaped = false;
+  const cleanedChunks = [];
+  chunkStart = 0;
   for (let i = 0; i < withoutComments.length; i += 1) {
     const ch = withoutComments[i];
-    if (inString) {
-      cleaned += ch;
-      if (escaped) {
-        escaped = false;
-      } else if (ch === '\\') {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-
     if (ch === '"') {
-      inString = true;
-      cleaned += ch;
+      i = scanJsonStringEnd(withoutComments, i);
       continue;
     }
-
     if (ch === ',') {
       let j = i + 1;
       while (j < withoutComments.length && /\s/.test(withoutComments[j])) {
         j += 1;
       }
       if (withoutComments[j] === '}' || withoutComments[j] === ']') {
-        continue;
+        cleanedChunks.push(withoutComments.slice(chunkStart, i));
+        chunkStart = i + 1;
       }
     }
-
-    cleaned += ch;
   }
+  cleanedChunks.push(withoutComments.slice(chunkStart));
 
-  return { text: cleaned, hasComments };
+  return { text: cleanedChunks.join(''), hasComments };
 }
 
 export function stripJsonc(raw) {
@@ -358,12 +322,12 @@ export function readJsoncFile(filePath, { baseRoot, maxBytes = MAX_FILE_BYTES } 
   if (!isPlainObject(parsed)) {
     throw new Error(`Expected top-level JSON object in "${filePath}".`);
   }
-  if (hasOwn(parsed, 'extraKnownMarketplaces') && !isPlainObject(parsed.extraKnownMarketplaces)) {
+  if (Object.hasOwn(parsed, 'extraKnownMarketplaces') && !isPlainObject(parsed.extraKnownMarketplaces)) {
     throw new Error(
       `Expected "extraKnownMarketplaces" to be a JSON object in "${filePath}".`
     );
   }
-  if (hasOwn(parsed, 'enabledPlugins') && !isPlainObject(parsed.enabledPlugins)) {
+  if (Object.hasOwn(parsed, 'enabledPlugins') && !isPlainObject(parsed.enabledPlugins)) {
     throw new Error(`Expected "enabledPlugins" to be a JSON object in "${filePath}".`);
   }
 
@@ -388,6 +352,17 @@ function assertNotSymlinkIfExists(targetPath, label) {
   }
 }
 
+function validateWriteTargetReady(filePath, { baseRoot, createDirs = false, dirMode } = {}) {
+  const resolvedFile = path.resolve(filePath);
+  assertNoSymlinksUnderRoot(baseRoot ?? path.dirname(resolvedFile), resolvedFile, {
+    createDirs,
+    dirMode,
+  });
+  const bakPath = `${resolvedFile}.bak`;
+  const bakExists = assertNotSymlinkIfExists(bakPath, 'backup file');
+  return { resolvedFile, bakPath, bakExists };
+}
+
 export function writeJsonAtomic(
   filePath,
   data,
@@ -401,37 +376,14 @@ export function writeJsonAtomic(
     dryRun = false,
   } = {}
 ) {
-  const resolvedFile = path.resolve(filePath);
   const fileMode = mode ?? (isUserSettings ? 0o600 : 0o644);
   const dirMode = isUserSettings ? 0o700 : undefined;
   const serialized = `${JSON.stringify(data, null, 2)}\n`;
-  const bakPath = `${resolvedFile}.bak`;
-
-  if (baseRoot) {
-    assertNoSymlinksUnderRoot(baseRoot, resolvedFile, { createDirs: !dryRun, dirMode });
-  } else {
-    const parentDir = path.dirname(resolvedFile);
-    try {
-      const parentStat = fs.lstatSync(parentDir);
-      if (parentStat.isSymbolicLink()) {
-        throw new Error(`Refusing to write inside symbolic link directory: ${parentDir}`);
-      }
-      if (!parentStat.isDirectory()) {
-        throw new Error(`Expected directory at: ${parentDir}`);
-      }
-    } catch (err) {
-      if (err?.code === 'ENOENT') {
-        if (!dryRun) {
-          fs.mkdirSync(parentDir, { recursive: true, ...(dirMode ? { mode: dirMode } : {}) });
-        }
-      } else {
-        throw err;
-      }
-    }
-    assertNotSymlinkIfExists(resolvedFile, 'settings file');
-  }
-
-  const bakExists = assertNotSymlinkIfExists(bakPath, 'backup file');
+  const { resolvedFile, bakPath, bakExists } = validateWriteTargetReady(filePath, {
+    baseRoot,
+    createDirs: !dryRun,
+    dirMode,
+  });
 
   if (dryRun) {
     return {
@@ -771,7 +723,7 @@ function checkGitignoreWarning(targetDir, warnings) {
 }
 
 function ensurePlainObjectProp(parent, key) {
-  if (!hasOwn(parent, key) || parent[key] === undefined) {
+  if (!Object.hasOwn(parent, key) || parent[key] === undefined) {
     parent[key] = {};
     return parent[key];
   }
@@ -782,7 +734,7 @@ function ensurePlainObjectProp(parent, key) {
 }
 
 function pruneEmptyObject(parent, key) {
-  if (hasOwn(parent, key) && isPlainObject(parent[key]) && Object.keys(parent[key]).length === 0) {
+  if (Object.hasOwn(parent, key) && isPlainObject(parent[key]) && Object.keys(parent[key]).length === 0) {
     delete parent[key];
   }
 }
@@ -907,6 +859,93 @@ function assertMutualExclusion(marketplace, alias, selectedPlugins, existingEnab
   }
 }
 
+function setDirectoryMarketplaceEntry(data, { alias, repoRoot, settingsBaseDir, directoryPath, force }) {
+  const extra = ensurePlainObjectProp(data, 'extraKnownMarketplaces');
+  if (Object.hasOwn(extra, alias)) {
+    assertAliasMatchesOrForce(extra[alias], alias, repoRoot, settingsBaseDir, force, 'overwrite');
+  }
+  extra[alias] = {
+    source: {
+      source: 'directory',
+      path: directoryPath,
+    },
+  };
+  return extra;
+}
+
+function commitSettingsEdit(
+  settingsPath,
+  data,
+  readState,
+  { baseRoot, isUserSettings, dryRun, edits, warnings }
+) {
+  const writeRes = writeJsonAtomic(settingsPath, data, {
+    baseRoot,
+    isUserSettings,
+    backupIfComments: true,
+    hasComments: readState.hasComments,
+    rawBefore: readState.raw,
+    dryRun,
+  });
+  edits.push({ path: settingsPath, ...writeRes });
+  if (readState.hasComments) {
+    warnings.push(
+      `Comments in "${settingsPath}" are not preserved when rewriting JSON${writeRes.backupCreated ? ` (backup saved to "${writeRes.backupPath}")` : ''}.`
+    );
+  }
+  return writeRes;
+}
+
+function countRemainingLocalEnabled(enabledPlugins, alias) {
+  const suffix = `@${alias}`;
+  let count = 0;
+  for (const [key, value] of Object.entries(enabledPlugins)) {
+    if (key.endsWith(suffix) && value === true) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function restoreShadowedPublished(
+  enabled,
+  { pluginNames, rootNames, publishedName, alias, isUser }
+) {
+  let changed = false;
+  for (const name of pluginNames) {
+    if (rootNames.includes(name)) {
+      continue;
+    }
+    const pubKey = `${name}@${publishedName}`;
+    if (isUser) {
+      if (enabled[pubKey] === false) {
+        enabled[pubKey] = true;
+        changed = true;
+      }
+    } else if (Object.hasOwn(enabled, pubKey)) {
+      delete enabled[pubKey];
+      changed = true;
+    }
+  }
+
+  if (countRemainingLocalEnabled(enabled, alias) === 0) {
+    for (const rootName of rootNames) {
+      const rootPubKey = `${rootName}@${publishedName}`;
+      if (isUser) {
+        if (enabled[rootPubKey] === false) {
+          enabled[rootPubKey] = true;
+          changed = true;
+        }
+      } else if (Object.hasOwn(enabled, rootPubKey)) {
+        delete enabled[rootPubKey];
+        changed = true;
+      }
+    }
+  }
+
+  return changed;
+}
+
 export function addLocalMarketplace({
   repoRoot = DEFAULT_REPO_ROOT,
   scope = 'user',
@@ -927,6 +966,7 @@ export function addLocalMarketplace({
   const marketplace = loadMarketplace(repoRoot);
   const mpAlias = validateAlias(alias, marketplace.name);
   const warnings = [];
+  const edits = [];
 
   const writeToRepo = scope === 'repo' && selfContained;
   const resolvedTarget = validateTargetDir(targetDir || marketplace.repoRoot);
@@ -936,42 +976,24 @@ export function addLocalMarketplace({
     : getUserSettingsPath(env);
   const baseRoot = writeToRepo ? resolvedTarget : copilotHome;
 
-  const { data, hasComments, raw } = readJsoncFile(settingsPath, { baseRoot });
-  const extra = ensurePlainObjectProp(data, 'extraKnownMarketplaces');
-
-  if (hasOwn(extra, mpAlias)) {
-    assertAliasMatchesOrForce(
-      extra[mpAlias],
-      mpAlias,
-      marketplace.repoRoot,
-      writeToRepo ? resolvedTarget : marketplace.repoRoot,
-      force,
-      'overwrite'
-    );
-  }
-
+  const readState = readJsoncFile(settingsPath, { baseRoot });
   const dirPath = computeDirectoryPath(marketplace.repoRoot, resolvedTarget, writeToRepo);
-  extra[mpAlias] = {
-    source: {
-      source: 'directory',
-      path: dirPath,
-    },
-  };
-
-  const writeRes = writeJsonAtomic(settingsPath, data, {
-    baseRoot,
-    isUserSettings: !writeToRepo,
-    backupIfComments: true,
-    hasComments,
-    rawBefore: raw,
-    dryRun,
+  setDirectoryMarketplaceEntry(readState.data, {
+    alias: mpAlias,
+    repoRoot: marketplace.repoRoot,
+    settingsBaseDir: writeToRepo ? resolvedTarget : copilotHome,
+    directoryPath: dirPath,
+    force,
   });
 
-  if (hasComments) {
-    warnings.push(
-      `Comments in "${settingsPath}" are not preserved when rewriting JSON${writeRes.backupCreated ? ` (backup saved to "${writeRes.backupPath}")` : ''}.`
-    );
-  }
+  commitSettingsEdit(settingsPath, readState.data, readState, {
+    baseRoot,
+    isUserSettings: !writeToRepo,
+    dryRun,
+    edits,
+    warnings,
+  });
+
   if (writeToRepo) {
     checkGitignoreWarning(resolvedTarget, warnings);
   }
@@ -983,7 +1005,7 @@ export function addLocalMarketplace({
     selfContained,
     settingsPath,
     directoryPath: dirPath,
-    edits: [{ path: settingsPath, ...writeRes }],
+    edits,
     warnings,
   };
 }
@@ -1019,47 +1041,44 @@ export function installLocalPlugins({
   const copilotHome = getCopilotHome(env);
   const userSettingsPath = getUserSettingsPath(env);
   const repoSettingsPath = getRepoLocalSettingsPath(resolvedTarget);
+  const pubTargets = new Set([
+    ...selected.map((p) => `${p.name}@${marketplace.name}`),
+    ...rootPlugins.map((p) => `${p.name}@${marketplace.name}`),
+  ]);
   const edits = [];
   const warnings = [];
 
   if (scope === 'user') {
-    const { data, hasComments, raw } = readJsoncFile(userSettingsPath, { baseRoot: copilotHome });
-    const extra = ensurePlainObjectProp(data, 'extraKnownMarketplaces');
-    const enabled = ensurePlainObjectProp(data, 'enabledPlugins');
-
+    const userRead = readJsoncFile(userSettingsPath, { baseRoot: copilotHome });
+    const enabled = ensurePlainObjectProp(userRead.data, 'enabledPlugins');
     assertMutualExclusion(marketplace, mpAlias, selected, enabled);
-    if (hasOwn(extra, mpAlias)) {
-      assertAliasMatchesOrForce(
-        extra[mpAlias],
-        mpAlias,
-        marketplace.repoRoot,
-        marketplace.repoRoot,
-        force,
-        'overwrite'
-      );
-    }
+    const extra = setDirectoryMarketplaceEntry(userRead.data, {
+      alias: mpAlias,
+      repoRoot: marketplace.repoRoot,
+      settingsBaseDir: copilotHome,
+      directoryPath: marketplace.repoRoot,
+      force,
+    });
 
-    extra[mpAlias] = {
-      source: {
-        source: 'directory',
-        path: marketplace.repoRoot,
-      },
-    };
+    // Pre-validate checkout suppression target before committing user settings.
+    let checkoutSettingsPath;
+    let checkoutRead;
+    if (suppressInRepo) {
+      checkoutSettingsPath = getRepoLocalSettingsPath(marketplace.repoRoot);
+      checkoutRead = readJsoncFile(checkoutSettingsPath, { baseRoot: marketplace.repoRoot });
+      validateWriteTargetReady(checkoutSettingsPath, { baseRoot: marketplace.repoRoot });
+    }
+    validateWriteTargetReady(userSettingsPath, { baseRoot: copilotHome });
 
     for (const plugin of selected) {
       enabled[`${plugin.name}@${mpAlias}`] = true;
     }
 
-    const hasPublishedMarketplace = hasOwn(extra, marketplace.name);
-    const pubTargets = new Set([
-      ...selected.map((p) => `${p.name}@${marketplace.name}`),
-      ...rootPlugins.map((p) => `${p.name}@${marketplace.name}`),
-    ]);
-
+    const hasPublishedMarketplace = Object.hasOwn(extra, marketplace.name);
     if (disablePublished) {
       for (const pubSpec of pubTargets) {
         if (
-          hasOwn(enabled, pubSpec) &&
+          Object.hasOwn(enabled, pubSpec) &&
           (enabled[pubSpec] === true || (hasPublishedMarketplace && enabled[pubSpec] !== false))
         ) {
           enabled[pubSpec] = false;
@@ -1074,108 +1093,71 @@ export function installLocalPlugins({
       }
     }
 
-    const userWrite = writeJsonAtomic(userSettingsPath, data, {
+    commitSettingsEdit(userSettingsPath, userRead.data, userRead, {
       baseRoot: copilotHome,
       isUserSettings: true,
-      backupIfComments: true,
-      hasComments,
-      rawBefore: raw,
       dryRun,
+      edits,
+      warnings,
     });
-    edits.push({ path: userSettingsPath, ...userWrite });
-
-    if (hasComments) {
-      warnings.push(
-        `Comments in "${userSettingsPath}" are not preserved when rewriting JSON${userWrite.backupCreated ? ` (backup saved to "${userWrite.backupPath}")` : ''}.`
-      );
-    }
 
     if (suppressInRepo) {
-      const checkoutSettingsPath = getRepoLocalSettingsPath(marketplace.repoRoot);
-      const repoRead = readJsoncFile(checkoutSettingsPath, { baseRoot: marketplace.repoRoot });
-      const repoEnabled = ensurePlainObjectProp(repoRead.data, 'enabledPlugins');
+      const repoEnabled = ensurePlainObjectProp(checkoutRead.data, 'enabledPlugins');
       for (const plugin of selected) {
         repoEnabled[`${plugin.name}@${mpAlias}`] = false;
       }
-      const repoWrite = writeJsonAtomic(checkoutSettingsPath, repoRead.data, {
+      commitSettingsEdit(checkoutSettingsPath, checkoutRead.data, checkoutRead, {
         baseRoot: marketplace.repoRoot,
         isUserSettings: false,
-        backupIfComments: true,
-        hasComments: repoRead.hasComments,
-        rawBefore: repoRead.raw,
         dryRun,
+        edits,
+        warnings,
       });
-      edits.push({ path: checkoutSettingsPath, ...repoWrite });
-      if (repoRead.hasComments) {
-        warnings.push(
-          `Comments in "${checkoutSettingsPath}" are not preserved when rewriting JSON${repoWrite.backupCreated ? ` (backup saved to "${repoWrite.backupPath}")` : ''}.`
-        );
-      }
       checkGitignoreWarning(marketplace.repoRoot, warnings);
     }
   } else {
     // --scope repo (hybrid or --self-contained)
     const repoRead = readJsoncFile(repoSettingsPath, { baseRoot: resolvedTarget });
     const repoEnabled = ensurePlainObjectProp(repoRead.data, 'enabledPlugins');
-
     assertMutualExclusion(marketplace, mpAlias, selected, repoEnabled);
 
+    let userRead = null;
     if (selfContained) {
-      const repoExtra = ensurePlainObjectProp(repoRead.data, 'extraKnownMarketplaces');
-      if (hasOwn(repoExtra, mpAlias)) {
-        assertAliasMatchesOrForce(
-          repoExtra[mpAlias],
-          mpAlias,
-          marketplace.repoRoot,
-          resolvedTarget,
-          force,
-          'overwrite'
-        );
-      }
-      repoExtra[mpAlias] = {
-        source: {
-          source: 'directory',
-          path: computeDirectoryPath(marketplace.repoRoot, resolvedTarget, true),
-        },
-      };
-    } else {
-      const addRes = addLocalMarketplace({
-        repoRoot: marketplace.repoRoot,
-        scope: 'user',
+      setDirectoryMarketplaceEntry(repoRead.data, {
         alias: mpAlias,
+        repoRoot: marketplace.repoRoot,
+        settingsBaseDir: resolvedTarget,
+        directoryPath: computeDirectoryPath(marketplace.repoRoot, resolvedTarget, true),
         force,
-        dryRun,
-        env,
       });
-      edits.push(...addRes.edits);
-      warnings.push(...addRes.warnings);
+    } else {
+      userRead = readJsoncFile(userSettingsPath, { baseRoot: copilotHome });
+      setDirectoryMarketplaceEntry(userRead.data, {
+        alias: mpAlias,
+        repoRoot: marketplace.repoRoot,
+        settingsBaseDir: copilotHome,
+        directoryPath: marketplace.repoRoot,
+        force,
+      });
+      validateWriteTargetReady(userSettingsPath, { baseRoot: copilotHome });
     }
+    validateWriteTargetReady(repoSettingsPath, { baseRoot: resolvedTarget });
 
     for (const plugin of selected) {
       repoEnabled[`${plugin.name}@${mpAlias}`] = true;
     }
-
-    const pubTargets = new Set([
-      ...selected.map((p) => `${p.name}@${marketplace.name}`),
-      ...rootPlugins.map((p) => `${p.name}@${marketplace.name}`),
-    ]);
 
     if (disablePublished) {
       for (const pubSpec of pubTargets) {
         repoEnabled[pubSpec] = false;
       }
     } else {
-      let userEnabled = {};
-      if (!selfContained) {
-        try {
-          userEnabled = readJsoncFile(userSettingsPath, { baseRoot: copilotHome }).data
-            .enabledPlugins ?? {};
-        } catch {
-          userEnabled = {};
-        }
-      }
+      const userEnabled =
+        userRead && isPlainObject(userRead.data.enabledPlugins) ? userRead.data.enabledPlugins : {};
       const activePub = [...pubTargets].filter(
-        (pubSpec) => repoEnabled[pubSpec] === true || (repoEnabled[pubSpec] !== false && userEnabled[pubSpec] === true)
+        (pubSpec) =>
+          repoEnabled[pubSpec] === true ||
+          (repoEnabled[pubSpec] !== false && userEnabled[pubSpec] === true)
       );
       if (activePub.length > 0) {
         warnings.push(
@@ -1184,21 +1166,23 @@ export function installLocalPlugins({
       }
     }
 
-    const repoWrite = writeJsonAtomic(repoSettingsPath, repoRead.data, {
+    if (userRead) {
+      commitSettingsEdit(userSettingsPath, userRead.data, userRead, {
+        baseRoot: copilotHome,
+        isUserSettings: true,
+        dryRun,
+        edits,
+        warnings,
+      });
+    }
+
+    commitSettingsEdit(repoSettingsPath, repoRead.data, repoRead, {
       baseRoot: resolvedTarget,
       isUserSettings: false,
-      backupIfComments: true,
-      hasComments: repoRead.hasComments,
-      rawBefore: repoRead.raw,
       dryRun,
+      edits,
+      warnings,
     });
-    edits.push({ path: repoSettingsPath, ...repoWrite });
-
-    if (repoRead.hasComments) {
-      warnings.push(
-        `Comments in "${repoSettingsPath}" are not preserved when rewriting JSON${repoWrite.backupCreated ? ` (backup saved to "${repoWrite.backupPath}")` : ''}.`
-      );
-    }
 
     checkGitignoreWarning(resolvedTarget, warnings);
 
@@ -1219,17 +1203,6 @@ export function installLocalPlugins({
     edits,
     warnings,
   };
-}
-
-function countRemainingLocalEnabled(enabledPlugins, alias) {
-  const suffix = `@${alias}`;
-  let count = 0;
-  for (const [key, value] of Object.entries(enabledPlugins)) {
-    if (key.endsWith(suffix) && value === true) {
-      count += 1;
-    }
-  }
-  return count;
 }
 
 export function uninstallLocalPlugins({
@@ -1260,96 +1233,55 @@ export function uninstallLocalPlugins({
   const removed = [];
 
   const cleanSettingsFile = (settingsPath, baseRoot, isUser, { suppressionOnly = false } = {}) => {
-    const { data, exists, hasComments, raw } = readJsoncFile(settingsPath, { baseRoot });
-    if (!exists || !isPlainObject(data.enabledPlugins)) {
+    const readState = readJsoncFile(settingsPath, { baseRoot });
+    if (!readState.exists || !isPlainObject(readState.data.enabledPlugins)) {
       return;
     }
 
-    const enabled = data.enabledPlugins;
+    const enabled = readState.data.enabledPlugins;
     let changed = false;
     const removedNames = [];
 
-    if (hasAll) {
-      for (const key of Object.keys(enabled)) {
-        if (!key.endsWith(suffix)) {
-          continue;
-        }
-        if (suppressionOnly && enabled[key] !== false) {
-          continue;
-        }
-        const name = key.slice(0, -suffix.length);
-        delete enabled[key];
-        removed.push({ path: settingsPath, key });
-        removedNames.push(name);
-        changed = true;
+    const keysToCheck = hasAll
+      ? Object.keys(enabled).filter((key) => key.endsWith(suffix))
+      : selected.map((plugin) => `${plugin.name}${suffix}`).filter((key) => Object.hasOwn(enabled, key));
+
+    for (const key of keysToCheck) {
+      if (suppressionOnly && enabled[key] !== false) {
+        continue;
       }
-    } else {
-      for (const plugin of selected) {
-        const key = `${plugin.name}${suffix}`;
-        if (!hasOwn(enabled, key)) {
-          continue;
-        }
-        if (suppressionOnly && enabled[key] !== false) {
-          continue;
-        }
-        delete enabled[key];
-        removed.push({ path: settingsPath, key });
-        removedNames.push(plugin.name);
-        changed = true;
-      }
+      const name = key.slice(0, -suffix.length);
+      delete enabled[key];
+      removed.push({ path: settingsPath, key });
+      removedNames.push(name);
+      changed = true;
     }
 
     if (restorePublished && !suppressionOnly) {
       const targetNames = hasAll ? [...new Set(removedNames)] : selected.map((p) => p.name);
-      for (const name of targetNames) {
-        if (rootNames.includes(name)) {
-          continue;
-        }
-        const pubKey = `${name}@${marketplace.name}`;
-        if (isUser) {
-          if (enabled[pubKey] === false) {
-            enabled[pubKey] = true;
-            changed = true;
-          }
-        } else if (hasOwn(enabled, pubKey)) {
-          delete enabled[pubKey];
-          changed = true;
-        }
-      }
-
-      if (countRemainingLocalEnabled(enabled, mpAlias) === 0) {
-        for (const rootName of rootNames) {
-          const rootPubKey = `${rootName}@${marketplace.name}`;
-          if (isUser) {
-            if (enabled[rootPubKey] === false) {
-              enabled[rootPubKey] = true;
-              changed = true;
-            }
-          } else if (hasOwn(enabled, rootPubKey)) {
-            delete enabled[rootPubKey];
-            changed = true;
-          }
-        }
+      if (
+        restoreShadowedPublished(enabled, {
+          pluginNames: targetNames,
+          rootNames,
+          publishedName: marketplace.name,
+          alias: mpAlias,
+          isUser,
+        })
+      ) {
+        changed = true;
       }
     }
 
-    pruneEmptyObject(data, 'enabledPlugins');
+    pruneEmptyObject(readState.data, 'enabledPlugins');
 
     if (changed) {
-      const writeRes = writeJsonAtomic(settingsPath, data, {
+      commitSettingsEdit(settingsPath, readState.data, readState, {
         baseRoot,
         isUserSettings: isUser,
-        backupIfComments: true,
-        hasComments,
-        rawBefore: raw,
         dryRun,
+        edits,
+        warnings,
       });
-      edits.push({ path: settingsPath, ...writeRes });
-      if (hasComments) {
-        warnings.push(
-          `Comments in "${settingsPath}" are not preserved when rewriting JSON${writeRes.backupCreated ? ` (backup saved to "${writeRes.backupPath}")` : ''}.`
-        );
-      }
     }
   };
 
@@ -1360,7 +1292,8 @@ export function uninstallLocalPlugins({
     cleanSettingsFile(getRepoLocalSettingsPath(resolvedTarget), resolvedTarget, false);
   }
   if (
-    (scope === 'user' || (scope === 'all' && tryRealpath(resolvedTarget) !== tryRealpath(marketplace.repoRoot)))
+    scope === 'user' ||
+    (scope === 'all' && tryRealpath(resolvedTarget) !== tryRealpath(marketplace.repoRoot))
   ) {
     cleanSettingsFile(getRepoLocalSettingsPath(marketplace.repoRoot), marketplace.repoRoot, false, {
       suppressionOnly: true,
@@ -1403,19 +1336,24 @@ export function removeLocalMarketplace({
   const edits = [];
   const warnings = [];
 
-  const cleanFile = (settingsPath, baseRoot, isUser) => {
-    const { data, exists, hasComments, raw } = readJsoncFile(settingsPath, { baseRoot });
-    if (!exists) {
+  const cleanFile = (settingsPath, baseRoot, isUser, { suppressionOnly = false } = {}) => {
+    const readState = readJsoncFile(settingsPath, { baseRoot });
+    if (!readState.exists) {
       return;
     }
 
+    const { data } = readState;
     let changed = false;
-    if (isPlainObject(data.extraKnownMarketplaces) && hasOwn(data.extraKnownMarketplaces, mpAlias)) {
+    if (
+      !suppressionOnly &&
+      isPlainObject(data.extraKnownMarketplaces) &&
+      Object.hasOwn(data.extraKnownMarketplaces, mpAlias)
+    ) {
       assertAliasMatchesOrForce(
         data.extraKnownMarketplaces[mpAlias],
         mpAlias,
         marketplace.repoRoot,
-        isUser ? marketplace.repoRoot : baseRoot,
+        isUser ? copilotHome : baseRoot,
         force,
         'remove'
       );
@@ -1428,43 +1366,28 @@ export function removeLocalMarketplace({
       const enabled = data.enabledPlugins;
       const removedNames = [];
       for (const key of Object.keys(enabled)) {
-        if (key.endsWith(suffix)) {
-          removedNames.push(key.slice(0, -suffix.length));
-          delete enabled[key];
-          changed = true;
+        if (!key.endsWith(suffix)) {
+          continue;
         }
+        if (suppressionOnly && enabled[key] !== false) {
+          continue;
+        }
+        removedNames.push(key.slice(0, -suffix.length));
+        delete enabled[key];
+        changed = true;
       }
 
-      if (restorePublished) {
-        for (const name of removedNames) {
-          if (rootNames.includes(name)) {
-            continue;
-          }
-          const pubKey = `${name}@${marketplace.name}`;
-          if (isUser) {
-            if (enabled[pubKey] === false) {
-              enabled[pubKey] = true;
-              changed = true;
-            }
-          } else if (hasOwn(enabled, pubKey)) {
-            delete enabled[pubKey];
-            changed = true;
-          }
-        }
-
-        if (countRemainingLocalEnabled(enabled, mpAlias) === 0) {
-          for (const rootName of rootNames) {
-            const rootPubKey = `${rootName}@${marketplace.name}`;
-            if (isUser) {
-              if (enabled[rootPubKey] === false) {
-                enabled[rootPubKey] = true;
-                changed = true;
-              }
-            } else if (hasOwn(enabled, rootPubKey)) {
-              delete enabled[rootPubKey];
-              changed = true;
-            }
-          }
+      if (restorePublished && !suppressionOnly) {
+        if (
+          restoreShadowedPublished(enabled, {
+            pluginNames: [...new Set(removedNames)],
+            rootNames,
+            publishedName: marketplace.name,
+            alias: mpAlias,
+            isUser,
+          })
+        ) {
+          changed = true;
         }
       }
 
@@ -1472,20 +1395,13 @@ export function removeLocalMarketplace({
     }
 
     if (changed) {
-      const writeRes = writeJsonAtomic(settingsPath, data, {
+      commitSettingsEdit(settingsPath, data, readState, {
         baseRoot,
         isUserSettings: isUser,
-        backupIfComments: true,
-        hasComments,
-        rawBefore: raw,
         dryRun,
+        edits,
+        warnings,
       });
-      edits.push({ path: settingsPath, ...writeRes });
-      if (hasComments) {
-        warnings.push(
-          `Comments in "${settingsPath}" are not preserved when rewriting JSON${writeRes.backupCreated ? ` (backup saved to "${writeRes.backupPath}")` : ''}.`
-        );
-      }
     }
   };
 
@@ -1496,10 +1412,12 @@ export function removeLocalMarketplace({
     cleanFile(getRepoLocalSettingsPath(resolvedTarget), resolvedTarget, false);
   }
   if (
-    (scope === 'user' || scope === 'all') &&
-    (scope === 'user' || tryRealpath(resolvedTarget) !== tryRealpath(marketplace.repoRoot))
+    scope === 'user' ||
+    (scope === 'all' && tryRealpath(resolvedTarget) !== tryRealpath(marketplace.repoRoot))
   ) {
-    cleanFile(getRepoLocalSettingsPath(marketplace.repoRoot), marketplace.repoRoot, false);
+    cleanFile(getRepoLocalSettingsPath(marketplace.repoRoot), marketplace.repoRoot, false, {
+      suppressionOnly: true,
+    });
   }
 
   warnings.push(
@@ -1533,12 +1451,16 @@ export function getStatus({
   const userData = readJsoncFile(userSettingsPath, { baseRoot: copilotHome }).data;
   const repoData = readJsoncFile(repoSettingsPath, { baseRoot: resolvedTarget }).data;
 
-  const userMarketplace = isPlainObject(userData.extraKnownMarketplaces) && hasOwn(userData.extraKnownMarketplaces, mpAlias)
-    ? userData.extraKnownMarketplaces[mpAlias]
-    : null;
-  const repoMarketplace = isPlainObject(repoData.extraKnownMarketplaces) && hasOwn(repoData.extraKnownMarketplaces, mpAlias)
-    ? repoData.extraKnownMarketplaces[mpAlias]
-    : null;
+  const userMarketplace =
+    isPlainObject(userData.extraKnownMarketplaces) &&
+    Object.hasOwn(userData.extraKnownMarketplaces, mpAlias)
+      ? userData.extraKnownMarketplaces[mpAlias]
+      : null;
+  const repoMarketplace =
+    isPlainObject(repoData.extraKnownMarketplaces) &&
+    Object.hasOwn(repoData.extraKnownMarketplaces, mpAlias)
+      ? repoData.extraKnownMarketplaces[mpAlias]
+      : null;
 
   const userEnabled = isPlainObject(userData.enabledPlugins) ? userData.enabledPlugins : {};
   const repoEnabled = isPlainObject(repoData.enabledPlugins) ? repoData.enabledPlugins : {};
@@ -1553,10 +1475,10 @@ export function getStatus({
       version: p.version,
       description: p.description,
       localSpec,
-      userEnabled: hasOwn(userEnabled, localSpec) ? userEnabled[localSpec] : null,
-      repoEnabled: hasOwn(repoEnabled, localSpec) ? repoEnabled[localSpec] : null,
-      publishedUserEnabled: hasOwn(userEnabled, pubSpec) ? userEnabled[pubSpec] : null,
-      publishedRepoEnabled: hasOwn(repoEnabled, pubSpec) ? repoEnabled[pubSpec] : null,
+      userEnabled: Object.hasOwn(userEnabled, localSpec) ? userEnabled[localSpec] : null,
+      repoEnabled: Object.hasOwn(repoEnabled, localSpec) ? repoEnabled[localSpec] : null,
+      publishedUserEnabled: Object.hasOwn(userEnabled, pubSpec) ? userEnabled[pubSpec] : null,
+      publishedRepoEnabled: Object.hasOwn(repoEnabled, pubSpec) ? repoEnabled[pubSpec] : null,
     };
   });
 
@@ -1569,13 +1491,13 @@ export function getStatus({
     },
     user: {
       settingsPath: userSettingsPath,
-      linked: Boolean(userMarketplace),
+      registered: Boolean(userMarketplace),
       source: userMarketplace?.source ?? null,
     },
     repo: {
       targetDir: resolvedTarget,
       settingsPath: repoSettingsPath,
-      linked: Boolean(repoMarketplace),
+      registered: Boolean(repoMarketplace),
       source: repoMarketplace?.source ?? null,
     },
     plugins,
@@ -1643,29 +1565,24 @@ export function verifyWithCli({
 
   const resolvedTarget = validateTargetDir(targetDir || marketplace.repoRoot);
   const repoSettingsPath = getRepoLocalSettingsPath(resolvedTarget);
-  let suppressedPlugins = [];
-  let repoEnabledLocal = [];
-  try {
-    const repoData = readJsoncFile(repoSettingsPath, { baseRoot: resolvedTarget }).data;
-    const repoEnabled = isPlainObject(repoData.enabledPlugins) ? repoData.enabledPlugins : {};
-    const suffix = `@${mpAlias}`;
-    for (const [key, val] of Object.entries(repoEnabled)) {
-      if (!key.endsWith(suffix)) {
-        continue;
-      }
-      const name = key.slice(0, -suffix.length);
-      if (pluginName && name !== pluginName) {
-        continue;
-      }
-      if (val === false) {
-        suppressedPlugins.push(key);
-      } else if (val === true) {
-        repoEnabledLocal.push(key);
-      }
+  const suppressedPlugins = [];
+  const repoEnabledLocal = [];
+  const repoData = readJsoncFile(repoSettingsPath, { baseRoot: resolvedTarget }).data;
+  const repoEnabled = isPlainObject(repoData.enabledPlugins) ? repoData.enabledPlugins : {};
+  const suffix = `@${mpAlias}`;
+  for (const [key, val] of Object.entries(repoEnabled)) {
+    if (!key.endsWith(suffix)) {
+      continue;
     }
-  } catch {
-    suppressedPlugins = [];
-    repoEnabledLocal = [];
+    const name = key.slice(0, -suffix.length);
+    if (pluginName && name !== pluginName) {
+      continue;
+    }
+    if (val === false) {
+      suppressedPlugins.push(key);
+    } else if (val === true) {
+      repoEnabledLocal.push(key);
+    }
   }
 
   const resolvedBin = copilotBin ?? resolveCopilotBinary({ env });
@@ -1690,7 +1607,7 @@ export function verifyWithCli({
   try {
     rawPlugins = execFileSyncFn(resolvedBin, ['plugin', 'list', '--json'], execOpts);
   } catch (err) {
-    const detail = stripAnsi(err?.stderr || err?.message || String(err)).trim();
+    const detail = stripVTControlCharacters(String(err?.stderr || err?.message || err)).trim();
     throw new Error(`"copilot plugin list --json" failed in "${resolvedTarget}": ${detail}`);
   }
 
@@ -1716,7 +1633,7 @@ export function verifyWithCli({
       isPlainObject(entry) &&
       entry.marketplace === mpAlias &&
       entry.source === 'live' &&
-      (!hasOwn(entry, 'enabled') || entry.enabled === true) &&
+      (!Object.hasOwn(entry, 'enabled') || entry.enabled === true) &&
       (!pluginName || entry.name === pluginName)
   );
 
@@ -1735,9 +1652,11 @@ export function verifyWithCli({
 
   let skillsOutput = '';
   try {
-    skillsOutput = stripAnsi(execFileSyncFn(resolvedBin, ['skill', 'list'], execOpts));
+    skillsOutput = stripVTControlCharacters(
+      String(execFileSyncFn(resolvedBin, ['skill', 'list'], execOpts) ?? '')
+    );
   } catch (err) {
-    const detail = stripAnsi(err?.stderr || err?.message || String(err)).trim();
+    const detail = stripVTControlCharacters(String(err?.stderr || err?.message || err)).trim();
     throw new Error(`"copilot skill list" failed in "${resolvedTarget}": ${detail}`);
   }
 
@@ -1752,64 +1671,58 @@ export function verifyWithCli({
 }
 
 export function parseCliArgs(argv, env = process.env) {
-  const positionals = [];
-  const flags = {
-    help: false,
-    dryRun: env?.npm_config_dry_run === 'true',
-    json: false,
-    selfContained: false,
-    disablePublished: false,
-    restorePublished: false,
-    suppressInRepo: false,
-    force: false,
-  };
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      strict: true,
+      options: {
+        help: { type: 'boolean', short: 'h', default: false },
+        'dry-run': { type: 'boolean', default: env?.npm_config_dry_run === 'true' },
+        json: { type: 'boolean', default: false },
+        'self-contained': { type: 'boolean', default: false },
+        'disable-published': { type: 'boolean', default: false },
+        'restore-published': { type: 'boolean', default: false },
+        'suppress-in-repo': { type: 'boolean', default: false },
+        force: { type: 'boolean', default: false },
+        scope: { type: 'string' },
+        target: { type: 'string' },
+        alias: { type: 'string' },
+        repo: { type: 'string' },
+      },
+    });
+  } catch (err) {
+    if (
+      err?.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE' ||
+      err?.code === 'ERR_PARSE_ARGS_OPTION_VALUE_REQUIRED'
+    ) {
+      throw new Error(`${err.message} (option requires a value).`);
+    }
+    throw err;
+  }
 
-  const valueFlags = new Map([
-    ['--scope', 'scope'],
-    ['--target', 'target'],
-    ['--alias', 'alias'],
-    ['--repo', 'repo'],
-  ]);
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--help' || arg === '-h') {
-      flags.help = true;
-    } else if (arg === '--dry-run') {
-      flags.dryRun = true;
-    } else if (arg === '--json') {
-      flags.json = true;
-    } else if (arg === '--self-contained') {
-      flags.selfContained = true;
-    } else if (arg === '--disable-published') {
-      flags.disablePublished = true;
-    } else if (arg === '--restore-published') {
-      flags.restorePublished = true;
-    } else if (arg === '--suppress-in-repo') {
-      flags.suppressInRepo = true;
-    } else if (arg === '--force') {
-      flags.force = true;
-    } else if (valueFlags.has(arg)) {
-      const next = argv[i + 1];
-      if (next === undefined || next.startsWith('-')) {
-        throw new Error(`Option ${arg} requires a value.`);
-      }
-      flags[valueFlags.get(arg)] = next;
-      i += 1;
-    } else if (arg.startsWith('--') && arg.includes('=')) {
-      const eqIdx = arg.indexOf('=');
-      const key = arg.slice(0, eqIdx);
-      const val = arg.slice(eqIdx + 1);
-      if (!valueFlags.has(key) || !val) {
-        throw new Error(`Unknown or empty option: ${arg}`);
-      }
-      flags[valueFlags.get(key)] = val;
-    } else if (arg.startsWith('-')) {
-      throw new Error(`Unknown option: ${arg}`);
-    } else {
-      positionals.push(arg);
+  const { values, positionals } = parsed;
+  for (const name of ['scope', 'target', 'alias', 'repo']) {
+    if (values[name] !== undefined && (values[name] === '' || values[name].startsWith('-'))) {
+      throw new Error(`Option --${name} requires a value.`);
     }
   }
+
+  const flags = {
+    help: values.help,
+    dryRun: values['dry-run'],
+    json: values.json,
+    selfContained: values['self-contained'],
+    disablePublished: values['disable-published'],
+    restorePublished: values['restore-published'],
+    suppressInRepo: values['suppress-in-repo'],
+    force: values.force,
+    ...(values.scope !== undefined ? { scope: values.scope } : {}),
+    ...(values.target !== undefined ? { target: values.target } : {}),
+    ...(values.alias !== undefined ? { alias: values.alias } : {}),
+    ...(values.repo !== undefined ? { repo: values.repo } : {}),
+  };
 
   return { positionals, flags };
 }
@@ -1856,10 +1769,10 @@ function formatStatusText(status) {
   lines.push(`Marketplace: ${status.marketplace.name} (local alias: ${status.marketplace.alias})`);
   lines.push(`Checkout:    ${status.marketplace.repoRoot}`);
   lines.push(
-    `User link:   ${status.user.linked ? `linked (${status.user.source?.path ?? status.user.source?.source})` : 'not linked'} [${status.user.settingsPath}]`
+    `User marketplace: ${status.user.registered ? `registered (${status.user.source?.path ?? status.user.source?.source})` : 'not registered'} [${status.user.settingsPath}]`
   );
   lines.push(
-    `Repo link:   ${status.repo.linked ? `linked (${status.repo.source?.path ?? status.repo.source?.source})` : 'not linked'} [${status.repo.settingsPath}]`
+    `Repo marketplace: ${status.repo.registered ? `registered (${status.repo.source?.path ?? status.repo.source?.source})` : 'not registered'} [${status.repo.settingsPath}]`
   );
   lines.push('');
   lines.push('Plugins:');
@@ -1876,7 +1789,7 @@ function formatStatusText(status) {
   return lines.join('\n');
 }
 
-export function runCli(argv = process.argv.slice(2), env = process.env) {
+function runCli(argv = process.argv.slice(2), env = process.env) {
   const { positionals, flags } = parseCliArgs(argv, env);
   if (flags.help || positionals.length === 0) {
     console.log(USAGE);

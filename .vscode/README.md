@@ -26,24 +26,11 @@ When adding or renaming a collection, update its matching setting. In another wo
 
 ### Live local plugin testing
 
-The repo-only `/setup-local-dev` skill and `npm run plugin:local:*` scripts register this checkout under a local directory-marketplace alias (`hve-core-local` by default) in user or repository Copilot settings, keeping `.vscode/settings.json`, `.github/plugin/marketplace.json`, and `plugin.json` untouched. Always place `--` before flags so npm forwards options such as `--dry-run`, `--json`, and `--scope` to the script:
+The repo-only `/setup-local-dev` skill and `npm run plugin:local:*` scripts register this checkout under a local `hve-core-local` directory-marketplace alias in user or repository Copilot settings, keeping `.vscode/settings.json`, `.github/extensions/`, `.github/plugin/marketplace.json`, and `plugin.json` untouched.
 
-```bash
-# Preview and enable a focused plugin across all Copilot hosts while avoiding
-# duplicates with .vscode/settings.json inside this hve-core checkout
-npm run plugin:local:install -- hve-base --suppress-in-repo --dry-run
-npm run plugin:local:install -- hve-base --suppress-in-repo
+To avoid duplicating agents, skills, and canvases inside VS Code when `.vscode/settings.json` is active in this checkout, either pass `--suppress-in-repo` with user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`) or scope activation to another repository (`npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo`). Always place `--` before flags when using `npm run`.
 
-# Enable a local plugin only inside another repository for isolated testing
-npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo
-
-# Inspect status, verify live CLI discovery, or remove the local registration
-npm run plugin:local:list -- --json
-npm run plugin:local:verify -- hve-base --target /path/to/other-repo
-npm run plugin:local:marketplace:remove -- --restore-published
-```
-
-Add `--disable-published` with `install` when published `hve-core` plugins are also enabled, and add `--self-contained` with `--scope repo` to keep all entries inside the target repository's gitignored `.github/copilot/settings.local.json`. For workflow tradeoffs and upstream host caveats, see [Copilot Plugin](../docs/getting-started/methods/cli-plugins.md#install-from-a-clone-or-branch).
+For the full command sequence, `--disable-published` / `--self-contained` options, and upstream host caveats, see [Live Directory Marketplace](../docs/getting-started/methods/cli-plugins.md#live-directory-marketplace).
 
 ## MCP servers
 

@@ -46,7 +46,7 @@ function makeTempDir(t, prefix = 'setup-local-dev-') {
 
 function makeEnv(copilotHome, extra = {}) {
   const env = { ...process.env, COPILOT_HOME: copilotHome, ...extra };
-  if (!Object.prototype.hasOwnProperty.call(extra, 'npm_config_dry_run')) {
+  if (!Object.hasOwn(extra, 'npm_config_dry_run')) {
     delete env.npm_config_dry_run;
   }
   return env;
@@ -54,7 +54,7 @@ function makeEnv(copilotHome, extra = {}) {
 
 function runCliSubprocess(args, { env, cwd } = {}) {
   const mergedEnv = { ...process.env, ...env };
-  if (!env || !Object.prototype.hasOwnProperty.call(env, 'npm_config_dry_run')) {
+  if (!env || !Object.hasOwn(env, 'npm_config_dry_run')) {
     delete mergedEnv.npm_config_dry_run;
   }
   return childProcess.spawnSync(process.execPath, [SCRIPT_PATH, ...args], {
@@ -346,6 +346,15 @@ describe('marketplace add and remove', () => {
 
     assert.throws(() => removeLocalMarketplace({ repoRoot: repoB, env }), /different repository checkout/);
     assert.deepEqual(fs.readFileSync(settingsPath), repoABytes);
+
+    // Relative "." path inside global user settings must not falsely match marketplace.repoRoot
+    writeJson(settingsPath, {
+      extraKnownMarketplaces: {
+        'hve-core-local': { source: { source: 'directory', path: '.' } },
+      },
+    });
+    assert.throws(() => addLocalMarketplace({ repoRoot: repoA, env }), /different repository checkout/);
+    assert.throws(() => removeLocalMarketplace({ repoRoot: repoA, env }), /different repository checkout/);
 
     // Overwrite and remove succeed with --force
     addLocalMarketplace({ repoRoot: repoB, force: true, env });
@@ -893,6 +902,27 @@ describe('shadow/restore, suppression, and warnings', () => {
 
     removeLocalMarketplace({ repoRoot: repo, scope: 'user', env });
     assert.deepEqual(JSON.parse(fs.readFileSync(checkoutSettings, 'utf8')), {});
+
+    // RF-001 regression: --scope user must preserve repo-scoped marketplace and enabled: true entries
+    writeJson(checkoutSettings, {
+      extraKnownMarketplaces: {
+        'hve-core-local': { source: { source: 'directory', path: '.' } },
+      },
+      enabledPlugins: {
+        'hve-base@hve-core-local': true,
+        'hve-sdlc@hve-core-local': false,
+      },
+    });
+    installLocalPlugins({ repoRoot: repo, pluginNames: ['hve-base'], scope: 'user', env });
+    removeLocalMarketplace({ repoRoot: repo, scope: 'user', env });
+    assert.deepEqual(JSON.parse(fs.readFileSync(checkoutSettings, 'utf8')), {
+      extraKnownMarketplaces: {
+        'hve-core-local': { source: { source: 'directory', path: '.' } },
+      },
+      enabledPlugins: {
+        'hve-base@hve-core-local': true,
+      },
+    });
   });
 
   it('emits non-fatal warnings for active published overlap, targeting checkout with --scope repo, and marketplace remove', (t) => {
@@ -966,11 +996,11 @@ describe('list, dry-run, verifyWithCli, and resolveCopilotBinary', () => {
       manifestPath: path.join(repo, '.github', 'plugin', 'marketplace.json'),
     });
     assert.equal(parsed.user.settingsPath, getUserSettingsPath(env));
-    assert.equal(parsed.user.linked, true);
+    assert.equal(parsed.user.registered, true);
     assert.deepEqual(parsed.user.source, { source: 'directory', path: repo });
     assert.equal(parsed.repo.targetDir, repo);
     assert.equal(parsed.repo.settingsPath, getRepoLocalSettingsPath(repo));
-    assert.equal(parsed.repo.linked, false);
+    assert.equal(parsed.repo.registered, false);
     assert.equal(parsed.repo.source, null);
 
     const baseEntry = parsed.plugins.find((p) => p.name === 'hve-base');
@@ -990,6 +1020,8 @@ describe('list, dry-run, verifyWithCli, and resolveCopilotBinary', () => {
     const textProc = runCliSubprocess(['list', '--repo', repo, '--target', repo], { env });
     assert.equal(textProc.status, 0, textProc.stderr);
     assert.match(textProc.stdout, /Marketplace: hve-core \(local alias: hve-core-local\)/);
+    assert.match(textProc.stdout, /User marketplace: registered/);
+    assert.match(textProc.stdout, /Repo marketplace: not registered/);
     assert.match(textProc.stdout, /hve-core \(root bundle, \.\)/);
     assert.match(
       textProc.stdout,
@@ -1206,6 +1238,27 @@ describe('list, dry-run, verifyWithCli, and resolveCopilotBinary', () => {
       /did not discover "hve-base@hve-core-local" with source "live"/
     );
 
+    // RF-001 regression: malformed settings.local.json fails closed before spawning copilot
+    const badRepo = path.join(tmp, 'bad-jsonc-target');
+    fs.mkdirSync(path.join(badRepo, '.github', 'copilot'), { recursive: true });
+    fs.writeFileSync(getRepoLocalSettingsPath(badRepo), '{ broken jsonc', 'utf8');
+    let invokedOnBadJson = false;
+    assert.throws(
+      () =>
+        verifyWithCli({
+          repoRoot: repo,
+          targetDir: badRepo,
+          copilotBin: '/fake/copilot',
+          execFileSyncFn: () => {
+            invokedOnBadJson = true;
+            return '[]';
+          },
+          env,
+        }),
+      /Failed to parse settings file/
+    );
+    assert.equal(invokedOnBadJson, false);
+
     // Invalid JSON output from copilot plugin list --json
     assert.throws(
       () =>
@@ -1250,6 +1303,37 @@ describe('list, dry-run, verifyWithCli, and resolveCopilotBinary', () => {
     assert.ok(invocations[0].opts.timeout > 0);
     assert.ok(invocations[0].opts.maxBuffer > 0);
   });
+
+  it('fails closed in verifyWithCli when target settings.local.json is a symlink without spawning copilot', (t) => {
+    const tmp = makeTempDir(t);
+    const repo = createFixtureRepo(path.join(tmp, 'repo'));
+    const env = makeEnv(path.join(tmp, 'copilot-home'), { PATH: '' });
+    const symlinkTargetRepo = path.join(tmp, 'symlink-settings-target');
+    fs.mkdirSync(path.join(symlinkTargetRepo, '.github', 'copilot'), { recursive: true });
+    const decoyLocal = path.join(tmp, 'decoy-local.json');
+    writeJson(decoyLocal, { enabledPlugins: { 'hve-base@hve-core-local': true } });
+
+    if (!trySymlink(t, decoyLocal, getRepoLocalSettingsPath(symlinkTargetRepo), 'file')) {
+      return;
+    }
+
+    let invoked = false;
+    assert.throws(
+      () =>
+        verifyWithCli({
+          repoRoot: repo,
+          targetDir: symlinkTargetRepo,
+          copilotBin: '/fake/copilot',
+          execFileSyncFn: () => {
+            invoked = true;
+            return '[]';
+          },
+          env,
+        }),
+      /symbolic link/i
+    );
+    assert.equal(invoked, false);
+  });
 });
 
 describe('repo scopes and .gitignore warnings', () => {
@@ -1287,6 +1371,34 @@ describe('repo scopes and .gitignore warnings', () => {
         'hve-base@hve-core-local': true,
       },
     });
+  });
+
+  it('leaves user settings untouched in hybrid --scope repo when target repo .bak is a symlink', (t) => {
+    const tmp = makeTempDir(t);
+    const repo = createFixtureRepo(path.join(tmp, 'hve-core-checkout'));
+    const freshHome = path.join(tmp, 'fresh-hybrid-home');
+    const freshEnv = makeEnv(freshHome);
+    const badPeer = path.join(tmp, 'bad-peer');
+    fs.mkdirSync(path.join(badPeer, '.github', 'copilot'), { recursive: true });
+    const decoyBak = path.join(tmp, 'hybrid-decoy.bak');
+    fs.writeFileSync(decoyBak, 'keep\n', 'utf8');
+
+    if (!trySymlink(t, decoyBak, `${getRepoLocalSettingsPath(badPeer)}.bak`, 'file')) {
+      return;
+    }
+
+    assert.throws(
+      () =>
+        installLocalPlugins({
+          repoRoot: repo,
+          pluginNames: ['hve-base'],
+          scope: 'repo',
+          targetDir: badPeer,
+          env: freshEnv,
+        }),
+      /symbolic link backup file/i
+    );
+    assert.equal(fs.existsSync(getUserSettingsPath(freshEnv)), false);
   });
 
   it('supports --scope repo --self-contained with "." for same repo and POSIX relative path for peer repo without touching user settings', (t) => {

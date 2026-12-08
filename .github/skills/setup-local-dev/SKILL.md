@@ -39,7 +39,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
    node .github/skills/setup-local-dev/scripts/local-plugin.mjs list --json
    ```
 
-   Include `--target <dir>` when checking an external repository. Review available catalog plugins, whether `hve-core-local` is already linked, and whether published `<plugin>@hve-core` entries are active.
+   Include `--target <dir>` when checking an external repository. Review available catalog plugins, whether `hve-core-local` is already registered, and whether published `<plugin>@hve-core` entries are active.
 
 2. Resolve scope, coexistence options, and target-directory boundaries with the user:
    * **Root vs. focused mutual exclusion**: `hve-core` (the superset root bundle) cannot be combined with focused plugins under the same alias. `install all` expands strictly to focused plugins; attempting to mix root `hve-core` and a focused plugin fails closed.
