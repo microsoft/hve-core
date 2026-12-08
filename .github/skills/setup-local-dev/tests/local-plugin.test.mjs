@@ -1560,10 +1560,19 @@ describe('real hve-core catalog discovery', () => {
         false,
         `Catalog must never expose -local plugin "${plugin.name}"`
       );
-      const manifestStat = fs.lstatSync(plugin.manifestFile);
-      assert.equal(manifestStat.isSymbolicLink(), false);
-      assert.equal(manifestStat.isFile(), true);
-      const manifest = JSON.parse(fs.readFileSync(plugin.manifestFile, 'utf8'));
+      const flags =
+        fs.constants.O_RDONLY |
+        (typeof fs.constants.O_NOFOLLOW === 'number' ? fs.constants.O_NOFOLLOW : 0);
+      const fd = fs.openSync(plugin.manifestFile, flags);
+      let rawManifest;
+      try {
+        const manifestStat = fs.fstatSync(fd);
+        assert.equal(manifestStat.isFile(), true);
+        rawManifest = fs.readFileSync(fd, 'utf8');
+      } finally {
+        fs.closeSync(fd);
+      }
+      const manifest = JSON.parse(rawManifest);
       assert.equal(manifest.name, plugin.name);
     }
 
@@ -1628,8 +1637,10 @@ describe('Copilot CLI live E2E integration', { skip: !resolveCopilotBinary() }, 
 
     // No plugin files copied into COPILOT_HOME/installed-plugins
     const installedDir = path.join(copilotHome, 'installed-plugins');
-    if (fs.existsSync(installedDir)) {
+    try {
       assert.deepEqual(fs.readdirSync(installedDir), []);
+    } catch (err) {
+      assert.equal(err.code, 'ENOENT');
     }
 
     // Skills from hve-sdlc-git are surfaced while skills from unselected plugins are absent
