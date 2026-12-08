@@ -9,6 +9,9 @@ tools:
   - edit
   - skill
   - ask_user
+  - list_canvas_capabilities
+  - open_canvas
+  - invoke_canvas_action
 user-invocable: true
 disable-model-invocation: true
 skills:

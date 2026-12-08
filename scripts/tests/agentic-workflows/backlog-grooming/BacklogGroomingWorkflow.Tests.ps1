@@ -1036,7 +1036,7 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Match '(?m)^  workflow_call:$'
         $script:Lock | Should -Not -Match '(?m)^  schedule:$'
         $script:Lock | Should -Not -Match '(?m)^  workflow_dispatch:$'
-        $script:Lock | Should -Match '(?m)^      issues: read$'
+        $script:Lock | Should -Match '(?m)^      issues: read # .+\r?$'
         $script:Lock | Should -Match 'runtime-import \.github/instructions/project-planning/github-backlog-grooming\.instructions\.md'
     }
 
@@ -1081,8 +1081,8 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Match 'Invoke-BacklogGroomResultCollector\.ps1'
         $script:Lock | Should -Match 'result-output/shard-result\.json'
         $script:Lock | Should -Match 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
-        $script:Lock | Should -Not -Match '(?m)^\s*issues: write$'
-        $script:Lock | Should -Not -Match '(?m)^\s*security-events: write$'
+        $script:Lock | Should -Not -Match '(?m)^\s*issues: write(?:\s*#.*)?\r?$'
+        $script:Lock | Should -Not -Match '(?m)^\s*security-events: write(?:\s*#.*)?\r?$'
         $script:Lock | Should -Not -Match 'create_code_scanning_alert'
     }
 
@@ -1554,7 +1554,7 @@ Describe 'Interactive grooming route and fresh-state execution' -Tag 'Unit' {
 
     It 'suppresses stale mutations and requires renewed approval' {
         $script:Executor | Should -Match 'Immediately before an Update or Comment carrying `Expected Updated At`'
-        $script:Executor | Should -Match 'Compare the returned `updated_at` string exactly'
+        $script:Executor | Should -Match 'Compare the returned `updated_at` string, or `updatedAt` on the `gh` path, exactly with `Expected Updated At`'
         $script:Executor | Should -Match 'do not call a mutation tool'
         $script:Executor | Should -Match 'Skipped: stale approval'
         $script:Executor | Should -Match 'Expected Updated At` and `Observed Updated At`'

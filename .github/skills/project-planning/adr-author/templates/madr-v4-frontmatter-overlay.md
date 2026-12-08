@@ -25,7 +25,7 @@ tags: []                             # free-form classification
 supersedes: null                     # scalar NNNN string or null (GP-06 single-parent)
 superseded-by: null                  # scalar NNNN string or null
 related: []                          # list of {path, relation, note?}; relation in {informational, influenced-by, influences}
-asr_triggers: []                     # list of {kind, evidence, note?}; kind in cost|performance|security|compliance|availability|scalability|maintainability|evolvability (GP-07)
+asr_triggers: []                     # list of {kind, evidence, note}; note required, <= 280 chars; kind in cost|performance|security|compliance|availability|scalability|maintainability|evolvability (GP-07)
 
 # Optional provenance (adopt-template lifecycle only)
 migrated-from: null

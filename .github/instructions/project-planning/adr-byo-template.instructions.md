@@ -83,7 +83,7 @@ The starter templates ship inside the `adr-author` skill bundle. The legacy temp
 | `y-statement`       | Skill: `templates/y-statement.md`          | Y-Statement six-slot template (context, facing, decided for, achieve, accepting, contrast).                                                                                        |
 | Workspace fallback  | `docs/templates/adr-template-solutions.md` | Legacy solutions-analysis template retained for repositories that already reference it.                                                                                            |
 
-Frontmatter overlay `templates/madr-v4-frontmatter-overlay.md` adds ADR Creator workflow fields (`asrTriggers`, lineage links) to the verbatim MADR v4 frontmatter without modifying the upstream template body.
+Frontmatter overlay `templates/madr-v4-frontmatter-overlay.md` adds ADR Creator workflow fields (`asr_triggers`, lineage links) to the verbatim MADR v4 frontmatter without modifying the upstream template body.
 
 ## `adopt-template` Lifecycle (GP-08)
 
