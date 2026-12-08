@@ -67,6 +67,21 @@ An additional manifest can select components from the All inventory. Its paths m
 
 The Copilot CLI registration `microsoft/hve-core` tracks `main`; there are no release-channel plugin registrations. The catalog always locates the plugin root relative to the registered repository ref.
 
+## Local Plugin Development
+
+Contributor tooling for testing focused plugins live from a local checkout lives in the repo-only `.github/skills/setup-local-dev/` skill (not in `scripts/plugins/`), keeping it excluded from plugin manifests and VSIX packaging. Its commands update only user `~/.copilot/settings.json` or gitignored `.github/copilot/settings.local.json` under a local `hve-core-local` directory-marketplace alias and never alter `.github/plugin/marketplace.json` or `plugin.json`.
+
+| npm Command                               | Description                                                                 |
+|-------------------------------------------|-----------------------------------------------------------------------------|
+| `npm run plugin:local:list`               | Show catalog plugins and current local and published enablement status      |
+| `npm run plugin:local:marketplace:add`    | Register the local directory-marketplace alias in Copilot settings          |
+| `npm run plugin:local:marketplace:remove` | Remove the local marketplace alias and its enablement entries               |
+| `npm run plugin:local:install`            | Enable one or more local plugins live (auto-registers the alias if missing) |
+| `npm run plugin:local:uninstall`          | Remove local enablement for one or more plugins                             |
+| `npm run plugin:local:verify`             | Verify live plugin and skill discovery through Copilot CLI                  |
+
+Always include `--` before arguments or flags so npm forwards options such as `--dry-run`, `--json`, and `--scope` to the script (for example, `npm run plugin:local:install -- hve-base --dry-run` or `npm run plugin:local:list -- --json`). For full options and host caveats, see [Live local plugin testing](../../.vscode/README.md#live-local-plugin-testing) and [Copilot Plugin](../../docs/getting-started/methods/cli-plugins.md#install-from-a-clone-or-branch).
+
 ## Release Boundary
 
 Plugin validation produces no package archive or release evidence document. Release workflows package, attest, and publish one VSIX separately. The shipped `hve-core` locator points to the repository root.

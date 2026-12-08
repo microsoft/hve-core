@@ -2,14 +2,14 @@
 title: VS Code Workspace Settings and MCP Servers
 description: What the repository's VS Code settings configure and how to enable the sample MCP servers for Copilot sessions
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-07
 ms.topic: reference
 keywords:
   - mcp
   - github copilot
   - vscode
   - configuration
-estimated_reading_time: 3
+estimated_reading_time: 4
 ---
 
 ## Workspace settings
@@ -18,9 +18,32 @@ estimated_reading_time: 3
 
 For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the conventional directories and the neutral topic roots under `.github/plugins/`.
 
-These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application. Native desktop discovery of neutral roots without an install is unverified.
+These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application.
+
+For live cross-host testing across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files, use the `/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>` (see [Live local plugin testing](#live-local-plugin-testing)).
 
 When adding or renaming a collection, update its matching setting. In another workspace choose one discovery route rather than loading both a clone and an installed plugin.
+
+### Live local plugin testing
+
+The repo-only `/setup-local-dev` skill and `npm run plugin:local:*` scripts register this checkout under a local directory-marketplace alias (`hve-core-local` by default) in user or repository Copilot settings, keeping `.vscode/settings.json`, `.github/plugin/marketplace.json`, and `plugin.json` untouched. Always place `--` before flags so npm forwards options such as `--dry-run`, `--json`, and `--scope` to the script:
+
+```bash
+# Preview and enable a focused plugin across all Copilot hosts while avoiding
+# duplicates with .vscode/settings.json inside this hve-core checkout
+npm run plugin:local:install -- hve-base --suppress-in-repo --dry-run
+npm run plugin:local:install -- hve-base --suppress-in-repo
+
+# Enable a local plugin only inside another repository for isolated testing
+npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo
+
+# Inspect status, verify live CLI discovery, or remove the local registration
+npm run plugin:local:list -- --json
+npm run plugin:local:verify -- hve-base --target /path/to/other-repo
+npm run plugin:local:marketplace:remove -- --restore-published
+```
+
+Add `--disable-published` with `install` when published `hve-core` plugins are also enabled, and add `--self-contained` with `--scope repo` to keep all entries inside the target repository's gitignored `.github/copilot/settings.local.json`. For workflow tradeoffs and upstream host caveats, see [Copilot Plugin](../docs/getting-started/methods/cli-plugins.md#install-from-a-clone-or-branch).
 
 ## MCP servers
 
