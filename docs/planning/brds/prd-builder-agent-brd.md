@@ -3,7 +3,7 @@ brd_id: "BRD-2026-Q2-PRD-BUILDER"
 title: "PRD Builder Agent Requirements"
 description: "Business Requirements Document for the PRD Builder agent, capturing business goals, requirements, and traceability for migrating PRD authoring onto the shared requirements-author skill."
 author: "HVE Core Maintainers"
-ms.date: "2026-08-20"
+ms.date: "2026-11-29"
 ms.topic: "reference"
 keywords:
   - prd builder
@@ -208,7 +208,7 @@ NFR-008: The PRD Builder operates across HVE-Core distribution contexts (reposit
 ## Constraints
 
 * `CON-001`: The PRD Builder MUST preserve its existing seven-phase workflow and naming; phase structure changes are out of scope for this BRD. Imposing source: product continuity / DD-003. Affected boundary: scope. Non-negotiability: avoids breaking existing user workflows and documentation. Category: organizational. Impact: design.
-* `CON-002`: Changes MUST keep `collections/*.collection.yml/md`, `plugins/`, and `extension/` outputs consistent via the repository's regeneration scripts. Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery. Enforces: BR-003.
+* `CON-002`: Changes MUST keep the root `plugin.json` and `extension/` outputs consistent via the repository's regeneration scripts (`plugin:sync`, `extension:prepare`). Imposing source: repository distribution pipeline. Affected boundary: operations. Non-negotiability: generated outputs must not be hand-edited. Category: technical. Impact: delivery. Enforces: BR-003.
 * `CON-003`: Shared skill content MUST follow the CC BY 4.0 cite-only standards posture. Imposing source: repository licensing. Affected boundary: compliance. Non-negotiability: licensing obligation. Category: contractual. Impact: acceptance. Enforces: BR-002.
 * `CON-004`: Specification and migration work MUST land by the 2026-06-30 milestone to align with the `feat/brd-skills` initiative. Imposing source: initiative schedule / DD-003 continuity window. Affected boundary: schedule. Non-negotiability: calendar-driven target. Category: organizational. Impact: delivery.
 

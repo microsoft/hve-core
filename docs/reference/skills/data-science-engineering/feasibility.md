@@ -3,7 +3,7 @@ title: feasibility
 description: "Author and validate durable data and ML feasibility studies using the Feasibility Study Interchange Profile, constrained YAML authority, UUID URN identity, lifecycle lineage, and evidence traceability. Use when assessing whether available data and technical evidence support a proposed outcome."
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-08-19
+ms.date: 2026-12-05
 ms.topic: reference
 keywords:
   - skill
@@ -37,6 +37,13 @@ Use `experiment-design` to frame a specific experiment and
 `ml-experimentation` for ML tracking or readiness. A future Functional Planner
 may consume the study, but this skill does not allocate functional requirement
 numbers or write downstream mappings into the source.
+
+On every confirmed Recommend exit, the skill also emits a sibling
+`feasibility-to-prd-handoff` artifact that summarizes the verdict, evidence,
+constraints, and gaps for downstream planning. The study stays the authority
+for every machine fact; regenerate the handoff after any material study
+revision, then validate both files with
+`scripts/validate_feasibility.py <study.md> --handoff <handoff.yml>`.
 
 ## Example usage
 
