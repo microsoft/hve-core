@@ -3,7 +3,7 @@ title: Installing HVE Core
 description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
 estimated_reading_time: 7
@@ -89,6 +89,8 @@ Commit `.github/copilot/settings.json` to a repository to offer HVE Core to ever
 
 The Copilot harness treats this file as the repository's plugin defaults. Each person can still turn the plugin off on the **Plugins** page, and enterprise-managed settings take precedence. The key under `extraKnownMarketplaces` must be `hve-core` because that is the marketplace's name.
 
+Teams that need only specific topics can enable one or more [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` instead of `"hve-core@hve-core": true`; do not combine All with focused plugins.
+
 ## Copy HVE Core Into Your Repository
 
 Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `hve-core-installer` skill, which ships with the plugin and the extension. Ask an agent to use it, and it walks you through four steps:
@@ -108,11 +110,19 @@ The `ise-hve-essentials.hve-core` extension installs HVE Core from the VS Code M
 
 ## Work From a Clone
 
-A clone holds a pinned or editable copy of HVE Core, and Copilot can load it in two ways.
+A clone holds a pinned or editable copy of HVE Core, and Copilot can load it in three ways.
 
-For any folder that VS Code can read, install the clone's root folder as a plugin from source. In the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the folder path. **Chat: Install Plugin from Source** in the Command Palette does the same. HVE Core keeps `plugin.json` at its repository root, so this route loads the full set.
+### Live Directory Marketplace (Recommended for Clones)
 
-For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can instead list literal folders in `.github/copilot/settings.json`. This example selects the RPI and HVE Builder content; the traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
+Register the clone as a directory-source marketplace so VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load All (`hve-core`) or individual focused plugins live from disk without copying files. Run `copilot plugin marketplace add /path/to/hve-core` when no published `hve-core` marketplace is registered, or use a collision-free `hve-core-local` alias via `/setup-local-dev` or `npm run plugin:local:*` inside an `hve-core` checkout. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
+
+### Plugin From Source
+
+For any folder that VS Code can read, open the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the clone root (for All) or `.github/plugins/<topic>` (for a focused plugin). **Chat: Install Plugin from Source** in the Command Palette does the same. This route copies plugin files into `~/.copilot/installed-plugins/_direct/` rather than loading edits live.
+
+### Literal Folders in `.github/copilot/settings.json`
+
+For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can list topic folders in `.github/copilot/settings.json`. This example selects the RPI and HVE Builder content; the traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
 
 ```json
 {
@@ -122,16 +132,16 @@ For a copy inside your project's checkout, such as a submodule or a git-ignored 
 }
 ```
 
-Each path must be a literal folder inside a trusted checkout. Absolute paths, `~`, environment variables, globs, and paths that leave it are rejected. Listing or mounting a folder does not demonstrate automatic application of path-specific instructions. Use the root plugin to select the entire distributed inventory rather than listing every collection manually.
+Each path must be a literal folder inside a trusted checkout. Absolute paths, `~`, environment variables, globs, and paths that leave it are rejected. Listing or mounting a folder does not demonstrate automatic application of path-specific instructions. Use a live directory marketplace or the root plugin to select the entire distributed inventory rather than listing every collection manually.
 
-| Where the copy lives                      | How Copilot loads it                                   | Guide                                      |
-|-------------------------------------------|--------------------------------------------------------|--------------------------------------------|
-| A folder next to your project             | Plugin from source                                     | [Peer Directory Clone](methods/peer-clone) |
-| A submodule in your project               | Repository settings                                    | [Git Submodule](methods/submodule)         |
-| A git-ignored folder in your project      | Plugin from source or repository settings              | [Git-Ignored Folder](methods/git-ignored)  |
-| A host folder mounted into a container    | Repository settings, when mounted inside the workspace | [Mounted Directory](methods/mounted)       |
-| GitHub Codespaces                         | Repository default, or a clone inside the repository   | [GitHub Codespaces](methods/codespaces)    |
-| A second folder in a multi-root workspace | Plugin from source                                     | [Multi-Root Workspace](methods/multi-root) |
+| Where the copy lives                      | How Copilot loads it                                                   | Guide                                      |
+|-------------------------------------------|------------------------------------------------------------------------|--------------------------------------------|
+| A folder next to your project             | Live directory marketplace or plugin from source                       | [Peer Directory Clone](methods/peer-clone) |
+| A submodule in your project               | Repository settings, live directory marketplace, or plugin from source | [Git Submodule](methods/submodule)         |
+| A git-ignored folder in your project      | Live directory marketplace, plugin from source, or repository settings | [Git-Ignored Folder](methods/git-ignored)  |
+| A host folder mounted into a container    | Repository settings, when mounted inside the workspace                 | [Mounted Directory](methods/mounted)       |
+| GitHub Codespaces                         | Repository default, or a clone inside the repository                   | [GitHub Codespaces](methods/codespaces)    |
+| A second folder in a multi-root workspace | Live directory marketplace or plugin from source                       | [Multi-Root Workspace](methods/multi-root) |
 
 [Comparing Setup Methods](methods/comparison) puts every route side by side.
 
@@ -175,7 +185,11 @@ Contributors who change HVE Core itself work in a fork:
 
 3. Open the folder in VS Code. A devcontainer configuration is included for containerized development.
 
-For VS Code, the checked-in workspace settings list the topic folders by component type. In Copilot CLI, load the repository or a topic with `--plugin-dir` as described in [Copilot Plugin](methods/cli-plugins#install-from-a-clone-or-branch). The desktop app's native discovery of these neutral roots has not been verified. Avoid a second installed copy while authoring.
+For VS Code inside this checkout, the checked-in `.vscode/settings.json` already discovers agents, skills, and instructions by component type, including the neutral topic folders under `.github/plugins/`.
+
+To test local focused plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files or modifying manifests, run `/setup-local-dev` or `npm run plugin:local:install -- <plugin>`. Pass `--suppress-in-repo` with `--scope user` to avoid duplicates alongside `.vscode/settings.json`, or use `--scope repo --target <other-repo>` to isolate testing to another repository.
+
+See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace) for all options, `--plugin-dir` one-off CLI checks, and host caveats. Avoid a second installed copy while authoring.
 
 ## Distribution Identity and Channels
 

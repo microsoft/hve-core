@@ -2,7 +2,7 @@
 title: HVE Core
 description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-07
 ms.topic: overview
 keywords:
   - hypervelocity engineering
@@ -72,7 +72,7 @@ HVE Core provides structured workflow building blocks:
 
 * New to HVE-Core: Start with [Start Here](docs/getting-started/README.md) to complete your first workflow quickly.
 * Leading a team: Use the [Team Adoption Guide](docs/customization/team-adoption.md) to roll out standards and onboarding.
-* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills.
+* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills, and use `/setup-local-dev` or `npm run plugin:local:*` ([Live Directory Marketplace](docs/getting-started/methods/cli-plugins.md#live-directory-marketplace)) to test local plugin changes live across hosts.
 
 ## Navigate This Repository
 
@@ -82,6 +82,7 @@ HVE Core provides structured workflow building blocks:
 | Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md) |
 | Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                           |
 | Browse docs by topic         | [docs/README.md](docs/README.md)                                   |
+| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)               |
 | Explore agents               | [.github/CUSTOM-AGENTS.md](.github/CUSTOM-AGENTS.md)               |
 | Explore instructions         | [.github/instructions/README.md](.github/instructions/README.md)   |
 | Explore skills               | [.github/skills/](.github/skills/)                                 |
@@ -108,7 +109,7 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 
 We appreciate contributions! Whether you're fixing typos or adding new components:
 
-1. Read our [Contributing Guide](CONTRIBUTING.md).
+1. Read our [Contributing Guide](CONTRIBUTING.md) and [Local Development Setup](CONTRIBUTING.md#local-development-setup) to test focused plugins live from your clone with `/setup-local-dev` or `npm run plugin:local:*`.
 2. Check out [open issues](https://github.com/microsoft/hve-core/issues).
 3. Join the [discussion](https://github.com/microsoft/hve-core/discussions).
 

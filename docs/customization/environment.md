@@ -2,7 +2,7 @@
 title: Environment Customization
 description: Configure DevContainers, VS Code settings, MCP servers, and coding agent environments for your team
 author: Microsoft
-ms.date: 2026-11-23
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - devcontainer
@@ -161,10 +161,14 @@ chat sessions pick up the change.
 VS Code's `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and
 `chat.agentSkillsLocations` serve different component types. Add each new
 collection to its matching setting, including agent `subagents` folders.
-These settings do not configure the standalone CLI. To test a topic outside
-the checkout, use [the CLI `--plugin-dir` example](../getting-started/methods/cli-plugins#install-from-a-clone-or-branch).
-Native desktop discovery of neutral roots without installation is unverified;
-shipping or mounting a rule does not establish automatic policy application.
+These settings do not configure the standalone CLI or desktop Copilot apps.
+To test focused plugins live across VS Code, VS Code Agents App, GitHub Copilot
+App, and Copilot CLI without copying files or modifying manifests, run the
+repository-only `/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>`
+(see [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)).
+For one-off CLI checks without installing, use `--plugin-dir` from outside the
+checkout; shipping or mounting a rule does not establish automatic policy
+application.
 
 In a project that uses HVE Core, settings entries that point at an HVE Core
 clone, such as `../hve-core` or `lib/hve-core`, load HVE Core a second time next

@@ -3,7 +3,7 @@ title: 'AI Artifacts Common Standards'
 description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-07
 ms.topic: reference
 keywords:
   - contributing
@@ -150,7 +150,9 @@ Root `plugin.json` is the distribution authority for All and the single VSIX. `n
 * Instructions under `instructions/<collection>/**/*.instructions.md`
 * Skills with `skills/<collection>/<skill>/SKILL.md` unless the skill's top-level license has a noncommercial qualifier
 
-The sync still maps prompt files under `.github/prompts/<package>/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts are excluded. The manifest declares no hooks. `.github/plugin/marketplace.json` contains an `hve-core` locator for `.` and one locator for each focused root. Each focused manifest selects descendants of that root; the catalog never repeats component recipes.
+The sync still maps prompt files under `.github/prompts/<package>/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts (including repository-only skills directly under `.github/skills/<skill>/` such as `setup-local-dev`) are excluded.
+
+The manifest declares no hooks. `.github/plugin/marketplace.json` contains an `hve-core` locator for `.` and one locator for each focused root. Each focused manifest selects descendants of that root; the catalog never repeats component recipes.
 
 ## Extension Packaging
 
@@ -162,12 +164,13 @@ Stable and PreRelease contain the same manifest membership. Their differences ar
 
 When you add or change an artifact:
 
-1. Author the artifact under a package subdirectory of `.github/`.
+1. Author the artifact under a package subdirectory of `.github/` or `.github/plugins/<topic>/`.
 2. Run `npm run plugin:sync` to update root `plugin.json`.
 3. Update `docs/plugins/hve-core.md` when user-visible capabilities or identity guidance changed.
 4. Run `npm run plugin:validate`.
 5. Run `npm run docs:generate:check` and the focused tests for the changed artifact kind.
 6. Run the applicable extension preparation command when extension output is in scope.
+7. Optionally test local plugin changes live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI with `/setup-local-dev` or `npm run plugin:local:install -- <plugin>` (see [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)).
 
 Commit canonical sources, affected plugin manifests and documentation, and the single extension manifest and README when they change. Do not create a copied plugin tree or plugin ZIP.
 

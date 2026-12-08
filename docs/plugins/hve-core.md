@@ -3,7 +3,7 @@ title: HVE Core
 description: Complete HVE Core plugin identity, distribution channels, membership policy, and capability inventory
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-07
 ms.topic: reference
 keywords:
   - package
@@ -53,6 +53,8 @@ copilot plugin install hve-core@hve-core
 VS Code also discovers plugins that Copilot CLI installs, and it shows the plugin's skills with the plugin name as a prefix, such as `/hve-core:rpi-research`.
 
 Install the extension as `ise-hve-essentials.hve-core` for the complete VSIX. A shipped rule file is not proof that the host applies it automatically. For a repository-owned copy, use `hve-core-installer` from All to copy its supported components. The installer records `selection.profile` and `selection.components` in `.hve-tracking.json` and does not copy hooks.
+
+Contributors developing or testing unpublished changes to All or any focused plugin from a local `hve-core` checkout can run `/setup-local-dev` or `npm run plugin:local:install -- <plugin>` to load plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without altering `.github/plugin/marketplace.json` or `plugin.json`. See [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace).
 
 The full repository-relative path inventory remains machine-readable in root `plugin.json`. Agent, instruction, and skill reference pages are available under `docs/reference/`.
 
@@ -112,9 +114,7 @@ The complete plugin includes:
 
 Extension folders placed directly under `.github/extensions/` are repository-only project extensions and stay out of the plugin.
 
-Repository-root artifacts without a package segment are repository-specific
-and excluded. The manifest is unique and ordinal-sorted and declares no hooks.
-`npm run plugin:validate` checks this membership without writing.
+Repository-root artifacts without a package segment (including repository-only contributor skills directly under `.github/skills/<skill>/` such as `setup-local-dev`) are repository-specific and excluded from plugin manifests and the VSIX. The manifest is unique and ordinal-sorted and declares no hooks. `npm run plugin:validate` checks this membership without writing.
 
 ---
 

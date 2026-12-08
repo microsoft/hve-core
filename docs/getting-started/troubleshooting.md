@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Solutions for common HVE Core plugin, extension, and repository copy installation problems
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-06
+ms.date: 2026-12-07
 ms.topic: troubleshooting
 keywords: [troubleshooting, FAQ, installation, hve-core, copilot plugin, repository copy, registry, proxy]
 estimated_reading_time: 7
@@ -75,9 +75,20 @@ Agents appear more than once in the agent picker or subagent list, or behave une
 
 #### Solutions
 
-1. Copilot does not remove copies that arrive by different routes. The plugin, the extension, copied components, a clone listed in `.github/copilot/settings.json`, and `chat.*Locations` settings that point at an HVE Core copy each add their own.
-2. Keep one route. Uninstall the plugin or extension you no longer want, remove HVE Core entries from `.github/copilot/settings.json`, and delete `chat.*Locations` entries that point at HVE Core.
+1. Copilot does not remove copies that arrive by different routes. The plugin, the extension, copied components, a clone listed in `.github/copilot/settings.json`, and `chat.*Locations` settings that point at an HVE Core copy each add their own. Combining All (`hve-core`) with a focused plugin such as `hve-base` also duplicates shared skills.
+2. Keep one route (and either All or focused plugins, not both). Uninstall the plugin or extension you no longer want, remove HVE Core entries from `.github/copilot/settings.json`, and delete `chat.*Locations` entries that point at HVE Core.
 3. Before deleting copied `.github/` files, compare them with `.hve-tracking.json` and preserve local modifications. Uninstalling the plugin or extension does not remove repository files.
+
+### Live Local Plugin Not Discovered or Duplicated
+
+You registered a local `hve-core` checkout as a live directory marketplace via `/setup-local-dev` or `npm run plugin:local:*`, and plugins either duplicate inside `hve-core`, fail to appear in Copilot CLI, or are missing from the Copilot App Installed UI.
+
+#### Solutions
+
+1. For duplicate entries inside `hve-core` in VS Code, remember that `.vscode/settings.json` already discovers workspace agents, skills, and instructions. Re-run with `--suppress-in-repo` for user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`), or scope activation to another repository with `--scope repo --target /path/to/other-repo`.
+2. For overlap with published plugins, pass `--disable-published` on `install` to shadow active published `*@hve-core` entries while testing locally, and pass `--restore-published` on `uninstall` or `marketplace:remove` to restore them.
+3. If repo-local overrides in `.github/copilot/settings.local.json` are ignored by Copilot CLI, confirm the target repository folder is trusted in Copilot CLI, then re-run `npm run plugin:local:verify -- <plugin> --target <dir>`.
+4. Account for known host caveats: some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `npm run plugin:local:verify` or a new session. Current Copilot CLI builds also do not surface `.instructions.md` files from plugin `rules`; validate path-specific instructions in VS Code. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
 
 ### Version Compatibility Issues
 
@@ -116,13 +127,13 @@ The RPI Agent never opens the RPI Workflow canvas, or the canvas does not appear
 
 ### Which Install Route Should I Use?
 
-| Scenario                                                | Recommended Installation                                                                                  |
-|---------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| You want everything HVE Core offers                     | The [`hve-core` plugin](methods/cli-plugins)                                                              |
-| Everyone who opens a repository should get HVE Core     | [Plugin defaults](install#offer-the-plugin-to-your-team) in `.github/copilot/settings.json`               |
-| You manage editor tools through the VS Code Marketplace | The [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) |
-| You want selected repository-owned files                | Clone or pin HVE Core, then use `hve-core-installer`                                                      |
-| You plan to contribute to HVE Core                      | Clone the repository directly, see [Developer Setup](install#developer-setup)                             |
+| Scenario                                                | Recommended Installation                                                                                                                                 |
+|---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| You want everything HVE Core offers                     | The [`hve-core` plugin](methods/cli-plugins)                                                                                                             |
+| Everyone who opens a repository should get HVE Core     | [Plugin defaults](install#offer-the-plugin-to-your-team) in `.github/copilot/settings.json`                                                              |
+| You manage editor tools through the VS Code Marketplace | The [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)                                                |
+| You want selected repository-owned files                | Clone or pin HVE Core, then use `hve-core-installer`                                                                                                     |
+| You plan to contribute to HVE Core                      | Clone the repository and use [Developer Setup](install#developer-setup) and [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace) |
 
 ### How Do I Migrate from a Retired Identity?
 
