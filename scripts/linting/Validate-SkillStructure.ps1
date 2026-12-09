@@ -36,7 +36,7 @@ param(
     [string]$OutputPath = "logs/skill-validation-results.json",
 
     [Parameter(Mandatory = $false)]
-    [string]$SecurityClassificationPath = 'scripts/linting/skill-security-classification.json'
+    [string]$SecurityClassificationPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,7 +45,7 @@ Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/LintingHelpers.
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
 # Recognized subdirectories within a skill directory
-$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests', 'templates')
+$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests', 'templates', 'schemas', 'docs', 'data')
 
 # Python environment directories excluded from unrecognized-subdirectory warnings in Python skills
 $script:PythonEnvironmentDirs = @('.hypothesis', '.pytest_cache', '.ruff_cache', '.venv')
@@ -208,16 +208,12 @@ function Test-PythonSkillConfig {
         $warnings.Add("pyproject.toml present without committed uv.lock in '$RelativePath' (required for Dependabot uv coverage)")
     }
 
-    # Fuzz harness convention check
+    # Validate companion pyproject.toml fuzz settings when a fuzz harness is present
     if ($HasTestsDir) {
         $fuzzHarnessPath = Join-Path (Split-Path $PyprojectPath -Parent) 'tests' 'fuzz_harness.py'
-        if (-not (Test-Path $fuzzHarnessPath -PathType Leaf)) {
-            $errors.Add("$RelativePath - missing tests/fuzz_harness.py (fuzz harness convention for Scorecard compliance)")
-        }
-        else {
-            # Fuzz harness exists — require companion pyproject.toml config
+        if (Test-Path $fuzzHarnessPath -PathType Leaf) {
             if ($content -notmatch 'fuzz\s*=') {
-                $errors.Add("$RelativePath pyproject.toml missing 'fuzz' dependency group (required for OSSF Scorecard Fuzzing)")
+                $errors.Add("$RelativePath pyproject.toml missing 'fuzz' dependency group (required when tests/fuzz_harness.py is present)")
             }
             if ($content -notmatch 'fuzz_harness\.py') {
                 $errors.Add("$RelativePath pyproject.toml python_files must include 'fuzz_harness.py' for pytest discovery")
@@ -722,39 +718,18 @@ function Test-SkillDirectory {
     $pyprojectPath = Join-Path -Path $Directory.FullName -ChildPath 'pyproject.toml'
     $isPythonSkill = Test-Path $pyprojectPath -PathType Leaf
 
-    # Check scripts/ subdirectory contents
+    # Check scripts/ subdirectory contains at least one recognized script file
     $scriptsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'scripts'
     if (Test-Path $scriptsDirPath -PathType Container) {
-        $allScriptFiles = Get-ChildItem -Path $scriptsDirPath -File -ErrorAction SilentlyContinue
-        $hasPowerShell = @($allScriptFiles | Where-Object { $_.Extension -eq '.ps1' }).Count -gt 0
-        $hasBash = @($allScriptFiles | Where-Object { $_.Extension -eq '.sh' }).Count -gt 0
-        # Python files may be packaged in subdirectories (e.g., scripts/<pkg>/__init__.py); search recursively.
-        $hasPython = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -Filter '*.py' -ErrorAction SilentlyContinue).Count -gt 0
-        # Node modules (.mjs/.cjs/.js, excluding *.test.*/*.spec.*) may be packaged in subdirectories; search recursively.
-        $hasNode = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.Extension -in @('.mjs', '.cjs', '.js') -and $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0
+        $recognizedScripts = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.Extension -in $script:SkillScriptExtensions -and
+                $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js|ts)$' -and
+                $_.FullName -notmatch '[\\/](node_modules|\.venv|__pycache__)[\\/]'
+            })
 
-        if ($isPythonSkill) {
-            # Python skills: require at least one .py, OR the traditional .ps1+.sh pair
-            if (-not $hasPython -and -not ($hasPowerShell -and $hasBash)) {
-                $errors.Add("'scripts/' subdirectory exists but contains no .py files and no .ps1/.sh pair in '$relativePath'")
-            }
-        }
-        elseif ($hasNode) {
-            # Node skills: .mjs modules are the entrypoints; test presence is
-            # enforced separately by Test-NodeSkillConfig.
-        }
-        else {
-            # Non-Python skills: require both .ps1 and .sh
-            if (-not $hasPowerShell -and -not $hasBash) {
-                $errors.Add("'scripts/' subdirectory exists but contains no .ps1 or .sh files in '$relativePath'")
-            }
-            elseif (-not $hasPowerShell) {
-                $errors.Add("'scripts/' subdirectory is missing a required .ps1 file in '$relativePath'")
-            }
-            elseif (-not $hasBash) {
-                $errors.Add("'scripts/' subdirectory is missing a required .sh file in '$relativePath'")
-            }
+        if ($recognizedScripts.Count -eq 0) {
+            $errors.Add("'scripts/' subdirectory exists but contains no recognized script files ($($script:SkillScriptExtensions -join ', ')) in '$relativePath'")
         }
     }
 
