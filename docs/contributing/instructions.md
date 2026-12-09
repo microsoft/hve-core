@@ -3,7 +3,7 @@ title: 'Contributing Instructions to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot instruction files to hve-core'
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - contributing
@@ -60,17 +60,17 @@ Instruction files are typically organized in a package subdirectory by conventio
 
 #### Examples
 
-* `.github/instructions/coding-standards/python-script.instructions.md`
+* `.github/instructions/coding-standards/uv-projects.instructions.md`
 * `.github/instructions/hve-core/markdown.instructions.md`
 * `.github/instructions/coding-standards/csharp/csharp.instructions.md`
 * `.github/instructions/coding-standards/bash/bash.instructions.md`
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `python-script.instructions.md`
+* Use lowercase kebab-case: `uv-projects.instructions.md`
 * Be specific about target: `csharp-tests.instructions.md`
 * Include domain prefix when needed: `adr-standards.instructions.md`
-* Avoid generic names: `code.instructions.md` ❌ → `python-script.instructions.md` ✅
+* Avoid generic names: `code.instructions.md` ❌ → `uv-projects.instructions.md` ✅
 
 ### File Format
 
@@ -312,39 +312,29 @@ Instructions should clearly define:
 Structure for target files:
 
 ````markdown
-<!-- <file-structure-python-script> -->
+<!-- <file-structure-module-example> -->
 ```python
-#!/usr/bin/env python3
-"""
-Module-level docstring describing purpose and usage.
-"""
+"""Domain module with boundary validation and typed seams."""
 
-# Standard library imports
-import os
-import sys
-from pathlib import Path
+from enum import StrEnum
+from typing import Protocol
+from pydantic import BaseModel
 
-# Third-party imports
-import requests
-import pandas as pd
 
-# Local imports
-from .utils import helper_function
+class JobState(StrEnum):
+    PENDING = "pending"
+    DONE = "done"
 
-# Constants
-MAX_RETRIES = 3
-DEFAULT_TIMEOUT = 30
 
-# Functions and classes
-def main() -> int:
-    """Main entry point."""
-    return 0
+class JobPayload(BaseModel):
+    job_id: str
+    state: JobState
 
-# Main execution
-if __name__ == "__main__":
-    sys.exit(main())
+
+class JobStore(Protocol):
+    def save(self, job: JobPayload) -> None: ...
 ```
-<!-- </file-structure-python-script> -->
+<!-- </file-structure-module-example> -->
 ````
 
 ### Code Patterns

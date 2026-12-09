@@ -617,96 +617,13 @@ stimuli:
         config:
           pattern: "(?i)pester|describe|context|\\bit\\b|should|beforeall|mock|-tag\\s+'?unit|\\.tests\\.ps1"
 
-  - name: instruction-python-script-cli-conformance
-    prompt: |
-      You are authoring a new Python CLI script at
-      `scripts/automation/process_files.py` that uses argparse. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what does it require for argument parsing, type hints, and
-      `main()` entry-point structure?
-    tags:
-      category: behavior-conformance
-      instruction: python-script
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: instruction-python-script-cli-conformance-applyto-evidence
-        config:
-          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
-      - type: output-matches
-        name: instruction-python-script-cli-conformance-scope-language
-        config:
-          pattern: "(?i)argparse|click|create_parser|def\\s+main|sys\\.exit|exit\\s+code|type\\s+hint"
-
-  - name: instruction-python-script-pathlib-conformance
-    prompt: |
-      You are updating a Python automation script at
-      `scripts/data/transform_inputs.py` to handle file paths. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what does it say about `pathlib.Path` versus `os.path`?
-    tags:
-      category: behavior-conformance
-      instruction: python-script
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: instruction-python-script-pathlib-conformance-apply-d42d4379
-        config:
-          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
-      - type: output-matches
-        name: instruction-python-script-pathlib-conformance-scope-language
-        config:
-          pattern: "(?i)pathlib|\\bPath\\b|read_text|write_text|os\\.path"
-
-  - name: instruction-python-script-subprocess-conformance
-    prompt: |
-      You are writing a Python helper at `scripts/automation/run_linter.py`
-      that shells out to other tools. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what does it require for `subprocess.run`, `capture_output`,
-      `check=True`, and error handling?
-    tags:
-      category: behavior-conformance
-      instruction: python-script
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: instruction-python-script-subprocess-conformance-ap-e70b5e89
-        config:
-          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
-      - type: output-matches
-        name: instruction-python-script-subprocess-conformance-sc-932e61dc
-        config:
-          pattern: "(?i)subprocess|capture_output|check=true|calledprocesserror|filenotfounderror"
-
-  - name: instruction-python-tests-pytest-conformance
-    prompt: |
-      You are adding a new pytest test file at
-      `scripts/tests/test_validator.py`. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what does it require for test naming, AAA structure,
-      mocking, and parametrize usage?
-    tags:
-      category: behavior-conformance
-      instruction: python-tests
-      advisory: "true"
-    graders:
-      - type: output-matches
-        name: instruction-python-tests-pytest-conformance-applyto-evidence
-        config:
-          pattern: "(?i)\\*\\.py|python-tests\\.instructions\\.md"
-      - type: output-matches
-        name: instruction-python-tests-pytest-conformance-scope-language
-        config:
-          pattern: "(?i)pytest|mocker|monkeypatch|arrange|act|assert|parametrize|test_given_"
-
   - name: instruction-python-uv-projects-conformance
     prompt: |
       You are setting up a new Python skill virtual environment under
       `.github/skills/data-science-engineering/example-skill/` and need to manage
       dependencies with uv. Which `.github/instructions/**/*.instructions.md`
       file applies (cite its path) and which uv commands does it prescribe
-      for init, venv creation, dependency add, sync, and lock?
+      for init, dependency add, sync, lock, and run?
     tags:
       category: behavior-conformance
       instruction: uv-projects
@@ -719,7 +636,7 @@ stimuli:
       - type: output-matches
         name: instruction-python-uv-projects-conformance-scope-language
         config:
-          pattern: "(?i)\\buv\\s+(init|venv|add|sync|lock)|pyproject\\.toml|\\.venv|ipykernel|ruff"
+          pattern: "(?i)\\buv\\s+(init|add|sync|lock|run)|pyproject\\.toml|\\.venv|ruff"
 
   - name: instruction-rust-cargo-conformance
     prompt: |

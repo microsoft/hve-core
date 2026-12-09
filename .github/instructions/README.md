@@ -2,7 +2,7 @@
 title: GitHub Copilot Instructions
 description: Repository-specific coding guidelines and conventions for GitHub Copilot
 author: HVE Core Team
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - copilot
@@ -42,8 +42,6 @@ Protocols that agents load when they start, such as planner identities, disclaim
 | [coding-standards/csharp/csharp-tests.instructions.md](../plugins/sdlc/instructions/coding-standards/csharp/csharp-tests.instructions.md)     | `**/*.cs`                               | C# test code standards                   |
 | [coding-standards/powershell/powershell.instructions.md](../plugins/sdlc/instructions/coding-standards/powershell/powershell.instructions.md) | `**/*.ps1, **/*.psm1, **/*.psd1`        | PowerShell scripting conventions         |
 | [coding-standards/powershell/pester.instructions.md](../plugins/sdlc/instructions/coding-standards/powershell/pester.instructions.md)         | `**/*.Tests.ps1`                        | Pester testing conventions               |
-| [coding-standards/python-script.instructions.md](../plugins/sdlc/instructions/coding-standards/python-script.instructions.md)                 | `**/*.py`                               | Python scripting implementation          |
-| [coding-standards/python-tests.instructions.md](../plugins/sdlc/instructions/coding-standards/python-tests.instructions.md)                   | `**/*.py`                               | Python test code standards               |
 | [coding-standards/rust/rust.instructions.md](../plugins/sdlc/instructions/coding-standards/rust/rust.instructions.md)                         | `**/*.rs`                               | Rust development conventions             |
 | [coding-standards/rust/rust-tests.instructions.md](../plugins/sdlc/instructions/coding-standards/rust/rust-tests.instructions.md)             | `**/*.rs`                               | Rust test code standards                 |
 | [coding-standards/terraform/terraform.instructions.md](../plugins/sdlc/instructions/coding-standards/terraform/terraform.instructions.md)     | `**/*.tf, **/*.tfvars, **/terraform/**` | Terraform infrastructure as code         |
@@ -201,8 +199,6 @@ For manual creation, see [Contributing Instructions](../../docs/contributing/ins
 │   │   └── terraform.instructions.md
 │   ├── typescript/
 │   │   └── typescript-doc-comments.instructions.md
-│   ├── python-script.instructions.md
-│   ├── python-tests.instructions.md
 │   └── uv-projects.instructions.md
 ├── design-thinking/
 │   └── dt-coach-telemetry.instructions.md

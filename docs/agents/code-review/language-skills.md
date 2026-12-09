@@ -18,7 +18,7 @@ tags:
   - skills
   - coding-standards
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: how-to
 estimated_reading_time: 8
 ---
@@ -89,22 +89,20 @@ The `coding-standards` collection ships one language skill. Additional language 
 |------------|---------------------------------------------------------------------------------------------------------------|
 | Origin     | Bundled hve-core baseline; a repository copy named `python-foundational` takes precedence as Workspace origin |
 | Applies to | `.py` files in the change                                                                                     |
-| Sections   | 9 checklist sections with about 30 checks                                                                     |
+| Sections   | 7 high-signal checklist sections                                                                              |
 | Maturity   | Experimental                                                                                                  |
 
 The python-foundational skill covers:
 
-| Section                 | What it checks                                                                                          |
-|-------------------------|---------------------------------------------------------------------------------------------------------|
-| Readability & Style     | Naming conventions and import grouping                                                                  |
-| Pythonic Idioms         | Comprehensions, context managers, data holders, `pathlib`, keyword-only arguments, and mutable defaults |
-| Function & Class Design | Single responsibility, public API docstrings, side-effect documentation, and member ordering            |
-| Type Safety Foundations | Type hints on public APIs, generics, and `Any` avoidance                                                |
-| Error Handling          | Specific exceptions, no silent failures, and actionable error context                                   |
-| Anti-Patterns to Avoid  | `eval`, `exec`, or `pickle` on untrusted data, and hard-coded secrets                                   |
-| Maintainability         | Self-documenting code, structured logging, and functions too complex to test                            |
-| Architectural Fit       | Alignment with existing patterns, reuse of shared functionality, and module placement                   |
-| Design Principles       | Duplication, the simplest sufficient design, change breadth, and checks before flagging unused code     |
+| Section                                | What it checks                                                                                           |
+|----------------------------------------|----------------------------------------------------------------------------------------------------------|
+| Closed Sets & Enum Identity            | `StrEnum` for fixed option sets, boundary parsing, and identity (`is`) comparisons                       |
+| Typed Models & Data Flow               | Typed models over `dict[str, Any]`, attribute access over string keys, typed values for dynamic mappings |
+| Seams, Dependency Injection & Dispatch | `Protocol` seams for collaborators, typed registries for runtime dispatch, no speculative wrappers       |
+| Validation Boundaries & Internal Data  | Pydantic `BaseModel` validated once at boundaries without mirror dataclasses; frozen internal models     |
+| Tooling & Mechanical Enforcement       | Exclusive `uv` usage, Ruff formatting/linting, and project type checking (`ty`, `pyright`, `mypy`)       |
+| Boundary-Focused Testing               | In-memory `Protocol` fakes over `mock.patch`; asserting observable outputs and state transitions         |
+| Change Scope & Proportionality         | Scoped diffs, avoiding over-engineering, and verifying hooks/protocols before flagging dead code         |
 
 Findings from this skill cite `python-foundational` and the checklist criterion they apply.
 
@@ -112,16 +110,16 @@ Findings from this skill cite `python-foundational` and the checklist criterion 
 
 The coding-standards collection also includes language instruction files. Copilot applies them when it generates or edits matching files, and the standards perspective reads the ones that apply to the changed files as review criteria.
 
-| Language   | Instruction files                                                                              | Applies to                                                                   |
-|------------|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| Bash       | `bash.instructions.md`                                                                         | `**/*.sh`                                                                    |
-| Bicep      | `bicep.instructions.md`                                                                        | `**/*.bicep`, `**/*.bicepparam`, `**/bicep/**`                               |
-| C#         | `csharp.instructions.md`, `csharp-tests.instructions.md`                                       | `**/*.cs`                                                                    |
-| PowerShell | `powershell.instructions.md`, `pester.instructions.md`                                         | `**/*.ps1`, `**/*.psm1`, `**/*.psd1`; Pester rules apply to `**/*.Tests.ps1` |
-| Python     | `python-script.instructions.md`, `python-tests.instructions.md`, `uv-projects.instructions.md` | `**/*.py`; uv project rules also apply to `**/*.ipynb`                       |
-| Rust       | `rust.instructions.md`, `rust-tests.instructions.md`                                           | `**/*.rs`                                                                    |
-| Terraform  | `terraform.instructions.md`                                                                    | `**/*.tf`, `**/*.tfvars`, `**/terraform/**`                                  |
-| TypeScript | `typescript-doc-comments.instructions.md`                                                      | `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`                                |
+| Language   | Instruction files                                        | Applies to                                                                   |
+|------------|----------------------------------------------------------|------------------------------------------------------------------------------|
+| Bash       | `bash.instructions.md`                                   | `**/*.sh`                                                                    |
+| Bicep      | `bicep.instructions.md`                                  | `**/*.bicep`, `**/*.bicepparam`, `**/bicep/**`                               |
+| C#         | `csharp.instructions.md`, `csharp-tests.instructions.md` | `**/*.cs`                                                                    |
+| PowerShell | `powershell.instructions.md`, `pester.instructions.md`   | `**/*.ps1`, `**/*.psm1`, `**/*.psd1`; Pester rules apply to `**/*.Tests.ps1` |
+| Python     | `uv-projects.instructions.md`                            | `**/*.py`, `**/*.ipynb`                                                      |
+| Rust       | `rust.instructions.md`, `rust-tests.instructions.md`     | `**/*.rs`                                                                    |
+| Terraform  | `terraform.instructions.md`                              | `**/*.tf`, `**/*.tfvars`, `**/terraform/**`                                  |
+| TypeScript | `typescript-doc-comments.instructions.md`                | `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`                                |
 
 Instructions apply passively to every matching file. Skills load on demand when the standards perspective selects them. When both cover the same language, keep them consistent.
 

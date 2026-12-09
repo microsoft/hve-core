@@ -3,7 +3,7 @@ title: "Stage 6: Implementation"
 description: Build features, write code, and create content with the full suite of AI-assisted development tools
 sidebar_position: 7
 author: Microsoft
-ms.date: 2026-10-29
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - ai-assisted project lifecycle
@@ -41,7 +41,7 @@ All coding standard instructions activate automatically based on file type:
 | Instruction   | Activates On              | Purpose                                |
 |---------------|---------------------------|----------------------------------------|
 | csharp        | `**/*.cs`                 | C# coding standards                    |
-| python-script | `**/*.py`                 | Python scripting standards             |
+| uv-projects   | `**/*.py, **/*.ipynb`     | Python `uv` environment management     |
 | bash          | `**/*.sh`                 | Bash script standards                  |
 | bicep         | `**/bicep/**`             | Bicep infrastructure standards         |
 | terraform     | `**/*.tf`                 | Terraform infrastructure standards     |

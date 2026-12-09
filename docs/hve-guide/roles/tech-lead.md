@@ -3,7 +3,7 @@ title: Tech Lead Guide
 description: HVE Core support for tech leads and architects driving architecture, code quality, and prompt engineering standards
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - tech lead
@@ -86,7 +86,7 @@ virtual environment setup with uv, and testing patterns using pytest.
 ```
 
 ```text
-/hve-builder mode=review targets=.github/instructions/coding-standards/python-script.instructions.md
+/hve-builder mode=review targets=.github/instructions/coding-standards/uv-projects.instructions.md
 for quality. Check frontmatter schema, applyTo coverage, instruction
 specificity, and alignment with repository conventions.
 ```

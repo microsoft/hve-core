@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Uv Projects
-description: Create and manage Python virtual environments using uv commands
-sidebar_position: 3
+description: Manage Python dependencies and run Python tools exclusively through uv
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - instruction
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Create and manage Python virtual environments using uv commands
+Manage Python dependencies and run Python tools exclusively through uv
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
