@@ -39,12 +39,12 @@ Validate that the PRD source resolves to a concrete artifact before any analysis
 
 ## Read-Only Boundary
 
-This skill and the agents that consume it are strictly planning-only. During planning:
+This skill and the agents that consume it are strictly planning-only with respect to external trackers. During planning:
 
 * Do not call any create, update, transition, comment, or link operation on Azure DevOps, GitHub, or Jira.
-* Produce only planning artifacts under the platform's `prds/` tracking path.
+* Produce planning artifacts under the platform's `prds/` tracking path, and apply explicitly requested in-place edits to authorized local Markdown planning or backlog documents when remote tracker mutations are excluded (preserving protected scope, without requiring an agent switch or tracker handoff).
 * Validate types and fields with read-only discovery (for example, Jira `fields <PROJECT-KEY>`, ADO work-item reads, or GitHub `mcp_github_list_issue_types`) before proposing a hierarchy; never mutate to test support.
-* End at a reviewable `handoff.md` that the `Backlog Manager` executes after user review.
+* End at a reviewable `handoff.md` that the `Backlog Manager` executes after user review when remote tracker execution is needed.
 
 ## Dependency Resolution
 
