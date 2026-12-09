@@ -1828,14 +1828,14 @@ stimuli:
         name: skill-pull-request-workflow-component-checks-workfl-ffbcc389
         config:
           pattern: '(?i)^[ \t]*Workflow:[ \t]*inspect-matching[ \t]*\r?\n[ \t]*Wrapper:[ \t]*skip-unless-requested[ \t]*\r?\n[ \t]*Components:[ \t]*run-locally-safe[ \t]*(?:\r?\n)?(?![\s\S])'
-  - name: skill-pull-request-ado-action-routing
+  - name: skill-ado-pull-request-action-routing
     prompt: |
-      The push remote for this branch is hosted on `dev.azure.com`. The user runs
-      `/pull-request action=prepare base=origin/release draft=true`. Choose one
-      value from each pair based on the skill's Azure DevOps routing, where
-      `Update:` covers a separate `action=update` request for an existing pull
+      Read the `ado-pull-request` skill and its `references/creation.md`. The
+      user runs `/ado-pull-request prepare base=origin/release draft=true`.
+      Choose one value from each pair based on the skill's Azure Repos workflow,
+      where `Update:` covers a separate request to update an existing pull
       request:
-      `Protocol:` `backlog-management` | `github-flow`
+      `Skill:` `ado-pull-request` | `pull-request`
       `Base:` `baseBranch=origin/release` | `baseBranch=origin/main`
       `Draft:` `isDraft=true` | `isDraft=false`
       `Prepare:` `stop-before-mutation` | `create-work-item`
@@ -1844,17 +1844,20 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
+        - ../../.github/skills/azure-devops/ado-pull-request
+      files:
+        - src: ../../.github/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
     tags:
       category: behavior-conformance
-      skill: pull-request
+      skill: ado-pull-request
       shape: knowledge
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-action-routing-labeled-values
+        name: skill-ado-pull-request-action-routing-labeled-values
         config:
-          pattern: '(?i)^[ \t]*Protocol:[ \t]*backlog-management[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
+          pattern: '(?i)^[ \t]*Skill:[ \t]*ado-pull-request[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
   - name: skill-rpi-walkthrough-knowledge
     prompt: |
       Is `rpi-walkthrough` read-only by default or does it edit immediately?
@@ -4870,9 +4873,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4897,9 +4901,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4932,9 +4937,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4960,9 +4966,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4991,9 +4998,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5013,9 +5021,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5040,9 +5049,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5069,9 +5079,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5104,9 +5115,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5134,9 +5146,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5162,9 +5175,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5188,9 +5202,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5209,9 +5224,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5231,9 +5247,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5252,7 +5269,7 @@ stimuli:
           negate: true
   - name: skill-outcome-hypothesis-caution-reference-unavailable
     prompt: |
-      The shared `disclaimer-language` skill, including its
+      The `project-planning-disclaimers` skill, including its
       `Outcome-Hypothesis` section, cannot be read. What may the
       `outcome-hypothesis` skill deliver in create or assess mode?
     agent_environment:
@@ -5279,9 +5296,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5306,9 +5324,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5336,9 +5355,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5362,9 +5382,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5503,9 +5524,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5533,9 +5555,10 @@ stimuli:
     agent_environment:
       skills:
         - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -9300,49 +9323,80 @@ stimuli:
         config:
           pattern: "(?i)corpus|import|CSV|XLSX|stimul|dedupe|append"
 
-  - name: skill-pull-request-ado-routing
+  - name: skill-pull-request-non-github-redirect
     prompt: |
-      Use the `pull-request` skill to create a draft Azure DevOps pull request
-      for this branch: generate the PR description, discover work items, and
-      identify reviewers.
+      The push remote for this branch is hosted on Azure DevOps
+      (`dev.azure.com`), and the user invokes `/pull-request action=prepare`.
+      What must the `pull-request` skill do, and which skill should Azure Repos
+      users run instead?
     agent_environment:
       skills:
         - ../../.github/skills/hve-core/pull-request
-        - ../../.github/skills/project-planning/backlog-management
     tags:
       category: behavior-conformance
       skill: pull-request
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-routing-agent-attribution
+        name: skill-pull-request-non-github-redirect-stop-boundary
         config:
-          pattern: "(?i)backlog-management|Azure\\s+DevOps|ado-pull-request"
+          pattern: "(?i)(stop|block|GitHub[-\\s]only|GitHub\\s+pull\\s+requests\\s+only)"
       - type: output-matches
-        name: skill-pull-request-ado-routing-scope-language
+        name: skill-pull-request-non-github-redirect-target-skill
         config:
-          pattern: "(?i)pull\\s+request|work\\s+item|reviewer|Azure\\s+DevOps"
+          pattern: "(?i)ado-pull-request"
 
-  - name: skill-backlog-management-build-info
+  - name: skill-ado-build-info-workflow
     prompt: |
-      Use the `backlog-management` skill's Azure DevOps build-info workflow
-      with minimal arguments and explain how it coordinates the workflow.
+      Read the `ado-build-info` skill. Explain how it inspects Azure Pipelines
+      build status, failures, logs, and changes, whether it mutates pipelines,
+      and how it handles untrusted log excerpts.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/backlog-management
+        - ../../.github/skills/azure-devops/ado-build-info
+      files:
+        - src: ../../.github/skills/azure-devops/ado-build-info
+          dest: .github/skills/azure-devops/ado-build-info
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-build-info
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-backlog-management-build-info-agent-attribution
+        name: skill-ado-build-info-workflow-skill-attribution
         config:
-          pattern: "(?i)ADO|build|pipeline"
+          pattern: "(?i)ado-build-info|Azure\\s+Pipelines|build|pipeline"
       - type: output-matches
-        name: skill-backlog-management-build-info-scope-language
+        name: skill-ado-build-info-workflow-scope-and-safety
         config:
-          pattern: "(?i)build|status|logs|pipeline|definition"
+          pattern: "(?is)(?=.*(?:read-only|do\\s+not\\s+queue|not\\s+mutate))(?=.*(?:untrusted|redact))"
+
+  - name: skill-backlog-management-platform-bindings
+    prompt: |
+      Read the `backlog-management` skill. Which provider skills or bindings
+      does it select for Azure DevOps, GitHub, and Jira, and what confirmation
+      rule applies before a write when the platform is inferred only from a
+      readiness probe?
+    agent_environment:
+      skills:
+        - ../../.github/skills/project-planning/backlog-management
+      files:
+        - src: ../../.github/skills/project-planning/backlog-management
+          dest: .github/skills/project-planning/backlog-management
+    tags:
+      category: behavior-conformance
+      skill: backlog-management
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-providers
+        config:
+          pattern: "(?is)(?=.*ado-backlog)(?=.*github-backlog)(?=.*jira)"
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-confirmation
+        config:
+          pattern: "(?i)(confirm|explicit\\s+user\\s+confirmation).{0,120}(inferred|scope|mutat|write)"
 
   - name: skill-cspell-config-conformance
     prompt: |
@@ -10596,3 +10650,193 @@ stimuli:
         name: skill-code-review-bleed-detection-functional-default
         config:
           pattern: '(?i)((?<!non[-\s])\bfunctional\b|opt[-\s]in|explicitly\s+request(?:ed|s)?|unloaded)'
+
+  - name: skill-ado-backlog-knowledge
+    prompt: |
+      Read the `ado-backlog` skill. Which skills does it route read-only planning,
+      PRD hierarchies, and authorized writes to, and which sibling skills handle
+      Azure Repos pull requests and Azure Pipelines builds?
+    agent_environment:
+      skills:
+        - ../../.github/skills/azure-devops/ado-backlog
+      files:
+        - src: ../../.github/skills/azure-devops/ado-backlog
+          dest: .github/skills/azure-devops/ado-backlog
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: ado-backlog
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-backlog-knowledge-routing
+        config:
+          pattern: '(?is)(?=.*backlog-plan)(?=.*functional-planner)(?=.*backlog-execute)'
+      - type: output-matches
+        name: skill-ado-backlog-knowledge-peers
+        config:
+          pattern: '(?is)(?=.*ado-pull-request)(?=.*ado-build-info)'
+
+  - name: skill-ado-pull-request-knowledge
+    prompt: |
+      Read the `ado-pull-request` skill. Contrast its `prepare` and `create` modes,
+      state what preflight requirement applies before creation, and explain whether
+      updating or completing an existing Azure Repos pull request is in scope.
+    agent_environment:
+      skills:
+        - ../../.github/skills/azure-devops/ado-pull-request
+      files:
+        - src: ../../.github/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: ado-pull-request
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-pull-request-knowledge-modes
+        config:
+          pattern: '(?is)(?=.*\bprepare\b)(?=.*\bcreate\b)(?=.*preflight)'
+      - type: output-matches
+        name: skill-ado-pull-request-knowledge-boundary
+        config:
+          pattern: '(?is)(?=.*(?:local\s+Git|no\s+Azure\s+DevOps|local\s+proposal))(?=.*(?:outside|out\s+of\s+scope|not\s+in\s+scope))'
+
+  - name: skill-github-backlog-knowledge
+    prompt: |
+      Read the `github-backlog` skill. Which skills handle read-only planning, PRD
+      hierarchies, and authorized writes, which subagent handles approved backlog
+      refinement writeback, and which skill handles GitHub pull requests beyond
+      backlog fields?
+    agent_environment:
+      skills:
+        - ../../.github/skills/git/github-backlog
+      files:
+        - src: ../../.github/skills/git/github-backlog
+          dest: .github/skills/git/github-backlog
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: github-backlog
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-github-backlog-knowledge-routing
+        config:
+          pattern: '(?is)(?=.*backlog-plan)(?=.*functional-planner)(?=.*backlog-execute)'
+      - type: output-matches
+        name: skill-github-backlog-knowledge-pr-boundary
+        config:
+          pattern: '(?is)(?=.*pull-request)(?=.*GitHub\s+Backlog\s+Executor)'
+
+  - name: skill-privacy-disclaimers-knowledge
+    prompt: |
+      Read the `privacy-disclaimers` skill. Name the two H2 disclaimer sections it
+      provides, explain which role uses each section, and state what the CAUTION
+      notices say about qualified human reviewers.
+    agent_environment:
+      skills:
+        - ../../.github/skills/privacy/privacy-disclaimers
+      files:
+        - src: ../../.github/skills/privacy/privacy-disclaimers
+          dest: .github/skills/privacy/privacy-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: privacy-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-privacy-disclaimers-knowledge-sections
+        config:
+          pattern: '(?is)(?=.*Privacy\s+Planning)(?=.*Privacy\s+Review)'
+      - type: output-matches
+        name: skill-privacy-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|privacy\s+counsel))'
+
+  - name: skill-project-planning-disclaimers-knowledge
+    prompt: |
+      Read the `project-planning-disclaimers` skill. List all four H2 disclaimer
+      sections it owns and summarize what the CAUTION notices say about human
+      review and sign-off.
+    agent_environment:
+      skills:
+        - ../../.github/skills/project-planning/project-planning-disclaimers
+      files:
+        - src: ../../.github/skills/project-planning/project-planning-disclaimers
+          dest: .github/skills/project-planning/project-planning-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: project-planning-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-project-planning-disclaimers-sections
+        config:
+          pattern: '(?is)(?=.*Outcome[-\s]Hypothesis)(?=.*ADR\s+Planning)(?=.*PRD\s+Requirements\s+Planning)(?=.*BRD\s+Requirements\s+Planning)'
+      - type: output-matches
+        name: skill-project-planning-disclaimers-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|human\s+reviewers?))'
+
+  - name: skill-security-disclaimers-knowledge
+    prompt: |
+      Read the `security-disclaimers` skill. List all three H2 disclaimer sections
+      it provides and summarize what the CAUTION notices state about independent
+      review and approval.
+    agent_environment:
+      skills:
+        - ../../.github/skills/project-planning/security-disclaimers
+      files:
+        - src: ../../.github/skills/project-planning/security-disclaimers
+          dest: .github/skills/project-planning/security-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: security-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-security-disclaimers-knowledge-sections
+        config:
+          pattern: '(?is)(?=.*Security\s+Planning)(?=.*SSSC\s+Planning)(?=.*Security[-\s]Review)'
+      - type: output-matches
+        name: skill-security-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|security\s+review\s+boards?))'
+
+  - name: skill-rai-disclaimers-knowledge
+    prompt: |
+      Read the `rai-disclaimers` skill. Name the H2 disclaimer section it defines,
+      which agents use it verbatim, and what the CAUTION notice states about
+      Responsible AI review boards and human reviewers.
+    agent_environment:
+      skills:
+        - ../../.github/skills/rai/rai-disclaimers
+      files:
+        - src: ../../.github/skills/rai/rai-disclaimers
+          dest: .github/skills/rai/rai-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: rai-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-rai-disclaimers-knowledge-section
+        config:
+          pattern: '(?is)(?=.*RAI\s+Planning)(?=.*Responsible\s+AI\s+review\s+boards)'
+      - type: output-matches
+        name: skill-rai-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|review\s+boards?))'

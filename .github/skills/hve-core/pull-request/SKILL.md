@@ -1,10 +1,10 @@
 ---
 name: pull-request
-description: 'Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval. Route Azure DevOps to backlog-management.'
+description: 'Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval.'
 argument-hint: '[base=auto] [draft=false] [action=prepare|create|update]'
 license: MIT
 user-invocable: true
-compatibility: 'Requires git on PATH, plus a GitHub integration for create or update actions, or the Azure DevOps MCP server for Azure DevOps create actions'
+compatibility: 'Requires git on PATH, plus a GitHub integration for create or update actions'
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0.0"
@@ -34,29 +34,10 @@ after final PR-write approval. Push consent is separate and is reused for the sa
 Use the current checked-out branch as the head. Ask only for an input that cannot be inferred and
 changes the resulting pull request.
 
-## Platform Routing
-
-When the push remote is hosted on Azure DevOps (`dev.azure.com` or `*.visualstudio.com`), or the user
-explicitly asks for an Azure DevOps pull request, load the `backlog-management` skill and follow its
-Azure DevOps pull request reference instead of the Flow below. When `backlog-management` does not
-resolve, report that the Azure DevOps protocol is unavailable and stop before any Azure DevOps call.
-Every other remote uses the GitHub flow below unchanged.
-
-Resolve `action` before delegating, then carry this skill's inputs into that reference:
-
-* Map `base` to `baseBranch`, resolving its default as this skill does, and map `draft` to `isDraft`.
-  An Azure DevOps input the user supplies explicitly, such as `baseBranch` or `isDraft`, takes
-  precedence over its alias. Pass through other Azure DevOps inputs the user supplies, such as
-  project, repository, work item IDs, area path, or iteration path.
-* `prepare`: produce the local pull request description through the reference's Phase 1 and Phase 2,
-  applying its Content Sanitization Guards and Untrusted Content Boundary, then stop and return the
-  description path. Defer destination confirmation, the autonomy tier, platform readiness, work item
-  discovery, creation, and linking, and every Azure DevOps call to a later `create`.
-* `create`: run the reference's Mandatory Preflight, then its Required Phases with every destination,
-  sanitization, and approval gate.
-* `update`: the reference creates pull requests only. Report that updating an existing Azure DevOps
-  pull request is not supported, stop before any Azure DevOps call, and offer `prepare` to refresh the
-  description for a manual update.
+Confirm the destination is GitHub before starting `prepare`, `create`, or `update`. A local Git
+remote alone does not identify the hosting provider. If the destination is not GitHub, stop and
+report that `/pull-request` supports GitHub pull requests only; direct Azure Repos users to
+`/ado-pull-request`.
 
 ## Flow
 
@@ -183,8 +164,9 @@ user's behalf.
 
 ## Stop Rules
 
-* Stop as `Blocked` when branch identity, base identity, merge base, template choice, commit authority,
-   repair-delta isolation, or write authority cannot be resolved.
+* Stop as `Blocked` when the destination is not GitHub (direct Azure Repos users to
+  `/ado-pull-request`), or when branch identity, base identity, merge base, template choice, commit
+  authority, repair-delta isolation, or write authority cannot be resolved.
 * Stop as `Revise` before an external write when a required targeted preflight check fails or the
    description has an unsupported claim. A requested repair remains `Revise` until affected checks pass
    and its repair-only commit succeeds.

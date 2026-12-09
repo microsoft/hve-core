@@ -1,7 +1,7 @@
 ---
 title: Data Classification and Retention Guidance
 description: Public-safe taxonomy hints for asset classification, sensitivity, and retention metadata in threat-model specs.
-ms.date: 2026-09-08
+ms.date: 2026-12-03
 ms.topic: reference
 ---
 
