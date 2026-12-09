@@ -1160,3 +1160,83 @@ def test_sas_http_error_excludes_response_body(
     assert excinfo.value.code == "ASSET_UPLOAD_FAILED"
     assert excinfo.value.message == "asset upload failed"
     assert _EXCERPT_SECRET not in str(excinfo.value)
+
+
+def test_loopback_opener_disables_proxy_and_keeps_redirect_guard(
+    mural_module: Any,
+) -> None:
+    import urllib.request
+
+    transport_mod = mural_module._transport
+    assert not any(
+        isinstance(h, urllib.request.ProxyHandler)
+        for h in transport_mod._API_LOOPBACK_OPENER.handlers
+    )
+    assert any(
+        isinstance(h, transport_mod._NoRedirect)
+        for h in transport_mod._API_LOOPBACK_OPENER.handlers
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("http://127.0.0.1:8080/api/public/v1/workspaces", True),
+        ("http://localhost:8080/api/public/v1/workspaces", True),
+        ("http://[::1]:8080/api/public/v1/workspaces", True),
+        ("https://app.mural.co/api/public/v1/workspaces", False),
+    ],
+)
+def test_is_loopback_url(
+    mural_module: Any, url: str, expected: bool
+) -> None:
+    assert mural_module._transport._is_loopback_url(url) is expected
+
+
+def test_authenticated_request_routes_loopback_through_no_proxy_opener(
+    mural_module: Any,
+    fake_token_store: pathlib.Path,
+    fake_now: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import http.server
+    import threading
+
+    _seed_store(fake_token_store)
+    seen_auth: list[str | None] = []
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen_auth.append(self.headers.get("Authorization"))
+            body = b'{"value": []}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args: Any) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setenv(mural_module.ENV_ALLOW_INSECURE_API, "1")
+        monkeypatch.setenv("HTTP_PROXY", "http://192.0.2.1:8888")
+
+        res = mural_module._authenticated_request(
+            "GET",
+            "/workspaces",
+            token_store_path=fake_token_store,
+            base_url=f"http://127.0.0.1:{port}/api/public/v1",
+            _now=fake_now,
+            _sleep=lambda _s: None,
+            _bucket=_fresh_bucket(mural_module),
+        )
+        assert res == {"value": []}
+        assert seen_auth == [f"Bearer {TEST_ACCESS_TOKEN}"]
+    finally:
+        server.shutdown()
+        server.server_close()

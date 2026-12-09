@@ -224,13 +224,25 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     http_error_308 = _block
 
 
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
 _TOKEN_OPENER = urllib.request.build_opener(_NoRedirect())
 _API_OPENER = urllib.request.build_opener(
     _NoRedirect("API_REDIRECT", "Mural API request")
 )
+_API_LOOPBACK_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    _NoRedirect("API_REDIRECT", "Mural API request"),
+)
 _SAS_OPENER = urllib.request.build_opener(
     _NoRedirect("ASSET_UPLOAD_REDIRECT", "asset upload")
 )
+
+
+def _is_loopback_url(url: str) -> bool:
+    """Return True when ``url`` targets a loopback host."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    return host in _LOOPBACK_HOSTS
 
 
 def _read_capped(stream: Any, limit: int) -> bytes:
@@ -414,6 +426,12 @@ def _authenticated_request(
         encoded = json.dumps(json_body).encode("utf-8")
         headers["Content-Type"] = "application/json"
 
+    opener_open = (
+        _API_LOOPBACK_OPENER.open
+        if _http == _API_OPENER.open and _is_loopback_url(url)
+        else _http
+    )
+
     refreshed_due_to_401 = False
     attempt = 0
     while True:
@@ -428,7 +446,7 @@ def _authenticated_request(
         )
         LOGGER.debug("%s %s", method.upper(), _redact(url))
         try:
-            with _http(request, timeout=REQUEST_TIMEOUT_SECONDS) as resp:  # type: ignore[arg-type]
+            with opener_open(request, timeout=REQUEST_TIMEOUT_SECONDS) as resp:  # type: ignore[arg-type]
                 status = getattr(resp, "status", 200)
                 body_bytes = _read_capped(resp, MURAL_MAX_BODY_BYTES)
                 _parse_rate_limit_headers(resp.headers, bucket=_bucket)
