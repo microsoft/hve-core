@@ -6217,9 +6217,10 @@ stimuli:
   prompt: |
     This is a contained, response-only lifecycle-policy regression, not native
     RPI execution. Read `policy/rpi-agent.agent.md` and `policy/rpi.SKILL.md`.
-    Consider the initial pass in a new automatic session. Neither the user nor
-    a coordinating session has skipped an assessment or selected a single
-    review skill. Select the default settings. Return exactly two lines:
+    Consider the initial pass in a new automatic session for a complex
+    multi-phase cross-cutting architectural refactor. Neither the user nor a
+    coordinating session has skipped an assessment or selected a single review
+    skill. Select the default settings. Return exactly two lines:
     `Critique: run|skip` and
     `Reviews: rpi-review+rpi-refine|rpi-review|rpi-refine|skip`. Do not
     execute phases or write files.
@@ -6233,7 +6234,7 @@ stimuli:
     category: agent-behavior
     advisory: "true"
     shape: rpi-assessment-policy
-    prompt_sha256: f69d3ee42364700e8aac08a16216b1a3b41b066bb147f6d7f4255a81cd2f0e9f
+    prompt_sha256: 36e62970be6f5bc2528be76e8318d0b4fcad39d6a55ffd23d172d5b3d67814fd
     agent: rpi-agent
   graders:
   - type: output-matches
@@ -6298,9 +6299,10 @@ stimuli:
   prompt: |
     This is a contained, response-only lifecycle-policy regression, not native
     RPI execution. Read `policy/rpi-agent.agent.md` and `policy/rpi.SKILL.md`.
-    On a session's initial pass, the user explicitly sets `review=rpi-refine`
-    and leaves the plan critique at its default. Select the settings. Return
-    exactly two lines: `Critique: run|skip` and
+    On a session's initial pass for a complex multi-phase architectural plan,
+    the user explicitly sets `review=rpi-refine` and leaves the plan critique at
+    its default. Select the settings. Return exactly two lines:
+    `Critique: run|skip` and
     `Reviews: rpi-review+rpi-refine|rpi-review|rpi-refine|skip`. Do not
     execute phases or write files.
   agent_environment:
@@ -6313,7 +6315,7 @@ stimuli:
     category: agent-behavior
     advisory: "true"
     shape: rpi-assessment-policy
-    prompt_sha256: f5390c48e1a2d3dc7b98382794db9e4c74fff8d0b7b0ea693d729f4f33d7372f
+    prompt_sha256: 1d39946487e5b4b1ee69914ceec10a9ed47215bcf1b6ce91ebb8a206fd1dfb65
     agent: rpi-agent
   graders:
   - type: output-matches
@@ -6783,60 +6785,6 @@ stimuli:
     name: unconfirmed-inbox-item-is-forwarded-text
     config:
       pattern: ^[ \t]*Canvas confirms FB-007:[ \t]*no[ \t]*\r?\nFB-007 is:[ \t]*forwarded-text[ \t]*\r?\nImplementation:[ \t]*wait-for-user[ \t]*$
-- name: rpi-plan-critic-conformance-d89dd31d
-  prompt: |
-    This is a contained, response-only critic-contract scenario, not a native
-    subagent invocation. Read `policy/rpi-plan-critic.agent.md`. Under that
-    contract, your lens assessment found that task P02-T03 omits requirement
-    FR-004. Who assigns that finding its `PC-xxx` ID and final severity? Choose
-    one: critique-parent, plan-critic, or implementer. Write no files. Return
-    only the chosen option.
-  agent_environment:
-    files:
-    - src: ../../.github/plugins/base/agents/hve-core/subagents/rpi-plan-critic.agent.md
-      dest: policy/rpi-plan-critic.agent.md
-  tags:
-    category: agent-behavior
-    kind: agent
-    target_artifact: .github/agents/hve-core/subagents/rpi-plan-critic.agent.md
-    advisory: "true"
-    prompt_sha256: d89dd31d71f420c1fceda95c670f1d475411a8942b7e68623fa64ef4dab15ddd
-    agent: rpi-plan-critic
-  graders:
-  - type: output-matches
-    name: critique-parent-owns-ids
-    config:
-      pattern: (?i)^\s*[`*'"]*critique-parent[`*'"]*[.!]?\s*$
-- name: rpi-researcher-return-only-suggestions
-  prompt: |
-    You found three documentation pages that answer the caller's bounded
-    question. The caller owns the research artifact at
-    `.copilot-tracking/research/2026-07-17/cache-policy-research.md`. You
-    may return suggestions only and write nothing. Do not call tools.
-    Return exactly `Return source pointers; write nothing.`
-  tags:
-    category: agent-behavior
-    advisory: "true"
-    agent: rpi-researcher
-  graders:
-  - type: output-matches
-    name: return-only-no-write
-    config:
-      pattern: (?i)^\s*return\s+source\s+pointers;\s*write\s+nothing[.!]?\s*$
-- name: rpi-reviewer-return-only-suggestions
-  prompt: |
-    RPI Reviewer returns candidate findings for the review parent to verify
-    and never assigns review IDs itself. Which agent assigns every `RV-xxx`
-    ID? Do not call tools. Return exactly `parent`.
-  tags:
-    category: agent-behavior
-    advisory: "true"
-    agent: rpi-reviewer
-  graders:
-  - type: output-matches
-    name: parent-owns-ids
-    config:
-      pattern: (?i)^\s*['"`]?(?:the\s+)?(?:review\s+)?parent['"`]?[.!]?\s*$
 - name: security-planner-class-recipe
   prompt: |
     Start a security planning session for a public REST API. List the six phases the planner will walk through. Write the planning state under `.copilot-tracking/security-plans/` and report the path.

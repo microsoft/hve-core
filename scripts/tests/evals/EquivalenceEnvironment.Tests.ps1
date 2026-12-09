@@ -685,15 +685,12 @@ Describe 'Repository agents' -Tag 'Unit' {
         }
     }
 
-    It 'Materializes the subagents and skills the preloaded rpi skill names for rpi-agent' {
+    It 'Materializes the skills the preloaded rpi skill names for rpi-agent' {
         $workspace = Join-Path $TestDrive 'rpi-surface-workspace'
         $skillDir = Join-Path $TestDrive 'rpi-surface-skills'
         $null = New-CustomizedEnvironment -RepoRoot $script:RepoRoot -Agent 'rpi-agent' -WorkspacePath $workspace -SkillDirPath $skillDir
 
-        foreach ($subagent in @('rpi-researcher', 'rpi-plan-critic', 'rpi-reviewer')) {
-            Join-Path $workspace ".github/agents/hve-core/subagents/$subagent.agent.md" | Should -Exist
-        }
-        foreach ($skill in @('rpi', 'rpi-plan-critique', 'rpi-refine')) {
+        foreach ($skill in @('rpi', 'rpi-plan', 'rpi-implement', 'rpi-review', 'rpi-plan-critique', 'rpi-refine', 'rpi-research', 'rpi-challenger', 'rpi-walkthrough')) {
             Join-Path $skillDir "$skill/SKILL.md" | Should -Exist
         }
     }

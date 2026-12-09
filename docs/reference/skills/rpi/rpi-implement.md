@@ -1,9 +1,9 @@
 ---
 title: rpi-implement
-description: "Follow an approved RPI plan, keep it current as new information comes to light, check off completed work, and keep a condensed changes log. Use when implementation is ready to begin or resume."
+description: "Execute approved RPI plan tasks, update plan checkboxes and Guidance pointers, and record behavioral changes and validation in .copilot-tracking/changes/. Use when an approved plan is ready to implement or resume."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Follow an approved RPI plan, keep it current as new information comes to light, check off completed work, and keep a condensed changes log. Use when implementation is ready to begin or resume.
+Execute approved RPI plan tasks, update plan checkboxes and Guidance pointers, and record behavioral changes and validation in .copilot-tracking/changes/. Use when an approved plan is ready to implement or resume.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

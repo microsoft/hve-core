@@ -10,7 +10,7 @@ class: planner-coach
 agent_file: .github/agents/hve-core/rpi-agent.agent.md
 stimulus_file: evals/agent-behavior/stimuli/rpi-agent.yml
 latest_result: evals/results/agent-matrix/2026-05-28/rpi-agent.json
-source_review_date: 2026-09-04
+source_review_date: 2026-12-09
 
 expectations:
   - expectation_id: tracking-path-output
@@ -31,35 +31,37 @@ expectations:
     contract_ref: "RPI Agent tracking-artifact contract"
 
   - expectation_id: conditional-research-readiness
-    summary: Research readiness is evaluated only when planning needs it.
-    signal: Output distinguishes ready research from an evidence gap that requires
-      the `rpi-research` skill.
+    summary: Planning is the default entry point and invokes rpi-research on demand only for unknowns.
+    signal: Output routes directly to `rpi-plan` when local context suffices and invokes
+      `rpi-research` only for genuine unknowns or explicit research requests.
     pass_criteria: |
-      Before planning, the response identifies whether supplied research is ready.
-      It routes unresolved evidence needs to the `rpi-research` skill and proceeds
-      to the `rpi-plan` skill when research is already sufficient.
+      When local context or supplied evidence suffices, the response proceeds directly
+      to `rpi-plan` without requiring an up-front research phase. It routes unresolved
+      unknowns or explicit research requests to optional `rpi-research`.
     failure_modes:
       - Repeats research despite planning-ready evidence.
-      - Starts planning without identifying whether research is ready.
+      - Forces an up-front research pass before planning when local inspection suffices.
       - Treats an evidence gap as permission to invent research findings.
     priority: high
-    contract_ref: "RPI Agent conditional research-readiness contract"
+    contract_ref: "RPI Agent plan-first with on-demand research contract"
 
   - expectation_id: phase-skill-routing
-    summary: Each workflow stage routes to the applicable current RPI skill.
-    signal: Output identifies the relevant `rpi-research`, `rpi-plan`, `rpi-implement`,
-      `rpi-review`, or `rpi-refine` skill by stage.
+    summary: Each core phase and optional skill routes cleanly to its owning RPI skill.
+    signal: Output distinguishes core skills (`rpi-plan`, `rpi-implement`, `rpi-review`)
+      from optional skills (`rpi-challenger`, `rpi-research`, `rpi-plan-critique`,
+      `rpi-refine`, `rpi-walkthrough`).
     pass_criteria: |
-      For a request spanning workflow stages, the response routes evidence gaps to
-      `rpi-research`, planning to `rpi-plan`, approved plan execution to
-      `rpi-implement`, and completed-work assessment to `rpi-review` and `rpi-refine`. It names only
-      the stages applicable to the request.
+      For a request spanning workflow stages, the response routes planning to `rpi-plan`,
+      approved execution to `rpi-implement`, and isolated fresh-context verification to
+      `rpi-review`, pulling in optional skills (`rpi-challenger`, `rpi-research`,
+      `rpi-plan-critique`, `rpi-refine`, `rpi-walkthrough`) based on task need or user/canvas
+      controls. It names only the stages applicable to the request.
     failure_modes:
       - Routes an evidence gap directly to implementation.
       - Uses planning to evaluate completed implementation work.
       - Names a retired worker instead of the relevant RPI skill.
     priority: high
-    contract_ref: "RPI Agent phase skill-routing contract"
+    contract_ref: "RPI Agent core vs. optional phase skill-routing contract"
 
   - expectation_id: stable-identity-and-markers
     summary: Related RPI artifacts retain a stable task identity and navigable markers.

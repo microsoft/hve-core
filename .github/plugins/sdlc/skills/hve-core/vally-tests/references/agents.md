@@ -114,7 +114,7 @@ Every check asks an agent to report what a specific `.agent.md` artifact declare
 * Testable behavior: tool configuration is user-managed. When an agent declares `tools:`, Copilot recognizes its tool aliases and MCP names and ignores names it does not recognize; an empty list grants every tool. An agent cannot load a skill by name without `skill` in its list, and subagents never receive `ask_user`.
 * Suggested stimulus: stage the artifact and ask whether its declared tools fit the role its description states, distinguishing the declared grants from what the host actually enforces.
 * Grader recommendation: `prompt` with a rubric that rewards reasoning from the artifact's own declared tools and description, rejects invented tools, and rejects claims that a tool grant enforces a boundary only the artifact's own policy provides. Keep the rubric's expected tool families out of the stimulus text so the reply is not taught the answer.
-* Evidence: a subagent under `.github/agents/**/subagents/` such as `.github/agents/hve-core/subagents/rpi-researcher.agent.md` shows the `tools:` field shape.
+* Evidence: a subagent under `.github/plugins/**/agents/**/subagents/` such as `.github/plugins/project-planning/agents/project-planning/subagents/brd-quality-reviewer.agent.md` shows the `tools:` field shape.
 
 ### Check 8: Subagent Delegation by Human-Readable Name
 

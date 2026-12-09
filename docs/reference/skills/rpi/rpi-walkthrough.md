@@ -1,9 +1,9 @@
 ---
 title: rpi-walkthrough
-description: "Guided, conversational walkthrough that explains code, UI, UX, features, or .copilot-tracking artifacts with navigable evidence links, a deep review before explaining, and a reconciled decisions-and-changes ledger. Use when the user wants to understand how something works or why it was changed."
+description: "Explain code, UI flows, or .copilot-tracking artifacts one segment at a time with navigable links and an optional decisions ledger. Use optionally when the user wants to understand how something works or why it changed."
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Guided, conversational walkthrough that explains code, UI, UX, features, or .copilot-tracking artifacts with navigable evidence links, a deep review before explaining, and a reconciled decisions-and-changes ledger. Use when the user wants to understand how something works or why it was changed.
+Explain code, UI flows, or .copilot-tracking artifacts one segment at a time with navigable links and an optional decisions ledger. Use optionally when the user wants to understand how something works or why it changed.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

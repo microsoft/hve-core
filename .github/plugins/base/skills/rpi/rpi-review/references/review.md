@@ -40,12 +40,12 @@ The skill's Flow step 6 runs one comparison pass. The parent compares the portio
 
 ## Fresh-Context Isolated Review & Subagent Routing
 
-Run the review comparison in an isolated fresh-context `RPI Reviewer` subagent (or a fresh session) by default so the reviewing agent reads canonical `.copilot-tracking/` artifacts and `git diff` without inheriting the author's reasoning trail. Fall back to inline comparison only when a dispatch tool is unavailable or `subagents=none`.
+Run the review comparison in a standard fresh-context subagent (`general-purpose` or `explore`, explicitly instructed to apply `rpi-review` rules) or a fresh session by default so the reviewing agent reads canonical `.copilot-tracking/` artifacts and `git diff` without inheriting the author's reasoning trail. Fall back to inline comparison only when a dispatch tool is unavailable or `subagents=none`.
 
-* For compact reviews, dispatch one fresh-context `RPI Reviewer` over the full boundary. For larger reviews, split independent phases or requirement areas into narrow parallel lanes right after initializing the review record, before reading the full task bodies yourself.
-* Pass each reviewer its bounded question or comparison, what acceptance decision depends on it, the canonical workspace-relative paths to read (plan, critique, changes, `git diff`, validation evidence), scope/exclusions, and what to ignore—never pass an expected outcome or author rationale so the reviewer evaluates independently.
+* For compact reviews, dispatch one fresh-context subagent over the full boundary. For larger reviews, split independent phases or requirement areas into narrow parallel lanes right after initializing the review record, before reading the full task bodies yourself.
+* Pass each reviewer subagent its bounded question or comparison, what acceptance decision depends on it, the canonical workspace-relative paths to read (plan, critique, changes, `git diff`, validation evidence), scope/exclusions, what to ignore, and read-only / no-nested-dispatch / no-`RV-xxx`-ID constraints—never pass an expected outcome or author rationale so the reviewer evaluates independently.
+* Expect candidate findings (expected vs. observed behavior, exact locations, impact, suggested severity and route), verified consistent requirements with exact locations, unassessed boundaries, and recorded validation seen.
 * Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the review scope's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
-* If `RPI Reviewer` is unavailable, dispatch a read-only general-purpose subagent with the same bounded contract, explicit model routing, and no nested subagents.
 
 ### Using Reviewer Returns
 

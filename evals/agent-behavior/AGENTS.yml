@@ -171,18 +171,6 @@ agents:
     path: '.github/plugins/base/agents/hve-core/rpi-agent.agent.md'
     class: unknown
     cost_tier: light
-  - slug: rpi-plan-critic
-    path: '.github/plugins/base/agents/hve-core/subagents/rpi-plan-critic.agent.md'
-    class: unknown
-    cost_tier: light
-  - slug: rpi-researcher
-    path: '.github/plugins/base/agents/hve-core/subagents/rpi-researcher.agent.md'
-    class: unknown
-    cost_tier: light
-  - slug: rpi-reviewer
-    path: '.github/plugins/base/agents/hve-core/subagents/rpi-reviewer.agent.md'
-    class: unknown
-    cost_tier: light
   - slug: security-planner
     path: '.github/plugins/sdlc-security/agents/security/security-planner.agent.md'
     class: unknown
