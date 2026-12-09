@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { badge, button, chip, FINDING_DECISION, h, icon, idChip, known, SEVERITY, timeEl, VALIDATION } from './dom.mjs';
-import { decisionCard, marginNote, md, mdInline, recordRow, row, rowActions, sectionBody, table, traceStrip } from './components.mjs';
+import { decisionCard, freshContextBadges, marginNote, md, mdInline, optionalSkillControl, recordRow, row, rowActions, sectionBody, table, traceStrip } from './components.mjs';
 import { anchoredDecisions, notesFor } from './view-research.mjs';
 
 /** Review view: acceptance and refinement assessments, findings, decision history, and validation. */
@@ -54,24 +54,34 @@ export function renderView(ctx) {
         : onlyRefinement ? `Refinement review (${refinementCount}).` : null;
     const summaryMeta = [passBreakdown, !primaryPass?.depth && review.depth ? `Depth: ${review.depth}.` : null, participation].filter(Boolean).join(' ');
 
+    const reviewContextBadges = freshContextBadges(ctx, onlyRefinement ? 'refine' : 'review');
+    const refineContextBadges = freshContextBadges(ctx, 'refine');
+
     rows.push(row(ctx, {
         id: 'review-summary', idLabel: null, title: bothPasses ? 'Acceptance assessment' : 'Assessment', level: 2,
         badges: [
             onlyRefinement ? chip('Refinement review', 'muted') : bothPasses ? chip('Acceptance review', 'muted') : null,
             ...passBadges(primaryPass),
+            ...reviewContextBadges,
         ].filter(Boolean),
         actions: rowActions(ctx, { sectionId: 'review-summary', rowId: 'review-summary' }),
         body: [sectionBody(ctx, 'review-summary')],
-        margin: [h('article', { class: 'card' },
-            h('header', { class: 'card-head' }, icon('eye', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Findings by severity' })),
-            counts.length ? h('ul', { class: 'severity-list' }, counts.map(([severity, count]) => h('li', null, badge(SEVERITY[severity], { strong: true }), h('span', { class: 'count-text', text: String(count) })))) : h('p', { class: 'meta', text: 'No findings.' }),
-            summaryMeta ? h('p', { class: 'meta', text: summaryMeta }) : null)],
+        margin: [
+            h('article', { class: 'card' },
+                h('header', { class: 'card-head' }, icon('eye', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Findings by severity' })),
+                counts.length ? h('ul', { class: 'severity-list' }, counts.map(([severity, count]) => h('li', null, badge(SEVERITY[severity], { strong: true }), h('span', { class: 'count-text', text: String(count) })))) : h('p', { class: 'meta', text: 'No findings.' }),
+                summaryMeta ? h('p', { class: 'meta', text: summaryMeta }) : null),
+            ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'review' } },
+                h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional refinement' })),
+                refineContextBadges.length ? h('div', { class: 'chip-row skill-badges' }, refineContextBadges) : null,
+                optionalSkillControl(ctx, 'refine', { prefix: 'review-' })),
+        ].filter(Boolean),
     }));
 
     if (bothPasses) {
         rows.push(row(ctx, {
             id: 'refinement-summary', idLabel: null, title: 'Refinement assessment', level: 2,
-            badges: [chip('Refinement review', 'muted'), ...passBadges(review.passes.refinement)],
+            badges: [chip('Refinement review', 'muted'), ...passBadges(review.passes.refinement), ...freshContextBadges(ctx, 'refine')],
             actions: rowActions(ctx, { sectionId: 'refinement-summary', rowId: 'refinement-summary' }),
             body: [sectionBody(ctx, 'refinement-summary')],
             margin: notesFor(ctx, ['refinement-summary']).map((item) => marginNote(ctx, item)),
