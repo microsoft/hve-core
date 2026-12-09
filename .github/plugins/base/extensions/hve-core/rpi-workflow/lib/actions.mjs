@@ -7,12 +7,16 @@ import {
     deriveView,
     isCopilotSessionId,
     ModelError,
+    OPTIONAL_SKILL_DECIDED_BY,
+    OPTIONAL_SKILL_STATUSES,
+    OPTIONAL_SKILLS,
     PHASES,
     recordActivity,
     recordChange,
     recordDiscovery,
     recordInterpretation,
     requireSection,
+    setOptionalSkill,
     takeFeedback,
     trackResearchLane,
     updateFinding,
@@ -84,6 +88,21 @@ export const ACTION_DEFINITIONS = Object.freeze([
                 nextAction: str('Plain-language next action'),
                 phaseStatus: { type: 'object', additionalProperties: { type: 'string', enum: ['done', 'active', 'upcoming', 'paused', 'blocked', 'skipped', 'provided'] } },
             },
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'set_optional_skill',
+        description: 'Update one optional RPI skill state (challenger, research, plan_critique, refine, or walkthrough) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update optional_skills in the state file instead.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                skill: { type: 'string', enum: [...OPTIONAL_SKILLS], description: 'Optional skill key: challenger, research, plan_critique, refine, or walkthrough' },
+                status: { type: 'string', enum: [...OPTIONAL_SKILL_STATUSES], description: 'included, requested, disabled, skipped, running, or completed' },
+                decidedBy: { type: 'string', enum: [...OPTIONAL_SKILL_DECIDED_BY], description: 'agent, user, canvas, or default' },
+                reason: { type: ['string', 'null'], description: 'Concise rationale or null' },
+            },
+            required: ['skill', 'status'],
             additionalProperties: false,
         },
     },
@@ -208,7 +227,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
 export const ACTION_GROUPS = Object.freeze({
     state: ['get_state', 'load_scenario', 'show_task'],
     sessions: ['set_sessions'],
-    session: ['update_session'],
+    session: ['update_session', 'set_optional_skill'],
     decisionsAndFeedback: ['upsert_decision', 'take_feedback', 'record_interpretation'],
     implementation: ['update_task', 'record_change', 'record_discovery', 'record_activity'],
     reviewAndDocuments: ['update_finding', 'update_section', 'track_research_lane'],
@@ -222,7 +241,7 @@ export const ACTION_GROUPS = Object.freeze({
  */
 export function summarize(session) {
     const view = deriveView(session);
-    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({ id: item.id, kind: item.kind, target: item.target?.id ?? null, ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}) }));
+    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({ id: item.id, kind: item.kind, target: item.target?.id ?? null, ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action } : {}), ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}) }));
     return {
         scenario: session.scenario,
         revision: session.revision,
@@ -233,6 +252,8 @@ export function summarize(session) {
         sessionStatus: session.session.sessionStatus,
         nextAction: session.session.nextAction,
         phases: Object.fromEntries(PHASES.map((phase) => [phase, session.phases[phase].status])),
+        optionalSkills: session.optionalSkills ?? null,
+        executionMetadata: session.executionMetadata ?? null,
         needsUserInput: view.needsYou,
         decidedByAgent: view.decidedByAgent,
         pendingFeedback: byState('queued'),
@@ -339,7 +360,8 @@ export function createActionHandlers(deps) {
         const source = session?.source ?? {};
         const artifacts = source.artifacts ?? {};
         switch (action) {
-            case 'update_session': return source.statePath;
+            case 'update_session':
+            case 'set_optional_skill': return source.statePath;
             case 'update_task': return artifacts.plan;
             case 'record_change':
             case 'record_discovery': return artifacts.changes;
@@ -456,6 +478,7 @@ export function createActionHandlers(deps) {
         }),
 
         update_session: managed('update_session', mutation((s, input, now) => updateSession(s, input, now), (_r, s) => summarize(s))),
+        set_optional_skill: managed('set_optional_skill', mutation((s, input, now) => setOptionalSkill(s, input, now), (entry, s) => ({ revision: s.revision, optionalSkills: s.optionalSkills, entry }))),
         upsert_decision: managed('upsert_decision', mutation((s, input, now) => upsertDecision(s, input, now), (decision, s) => ({ revision: s.revision, decision }))),
 
         take_feedback: (ctx) => guard(async () => {
@@ -477,7 +500,7 @@ export function createActionHandlers(deps) {
                 }, { by: 'agent' });
                 if (doc.id === instance.sessionId) revision = session.revision;
                 const followUp = session.session?.status === 'completed' && docs.length > 1;
-                const shape = (item, extra = {}) => ({ taskId: doc.taskId, id: item.id, kind: item.kind, target: item.target, optionId: item.optionId ?? null, optionLabel: item.optionLabel ?? null, text: item.text, correctionOf: item.correctionOf ?? null, ...(followUp ? { followUp: true } : {}), ...(item.kind === 'edit' && item.section ? { section: item.section } : {}), ...extra });
+                const shape = (item, extra = {}) => ({ taskId: doc.taskId, id: item.id, kind: item.kind, target: item.target, optionId: item.optionId ?? null, optionLabel: item.optionLabel ?? null, text: item.text, correctionOf: item.correctionOf ?? null, ...(followUp ? { followUp: true } : {}), ...(item.kind === 'edit' && item.section ? { section: item.section } : {}), ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action, desiredStatus: item.desiredStatus ?? (item.action === 'request' ? 'requested' : 'disabled') } : {}), ...extra });
                 items.push(...result.map((item) => shape(item)), ...unread.map((item) => shape(item, { alreadySent: true, sentAt: item.sentAt ?? null })));
             }
             const tasks = new Set(items.map((item) => item.taskId));

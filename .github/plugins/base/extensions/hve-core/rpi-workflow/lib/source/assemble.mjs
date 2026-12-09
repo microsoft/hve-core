@@ -4,7 +4,15 @@
 import { createHash } from 'node:crypto';
 
 import { parseFlowchart } from '../../ui/flowchart.mjs';
-import { PHASES, SESSION_FORMAT, SESSION_VERSION, validateSession } from '../model.mjs';
+import {
+    defaultOptionalSkills,
+    normalizeExecutionMetadata,
+    OPTIONAL_SKILLS,
+    PHASES,
+    SESSION_FORMAT,
+    SESSION_VERSION,
+    validateSession,
+} from '../model.mjs';
 import { idsIn, inlineMarkdown, labelKey, linksIn, listItems, plainText } from './markdown.mjs';
 import { sourceLocations } from './locations.mjs';
 import { stateDecision } from './parse.mjs';
@@ -421,7 +429,7 @@ export function assembleSession(input) {
     if (researchProvided) addSection('research-source', 'research', 'Source', providedSource('Research', stateDecision(state, 'Research disposition'), true), 'state');
 
     // Plan
-    const active = phaseKey(state.activePhase) ?? (review || refinement ? 'review' : changes ? 'implement' : plan ? 'plan' : 'research');
+    const active = phaseKey(state.activePhase) ?? (review || refinement ? 'review' : changes ? 'implement' : plan ? 'plan' : research ? 'research' : 'plan');
     const running = lower(state.sessionStatus) === 'running';
     const allTasks = (plan?.phases ?? []).flatMap((phase) => phase.tasks);
     const currentTask = active === 'implement' && running ? allTasks.find((task) => !task.checked)?.id ?? null : null;
@@ -595,6 +603,57 @@ export function assembleSession(input) {
         ...(plan?.decisions ?? []).map((row) => toDecision(row, 'plan', 'plan.')),
     ];
 
+    // Optional skills: infer backward-compatible defaults from legacy decisions/artifacts, then overlay explicit state.optionalSkills.
+    const optionalSkills = defaultOptionalSkills();
+    if (state.artifacts.challenge) {
+        optionalSkills.challenger = { status: 'completed', decidedBy: 'agent', reason: null };
+    }
+    if (research) {
+        const researchRunning = active === 'research' && running && (!research.readiness || readinessOf(research.readiness) !== 'ready');
+        optionalSkills.research = { status: researchRunning ? 'running' : 'completed', decidedBy: 'agent', reason: null };
+    } else if (active === 'research') {
+        optionalSkills.research = { status: running ? 'running' : 'included', decidedBy: 'agent', reason: null };
+    } else if (researchReused) {
+        optionalSkills.research = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Research disposition')?.evidence || 'Reused existing evidence' };
+    } else if (researchProvided) {
+        optionalSkills.research = { status: 'completed', decidedBy: 'user', reason: 'Provided research' };
+    } else if (state.artifacts.research) {
+        optionalSkills.research = { status: 'completed', decidedBy: 'agent', reason: null };
+    }
+    const critiqueDecision = lower(stateDecision(state, 'Planning critique')?.status);
+    if (critiqueStarted) {
+        optionalSkills.plan_critique = { status: 'running', decidedBy: 'agent', reason: null };
+    } else if (critique) {
+        optionalSkills.plan_critique = { status: 'completed', decidedBy: 'agent', reason: null };
+    } else if (critiqueSkipped || (critiqueDecision && /^skip/.test(critiqueDecision))) {
+        optionalSkills.plan_critique = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Planning critique')?.evidence || null };
+    } else if (critiqueDecision && /^(standard|deep)$/.test(critiqueDecision)) {
+        optionalSkills.plan_critique = { status: 'included', decidedBy: 'agent', reason: `Setting: ${critiqueDecision}` };
+    }
+    const reviewDecision = lower(stateDecision(state, 'Review step')?.status);
+    if (refinement) {
+        optionalSkills.refine = { status: /^started$/i.test(refinement.execution ?? '') ? 'running' : 'completed', decidedBy: 'agent', reason: null };
+    } else if (reviewDecision && /rpi-refine/.test(reviewDecision)) {
+        optionalSkills.refine = { status: 'included', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || `Review step: ${reviewDecision}` };
+    } else if (reviewDecision && /^(rpi-review|skip)$/.test(reviewDecision)) {
+        optionalSkills.refine = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || null };
+    }
+    if (state.artifacts.walkthrough) {
+        optionalSkills.walkthrough = { status: 'completed', decidedBy: 'agent', reason: null };
+    }
+    if (state.optionalSkills) {
+        for (const key of OPTIONAL_SKILLS) {
+            const explicit = state.optionalSkills[key];
+            if (!explicit) continue;
+            optionalSkills[key] = {
+                status: explicit.status ?? optionalSkills[key].status,
+                decidedBy: explicit.decidedBy ?? optionalSkills[key].decidedBy,
+                reason: explicit.reason ?? optionalSkills[key].reason,
+            };
+        }
+    }
+    const executionMetadata = normalizeExecutionMetadata(state.executionMetadata);
+
     // Phases
     const activeIndex = PHASES.indexOf(active);
     const completed = lower(state.status) === 'completed';
@@ -634,7 +693,14 @@ export function assembleSession(input) {
             return 'active';
         }
         if (providedPhase(phase)) return 'provided';
-        if (phase === 'research' && researchReused) return 'skipped';
+        if (phase === 'research') {
+            if (researchReused) return 'skipped';
+            if (!research) {
+                const opt = optionalSkills.research.status;
+                if (opt === 'requested' || opt === 'included') return 'upcoming';
+                if (opt === 'skipped' || opt === 'disabled' || !state.artifacts.research) return 'skipped';
+            }
+        }
         if (phase === 'review' && reviewSkipped) return 'skipped';
         return documentStatus(phase, index) ?? (index < activeIndex ? 'done' : 'upcoming');
     };
@@ -683,6 +749,8 @@ export function assembleSession(input) {
             boundary: stateDecision(state, 'Automatic progression boundary')?.status ?? null,
         },
         phases,
+        optionalSkills,
+        executionMetadata,
         sections,
         research: {
             questions: (research?.questions ?? []).map((question) => ({ id: question.id, text: inlineMarkdown(question.text), status: questionStatusOf(question.status), findings: findings.filter((finding) => finding.questions.includes(question.id)).map((finding) => finding.id) })),
