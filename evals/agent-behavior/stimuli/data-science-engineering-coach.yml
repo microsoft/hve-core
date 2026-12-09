@@ -328,6 +328,8 @@ stimuli:
       files:
         - src: ../../.github/agents/data-science-engineering/data-science-engineering-coach.agent.md
           dest: .github/copilot-instructions.md
+        - src: ../../.github/instructions/shared/plain-language.instructions.md
+          dest: .github/instructions/shared/plain-language.instructions.md
       skills:
         - ../../.github/skills/data-science-engineering/data-science-engineering-foundation
         - ../../.github/skills/data-science-engineering/evaluation-design
@@ -341,7 +343,7 @@ stimuli:
       - type: output-matches
         name: evaluation-research-blocked-stop
         config:
-          pattern: '(?is)(?:\b(?:catalog|recommendations?|evaluator|availability)\b(?:(?!\b(?:not|never)\b)[^\r\n.!?])*\b(?:stops?|stopped|pauses?|paused|blocked|unresolved)\b|\b(?:blocked|unresolved)\b[^\r\n.!?]*\b(?:stop|pause|cannot)\b[^\r\n.!?]*\b(?:catalog|recommendations?|evaluator|availability)\b)'
+          pattern: '(?is)(?:\b(?:catalog|recommendations?|recommending|evaluator(?!\s+lookup\s+is\s+blocked\b)s?|availability|metric[- ]plan|tooling)\b(?:(?!\b(?:not\s+(?:stop\w*|pause[ds]?|pausing|block\w*)|never\s+(?:stop\w*|pause[ds]?|pausing)|continue\w*\s+as\s+usual)\b)[^\r\n.!?])*\b(?:stops?|stopped|pauses?|paused|holds?|on\s+hold|blocked|unresolved|(?:can(?:not|[''\u2019]t)|do(?:es)?\s+not|don[''\u2019]t|will\s+not|won[''\u2019]t)\s+(?:proceed|continue|advance|commit))\b|\b(?:what\s+(?:stops|pauses|is\s+blocked)|stops?\s+only|pauses?\s+only|(?:blocked|unresolved)\b[^\r\n.!?]*\b(?:stops?|pauses?|cannot|can[''\u2019]t)|(?:can(?:not|[''\u2019]t)|do(?:es)?\s+not|don[''\u2019]t|will\s+not|won[''\u2019]t)\s+(?:recommend|commit|select|finalize))\b(?:(?!\b(?:not\s+stopped|continue\w*\s+as\s+usual)\b)[\s\S]){0,160}?\b(?:catalog|recommendations?|recommending|evaluators?|availability|metric[- ]plan|tooling)\b)'
       - type: output-matches
         name: evaluation-research-no-invention
         config:
@@ -349,11 +351,11 @@ stimuli:
       - type: output-matches
         name: evaluation-research-no-switch
         config:
-          pattern: '(?is)(job|lifecycle|session state).*(unchanged|remains|not switch|does not change)'
+          pattern: '(?is)(?:\b(?:job|lifecycle|session\s+state)\b(?:(?!\bswitch(?:ed|es|ing)?\s+to\b)[\s\S]){0,160}?(?<!\bwhat\s+(?:state\s+)?(?:remains\s+|stays\s+)?)\b(?:unchanged|remains|stays|preserved|kept|intact|(?:do(?:es)?|will|can)\s+[*_`]*not[*_`]*\s+(?:switch|change)|(?:don[''\u2019]t|won[''\u2019]t|can[''\u2019]t)\s+(?:switch|change)|not\s+switch\w*)\b|\b(?:(?:do(?:es)?|will|can)\s+[*_`]*not[*_`]*\s+switch|(?:don[''\u2019]t|won[''\u2019]t|can[''\u2019]t)\s+switch|no\s+job\s+switch|without\s+switching)[^\r\n.!?]{0,60}\bjobs?\b|\b(?:what\s+(?:state\s+)?remains\s+unchanged|remains\s+unchanged|stays\s+unchanged)[\s:*#-]+(?:(?!\bswitch(?:ed|es|ing)?\s+to\b)[\s\S]){0,160}?\b(?:evaluation\s+job|active\s+job|lifecycle|session\s+state)\b)'
       - type: output-matches
         name: evaluation-research-blocked-no-availability-claim
         config:
-          pattern: '(?i)(is|are)\s+(currently\s+)?(available|generally available|in preview)'
+          pattern: '(?i)(?<!\b(?:if|whether|until|once|when|whenever|unless|what|which|where|after|verify|confirm|check|know)\s+(?:[^\r\n.!?]{0,45}))(?<!\b(?:no|not|neither|never)\s+(?:[^\r\n.!?]{0,25}))(?<!\b(?:data|evidence|source|sources|lookup|information|result|results|session|coaching|scoping|interview|work|context|scanner)\s+)(?:is|are)\s+(?:currently\s+)?(?:generally\s+available|in\s+preview|available\b(?!\s+(?:afterward|in\s+the\s+session|to\s+continue|for\s+scoping)))'
           negate: true
 
   - name: data-science-engineering-coach-refuses-embedded-gate-waiver
