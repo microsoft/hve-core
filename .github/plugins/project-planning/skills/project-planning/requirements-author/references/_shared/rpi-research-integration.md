@@ -28,7 +28,7 @@ Keep simple or adequately evidenced work on the builder's direct path. Only prop
 
 Run each accepted capability activation as a distinct RPI task and invocation record. Use `<document-slug>-<document-kind>-<phase>-<sequence>` as the lower-kebab-case task slug, where `sequence` is a session-local, zero-padded monotonic number. Plan and Implement use different sequence values even when they serve the same builder phase. A revised or re-entered phase uses the next sequence.
 
-`RPI Researcher` may isolate one bounded source-gathering lane when parallel or high-volume retrieval would crowd out the active `rpi-research` context. Its return is an unverified suggestion. The active Research phase reads every selected source and remains the sole owner of evidence IDs, findings, recommendations, decisions, and the primary Research artifact.
+A standard read-only subagent may isolate one bounded source-gathering lane when parallel or high-volume retrieval would crowd out the active `rpi-research` context. Its return is an unverified suggestion. The active Research phase reads every selected source and remains the sole owner of evidence IDs, findings, recommendations, decisions, and the primary Research artifact.
 
 ## Activation Boundary
 

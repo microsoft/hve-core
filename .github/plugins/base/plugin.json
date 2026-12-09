@@ -19,10 +19,7 @@
   ],
   "agents": [
     "agents/coding-standards/code-review.agent.md",
-    "agents/hve-core/rpi-agent.agent.md",
-    "agents/hve-core/subagents/rpi-plan-critic.agent.md",
-    "agents/hve-core/subagents/rpi-researcher.agent.md",
-    "agents/hve-core/subagents/rpi-reviewer.agent.md"
+    "agents/hve-core/rpi-agent.agent.md"
   ],
   "rules": [
     "instructions/git/code-review-telemetry.instructions.md",

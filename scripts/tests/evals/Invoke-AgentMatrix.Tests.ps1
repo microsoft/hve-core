@@ -105,7 +105,7 @@ Describe 'Invoke-AgentMatrix.ps1 (dry-run)' -Tag 'Unit' {
     Context 'Changed mode with a subagent path' {
         BeforeEach {
             & $script:ScriptPath `
-                -Changed @('.github/plugins/base/agents/hve-core/subagents/rpi-plan-critic.agent.md') `
+                -Changed @('.github/plugins/project-planning/agents/project-planning/subagents/brd-quality-reviewer.agent.md') `
                 -Tier pr `
                 -RepoRoot $script:RepoRoot `
                 -OutputDir $script:OutputDir `
@@ -116,8 +116,8 @@ Describe 'Invoke-AgentMatrix.ps1 (dry-run)' -Tag 'Unit' {
         It 'Plans both the parent and own slugs for a changed subagent' {
             $script:Summary.agentCount | Should -Be 2
             $planText = $script:Summary.plannedCommands -join [Environment]::NewLine
-            $planText | Should -Match '--tag agent=rpi-agent(?:\s|$)'
-            $planText | Should -Match '--tag agent=rpi-plan-critic(?:\s|$)'
+            $planText | Should -Match '--tag agent=brd-builder(?:\s|$)'
+            $planText | Should -Match '--tag agent=brd-quality-reviewer(?:\s|$)'
         }
     }
 

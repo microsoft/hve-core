@@ -1,5 +1,5 @@
 ---
-description: "Reference protocol for dispatching fresh-context RPI Plan Critic lens assessments and merging verified candidates into one PC-xxx critique record."
+description: "Reference protocol for dispatching fresh-context lens subagents and merging verified candidates into one PC-xxx critique record."
 ---
 
 # Lens Assessment Reference
@@ -14,11 +14,11 @@ description: "Reference protocol for dispatching fresh-context RPI Plan Critic l
 | Risk           | Are material risks, side effects, and irreversible, shared-system, or externally visible actions handled, are user decisions identified, and what material concern does the plan leave unaddressed? | Plan; risk-relevant evidence                               |
 | Reconciliation | Is each earlier finding resolved, still open, or superseded, and did the corrections introduce regressions?                                                                                         | Plan; earlier critique                                     |
 
-Run Coverage, Evidence, Executability, and Risk for an initial critique. For a follow-up critique, run Reconciliation and only the lenses whose subject the corrections changed, scoped to the changed text. For a compact single-phase plan, one fresh-context `RPI Plan Critic` subagent may cover all four lenses together; for multi-phase plans, dispatch lenses in parallel (splitting long Evidence/Executability/Risk spans by phase range while keeping Coverage whole).
+Run Coverage, Evidence, Executability, and Risk for an initial critique. For a follow-up critique, run Reconciliation and only the lenses whose subject the corrections changed, scoped to the changed text. For a compact single-phase plan, one standard fresh-context subagent may cover all four lenses together; for multi-phase plans, dispatch lenses in parallel (splitting long Evidence/Executability/Risk spans by phase range while keeping Coverage whole).
 
 ## Dispatch
 
-Fill in this assignment for each lens, then send every dispatch to `RPI Plan Critic` in one parallel batch before reading any return:
+Fill in this assignment for each lens and dispatch standard read-only fresh-context subagents (`general-purpose` or `explore`) in one parallel batch before reading any return:
 
 ```text
 Lens: <name>. <question from the Lenses table>
@@ -27,13 +27,13 @@ Evidence: <paths the lens reads; for Reconciliation, the earlier critique path>
 Confirmed direction: the plan's User Decisions and Requirements section, plus <caller-supplied decisions, or none>
 Depth: <standard or deep>
 Severity scale: <the four definitions from Severity scale>
+Constraints: Read only the plan and supplied evidence (do not open unsupplied files), edit no files, run no validation, dispatch no nested subagents, and do not assign PC-xxx IDs or verdicts (the critique parent owns IDs, final severities, verdicts, and artifacts).
+Return: Status (`Complete`, `Partial`, `Blocked`, or `Needs clarification`), candidate findings (plan location `Pxx`/`Pxx-Txx`/heading, short quote, checked basis, concern/impact, suggested severity, smallest useful change, confidence), Consistent areas, Not assessed boundaries, and blocking Outside-the-lens concerns.
 ```
 
-Leave out any list of suspected weaknesses and author observations so each critic assesses independently rather than confirming author bias.
+Leave out any list of suspected weaknesses and author observations so each subagent assesses independently rather than confirming author bias.
 
 Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the lens's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
-
-When `RPI Plan Critic` is unavailable, dispatch a read-only general-purpose subagent with the same assignment, explicit model routing, and no nested subagents.
 
 ## Severity scale
 

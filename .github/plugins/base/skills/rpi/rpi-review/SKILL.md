@@ -10,7 +10,7 @@ user-invocable: true
 
 ## Goal
 
-Produce one evidence-based acceptance review record at `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md` using [templates/review-log.md](templates/review-log.md). Isolate review judgment from implementation by running the comparison in a fresh isolated subagent (`RPI Reviewer`) or fresh session reading canonical `.copilot-tracking/` artifacts and `git diff` by default, so an agent does not review its own work. Reconcile requirements, planned tasks, critique dispositions, business alignment, changes, and validation; optional `rpi-refine` handles subtractive simplification in its own record when included.
+Produce one evidence-based acceptance review record at `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md` using [templates/review-log.md](templates/review-log.md). Isolate review judgment from implementation by running the comparison in a standard fresh-context subagent (explicitly instructed to apply `rpi-review` rules) or a fresh session reading canonical `.copilot-tracking/` artifacts and `git diff` by default, so an agent does not review its own work. Reconcile requirements, planned tasks, critique dispositions, business alignment, changes, and validation; optional `rpi-refine` handles subtractive simplification in its own record when included.
 
 Read [references/review.md](references/review.md) for the review document contract, fresh-context subagent routing, depth tiers, outcome vocabulary, routing rules, and per-finding walkthrough.
 
@@ -24,7 +24,7 @@ Read [references/review.md](references/review.md) for the review document contra
 2. **Initialize the review record:**
    * Create the skeleton from [templates/review-log.md](templates/review-log.md) with `Review execution: started`, `Scope and Evidence`, `Opening Review State`, and an initial `RD-xxx` participation event in `## Parent Decision Record`. Record `artifact_paths.review` in parent state before writing so the canvas tracks it live, then send the concise opening from [references/review.md](references/review.md).
 3. **Run isolated fresh-context comparison (default) or inline fallback:**
-   * **Default (fresh-context isolated execution):** when a dispatch tool is available and `subagents` permits it, dispatch `RPI Reviewer` (one isolated reviewer for bounded tasks, or parallel narrow lanes by phase/requirement for large reviews) reading canonical `.copilot-tracking/` artifacts and `git diff` without the implementer's reasoning trail. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to review complexity and context size and defaulting to the latest models in the calling model's family; user, repository, and `effort=` overrides always take precedence.
+   * **Default (fresh-context isolated execution):** when a dispatch tool is available and `subagents` permits it, dispatch standard read-only fresh-context subagent(s) (`general-purpose` or `explore`, one reviewer for bounded tasks or parallel narrow lanes by phase/requirement for large reviews—explicitly instructing them to follow `rpi-review` evidence rules) reading canonical `.copilot-tracking/` artifacts and `git diff` without the implementer's reasoning trail. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to review complexity and context size and defaulting to the latest models in the calling model's family; user, repository, and `effort=` overrides always take precedence.
    * **Inline fallback:** only when dispatch is unavailable or `subagents=none`, run the comparison pass directly.
    * Activate matching domain review skills when relevant (excluding RPI lifecycle entrypoints), and apply [references/business-alignment.md](references/business-alignment.md) whenever task `Requirements:` cite a BRD/PRD/ADR or the changes record contains `## Business Alignment` entries.
    * Respect depth boundaries: `surface` checks only changed contracts/files from the latest loop; `standard` covers every material contract concisely without cosmetics or restatement; `deep` broadens cross-evidence and boundary checks in one pass without open-ended research.
@@ -42,7 +42,7 @@ Read [references/review.md](references/review.md) for the review document contra
 * Task identity, scope (`full task`, `Pxx`, or `Pxx-Txx`), and reconciled artifact paths
 * `depth`: `standard` (default), `surface`, or `deep` (explicit user request only)
 * `effort`: `auto` (task-appropriate same-family effort) or explicit override
-* `subagents`: `auto` (default, fresh-context `RPI Reviewer` isolation) or `none`
+* `subagents`: `auto` (default, fresh-context isolated subagent review) or `none`
 * Decision participation: `user-owned`, `agent-owned`, or `user-retained`
 
 ## Success Criteria

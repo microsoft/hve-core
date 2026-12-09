@@ -192,9 +192,9 @@ This procedure carries out the skill's Flow step 6. A wave may pursue several in
 
 ## Optional Helpers
 
-Research runs in the calling context, using `RPI Researcher` subagents when breadth or context isolation pays off and `Subagent use` permits them. Dispatch each independent question as its own narrow lane in one parallel batch rather than combining unrelated questions into a broad search.
+Research runs in the calling context, dispatching standard read-only subagents (such as `explore` or read-only `general-purpose` tasks) when breadth or context isolation pays off and `Subagent use` permits them. Dispatch each independent question as its own narrow lane in one parallel batch rather than combining unrelated questions into a broad search.
 
-Give each lane its bounded question, what the answer will decide, what is already established or ruled out, scope/exclusions, requested return kind (source pointers, exact excerpts, or both), and any explicit limit—without stating an expected conclusion.
+Give each lane its bounded question, what the answer will decide, what is already established or ruled out, scope/exclusions, requested return kind (source pointers, exact excerpts, or both), explicit read-only and no-nested-dispatch constraints, and any explicit limit—without stating an expected conclusion.
 
 Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset. Match those parameters to the lane's complexity and context size, defaulting to the latest models in the calling model's family. User, repository, and `effort=` overrides always take precedence.
 
@@ -243,4 +243,4 @@ Use the available host tool in each category and record a gap or fallback in the
 | Repository research    | Patterns from authoritative repositories                                             | Repository and repository text search                                        |
 | Documentation research | Version-aware official documentation                                                 | Documentation MCP or approved documentation tools                            |
 | Optional participation | Decision-relevant caller checkpoints                                                 | The host's question tool, such as `ask_user` or `vscode_askQuestions`        |
-| Optional helper        | Bounded source gathering that returns locations, excerpts, and brief notes to verify | A subagent such as `RPI Researcher`, at the researcher's discretion          |
+| Optional helper        | Bounded source gathering that returns locations, excerpts, and brief notes to verify | A standard read-only subagent (`explore` or `general-purpose`), at the researcher's discretion |

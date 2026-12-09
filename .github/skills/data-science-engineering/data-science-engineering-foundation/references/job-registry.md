@@ -47,7 +47,7 @@ RPI is a user-directed depth route inside the confirmed job, not a job or lifecy
 
 Substantial delivery means multi-step code or artifact production whose dependencies, validation, or interruption risk make direct episodic execution unreliable. The owning skill first accepts the domain design. RPI then plans and executes delivery and reviews conformance without changing the job, class, owning skill, coach state authority, output root, or durable-write gate.
 
-`RPI Researcher` may run only as an internal helper to an active `rpi-research` phase for one bounded source-gathering lane. Its return is not an independent job, invocation, state record, evidence authority, or recommendation. The active Research phase verifies selected sources and exclusively owns canonical evidence IDs, findings, recommendations, and the primary artifact.
+A standard read-only subagent may run only as an internal helper to an active `rpi-research` phase for one bounded source-gathering lane. Its return is not an independent job, invocation, state record, evidence authority, or recommendation. The active Research phase verifies selected sources and exclusively owns canonical evidence IDs, findings, recommendations, and the primary artifact.
 
 The cross-cutting concerns below are evaluated in addition to the routes in this
 table. They are not listed per job, because they apply by trigger rather than by

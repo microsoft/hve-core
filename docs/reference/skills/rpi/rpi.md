@@ -1,9 +1,9 @@
 ---
 title: rpi
-description: "Coordinate a resumable RPI session through Research, Plan, Implement, Review, and Follow-up with durable session state and RPI Workflow canvas integration. Use when a task needs multi-phase RPI lifecycle coordination."
+description: "Coordinate a resumable RPI session (Plan -> Implement -> Review -> Follow-up) with optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), durable .copilot-tracking/ state, isolated fresh-context review, and RPI Workflow canvas integration. Use when a task needs multi-phase RPI coordination."
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -22,18 +22,17 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Coordinate a resumable RPI session through Research, Plan, Implement, Review, and Follow-up with durable session state and RPI Workflow canvas integration. Use when a task needs multi-phase RPI lifecycle coordination.
+Coordinate a resumable RPI session (Plan -> Implement -> Review -> Follow-up) with optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), durable .copilot-tracking/ state, isolated fresh-context review, and RPI Workflow canvas integration. Use when a task needs multi-phase RPI coordination.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `rpi` (invoked directly as `/rpi`, discovered by the model when a task needs multi-phase RPI coordination, or preloaded by [RPI Agent](../../agents/hve-core/rpi-agent)) when one task should move through Research, Plan, Implement, Review, and Follow-up with a durable state record and one stable task identity.
-The skill activates the matching phase skills ([rpi-research](rpi-research), [rpi-plan](rpi-plan), [rpi-implement](rpi-implement), [rpi-review](rpi-review), and [rpi-refine](rpi-refine)) rather than duplicating their protocols.
+Use `rpi` (invoked directly as `/rpi`, discovered by the model when a task needs multi-phase RPI coordination, or preloaded by [RPI Agent](../../agents/hve-core/rpi-agent)) when one task should move through the core lifecycle (**Plan → Implement → Review → Follow-up**) with durable `.copilot-tracking/` state and optional skills toggled on demand.
+The skill activates the core phase skills ([rpi-plan](rpi-plan), [rpi-implement](rpi-implement), [rpi-review](rpi-review)) and optional skills ([rpi-challenger](rpi-challenger), [rpi-research](rpi-research), [rpi-plan-critique](rpi-plan-critique), [rpi-refine](rpi-refine), [rpi-walkthrough](rpi-walkthrough)) rather than duplicating their protocols.
 
-It persists mode, active phase, artifact pointers (`research`, `plan`, `critique`, `changes`, `review`, and `refinement`), decisions, blockers, and ranked follow-ups in one JSON state record per task so a later conversation can resume from the recorded phase.
-Every task a conversation works on keeps its state in one session folder, `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`, named after the session. Research, plans, critiques, changes, acceptance reviews, and refinement reviews stay in their own dated folders.
+It persists mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles (`included`, `requested`, `disabled`, `skipped`, `running`, `completed`), decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`. Phase artifacts stay in their own dated folders on disk so fresh sessions and isolated subagents can hand off cleanly.
 
-When the host offers the RPI Workflow canvas (`hve-core-rpi-workflow`), the skill opens it once per conversation to show the session, the canvas follows each loop in the same panel, and both `rpi-review` and `rpi-refine` appear together in the Review view. What you send from the canvas reaches the session as your direction. The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
+When the host offers the RPI Workflow canvas (`hve-core-rpi-workflow`), the skill opens it once per conversation to show the session, the canvas follows each loop in the same panel, and optional skills can be requested or disabled directly from chat or the canvas. The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
 
 It offers two modes:
 
@@ -44,7 +43,7 @@ It offers two modes:
 
 Both modes stop for blockers, required human review, and destructive, hard-to-reverse, or externally visible actions.
 
-On the session's initial pass, Planning runs `rpi-plan-critique` and Review runs both [rpi-review](rpi-review) (acceptance verification) and [rpi-refine](rpi-refine) (subtractive refinement); you or a coordinating Project can also select a single review skill (`review=rpi-review` or `review=rpi-refine`) or skip a step.
+On the session's initial pass, Planning pulls in `rpi-research` on demand for unknowns and optionally includes fresh-context `rpi-plan-critique` for complex or multi-phase plans; Review runs fresh-context [rpi-review](rpi-review) in an isolated subagent or fresh session by default plus optional [rpi-refine](rpi-refine) when scope warrants it. You can request or disable any optional skill via chat or the canvas.
 When another session (such as a Project coordinator) coordinates the session and the completed changes are significant enough to benefit from coordinator-managed review across dedicated sessions, `rpi` sends a `handoff` report with the state, plan, and changes paths so the coordinator can run or delegate the reviews and provide the resulting records back.
 
 Accepted findings from `rpi-review` (`RV-xxx`) and `rpi-refine` (`RF-xxx`) either feed into `rpi-plan` as new `Pxx` planning phases on the active plan for a repeated loop in the same session, or start a separate RPI session with standard RPI rules.
@@ -52,12 +51,12 @@ To avoid review-and-implement ping-pong in the same session, follow-up loops aft
 
 When neither your request nor recovered state sets how to proceed, `rpi` asks "How would you like us to work on this?":
 
-* Handle it end to end: makes decisions and runs all RPI phases and needed follow-ups until your request is complete.
+* Handle it end to end: makes decisions and runs Plan, Implement, fresh-context Review, optional skills as needed, and required follow-ups until your request is complete.
 * Keep going, but check with me: progresses automatically and asks when decisions or direction need clarification throughout the workflow, including Review and follow-up selection.
-* Research and plan with me: researches and plans with questions where needed, then explains the artifacts and stops before Implementation so you can refine the research and plan together.
+* Plan with me: drafts the plan (pulling in research if needed) with questions where needed, walks through the artifacts, and stops before Implementation so you can refine the plan together.
 * Work through each phase with me: asks about unclear decisions, explains each phase's artifacts, and waits for you to choose when to advance.
 
-You can also set the reasoning effort of research or review helper lanes, or of the plan critique's lenses, as one level or for specific lane kinds, topics, or lenses. Subagents stay optional in every phase: say how phases should use them, including not at all, and the skill records that direction and passes it to each phase.
+Subagent dispatches explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each subtask's complexity and context size and defaulting to the latest models in the calling model's family (overridable by user or repository instructions). Pass `subagents=none` to work inline.
 
 Reach for a different asset when:
 

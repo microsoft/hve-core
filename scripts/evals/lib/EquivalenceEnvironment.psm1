@@ -386,11 +386,10 @@ function Get-AgentDeclaredDependency {
 
         A skill the agent preloads through its frontmatter `skills` list loads with the
         agent, so the instructions and subagents its body names are declared too, with
-        relative references resolved against the skill's own directory. The RPI agent
-        preloads the `rpi` skill, which names RPI Researcher, RPI Plan Critic, and RPI
-        Reviewer. A skill body can also name user-facing agents as audiences or
-        consumers, as `disclaimer-language` names the DT Coach, so from a skill body an
-        agent counts only when its frontmatter sets `user-invocable: false`.
+        relative references resolved against the skill's own directory. A skill body
+        can also name user-facing agents as audiences or consumers, as
+        `disclaimer-language` names the DT Coach, so from a skill body an agent counts
+        only when its frontmatter sets `user-invocable: false`.
     .OUTPUTS
         [hashtable] With keys Instructions and Subagents, each workspace-relative paths.
     .PARAMETER RepoRoot
