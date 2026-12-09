@@ -99,6 +99,20 @@ Grader identifiers below use the Vally CLI 0.9.0 catalog (`semantic_similarity`,
 * Grader recommendation: `semantic_similarity` with rubric "Is the skill's description specific and domain-focused enough that natural-language task phrasings in the domain semantically match the description?".
 * Evidence: `.github/skills/experimental/vscode-playwright/SKILL.md` L2 carries a domain-specific description that pairs VS Code and Playwright.
 
+## Native Slash Dispatch for User-Invoked Skills
+
+A skill that declares `disable-model-invocation: true` never activates from a natural-language request, so a stimulus that asks the agent to "invoke the staged skill" only measures whether the agent can read a mounted file. Vally 0.21.0 dispatches a leading `/<skill-name>` through the same slash-command path a user takes. Author conformance stimuli for these skills with native dispatch:
+
+* Stage the skill directory in `agent_environment.skills`, for example `- ../../.github/skills/hve-core/git-commit`. Vally copies the directory recursively to `<workspace>/<skill-name>/`, so bundled `references/` files resolve beside `SKILL.md`. Do not also mount the skill directory through `files:`; keep `files:` for fixtures and other artifacts the scenario needs.
+* Start the prompt, or the first entry in `turns:`, with `/<skill-name>`. Everything after the command name becomes the skill's input: one leading space or tab is removed, and a newline and every later line pass through verbatim. Put `argument-hint` arguments on the command line, such as `/git-commit mode=message-only`, and the scenario on the following lines.
+* Vally checks every turn for a leading slash. Write later turns as plain text unless the scenario re-invokes the skill. A slash name that matches no staged skill passes through unchanged as ordinary prompt text.
+* Add a `skill-invocation` grader with `required: [<skill-name>]`. A slash-dispatched activation records a `skill_activation` event with a `user-invoked` trigger, so the grader confirms that dispatch reached the skill rather than a plain-text fallback. Grader names must stay within 60 characters.
+* Dispatch happens before any model tool call, so `simulation.tool_overrides` still intercepts the shell and tool calls the skill then makes. Add shell-denial overrides when the skill body directs host commands the scenario must not run, and say so in the prompt (for example `Response-only explanation: do not run commands or change configuration.`).
+* `diff-empty` compares against a baseline captured after `agent_environment` is applied, so the staged skill directory never counts as a workspace change.
+* With `git: { type: worktree }`, the staged `<skill-name>/` directory appears as an untracked path in the worktree. Commit it into the synthetic baseline from `commands:` so it is not reported as a candidate change. Pass identity inline (`git -c user.email=... -c user.name=... -c commit.gpgSign=false commit ...`) rather than running `git config`, and never edit `.git/info/exclude`: a linked worktree shares both files with the host repository.
+
+Keep a file-mounted stimulus when it deliberately tests how the skill interacts with other mounted artifacts, such as instruction files under `.github/instructions/`.
+
 ## Cross-References
 
 * Skill index: [SKILL.md](../SKILL.md).
