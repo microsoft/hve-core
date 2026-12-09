@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Solutions for common HVE Core plugin, extension, and repository copy installation problems
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-08
 ms.topic: troubleshooting
 keywords: [troubleshooting, FAQ, installation, hve-core, copilot plugin, repository copy, registry, proxy]
 estimated_reading_time: 7
@@ -87,8 +87,8 @@ You registered a local `hve-core` checkout as a live directory marketplace via `
 
 1. For duplicate entries inside `hve-core` in VS Code, remember that `.vscode/settings.json` already discovers workspace agents, skills, and instructions. Re-run with `--suppress-in-repo` for user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`), or scope activation to another repository with `--scope repo --target /path/to/other-repo`.
 2. For overlap with published plugins, pass `--disable-published` on `install` to shadow active published `*@hve-core` entries while testing locally, and pass `--restore-published` on `uninstall` or `marketplace:remove` to restore them.
-3. If repo-local overrides in `.github/copilot/settings.local.json` are ignored by Copilot CLI, confirm the target repository folder is trusted in Copilot CLI, then re-run `npm run plugin:local:verify -- <plugin> --target <dir>`.
-4. Account for known host caveats: some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `npm run plugin:local:verify` or a new session. Current Copilot CLI builds also do not surface `.instructions.md` files from plugin `rules`; validate path-specific instructions in VS Code. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
+3. If repo-local overrides in `.github/copilot/settings.local.json` are ignored by Copilot CLI, confirm the target repository folder is trusted in Copilot CLI, then run `copilot plugin list` in that directory.
+4. Account for known host caveats: some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `copilot plugin list` or a new session. Current Copilot CLI builds also do not surface `.instructions.md` files from plugin `rules`; validate path-specific instructions in VS Code. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
 
 ### Version Compatibility Issues
 

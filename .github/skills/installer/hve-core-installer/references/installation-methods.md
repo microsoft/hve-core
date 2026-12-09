@@ -109,7 +109,7 @@ Replace `"hve-core@hve-core-local": true` with one or more focused plugins (for 
 
 Before applying a live directory marketplace, tell the user these rules and current host caveats:
 
-* Keep `.github/copilot/settings.local.json` (and `.github/copilot/settings.local.json.bak`) gitignored for personal local overrides; commit `.github/copilot/settings.json` only when every teammate has the clone at the same relative path (for example, a submodule at `lib/hve-core`).
+* Keep `.github/copilot/settings.local.json` gitignored for personal local overrides; commit `.github/copilot/settings.json` only when every teammate has the clone at the same relative path (for example, a submodule at `lib/hve-core`).
 * Copilot CLI reads `.github/copilot/settings.local.json` only after the repository folder is trusted in Copilot CLI.
 * Some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `copilot plugin list --json` or a new session.
 * Current Copilot CLI builds do not surface `.instructions.md` files from plugin `rules`, whereas VS Code's plugin loader does; validate path-specific instructions in VS Code.

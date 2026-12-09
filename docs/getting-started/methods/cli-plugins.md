@@ -3,7 +3,7 @@ title: Copilot Plugin
 description: Install all HVE Core workflows or select focused plugins from the same Copilot marketplace
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-08
 ms.topic: how-to
 keywords:
   - copilot plugin
@@ -131,18 +131,18 @@ npm run plugin:local:install -- hve-base --suppress-in-repo
 # Enable a local plugin only inside another repository for isolated testing
 npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo
 
-# Inspect local and published status, verify live CLI discovery, or remove the local alias
+# Inspect local and published status, check live CLI discovery, or remove the local alias
 npm run plugin:local:list -- --json
-npm run plugin:local:verify -- hve-base --target /path/to/other-repo
+copilot plugin list
 npm run plugin:local:marketplace:remove -- --restore-published
 ```
 
-Add `--disable-published` during `install` if you already have published `hve-core` plugins enabled, then pass `--restore-published` on `uninstall` or `marketplace:remove` to re-enable them. Add `--self-contained` with `--scope repo` to write both the marketplace alias and plugin enablement into the target repository's `.github/copilot/settings.local.json` without editing `~/.copilot/settings.json`.
+Add `--disable-published` during `install` if you already have published `hve-core` plugins enabled, then pass `--restore-published` on `uninstall` or `marketplace:remove` to re-enable them.
 
 > [!NOTE]
 > Keep these current host limitations in mind when testing live directory-marketplace plugins:
 >
-> * Some GitHub Copilot App builds omit live directory-marketplace plugins from the **Customize → Plugins → Installed** UI list even though their agents, skills, and extensions load live in chat sessions. Verify discovery with `npm run plugin:local:verify` or inside a new session.
+> * Some GitHub Copilot App builds omit live directory-marketplace plugins from the **Customize → Plugins → Installed** UI list even though their agents, skills, and extensions load live in chat sessions. Verify discovery with `copilot plugin list` or inside a new session.
 > * Current Copilot CLI builds do not surface `.instructions.md` files declared in plugin `rules`, whereas VS Code's plugin loader and `.vscode/settings.json` do. Validate path-specific instruction rules in VS Code.
 > * Enabling a local plugin at user scope (`--scope user`) while opening `hve-core` in VS Code can list duplicate agents, skills, or canvases alongside `.vscode/settings.json`. Use `--suppress-in-repo` with `--scope user`, or use `--scope repo --target /path/to/other-repo`.
 

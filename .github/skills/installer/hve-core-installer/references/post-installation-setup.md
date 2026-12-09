@@ -16,11 +16,11 @@ Check and configure gitignore entries based on the installation method. Differen
 
 #### Method-Specific Gitignore Entries
 
-| Method                                     | Gitignore Entry                                                                  | Reason                                              |
-|--------------------------------------------|----------------------------------------------------------------------------------|-----------------------------------------------------|
-| 2, 3, 4 (Git-Ignored, Mounted, Codespaces) | `.hve-core/`                                                                     | Excludes the local HVE-Core clone or mount          |
-| Personal repo-local directory marketplace  | `.github/copilot/settings.local.json`, `.github/copilot/settings.local.json.bak` | Excludes personal local plugin overrides and backup |
-| All routes                                 | `.copilot-tracking/`                                                             | Excludes AI workflow artifacts                      |
+| Method                                     | Gitignore Entry                       | Reason                                     |
+|--------------------------------------------|---------------------------------------|--------------------------------------------|
+| 2, 3, 4 (Git-Ignored, Mounted, Codespaces) | `.hve-core/`                          | Excludes the local HVE-Core clone or mount |
+| Personal repo-local directory marketplace  | `.github/copilot/settings.local.json` | Excludes personal local plugin overrides   |
+| All routes                                 | `.copilot-tracking/`                  | Excludes AI workflow artifacts             |
 
 **Detection:** Check if `.gitignore` exists and contains the required entries.
 

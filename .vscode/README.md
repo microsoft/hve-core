@@ -30,7 +30,7 @@ The repo-only `/setup-local-dev` skill and `npm run plugin:local:*` scripts regi
 
 To avoid duplicating agents, skills, and canvases inside VS Code when `.vscode/settings.json` is active in this checkout, either pass `--suppress-in-repo` with user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`) or scope activation to another repository (`npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo`). Always place `--` before flags when using `npm run`.
 
-For the full command sequence, `--disable-published` / `--self-contained` options, and upstream host caveats, see [Live Directory Marketplace](../docs/getting-started/methods/cli-plugins.md#live-directory-marketplace).
+For the full command sequence, `--disable-published` options, and upstream host caveats, see [Live Directory Marketplace](../docs/getting-started/methods/cli-plugins.md#live-directory-marketplace).
 
 ## MCP servers
 
