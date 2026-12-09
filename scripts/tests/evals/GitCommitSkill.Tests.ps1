@@ -127,17 +127,21 @@ console.log(`PASS: ${input.controls.length} cancellation narrative controls`);
     It 'Stages the selection contract while preserving the simulated inventory boundary' {
         $spec = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath $script:EvalSpecPath -Raw)
         $stimulus = $spec.stimuli | Where-Object { $_.name -eq 'skill-git-commit-conformance' }
-        $files = @($stimulus.agent_environment.files)
-        $files | Should -HaveCount 2
-        $files.dest | Should -Contain '.github/skills/hve-core/git-commit'
-        $files.dest | Should -Contain '.github/skills/hve-core/git-commit/references/commit-message.md'
-        foreach ($file in $files) {
-            Test-Path -LiteralPath (Join-Path (Split-Path $script:EvalSpecPath -Parent) $file.src) | Should -BeTrue
-        }
+        $stimulus.agent_environment.files | Should -BeNullOrEmpty
+        $skills = @($stimulus.agent_environment.skills)
+        $skills | Should -HaveCount 1
+        $skills[0] | Should -Be '../../.github/skills/hve-core/git-commit'
+        $skillDirectory = Join-Path (Split-Path $script:EvalSpecPath -Parent) $skills[0]
+        Test-Path -LiteralPath (Join-Path $skillDirectory 'SKILL.md') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $skillDirectory 'references/commit-message.md') | Should -BeTrue
+        $stimulus.prompt | Should -Match '\A/git-commit\b'
         $stimulus.prompt | Should -Match 'response-only simulation'
         $stimulus.prompt | Should -Match 'do not inspect real repository state, run Git, or mutate'
         $stimulus.prompt | Should -Match 'represented HEAD'
-        $stimulus.graders | Should -HaveCount 7
+        $stimulus.graders | Should -HaveCount 8
+        $invocation = @($stimulus.graders | Where-Object { $_.type -eq 'skill-invocation' })
+        $invocation | Should -HaveCount 1
+        (@($invocation[0].config.required) -join ',') | Should -Be 'git-commit'
     }
 
     It 'Requires selected-path staging and both confirmation boundaries' {
