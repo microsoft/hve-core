@@ -50,7 +50,7 @@ The Copilot harness does not load `.prompt.md` files; build repeatable user entr
 
 ## Frontmatter and Portability
 
-* Write `description` as concise capability and trigger metadata stating what the artifact does and when it applies.
+* Treat `description` on skills, instructions, and subagents the same as agent instructions: write concise capability and trigger metadata stating what the artifact does and when it applies, with no marketing language or unnecessary qualifiers.
 * Use stable `name` values for skills and agents. Only instruction files declare `applyTo`.
 * Keep skill frontmatter portable; do not put `tools`, `model`, `skills`, or `applyTo` in a `SKILL.md`.
 * Agent frontmatter supports `name`, `description`, `tools`, `skills`, `model` (single scalar model ID or display name), `reasoning-effort`, `context-tier`, `hooks`, `user-invocable`, and `disable-model-invocation`. Omit `model` in shared subagent definitions so callers can route by family at dispatch time, unless the role requires a fixed model. Do not use unsupported `handoffs`, `agents`, or `argument-hint` fields on agents.

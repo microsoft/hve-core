@@ -10,7 +10,7 @@ field boundaries that most often affect artifact design.
 ## Shared Requirements
 
 * Frontmatter is the first content in the file and uses `---` delimiters.
-* `description` is required and states capability plus routing intent.
+* `description` is required; treat it like agent instructions: state capability and routing trigger concisely without filler or marketing qualifiers.
 * Fields belong only to the artifact types named below.
 * Omit optional fields rather than adding empty placeholders.
 

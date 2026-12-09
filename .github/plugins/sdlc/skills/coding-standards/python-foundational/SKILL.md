@@ -1,6 +1,6 @@
 ---
 name: python-foundational
-description: "High-signal Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing"
+description: "Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing"
 license: MIT
 user-invocable: false
 metadata:

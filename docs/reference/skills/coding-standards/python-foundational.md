@@ -1,6 +1,6 @@
 ---
 title: python-foundational
-description: "High-signal Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing"
+description: "Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing"
 sidebar_position: 3
 author: Microsoft
 ms.date: 2026-12-09
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-High-signal Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing
+Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
