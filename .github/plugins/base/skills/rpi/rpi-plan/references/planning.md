@@ -1,5 +1,5 @@
 ---
-description: "Reference protocol for evidence-based RPI planning, planning extensions, and the optional independent plan critique."
+description: "Reference protocol for RPI planning section order, formatting, change maps, business-source citations, decision walkthroughs, and optional independent critique."
 ---
 
 # RPI Plan Reference
@@ -164,41 +164,36 @@ Use readable Markdown selectively: concise paragraphs and lists for structure, b
 
 Update the executive summary after every material plan change, including critique-driven revisions, user decisions or their consequences, goals, scope, phases, dependencies, requirements, risks, and readiness. Before critique handoff and finalization, reconcile the summary with confirmed direction, decision rows, synthesized sections, and Planning Readiness and Next Step. Summary synchronization is a readiness condition.
 
-## Research readiness
+## On-Demand Research
 
-Read and understand the supplied research before deciding whether to activate `rpi-research`. Additional research is justified only when at least one condition holds:
+Planning inspects local code, tests, docs, and supplied context directly first. Activate `rpi-research` only when planning encounters a genuine unknown:
 
-* Evidence does not cover a requirement, acceptance criterion, dependency, or material risk needed for planning.
-* The task's complexity or uncertainty makes a plan speculative.
-* A decision-critical choice has multiple plausible outcomes without credible supporting evidence.
+* Missing contracts, APIs, schemas, or evidence for a requirement, dependency, or material risk.
+* Architectural trade-offs or uncertainty that would make the plan speculative.
+* External specifications or ecosystem choices that local workspace inspection cannot settle.
 
-When none apply, plan from the supplied evidence. When one applies, ask `rpi-research` for the smallest evidence set that closes the gap, then resume planning.
+When none apply, draft the plan directly without running `rpi-research`. When one applies (and `optional_skills.research` is not `disabled`), invoke `rpi-research` for the smallest targeted question set that closes the gap, then resume planning.
 
 ## Overall planning and planning extensions
 
 The primary planner owns Confirmed User Direction, Planning Decisions and Feedback, phase and task blocks, the change map, phase order, dependencies, follow-up items, critique disposition, the complete plan, and finalization. It drafts every phase itself.
 
-Skills and subagents whose descriptions say they are used during planning or with `rpi-plan` extend the planner. Read each description and follow its guidance on when and how to use it; the description is the contract. Use a subagent extension only under the subagent-use rule in the skill's Flow. Exclude `rpi-plan`, `rpi-plan-critique`, and other RPI lifecycle phase entrypoints. An extension adds evidence, conventions, or proposals; verify what it returns against the evidence and write the plan yourself.
+Skills and subagents whose descriptions say they are used during planning or with `rpi-plan` extend the planner. Use subagents only when a dispatch tool is available and `Subagent use` permits them, dispatching independent lookups in parallel with explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to subtask complexity and context size and defaulting to the latest models in the calling model's family; user and repository instructions always override these defaults. Exclude `rpi-plan`, `rpi-plan-critique`, and other RPI lifecycle phase entrypoints. Verify returned material against evidence before incorporating it into the plan.
 
 ## Independent critique
 
-The critique is an independent readiness check that runs by default and can be skipped. Activate `rpi-plan-critique` once the primary planner judges the plan implementation-ready, as the skill's Flow step 11 defines.
+`rpi-plan-critique` is an optional fresh-context readiness check. Resolve the critique setting before running, and record it with provenance in `## Critique Disposition` and session `optional_skills.plan_critique`:
 
-Resolve the critique setting before the critique would run, and record it with its provenance in Critique Disposition and in parent state when present:
-
-| Setting    | Selection rule                                             | Behavior                                                                                                                                                                                                              |
-|------------|------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `standard` | Default                                                    | Assess the complete material supplied boundary as quickly as evidence permits, returning every evidence-supported implementation blocker and credibility gap without restatement, cosmetics, or low-impact expansion. |
-| `deep`     | Explicit user request to critique deeply                   | Trace the supplied evidence more broadly, stress-test alternatives and boundaries, and include substantive lower-severity concerns. It remains one invocation and performs no open-ended research.                    |
-| `skip`     | User direction, or a parent session that excludes critique | Do not run the critique. Record the critique status as `skipped`; the plan can become implementation-ready without one.                                                                                               |
-
-Standard optimizes prioritization and output for minimal elapsed work without reducing complete coverage of actionable material concerns in the supplied boundary.
+| Setting    | Selection rule                                                                           | Behavior                                                                                                                                                                                                    |
+|------------|------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `auto`     | Default when user/canvas did not override                                                | Include `standard` critique for complex, multi-phase, or architectural plans; skip for small, straightforward single-phase plans (recording rationale so the user can request it via chat or canvas).        |
+| `standard` | Selected by `auto` for complex plans, or explicitly requested by user/canvas             | Assess the complete material supplied boundary in fresh context via `RPI Plan Critic` subagent(s), returning evidence-supported blockers and credibility gaps without restatement or cosmetic feedback.     |
+| `deep`     | Explicit user or canvas request to critique deeply                                       | Trace supplied evidence more broadly, stress-test alternatives and boundaries, and include substantive lower-severity concerns in one pass without open-ended research.                                     |
+| `skip`     | User/canvas disabled critique, or `auto` skipped critique for a small straightforward plan | Do not run the critique. Record status as `skipped` with provenance; the plan can become implementation-ready without one.                                                                                  |
 
 ### Running the critique
 
-Flow step 11 owns when the critique runs, its inputs, its `started` status, rerun on resume, the interruption allowance, and readiness. This section adds how to brief and track it.
-
-When parent state exists, keep `active_phase` on Plan with `next_action` naming the critique while its status is `started`; that status is the only run tracking the critique needs. The critique record shows its own progress: it is written before the first lens and grows as each lens finishes. When subagents are allowed and the plan has more than one phase, the critique gets its fresh-eyes separation from parallel lens assessments in `RPI Plan Critic` subagents; otherwise it assesses the lenses itself. Either way, do not wrap it in a single subagent. Before activation, fix the weaknesses you already know of; record a known Medium or Low weakness as an accepted risk instead only when fixing it would add new rules. Supply the plan, evidence, and requirements without a list of suspected weaknesses, because such a list steers the lenses toward confirming it.
+When parent state exists, keep `active_phase` on Plan with `next_action` naming the critique while its status is `started`, and record `artifact_paths.critique` before writing the critique file. `rpi-plan-critique` gets its fresh-context separation by dispatching `RPI Plan Critic` subagent(s) with explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to the critique scope and defaulting to the latest models in the calling model's family. Before activation, fix weaknesses you already know of and omit any list of suspected weaknesses from the brief so critics assess independently rather than confirming author bias.
 
 Record an interruption kind under Limitations, such as a closed window, a session timeout, a platform or network failure, a persistence failure, or a missing dependency. A changed prerequisite that permits rerunning a repeated kind can be a narrower scope, more session capacity, or a repaired dependency; without one, the stop names the diagnostic owner and the smallest clearing evidence. When the critique returns only part of an assessment, dispose of the findings it did return as well as recording the limitation.
 
