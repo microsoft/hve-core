@@ -107,6 +107,7 @@ function Get-ModelProvider {
         @{ Pattern = '^Claude';    Provider = 'Anthropic' }
         @{ Pattern = '^GPT-|^o\d'; Provider = 'OpenAI' }
         @{ Pattern = '^Gemini';    Provider = 'Google' }
+        @{ Pattern = '^MAI-';      Provider = 'Microsoft' }
         @{ Pattern = '^Grok';      Provider = 'xAI' }
     )
 

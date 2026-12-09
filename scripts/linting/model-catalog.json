@@ -1,21 +1,28 @@
 {
     "models": [
         {
+            "id": "claude-haiku-4.5",
             "name": "Claude Haiku 4.5 (copilot)",
+            "family": "claude",
             "tier": "fast",
             "multiplier": 0.33,
             "status": "ga",
             "provider": "Anthropic"
         },
         {
+            "id": "claude-haiku-5.5",
             "name": "Claude Haiku 5.5 (copilot)",
-            "tier": "standard",
-            "multiplier": 1,
+            "family": "claude",
+            "tier": "fast",
+            "multiplier": 0.33,
             "status": "ga",
-            "provider": "Anthropic"
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
         },
         {
             "name": "Claude Sonnet 4 (copilot)",
+            "family": "claude",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
@@ -23,6 +30,7 @@
         },
         {
             "name": "Claude Sonnet 4.5 (copilot)",
+            "family": "claude",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
@@ -30,20 +38,37 @@
         },
         {
             "name": "Claude Sonnet 4.6 (copilot)",
+            "family": "claude",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
             "provider": "Anthropic"
         },
         {
+            "id": "claude-sonnet-5",
             "name": "Claude Sonnet 5 (copilot)",
+            "family": "claude",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
-            "provider": "Anthropic"
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "claude-sonnet-5.5",
+            "name": "Claude Sonnet 5.5 (copilot)",
+            "family": "claude",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
         },
         {
             "name": "Claude Opus 4.5 (copilot)",
+            "family": "claude",
             "tier": "premium",
             "multiplier": 3,
             "status": "ga",
@@ -51,6 +76,7 @@
         },
         {
             "name": "Claude Opus 4.6 (copilot)",
+            "family": "claude",
             "tier": "premium",
             "multiplier": 3,
             "status": "ga",
@@ -58,6 +84,7 @@
         },
         {
             "name": "Claude Opus 4.7 (copilot)",
+            "family": "claude",
             "tier": "premium",
             "multiplier": 15,
             "status": "ga",
@@ -65,6 +92,7 @@
         },
         {
             "name": "Claude Opus 4.8 (copilot)",
+            "family": "claude",
             "tier": "premium",
             "multiplier": 15,
             "status": "ga",
@@ -72,13 +100,59 @@
         },
         {
             "name": "Claude Opus 5 (copilot)",
+            "family": "claude",
             "tier": "premium",
             "multiplier": 15,
             "status": "ga",
             "provider": "Anthropic"
         },
         {
+            "id": "claude-opus-5.5",
+            "name": "Claude Opus 5.5 (copilot)",
+            "family": "claude",
+            "tier": "premium",
+            "multiplier": 5,
+            "status": "ga",
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "claude-fable-5",
+            "name": "Claude Fable 5 (copilot)",
+            "family": "claude",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "claude-fable-5.1",
+            "name": "Claude Fable 5.1 (copilot)",
+            "family": "claude",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Anthropic",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "claude-fable-5.2",
+            "name": "Claude Fable 5.2 (copilot)",
+            "family": "claude",
+            "tier": "premium",
+            "multiplier": 3,
+            "status": "ga",
+            "provider": "Anthropic",
+            "supportsLongContext": false,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
             "name": "GPT-4.1 (copilot)",
+            "family": "gpt",
             "tier": "free",
             "multiplier": 0,
             "status": "ga",
@@ -86,6 +160,7 @@
         },
         {
             "name": "GPT-5 mini (copilot)",
+            "family": "gpt",
             "tier": "free",
             "multiplier": 0,
             "status": "ga",
@@ -93,6 +168,7 @@
         },
         {
             "name": "GPT-5.2 (copilot)",
+            "family": "gpt",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
@@ -100,20 +176,25 @@
         },
         {
             "name": "GPT-5.2-Codex (copilot)",
+            "family": "gpt",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
             "provider": "OpenAI"
         },
         {
+            "id": "gpt-5.3-codex",
             "name": "GPT-5.3-Codex (copilot)",
+            "family": "gpt",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
-            "provider": "OpenAI"
+            "provider": "OpenAI",
+            "reasoningEfforts": ["low", "medium", "high", "xhigh"]
         },
         {
             "name": "GPT-5.4 (copilot)",
+            "family": "gpt",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
@@ -121,34 +202,141 @@
         },
         {
             "name": "GPT-5.4 mini (copilot)",
+            "family": "gpt",
             "tier": "fast",
             "multiplier": 0.33,
             "status": "ga",
             "provider": "OpenAI"
         },
         {
+            "status": "ga",
+            "family": "gpt",
+            "tier": "fast",
+            "multiplier": 0.25,
+            "name": "GPT-5.4 nano (copilot)",
+            "provider": "OpenAI"
+        },
+        {
             "name": "GPT-5.5 (copilot)",
+            "family": "gpt",
             "tier": "premium",
             "multiplier": 7.5,
             "status": "ga",
             "provider": "OpenAI"
         },
         {
-            "name": "GPT-6 Luna (copilot)",
-            "tier": "standard",
-            "multiplier": 1,
+            "id": "gpt-5.6-luna",
+            "name": "GPT-5.6 Luna (copilot)",
+            "family": "gpt",
+            "tier": "fast",
+            "multiplier": 0.33,
             "status": "ga",
-            "provider": "OpenAI"
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
         },
         {
-            "name": "GPT-6 Sol (copilot)",
+            "id": "gpt-5.6-sol-fast",
+            "name": "GPT-5.6 Sol Fast (copilot)",
+            "family": "gpt",
+            "tier": "fast",
+            "multiplier": 0.33,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-5.6-sol",
+            "name": "GPT-5.6 Sol (copilot)",
+            "family": "gpt",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
-            "provider": "OpenAI"
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6-luna",
+            "name": "GPT-6 Luna (copilot)",
+            "family": "gpt",
+            "tier": "fast",
+            "multiplier": 0.33,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6-sol",
+            "name": "GPT-6 Sol (copilot)",
+            "family": "gpt",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6-astra",
+            "name": "GPT-6 Astra (copilot)",
+            "family": "gpt",
+            "tier": "premium",
+            "multiplier": 3,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6.1-sol",
+            "name": "GPT-6.1 Sol (copilot)",
+            "family": "gpt",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6.1-terra",
+            "name": "GPT-6.1 Terra (copilot)",
+            "family": "gpt",
+            "tier": "premium",
+            "multiplier": 3,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6.2-sol",
+            "name": "GPT-6.2 Sol (copilot)",
+            "family": "gpt",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gpt-6.2-astra",
+            "name": "GPT-6.2 Astra (copilot)",
+            "family": "gpt",
+            "tier": "premium",
+            "multiplier": 3,
+            "status": "ga",
+            "provider": "OpenAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
         },
         {
             "name": "Gemini 2.5 Pro (copilot)",
+            "family": "gemini",
             "tier": "standard",
             "multiplier": 1,
             "status": "ga",
@@ -156,6 +344,7 @@
         },
         {
             "status": "retiring",
+            "family": "gemini",
             "tier": "fast",
             "multiplier": 0.33,
             "name": "Gemini 3 Flash (Preview) (copilot)",
@@ -163,32 +352,80 @@
             "provider": "Google"
         },
         {
+            "status": "preview",
+            "family": "gemini",
+            "tier": "fast",
+            "multiplier": 0.33,
+            "name": "Gemini 3 Flash (copilot)",
+            "provider": "Google"
+        },
+        {
             "name": "Gemini 3.1 Pro (copilot)",
+            "family": "gemini",
             "tier": "standard",
             "multiplier": 1,
             "status": "preview",
             "provider": "Google"
         },
         {
-            "status": "ga",
+            "id": "gemini-3.8-flash",
+            "name": "Gemini 3.8 Flash (copilot)",
+            "family": "gemini",
             "tier": "fast",
-            "multiplier": 0.25,
-            "name": "GPT-5.4 nano (copilot)",
-            "provider": "OpenAI"
+            "multiplier": 0.33,
+            "status": "ga",
+            "provider": "Google",
+            "supportsLongContext": true
+        },
+        {
+            "id": "gemini-4-hydrogen",
+            "name": "Gemini 4 Hydrogen (copilot)",
+            "family": "gemini",
+            "tier": "fast",
+            "multiplier": 0.33,
+            "status": "ga",
+            "provider": "Google",
+            "supportsLongContext": false,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh"]
+        },
+        {
+            "id": "gemini-4-argon",
+            "name": "Gemini 4 Argon (copilot)",
+            "family": "gemini",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Google",
+            "supportsLongContext": true
+        },
+        {
+            "id": "gemini-4-neon",
+            "name": "Gemini 4 Neon (copilot)",
+            "family": "gemini",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Google",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "gemini-4-carbon",
+            "name": "Gemini 4 Carbon (copilot)",
+            "family": "gemini",
+            "tier": "premium",
+            "multiplier": 3,
+            "status": "ga",
+            "provider": "Google",
+            "supportsLongContext": true
         },
         {
             "status": "preview",
+            "family": "claude",
             "tier": "ultra",
             "multiplier": 30.0,
             "name": "Claude Opus 4.6 (fast mode) (preview) (copilot)",
             "provider": "Anthropic"
-        },
-        {
-            "status": "preview",
-            "tier": "fast",
-            "multiplier": 0.33,
-            "name": "Gemini 3 Flash (copilot)",
-            "provider": "Google"
         },
         {
             "status": "preview",
@@ -206,17 +443,62 @@
         },
         {
             "name": "MAI-Code-1-Flash (copilot)",
+            "family": "mai-code",
             "tier": "fast",
             "multiplier": 0.33,
             "status": "ga",
             "provider": "Microsoft"
         },
         {
+            "id": "mai-code-1.1-flash",
             "name": "MAI-Code-1.1-Flash (copilot)",
+            "family": "mai-code",
             "tier": "fast",
             "multiplier": 0.25,
             "status": "ga",
             "provider": "Microsoft"
+        },
+        {
+            "id": "mai-code-2-flash",
+            "name": "MAI-Code-2-Flash (copilot)",
+            "family": "mai-code",
+            "tier": "fast",
+            "multiplier": 0.25,
+            "status": "ga",
+            "provider": "Microsoft",
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "mai-code-2",
+            "name": "MAI-Code-2 (copilot)",
+            "family": "mai-code",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "Microsoft",
+            "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"]
+        },
+        {
+            "id": "grok-4.6",
+            "name": "Grok 4.6 (copilot)",
+            "family": "grok",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "xAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh"]
+        },
+        {
+            "id": "grok-4.7",
+            "name": "Grok 4.7 (copilot)",
+            "family": "grok",
+            "tier": "standard",
+            "multiplier": 1,
+            "status": "ga",
+            "provider": "xAI",
+            "supportsLongContext": true,
+            "reasoningEfforts": ["low", "medium", "high", "xhigh"]
         }
     ],
     "providerAllowlist": [
@@ -226,6 +508,6 @@
         "Microsoft"
     ],
     "$schema": "./schemas/model-catalog.schema.json",
-    "lastUpdated": "2026-10-12",
+    "lastUpdated": "2026-12-09",
     "source": "https://docs.github.com/en/copilot/reference/ai-models/supported-models"
 }

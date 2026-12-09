@@ -43,9 +43,17 @@
                     "provider"
                 ],
                 "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Copilot App / CLI model identifier (e.g., gemini-4-neon, claude-sonnet-5.5)"
+                    },
                     "name": {
                         "type": "string",
                         "description": "VS Code display name with vendor suffix"
+                    },
+                    "family": {
+                        "type": "string",
+                        "description": "Model family identifier for same-family subagent routing (e.g., gemini, claude, gpt, mai-code, grok)"
                     },
                     "tier": {
                         "type": "string",
@@ -79,7 +87,25 @@
                     },
                     "provider": {
                         "type": "string",
-                        "description": "Model provider name (e.g., Anthropic, OpenAI, Google, xAI)"
+                        "description": "Model provider name (e.g., Anthropic, OpenAI, Google, Microsoft, xAI)"
+                    },
+                    "supportsLongContext": {
+                        "type": "boolean",
+                        "description": "Whether the model supports the long_context context tier"
+                    },
+                    "reasoningEfforts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
+                            ]
+                        },
+                        "description": "Supported reasoning effort levels for this model"
                     }
                 },
                 "additionalProperties": false
