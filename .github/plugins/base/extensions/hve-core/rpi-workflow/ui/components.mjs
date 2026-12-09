@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, chip, confidenceMeta, DECISION_STATUS, FEEDBACK_KIND, FEEDBACK_STATE, h, icon, idChip, idTag, known, PHASE_META, plural, sr, timeEl } from './dom.mjs';
+import { badge, button, chip, confidenceMeta, DECISION_STATUS, FEEDBACK_KIND, FEEDBACK_STATE, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, sr, timeEl } from './dom.mjs';
 import { renderInline, renderMarkdown } from './markdown.mjs';
 import { evidenceSource } from './source-view.mjs';
 
@@ -719,6 +719,11 @@ export function stageOf(ctx, item) {
 
 /** What a feedback item is about, as the steering panel and the send dialog name it. */
 function feedbackTarget(ctx, item) {
+    if (item.kind === 'skill-control' && item.skill) {
+        const meta = OPTIONAL_SKILL_UI[item.skill];
+        const verb = item.action === 'request' ? 'Request' : 'Disable';
+        return h('span', null, ': ', h('strong', { text: `${verb} ${meta?.label ?? item.skill}` }), meta ? [' (', h('code', { text: meta.skill }), ')'] : null);
+    }
     if (!item.target) return null;
     const decision = item.target.type === 'decision' ? ctx.data.session.decisions.find((candidate) => candidate.id === item.target.id) : null;
     // A namespaced decision such as plan.D1 shows its artifact ID and phase.
@@ -733,7 +738,7 @@ function feedbackTarget(ctx, item) {
 }
 
 /** Matches EDITABLE_KINDS in lib/model.mjs: kinds whose words change here; the rest change where they were made. */
-const EDITABLE_KINDS = new Set(['comment', 'task-request', 'correction', 'answer', 'override']);
+const EDITABLE_KINDS = new Set(['comment', 'task-request', 'correction', 'answer', 'override', 'skill-control']);
 
 /** A second press within this time is a double click, not a decision. */
 export const CONFIRM_GUARD_MS = 500;
@@ -796,9 +801,9 @@ function feedbackEditor(ctx, where, taskId, item) {
     const edit = ctx.ui.feedbackEdit;
     const base = `${where === 'dialog' ? 'review' : 'fb'}-edit-${taskId}-${item.id}`;
     const fieldId = `${base}-text`;
-    const withOption = (item.kind === 'answer' || item.kind === 'override') && Boolean(item.optionLabel);
+    const withOption = item.kind === 'skill-control' || ((item.kind === 'answer' || item.kind === 'override') && Boolean(item.optionLabel));
     return h('div', { class: 'fb-editor' },
-        h('label', { class: 'field-label', for: fieldId, text: withOption ? `Why, for ${item.id} (optional)` : `Words of ${item.id}` }),
+        h('label', { class: 'field-label', for: fieldId, text: item.kind === 'skill-control' ? `Note for ${item.id} (optional)` : withOption ? `Why, for ${item.id} (optional)` : `Words of ${item.id}` }),
         h('textarea', { id: fieldId, class: 'note', rows: '3', 'aria-invalid': edit.error ? 'true' : undefined, 'aria-describedby': edit.error ? `${base}-error` : undefined, oninput: (event) => ctx.act.setFeedbackDraft(event.target.value) }, edit.text),
         edit.error ? h('p', { class: 'field-error', id: `${base}-error` }, icon('alert'), h('span', { text: `Not saved: ${edit.error} Your words are kept.` })) : null,
         h('div', { class: 'btn-row' },
@@ -878,6 +883,158 @@ function steerSection(id, title, count, content, options = {}) {
     return h('section', { class: ['steer-section', options.className], 'aria-labelledby': `steer-${id}`, dataset: options.row ? { row: options.row } : undefined, tabindex: options.row ? '-1' : undefined },
         h('h3', { class: 'steer-title', id: `steer-${id}` }, options.iconName ? icon(options.iconName) : null, title, count !== null ? h('span', { class: 'count', text: String(count) }) : null),
         content);
+}
+
+/**
+ * Isolation badge and concise model/effort chips for fresh-context execution (`critique`, `review`, or `refine`).
+ *
+ * @param {any} ctx
+ * @param {'critique' | 'review' | 'refine'} scope
+ */
+export function freshContextBadges(ctx, scope) {
+    const meta = ctx.data.session.executionMetadata;
+    if (!meta) return [];
+    const mode = scope === 'critique' ? meta.critiqueIsolation : scope === 'refine' ? meta.refineIsolation : meta.reviewIsolation;
+    const isolation = mode && ISOLATION_META[mode] ? badge(ISOLATION_META[mode], { title: ISOLATION_META[mode].tip }) : null;
+    const matches = (run) => {
+        const skill = String(run?.skill ?? '').toLowerCase();
+        const phase = String(run?.phase ?? '').toLowerCase();
+        if (scope === 'critique') return skill.includes('critique') || (phase === 'plan' && skill.includes('plan'));
+        if (scope === 'refine') return skill.includes('refine');
+        return skill === 'rpi-review' || (phase === 'review' && !skill.includes('refine'));
+    };
+    const seen = new Set();
+    const runChips = [];
+    for (const run of (meta.subagentRuns ?? []).filter(matches)) {
+        const parts = [run.model, run.reasoningEffort, run.contextTier && run.contextTier !== 'default' ? run.contextTier : null].filter(Boolean);
+        if (!parts.length) continue;
+        const label = parts.join(' · ');
+        if (seen.has(label)) continue;
+        seen.add(label);
+        const detail = [
+            run.agent ? `Agent: ${run.agent}` : null,
+            run.skill ? `Skill: ${run.skill}` : null,
+            run.model ? `Model: ${run.model}` : null,
+            run.reasoningEffort ? `Reasoning: ${run.reasoningEffort}` : null,
+            run.contextTier ? `Context: ${run.contextTier}` : null,
+            typeof run.isolated === 'boolean' ? (run.isolated ? 'Isolated fresh context' : 'Shared context') : null,
+        ].filter(Boolean).join(' · ');
+        runChips.push(h('span', { class: ['badge', 'tone-muted', 'subagent-chip'], title: detail || label }, icon('sparkle'), label));
+    }
+    return [isolation, ...runChips].filter(Boolean);
+}
+
+/**
+ * One optional skill control pill or inline card with its current status, rationale, pending state,
+ * and one-click Request / Enable / Disable / Undo buttons.
+ *
+ * @param {any} ctx
+ * @param {string} skillKey
+ * @param {{ compact?: boolean, prefix?: string }} [options]
+ */
+export function optionalSkillControl(ctx, skillKey, options = {}) {
+    const meta = OPTIONAL_SKILL_UI[skillKey];
+    if (!meta) return null;
+    const { compact = false, prefix = '' } = options;
+    const entry = ctx.data.session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
+    const pending = ctx.data.view?.pendingSkillControls?.[skillKey] ?? null;
+    const statusMeta = optionalSkillStatusMeta(entry);
+    const reason = entry.reason || meta.summary;
+    const artifacts = ctx.data.session.source?.artifacts ?? {};
+    const isRpi = ctx.data.session.source?.kind === 'rpi';
+
+    let pendingBadge = null;
+    const actions = [];
+    if (!ctx.readOnly && pending?.state === 'queued') {
+        const requesting = pending.action === 'request';
+        pendingBadge = badge(
+            requesting ? { icon: 'person', label: 'Pending: Request', tone: 'user' } : { icon: 'slash-circle', label: 'Pending: Disable', tone: 'attention' },
+            { title: `${requesting ? 'Request' : 'Disable'} ${meta.label} (${meta.skill}) waits in Review and send` },
+        );
+        actions.push(button('Undo', {
+            iconName: 'undo',
+            title: `Undo pending ${pending.action} for ${meta.label}`,
+            attrs: { 'data-key': `${prefix}skill-undo-${skillKey}`, 'aria-label': `Undo pending ${pending.action} for ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+            onClick: () => ctx.act.undoSkillControl(skillKey, pending.id),
+        }));
+    } else if (pending && (pending.state === 'sent' || pending.state === 'interpreted')) {
+        const requesting = pending.action === 'request';
+        pendingBadge = badge(
+            { icon: 'send', label: requesting ? 'Sent: Request' : 'Sent: Disable', tone: 'accent' },
+            { title: 'Sent to the agent; waiting for state update' },
+        );
+    } else if (!ctx.readOnly) {
+        if (entry.status === 'skipped') {
+            actions.push(button('Request', {
+                iconName: 'plus',
+                title: `Request ${meta.label} (${meta.skill})`,
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Request ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
+            }));
+        } else if (entry.status === 'disabled') {
+            actions.push(button('Enable', {
+                iconName: 'plus',
+                title: `Enable ${meta.label} (${meta.skill})`,
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Enable ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
+            }));
+        } else if (entry.status === 'included' || entry.status === 'requested') {
+            actions.push(button('Disable', {
+                iconName: 'slash-circle',
+                title: `Disable ${meta.label} (${meta.skill})`,
+                attrs: { 'data-key': `${prefix}skill-disable-${skillKey}`, 'aria-label': `Disable ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'disable'),
+            }));
+        }
+    }
+    if (entry.status === 'completed') {
+        if (skillKey === 'research' && ctx.ui.phase !== 'research') {
+            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.setPhase('research') }));
+        } else if (skillKey === 'plan_critique' && !compact) {
+            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Plan critique', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
+        } else if (skillKey === 'refine' && ctx.ui.phase !== 'review') {
+            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refinement in Review', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.setPhase('review') }));
+        } else if (isRpi && skillKey === 'challenger' && artifacts.challenge) {
+            actions.push(button('Open', { iconName: 'file', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Challenge artifact', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.openSource(artifacts.challenge, null) }));
+        } else if (isRpi && skillKey === 'walkthrough' && artifacts.walkthrough) {
+            actions.push(button('Open', { iconName: 'file', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Walkthrough artifact', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.openSource(artifacts.walkthrough, null) }));
+        }
+    }
+
+    const tooltip = [
+        `${meta.label} (${meta.skill}): ${statusMeta.label}`,
+        entry.reason ? `Reason: ${entry.reason}` : meta.summary,
+    ].join(' — ');
+
+    return h('div', {
+        class: ['skill-pill', `is-${entry.status}`, pending ? 'is-pending' : null, compact ? 'is-compact' : 'is-inline'],
+        dataset: { skill: skillKey, skillStatus: entry.status },
+        title: tooltip,
+    },
+    h('div', { class: 'skill-pill-main' },
+        h('div', { class: 'skill-pill-top' },
+            icon(meta.icon, { className: 'skill-pill-icon' }),
+            h('span', { class: 'skill-pill-name', text: meta.label }),
+            h('code', { class: 'skill-pill-code', text: meta.skill }),
+            pendingBadge ?? badge(statusMeta, { title: entry.reason ?? undefined })),
+        h('p', { class: 'skill-pill-reason meta', text: reason })),
+    actions.length ? h('div', { class: 'skill-pill-actions' }, actions) : null);
+}
+
+/**
+ * Prominent top control bar listing all five optional phases and skills with one-click Request/Disable/Undo buttons.
+ *
+ * @param {any} ctx
+ */
+export function optionalSkillsBar(ctx) {
+    const pendingCount = Object.values(ctx.data.view?.pendingSkillControls ?? {}).filter((item) => item.state === 'queued').length;
+    return h('div', { class: 'skills-bar-inner' },
+        h('div', { class: 'skills-bar-head' },
+            icon('sliders', { className: 'skills-bar-icon' }),
+            h('span', { class: 'skills-bar-title', text: 'Optional phases & skills' }),
+            pendingCount ? chip(`${plural(pendingCount, 'change')} pending`, 'user') : null),
+        h('ul', { class: 'skills-list', 'aria-label': 'Optional phases and skills' },
+            OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { compact: true })))));
 }
 
 /**
@@ -1179,6 +1336,7 @@ export function reviewSheet(ctx) {
             h('p', { text: 'Add something first, then review and send it all here:' }),
             h('ul', { class: 'send-howto' },
                 h('li', { text: 'Answer a decision the agent asks you, or override one it made.' }),
+                h('li', { text: 'Request or disable optional phases and skills from the Optional phases & skills bar.' }),
                 h('li', { text: 'Comment on a row, or suggest an edit to its text.' }),
                 h('li', { text: 'Write a comment under Add input: a question, context, or something to research.' })),
             h('div', { class: 'btn-row' }, button('Close', { attrs: { 'data-close': '', 'data-key': 'send-cancel' } }))];
@@ -1228,7 +1386,11 @@ function reviewGroup(ctx, group) {
 function reviewRow(ctx, group, item) {
     const kind = FEEDBACK_KIND[item.kind] ?? FEEDBACK_KIND.comment;
     const editing = editingHere(ctx, 'dialog', group.taskId, item);
-    const about = group.shown ? feedbackTarget(ctx, item) : item.about ? h('span', null, ` about ${item.about}`) : null;
+    const about = group.shown
+        ? feedbackTarget(ctx, item)
+        : item.kind === 'skill-control' && item.label
+            ? h('span', null, ': ', h('strong', { text: item.label }))
+            : item.about ? h('span', null, ` about ${item.about}`) : null;
     const lines = item.kind === 'edit' && Number.isFinite(item.section?.added) ? `${plural(item.section.added, 'line')} added, ${item.section.removed} removed` : null;
     return h('li', { class: 'send-item', dataset: { reviewItem: `${group.taskId}:${item.id}` } },
         icon(kind.icon, { className: 'send-item-icon' }),

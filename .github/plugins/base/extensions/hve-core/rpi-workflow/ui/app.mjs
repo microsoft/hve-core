@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, clear, decisionAlias, fullTime, h, icon, idTag, keepingFocus, PHASE_META, PHASE_STATUS, phaseTabText, plural, relTime, sr } from './dom.mjs';
-import { confirmPress, deliveryNotices, deliveryRequest, disclosure, failedPanel, filePreview, handAnnouncement, hasMarginHome, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount } from './components.mjs';
+import { badge, button, clear, CORE_PHASES, decisionAlias, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_UI, PHASE_META, PHASE_STATUS, phaseTabText, plural, RAIL_PHASES, relTime, sr } from './dom.mjs';
+import { confirmPress, deliveryNotices, deliveryRequest, disclosure, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount } from './components.mjs';
 import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
@@ -1107,6 +1107,23 @@ const act = {
             reportFailure(`Request not added: ${error.message}`);
         }
     },
+    /** Requests or disables one optional phase or skill; waits in Review and send until sent or undone. */
+    async toggleOptionalSkill(skill, action, note = '') {
+        const meta = OPTIONAL_SKILL_UI[skill];
+        try {
+            await api('/api/feedback', { kind: 'skill-control', skill, action, ...(note.trim() ? { text: note.trim() } : {}) });
+            announce(`${action === 'request' ? 'Requested' : 'Disabled'} ${meta?.label ?? skill}${meta ? ` (${meta.skill})` : ''}. It waits in Review and send.`);
+            await refresh();
+        } catch (error) {
+            reportFailure(`Optional skill change not saved: ${error.message}`);
+        }
+    },
+    /** Undoes an unsent optional-skill request or disable directive. */
+    async undoSkillControl(skill, feedbackId) {
+        const meta = OPTIONAL_SKILL_UI[skill];
+        const ok = await act.transition(feedbackId, 'dismissed');
+        if (ok) announce(`Undid pending optional skill change for ${meta?.label ?? skill}.`);
+    },
     /** Hides a delivery notice until its items change, keeping focus in the status area when it had it. */
     dismissDeliveryNotice(signature) {
         const hadFocus = $('statusArea').contains(document.activeElement);
@@ -1569,16 +1586,21 @@ function renderRail() {
     const rail = $('phaseRail');
     const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.phase : null;
     clear(rail);
-    PHASES.forEach((phase, index) => {
+    RAIL_PHASES.forEach((phase, index) => {
         const status = session.phases[phase].status;
         const meta = PHASE_STATUS[status] ?? PHASE_STATUS.upcoming;
         const active = session.session.activePhase === phase;
         const selected = state.ui.phase === phase;
         const needs = view.needsYouByPhase[phase] ?? 0;
-        const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null });
-        if (index > 0) rail.append(h('span', { class: ['rail-seg', session.phases[PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
+        const optional = Boolean(PHASE_META[phase]?.optional);
+        const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null, optional });
+        if (optional) {
+            rail.append(h('span', { class: 'rail-divider', 'aria-hidden': 'true' }));
+        } else if (index > 0) {
+            rail.append(h('span', { class: ['rail-seg', session.phases[RAIL_PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
+        }
         rail.append(h('button', {
-            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
+            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
             'aria-label': text.name, 'aria-description': text.description, 'aria-controls': 'document', 'aria-keyshortcuts': state.ui.shortcuts ? PHASE_META[phase].key : undefined, dataset: { phase },
             title: text.tooltip,
             onclick: () => setPhase(phase),
@@ -1587,17 +1609,30 @@ function renderRail() {
                 // Alt with an arrow is Back or Forward, handled by the page.
                 if (!(event.key in moves) || event.altKey || event.ctrlKey || event.metaKey) return;
                 event.preventDefault();
-                const next = PHASES[Math.max(0, Math.min(PHASES.length - 1, index + moves[event.key]))];
+                const next = RAIL_PHASES[Math.max(0, Math.min(RAIL_PHASES.length - 1, index + moves[event.key]))];
                 setPhase(next);
                 rail.querySelector(`[data-phase="${next}"]`)?.focus();
             },
         },
         icon(meta.icon, { className: `rail-status tone-${meta.tone}-fg` }),
         h('span', { class: 'rail-label', text: PHASE_META[phase].label }),
+        optional ? h('span', { class: 'rail-opt-tag', text: 'Optional' }) : null,
         active ? h('span', { class: 'rail-agent' }, icon('sparkle'), h('span', { class: 'rail-agent-text', text: 'Agent' })) : null,
         needs ? h('span', { class: 'rail-count', text: String(needs) }) : null));
     });
     if (focused) rail.querySelector(`[data-phase="${focused}"]`)?.focus();
+}
+
+function renderSkillsBar() {
+    const bar = $('skillsBar');
+    if (!bar) return;
+    if (!state.data || state.notConnected) {
+        bar.hidden = true;
+        clear(bar);
+        return;
+    }
+    bar.hidden = false;
+    clear(bar).append(optionalSkillsBar(context()));
 }
 
 function renderNavigator() {
@@ -1680,8 +1715,26 @@ function renderDocument() {
     const phase = state.ui.phase;
     const earlier = DOCUMENT_NOUNS[phase] ? shownEarlier(phase) : null;
     if (!phaseReached(phase) && !earlier) {
-        const previous = PHASES[PHASES.indexOf(phase) - 1];
         const others = DOCUMENT_NOUNS[phase] && documentsOf(phase).some((doc) => !doc.current && doc.snapshot);
+        if (phase === 'research') {
+            const researchEntry = state.data.session.optionalSkills?.research ?? { status: 'skipped', decidedBy: 'default', reason: null };
+            const heading = researchEntry.status === 'disabled'
+                ? 'Research is disabled'
+                : researchEntry.status === 'requested' || researchEntry.status === 'included'
+                    ? 'Research is queued to run'
+                    : 'Research is optional';
+            body.append(h('div', { class: 'empty-state' },
+                icon(PHASE_META.research.icon, { className: 'empty-icon' }),
+                h('h3', { text: heading }),
+                h('p', { text: 'Core RPI starts with Plan and pulls in rpi-research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
+                others ? h('p', { text: `Earlier ${DOCUMENT_NOUNS[phase]}s from this session are in the Document list above.` }) : null,
+                optionalSkillControl(context(), 'research', { prefix: 'empty-' }),
+                h('div', { class: 'btn-row' },
+                    button(`Go to ${PHASE_META[state.data.session.session.activePhase].label}`, { kind: 'primary', iconName: 'arrow-right', onClick: () => setPhase(state.data.session.session.activePhase) }))));
+            return;
+        }
+        const coreIndex = CORE_PHASES.indexOf(phase);
+        const previous = coreIndex > 0 ? CORE_PHASES[coreIndex - 1] : null;
         body.append(h('div', { class: 'empty-state' },
             icon(PHASE_META[phase].icon, { className: 'empty-icon' }),
             h('h3', { text: `${PHASE_META[phase].label} has not started` }),
@@ -2018,6 +2071,8 @@ const connectScreen = {
 function renderNotConnected() {
     const answer = state.notConnected;
     document.body.classList.add('is-not-connected');
+    $('skillsBar').hidden = true;
+    clear($('skillsBar'));
     $('workspace').hidden = true;
     // A page may have only one main element without the hidden attribute.
     $('document').hidden = true;
@@ -2101,6 +2156,7 @@ function renderPage() {
     renderHeader();
     renderSendButton();
     renderRail();
+    renderSkillsBar();
     renderNavigator();
     renderContextBar();
     renderDocument();
@@ -2144,6 +2200,7 @@ function applyPanels() {
     const modal = state.ui.drawer !== null;
     $('scrim').hidden = !modal;
     $('document').inert = modal;
+    $('skillsBar').inert = modal;
     document.querySelector('.topbar').inert = modal;
     if (modal) {
         (state.ui.drawer === 'nav' ? $('steer') : $('navigator')).inert = true;
@@ -2226,7 +2283,7 @@ function toggleAppearance(open) {
 // Keyboard
 
 const SHORTCUTS = [
-    ['1 to 5', 'View Research, Plan, Implement, Review, or Follow-up'],
+    ['1 to 5', 'View Plan, Implement, Review, Follow-up, or Research (optional)'],
     ['n', 'Go to the first item that needs you, then the next'],
     ['f', 'Follow the agent, or stop following'],
     ['[ and ]', 'Previous and next row'],
@@ -2303,7 +2360,7 @@ function onKeydown(event) {
     if (typing || event.metaKey || event.ctrlKey || event.altKey || !state.ui.shortcuts || !state.data || document.querySelector('dialog[open]')) return;
     const key = event.key;
     if (key >= '1' && key <= '5') {
-        setPhase(PHASES[Number(key) - 1]);
+        setPhase(RAIL_PHASES[Number(key) - 1]);
         $('phaseRail').querySelector('[aria-selected="true"]')?.focus();
     } else if (key === 'n') {
         nextAttention();
@@ -2349,7 +2406,7 @@ function onKeydown(event) {
 /** Decisions waiting for you in phase order, then in the files' order. */
 function attentionItems() {
     const { view } = state.data;
-    const order = (phase) => (PHASES.includes(phase) ? PHASES.indexOf(phase) : PHASES.length);
+    const order = (phase) => (RAIL_PHASES.includes(phase) ? RAIL_PHASES.indexOf(phase) : RAIL_PHASES.length);
     return view.needsYou.map((item, index) => ({ id: item.id, phase: item.phase, index }))
         .sort((a, b) => order(a.phase) - order(b.phase) || a.index - b.index).map((item) => item.id);
 }

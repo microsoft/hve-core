@@ -309,14 +309,64 @@ export const FEEDBACK_KIND = Object.freeze({
     edit: { icon: 'pencil', label: 'Suggested edit' },
     correction: { icon: 'undo', label: 'Correction' },
     'task-request': { icon: 'list', label: 'Task request' },
+    'skill-control': { icon: 'sliders', label: 'Optional skill' },
 });
 
+export const OPTIONAL_SKILL_ORDER = Object.freeze(['challenger', 'research', 'plan_critique', 'refine', 'walkthrough']);
+
+export const OPTIONAL_SKILL_UI = Object.freeze({
+    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', icon: 'question', phase: 'plan' }),
+    research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', icon: 'search', phase: 'research' }),
+    plan_critique: Object.freeze({ label: 'Plan critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', icon: 'shield-check', phase: 'plan' }),
+    refine: Object.freeze({ label: 'Refine', skill: 'rpi-refine', summary: 'Subtractive review pass', icon: 'sliders', phase: 'review' }),
+    walkthrough: Object.freeze({ label: 'Walkthrough', skill: 'rpi-walkthrough', summary: 'Guided explanation', icon: 'signpost', phase: 'followup' }),
+});
+
+/**
+ * Status badge metadata for an optional skill entry.
+ *
+ * @param {{ status?: string, decidedBy?: string } | null | undefined} entry
+ */
+export function optionalSkillStatusMeta(entry) {
+    const status = entry?.status ?? 'skipped';
+    const by = entry?.decidedBy ?? 'default';
+    switch (status) {
+        case 'included':
+            return by === 'agent'
+                ? { icon: 'sparkle', label: 'Included by agent', tone: 'agent' }
+                : { icon: 'check', label: 'Included', tone: 'accent' };
+        case 'requested':
+            return { icon: 'person', label: 'Requested', tone: 'user' };
+        case 'disabled':
+            return { icon: 'slash-circle', label: 'Disabled', tone: 'muted' };
+        case 'running':
+            return { icon: 'active', label: 'Running', tone: 'accent' };
+        case 'completed':
+            return { icon: 'check-circle', label: 'Completed', tone: 'success' };
+        case 'skipped':
+        default:
+            return by === 'agent'
+                ? { icon: 'dash-circle', label: 'Skipped by agent', tone: 'muted' }
+                : { icon: 'circle', label: 'Optional', tone: 'muted' };
+    }
+}
+
+export const ISOLATION_META = vocab([
+    ['fresh-subagent', 'shield-check', 'Fresh subagent', 'teal', "Ran in an isolated fresh-context subagent without the author's reasoning trail"],
+    ['fresh-session', 'shield-check', 'Fresh session', 'teal', 'Ran in a separate fresh session reading canonical .copilot-tracking/ artifacts'],
+    ['inline', 'info', 'Inline', 'muted', 'Ran inline in the main session'],
+]);
+
+/** Core phases in Plan-first order; Research is optional and sits beside them on the rail. */
+export const CORE_PHASES = Object.freeze(['plan', 'implement', 'review', 'followup']);
+export const RAIL_PHASES = Object.freeze(['plan', 'implement', 'review', 'followup', 'research']);
+
 export const PHASE_META = Object.freeze({
-    research: { icon: 'search', label: 'Research', key: '1' },
-    plan: { icon: 'list', label: 'Plan', key: '2' },
-    implement: { icon: 'code', label: 'Implement', key: '3' },
-    review: { icon: 'eye', label: 'Review', key: '4' },
-    followup: { icon: 'loop', label: 'Follow-up', key: '5' },
+    plan: { icon: 'list', label: 'Plan', key: '1' },
+    implement: { icon: 'code', label: 'Implement', key: '2' },
+    review: { icon: 'eye', label: 'Review', key: '3' },
+    followup: { icon: 'loop', label: 'Follow-up', key: '4' },
+    research: { icon: 'search', label: 'Research', key: '5', optional: true },
 });
 
 /**
@@ -324,10 +374,11 @@ export const PHASE_META = Object.freeze({
  * the agent marker, and the items that need the person. A status with a tip adds the tip to the
  * tooltip; the description is the tip alone, so assistive technology does not repeat the name.
  *
- * @param {{ phase: string, meta: { label: string, tip?: string }, active: boolean, needs: number, key: string | null }} options `key` is the shortcut the tooltip names, or null.
+ * @param {{ phase: string, meta: { label: string, tip?: string }, active: boolean, needs: number, key: string | null, optional?: boolean }} options `key` is the shortcut the tooltip names, or null.
  */
-export function phaseTabText({ phase, meta, active, needs, key }) {
-    const name = [PHASE_META[phase].label, meta.label, active ? 'agent is here' : null, needs ? `${plural(needs, 'item')} ${needs === 1 ? 'needs' : 'need'} you` : null].filter(Boolean).join(', ');
+export function phaseTabText({ phase, meta, active, needs, key, optional = false }) {
+    const heading = optional ? `${PHASE_META[phase].label} (optional)` : PHASE_META[phase].label;
+    const name = [heading, meta.label, active ? 'agent is here' : null, needs ? `${plural(needs, 'item')} ${needs === 1 ? 'needs' : 'need'} you` : null].filter(Boolean).join(', ');
     const named = key ? `${name} (${key})` : name;
     return { name, tooltip: meta.tip ? `${named}. ${meta.tip}` : named, description: meta.tip ?? null };
 }
