@@ -32,14 +32,13 @@ Decide during intake which steps earn subagent dispatch:
 
 Always specify `model`, `reasoning_effort`, and `context_tier` explicitly on each subagent dispatch instead of leaving them unset (which inherits the calling model and wastes latency and tokens on routine tasks).
 
-Default to the latest models in the **same model family** as the calling model, matched to the subtask's cognitive demand. User and repository instructions always override these defaults.
+Select from the live models and capabilities (`reasoning_effort`, `long_context`) exposed by the subagent tool, defaulting to the latest models in the **same model family** as the calling model matched to the subtask's cognitive demand. User and repository instructions always override these defaults.
 
-| Calling family           | Fast / well-defined / high-volume (`low`/`medium` effort) | Standard / higher-reasoning (`medium`/`high` effort) | Deep / long-context reasoning (`high`/`xhigh`, `long_context`) |
-|--------------------------|-----------------------------------------------------------|------------------------------------------------------|----------------------------------------------------------------|
-| **Google Gemini 4**      | `gemini-4-hydrogen` (`default`)                           | `gemini-4-neon` (`default` or `long_context`)        | `gemini-4-carbon` (`long_context`, when available)             |
-| **Anthropic Claude 5.5** | `claude-haiku-5.5` (`default`)                            | `claude-sonnet-5.5` (`default` or `long_context`)    | `claude-opus-5.5` (`long_context`)                             |
-| **OpenAI GPT-6**         | `gpt-6-luna` (`default`)                                  | `gpt-6.2-sol` (`default` or `long_context`)          | `gpt-6.2-astra` (`long_context`)                               |
-| **Microsoft MAI Code 2** | `mai-code-2-flash` (`default`)                            | `mai-code-2` (`default`)                             | `mai-code-2` (`high`/`xhigh`)                                  |
+| Subtask profile                                   | Model tier (same family)        | `reasoning_effort` | `context_tier`                                  |
+|---------------------------------------------------|---------------------------------|--------------------|-------------------------------------------------|
+| Fast, high-volume, mechanical, or well-defined    | Latest fast / lightweight model | `low` or `medium`  | `default`                                       |
+| Standard analysis, synthesis, or thorough review  | Latest standard / flagship      | `medium` or `high` | `default` (or `long_context` for large diffs)   |
+| Deeply complex or very large multi-file reasoning | Highest-capability model        | `high` or `xhigh`  | `long_context` (when supported by chosen model) |
 
 * In static `.agent.md` frontmatter, omit `model` for reusable subagents so parents from any model family can pick the family-matched model at dispatch time. Set a scalar `model` in frontmatter only when the agent's role specifically requires a pinned model.
 * Report an unsupported model or tier explicitly rather than silently substituting another.

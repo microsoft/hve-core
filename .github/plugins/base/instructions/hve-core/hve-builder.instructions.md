@@ -40,11 +40,7 @@ The Copilot harness does not load `.prompt.md` files; build repeatable user entr
 * Delegate work that benefits from parallel speedup, fresh-context isolation (such as independent review of disk artifacts and `git diff`), or token efficiency (delegating high-volume or well-defined tasks to faster, lower-reasoning models). Keep tightly coupled, small edits inline.
 * Specify inputs, write boundary, expected return shape, and nested-dispatch policy for every subagent task. Parallelize independent tasks and keep synthesis and final decisions in the parent.
 * **Always specify `model`, `reasoning_effort`, and `context_tier` when dispatching a subagent** instead of leaving them unset (omitting them silently inherits the calling model, wasting latency and tokens on routine tasks).
-* **Default to the latest models in the same model family as the calling model**, matched to task complexity:
-  * **Google Gemini 4:** `gemini-4-hydrogen` (`low`/`medium` effort, `default` context) for fast, high-volume, or well-defined subtasks; `gemini-4-neon` (`medium`/`high` effort) for higher-reasoning subtasks; `gemini-4-carbon` (`long_context`) when available for long, complex reasoning.
-  * **Anthropic Claude 5.5:** `claude-haiku-5.5` for fast/well-defined tasks; `claude-sonnet-5.5` for standard/higher-reasoning tasks; `claude-opus-5.5` (`long_context`) for complex reasoning.
-  * **OpenAI GPT-6:** `gpt-6-luna` for fast/well-defined tasks; `gpt-6.2-sol` for standard/higher-reasoning tasks; `gpt-6.2-astra` (`long_context`) for complex reasoning.
-  * **Microsoft MAI Code 2:** `mai-code-2-flash` for fast/high-volume tasks; `mai-code-2` for higher-reasoning tasks.
+* **Default to the latest models in the calling model's family** from the options exposed by the subagent tool, matched to task complexity: use the family's fast/lower-reasoning model (`low`/`medium` effort, `default` context) for high-volume or well-defined subtasks, standard/higher-reasoning (`medium`/`high` effort) for complex analysis or review, and the family's deep/`long_context` model when available and warranted.
 * User and repository instructions always override these defaults.
 * Subagents receive no custom instructions; supply any rules they need in their body, a preloaded skill, or the dispatch prompt.
 

@@ -60,12 +60,7 @@ Keep artifacts and their references inside their owning topic plugin directory. 
 
 Delegate work that gains parallel speedup, fresh-context isolation (such as independent review of canonical disk artifacts and `git diff`), or token efficiency. Keep small, tightly coupled edits inline.
 
-Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters defaulting to the latest models in the calling model's family (unless overridden by user or repository instructions):
-
-* **Gemini 4:** `gemini-4-hydrogen` (`low`/`medium`, fast/high-volume), `gemini-4-neon` (`medium`/`high`, higher-reasoning), `gemini-4-carbon` (`long_context`, deep/complex when available).
-* **Claude 5.5:** `claude-haiku-5.5` (fast), `claude-sonnet-5.5` (higher-reasoning), `claude-opus-5.5` (`long_context`, deep/complex).
-* **GPT-6:** `gpt-6-luna` (fast), `gpt-6.2-sol` (higher-reasoning), `gpt-6.2-astra` (`long_context`, deep/complex).
-* **MAI Code 2:** `mai-code-2-flash` (fast), `mai-code-2` (higher-reasoning).
+Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters chosen from the live models exposed by the subagent tool. Default to the latest models in the calling model's family matched to task complexity (fast/lower-reasoning for high-volume or well-defined tasks, standard/higher-reasoning for complex tasks, and deep/`long_context` when available and needed). User and repository instructions always override these defaults.
 
 Name subagents in the parent body by `name`. Subagents receive no custom instructions, so supply required rules via their body, a preloaded skill, or the dispatch prompt.
 
