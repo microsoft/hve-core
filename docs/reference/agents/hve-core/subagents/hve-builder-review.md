@@ -1,9 +1,9 @@
 ---
 title: HVE Builder Reviewer
-description: "Reviews one prompt, instruction, agent, subagent, or skill candidate in fresh context against the hve-builder requirements catalog and review rubric, and returns severity-graded findings with the smallest resolving change as suggestions for the calling agent to verify. Use during an hve-builder review pass when isolating the review would help."
+description: "Default fresh-context reviewer for instructions, agents, subagents, and skills. Reads canonical disk artifacts and git diff against the hve-builder requirements catalog and review rubric, returning severity-graded suggestions for the calling parent to verify and apply."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - agent
@@ -23,16 +23,16 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Reviews one prompt, instruction, agent, subagent, or skill candidate in fresh context against the hve-builder requirements catalog and review rubric, and returns severity-graded findings with the smallest resolving change as suggestions for the calling agent to verify. Use during an hve-builder review pass when isolating the review would help.
+Default fresh-context reviewer for instructions, agents, subagents, and skills. Reads canonical disk artifacts and git diff against the hve-builder requirements catalog and review rubric, returning severity-graded suggestions for the calling parent to verify and apply.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-`HVE Builder Reviewer` is an optional helper that [hve-builder](../../../skills/hve-core/hve-builder) may dispatch during its review pass, not a required step and not something a user selects. The main agent reviews its own candidate by default; it asks this reviewer for a fresh-context pass when the authoring context is long or invested in its own reasoning, when the change alters a decision rule, stage gate, write authority, or safety behavior, or when the caller asks for an isolated review.
+`HVE Builder Reviewer` is the default fresh-context reviewer dispatched by [hve-builder](../../../skills/hve-core/hve-builder) during its review pass so an authoring agent does not grade its own work in the same context. The parent dispatches it with explicit same-family `model`, `reasoning_effort`, and `context_tier` settings matched to review complexity (falling back to inline self-review only when subagent dispatch is unavailable or for trivial edits).
 
-The reviewer reads the candidate and the supplied requirements catalog, review rubric, and repository instructions, then returns severity-graded findings with the smallest resolving change for each, plus a suggested `Pass`, `Revise`, or `Blocked` verdict. It can also verify a named set of finding IDs after corrections as targeted closure.
+The reviewer reads the canonical candidate files on disk and `git diff` against the supplied requirements catalog, review rubric, and repository instructions, then returns severity-graded findings with the smallest resolving change for each plus an advisory `Pass`, `Revise`, or `Blocked` verdict. It also handles targeted closure of named finding IDs after corrections.
 
-Every finding is a suggestion. The main agent reads each cited location, confirms or rejects the finding, applies the required corrections itself, and records the review evidence. The reviewer writes no file, never inspects agent `tools:` configuration, and never speaks to the user.
+Every finding is a suggestion. The calling parent reads each cited location, confirms or rejects the finding, applies required corrections itself, and records the review evidence. The reviewer writes no files, treats agent `tools:` configuration as opaque, and never messages the user directly.
 
 ## Example usage
 

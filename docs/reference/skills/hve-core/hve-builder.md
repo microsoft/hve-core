@@ -1,9 +1,9 @@
 ---
 title: hve-builder
-description: "Create, improve, refactor, replace, review, or validate prompts, instructions, agents, subagents, and skills. Use for Copilot customization cleanup, extending HVE workflows with project-specific capabilities, and parent-owned correction of material review findings."
+description: "Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills for modern frontier models and GitHub Copilot App. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review."
 sidebar_position: 7
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,22 +23,18 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Create, improve, refactor, replace, review, or validate prompts, instructions, agents, subagents, and skills. Use for Copilot customization cleanup, extending HVE workflows with project-specific capabilities, and parent-owned correction of material review findings.
+Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills for modern frontier models and GitHub Copilot App. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `hve-builder` whenever a prompt, instruction file, agent, subagent, or skill is being created, upgraded from a draft or ad hoc instruction set, refactored, replaced, reviewed, or validated. Authoring applies the instruction-quality requirements catalog, local validation, and a review pass against the review rubric.
+Use `hve-builder` whenever an instruction file, agent, subagent, or skill is being created, upgraded, refactored, replaced, reviewed, or validated for modern frontier models and GitHub Copilot App. Authoring applies the instruction-quality requirements catalog, targeted local validation, and fresh-context review against the review rubric.
 
-The main agent reviews the candidate itself or dispatches the read-only [HVE Builder Reviewer](../../agents/hve-core/subagents/hve-builder-review) for a fresh-context review, then verifies the findings, corrects what is required, and re-reviews the revised candidate within the same run.
+By default, the parent dispatches the read-only [HVE Builder Reviewer](../../agents/hve-core/subagents/hve-builder-review) in fresh context against canonical disk files and `git diff`, explicitly selecting same-family `model`, `reasoning_effort`, and `context_tier`, then verifies each finding, applies accepted corrections in one batch, and runs targeted closure. Self-review is used only when subagent dispatch is unavailable or the edit is trivial.
 
-Modes combine and can be inferred. Unless you specify otherwise or your intent clearly differs, the skill uses `create,improve,refactor` together: create only what is needed, improve incomplete behavior, and simplify existing guidance within the requested scope. The combination runs one lifecycle, not one lifecycle per mode.
+Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements; replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only.
 
-For cleanup, it distinguishes required guidance from obsolete or redundant rules. Refactoring preserves behavior outside intended improvements; replacement or removal of required behavior needs an approved migration boundary. `review only` and `review,validate` remain read-only. `validate only` checks mechanical conformance without the review pass. Questions and explanations do not authorize edits.
-
-Use it also to build or extend HVE workflows. When a team wants `rpi-research` and `rpi-plan` to draw on internal knowledge, `hve-builder` reads those workflows' discovery and dispatch contracts and produces the skill or subagent that connects them.
-
-Use `vally-tests` for conformance-test authoring, and `rpi-research` for open-ended research that precedes a build decision.
+Use `vally-tests` for conformance-test authoring, and `rpi-research` only for open-ended exploration or decision-critical research gaps.
 
 ## Example usage
 
