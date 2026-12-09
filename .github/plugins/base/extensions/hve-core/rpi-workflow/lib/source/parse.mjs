@@ -190,7 +190,78 @@ function taskLink(value) {
     return { taskId, taskSlug: str(link.task_slug) ?? taskId, statePath };
 }
 
-const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement']);
+const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement', 'challenge', 'walkthrough']);
+const OPTIONAL_SKILL_KEYS = Object.freeze(['challenger', 'research', 'plan_critique', 'refine', 'walkthrough']);
+const OPTIONAL_SKILL_STATUSES = new Set(['included', 'requested', 'disabled', 'skipped', 'running', 'completed']);
+const OPTIONAL_SKILL_DECIDED_BY = new Set(['agent', 'user', 'canvas', 'default']);
+const ISOLATION_MODES = new Set(['fresh-subagent', 'fresh-session', 'inline']);
+
+function parseOptionalSkills(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('optional_skills is not an object.');
+        return null;
+    }
+    const parsed = {};
+    for (const key of OPTIONAL_SKILL_KEYS) {
+        const entry = raw[key];
+        if (entry === undefined || entry === null) continue;
+        if (!isObject(entry)) {
+            warnings.push(`optional_skills.${key} is not an object.`);
+            continue;
+        }
+        const statusRaw = str(entry.status)?.toLowerCase() ?? null;
+        if (statusRaw && !OPTIONAL_SKILL_STATUSES.has(statusRaw)) {
+            warnings.push(`optional_skills.${key} has unrecognized status "${entry.status}".`);
+        }
+        const decidedRaw = str(entry.decided_by ?? entry.decidedBy)?.toLowerCase() ?? null;
+        if (decidedRaw && !OPTIONAL_SKILL_DECIDED_BY.has(decidedRaw)) {
+            warnings.push(`optional_skills.${key} has unrecognized decided_by "${entry.decided_by ?? entry.decidedBy}".`);
+        }
+        parsed[key] = {
+            status: statusRaw && OPTIONAL_SKILL_STATUSES.has(statusRaw) ? statusRaw : null,
+            decidedBy: decidedRaw && OPTIONAL_SKILL_DECIDED_BY.has(decidedRaw) ? decidedRaw : null,
+            reason: str(entry.reason),
+        };
+    }
+    return parsed;
+}
+
+function parseExecutionMetadata(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('execution_metadata is not an object.');
+        return null;
+    }
+    const isolation = (field, value) => {
+        const normalized = str(value)?.toLowerCase() ?? null;
+        if (!normalized) return null;
+        if (!ISOLATION_MODES.has(normalized)) {
+            warnings.push(`execution_metadata.${field} has unrecognized isolation mode "${value}".`);
+            return null;
+        }
+        return normalized;
+    };
+    const runsRaw = raw.subagent_runs ?? raw.subagentRuns;
+    if (runsRaw !== undefined && runsRaw !== null && !Array.isArray(runsRaw)) {
+        warnings.push('execution_metadata.subagent_runs is not a list.');
+    }
+    const subagentRuns = objects(runsRaw).map((entry) => ({
+        phase: str(entry.phase),
+        skill: str(entry.skill),
+        agent: str(entry.agent),
+        model: str(entry.model),
+        reasoningEffort: str(entry.reasoning_effort ?? entry.reasoningEffort),
+        contextTier: str(entry.context_tier ?? entry.contextTier),
+        isolated: typeof entry.isolated === 'boolean' ? entry.isolated : null,
+    }));
+    return {
+        reviewIsolation: isolation('review_isolation', raw.review_isolation ?? raw.reviewIsolation),
+        critiqueIsolation: isolation('critique_isolation', raw.critique_isolation ?? raw.critiqueIsolation),
+        refineIsolation: isolation('refine_isolation', raw.refine_isolation ?? raw.refineIsolation),
+        subagentRuns,
+    };
+}
 
 /**
  * Every document of each kind, in creation order. `artifact_paths` names the document the
@@ -248,6 +319,8 @@ export function parseState(raw) {
     if (!str(doc.task_id)) warnings.push('The state file has no task_id.');
     const artifacts = Object.fromEntries(ARTIFACT_KINDS.map((key) => [key, str(paths[key])]));
     const documents = documentsOf(doc.documents, artifacts, warnings);
+    const optionalSkills = parseOptionalSkills(doc.optional_skills, warnings);
+    const executionMetadata = parseExecutionMetadata(doc.execution_metadata, warnings);
     return {
         taskId: str(doc.task_id),
         taskSlug: str(doc.task_slug) ?? str(doc.task_id),
@@ -260,6 +333,8 @@ export function parseState(raw) {
         sessionStatus: str(doc.session_status),
         artifacts,
         documents,
+        optionalSkills,
+        executionMetadata,
         decisions: objects(doc.confirmed_decisions).map((item) => ({ decision: str(item.decision) ?? '', status: str(item.status) ?? '', evidence: str(item.evidence) ?? '' })),
         blockers: objects(doc.blockers).map((item, index) => ({ id: str(item.id) ?? `B${index + 1}`, summary: str(item.summary) ?? '', resolution: str(item.resolution) ?? '' })),
         nextAction: doc.next_action && typeof doc.next_action === 'object' ? { phase: str(doc.next_action.phase), action: str(doc.next_action.action) ?? '' } : null,

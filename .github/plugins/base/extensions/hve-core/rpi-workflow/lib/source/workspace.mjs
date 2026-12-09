@@ -491,9 +491,10 @@ export async function checkSourceLocations(workspace, session) {
 /** The phase that shows each kind of document the canvas offers to switch between; critiques show with their plan. */
 const DOCUMENT_PHASES = Object.freeze({ research: 'research', plan: 'plan', changes: 'implement', review: 'review' });
 
-/** The files a task's view reads: its state, the current work's documents, and every document the state lists. */
+/** The files a task's view reads: its state, the current work's documents, optional skill pointers, and every document the state lists. */
+const WATCHED_ARTIFACT_KEYS = [...ARTIFACT_KEYS, 'challenge', 'walkthrough'];
 function watchedFiles(statePath, state) {
-    return [...new Set([statePath, ...ARTIFACT_KEYS.map((key) => state.artifacts[key]), ...ARTIFACT_KEYS.flatMap((key) => state.documents[key])].filter(Boolean))];
+    return [...new Set([statePath, ...WATCHED_ARTIFACT_KEYS.map((key) => state.artifacts[key]), ...WATCHED_ARTIFACT_KEYS.flatMap((key) => state.documents[key] ?? [])].filter(Boolean))];
 }
 
 /**
