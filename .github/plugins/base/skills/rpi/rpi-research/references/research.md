@@ -236,11 +236,11 @@ Complete the Artifact Self-Check in [../templates/research.md](../templates/rese
 
 Use the available host tool in each category and record a gap or fallback in the primary artifact. No tool category changes the research-only or evidence-root boundary.
 
-| Category               | Use for                                                                              | Typical Copilot capability                                                   |
-|------------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| Code search            | Unknown concepts, known symbols, paths, and usages                                   | Semantic search, exact search, file discovery, file reads, and symbol usages |
-| External research      | Current facts and specific pages                                                     | Web search and fetch                                                         |
-| Repository research    | Patterns from authoritative repositories                                             | Repository and repository text search                                        |
-| Documentation research | Version-aware official documentation                                                 | Documentation MCP or approved documentation tools                            |
-| Optional participation | Decision-relevant caller checkpoints                                                 | The host's question tool, such as `ask_user` or `vscode_askQuestions`        |
+| Category               | Use for                                                                              | Typical Copilot capability                                                                     |
+|------------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| Code search            | Unknown concepts, known symbols, paths, and usages                                   | Semantic search, exact search, file discovery, file reads, and symbol usages                   |
+| External research      | Current facts and specific pages                                                     | Web search and fetch                                                                           |
+| Repository research    | Patterns from authoritative repositories                                             | Repository and repository text search                                                          |
+| Documentation research | Version-aware official documentation                                                 | Documentation MCP or approved documentation tools                                              |
+| Optional participation | Decision-relevant caller checkpoints                                                 | The host's question tool, such as `ask_user` or `vscode_askQuestions`                          |
 | Optional helper        | Bounded source gathering that returns locations, excerpts, and brief notes to verify | A standard read-only subagent (`explore` or `general-purpose`), at the researcher's discretion |

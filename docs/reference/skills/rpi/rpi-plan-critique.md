@@ -32,7 +32,8 @@ Independently assess an RPI plan in fresh context without editing it and write a
 
 You can also invoke it directly for an independent, evidence-bounded read of an existing plan; it needs no planning parent. A `Pass`, `Revise`, or `Blocked` verdict is advisory: confirmed user direction outranks critique advice, and a `Revise` verdict means the planner revises the plan or asks for a decision.
 
-By default, the critique isolates judgment from authorship by dispatching standard fresh-context read-only subagent(s) across the coverage, evidence, executability, and risk lenses (in parallel for multi-phase plans), specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool matched to each lens's complexity and context size. Set `effort=` to override reasoning effort, or `subagents=none` to run inline. The critique parent verifies every returned candidate at its cited location before assigning `PC-xxx` IDs.
+By default, the critique isolates judgment from authorship by dispatching standard fresh-context read-only subagent(s) across the coverage, evidence, executability, and risk lenses (in parallel for multi-phase plans), specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool matched to each lens's complexity and context size.
+Set `effort=` to override reasoning effort, or `subagents=none` to run inline. The critique parent verifies every returned candidate at its cited location before assigning `PC-xxx` IDs.
 
 A plan gets at most one critique. Corrections, implementation-time updates, and replanning do not start
 another; a follow-up critique runs only when you ask for one. When a correction changes
