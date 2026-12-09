@@ -200,6 +200,35 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
         ? copy(review.followUps)
         : { items: [], tree: { ...copy(review.followUps.tree), tasks: copy(review.followUps.tree.tasks.slice(0, 1)).map((task) => ({ ...task, status: 'running' })) } };
 
+    const optionalSkills = {
+        challenger: { status: 'skipped', decidedBy: 'default', reason: null },
+        research: stage === 'research'
+            ? { status: 'running', decidedBy: 'user', reason: 'Investigating offline storage quotas and photo chunking' }
+            : { status: 'completed', decidedBy: 'agent', reason: 'Pulled in on demand during Plan for offline storage quotas and ETag semantics' },
+        plan_critique: reached('plan')
+            ? { status: 'completed', decidedBy: 'agent', reason: 'Multi-phase offline architecture plan' }
+            : { status: 'skipped', decidedBy: 'default', reason: null },
+        refine: reached('review')
+            ? { status: 'completed', decidedBy: 'agent', reason: 'Cross-cutting offline sync refactor across form, outbox, and API modules' }
+            : reached('plan')
+                ? { status: 'included', decidedBy: 'agent', reason: 'Cross-cutting offline sync refactor across form, outbox, and API modules' }
+                : { status: 'skipped', decidedBy: 'default', reason: null },
+        walkthrough: { status: 'skipped', decidedBy: 'default', reason: null },
+    };
+
+    const executionMetadata = {
+        critiqueIsolation: reached('plan') ? 'fresh-subagent' : null,
+        reviewIsolation: reached('review') ? 'fresh-subagent' : null,
+        refineIsolation: reached('review') ? 'fresh-subagent' : null,
+        subagentRuns: [
+            ...(reached('plan') ? [{ phase: 'Plan', skill: 'rpi-plan-critique', agent: 'rpi-plan-critic', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true }] : []),
+            ...(reached('review') ? [
+                { phase: 'Review', skill: 'rpi-review', agent: 'rpi-reviewer', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+                { phase: 'Review', skill: 'rpi-refine', agent: 'rpi-reviewer', model: 'claude-sonnet-5', reasoningEffort: 'medium', contextTier: 'default', isolated: true },
+            ] : []),
+        ],
+    };
+
     const session = {
         format: SESSION_FORMAT,
         version: SESSION_VERSION,
@@ -218,6 +247,8 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
             boundary: 'through-review',
         },
         phases,
+        optionalSkills,
+        executionMetadata,
         sections,
         research: {
             questions,
