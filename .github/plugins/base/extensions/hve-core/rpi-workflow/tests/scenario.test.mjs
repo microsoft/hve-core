@@ -90,6 +90,24 @@ describe('scenario stages', () => {
         assert.deepEqual(Object.keys(diagram.phaseNodes), ['P01', 'P02', 'P03', 'P04']);
     });
 
+    it('showcases optionalSkills states and fresh-context executionMetadata across stages', () => {
+        const implement = buildScenario('implement', NOW);
+        assert.equal(implement.optionalSkills.research.status, 'completed');
+        assert.equal(implement.optionalSkills.plan_critique.status, 'completed');
+        assert.equal(implement.optionalSkills.refine.status, 'included');
+        assert.equal(implement.optionalSkills.refine.decidedBy, 'agent');
+        assert.equal(implement.optionalSkills.challenger.status, 'skipped');
+        assert.equal(implement.optionalSkills.walkthrough.status, 'skipped');
+        assert.equal(implement.executionMetadata.critiqueIsolation, 'fresh-subagent');
+        assert.equal(implement.executionMetadata.subagentRuns.length, 1);
+
+        const review = buildScenario('review', NOW);
+        assert.equal(review.optionalSkills.refine.status, 'completed');
+        assert.equal(review.executionMetadata.reviewIsolation, 'fresh-subagent');
+        assert.equal(review.executionMetadata.refineIsolation, 'fresh-subagent');
+        assert.equal(review.executionMetadata.subagentRuns.length, 3);
+    });
+
     it('rejects an unknown stage', () => {
         assert.throws(() => buildScenario('deploy', NOW), /Unknown stage/);
     });
