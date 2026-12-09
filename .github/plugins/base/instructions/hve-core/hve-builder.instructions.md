@@ -17,16 +17,16 @@ Apply these conventions whenever creating or updating Copilot customization arti
 
 ## Choose Artifacts by Responsibility
 
-| Need                                                                      | Artifact                              |
-|---------------------------------------------------------------------------|---------------------------------------|
-| Reusable on-demand workflow, knowledge, references, templates, or scripts | Skill                                 |
-| Isolated, parallel, high-volume, or fresh-context work                    | Subagent                              |
-| Convention that applies whenever matching paths are edited                | Instruction                           |
-| User-selected multi-turn role or bounded autonomous workflow              | Agent                                 |
-| Repeatable parameterized user entry point                                 | User-invocable skill (slash command)  |
-| Deterministic action or non-negotiable enforcement                        | Tool, hook, schema, or pipeline check |
+| Need                                                                                                  | Artifact                              |
+|-------------------------------------------------------------------------------------------------------|---------------------------------------|
+| Reusable on-demand workflow, knowledge, references, templates, or scripts                             | Skill                                 |
+| Rare subagent needing consistent instructions, explicit `tools:` scoping, or hidden `skills:` preload | Dedicated subagent (`.agent.md`)      |
+| Convention that applies whenever matching paths are edited                                            | Instruction                           |
+| User-selected multi-turn role or bounded autonomous workflow                                          | Agent                                 |
+| Repeatable parameterized user entry point                                                             | User-invocable skill (slash command)  |
+| Deterministic action or non-negotiable enforcement                                                    | Tool, hook, schema, or pipeline check |
 
-The Copilot harness does not load `.prompt.md` files; build repeatable user entry points as user-invocable skills. Reuse or refine an existing artifact before creating another, and split responsibilities only when activation, authority, or load timing differs materially.
+The Copilot harness does not load `.prompt.md` files; build repeatable user entry points as user-invocable skills. Reuse or refine an existing artifact before creating another, and split responsibilities only when activation, authority, or load timing differs materially. For ordinary isolated or parallel subtasks, let the running parent dispatch a standard subagent directly rather than authoring a dedicated `.agent.md` file.
 
 ## Keep Context Focused
 
@@ -38,6 +38,7 @@ The Copilot harness does not load `.prompt.md` files; build repeatable user entr
 ## Delegate Deliberately and Route Subagent Models Explicitly
 
 * Delegate work that benefits from parallel speedup, fresh-context isolation (such as independent review of disk artifacts and `git diff`), or token efficiency (delegating high-volume or well-defined tasks to faster, lower-reasoning models). Keep tightly coupled, small edits inline.
+* **Keep dedicated `.agent.md` subagent files rare:** author one only when you need (a) consistent specific agent instructions across callers, (b) explicit `tools:` scoping to grant special tools or restrict tools, and/or (c) shared instructions or templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) so internal skills stay out of the ambient model catalog and do not pollute context. Otherwise, let the running parent agent dispatch a standard subagent directly with tailored instructions and tell it which skills to load when needed.
 * Specify inputs, write boundary, expected return shape, and nested-dispatch policy for every subagent task. Parallelize independent tasks and keep synthesis and final decisions in the parent.
 * **Always specify `model`, `reasoning_effort`, and `context_tier` when dispatching a subagent** instead of leaving them unset (omitting them silently inherits the calling model).
 * **Default to the latest models in the calling model's family** from the options exposed by the subagent tool, matched to the subtask's complexity and context size.

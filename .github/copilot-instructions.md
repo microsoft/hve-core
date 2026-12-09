@@ -138,6 +138,10 @@ RPI and HVE Builder records follow `copilot-tracking.instructions.md`; ADO, Jira
 Group agents by package, with subagents in the package's `subagents/` directory beneath its agents.
 Parent agents name subagents by their `name` value, such as Codebase Profiler. The Copilot subagent tool dispatches by name, so nesting depth does not matter.
 
+Keep dedicated `.agent.md` subagent files rare. Author one only when you need consistent specific agent instructions across callers, explicit tool scoping (`tools:`) to grant or restrict tools, or shared instructions and templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) so those skills stay out of the ambient model catalog and do not pollute context.
+
+Otherwise, let the running parent agent dispatch a standard subagent directly with tailored instructions and explicitly name any skills it should use.
+
 When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset (which inherits the calling model).
 
 Match those parameters to the subtask's complexity and context size, defaulting to the latest models in the **same model family** as the calling model unless user or repository instructions override that choice.
