@@ -25,7 +25,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
 
 ## Success Criteria
 
-* Every invocation runs `node scripts/plugins/local-plugin.mjs` directly rather than `npm run` without `--`, so npm never swallows flags such as `--dry-run`, `--json`, or `--scope`.
+* Every invocation runs `node scripts/plugins/local-plugin.mjs` directly rather than `npm run` without `--`, so npm never consumes flags such as `--dry-run`, `--json`, or `--scope`.
 * Every mutating action previews its target JSON with `--dry-run` and obtains explicit user confirmation before writing `~/.copilot/settings.json` or `<target>/.github/copilot/settings.local.json`.
 * Any external `--target` directory is confirmed by the user before writing `<target>/.github/copilot/settings.local.json`.
 * `.github/plugin/marketplace.json`, `plugin.json`, `.github/plugins/`, `.vscode/settings.json`, and `.github/extensions/` remain unchanged.
