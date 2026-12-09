@@ -39,8 +39,8 @@ The Copilot harness does not load `.prompt.md` files; build repeatable user entr
 
 * Delegate work that benefits from parallel speedup, fresh-context isolation (such as independent review of disk artifacts and `git diff`), or token efficiency (delegating high-volume or well-defined tasks to faster, lower-reasoning models). Keep tightly coupled, small edits inline.
 * Specify inputs, write boundary, expected return shape, and nested-dispatch policy for every subagent task. Parallelize independent tasks and keep synthesis and final decisions in the parent.
-* **Always specify `model`, `reasoning_effort`, and `context_tier` when dispatching a subagent** instead of leaving them unset (omitting them silently inherits the calling model, wasting latency and tokens on routine tasks).
-* **Default to the latest models in the calling model's family** from the options exposed by the subagent tool, matched to task complexity: use the family's fast/lower-reasoning model (`low`/`medium` effort, `default` context) for high-volume or well-defined subtasks, standard/higher-reasoning (`medium`/`high` effort) for complex analysis or review, and the family's deep/`long_context` model when available and warranted.
+* **Always specify `model`, `reasoning_effort`, and `context_tier` when dispatching a subagent** instead of leaving them unset (omitting them silently inherits the calling model).
+* **Default to the latest models in the calling model's family** from the options exposed by the subagent tool, matched to the subtask's complexity and context size.
 * User and repository instructions always override these defaults.
 * Subagents receive no custom instructions; supply any rules they need in their body, a preloaded skill, or the dispatch prompt.
 

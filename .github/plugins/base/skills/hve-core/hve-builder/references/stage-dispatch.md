@@ -8,13 +8,7 @@ Use this reference when dispatching isolated work from `hve-builder`. Every disp
 
 ## Explicit Subagent Parameters
 
-Whenever dispatching `HVE Builder Reviewer` or any other subagent, explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live models exposed by the subagent tool, defaulting to the latest models in the calling model's family matched to task scope (see [artifact-types.md](artifact-types.md)):
-
-* **Targeted closure / routine review:** same-family fast / lower-reasoning model (`reasoning_effort: "medium"`, `context_tier: "default"`).
-* **Full architecture or decision-rule review:** same-family standard / higher-reasoning model (`reasoning_effort: "high"`, `context_tier: "default"` or `"long_context"` for large multi-file diffs).
-* **Large cross-cutting architecture review:** same-family highest-capability model when available (`reasoning_effort: "high"` or `"xhigh"`, `context_tier: "long_context"`).
-
-User and repository instructions always override these defaults.
+Whenever dispatching `HVE Builder Reviewer` or any other subagent, explicitly pass `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matching them to the review scope and defaulting to the latest models in the calling model's family (see [artifact-types.md](artifact-types.md)). User and repository instructions always override these defaults.
 
 ## `rpi-research` Bridge
 

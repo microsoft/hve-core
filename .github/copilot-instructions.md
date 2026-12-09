@@ -138,9 +138,9 @@ RPI and HVE Builder records follow `copilot-tracking.instructions.md`; ADO, Jira
 Group agents by package, with subagents in the package's `subagents/` directory beneath its agents.
 Parent agents name subagents by their `name` value, such as Codebase Profiler. The Copilot subagent tool dispatches by name, so nesting depth does not matter.
 
-When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` from the models exposed by the subagent tool rather than leaving them unset (which inherits the calling model).
+When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset (which inherits the calling model).
 
-Default to the latest models in the **same model family** as the calling model, matched to task complexity (fast/lower-reasoning tier for high-volume or well-defined work, standard/higher-reasoning tier for complex analysis, and `long_context` or deep-reasoning tier when available and needed). User and repository instructions always override these defaults.
+Match those parameters to the subtask's complexity and context size, defaulting to the latest models in the **same model family** as the calling model unless user or repository instructions override that choice.
 
 ### Plugin and Extension Packaging
 
