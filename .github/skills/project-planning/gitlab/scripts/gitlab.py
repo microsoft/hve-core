@@ -395,18 +395,13 @@ def _normalize_base_url(value: str) -> str:
 
 
 def _is_loopback(host: str | None) -> bool:
-    """Return True when a URL host is loopback-only."""
-    if not host:
-        return False
-    host = host.lower()
-    return host in {"localhost", "127.0.0.1", "::1"} or host.startswith("127.")
+    """Return True when a URL host is ``localhost`` or a literal loopback IP."""
+    return credentials.is_loopback_host(host)
 
 
 def _sanitize_remote_url(remote_url: str) -> str:
     """Strip any embedded credentials from a git remote URL for logging."""
-    pattern = re.compile(
-        r"^(?P<scheme>https?://)(?P<user>[^/@]+)(?::(?P<password>[^@/]+))?@"
-    )
+    pattern = re.compile(r"^(?P<scheme>[A-Za-z][A-Za-z0-9+.-]*://)[^/?#]*@")
     return pattern.sub(r"\g<scheme>", remote_url)
 
 
@@ -1018,7 +1013,11 @@ def request(
         quiet: When True, suppress pretty-printed JSON output.
 
     Returns:
-        Parsed JSON content, or None for empty or non-JSON responses.
+        Parsed JSON content, or None for an empty response body.
+
+    Raises:
+        GitLabAPIError: A non-empty successful response is not
+            ``application/json``.
     """
     headers = {
         **_auth_headers(),
@@ -1030,7 +1029,6 @@ def request(
         url,
         headers=headers,
         data=data,
-        require_json=False,
     )
     raw = raw_bytes.decode("utf-8", errors="replace")
 
@@ -1273,6 +1271,9 @@ def cmd_job_log(args: list[str]) -> None:
     job_id = args[0]
     validate_numeric_id(job_id)
     url = f"{api_url}/projects/{project()}/jobs/{job_id}/trace"
+    # Deliberately not JSON-checked: GitLab returns the job trace as text/plain,
+    # so this is the one REST call that keeps require_json=False. The output is
+    # redacted and truncated below.
     raw_bytes = _request_bytes(
         "GET",
         url,
