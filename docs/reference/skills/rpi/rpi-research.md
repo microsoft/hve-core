@@ -30,7 +30,8 @@ Gather and synthesize codebase and external evidence into a dated artifact under
 
 Use `rpi-research` directly before planning or on demand from [rpi-plan](rpi-plan) when unknowns, external APIs/standards, or architectural alternatives require citation-backed evidence. Research is read-only and writes one dated primary artifact under `.copilot-tracking/research/`.
 
-Independent questions can be dispatched in parallel to standard read-only subagents specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each lane's complexity and context size and defaulting to the latest models in the calling model's family. Returns are unverified suggestions: research verifies cited sources and any "not found" claim directly before assigning `C#`/`W#` IDs. Set `effort=` to override lane effort or `subagents=none` to gather evidence inline.
+Independent questions can be dispatched in parallel to standard read-only subagents specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each lane's complexity and context size and defaulting to the latest models in the calling model's family.
+Returns are unverified suggestions: research verifies cited sources and any "not found" claim directly before assigning `C#`/`W#` IDs. Set `effort=` to override lane effort or `subagents=none` to gather evidence inline.
 
 Each executed cycle runs Wider, Deeper, and Contrarian waves, then synthesizes findings, records Planning Readiness, and resolves material decisions according to the participation mode: `user-owned` when invoked directly, `agent-owned` or `user-retained` inside an automatic [RPI Agent](../../agents/hve-core/rpi-agent) session.
 

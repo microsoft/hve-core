@@ -102,7 +102,7 @@ The plan becomes a contract. When implementation begins, the AI follows the plan
 Review runs in fresh context by default using `.copilot-tracking/` artifacts and `git diff` as the handoff so judgment stays independent from authorship:
 
 * `/rpi-review` dispatches a fresh-context isolated subagent (or fresh session) by default to compare the plan, critique, business alignment, changes, and validation evidence, separating execution status from outcome and routing defects and gaps.
-* Optional `/rpi-refine` runs as part of Review when work breadth or complexity warrants subtractive simplification—or whenever requested via chat or the RPI Workflow canvas—to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
+* Optional `/rpi-refine` runs as part of Review when work breadth or complexity warrants subtractive simplification (or whenever requested via chat or the RPI Workflow canvas) to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
 
 ### Follow-up: Routing, Not Relabeling
 

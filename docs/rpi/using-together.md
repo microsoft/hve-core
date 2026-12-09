@@ -220,7 +220,8 @@ Dependencies:
 Use `Pxx` and `Pxx-Txx` IDs, headings, and markers to navigate the plan. They remain stable when surrounding text changes. Code, commands, and symbols use backticks, and existing files are Markdown links relative to the plan so you can open them from the editor.
 
 `/rpi-plan` owns the complete plan and drafts every phase itself, inspecting local context first and pulling in `/rpi-research` on demand only when unknowns appear.
-Every RPI phase uses subagents when a dispatch tool is available and your direction allows them, specifying explicit `model`, `reasoning_effort`, and `context_tier` matched to each subtask's complexity and context size (defaulting to the latest models in the calling model's family); pass `subagents=none` to work inline. Optional `rpi-plan-critique` runs in fresh context for complex or multi-phase plans and is skipped for small straightforward plans unless you request or disable it via chat or the canvas (`critique=standard|deep|skip`).
+Every RPI phase uses subagents when a dispatch tool is available and your direction allows them, specifying explicit `model`, `reasoning_effort`, and `context_tier` matched to each subtask's complexity and context size (defaulting to the latest models in the calling model's family). Pass `subagents=none` to work inline.
+Optional `rpi-plan-critique` runs in fresh context for complex or multi-phase plans and is skipped for small straightforward plans unless you request or disable it via chat or the canvas (`critique=standard|deep|skip`).
 
 ### Implement
 
@@ -431,12 +432,12 @@ Choose the entry surface that best fits the task.
 
 When neither your request nor a resumed session sets how to proceed, `RPI Agent` asks "How would you like us to work on this?" and offers four choices:
 
-| Choice                          | How the agent proceeds                                                                                               |
-|---------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| Choice                          | How the agent proceeds                                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | Handle it end to end            | Makes the decisions and works through Plan, Implement, fresh-context Review, optional skills as needed, and follow-up |
-| Keep going, but check with me   | Works through the lifecycle automatically, pausing when material decisions or direction are unclear                  |
-| Plan with me                    | Plans the work (pulling in research if needed), walks you through the plan, and stops before Implementation          |
-| Work through each phase with me | Manual mode: walks through each phase's artifacts and waits for you to choose when to advance                        |
+| Keep going, but check with me   | Works through the lifecycle automatically, pausing when material decisions or direction are unclear                   |
+| Plan with me                    | Plans the work (pulling in research if needed), walks you through the plan, and stops before Implementation           |
+| Work through each phase with me | Manual mode: walks through each phase's artifacts and waits for you to choose when to advance                         |
 
 You can also type your own answer, for example to keep only the Plan decisions or to choose follow-up work yourself. A clear request such as "use automatic mode" or "full auto" selects automatic mode without the question.
 
@@ -444,7 +445,8 @@ In manual mode, the agent stays in the active phase until you ask for the next p
 
 In automatic mode, the agent moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
 
-On the session's initial pass, Planning optionally runs fresh-context `rpi-plan-critique` for complex plans, and Review runs fresh-context `/rpi-review` plus optional `/rpi-refine` when work scope warrants it—with every optional skill toggleable via chat or the RPI Workflow canvas (`optional_skills` in session state). When a Project coordinates the session and changes are significant enough to benefit from dedicated review sessions, the session sends a `handoff` report so the coordinator can run or delegate reviews across its sessions.
+On the session's initial pass, Planning optionally runs fresh-context `rpi-plan-critique` for complex plans, and Review runs fresh-context `/rpi-review` plus optional `/rpi-refine` when work scope warrants it, with every optional skill toggleable via chat or the RPI Workflow canvas (`optional_skills` in session state).
+When a Project coordinates the session and changes are significant enough to benefit from dedicated review sessions, the session sends a `handoff` report so the coordinator can run or delegate reviews across its sessions.
 
 After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into `rpi-plan` as new `Pxx` planning phases on the active plan and runs `rpi-implement`; broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.
 

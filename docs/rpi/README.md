@@ -87,28 +87,28 @@ Follow-up feeds accepted `RV-xxx` and `RF-xxx` findings back into `rpi-plan` as 
 
 Enable, request, or disable optional skills anytime via slash commands, chat, or the RPI Workflow canvas (`optional_skills` in session state):
 
-* **`/rpi-challenger`** — Grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting (`.copilot-tracking/challenges/`).
-* **`/rpi-research`** — Gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from `rpi-plan` (`.copilot-tracking/research/`).
-* **`/rpi-plan-critique`** — Fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
-* **`/rpi-refine`** — Subtractive simplification and redesign (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
-* **`/rpi-walkthrough`** — Guided, conversational explanation of code, UI flows, or `.copilot-tracking/` artifacts one segment at a time, with a lazy decisions ledger only if you request changes (`.copilot-tracking/walkthroughs/`).
+* `/rpi-challenger`: grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting (`.copilot-tracking/challenges/`).
+* `/rpi-research`: gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from `rpi-plan` (`.copilot-tracking/research/`).
+* `/rpi-plan-critique`: fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
+* `/rpi-refine`: subtractive simplification and redesign (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
+* `/rpi-walkthrough`: guided, conversational explanation of code, UI flows, or `.copilot-tracking/` artifacts one segment at a time, with a lazy decisions ledger only if you request changes (`.copilot-tracking/walkthroughs/`).
 
 ## RPI Entry Surfaces
 
 Choose the entry surface that fits your work:
 
-| Entry surface       | Tier          | Use it when                                                          |
-|---------------------|---------------|----------------------------------------------------------------------|
-| `/rpi`              | Core wrapper  | You want multi-phase session state, optional-skill controls & canvas |
-| `RPI Agent`         | Core wrapper  | You want the agent-picker entry point preloading `/rpi`              |
-| `/rpi-plan`         | Core          | Default start: create or revise a task-centered plan                 |
-| `/rpi-implement`    | Core          | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes          |
-| `/rpi-review`       | Core          | Run fresh-context acceptance reconciliation (`RV-xxx`)               |
-| `/rpi-challenger`   | Optional      | Pressure-test assumptions and framing before acting                  |
-| `/rpi-research`     | Optional      | Investigate unknowns directly or on demand from `rpi-plan`           |
-| `/rpi-plan-critique`| Optional      | Independently critique a complex plan before Implementation          |
-| `/rpi-refine`       | Optional      | Subtractive simplification and redesign as part of Review (`RF-xxx`) |
-| `/rpi-walkthrough`  | Optional      | Understand existing code, UI, or tracking artifacts step by step     |
+| Entry surface        | Tier         | Use it when                                                          |
+|----------------------|--------------|----------------------------------------------------------------------|
+| `/rpi`               | Core wrapper | You want multi-phase session state, optional-skill controls & canvas |
+| `RPI Agent`          | Core wrapper | You want the agent-picker entry point preloading `/rpi`              |
+| `/rpi-plan`          | Core         | Default start: create or revise a task-centered plan                 |
+| `/rpi-implement`     | Core         | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes          |
+| `/rpi-review`        | Core         | Run fresh-context acceptance reconciliation (`RV-xxx`)               |
+| `/rpi-challenger`    | Optional     | Pressure-test assumptions and framing before acting                  |
+| `/rpi-research`      | Optional     | Investigate unknowns directly or on demand from `rpi-plan`           |
+| `/rpi-plan-critique` | Optional     | Independently critique a complex plan before Implementation          |
+| `/rpi-refine`        | Optional     | Subtractive simplification and redesign as part of Review (`RF-xxx`) |
+| `/rpi-walkthrough`   | Optional     | Understand existing code, UI, or tracking artifacts step by step     |
 
 > [!TIP]
 > When your host shows canvases, `/rpi` opens the [RPI Workflow canvas](rpi-workflow-canvas) beside the chat so you can follow phases, answer decisions, and toggle optional skills.

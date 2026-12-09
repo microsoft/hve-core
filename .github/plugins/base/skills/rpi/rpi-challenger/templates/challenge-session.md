@@ -16,9 +16,9 @@
 
 ## Unresolved Assumptions & Decisions
 
-| Item                       | Why unresolved            | Smallest missing evidence or decision | Advisory next step                                   |
-|----------------------------|---------------------------|---------------------------------------|------------------------------------------------------|
-| {{assumption or decision}} | {{remaining uncertainty}} | {{specific evidence or decision}}     | {{user, rpi-plan, rpi-research, or none}}            |
+| Item                       | Why unresolved            | Smallest missing evidence or decision | Advisory next step                        |
+|----------------------------|---------------------------|---------------------------------------|-------------------------------------------|
+| {{assumption or decision}} | {{remaining uncertainty}} | {{specific evidence or decision}}     | {{user, rpi-plan, rpi-research, or none}} |
 
 ## Outcome
 
