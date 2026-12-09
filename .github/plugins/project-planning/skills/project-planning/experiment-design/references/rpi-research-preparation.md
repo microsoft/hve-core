@@ -27,7 +27,7 @@ Provide the experiment decision purpose, participants and intended use, explicit
 
 Complete wider, deeper, and contrarian waves across candidate experiment classes, hypotheses, methods, threshold ranges, controls, scope, resources, enablement approaches, and result-analysis methods. Tie every researched item to a named experiment-design decision or uncertainty rather than producing a generic literature review.
 
-When isolation materially improves evidence quality or protects the active context, `rpi-research` may dispatch `RPI Researcher` once per bounded lane, such as prior experiments, benchmark ranges, current platform constraints, accepted analysis methods, or Responsible AI and privacy sources. Helper returns remain unverified suggestions until the active Research phase reads each cited source. Only the primary Research artifact assigns canonical evidence IDs and owns findings or recommendations.
+When isolation materially improves evidence quality or protects the active context, `rpi-research` may dispatch a standard read-only subagent once per bounded lane, such as prior experiments, benchmark ranges, current platform constraints, accepted analysis methods, or Responsible AI and privacy sources. Helper returns remain unverified suggestions until the active Research phase reads each cited source. Only the primary Research artifact assigns canonical evidence IDs and owns findings or recommendations.
 
 ## Recommendation Contract
 

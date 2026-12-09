@@ -10,7 +10,7 @@ user-invocable: true
 
 ## Goal
 
-Produce one independent, evidence-grounded credibility assessment of an RPI plan at the caller-specified critique path using [templates/plan-critique.md](templates/plan-critique.md). Isolate critique judgment from plan authoring by dispatching fresh-context `RPI Plan Critic` subagent(s) by default, merging their verified candidates into one `PC-xxx` finding set and verdict (`Pass`, `Revise`, or `Blocked`). Read-only with respect to the plan.
+Produce one independent, evidence-grounded credibility assessment of an RPI plan at the caller-specified critique path using [templates/plan-critique.md](templates/plan-critique.md). Isolate critique judgment from plan authoring by dispatching standard fresh-context subagent(s) by default, merging their verified candidates into one `PC-xxx` finding set and verdict (`Pass`, `Revise`, or `Blocked`). Read-only with respect to the plan.
 
 Read [references/lens-assessment.md](references/lens-assessment.md) for lens scopes, subagent routing, severity scale, and merging rules.
 
@@ -22,7 +22,7 @@ Read [references/lens-assessment.md](references/lens-assessment.md) for lens sco
 2. **Initialize the critique record:**
    * Write the skeleton from [templates/plan-critique.md](templates/plan-critique.md) with `Critique execution: started`, inputs/boundary, and one `Lens Assessments` row per lens marked `queued`, so readers and the canvas track live progress.
 3. **Run fresh-context lens assessments (default) or inline fallback:**
-   * **Default (fresh-context isolated subagents):** when a dispatch tool is available and `subagents` permits it, dispatch `RPI Plan Critic` subagent(s) in one parallel batch (one lens per subagent for multi-phase plans, or one combined fresh-context critic for a compact plan) reading canonical disk artifacts without author reasoning. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to the lens's complexity and context size and defaulting to the latest models in the calling model's family; user, repository, and `effort=` overrides always take precedence. Mark dispatched lens rows `in progress`.
+   * **Default (fresh-context isolated subagents):** when a dispatch tool is available and `subagents` permits it, dispatch standard read-only fresh-context subagent(s) (`general-purpose` or `explore`) in one parallel batch (one lens per subagent for multi-phase plans, or one combined fresh-context subagent for a compact plan, optionally instructing it to apply `rpi-plan-critique` rules) reading canonical disk artifacts without author reasoning. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to the lens's complexity and context size and defaulting to the latest models in the calling model's family; user, repository, and `effort=` overrides always take precedence. Mark dispatched lens rows `in progress`.
    * **Inline fallback:** only when dispatch is unavailable or `subagents=none`, assess each lens sequentially yourself.
 4. **Verify candidates and merge into one finding set:**
    * As each lens returns, verify every candidate quote at its cited plan location and evidence before assigning a `PC-xxx` ID and final severity (`Critical`, `High`, `Medium`, `Low`). Deduplicate across lenses, reject candidates contradicted by evidence or already resolved by confirmed user direction, update each lens row status, and save the record progressively.
@@ -38,7 +38,7 @@ Read [references/lens-assessment.md](references/lens-assessment.md) for lens sco
 * Optional prior critique path (for follow-up)
 * `depth`: `standard` (default) or `deep` (explicit user request only)
 * `effort`: `auto` (task-appropriate same-family effort) or explicit override
-* `subagents`: `auto` (default, fresh-context `RPI Plan Critic` subagents) or `none`
+* `subagents`: `auto` (default, fresh-context isolated subagents) or `none`
 
 ## Success Criteria
 

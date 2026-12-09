@@ -1,9 +1,9 @@
 ---
 title: rpi-challenger
-description: "Challenge a confirmed task, decision, plan, or artifact through adaptive skeptical questions. Use when you need to expose assumptions before acting."
+description: "Stress-test a task, decision, plan, or artifact through adaptive, non-leading skeptical questions and log unresolved assumptions under .copilot-tracking/challenges/. Use optionally before planning or acting when framing or assumptions need pressure-testing."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Challenge a confirmed task, decision, plan, or artifact through adaptive skeptical questions. Use when you need to expose assumptions before acting.
+Stress-test a task, decision, plan, or artifact through adaptive, non-leading skeptical questions and log unresolved assumptions under .copilot-tracking/challenges/. Use optionally before planning or acting when framing or assumptions need pressure-testing.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

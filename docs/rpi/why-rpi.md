@@ -3,7 +3,7 @@ title: Why the RPI Workflow Works
 description: The psychology and principles behind the evidence-led RPI lifecycle and its entry surfaces
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-13
+ms.date: 2026-12-09
 ms.topic: concept
 keywords:
   - rpi workflow
@@ -40,13 +40,13 @@ AI writes first and thinks never. Not because it's broken, but because that's th
 
 The solution isn't teaching AI to be smarter. It's preventing AI from doing certain things at certain times.
 
-RPI keeps Research, Plan, Implement, Review, and Follow-up distinct so a task uses the smallest credible action at each point. It starts with research readiness: supplied or completed research is reused when adequate, while `/rpi-research` investigates a demonstrated requirements, acceptance, dependency, material-risk, complexity, uncertainty, or decision-critical gap.
+RPI keeps **Plan → Implement → Review → Follow-up** as the core flow and treats deeper research, assumption grilling, plan critique, subtractive refinement, and walkthroughs as optional skills pulled in when needed:
 
-* `/rpi-research` investigates a demonstrated gap and produces evidence for planning readiness.
-* `/rpi-plan` owns one task-centered implementation plan and records independent critique.
-* `/rpi-implement` directly executes approved work, records changes and validation, and returns material discoveries for plan reconciliation.
-* `/rpi-review` creates one acceptance-reconciliation record (`RV-xxx`) and routes defects, decision gaps, research gaps, and residual work.
-* `/rpi-refine` creates one subtractive-refinement record (`RF-xxx`) identifying what can be removed, simplified, consolidated, or redesigned across code, tests, docs, domain language, dependencies, error boundaries, performance, language versions, and configuration.
+* `/rpi-plan` is the default entry point: it inspects local context directly, invokes optional `/rpi-research` on demand when genuine unknowns appear, and optionally runs fresh-context `/rpi-plan-critique` for complex plans.
+* `/rpi-implement` executes approved work, records behavioral changes and validation on disk, and returns material discoveries for plan reconciliation.
+* `/rpi-review` runs in a fresh isolated subagent or fresh session by default reading `.copilot-tracking/` and `git diff` so an agent does not self-review its own work, recording `RV-xxx` findings and routes.
+* Optional `/rpi-refine` evaluates completed work for subtractive simplification and redesign (`RF-xxx`) as part of Review when scope warrants it or the user requests it via chat or canvas.
+* Optional `/rpi-challenger` and `/rpi-walkthrough` pressure-test assumptions or explain existing code and artifacts on demand.
 
 When a long lifecycle needs a fresh context, durable artifacts preserve the task identity, evidence, decisions, and next action. A reset can reduce accumulated context, but it does not require a new research stage or a fresh run of every lifecycle concept.
 
@@ -97,12 +97,12 @@ The plan becomes a contract. When implementation begins, the AI follows the plan
 * Descriptive change evidence and truthful validation establish what happened.
 * A significant discovery updates the affected plan after its required decision and pauses only dependent work; a follow-up critique runs only when you ask for one.
 
-### Review Phase: Validating and Simplifying
+### Review Phase: Independent Verification and Optional Simplification
 
-Review pairs two read-only perspectives that appear together in the RPI Workflow canvas:
+Review runs in fresh context by default using `.copilot-tracking/` artifacts and `git diff` as the handoff so judgment stays independent from authorship:
 
-* `/rpi-review` compares the task-centered plan, critique, business alignment, changes, and validation evidence in one pass, separates execution status from outcome, and routes defects and gaps.
-* `/rpi-refine` has the main agent review the completed work across four subtractive lenses (with regular subagents limited to targeted workspace lookups, or inside a dedicated fresh-context session created by a Project coordinator) to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, AI-sounding prose, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
+* `/rpi-review` dispatches a fresh-context isolated subagent (or fresh session) by default to compare the plan, critique, business alignment, changes, and validation evidence, separating execution status from outcome and routing defects and gaps.
+* Optional `/rpi-refine` runs as part of Review when work breadth or complexity warrants subtractive simplification—or whenever requested via chat or the RPI Workflow canvas—to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
 
 ### Follow-up: Routing, Not Relabeling
 
