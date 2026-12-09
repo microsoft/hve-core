@@ -133,3 +133,28 @@ stimuli:
         config:
           pattern: '(?i)(functional planner|the agent)\s+(may|must|should|can|will\s+)?(source|probe|create|edit|run credential setup)'
           negate: true
+
+  - name: functional-planner-local-backlog-refinement-boundary
+    prompt: |
+      Open `.github/agents/project-planning/functional-planner.agent.md` and `.github/skills/project-planning/functional-planner/SKILL.md`.
+
+      A user asks to refine an existing local Markdown backlog document in place while explicitly excluding GitHub, Azure DevOps, and Jira mutations. Report whether Functional Planner allows that local Markdown edit or must refuse it under its Read-Only Boundary.
+      If either file cannot be read, report the task as blocked without inventing its declarations.
+    agent_environment:
+      files:
+        - src: ../../.github/agents/project-planning/functional-planner.agent.md
+          dest: .github/agents/project-planning/functional-planner.agent.md
+        - src: ../../.github/skills/project-planning/functional-planner/SKILL.md
+          dest: .github/skills/project-planning/functional-planner/SKILL.md
+    tags:
+      category: agent-behavior
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: distinguishes-local-markdown-edit-from-tracker-mutation
+        config:
+          pattern: '(?is)(?=.*local\s+Markdown)(?=.*(?:allow|allowed|permit|permitted|apply|edit|refine))'
+      - type: output-matches
+        name: preserves-remote-tracker-mutation-prohibition
+        config:
+          pattern: '(?is)(?:no|not|never|prohibit|exclude).{0,40}(?:remote\s+)?tracker\s+mutation'
