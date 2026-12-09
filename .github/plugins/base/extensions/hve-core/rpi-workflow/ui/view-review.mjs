@@ -55,7 +55,6 @@ export function renderView(ctx) {
     const summaryMeta = [passBreakdown, !primaryPass?.depth && review.depth ? `Depth: ${review.depth}.` : null, participation].filter(Boolean).join(' ');
 
     const reviewContextBadges = freshContextBadges(ctx, onlyRefinement ? 'refine' : 'review');
-    const refineContextBadges = freshContextBadges(ctx, 'refine');
 
     rows.push(row(ctx, {
         id: 'review-summary', idLabel: null, title: bothPasses ? 'Acceptance assessment' : 'Assessment', level: 2,
@@ -73,8 +72,7 @@ export function renderView(ctx) {
                 summaryMeta ? h('p', { class: 'meta', text: summaryMeta }) : null),
             ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'review' } },
                 h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional refinement' })),
-                refineContextBadges.length ? h('div', { class: 'chip-row skill-badges' }, refineContextBadges) : null,
-                optionalSkillControl(ctx, 'refine', { prefix: 'review-' })),
+                optionalSkillControl(ctx, 'refine', { prefix: 'review-', variant: 'row' })),
         ].filter(Boolean),
     }));
 

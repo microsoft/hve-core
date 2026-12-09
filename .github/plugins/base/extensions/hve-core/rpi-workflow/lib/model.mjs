@@ -228,8 +228,8 @@ export function upgradeSession(doc) {
         delete followUps.lineage;
     }
     if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
-        if (!doc.optionalSkills) doc.optionalSkills = defaultOptionalSkills();
-        if (!doc.executionMetadata) doc.executionMetadata = defaultExecutionMetadata();
+        doc.optionalSkills = normalizeOptionalSkills(doc.optionalSkills);
+        doc.executionMetadata = normalizeExecutionMetadata(doc.executionMetadata);
     }
     return doc;
 }
@@ -276,7 +276,8 @@ export function validateSession(doc) {
         for (const key of OPTIONAL_SKILLS) {
             if (own(doc.optionalSkills, key)) {
                 const entry = doc.optionalSkills[key];
-                if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !OPTIONAL_SKILL_STATUSES.includes(entry.status)) {
+                const invalidDecidedBy = entry?.decidedBy !== undefined && !OPTIONAL_SKILL_DECIDED_BY.includes(entry.decidedBy);
+                if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !OPTIONAL_SKILL_STATUSES.includes(entry.status) || invalidDecidedBy) {
                     fail('storage_corrupt', `Session data optionalSkills.${key} has an invalid shape.`);
                 }
             }
@@ -285,6 +286,12 @@ export function validateSession(doc) {
     if (doc.executionMetadata !== undefined) {
         if (!doc.executionMetadata || typeof doc.executionMetadata !== 'object' || Array.isArray(doc.executionMetadata)) {
             fail('storage_corrupt', 'Session data executionMetadata must be an object.');
+        }
+        for (const field of ['reviewIsolation', 'critiqueIsolation', 'refineIsolation']) {
+            const value = doc.executionMetadata[field];
+            if (value !== undefined && value !== null && !ISOLATION_MODES.includes(value)) {
+                fail('storage_corrupt', `Session data executionMetadata.${field} has an invalid value.`);
+            }
         }
         if (doc.executionMetadata.subagentRuns !== undefined && !Array.isArray(doc.executionMetadata.subagentRuns)) {
             fail('storage_corrupt', 'Session data executionMetadata.subagentRuns must be a list.');
@@ -2041,8 +2048,10 @@ export function setOptionalSkill(session, input, now) {
     const skill = oneOf(input.skill, OPTIONAL_SKILLS, 'skill');
     const status = oneOf(input.status, OPTIONAL_SKILL_STATUSES, 'status');
     const decidedBy = input.decidedBy === undefined ? 'agent' : oneOf(input.decidedBy, OPTIONAL_SKILL_DECIDED_BY, 'decidedBy');
-    const reason = input.reason === null || input.reason === undefined ? null : text(input.reason, 'reason', { max: LIMITS.title * 2, optional: true }) ?? null;
     const current = normalizeOptionalSkills(session.optionalSkills)[skill];
+    const reason = input.reason === undefined
+        ? current.reason
+        : input.reason === null ? null : text(input.reason, 'reason', { max: LIMITS.title * 2, optional: true }) ?? null;
     const userLocked = (current.decidedBy === 'user' || current.decidedBy === 'canvas') && (current.status === 'requested' || current.status === 'disabled');
     if (decidedBy === 'agent' && userLocked) {
         const progressesRequest = current.status === 'requested' && (status === 'running' || status === 'completed');
@@ -2079,13 +2088,21 @@ export function deriveView(session) {
         if (item.kind !== 'skill-control' || !item.skill || !OPTIONAL_SKILLS.includes(item.skill)) continue;
         if (!['queued', 'sent', 'interpreted'].includes(item.state)) continue;
         if (isDeliveryUncertain(item)) continue;
+        const desiredStatus = item.desiredStatus ?? (item.action === 'request' ? 'requested' : 'disabled');
+        const currentStatus = session.optionalSkills?.[item.skill]?.status;
+        // Once the file/state already reflects a sent directive, clear the overlay so live status and controls show.
+        const satisfied = (item.state === 'sent' || item.state === 'interpreted')
+            && (currentStatus === desiredStatus || (item.action === 'request' && (currentStatus === 'running' || currentStatus === 'completed')));
+        if (satisfied) continue;
         pendingSkillControls[item.skill] = {
             id: item.id,
             action: item.action,
-            desiredStatus: item.desiredStatus ?? (item.action === 'request' ? 'requested' : 'disabled'),
+            desiredStatus,
             state: item.state,
             text: item.text ?? '',
             queuedForAgent: Boolean(item.queuedForAgentAt),
+            deliveringSince: item.deliveringSince ?? null,
+            handoff: Boolean(item.handoff),
         };
     }
     const needsYouByPhase = Object.fromEntries(PHASES.map((phase) => [phase, 0]));

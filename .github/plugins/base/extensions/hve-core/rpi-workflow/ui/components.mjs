@@ -898,10 +898,9 @@ export function freshContextBadges(ctx, scope) {
     const isolation = mode && ISOLATION_META[mode] ? badge(ISOLATION_META[mode], { title: ISOLATION_META[mode].tip }) : null;
     const matches = (run) => {
         const skill = String(run?.skill ?? '').toLowerCase();
-        const phase = String(run?.phase ?? '').toLowerCase();
-        if (scope === 'critique') return skill.includes('critique') || (phase === 'plan' && skill.includes('plan'));
+        if (scope === 'critique') return skill.includes('critique');
         if (scope === 'refine') return skill.includes('refine');
-        return skill === 'rpi-review' || (phase === 'review' && !skill.includes('refine'));
+        return skill === 'rpi-review';
     };
     const seen = new Set();
     const runChips = [];
@@ -925,17 +924,19 @@ export function freshContextBadges(ctx, scope) {
 }
 
 /**
- * One optional skill control pill or inline card with its current status, rationale, pending state,
- * and one-click Request / Enable / Disable / Undo buttons.
+ * One optional skill control as a compact single-line chip (`variant: 'chip'`) for `#skillsBar`
+ * or a flat borderless row (`variant: 'row'`) inside contextual Plan/Review cards.
  *
  * @param {any} ctx
  * @param {string} skillKey
- * @param {{ compact?: boolean, prefix?: string }} [options]
+ * @param {{ compact?: boolean, variant?: 'chip' | 'row', prefix?: string }} [options]
  */
 export function optionalSkillControl(ctx, skillKey, options = {}) {
     const meta = OPTIONAL_SKILL_UI[skillKey];
     if (!meta) return null;
     const { compact = false, prefix = '' } = options;
+    const variant = options.variant ?? (compact ? 'chip' : 'row');
+    const isChip = variant === 'chip';
     const entry = ctx.data.session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
     const pending = ctx.data.view?.pendingSkillControls?.[skillKey] ?? null;
     const statusMeta = optionalSkillStatusMeta(entry);
@@ -945,16 +946,21 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
 
     let pendingBadge = null;
     const actions = [];
-    if (!ctx.readOnly && pending?.state === 'queued') {
+    const sending = Boolean(pending) && isSending(ctx, pending);
+    if (sending) {
+        pendingBadge = badge(SENDING, { title: 'Sending optional skill directive to the agent' });
+    } else if (!ctx.readOnly && pending?.state === 'queued') {
         const requesting = pending.action === 'request';
+        const where = pending.queuedForAgent ? "queued for the agent's next checkpoint" : 'waits in Review and send';
         pendingBadge = badge(
             requesting ? { icon: 'person', label: 'Pending: Request', tone: 'user' } : { icon: 'slash-circle', label: 'Pending: Disable', tone: 'attention' },
-            { title: `${requesting ? 'Request' : 'Disable'} ${meta.label} (${meta.skill}) waits in Review and send` },
+            { title: `${requesting ? 'Request' : 'Disable'} ${meta.label} (${meta.skill}) ${where}` },
         );
         actions.push(button('Undo', {
             iconName: 'undo',
+            className: 'skill-btn',
             title: `Undo pending ${pending.action} for ${meta.label}`,
-            attrs: { 'data-key': `${prefix}skill-undo-${skillKey}`, 'aria-label': `Undo pending ${pending.action} for ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+            attrs: { 'data-key': `${prefix}skill-undo-${skillKey}`, 'aria-label': `Undo pending ${pending.action} for ${meta.label} (${meta.skill})` },
             onClick: () => ctx.act.undoSkillControl(skillKey, pending.id),
         }));
     } else if (pending && (pending.state === 'sent' || pending.state === 'interpreted')) {
@@ -967,37 +973,40 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
         if (entry.status === 'skipped') {
             actions.push(button('Request', {
                 iconName: 'plus',
+                className: 'skill-btn',
                 title: `Request ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Request ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Request ${meta.label} (${meta.skill})` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
             }));
         } else if (entry.status === 'disabled') {
             actions.push(button('Enable', {
                 iconName: 'plus',
+                className: 'skill-btn',
                 title: `Enable ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Enable ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Enable ${meta.label} (${meta.skill})` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
             }));
         } else if (entry.status === 'included' || entry.status === 'requested') {
             actions.push(button('Disable', {
                 iconName: 'slash-circle',
+                className: 'skill-btn',
                 title: `Disable ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-disable-${skillKey}`, 'aria-label': `Disable ${meta.label} (${meta.skill})`, class: 'btn btn-neutral skill-btn' },
+                attrs: { 'data-key': `${prefix}skill-disable-${skillKey}`, 'aria-label': `Disable ${meta.label} (${meta.skill})` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'disable'),
             }));
         }
     }
     if (entry.status === 'completed') {
         if (skillKey === 'research' && ctx.ui.phase !== 'research') {
-            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.setPhase('research') }));
-        } else if (skillKey === 'plan_critique' && !compact) {
-            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Plan critique', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
+            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase' }, onClick: () => ctx.act.setPhase('research') }));
+        } else if (skillKey === 'plan_critique' && ctx.ui.phase !== 'plan') {
+            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Plan critique' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
         } else if (skillKey === 'refine' && ctx.ui.phase !== 'review') {
-            actions.push(button('View', { iconName: 'go-to', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refinement in Review', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.setPhase('review') }));
+            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refinement in Review' }, onClick: () => ctx.act.setPhase('review') }));
         } else if (isRpi && skillKey === 'challenger' && artifacts.challenge) {
-            actions.push(button('Open', { iconName: 'file', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Challenge artifact', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.openSource(artifacts.challenge, null) }));
+            actions.push(button('Open', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Challenge artifact' }, onClick: () => ctx.act.openSource(artifacts.challenge, null) }));
         } else if (isRpi && skillKey === 'walkthrough' && artifacts.walkthrough) {
-            actions.push(button('Open', { iconName: 'file', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Walkthrough artifact', class: 'btn btn-neutral skill-btn' }, onClick: () => ctx.act.openSource(artifacts.walkthrough, null) }));
+            actions.push(button('Open', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Walkthrough artifact' }, onClick: () => ctx.act.openSource(artifacts.walkthrough, null) }));
         }
     }
 
@@ -1006,23 +1015,35 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
         entry.reason ? `Reason: ${entry.reason}` : meta.summary,
     ].join(' — ');
 
+    if (isChip) {
+        return h('div', {
+            class: ['skill-chip', `is-${entry.status}`, pending ? 'is-pending' : null],
+            dataset: { skill: skillKey, skillStatus: entry.status },
+            title: tooltip,
+        },
+        icon(meta.icon, { className: 'skill-chip-icon' }),
+        h('span', { class: 'skill-chip-name', text: meta.label }),
+        pendingBadge ?? badge(statusMeta, { title: entry.reason ?? meta.summary }),
+        actions.length ? h('span', { class: 'skill-chip-actions' }, actions) : null);
+    }
+
     return h('div', {
-        class: ['skill-pill', `is-${entry.status}`, pending ? 'is-pending' : null, compact ? 'is-compact' : 'is-inline'],
+        class: ['skill-row', `is-${entry.status}`, pending ? 'is-pending' : null],
         dataset: { skill: skillKey, skillStatus: entry.status },
         title: tooltip,
     },
-    h('div', { class: 'skill-pill-main' },
-        h('div', { class: 'skill-pill-top' },
-            icon(meta.icon, { className: 'skill-pill-icon' }),
-            h('span', { class: 'skill-pill-name', text: meta.label }),
-            h('code', { class: 'skill-pill-code', text: meta.skill }),
+    h('div', { class: 'skill-row-main' },
+        h('div', { class: 'skill-row-top' },
+            icon(meta.icon, { className: 'skill-chip-icon' }),
+            h('span', { class: 'skill-chip-name', text: meta.label }),
+            h('code', { class: 'skill-row-code', text: meta.skill }),
             pendingBadge ?? badge(statusMeta, { title: entry.reason ?? undefined })),
-        h('p', { class: 'skill-pill-reason meta', text: reason })),
-    actions.length ? h('div', { class: 'skill-pill-actions' }, actions) : null);
+        h('p', { class: 'skill-row-reason meta', text: reason })),
+    actions.length ? h('div', { class: 'skill-chip-actions' }, actions) : null);
 }
 
 /**
- * Prominent top control bar listing all five optional phases and skills with one-click Request/Disable/Undo buttons.
+ * Compact top control strip listing all five optional phases and skills with one-click Request/Disable/Undo buttons.
  *
  * @param {any} ctx
  */
@@ -1034,7 +1055,7 @@ export function optionalSkillsBar(ctx) {
             h('span', { class: 'skills-bar-title', text: 'Optional phases & skills' }),
             pendingCount ? chip(`${plural(pendingCount, 'change')} pending`, 'user') : null),
         h('ul', { class: 'skills-list', 'aria-label': 'Optional phases and skills' },
-            OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { compact: true })))));
+            OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { variant: 'chip' })))));
 }
 
 /**
