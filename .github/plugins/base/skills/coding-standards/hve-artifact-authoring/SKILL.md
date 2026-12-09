@@ -60,7 +60,7 @@ Keep artifacts and their references inside their owning topic plugin directory. 
 
 Delegate work that gains parallel speedup, fresh-context isolation (such as independent review of canonical disk artifacts and `git diff`), or token efficiency. Keep small, tightly coupled edits inline.
 
-Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters chosen from the live models exposed by the subagent tool. Default to the latest models in the calling model's family matched to task complexity (fast/lower-reasoning for high-volume or well-defined tasks, standard/higher-reasoning for complex tasks, and deep/`long_context` when available and needed). User and repository instructions always override these defaults.
+Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters chosen from the live models exposed by the subagent tool, matched to task complexity and defaulting to the latest models in the calling model's family. User and repository instructions always override these defaults.
 
 Name subagents in the parent body by `name`. Subagents receive no custom instructions, so supply required rules via their body, a preloaded skill, or the dispatch prompt.
 

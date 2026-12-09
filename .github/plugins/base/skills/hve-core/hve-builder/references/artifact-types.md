@@ -30,15 +30,9 @@ Decide during intake which steps earn subagent dispatch:
 
 ## Subagent Model, Reasoning, and Context Selection
 
-Always specify `model`, `reasoning_effort`, and `context_tier` explicitly on each subagent dispatch instead of leaving them unset (which inherits the calling model and wastes latency and tokens on routine tasks).
+Explicitly specify `model`, `reasoning_effort`, and `context_tier` on each subagent dispatch rather than leaving them unset (omitting them silently inherits the calling model).
 
-Select from the live models and capabilities (`reasoning_effort`, `long_context`) exposed by the subagent tool, defaulting to the latest models in the **same model family** as the calling model matched to the subtask's cognitive demand. User and repository instructions always override these defaults.
-
-| Subtask profile                                   | Model tier (same family)        | `reasoning_effort` | `context_tier`                                  |
-|---------------------------------------------------|---------------------------------|--------------------|-------------------------------------------------|
-| Fast, high-volume, mechanical, or well-defined    | Latest fast / lightweight model | `low` or `medium`  | `default`                                       |
-| Standard analysis, synthesis, or thorough review  | Latest standard / flagship      | `medium` or `high` | `default` (or `long_context` for large diffs)   |
-| Deeply complex or very large multi-file reasoning | Highest-capability model        | `high` or `xhigh`  | `long_context` (when supported by chosen model) |
+Choose from the live models and capabilities exposed by the subagent tool, matching them to the subtask's complexity and context size and defaulting to the latest models in the calling model's family. User and repository instructions always override these defaults.
 
 * In static `.agent.md` frontmatter, omit `model` for reusable subagents so parents from any model family can pick the family-matched model at dispatch time. Set a scalar `model` in frontmatter only when the agent's role specifically requires a pinned model.
 * Report an unsupported model or tier explicitly rather than silently substituting another.
