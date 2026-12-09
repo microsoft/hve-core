@@ -2,7 +2,7 @@
 title: Customizing with Instructions
 description: Configure Copilot behavior using copilot-instructions.md and instruction files with applyTo targeting and stacking patterns
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - instructions
@@ -71,7 +71,7 @@ Organization follows a collection subdirectory convention:
 ```text
 .github/instructions/
 ├── coding-standards/
-│   ├── python-script.instructions.md
+│   ├── uv-projects.instructions.md
 │   └── typescript/
 │       └── typescript-doc-comments.instructions.md
 ├── hve-core/
@@ -114,7 +114,7 @@ Use review mode for a read-only quality assessment:
 
 ```text
 Use hve-builder with mode=review and
-targets=.github/instructions/coding-standards/python-script.instructions.md.
+targets=.github/instructions/coding-standards/uv-projects.instructions.md.
 ```
 
 The report identifies issues with structure, clarity, load timing, `applyTo`

@@ -1,8 +1,8 @@
 ---
 title: Design Principles
-description: Design principle rationale and examples for Section 9 of the python-foundational skill
+description: Design principle rationale and examples for Sections 3 and 7 of the python-foundational skill
 author: microsoft/hve-core
-ms.date: 2026-10-12
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - python
@@ -13,109 +13,53 @@ estimated_reading_time: 3
 
 # Design Principles
 
-Rationale and examples for Section 9 (Design Principles) of the python-foundational skill.
+Rationale and examples for Sections 3 and 7 of the `python-foundational` skill.
 
-## DRY
+## Avoid Redundant Mirror Models
 
-Duplication causes maintenance failures and subtle bugs. Extract repeated logic to a single source of truth.
-
-### Before
+Validate untrusted payloads once with Pydantic `BaseModel` and pass the validated model directly to internal consumers instead of copying identical fields into a parallel dataclass.
 
 ```python
-def create_user(data: dict) -> User:
-    if not data.get("email") or "@" not in data["email"]:
-        raise ValueError("Invalid email")
-    if not data.get("name") or len(data["name"]) < 2:
-        raise ValueError("Invalid name")
-    return User(**data)
+# Avoid: mirror dataclass and field-copying converter with no added invariant
+@dataclass(frozen=True)
+class UserDomain:
+    email: str
+    name: str
 
-def update_user(user: User, data: dict) -> User:
-    if not data.get("email") or "@" not in data["email"]:
-        raise ValueError("Invalid email")
-    if not data.get("name") or len(data["name"]) < 2:
-        raise ValueError("Invalid name")
-    user.email = data["email"]
-    user.name = data["name"]
-    return user
+
+def to_domain(payload: UserInput) -> UserDomain:
+    return UserDomain(email=payload.email, name=payload.name)
+
+
+# Prefer: pass the validated Pydantic model directly inward
+def register_user(user: UserInput, store: UserStore) -> None:
+    store.save(user)
 ```
 
-### After
+Introduce a `@dataclass(frozen=True)` only when internal code needs its own value object or invariant that does not cross a process boundary.
+
+## Seams Where Needed, Simplicity Elsewhere
+
+Use a `Protocol` when callers or tests need to substitute a collaborator (for example, storage, HTTP clients, or clocks). Skip wrapper classes and indirection for pure internal helpers with a single concrete implementation.
 
 ```python
-def _validate_user_fields(data: dict) -> None:
-    if not data.get("email") or "@" not in data["email"]:
-        raise ValueError("Invalid email")
-    if not data.get("name") or len(data["name"]) < 2:
-        raise ValueError("Invalid name")
+# Avoid: empty wrapper class over a pure helper with no I/O boundary
+class SlugFormatter:
+    def format(self, title: str) -> str:
+        return title.strip().lower().replace(" ", "-")
 
-def create_user(data: dict) -> User:
-    _validate_user_fields(data)
-    return User(**data)
 
-def update_user(user: User, data: dict) -> User:
-    _validate_user_fields(data)
-    user.email = data["email"]
-    user.name = data["name"]
-    return user
+# Prefer: direct function until a second behavior or boundary seam exists
+def format_slug(title: str) -> str:
+    return title.strip().lower().replace(" ", "-")
 ```
 
-The validation rules now live in one place. A future change to email validation propagates automatically.
+## Surgical Changes and Dead-Code Verification
 
-## Simplicity First
+Every modified line should trace directly to the stated purpose of the change. Leave unrelated style issues out of the diff to avoid noise and regression risk.
 
-Introduce abstractions only when multiple implementations actually exist. Avoid premature complexity.
-
-### Before
-
-```python
-class NotificationStrategy(Protocol):
-    def send(self, message: str, recipient: str) -> None: ...
-
-class EmailNotifier:
-    def __init__(self, strategy: NotificationStrategy) -> None:
-        self.strategy = strategy
-
-    def notify(self, message: str, recipient: str) -> None:
-        self.strategy.send(message, recipient)
-
-class SmtpStrategy:
-    def send(self, message: str, recipient: str) -> None:
-        smtp_client.send_email(recipient, message)
-
-# Usage
-notifier = EmailNotifier(SmtpStrategy())
-notifier.notify("Hello", "user@example.com")
-```
-
-### After
-
-```python
-def send_email(message: str, recipient: str) -> None:
-    smtp_client.send_email(recipient, message)
-```
-
-When only one notification channel exists, the strategy pattern adds indirection without benefit. Introduce abstractions when a second implementation actually appears, not before.
-
-## Surgical Changes
-
-Some "dead" code is intentionally unused (e.g. framework hooks, public APIs, protocols). Verify before removal.
-
-Before removing seemingly dead code, check whether it falls into one of these categories. If uncertain, flag it in a review comment rather than deleting it.
-
-### When NOT to Clean Up Adjacent Code
-
-Do not clean up unrelated style issues in the same change — it bloats the diff and risks regression. Flag separately.
-
-The correct action: leave it alone. If the inconsistency is worth fixing, mention it as a separate finding. Every changed line in a review should trace directly to the stated purpose of the change.
+Before flagging or removing seemingly unused code, confirm it is not a `Protocol` implementation, framework hook, public API, or external entry point.
 
 ## Approach Proportionality
 
-Solve the problem at the narrowest reasonable scope. Avoid architectural changes that the task does not require.
-
-### Example of a Disproportionate Change
-
-A task asks to deduplicate a validation function used in two endpoints.
-
-A disproportionate response: introducing a cross-module event system where endpoints emit validation events, a central dispatcher routes them, and a shared handler processes them. This adds three new modules, an event schema, and a registration mechanism to solve a problem that a single shared function would handle.
-
-A proportionate response: extracting the duplicated validation into a helper function in the same package and calling it from both endpoints.
+Solve the problem at the narrowest reasonable scope. Deduplicating shared validation used in two endpoints calls for one shared typed model or helper function, not a cross-module event bus.

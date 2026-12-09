@@ -1,273 +1,164 @@
 ---
-title: Code Style Patterns
-description: Concrete before/after examples for Sections 1 through 5 of the python-foundational skill checklist
+title: Python Typing, Boundaries, and Testing Patterns
+description: Concrete before/after examples for Sections 1 through 6 of the python-foundational skill checklist
 author: microsoft/hve-core
-ms.date: 2026-10-13
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - python
   - coding-standards
-  - code-patterns
+  - typing
+  - pydantic
+  - protocol
 estimated_reading_time: 4
 ---
 
-# Code Style Patterns
+# Python Typing, Boundaries, and Testing Patterns
 
-Concrete before/after examples for Sections 1–5 of the python-foundational skill checklist.
+Concrete before/after examples supporting Sections 1–6 of the `python-foundational` checklist.
 
-## Naming Conventions
+## Closed Sets with `StrEnum`
 
-Python naming conventions remove ambiguity.
+Convert raw strings to `StrEnum` members at the boundary and compare members with `is`. Ruff `F632` catches accidental `is "literal"` checks, and comparing an unconverted raw string with `is` evaluates to `False`.
 
 ```python
-# Classes: PascalCase
-class ModelTrainer:
-    pass
+from enum import StrEnum
 
-# Functions and variables: snake_case
-def train_model():
-    training_data = []
 
-# Constants: UPPER_SNAKE_CASE
-MAX_SEQUENCE_LENGTH = 2048
-DEFAULT_LEARNING_RATE = 1e-4
+# Avoid: bare strings allow invalid values and hide typos from tooling
+def is_billable_raw(status: str) -> bool:
+    return status == "paid"
 
-# Private members: leading underscore
-def _internal_helper():
-    pass
 
-_internal_cache = {}
+# Prefer: closed enum parsed at the boundary, compared by identity
+class InvoiceStatus(StrEnum):
+    DRAFT = "draft"
+    PAID = "paid"
+    VOID = "void"
+
+
+def is_billable(status: InvoiceStatus) -> bool:
+    return status is InvoiceStatus.PAID
 ```
 
-## Import Organization
+## Typed Models and `Protocol` Dependency Injection
 
-The three-tier grouping makes dependency boundaries visible at a glance: what comes from the standard library, what comes from third-party packages, and what is local to the project.
+Pass typed records and inject collaborators through a `Protocol` seam instead of reading untyped dictionaries and instantiating backends behind `if`/`elif` branches.
 
 ```python
-# 1. Standard library
-import os
-import sys
-from pathlib import Path
+from decimal import Decimal
+from typing import Any, Protocol
 
-# 2. Third-party
-import numpy as np
-from anthropic import Anthropic
 
-# 3. Local
-from myproject.core.trainer import Trainer
-from myproject.utils.config import load_config
+# Avoid: untyped dicts, string keys, and branch-selected concrete dependencies
+def summarize_raw(records: list[dict[str, Any]], backend: str) -> Decimal:
+    store = PostgresLedger() if backend == "postgres" else SqliteLedger()
+    store.record_audit("summary")
+    return sum(
+        (Decimal(r["amount"]) for r in records if r["status"] == "paid"),
+        Decimal("0"),
+    )
+
+
+# Prefer: typed attributes and an injected Protocol seam
+class LedgerAudit(Protocol):
+    def record_audit(self, event: str) -> None: ...
+
+
+def summarize_paid(invoices: list[Invoice], audit: LedgerAudit) -> Decimal:
+    audit.record_audit("summary")
+    return sum(
+        (inv.amount for inv in invoices if inv.status is InvoiceStatus.PAID),
+        Decimal("0"),
+    )
 ```
 
-## Keyword-Only Arguments
-
-The `*` separator forces callers to name optional parameters, preventing silent positional misassignment when a function has multiple options of the same type.
-
-### Before
+When runtime data selects behavior (for example, choosing a serializer from a user-supplied format), use an explicit typed registry mapping enum members to callables:
 
 ```python
-def train(data: list, learning_rate: float = 1e-4, batch_size: int = 32):
-    pass
+from collections.abc import Callable
 
-# Caller can silently swap learning_rate and batch_size
-train(data, 32, 1e-4)
+
+class ExportFormat(StrEnum):
+    CSV = "csv"
+    JSON = "json"
+
+
+Serializer = Callable[[list[Invoice]], bytes]
+
+SERIALIZERS: dict[ExportFormat, Serializer] = {
+    ExportFormat.CSV: serialize_csv,
+    ExportFormat.JSON: serialize_json,
+}
 ```
 
-### After
+When dictionary keys are genuinely dynamic, still type the value side (`dict[str, ServiceHealth]`, not `dict[str, Any]`).
+
+## Validation Boundaries vs. Internal Data
+
+Validate untrusted external or process-boundary inputs once with Pydantic `BaseModel`, then pass the validated object directly to internal callers. Skip field-copying mirror dataclasses and `to_domain()` converters.
 
 ```python
-def train(
-    data: list,
-    *,
-    learning_rate: float = 1e-4,
-    batch_size: int = 32,
-) -> None:
-    pass
+from dataclasses import dataclass
+from decimal import Decimal
+from pydantic import BaseModel
 
-# Caller must name each optional parameter
-train(data, learning_rate=1e-3, batch_size=64)
+
+# Boundary model: validates untrusted JSON once and flows inward as-is
+class InvoicePayload(BaseModel):
+    reference: str
+    status: InvoiceStatus
+    amount: Decimal
+
+
+def ingest_invoice(raw_json: bytes, audit: LedgerAudit) -> None:
+    invoice = InvoicePayload.model_validate_json(raw_json)
+    process_invoice(invoice, audit)
+
+
+# Internal value object: frozen dataclass enforcing a domain invariant
+@dataclass(frozen=True)
+class NonNegativeAmount:
+    value: Decimal
+
+    def __post_init__(self) -> None:
+        if self.value < 0:
+            raise ValueError(f"Amount must be non-negative, got {self.value}")
 ```
 
-## Type Hints
+## Testing with In-Memory `Protocol` Fakes
 
-Type annotations turn implicit assumptions into machine-checkable contracts, catching mismatched types before runtime and enabling richer IDE support.
-
-### Function Signatures
+Implement the `Protocol` seam with a small in-memory fake instead of patching internal imports with `mocker.patch` or `unittest.mock.patch`. Assert observable outcomes and state transitions at public boundaries.
 
 ```python
-def fetch_records(
-    query: str,
-    *,
-    limit: int = 100,
-    include_deleted: bool = False,
-) -> list[dict[str, str]]:
-    """Fetch records matching a query."""
-    ...
+class FakeAudit:
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def record_audit(self, event: str) -> None:
+        self.events.append(event)
 
 
-def find_user(user_id: int) -> User | None:
-    """Return the user or None if not found."""
-    ...
+def test_summarize_paid_totals_only_paid_invoices() -> None:
+    audit = FakeAudit()
+    invoices = [
+        Invoice(reference="INV-1", status=InvoiceStatus.PAID, amount=Decimal("40.00")),
+        Invoice(reference="INV-2", status=InvoiceStatus.DRAFT, amount=Decimal("15.00")),
+    ]
+
+    total = summarize_paid(invoices, audit)
+
+    assert total == Decimal("40.00")
+    assert audit.events == ["summary"]
 ```
 
-### Dataclass with Typed Attributes
+## Tooling Verification Commands
 
-```python
-from dataclasses import dataclass, field
-from typing import ClassVar
+Run formatting, linting, typing, and tests through `uv run`:
 
-
-@dataclass
-class TrainingConfig:
-    """Configuration for a training run."""
-
-    model_name: str
-    learning_rate: float = 1e-4
-    batch_size: int = 32
-    tags: list[str] = field(default_factory=list)
-
-    MAX_EPOCHS: ClassVar[int] = 100
-```
-
-## Docstrings
-
-Docstrings capture intent and contracts that code alone cannot express: parameter constraints, exception triggers, and return semantics. Consistent docstrings across a project also power IDE tooltips and automated documentation generators.
-
-### Function Docstring
-
-```python
-def process_data(
-    data: list[dict],
-    *,
-    batch_size: int = 32,
-    validate: bool = True,
-) -> ProcessResult:
-    """Process data with validation and batching.
-
-    Args:
-        data: Input data as list of dicts with 'id' and 'content' keys.
-        batch_size: Number of items to process per batch.
-        validate: Whether to validate input data.
-
-    Returns:
-        ProcessResult containing processed items, errors, and metrics.
-
-    Raises:
-        ValueError: If data is empty or has an invalid format.
-    """
-```
-
-### Class Docstring
-
-```python
-class DataProcessor:
-    """Data processing orchestrator for batch operations.
-
-    Handles the complete data processing workflow including validation,
-    transformation, batching, and error handling.
-
-    Args:
-        config: Processing configuration.
-        batch_size: Number of items per batch.
-
-    Attributes:
-        config: Processing configuration.
-        batch_size: Configured batch size.
-        metrics: Processing metrics tracker.
-    """
-
-    def __init__(self, config: APIConfig, *, batch_size: int = 32) -> None:
-        self.config = config
-        self.batch_size = batch_size
-        self.metrics = MetricsTracker()
-```
-
-## Error Messages
-
-Generic error messages force the caller to reproduce the failure, attach a debugger, and walk the call stack just to understand what went wrong. A specific message surfaces the root cause immediately and cuts debugging time.
-
-### Before
-
-```python
-def load_config(path):
-    if not path.exists():
-        raise FileNotFoundError("File not found")
-```
-
-### After
-
-```python
-def load_config(path: Path) -> dict:
-    """Load configuration file."""
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Config file not found: {path}\n"
-            f"Expected YAML file with keys: model, data, training\n"
-            f"See example: docs/examples/config.yaml"
-        )
-
-    try:
-        with open(path) as f:
-            return yaml.safe_load(f)
-    except yaml.YAMLError as e:
-        raise ValueError(
-            f"Invalid YAML in config file: {path}\n"
-            f"Error: {e}"
-        ) from e
-```
-
-## Custom Exception Hierarchies
-
-In applications with multiple error categories, a base application exception enables callers to catch broad or narrow as needed. Derive specific exceptions from it rather than raising bare `Exception` or `ValueError` for domain-specific errors.
-
-```python
-class AppError(Exception):
-    """Base exception for the application."""
-
-class ConfigError(AppError):
-    """Configuration error."""
-
-class ValidationError(AppError):
-    """Validation error."""
-
-def validate_config(config: dict) -> None:
-    """Validate configuration."""
-    required = ["database", "api_key", "settings"]
-    missing = [k for k in required if k not in config]
-    if missing:
-        raise ConfigError(
-            f"Missing required config keys: {missing}\n"
-            f"Required: {required}"
-        )
-```
-
-## Class Member Organization
-
-A suggested ordering convention that improves scanability. Follow the codebase's established convention when one exists.
-
-```python
-class Model:
-    """Model class."""
-
-    # 1. Class variables
-    DEFAULT_LR = 1e-4
-
-    # 2. __init__
-    def __init__(self, name: str) -> None:
-        self.name = name
-
-    # 3. Public methods
-    def train(self, data: list) -> None:
-        """Public training method."""
-        pass
-
-    # 4. Private methods
-    def _prepare_data(self, data: list) -> list:
-        """Private helper method."""
-        pass
-
-    # 5. Properties
-    @property
-    def num_parameters(self) -> int:
-        """Number of trainable parameters."""
-        return sum(p.size for p in self.parameters())
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check        # or pyright / mypy per project configuration
+uv run pytest
 ```
