@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { badge, button, chip, h, icon, idChip, idTag, known, plural, SEVERITY, TASK_STATUS } from './dom.mjs';
-import { artifactDir, decisionCard, decisionsRow, marginNote, md, mdInline, recordRow, row, rowActions, sectionBody, table, traceStrip, updatedMark } from './components.mjs';
+import { artifactDir, decisionCard, decisionsRow, freshContextBadges, marginNote, md, mdInline, optionalSkillControl, recordRow, row, rowActions, sectionBody, table, traceStrip, updatedMark } from './components.mjs';
 import { markLegend, renderDiagram } from './diagram.mjs';
 import { anchoredDecisions, decisionsOutline, notesFor } from './view-research.mjs';
 
@@ -135,17 +135,26 @@ export function renderView(ctx) {
             margin: notesFor(ctx, ['plan-source']).map((item) => marginNote(ctx, item)),
         }));
     }
+    const critiqueSummaryBadges = freshContextBadges(ctx, 'critique');
     rows.push(row(ctx, {
         id: 'plan-summary', idLabel: null, title: 'Summary', level: 2,
         badges: [readiness ? badge(readiness.status === 'ready' ? { icon: 'check-circle', label: 'Ready to implement', tone: 'success' } : { icon: 'hand', label: 'Not ready', tone: 'attention' }) : null, updatedMark(ctx, 'plan-summary')],
         actions: rowActions(ctx, { sectionId: 'plan-summary', rowId: 'plan-summary' }),
         body: [sectionBody(ctx, 'plan-summary'), readiness ? h('p', { class: 'readiness-line' }, icon(readiness.status === 'ready' ? 'check' : 'hand'), h('span', null, mdInline(ctx, readiness.text, { doc: 'plan' }))) : null,
             ctx.data.session.sections['plan-unknowns'] ? h('div', { class: 'callout' }, icon('bulb', { className: 'callout-icon' }), h('div', { class: 'callout-body' }, updatedMark(ctx, 'plan-unknowns'), sectionBody(ctx, 'plan-unknowns'))) : null],
-        margin: [critique ? h('article', { class: ['card', 'critique-card', critique.run ? `is-${critique.run}` : null] },
-            h('header', { class: 'card-head' }, icon('shield-check', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Plan critique' }), runBadge(critique) ?? verdictBadge(critique.verdict)),
-            ...critiqueProgress(critique),
-            critique.run ? null : h('p', { class: 'meta', text: `${plural(critique.findings.length, 'finding')}.${critique.setting ? ` Setting: ${critique.setting}.` : ''}` }),
-            h('div', { class: 'btn-row' }, button(critique.run ? 'Go to the critique' : 'Review findings', { iconName: 'arrow-down', onClick: () => ctx.act.navigate('critique') }))) : null],
+        margin: [
+            critique ? h('article', { class: ['card', 'critique-card', critique.run ? `is-${critique.run}` : null] },
+                h('header', { class: 'card-head' }, icon('shield-check', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Plan critique' }), runBadge(critique) ?? verdictBadge(critique.verdict)),
+                critiqueSummaryBadges.length ? h('div', { class: 'chip-row skill-badges' }, critiqueSummaryBadges) : null,
+                ...critiqueProgress(critique),
+                critique.run ? null : h('p', { class: 'meta', text: `${plural(critique.findings.length, 'finding')}.${critique.setting ? ` Setting: ${critique.setting}.` : ''}` }),
+                h('div', { class: 'btn-row' }, button(critique.run ? 'Go to the critique' : 'Review findings', { iconName: 'arrow-down', onClick: () => ctx.act.navigate('critique') }))) : null,
+            ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'plan' } },
+                h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional planning skills' })),
+                h('div', { class: 'skill-inline-list' },
+                    optionalSkillControl(ctx, 'research', { prefix: 'plan-' }),
+                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-' }))),
+        ].filter(Boolean),
     }));
 
     // A plan without a Before draws only its After, whatever view was last chosen.
@@ -208,14 +217,17 @@ export function renderView(ctx) {
     rows.push(row(ctx, {
         id: 'critique', idLabel: null, title: 'Critique', level: 2,
         secondary: !critique || (!critique.run && critique.findings.length === 0),
-        badges: runBadge(critique, true) ? [runBadge(critique, true)] : critique?.verdict ? [badge({ icon: critique.verdict === 'Pass' ? 'check' : 'pencil', label: `Verdict: ${critique.verdict}`, tone: critique.verdict === 'Pass' ? 'success' : 'attention' })] : [],
+        badges: [
+            ...(runBadge(critique, true) ? [runBadge(critique, true)] : critique?.verdict ? [badge({ icon: critique.verdict === 'Pass' ? 'check' : 'pencil', label: `Verdict: ${critique.verdict}`, tone: critique.verdict === 'Pass' ? 'success' : 'attention' })] : []),
+            ...freshContextBadges(ctx, 'critique'),
+        ],
         body: critique ? [
             critique.lenses?.length ? h('ol', { class: 'lens-list', 'aria-label': 'Critique lenses' }, critique.lenses.map((lens) => h('li', { class: ['lens-item', `is-${lens.status.replace(' ', '-')}`] }, badge(LENS_STATUS[lens.status] ?? LENS_STATUS.complete), h('span', { class: 'lens-name', text: lens.lens })))) : null,
             ...critiqueProgress(critique),
             critique.findings.length ? null : h('p', { class: 'empty', text: critique.run === 'running' ? 'No findings yet. Each lens adds its findings when it finishes.' : 'The critique recorded no findings.' }),
             h('ul', { class: 'finding-list' }, critique.findings.map((finding) => h('li', { class: 'mini-finding', dataset: { item: finding.id }, tabindex: '-1' },
             h('p', { class: 'mini-head' }, badge(known(SEVERITY, finding.severity), { strong: true }), h('span', { class: 'id-chip', text: finding.id }), h('strong', { text: finding.title }), badge(known(DISPOSITION, finding.disposition))),
-            h('p', { class: 'meta' }, mdInline(ctx, finding.response, { doc: 'plan' }), ' ', finding.related.map((id) => idChip(id, ctx.act.navigate))))))] : [h('p', { class: 'empty', text: 'No critique has been recorded for this plan.' })],
+            h('p', { class: 'meta' }, mdInline(ctx, finding.response, { doc: 'plan' }), ' ', finding.related.map((id) => idChip(id, ctx.act.navigate))))))] : [h('p', { class: 'empty', text: 'No critique has been recorded for this plan.' }), ctx.readOnly ? null : optionalSkillControl(ctx, 'plan_critique', { prefix: 'critique-' })].filter(Boolean),
     }));
 
     const record = recordRow(ctx, 'plan', 'Plan record');
