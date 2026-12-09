@@ -1,6 +1,6 @@
 ---
 title: hve-builder
-description: "Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills for modern frontier models and GitHub Copilot App. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review."
+description: "Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review."
 sidebar_position: 7
 author: Microsoft
 ms.date: 2026-12-09
@@ -23,12 +23,12 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills for modern frontier models and GitHub Copilot App. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.
+Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `hve-builder` whenever an instruction file, agent, subagent, or skill is being created, upgraded, refactored, replaced, reviewed, or validated for modern frontier models and GitHub Copilot App. Authoring applies the instruction-quality requirements catalog, targeted local validation, and fresh-context review against the review rubric.
+Use `hve-builder` whenever an instruction file, agent, subagent, or skill is being created, upgraded, refactored, replaced, reviewed, or validated. Authoring applies the instruction-quality requirements catalog, targeted local validation, and fresh-context review against the review rubric.
 
 By default, the parent dispatches the read-only [HVE Builder Reviewer](../../agents/hve-core/subagents/hve-builder-review) in fresh context against canonical disk files and `git diff`, explicitly selecting same-family `model`, `reasoning_effort`, and `context_tier`, then verifies each finding, applies accepted corrections in one batch, and runs targeted closure. Self-review is used only when subagent dispatch is unavailable or the edit is trivial.
 

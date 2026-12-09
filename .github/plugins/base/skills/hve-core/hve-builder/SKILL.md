@@ -1,6 +1,6 @@
 ---
 name: hve-builder
-description: 'Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills for modern frontier models and GitHub Copilot App. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.'
+description: 'Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.'
 argument-hint: "[targets=...] [mode=create,improve,refactor] [requirements=...]"
 license: MIT
 user-invocable: true

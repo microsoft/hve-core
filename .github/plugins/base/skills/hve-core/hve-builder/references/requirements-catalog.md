@@ -1,5 +1,5 @@
 ---
-description: 'High-signal instruction-quality standards, subagent model routing, and stale patterns applied by hve-builder for frontier models and GitHub Copilot App.'
+description: 'Instruction-quality standards, subagent model routing, and stale patterns applied by hve-builder.'
 ---
 <!-- markdownlint-disable-file -->
 # Instruction Quality Requirements Catalog
@@ -44,7 +44,7 @@ Before editing an existing artifact, capture its purpose, activation, inputs, ou
 
 ## 4. Skills & Referenced Artifacts
 
-* **Trigger-focused descriptions:** `description` names what the skill does and when it activates, with no marketing fluff.
+* **Descriptions are agent instructions:** treat `description` fields on skills, instructions, and subagents with the same rigor as instruction bodies; state what the artifact does and when it applies, with no marketing language, target-era qualifiers, or filler.
 * **Compact body, shallow references:** keep `SKILL.md` to the core workflow and move schemas, catalogs, and examples into one-level `references/` or `assets/` with clear intended use (read, execute, or copy).
 * **Examples only by need:** start zero-shot for frontier reasoning models; add concise before/after examples only when a format or decision boundary genuinely benefits.
 * **Mechanical structure validation:** verify frontmatter and skill layout with targeted repository validators (`npm run lint:frontmatter`, `npm run validate:skills`).

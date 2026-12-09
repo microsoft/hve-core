@@ -42,7 +42,7 @@ Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness
 
 Read [references/frontmatter-schemas.md](references/frontmatter-schemas.md) before selecting fields.
 
-* Put YAML frontmatter first with concise `description` trigger metadata.
+* Put YAML frontmatter first. Treat `description` on skills, instructions, and subagents the same as agent instructions: state only what it does and when it applies, with no marketing qualifiers or filler.
 * Treat agent and subagent `tools:` as user-managed and opaque.
 * Agent frontmatter supports optional scalar `model` (Copilot App model ID or catalog name), `reasoning-effort`, `context-tier`, `skills`, and `hooks`. Omit `model` on reusable subagents so parents can route by model family at dispatch time unless a fixed model is required.
 * Never add `handoffs`, `agents`, or `argument-hint` to agents; never add `tools`, `model`, `skills`, or `applyTo` to skills.
