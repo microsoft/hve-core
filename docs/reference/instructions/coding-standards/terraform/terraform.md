@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                       |
-|-------------|-----------------------------------------------------------------------------|
-| Kind        | instruction                                                                 |
-| Source      | `.github/instructions/coding-standards/terraform/terraform.instructions.md` |
-| Invocation  | Applied automatically to `**/*.tf, **/*.tfvars, **/terraform/**`            |
-| Interactive | No                                                                          |
+| Field       | Value                                                                                    |
+|-------------|------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                              |
+| Source      | `.github/plugins/sdlc/instructions/coding-standards/terraform/terraform.instructions.md` |
+| Invocation  | Applied automatically to `**/*.tf, **/*.tfvars, **/terraform/**`                         |
+| Interactive | No                                                                                       |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

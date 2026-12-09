@@ -6,14 +6,14 @@ license: MIT
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-11-06"
+  last_updated: "2026-12-07"
 ---
 
 # HVE-Core Installer Skill
 
-Decision-driven installer for HVE-Core in VS Code's Copilot agent harness. It recommends the HVE-Core plugin first, then a team default in `.github/copilot/settings.json`, then native repository adoption, which copies every HVE-Core component into the project's own `.github` folders.
+Decision-driven installer for HVE-Core in VS Code's Copilot agent harness. It recommends the HVE-Core plugin first (All or focused topics from the `microsoft/hve-core` marketplace), then a team default in `.github/copilot/settings.json`, then native repository adoption, which copies every HVE-Core component into the project's own `.github` folders.
 
-The VS Code extension remains an editor option. A clone is a storage choice that Copilot uses as a plugin from source or, for a copy inside the project's checkout, through folders declared in `.github/copilot/settings.json`. The skill also validates the result and configures MCP servers.
+The VS Code extension remains an editor option. A clone is a storage choice that Copilot uses through a live directory marketplace, as a plugin from source, or, for a copy inside the project's checkout, through folders declared in `.github/copilot/settings.json`. The skill also validates the result and configures MCP servers.
 
 ## Role Definition
 
@@ -79,8 +79,8 @@ If user declines, respond: "Installation cancelled. You can invoke this skill an
 Upon consent, look for HVE-Core content that is already installed:
 
 * `.hve-tracking.json` at the workspace root means components were copied into the repository. Offer to upgrade them through native adoption, which runs Phase 7 in upgrade mode.
-* `.github/copilot/settings.json` that enables `hve-core@hve-core` or declares folders from an HVE-Core clone means the team default or a declared clone is in place.
-* Ask whether the user has installed the HVE-Core plugin or the HVE Core extension.
+* `.github/copilot/settings.json` or `.github/copilot/settings.local.json` that enables `hve-core@hve-core` or a focused `*@hve-core` plugin, registers a local directory marketplace (`"source": "directory"`), or declares folders from an HVE-Core clone means the team default, a live directory marketplace, or a declared clone is in place.
+* Ask whether the user has installed an HVE-Core plugin (`hve-core` or focused plugins) or the HVE Core extension.
 * VS Code settings that list HVE-Core folders come from an earlier version of this installer. Note the files that hold them. Phase 6 offers the cleanup below once the user confirms HVE-Core in a Copilot session.
 
 When a route is already active, ask whether to keep it or replace it before installing another. Then proceed to Phase 2.
@@ -159,7 +159,7 @@ Recommend a route other than the plugin when:
 
 ### Plugin Route
 
-The plugin carries the full set: agents, skills, and path-specific instructions. Slash commands and editor controls need the user, so present these steps and wait for confirmation:
+The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus six focused plugins (`hve-base`, `hve-sdlc`, `hve-project-planning`, `hve-sdlc-git`, `hve-sdlc-azure-devops`, and `hve-sdlc-security`). Choose **All or one or more focused plugins**, not both, because combining All with a focused plugin duplicates shared skills and makes bare slash-command names ambiguous. Slash commands and editor controls need the user, so present these steps and wait for confirmation:
 
 <!-- <plugin-install-steps> -->
 ```text
@@ -170,11 +170,16 @@ In Copilot Chat with the Copilot harness, send these commands one at a time:
   /plugin install hve-core@hve-core
 
 Or open the Agent Customizations editor, select Plugins, add the
-microsoft/hve-core marketplace, and install hve-core.
+microsoft/hve-core marketplace, and install hve-core (All) or any
+focused plugin (hve-base, hve-sdlc, hve-project-planning, hve-sdlc-git,
+hve-sdlc-azure-devops, or hve-sdlc-security). Do not combine All with
+focused plugins.
 
 With Copilot CLI, run these commands in a terminal instead:
   copilot plugin marketplace add microsoft/hve-core
   copilot plugin install hve-core@hve-core
+  # Or install a focused plugin instead, for example:
+  # copilot plugin install hve-base@hve-core
 VS Code discovers plugins that Copilot CLI installs.
 
 Reply "done" when the plugin is installed.
@@ -183,13 +188,13 @@ Reply "done" when the plugin is installed.
 
 Run the Copilot CLI commands only when the user asks you to. After the user confirms, proceed to Phase 6.
 
-Tell the user how to update later: select **Check for and Apply Updates** (the refresh icon) on the **Plugins** page, or run **Chat: Update Plugins**. With Copilot CLI, run `copilot plugin marketplace update hve-core`, then `copilot plugin update hve-core@hve-core`. After any update, run **Developer: Reload Window**.
+Tell the user how to update later: select **Check for and Apply Updates** (the refresh icon) on the **Plugins** page, or run **Chat: Update Plugins**. With Copilot CLI, run `copilot plugin marketplace update hve-core`, then `copilot plugin update <plugin>@hve-core` (for example, `hve-core@hve-core` or `hve-base@hve-core`). After any update, run **Developer: Reload Window**.
 
 ### Team Default Route
 
 A project can commit `.github/copilot/settings.json` so the Copilot harness offers HVE-Core to everyone who opens the repository. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
 
-Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below. When the file already exists, merge the two keys into it and keep its other entries.
+Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below. When the file already exists, merge the two keys into it and keep its other entries. Teams that only need focused topics can replace `"hve-core@hve-core": true` with one or more focused plugins such as `"hve-base@hve-core": true`, without combining All and focused plugins.
 
 <!-- <team-default-settings> -->
 ```json
@@ -343,7 +348,7 @@ Run the appropriate detection script based on the user's shell:
 
 Phase 3 recommends where to keep the clone. For native adoption, first ask whether the user already has an HVE-Core clone. When they do, use its path as the copy source and skip to Phase 5.
 
-When detection reports `IS_HVE_CORE_REPO=true`, tell the user that no install is needed. Copilot discovers the repository's own `.github/agents`, `.github/skills`, and `.github/instructions` folders, including nested package folders, without any settings.
+When detection reports `IS_HVE_CORE_REPO=true`, tell the user that no standard install is needed inside the `hve-core` repository itself: VS Code already discovers the checkout's agents, skills, and instructions (including focused topics under `.github/plugins/`) through its checked-in `.vscode/settings.json`. When the contributor wants to test local focused plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files or modifying manifests, recommend the repository-only `/setup-local-dev` skill (or `npm run plugin:local:install -- <plugin>`), which registers the checkout under a collision-free `hve-core-local` directory-marketplace alias.
 
 Otherwise, ask the following questions based on the detected environment.
 
@@ -407,19 +412,19 @@ How would you like to receive updates? (auto/controlled)
 Use this matrix to recommend where to keep the clone and how Copilot uses it. For native adoption, the clone is only the copy source, so skip the first row and ignore the last column.
 
 <!-- <decision-matrix> -->
-| Environment             | Team | Updates    | **Recommended Method**                 | Copilot Uses It Through                               |
-|-------------------------|------|------------|----------------------------------------|-------------------------------------------------------|
-| Any (simplest)          | Any  | -          | **Plugin** (Option 1, no clone needed) | The plugin                                            |
-| Local (no container)    | Solo | -          | **Method 1: Peer Clone**               | Plugin from source                                    |
-| Local (no container)    | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json` or plugin from source |
-| Local devcontainer      | Solo | Auto       | **Method 2: Git-Ignored**              | Plugin from source                                    |
-| Local devcontainer      | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json` or plugin from source |
-| Codespaces only         | Solo | Auto       | **Method 4: Codespaces**               | `.github/copilot/settings.json`                       |
-| Codespaces only         | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json` or plugin from source |
-| Both local + Codespaces | Any  | Any        | **Method 5: Multi-Root Workspace**     | Plugin from source                                    |
+| Environment             | Team | Updates    | **Recommended Method**                 | Copilot Uses It Through                                                            |
+|-------------------------|------|------------|----------------------------------------|------------------------------------------------------------------------------------|
+| Any (simplest)          | Any  | -          | **Plugin** (Option 1, no clone needed) | The plugin (All or focused topics)                                                 |
+| Local (no container)    | Solo | -          | **Method 1: Peer Clone**               | Live directory marketplace (recommended) or plugin from source                     |
+| Local (no container)    | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json`, live directory marketplace, or plugin from source |
+| Local devcontainer      | Solo | Auto       | **Method 2: Git-Ignored**              | Live directory marketplace, plugin from source, or `.github/copilot/settings.json` |
+| Local devcontainer      | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json`, live directory marketplace, or plugin from source |
+| Codespaces only         | Solo | Auto       | **Method 4: Codespaces**               | `.github/copilot/settings.json`                                                    |
+| Codespaces only         | Team | Controlled | **Method 6: Submodule**                | `.github/copilot/settings.json`, live directory marketplace, or plugin from source |
+| Both local + Codespaces | Any  | Any        | **Method 5: Multi-Root Workspace**     | Live directory marketplace (recommended) or plugin from source                     |
 <!-- </decision-matrix> -->
 
-Folders declared in `.github/copilot/settings.json` must sit inside the project's checkout. Methods 2, 3, 4, and 6 keep the clone there, so they can declare its folders; Methods 1 and 5 connect through a plugin from source.
+Folders declared in `.github/copilot/settings.json` must sit inside the project's checkout. Methods 2, 3, 4, and 6 keep the clone there, so they can declare its folders; Methods 1 and 5 keep the clone outside the checkout and connect through a live directory marketplace (recommended for live edits and focused plugins) or a plugin from source.
 
 For Codespaces, ask whether the user needs a pinned or customized copy before recommending Method 4. When they do not, recommend the Team Default Route (Option 2) instead: it needs no clone, and Copilot offers HVE-Core to everyone who opens the repository in a codespace.
 
@@ -447,7 +452,7 @@ Based on your answers:
 * [Benefit 2 matching their requirements]
 * [Benefit 3 matching their requirements]
 
-**How Copilot uses it:** [Plugin from source, folders declared in .github/copilot/settings.json, or copy source for native adoption]
+**How Copilot uses it:** [Live directory marketplace, plugin from source, folders declared in .github/copilot/settings.json, or copy source for native adoption]
 
 Would you like to proceed with this method, or see alternatives?
 ```
@@ -455,7 +460,7 @@ Would you like to proceed with this method, or see alternatives?
 
 ## Phase 4: Installation Methods
 
-Each clone method, and both ways to connect a clone to Copilot, are documented end to end in [references/installation-methods.md](references/installation-methods.md). Follow the method resolved by the decision matrix there. For native adoption, clone the source and leave it unconnected. When that file is unavailable, warn the user that installation cannot proceed for the selected method and stop rather than improvising the steps.
+Each clone method, and the ways to connect a clone to Copilot (live directory marketplace, plugin from source, or declared folders in `.github/copilot/settings.json`), are documented end to end in [references/installation-methods.md](references/installation-methods.md). Follow the method resolved by the decision matrix there. For native adoption, clone the source and leave it unconnected. When that file is unavailable, warn the user that installation cannot proceed for the selected method and stop rather than improvising the steps.
 
 ## Phase 5: Validation (Validator Persona)
 
@@ -481,7 +486,7 @@ For a clone the user already had, use its path as the base path with method `1`,
 
 **Bash:** Run [scripts/validate-installation.sh](scripts/validate-installation.sh) with the method number and base path as arguments.
 
-For the clone route, also confirm the connection: the user replied "done" after installing the clone as a plugin from source, or `.github/copilot/settings.json` declares the clone's three folders.
+For the clone route, also confirm the connection: the live directory marketplace is registered and the selected plugin is enabled, the user replied "done" after installing the clone as a plugin from source, or `.github/copilot/settings.json` declares the clone's folders.
 
 ### Success Report
 
@@ -494,7 +499,7 @@ Upon successful validation, display:
 Method [N]: [Name] installed successfully.
 
 📍 Location: [path based on method]
-🔌 Connected through: [plugin from source or .github/copilot/settings.json]
+🔌 Connected through: [live directory marketplace, plugin from source, or .github/copilot/settings.json]
 📖 Documentation: https://github.com/microsoft/hve-core/blob/main/docs/getting-started/methods/[method-doc].md
 
 🧪 Available Agents:
@@ -524,15 +529,16 @@ For Methods 3 and 5, and for a clone the user already had, verify the pre-existi
 Provide targeted guidance when steps fail:
 
 <!-- <error-recovery> -->
-| Error                            | Troubleshooting                                                                                                          |
-|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| **Not in git repo**              | Run from within a git workspace; verify `git --version`                                                                  |
-| **Clone failed**                 | Check network to github.com; verify git credentials and write permissions                                                |
-| **Validation failed**            | Repository may be incomplete; delete HVE-Core directory and re-run installer                                             |
-| **Settings update failed**       | Verify `.github/copilot/settings.json` is valid JSON and check write permissions                                         |
-| **Declared folders not loading** | Trust the workspace folder; declared folders load only in a trusted folder and must be literal paths inside the checkout |
-| **Agents listed twice**          | More than one route is installed; keep one route and remove the others                                                   |
-| **Agents or skills missing**     | Confirm the chat uses the Copilot harness, run **Developer: Reload Window**, then start a new chat session               |
+| Error                                  | Troubleshooting                                                                                                                                      |
+|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Not in git repo**                    | Run from within a git workspace; verify `git --version`                                                                                              |
+| **Clone failed**                       | Check network to github.com; verify git credentials and write permissions                                                                            |
+| **Validation failed**                  | Repository may be incomplete; delete HVE-Core directory and re-run installer                                                                         |
+| **Settings update failed**             | Verify `.github/copilot/settings.json` or `.github/copilot/settings.local.json` is valid JSON and check write permissions                            |
+| **Declared folders not loading**       | Trust the workspace folder; declared folders load only in a trusted folder and must be literal paths inside the checkout                             |
+| **Local directory plugin not loading** | Confirm the target repository folder is trusted in Copilot CLI for `settings.local.json`, verify with `copilot plugin list --json`, and reload hosts |
+| **Agents listed twice**                | More than one route is installed (or All and a focused plugin are combined); keep one route and remove the others                                    |
+| **Agents or skills missing**           | Confirm the chat uses the Copilot harness, run **Developer: Reload Window**, then start a new chat session                                           |
 <!-- </error-recovery> -->
 
 ## Rollback
@@ -546,16 +552,18 @@ any settings or devcontainer edit.
 
 These do not delete a working tree, so Checkpoint 4 does not apply. Every other
 authorization rule still does: editing `.github/copilot/settings.json`,
+`.github/copilot/settings.local.json`, `~/.copilot/settings.json`,
 `devcontainer.json`, or a `.code-workspace` file still requires Checkpoint 3.
 
-| Route or Method | Cleanup                                                                                                                                                    |
-|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Plugin          | Manage `hve-core` on the **Plugins** page of the Agent Customizations editor                                                                               |
-| Team default    | Remove the `hve-core` entries from `extraKnownMarketplaces` and `enabledPlugins` in `.github/copilot/settings.json`                                        |
-| Native adoption | Delete `.hve-tracking.json` and any copied `.github/agents/`, `.github/prompts/`, `.github/instructions/`, or `.github/skills/` content you no longer need |
-| Extension       | VS Code → Extensions → HVE Core → Uninstall                                                                                                                |
-| 3 (Mounted)     | Remove the mount from devcontainer.json and rebuild the container                                                                                          |
-| 5 (Multi-Root)  | Delete `.code-workspace` file                                                                                                                              |
+| Route or Method            | Cleanup                                                                                                                                                                                      |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Plugin                     | Manage `hve-core` (or focused plugins) on the **Plugins** page of the Agent Customizations editor                                                                                            |
+| Team default               | Remove the `hve-core` entries from `extraKnownMarketplaces` and `enabledPlugins` in `.github/copilot/settings.json`                                                                          |
+| Live directory marketplace | Remove the local marketplace alias and its `*@<alias>` entries from `~/.copilot/settings.json` or `.github/copilot/settings.local.json` (or run `copilot plugin marketplace remove <alias>`) |
+| Native adoption            | Delete `.hve-tracking.json` and any copied `.github/agents/`, `.github/prompts/`, `.github/instructions/`, or `.github/skills/` content you no longer need                                   |
+| Extension                  | VS Code → Extensions → HVE Core → Uninstall                                                                                                                                                  |
+| 3 (Mounted)                | Remove the mount from devcontainer.json and rebuild the container                                                                                                                            |
+| 5 (Multi-Root)             | Delete `.code-workspace` file                                                                                                                                                                |
 
 ### Destructive cleanup — requires Checkpoint 4
 
@@ -600,7 +608,7 @@ If user declines: "Rollback cancelled. Nothing was deleted."
 If the target is not a directory, or is not the path recorded for the selected
 method, stop and report it rather than deleting anything.
 
-For a clone, also undo its connection: manage a plugin installed from source on the **Plugins** page, or remove the clone's folders from `agentDirectories`, `skillDirectories`, and `instructionDirectories` in `.github/copilot/settings.json`. When an earlier installer version added HVE-Core entries to the `chat.*Locations` settings, remove them as described in Earlier Location Settings Cleanup. Then run **Developer: Reload Window**.
+For a clone, also undo its connection: remove its live directory-marketplace alias and `*@<alias>` entries from `~/.copilot/settings.json` or `.github/copilot/settings.local.json`, manage a plugin installed from source on the **Plugins** page, or remove the clone's folders from `agentDirectories`, `skillDirectories`, and `instructionDirectories` in `.github/copilot/settings.json`. When an earlier installer version added HVE-Core entries to the `chat.*Locations` settings, remove them as described in Earlier Location Settings Cleanup. Then run **Developer: Reload Window**.
 
 ## Authorization Guardrails
 
@@ -609,7 +617,7 @@ Never modify files without explicit user authorization. Always explain changes b
 Checkpoints requiring authorization:
 
 1. Initial Consent (Phase 1), before starting detection
-2. File Change Authorization (Checkpoint 3), before writing `.github/copilot/settings.json`, `devcontainer.json`, or a `.code-workspace` file, and before removing earlier location settings
+2. File Change Authorization (Checkpoint 3), before writing `.github/copilot/settings.json`, `.github/copilot/settings.local.json`, `~/.copilot/settings.json`, `devcontainer.json`, or a `.code-workspace` file, and before removing earlier location settings
 3. Rollback Authorization (Checkpoint 4), before any destructive rollback
 
 ### Checkpoint 3: File Change Authorization

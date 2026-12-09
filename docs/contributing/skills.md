@@ -3,7 +3,7 @@ title: Contributing Skills to HVE Core
 description: Requirements and standards for contributing skill packages to hve-core
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - skills
@@ -79,9 +79,9 @@ Skill files are typically organized in a package subdirectory by convention:
 ```
 
 > [!NOTE]
-> Tracked skills beneath a `.github/skills/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`, unless the skill's top-level license has a noncommercial qualifier.
+> Tracked skills beneath `.github/skills/<package>/` or `.github/plugins/<topic>/skills/<package>/` are included automatically when `npm run plugin:sync` derives root `plugin.json`, unless the skill's top-level license has a noncommercial qualifier. Repository-only contributor skills placed directly under `.github/skills/<skill-name>/` (without a package subdirectory, such as `setup-local-dev`) stay excluded from plugin manifests and VSIX packaging.
 
-The `scripts/` directory is **optional**. When present, it **MUST** contain at least one PowerShell script for PowerShell or cross-platform skills, and it **SHOULD** contain at least one `.sh` file when a bash implementation is also provided. Python skills may instead package executable modules under `scripts/<package>/__init__.py` and still satisfy the scripts requirement. Skills without scripts are valid and function as documentation-driven knowledge packages.
+The `scripts/` directory is **optional**. When present, it **MUST** contain at least one PowerShell script (and a `.sh` twin for Bash) for PowerShell/cross-platform skills, or executable modules for Python (`scripts/<package>/__init__.py`) or Node.js (`scripts/**/*.mjs`, `.cjs`, or `.js`, paired with `tests/*.test.mjs` unit tests). Skills without scripts are valid and function as documentation-driven knowledge packages.
 
 ### Skill Security Model
 
@@ -488,6 +488,13 @@ Python skills with a `tests/` directory **MUST** include a fuzz harness for OSSF
 * The harness uses `try: import atheris` to detect availability and degrade gracefully when not installed
 * Validation enforces this convention: builds fail when a Python skill has tests but no fuzz harness
 
+### Node.js Tests
+
+Node.js skill scripts (`.mjs`, `.cjs`, or `.js` under `scripts/`) require `node:test` unit tests:
+
+* Place `*.test.mjs` (or `*.spec.*`) modules under the skill's `tests/` directory so `npm run validate:skills` (`Test-NodeSkillConfig`) and the PR validation `node-tests` lane discover them automatically
+* Prefer Node.js built-in `node:*` modules to avoid adding third-party dependencies
+
 ### Packaging Note
 
 Co-located `tests/` directories are automatically excluded from the VSIX extension package. No additional contributor action is needed.
@@ -496,11 +503,12 @@ Co-located `tests/` directories are automatically excluded from the VSIX extensi
 
 Skills may include scripts in any of these supported languages. Each language has specific tooling and CI expectations.
 
-| Language   | Script Extension | Test Framework | Linter / Analyzer                           | CI Coverage        |
-|------------|------------------|----------------|---------------------------------------------|--------------------|
-| Bash       | `.sh`            | N/A            | shellcheck                                  | Lint only          |
-| PowerShell | `.ps1`           | Pester 6.x     | PSScriptAnalyzer                            | Full (lint + test) |
-| Python     | `.py`            | pytest         | ruff (line-length=88, target-version=py311) | Full (lint + test) |
+| Language   | Script Extension    | Test Framework | Linter / Analyzer                           | CI Coverage        |
+|------------|---------------------|----------------|---------------------------------------------|--------------------|
+| Bash       | `.sh`               | N/A            | shellcheck                                  | Lint only          |
+| Node.js    | `.mjs`/`.cjs`/`.js` | `node:test`    | `validate:skills` (`Test-NodeSkillConfig`)  | Test + coverage    |
+| PowerShell | `.ps1`              | Pester 6.x     | PSScriptAnalyzer                            | Full (lint + test) |
+| Python     | `.py`               | pytest         | ruff (line-length=88, target-version=py311) | Full (lint + test) |
 
 ### Requesting New Language Support
 

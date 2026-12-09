@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                       |
-|-------------|-----------------------------------------------------------------------------|
-| Kind        | instruction                                                                 |
-| Source      | `.github/instructions/accessibility/accessibility-identity.instructions.md` |
-| Invocation  | Applied automatically to `**/.copilot-tracking/accessibility/**`            |
-| Interactive | No                                                                          |
+| Field       | Value                                                                                             |
+|-------------|---------------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                       |
+| Source      | `.github/plugins/sdlc-security/instructions/accessibility/accessibility-identity.instructions.md` |
+| Invocation  | Applied automatically to `**/.copilot-tracking/accessibility/**`                                  |
+| Interactive | No                                                                                                |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                                                                            |
 |-------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Kind        | instruction                                                                                                                      |
-| Source      | `.github/instructions/project-planning/adr-byo-template.instructions.md`                                                         |
+| Source      | `.github/plugins/project-planning/instructions/project-planning/adr-byo-template.instructions.md`                                |
 | Invocation  | Applied automatically to `**/.copilot-tracking/adr-plans/**, **/docs/planning/adrs/**/.adr-config.yml, **/docs/planning/adrs/**` |
 | Interactive | No                                                                                                                               |
 <!-- END AUTO-GENERATED: metadata -->
