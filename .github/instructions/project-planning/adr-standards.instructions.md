@@ -190,10 +190,10 @@ ADRs are durable, version-controlled artifacts that travel with the repository a
 
 ## ASR Trigger Schema (GP-07)
 
-Architecturally Significant Requirements (ASRs) are recorded in the ADR frontmatter under `asrTriggers`. Each entry is a 3-field object:
+Architecturally Significant Requirements (ASRs) are recorded in the ADR frontmatter under `asr_triggers` (the session state keeps them in `state.asrTriggers`). Each entry is a 3-field object:
 
 ```yaml
-asrTriggers:
+asr_triggers:
   - kind: cost | performance | security | compliance | availability | scalability | maintainability | evolvability
     evidence: <free-text reference; required>
     note: <≤280 char rationale; required>
@@ -207,7 +207,7 @@ Field rules:
 
 Output-template applicability:
 
-* `madr-v4` output template: required. The Frame phase cannot exit without at least one `asrTriggers` entry recorded, or an explicit recorded determination that no ASR triggers apply.
+* `madr-v4` output template: required. The Frame phase cannot exit without at least one `state.asrTriggers` entry recorded, or an explicit recorded determination that no ASR triggers apply.
 * `y-statement` output template: optional. Prompted only when the user requests deeper analysis.
 * `adopt-template` entry mode: omitted for the adoption ADR itself. Subsequent ADRs authored under the adopted template re-introduce ASR evaluation per their own output template.
 

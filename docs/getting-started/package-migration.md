@@ -229,8 +229,8 @@ These commands became skills with the same name, so the slash command still work
 | `/git-commit-message`      | `/git-commit mode=message-only`, which writes a message for your staged changes without committing                                                  |
 | `/vally-test-write`        | `/vally-tests mode=from-artifact`, with `files=<path>`                                                                                              |
 | `/evals-import`            | `/vally-tests mode=corpus-import`, with `path=<corpus>`                                                                                             |
-| `/ado-create-pull-request` | `/pull-request action=create`, which routes Azure DevOps repositories to the `backlog-management` pull request protocol                             |
-| `/ado-get-build-info`      | The Azure DevOps build reference in the `backlog-management` skill, loaded when you ask for build status                                            |
+| `/ado-create-pull-request` | `/ado-pull-request`, which prepares or creates an Azure Repos pull request with optional work items and reviewers                                   |
+| `/ado-get-build-info`      | `/ado-build-info`, which inspects Azure Pipelines build status, failures, logs, and changes                                                         |
 
 ## Historical Catalog Support
 

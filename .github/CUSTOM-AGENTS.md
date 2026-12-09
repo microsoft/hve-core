@@ -2,7 +2,7 @@
 title: GitHub Copilot Custom Agents
 description: Specialized AI agents for planning, research, prompt engineering, documentation, and code review workflows
 author: HVE Core Team
-ms.date: 2026-11-17
+ms.date: 2026-12-06
 ms.topic: guide
 keywords:
   - copilot
@@ -59,7 +59,7 @@ Use the self-contained `rpi-challenger` skill to interrogate a confirmed subject
 | **sssc-planner**                 | Supply chain security assessment with 6-phase workflow against OpenSSF Scorecard, SLSA, Sigstore, and SBOM               | Six-phase conversational workflow; experimental                                                                                    |
 | **rai-planner**                  | Responsible AI assessment with 6-phase workflow against Microsoft Responsible AI Impact Assessment Guide and NIST AI RMF | Six-phase conversational workflow; experimental                                                                                    |
 | **system-architecture-reviewer** | Reviews system designs for trade-offs and ADR alignment                                                                  | Scoped review; delegates security concerns                                                                                         |
-| **ux-ui-designer**               | JTBD analysis, user journey mapping, and accessibility requirements                                                      | Research artifacts only; visual design in Figma                                                                                    |
+| **ux-ui-designer**               | Routes UX work to coaching, evidence-labelled UX assets, inclusion decisions, and design intent                          | Conducts no user research; writes to Figma or Mural only after explicit confirmation                                               |
 
 ### Code and Review Agents
 
@@ -76,10 +76,10 @@ subagents, and skills.
 
 ### Platform Integration Agents
 
-| Agent                  | Purpose                                                                                             | Key Constraint                                                       |
-|------------------------|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO PR/build/sprint    | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
-| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses | Planning-only; never mutates a tracker                               |
+| Agent                  | Purpose                                                                                                | Key Constraint                                                       |
+|------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO build info and sprint | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
+| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses    | Planning-only; never mutates a tracker                               |
 
 ## Agent Details
 
@@ -113,18 +113,18 @@ After Review, an automatic session offers ranked follow-up choices plus **Stop a
 
 ### ux-ui-designer
 
-**Purpose:** UX research artifacts including Jobs-to-be-Done analysis, user journey mapping, and accessibility requirements.
+**Purpose:** Routes UX practitioners between focused coaching (`ux-coaching`), evidence-labelled UX assets (`ux-artifacts`), concept-stage inclusion decisions, Design Intent Record guidance, and confirmed Figma or Mural publication.
 
-**Creates:** Research documentation using the [user journey template](../docs/templates/user-journey-template.md):
+**Creates:** One evidence-labelled asset per `ux-artifacts` mode. It does not fill the [user journey template](../docs/templates/user-journey-template.md):
 
-* JTBD analysis documenting user goals and current solution gaps
-* Journey maps tracing user behavior, emotions, and pain points across stages
-* Accessibility requirements integrated into journey stages
-* Design handoff sections with flow descriptions and principles
+* `frame-needs` documents current context and user needs
+* `map-journey` sequences journey stages from supplied evidence, with every row labelled Observed, Reported, or Assumed and its source
+* `sketch-structure`, `decide-inclusion`, and `prepare-handoff` record surface structure, inclusion decisions, and implementation-facing guidance
+* Technical accessibility questions route to the `accessibility` skill instead of being answered inline
 
-**Handoffs:** Delegates to `prd-builder` for formal product requirements, `backlog-plan` for tracked work items, and activates `rpi-research` for technical feasibility research.
+**Handoffs:** Delegates to `prd-builder` for formal product requirements and `backlog-plan` for tracked work items, and hands off to `RPI Agent`, starting with `rpi-research`, for technical feasibility research.
 
-**Critical:** Research-only. Does not generate UI designs or visual mockups. Produces artifacts that designers translate into Figma flows. Treats accessibility as a foundational constraint.
+**Critical:** Conducts no user research and never claims research occurred. Preserves the `Observed`, `Reported`, `Assumed`, and `Unresolved` evidence labels through every handoff, routes technical accessibility to `accessibility` without stating inline conformance values, leaves every human-review checkbox unchecked, and writes to Figma, FigJam, or Mural only after explicit confirmation of the exact target and change.
 
 ### prd-builder
 
@@ -290,7 +290,8 @@ Review-only: source and Git state stay read-only, and staging or posting to a PR
 
 **Workflow:** Platform and Intent Classification → Workflow Dispatch → Summary and Handoff
 
-**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates knowledge to the `backlog-management` skill, folds in ADO PR creation, build/pipeline info (and GitHub Actions), sprint, and task planning, routes PRD planning to the functional planner, and applies GitHub community-interaction guardrails for contributor-facing comments.
+**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates shared protocols to `backlog-management` and provider bindings to `ado-backlog`, `github-backlog`, and `jira`, and dispatches Azure Pipelines build info to `ado-build-info`.
+Coordinates sprint, task planning, and GitHub grooming, routes PRD planning to the functional planner, and applies `github-backlog` community-interaction guardrails for contributor-facing comments. Azure Repos pull requests use `/ado-pull-request` directly.
 
 ### functional-planner
 
