@@ -45,7 +45,8 @@ parts on a `Changes in the map:` line. Every diagram carries `accTitle` and `acc
 fills, fonts, init line, or edge IDs, so it inherits the renderer's light or dark theme and its
 sans-serif labels.
 
-Planning pulls in two optional skills on demand: it activates [rpi-research](rpi-research) only when local inspection hits genuine unknowns, alternatives, or external specs, and recommends [rpi-plan-critique](rpi-plan-critique) for complex, multi-phase, or architectural plans while skipping it for small straightforward plans (honoring any chat or canvas override). A plan gets at most one critique unless you ask for a follow-up critique. Pass `critique-effort=` to override critique subagent effort, or `subagents=none` to work inline. Confirmed user direction outranks critique advice.
+Planning pulls in two optional skills on demand: it activates [rpi-research](rpi-research) only when local inspection hits genuine unknowns, alternatives, or external specs, and recommends [rpi-plan-critique](rpi-plan-critique) for complex, multi-phase, or architectural plans while skipping it for small straightforward plans (honoring any chat or canvas override).
+A plan gets at most one critique unless you ask for a follow-up critique. Pass `critique-effort=` to override critique subagent effort, or `subagents=none` to work inline. Confirmed user direction outranks critique advice.
 
 The planner drafts every phase itself. Before drafting, it looks for skills and subagents whose descriptions say they are used during planning or with `rpi-plan` and follows each description's guidance on when and how to use it; no subagent is required.
 
@@ -61,9 +62,9 @@ Implementation and review rely on these citations to check alignment later.
 
 One input shapes the critique:
 
-| Input      | Values                                          | Effect                                                                                                                     |
-|------------|-------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `critique` | `auto` (default), `standard`, `deep`, `skip`    | `auto` runs `standard` on complex/multi-phase plans and skips small ones; explicit values force or skip critique           |
+| Input      | Values                                       | Effect                                                                                                           |
+|------------|----------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| `critique` | `auto` (default), `standard`, `deep`, `skip` | `auto` runs `standard` on complex/multi-phase plans and skips small ones; explicit values force or skip critique |
 
 Reach for a different asset when:
 
