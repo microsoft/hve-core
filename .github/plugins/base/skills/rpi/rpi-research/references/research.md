@@ -1,5 +1,5 @@
 ---
-description: "Detailed research, optional-helper, extension, participation, and evidence protocol for the rpi-research skill"
+description: "Reference protocol for rpi-research covering three-wave cycles, parallel helper subagent routing, evidence traceability, decision walkthroughs, and planning continuation."
 ---
 
 # rpi-research reference
@@ -192,17 +192,13 @@ This procedure carries out the skill's Flow step 6. A wave may pursue several in
 
 ## Optional Helpers
 
-Research runs in this context. A subagent is never required, and no phase gate depends on one. Use subagents only under the subagent-use rule in the skill's Flow; otherwise gather the evidence yourself.
+Research runs in the calling context, using `RPI Researcher` subagents when breadth or context isolation pays off and `Subagent use` permits them. Dispatch each independent question as its own narrow lane in one parallel batch rather than combining unrelated questions into a broad search.
 
-Use a subagent when isolating a bounded gathering task would improve evidence quality or protect working context, for example collecting candidate sources for one question across a large corpus, or retrieving the exact signature, schema, or example a finding needs. Keep tightly coupled or low-volume investigation here.
+Give each lane its bounded question, what the answer will decide, what is already established or ruled out, scope/exclusions, requested return kind (source pointers, exact excerpts, or both), and any explicit limit—without stating an expected conclusion.
 
-Give each independent question its own narrow lane, and dispatch independent lanes in one parallel batch rather than combining them into one broad lane. A lane's time grows with how much it reads, so narrow lanes finish sooner.
+Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset. Match those parameters to the lane's complexity and context size, defaulting to the latest models in the calling model's family. User, repository, and `effort=` overrides always take precedence.
 
-When you use one, give it the question and its purpose (what the answer will decide), what is already established or ruled out, scope and non-goals, exclusions, the requested return kind (source pointers, exact excerpts, or both), and any explicit limit. Name what the lane should find without stating the answer you expect, so it searches rather than confirms. Prefer a helper whose description says it is used during research, such as `RPI Researcher`; a general-purpose subagent given the same instructions also works. Expect a return of source locations, what each appears to contain, why it seems relevant, verbatim excerpts for requested contracts, and a brief interpretation labeled as unverified.
-
-Omit model and reasoning-effort overrides unless the current request or applicable persistent user instructions explicitly require that value for the helper.
-
-Treat the return as suggestions. Read the sources you choose to rely on, assign your own `C#` and `W#` IDs, and record only what you verified. Treat a "not found" or "not supported" return as unverified, and check the relevant sources yourself before recording it. A helper writes no artifact, classifies no evidence state, selects no recommendation, and speaks to no user. Record each helper lane's question and verified evidence in the Research Record. Do not imply a helper ran when a wave ran without one.
+Treat helper returns as suggestions: read cited sources yourself before assigning `C#`/`W#` IDs, and verify any "not found" claim directly before recording it. Helpers write no artifacts, set no evidence states, and send no user messages. Record each lane's question, model routing, and verified evidence in the Research Record.
 
 ## Evidence, Findings, and Decisions
 
