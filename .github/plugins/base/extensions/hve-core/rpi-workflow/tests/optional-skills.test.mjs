@@ -9,10 +9,12 @@ import { after, before, describe, it } from 'node:test';
 
 import { createActionHandlers } from '../lib/actions.mjs';
 import {
+    claimDelivery,
     composeDelivery,
     createFeedback,
     deriveView,
     editFeedback,
+    markDelivered,
     ModelError,
     OPTIONAL_SKILLS,
     setOptionalSkill,
@@ -171,14 +173,24 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
         assert.ok(bad.warnings.some((w) => /subagent_runs is not a list/.test(w)));
     });
 
-    it('upgrades older stored session documents lacking optionalSkills and executionMetadata', () => {
+    it('upgrades partial stored optionalSkills and rejects invalid decidedBy or isolation modes', () => {
         const doc = buildScenario('plan', Date.parse(NOW));
-        delete doc.optionalSkills;
+        doc.optionalSkills = { refine: { status: 'included', decidedBy: 'agent', reason: 'Keep' } };
         delete doc.executionMetadata;
         const upgraded = upgradeSession(doc);
         assert.deepEqual(Object.keys(upgraded.optionalSkills), [...OPTIONAL_SKILLS]);
+        assert.equal(upgraded.optionalSkills.refine.reason, 'Keep');
+        assert.equal(upgraded.optionalSkills.challenger.status, 'skipped');
         assert.deepEqual(upgraded.executionMetadata.subagentRuns, []);
         assert.doesNotThrow(() => validateSession(upgraded));
+
+        const badDecided = structuredClone(upgraded);
+        badDecided.optionalSkills.refine.decidedBy = 'robot';
+        assert.throws(() => validateSession(badDecided), (error) => error instanceof ModelError && error.code === 'storage_corrupt');
+
+        const badIso = structuredClone(upgraded);
+        badIso.executionMetadata.reviewIsolation = 'quantum';
+        assert.throws(() => validateSession(badIso), (error) => error instanceof ModelError && error.code === 'storage_corrupt');
     });
 });
 
@@ -240,6 +252,32 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
         );
         session = setOptionalSkill(session, { skill: 'walkthrough', status: 'running', decidedBy: 'agent' }, NOW).session;
         assert.equal(session.optionalSkills.walkthrough.status, 'running');
+        assert.equal(session.optionalSkills.walkthrough.reason, 'User asked', 'omitting reason preserves existing rationale');
+        session = setOptionalSkill(session, { skill: 'walkthrough', status: 'completed', decidedBy: 'agent', reason: null }, NOW).session;
+        assert.equal(session.optionalSkills.walkthrough.reason, null, 'explicit null clears rationale');
+    });
+
+    it('clears sent pendingSkillControls once optionalSkills satisfies the directive and hides Undo while sending', () => {
+        let session = buildScenario('implement', Date.parse(NOW));
+        const made = createFeedback(session, { kind: 'skill-control', skill: 'walkthrough', action: 'request' }, NOW);
+        session = made.session;
+        const id = made.result.id;
+
+        // While claimed for delivery, UI shows Sending and hides Undo so user cannot trigger a 409
+        const claimed = claimDelivery(session, [id], NOW).session;
+        const claimedHtml = html(components.optionalSkillControl(makeContext(claimed, 'implement'), 'walkthrough', { variant: 'chip' }));
+        assert.match(textOf(claimedHtml), /Sending/);
+        assert.doesNotMatch(claimedHtml, /skill-undo-walkthrough/);
+
+        // Once sent, pending overlay shows Sent: Request until state reflects the directive
+        const sent = markDelivered(session, [id], 'send', NOW).session;
+        assert.equal(deriveView(sent).pendingSkillControls.walkthrough.state, 'sent');
+
+        // When state.json updates to requested, running, or completed without record_interpretation, overlay clears
+        for (const status of ['requested', 'running', 'completed']) {
+            const progressed = { ...sent, optionalSkills: { ...sent.optionalSkills, walkthrough: { status, decidedBy: 'canvas', reason: null } } };
+            assert.equal(deriveView(progressed).pendingSkillControls.walkthrough, undefined, `clears Sent overlay when status is ${status}`);
+        }
     });
 
     it('exposes optionalSkills in get_state, structured skill-control fields in take_feedback, and set_optional_skill on sample', async () => {
@@ -328,7 +366,7 @@ describe('UI rendering for optional phases, skills bar, contextual controls, and
         assert.match(sheetOut, /Optional skill\s*:\s*Disable Refine\s*\(\s*rpi-refine\s*\)/);
     });
 
-    it('renders contextual Plan and Review optional-skill cards and fresh-context badges', () => {
+    it('renders contextual Plan and Review optional-skill cards and non-duplicated fresh-context badges', () => {
         const planSession = buildScenario('plan', Date.parse(NOW));
         const planNodes = planView.renderView(makeContext(planSession, 'plan'));
         const planHtml = html(planNodes);
@@ -336,9 +374,9 @@ describe('UI rendering for optional phases, skills bar, contextual controls, and
         assert.match(planText, /Optional planning skills/);
         assert.match(planText, /Fresh subagent/);
         assert.match(planText, /claude-sonnet-5 · high/);
-        // Verify both Plan summary critique card and Critique row carry fresh-context badges (not moved by single-parent DOM append)
-        assert.equal((planHtml.match(/Fresh subagent/g) ?? []).length, 2);
+        assert.equal((planHtml.match(/Fresh subagent/g) ?? []).length, 1, 'Critique isolation badge appears once on the Critique header');
         assert.ok(planNodes.flatMap((node) => elements(node)).some((el) => el.dataset?.skillsContext === 'plan'));
+        assert.doesNotMatch(planHtml, /skill-pill/, 'contextual cards use flat .skill-row items without nested cards');
 
         const reviewSession = buildScenario('review', Date.parse(NOW));
         const reviewNodes = reviewView.renderView(makeContext(reviewSession, 'review'));
@@ -348,8 +386,29 @@ describe('UI rendering for optional phases, skills bar, contextual controls, and
         assert.match(reviewText, /Fresh subagent/);
         assert.match(reviewText, /claude-sonnet-5 · high/);
         assert.match(reviewText, /claude-sonnet-5 · medium/);
-        assert.equal((reviewHtml.match(/Fresh subagent/g) ?? []).length, 3);
+        assert.equal((reviewHtml.match(/Fresh subagent/g) ?? []).length, 2, 'one badge per review pass (acceptance + refinement), never duplicated on the margin card');
         assert.ok(reviewNodes.flatMap((node) => elements(node)).some((el) => el.dataset?.skillsContext === 'review'));
+
+        // Verify freshContextBadges only matches exact scope skills (excludes rpi-plan from critique and rpi-walkthrough from review)
+        const scoped = structuredClone(reviewSession);
+        scoped.executionMetadata.subagentRuns = [
+            { phase: 'Plan', skill: 'rpi-plan', agent: 'planner', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'rpi-plan-critic', model: 'right-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-walkthrough', agent: 'guide', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-review', agent: 'rpi-reviewer', model: 'right-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+        ];
+        const critiqueText = textOf(html(components.freshContextBadges(makeContext(scoped, 'plan'), 'critique')));
+        assert.match(critiqueText, /right-critique-model/);
+        assert.doesNotMatch(critiqueText, /wrong-plan-model/);
+        const reviewBadgeText = textOf(html(components.freshContextBadges(makeContext(scoped, 'review'), 'review')));
+        assert.match(reviewBadgeText, /right-review-model/);
+        assert.doesNotMatch(reviewBadgeText, /wrong-walkthrough-model/);
+
+        // Completed plan_critique offers View in #skillsBar when outside Plan, and omits it on Plan
+        const implBar = html(components.optionalSkillsBar(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement')));
+        assert.match(implBar, /data-key="skill-view-plan_critique"/);
+        const planBar = html(components.optionalSkillsBar(makeContext(planSession, 'plan')));
+        assert.doesNotMatch(planBar, /data-key="skill-view-plan_critique"/);
 
         // When refine is included by agent during Review (before refinement completes), Review view shows a live Disable button
         const assembled = assembleSession({

@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas Style Guide
 description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - canvas
@@ -102,6 +102,8 @@ Every status pairs an icon and a word with its hue. These are the only vocabular
 | Priority           | High (double chevron up, danger); Medium (equals, attention); Low (chevron down, accent)                                                                                                                                                                                                                                                                                                                     |
 | Risk type          | Risk (alert, severe); Open question (question, accent); Further research (magnifier, teal); Assumption (light bulb, attention); Dependency (branch, muted); Issue or blocker (x circle, danger); other words (info, muted)                                                                                                                                                                                   |
 | Validation         | Passed (check, success); Failed (x circle, danger); Skipped (dash, muted); Unavailable (slashed circle, muted)                                                                                                                                                                                                                                                                                               |
+| Optional skill     | Included by agent (sparkle, agent); Included (check, accent); Requested (person, user); Disabled (slashed circle, muted); Optional (hollow circle, muted); Skipped by agent (dashed circle, muted); Running (filled dot, accent); Completed (check circle, success); Pending: Request (person, user); Pending: Disable (slashed circle, attention); Sent (send, accent)                                      |
+| Isolation mode     | Fresh subagent (shield check, teal); Fresh session (shield check, teal); Inline (info, muted)                                                                                                                                                                                                                                                                                                                |
 | Voice              | You (person, user); Agent (sparkle, agent)                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Typography
@@ -138,19 +140,21 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 ## Layout
 
 ```text
-+------------------------------------------------------------------------------------------+
-| [=] Task title  Research - Plan - Implement - Review - Follow-up  Needs you 3  Send 2  Live |
-+--------------+-------------------------------------------------------------+-------------+
-| Navigator    | Context bar: phase, artifact, updated, readiness, actions    | Steer       |
-|  filter      |-------------------------------------------------------------|  Needs your |
-|  outline     | Row text (70ch)                    | Margin: decisions,      |  input      |
-|  items       |                                    | notes, comments         |  Decided    |
-|              | Row text                           | Margin                  |  Feedback   |
-|              | ...                                                          |  Add input  |
-+--------------+-------------------------------------------------------------+-------------+
++------------------------------------------------------------------------------------------------------+
+| [=] Task title  Plan - Implement - Review - Follow-up | Research (Optional)  Needs you 3  Send 2  Live |
++------------------------------------------------------------------------------------------------------+
+| Optional phases & skills: [Challenge] [Research] [Plan critique] [Refine] [Walkthrough]              |
++--------------+-------------------------------------------------------------------------+-------------+
+| Navigator    | Context bar: phase, artifact, updated, readiness, actions               | Steer       |
+|  filter      |-------------------------------------------------------------------------|  Needs your |
+|  outline     | Row text (70ch)                    | Margin: decisions,                 |  input      |
+|  items       |                                    | notes, comments                    |  Decided    |
+|              | Row text                           | Margin                             |  Feedback   |
+|              | ...                                                                     |  Add input  |
++--------------+-------------------------------------------------------------------------+-------------+
 ```
 
-* Regions: header (48px), navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The navigator and steering panel use `--rw-bg-subtle`.
+* Regions: header (48px), compact optional phases & skills strip, navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The header, skills strip, navigator, and steering panel use `--rw-bg-subtle`.
 * Session line: the line under the task title starts with the session button, a 20px bordered chip with the nodes icon, the session name, the loop count ("Offline trail maps · 2 loops"), and a chevron that turns when its menu is open. It keeps its natural width up to 30 characters and never shrinks below it while the line has room.
   For a real session, the follow state comes next: the active icon and "Following" in the accent hue, or the pause icon and "Paused" in the attention hue followed by a Resume following link button. Assistive technology hears "Following the running loop" or "Paused: following the running loop is paused".
 * Source label: the session line continues with where the content comes from.
