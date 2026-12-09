@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, confidenceMeta, h, icon, PHASE_STATUS, PRIORITY, riskTypeMeta, sr } from './dom.mjs';
+import { badge, confidenceMeta, h, icon, ISOLATION_META, PHASE_STATUS, PRIORITY, riskTypeMeta, sr } from './dom.mjs';
 import { progressMark } from './diagram.mjs';
 import { ID_KINDS, LEGEND_GROUPS, LINK_ICONS } from './ids.mjs';
 
@@ -38,7 +38,9 @@ export function legendContent() {
                 h('dt', null, h('span', { class: 'legend-badges' }, ['H', 'M', 'L'].map((key) => badge(PRIORITY[key], { strong: true })))),
                 h('dd', null, h('strong', { text: 'Priority' }), ' Of a risk or open question.'),
                 h('dt', null, h('span', { class: 'legend-badges' }, ['risk', 'open question', 'further research'].map((word) => badge(riskTypeMeta(word), { strong: true })))),
-                h('dd', null, h('strong', { text: 'Type' }), ' Of a row in Risks and open questions.'))),
+                h('dd', null, h('strong', { text: 'Type' }), ' Of a row in Risks and open questions.'),
+                h('dt', null, h('span', { class: 'legend-badges' }, ['fresh-subagent', 'fresh-session', 'inline'].map((key) => badge(ISOLATION_META[key])))),
+                h('dd', null, h('strong', { text: 'Isolation' }), ' How Plan critique, Review, or Refine ran: isolated fresh context or inline.'))),
         section('legend-phase', 'Phase status',
             h('dl', { class: 'legend-list' },
                 h('dt', null, h('span', { class: 'legend-badges' }, badge(PHASE_STATUS.provided))),

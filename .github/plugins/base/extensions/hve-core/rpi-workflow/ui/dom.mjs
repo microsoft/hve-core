@@ -446,8 +446,8 @@ export function idTag(label, iconName) {
 
 /** A button with an icon and a visible or hidden label. */
 export function button(label, options = {}) {
-    const { iconName, onClick, kind = 'neutral', hideLabel = false, disabled = false, title, attrs = {} } = options;
-    return h('button', { type: 'button', class: ['btn', `btn-${kind}`, hideLabel ? 'btn-icon' : null], disabled, title: title ?? (hideLabel ? label : undefined), onclick: onClick, ...attrs }, iconName ? icon(iconName) : null, hideLabel ? sr(label) : h('span', { text: label }));
+    const { iconName, onClick, kind = 'neutral', hideLabel = false, disabled = false, title, className, attrs = {} } = options;
+    return h('button', { type: 'button', class: ['btn', `btn-${kind}`, hideLabel ? 'btn-icon' : null, className], disabled, title: title ?? (hideLabel ? label : undefined), onclick: onClick, ...attrs }, iconName ? icon(iconName) : null, hideLabel ? sr(label) : h('span', { text: label }));
 }
 
 /** Plural helper: "1 item", "2 items". */

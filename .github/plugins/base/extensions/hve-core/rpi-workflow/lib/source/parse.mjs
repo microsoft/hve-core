@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 import {
+    ISOLATION_MODES,
+    OPTIONAL_SKILL_DECIDED_BY,
+    OPTIONAL_SKILL_STATUSES,
+    OPTIONAL_SKILLS,
+} from '../model.mjs';
+import {
     bodyOf,
     checkboxHeading,
     codeBlocks,
@@ -190,11 +196,7 @@ function taskLink(value) {
     return { taskId, taskSlug: str(link.task_slug) ?? taskId, statePath };
 }
 
-const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement', 'challenge', 'walkthrough']);
-const OPTIONAL_SKILL_KEYS = Object.freeze(['challenger', 'research', 'plan_critique', 'refine', 'walkthrough']);
-const OPTIONAL_SKILL_STATUSES = new Set(['included', 'requested', 'disabled', 'skipped', 'running', 'completed']);
-const OPTIONAL_SKILL_DECIDED_BY = new Set(['agent', 'user', 'canvas', 'default']);
-const ISOLATION_MODES = new Set(['fresh-subagent', 'fresh-session', 'inline']);
+export const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement', 'challenge', 'walkthrough']);
 
 function parseOptionalSkills(raw, warnings) {
     if (raw === undefined || raw === null) return null;
@@ -203,7 +205,7 @@ function parseOptionalSkills(raw, warnings) {
         return null;
     }
     const parsed = {};
-    for (const key of OPTIONAL_SKILL_KEYS) {
+    for (const key of OPTIONAL_SKILLS) {
         const entry = raw[key];
         if (entry === undefined || entry === null) continue;
         if (!isObject(entry)) {
@@ -211,16 +213,16 @@ function parseOptionalSkills(raw, warnings) {
             continue;
         }
         const statusRaw = str(entry.status)?.toLowerCase() ?? null;
-        if (statusRaw && !OPTIONAL_SKILL_STATUSES.has(statusRaw)) {
+        if (statusRaw && !OPTIONAL_SKILL_STATUSES.includes(statusRaw)) {
             warnings.push(`optional_skills.${key} has unrecognized status "${entry.status}".`);
         }
         const decidedRaw = str(entry.decided_by ?? entry.decidedBy)?.toLowerCase() ?? null;
-        if (decidedRaw && !OPTIONAL_SKILL_DECIDED_BY.has(decidedRaw)) {
+        if (decidedRaw && !OPTIONAL_SKILL_DECIDED_BY.includes(decidedRaw)) {
             warnings.push(`optional_skills.${key} has unrecognized decided_by "${entry.decided_by ?? entry.decidedBy}".`);
         }
         parsed[key] = {
-            status: statusRaw && OPTIONAL_SKILL_STATUSES.has(statusRaw) ? statusRaw : null,
-            decidedBy: decidedRaw && OPTIONAL_SKILL_DECIDED_BY.has(decidedRaw) ? decidedRaw : null,
+            status: statusRaw && OPTIONAL_SKILL_STATUSES.includes(statusRaw) ? statusRaw : null,
+            decidedBy: decidedRaw && OPTIONAL_SKILL_DECIDED_BY.includes(decidedRaw) ? decidedRaw : null,
             reason: str(entry.reason),
         };
     }
@@ -236,7 +238,7 @@ function parseExecutionMetadata(raw, warnings) {
     const isolation = (field, value) => {
         const normalized = str(value)?.toLowerCase() ?? null;
         if (!normalized) return null;
-        if (!ISOLATION_MODES.has(normalized)) {
+        if (!ISOLATION_MODES.includes(normalized)) {
             warnings.push(`execution_metadata.${field} has unrecognized isolation mode "${value}".`);
             return null;
         }

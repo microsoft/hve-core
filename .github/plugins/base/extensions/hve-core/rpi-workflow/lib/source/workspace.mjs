@@ -9,7 +9,7 @@ import path from 'node:path';
 import { buildTraces, ModelError } from '../model.mjs';
 import { assembleSession, lineageStatusOf, mergeImport, withoutDispositions } from './assemble.mjs';
 import { titleOf, parseDocument } from './markdown.mjs';
-import { artifactKind, parseArtifact, parseState } from './parse.mjs';
+import { ARTIFACT_KINDS, artifactKind, parseArtifact, parseState } from './parse.mjs';
 import { buildTree, humanizeSlug } from './tree.mjs';
 import { checkWorkspacePath, FileError, resolveWorkspaceFile } from '../workspace-files.mjs';
 
@@ -492,9 +492,8 @@ export async function checkSourceLocations(workspace, session) {
 const DOCUMENT_PHASES = Object.freeze({ research: 'research', plan: 'plan', changes: 'implement', review: 'review' });
 
 /** The files a task's view reads: its state, the current work's documents, optional skill pointers, and every document the state lists. */
-const WATCHED_ARTIFACT_KEYS = [...ARTIFACT_KEYS, 'challenge', 'walkthrough'];
 function watchedFiles(statePath, state) {
-    return [...new Set([statePath, ...WATCHED_ARTIFACT_KEYS.map((key) => state.artifacts[key]), ...WATCHED_ARTIFACT_KEYS.flatMap((key) => state.documents[key] ?? [])].filter(Boolean))];
+    return [...new Set([statePath, ...ARTIFACT_KINDS.map((key) => state.artifacts[key]), ...ARTIFACT_KINDS.flatMap((key) => state.documents[key] ?? [])].filter(Boolean))];
 }
 
 /**

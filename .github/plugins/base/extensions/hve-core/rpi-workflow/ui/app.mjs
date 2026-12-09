@@ -22,7 +22,6 @@ import * as reviewView from './view-review.mjs';
 
 /** RPI Workflow page: data sync, navigation, user actions, and shell rendering. */
 
-const PHASES = ['research', 'plan', 'implement', 'review', 'followup'];
 const VIEWS = { research: researchView, plan: planView, implement: implementView, review: reviewView, followup: followupView };
 const $ = (id) => document.getElementById(id);
 
@@ -300,7 +299,7 @@ function setHash() {
 
 function phaseFromHash() {
     const match = /phase=([a-z]+)/.exec(location.hash);
-    return match && PHASES.includes(match[1]) ? match[1] : null;
+    return match && RAIL_PHASES.includes(match[1]) ? match[1] : null;
 }
 
 /** The phase the agent works in, or null before the first load. */
@@ -314,7 +313,7 @@ const agentPhase = () => state.data?.session.session.activePhase ?? null;
  * @param {{ agent?: boolean }} [options]
  */
 function setPhase(phase, options = {}) {
-    if (!PHASES.includes(phase)) return;
+    if (!RAIL_PHASES.includes(phase)) return;
     if (!options.agent && phase !== agentPhase()) stopFollowing();
     previews?.closeAll();
     if (phase !== state.ui.phase) {
@@ -343,7 +342,7 @@ const pendingSuggestionFor = (sectionId) => state.data?.session.feedback.find((i
 /** Shows and focuses the open editor, switching to its phase when needed. */
 function focusEditor(sectionId) {
     const section = state.data.session.sections[sectionId];
-    if (section?.doc && PHASES.includes(section.doc) && state.ui.phase !== section.doc) setPhase(section.doc);
+    if (section?.doc && RAIL_PHASES.includes(section.doc) && state.ui.phase !== section.doc) setPhase(section.doc);
     window.requestAnimationFrame(() => {
         const area = $(`edit-${sectionId}`);
         revealRow(area, act);
@@ -768,11 +767,12 @@ const act = {
             reportFailure(`Not saved: ${error.message}`);
         }
     },
-    async transition(id, to, extra = {}) {
+    async transition(id, to, extra = {}, options = {}) {
         try {
             await api('/api/feedback/transition', { id, to, ...extra });
             state.ui.corrections.delete(id);
-            announce(to === 'applied' ? 'Marked as understood.' : to === 'corrected' ? 'Correction saved. It waits in Review and send.' : to === 'dismissed' ? 'Removed. It will not be sent.' : 'Updated.');
+            const message = options.announcement ?? (to === 'applied' ? 'Marked as understood.' : to === 'corrected' ? 'Correction saved. It waits in Review and send.' : to === 'dismissed' ? 'Removed. It will not be sent.' : 'Updated.');
+            announce(message);
             await refresh();
             return true;
         } catch (error) {
@@ -1121,8 +1121,7 @@ const act = {
     /** Undoes an unsent optional-skill request or disable directive. */
     async undoSkillControl(skill, feedbackId) {
         const meta = OPTIONAL_SKILL_UI[skill];
-        const ok = await act.transition(feedbackId, 'dismissed');
-        if (ok) announce(`Undid pending optional skill change for ${meta?.label ?? skill}.`);
+        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid pending optional skill change for ${meta?.label ?? skill}.` });
     },
     /** Hides a delivery notice until its items change, keeping focus in the status area when it had it. */
     dismissDeliveryNotice(signature) {
@@ -1656,7 +1655,8 @@ function renderNavigator() {
 
 function phaseReached(phase) {
     const status = state.data.session.phases[phase].status;
-    return status !== 'upcoming' && status !== 'skipped';
+    if (status !== 'upcoming' && status !== 'skipped') return true;
+    return phase === 'research' && Boolean(state.data.session.sections['research-summary']);
 }
 
 function renderContextBar() {
@@ -1728,7 +1728,7 @@ function renderDocument() {
                 h('h3', { text: heading }),
                 h('p', { text: 'Core RPI starts with Plan and pulls in rpi-research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
                 others ? h('p', { text: `Earlier ${DOCUMENT_NOUNS[phase]}s from this session are in the Document list above.` }) : null,
-                optionalSkillControl(context(), 'research', { prefix: 'empty-' }),
+                optionalSkillControl(context(), 'research', { prefix: 'empty-', variant: 'row' }),
                 h('div', { class: 'btn-row' },
                     button(`Go to ${PHASE_META[state.data.session.session.activePhase].label}`, { kind: 'primary', iconName: 'arrow-right', onClick: () => setPhase(state.data.session.session.activePhase) }))));
             return;
@@ -1953,11 +1953,16 @@ function closeLane(returnFocus) {
 /** Describes the focused control so a re-render can find it, or a sensible neighbor when it is gone. */
 function focusKey() {
     const element = document.activeElement;
-    if (!element || element === document.body || !$('workspace').contains(element)) return null;
+    const inWorkspace = $('workspace')?.contains(element);
+    const inSkillsBar = $('skillsBar')?.contains(element);
+    if (!element || element === document.body || (!inWorkspace && !inSkillsBar)) return null;
     const selection = typeof element.selectionStart === 'number' ? [element.selectionStart, element.selectionEnd] : null;
     const holder = element.closest('[data-item], [data-row]');
+    const skillHolder = element.closest('[data-skill]');
     const fallback = {
         holder: holder ? (holder.dataset.item ? ['item', holder.dataset.item] : ['row', holder.dataset.row]) : null,
+        skill: skillHolder?.dataset.skill ?? null,
+        inSkillsBar: Boolean(inSkillsBar),
         heading: element.closest('.steer-section')?.getAttribute('aria-labelledby') ?? null,
         status: Boolean(element.closest('.status-area')),
     };
@@ -1988,6 +1993,12 @@ function restoreFocus(key) {
     if (element && (document.activeElement === element || focusQuietly(element))) {
         if (key.selection && typeof element.setSelectionRange === 'function') element.setSelectionRange(key.selection[0], key.selection[1]);
         return;
+    }
+    // When a skill toggle swaps between Request/Disable and Undo, keep focus on that skill's updated button.
+    if (key.skill) {
+        const root = key.inSkillsBar ? $('skillsBar') : $('workspace');
+        const replacement = root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"] button`) ?? root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"]`);
+        if (replacement && focusQuietly(replacement)) return;
     }
     // The control went away: move to its card or row, then to its steering section heading, or to the status area.
     const holder = key.holder ? document.querySelector(`[data-${key.holder[0]}="${CSS.escape(key.holder[1])}"]`) : null;
