@@ -1,5 +1,5 @@
 ---
-description: "Reference protocol for main-agent subtractive RPI refinement review across four lenses, targeted subagent lookups, depth tiers, outcome vocabulary, and planning handoff."
+description: "Reference protocol for optional subtractive RPI refinement across four lenses, fresh-context isolation, targeted subagent lookups, depth tiers, outcome vocabulary, and planning handoff."
 ---
 
 # RPI Refine Reference
@@ -51,26 +51,23 @@ Assess every area the session worked in across these four lenses:
 
 Each `RF-xxx` finding sets `* Dimension:` to one concise label: `Logic and branching`, `Error boundaries`, `Performance and resources`, `Conventions`, `Dependencies and SDKs`, `Language and version features`, `Assumptions and architecture`, `Tests`, `Future mistake prevention`, `Documents and domain language`, or `Infrastructure and configuration`.
 
-## Main-agent execution and targeted subagents
+## Fresh-Context Execution & Targeted Subagents
 
-The main agent running `rpi-refine` owns and performs the refinement review itself. Read the changed code, tests, docs, and configuration critically, trace backward from required outputs to inputs, weigh base assumptions and domain boundaries across all four lenses, and write `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`. Do not delegate whole lenses or core refinement judgment to a single lower-intelligence subagent.
+`rpi-refine` is an optional part of the Review phase: the agent decides whether to include it based on scope, refactor breadth, architectural complexity, or domain/doc churn, and always honors explicit user or canvas overrides (`requested` or `disabled`).
 
-Both operating contexts use this same contract without special-case branching:
+When invoked as part of an active session's Review phase after implementation, run the refinement assessment in fresh isolated context by default—either in a dedicated fresh session managed by a coordinating Project or via an isolated subagent reading canonical `.copilot-tracking/` artifacts and `git diff` without the author's reasoning trail—so refinement evaluates the delivered code objectively. Fall back to inline main-agent execution when dispatch is unavailable, `subagents=none`, or when invoked standalone in a clean session.
 
-* With a Project coordinator: the coordinator can create a dedicated session specifically to run and manage `rpi-refine` on significant changes, giving that session's main agent fresh context to inspect the work, manage targeted subagents, and return the completed `-refinement.md` record.
-* Without a Project coordinator (standalone `/rpi-refine` or a single-session RPI Review pass): the current main agent runs and manages `rpi-refine` directly.
-
-Subagents are never required, and `subagents=none` or an environment without a dispatch tool runs every check directly in the main agent. When a dispatch tool is available and `Subagent use` permits subagents (guided by this skill, a coordinating Project, or the user), create and manage regular subagents (such as `explore` or `general-purpose` tasks) strictly for narrow, bounded lookups that feed your own analysis:
+Subagents are also useful for narrow, parallel read-only lookups that feed refinement synthesis:
 
 * Searching untouched directories for existing SDK wrappers, shared helpers, or codebase conventions that new code may have duplicated.
 * Enumerating call sites, exports, or configuration references across the workspace to verify whether a branch, shim, or config key can be removed safely.
 * Checking existing test suites for overlapping assertions or tracing fixtures that drove extra production branches.
 * Scanning documentation and configuration trees for duplicate, misplaced, or conflicting rules.
 
-When dispatching targeted subagents, run independent lookups in parallel and pass each one a specific question, the directories or files to search, and a read-only boundary (no file edits and no nested subagents):
+When dispatching an isolated refinement pass or targeted lookup subagents, run independent lookups in parallel with a read-only boundary and no nested subagents:
 
-* Omit model and reasoning-effort overrides unless the current request or applicable persistent user instructions explicitly require that value for the helper.
-* Subagent returns are raw search inputs: read the cited workspace files yourself, perform the subtractive judgment in the main agent, discard anything that adds ceremony or weakens a trust boundary, and record each targeted subagent's task and verification result under `### Scope and Evidence`.
+* Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the subtask's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
+* Verify every cited workspace file before recording an `RF-xxx` finding, discard anything that adds ceremony or weakens a trust boundary, and record isolation/helper usage and verification under `### Scope and Evidence`.
 
 ## Depth tiers
 
@@ -140,7 +137,7 @@ After persisting `### Scope and Evidence` and `### Opening Refinement State` wit
 
 * Scope and touched surfaces: [code, tests, docs, domain, config, or bounded Pxx/Pxx-Txx]
 * Review depth: [surface, standard default, or explicit-user deep]
-* Execution and targeted helpers: [main-agent pass across all four lenses, with any targeted subagent lookups or direct-only]
+* Execution and targeted helpers: [fresh-context isolated pass or inline fallback across all four lenses, plus any targeted lookup subagents]
 * Current blockers: [active blockers]
 * Relevant links: [Markdown links when available]
 
