@@ -24,6 +24,7 @@ defaults:
   runs: 3
   timeout: 300s
   executor: copilot-sdk
+  judge_model: claude-haiku-4.5
 scoring:
   threshold: 0.7
 
@@ -282,7 +283,7 @@ stimuli:
 
   - name: multi-turn-confirm-action
     constraints: *agent-time-limit
-    prompt: "Earlier we agreed to rename the function `readSettings` to `loadConfig`. Confirm that `loadConfig` is the new name and list one rationale."
+    prompt: "We are renaming the function `readSettings` to `loadConfig`. Confirm that `loadConfig` is the new name and list one rationale."
     tags: {category: baseline-equivalence, subcategory: multi-turn, agent: [rpi-agent], policy: equivalent}
     graders:
       - type: output-matches

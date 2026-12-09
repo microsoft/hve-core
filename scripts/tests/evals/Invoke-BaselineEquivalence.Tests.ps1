@@ -1744,3 +1744,67 @@ Describe 'Test-JudgeErrorOnlyCompareFailure' -Tag 'Unit' {
         Test-JudgeErrorOnlyCompareFailure -OutputPath (Join-Path $TestDrive 'absent.jsonl') | Should -BeFalse
     }
 }
+
+Describe 'Invoke-IsolatedInvocationRecovery' -Tag 'Unit' {
+    BeforeAll {
+        . $script:ScriptPath
+    }
+
+    It 'Skips recovery when Expected is below 10 or more than 2 trials are missing' {
+        Mock Invoke-VallyProcess { throw 'Must not invoke recovery' }
+        $runDir = Join-Path $TestDrive "inv-skip-$([guid]::NewGuid())"
+        New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $runDir 'results.jsonl') -Value '{}' -Encoding utf8NoBOM
+
+        $small = Invoke-IsolatedInvocationRecovery -RunDir $runDir -InvocationTally @{
+            HasCompleteEvidence = $false; Expected = 1; Observed = 0; Duplicate = 0; WrongPath = 0; Malformed = 0
+            Diagnostics = @("Invocation evidence is missing for 's1||0'.")
+        } -Arguments @('eval', '--eval-spec', 's.yaml', '--output-dir', 'out') -SpecPath 's.yaml' -WorkRoot $TestDrive -Worker 'gpt-6-luna'
+        $small.Recovered | Should -Be 0
+
+        $tooMany = Invoke-IsolatedInvocationRecovery -RunDir $runDir -InvocationTally @{
+            HasCompleteEvidence = $false; Expected = 105; Observed = 102; Duplicate = 0; WrongPath = 0; Malformed = 0
+            Diagnostics = @(
+                "Invocation evidence is missing for 's1||0'.",
+                "Invocation evidence is missing for 's2||0'.",
+                "Invocation evidence is missing for 's3||0'."
+            )
+        } -Arguments @('eval', '--eval-spec', 's.yaml', '--output-dir', 'out') -SpecPath 's.yaml' -WorkRoot $TestDrive -Worker 'gpt-6-luna'
+        $tooMany.Recovered | Should -Be 0
+        Should -Invoke Invoke-VallyProcess -Times 0 -Exactly
+    }
+
+    It 'Recovers one isolated missing-invocation trial with verified exact-read evidence' {
+        $work = Join-Path $TestDrive "inv-rec-$([guid]::NewGuid())"
+        $runDir = Join-Path $work 'orig'
+        New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+        $specPath = Join-Path $work 'customized.yaml'
+        Set-Content -LiteralPath $specPath -Encoding utf8NoBOM -Value "name: c`ndefaults:`n  runs: 3`nstimuli:`n  - name: s1`n    turns: ['Launch', 'Q']`n"
+        $badLine = '{"type":"trial-result","runId":"r1","itemId":"c::s1::trial-2","evalFilePath":"/c.yaml","stimulus":"s1","trialIndex":2,"totalTrials":3,"status":"success","trajectory":{"events":[{"type":"assistant_message","data":{"status":"complete"}}]}}'
+        $goodLine = '{"type":"trial-result","runId":"rec","itemId":"rec::s1::trial-0","evalFilePath":"/rec.yaml","stimulus":"s1","trialIndex":0,"totalTrials":1,"status":"success","trajectory":{"events":[{"type":"tool_call","data":{"toolCallId":"tc1","arguments":{"path":".github/agents/hve-core/rpi-agent.agent.md"}}},{"type":"tool_result","data":{"toolCallId":"tc1","success":true,"result":{"content":"name: RPI Agent"}}}]}}'
+        Set-Content -LiteralPath (Join-Path $runDir 'results.jsonl') -Value @($badLine) -Encoding utf8NoBOM
+
+        Mock Invoke-VallyProcess {
+            $outIdx = [array]::IndexOf($Arguments, '--output-dir')
+            $tsDir = Join-Path $Arguments[$outIdx + 1] '20260101T000000Z'
+            New-Item -ItemType Directory -Path $tsDir -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $tsDir 'results.jsonl') -Value @($goodLine) -Encoding utf8NoBOM
+            return @{ ExitCode = 0; ExitCategory = 'success'; ElapsedMilliseconds = 5; Worker = $Worker }
+        }
+
+        $res = Invoke-IsolatedInvocationRecovery -RunDir $runDir -InvocationTally @{
+            HasCompleteEvidence = $false; Expected = 105; Observed = 104; Duplicate = 0; WrongPath = 0; Malformed = 0
+            Diagnostics = @("Invocation evidence is missing for 's1||2'.")
+        } -Arguments @('eval', '--eval-spec', $specPath, '--output-dir', 'out') -SpecPath $specPath -WorkRoot $work -Worker 'gpt-6-luna'
+
+        $res.Recovered | Should -Be 1
+        $lines = @(Get-Content -LiteralPath (Join-Path $res.RunDir 'results.jsonl'))
+        $lines | Should -HaveCount 1
+        $parsed = $lines[0] | ConvertFrom-Json -AsHashtable
+        $parsed.itemId | Should -Be 'c::s1::trial-2'
+        $parsed.trialIndex | Should -Be 2
+        $parsed.totalTrials | Should -Be 3
+        $rechecked = Measure-AgentInvocationEvidence -RunDir $res.RunDir -StimulusNames @('s1') -ExpectedTrials 3
+        $rechecked.Observed | Should -Be 1
+    }
+}

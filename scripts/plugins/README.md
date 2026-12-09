@@ -27,7 +27,7 @@ PowerShell tooling for synchronizing root `plugin.json` with the complete distri
 
 ## Manifest Output
 
-The script discovers these git-tracked paths beneath `.github` and emits repository-relative `.github/...` component paths:
+The script discovers these git-tracked paths under `.github/` and `.github/plugins/<topic>/` and emits their actual repository-relative paths:
 
 * `agents/<package>/**/*.agent.md`
 * `prompts/<package>/**/*.prompt.md`, mapped to `commands`, which stays empty because HVE Core no longer accepts prompt files
@@ -66,6 +66,20 @@ The catalog at `.github/plugin/marketplace.json` includes the root All plugin. E
 An additional manifest can select components from the All inventory. Its paths must resolve inside its own source directory to the same tracked components, under the same component kinds. Sync checks these manifests but writes only the root manifest. Adding a locator does not add a VSIX.
 
 The Copilot CLI registration `microsoft/hve-core` tracks `main`; there are no release-channel plugin registrations. The catalog always locates the plugin root relative to the registered repository ref.
+
+## Local Plugin Development
+
+Contributor tooling for testing focused plugins live from a local checkout lives in `scripts/plugins/local-plugin.mjs` (paired with the repo-only `/setup-local-dev` skill). Its commands update only user `~/.copilot/settings.json` or gitignored `.github/copilot/settings.local.json` under a local `hve-core-local` directory-marketplace alias and never alter `.github/plugin/marketplace.json` or `plugin.json`.
+
+| npm Command                               | Description                                                                 |
+|-------------------------------------------|-----------------------------------------------------------------------------|
+| `npm run plugin:local:list`               | Show catalog plugins and current local and published enablement status      |
+| `npm run plugin:local:marketplace:add`    | Register the local directory-marketplace alias in Copilot settings          |
+| `npm run plugin:local:marketplace:remove` | Remove the local marketplace alias and its enablement entries               |
+| `npm run plugin:local:install`            | Enable one or more local plugins live (auto-registers the alias if missing) |
+| `npm run plugin:local:uninstall`          | Remove local enablement for one or more plugins                             |
+
+Always include `--` before arguments or flags so npm forwards options such as `--dry-run`, `--json`, and `--scope` to the script (for example, `npm run plugin:local:install -- hve-base --dry-run` or `npm run plugin:local:list -- --json`). For full options and host caveats, see [Live local plugin testing](../../.vscode/README.md#live-local-plugin-testing) and [Copilot Plugin](../../docs/getting-started/methods/cli-plugins.md#install-from-a-clone-or-branch).
 
 ## Release Boundary
 

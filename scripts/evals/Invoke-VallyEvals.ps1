@@ -124,6 +124,7 @@ param(
     [ValidateSet('agent','prompt','instruction','skill')]
     [string[]]$Kind = @(),
     [string]$Model = 'gpt-6-luna',
+    [string]$ReasoningEffort,
     [string]$VallyCommand = 'vally',
     [string]$EquivalenceDriverPath,
     [ValidateSet('devloop','calibration','ci')]
@@ -769,17 +770,23 @@ foreach ($runKey in $uniqueSpecRuns.Keys) {
     }
 
     $tagBanner = if (-not [string]::IsNullOrWhiteSpace($tag)) { " --tag $tag" } else { '' }
-    Write-Host "Running: vally eval --eval-spec $specRel --model $Model$tagBanner" -ForegroundColor Cyan
-    $result = Invoke-VallySpec `
-        -SpecPath $specAbs `
-        -OutputDir $specOut `
-        -Model $Model `
-        -VallyCommand $VallyCommand `
-        -LogPath $specLog `
-        -Tag $tag `
-        -RunKey $runKey `
-        -InputDigest $inputDigest `
-        -Worker $(if ($assignedShard) { $ShardId } else { $specKey })
+    $effortBanner = if (-not [string]::IsNullOrWhiteSpace($ReasoningEffort)) { " --reasoning-effort $ReasoningEffort" } else { '' }
+    Write-Host "Running: vally eval --eval-spec $specRel --model $Model$effortBanner$tagBanner" -ForegroundColor Cyan
+    $invokeParams = @{
+        SpecPath    = $specAbs
+        OutputDir   = $specOut
+        Model       = $Model
+        VallyCommand = $VallyCommand
+        LogPath     = $specLog
+        Tag         = $tag
+        RunKey      = $runKey
+        InputDigest = $inputDigest
+        Worker      = $(if ($assignedShard) { $ShardId } else { $specKey })
+    }
+    if (-not [string]::IsNullOrWhiteSpace($ReasoningEffort)) {
+        $invokeParams['ReasoningEffort'] = $ReasoningEffort
+    }
+    $result = Invoke-VallySpec @invokeParams
     $result['specRel'] = $specRel
     $result['tag'] = $tag
     foreach ($timing in @($result.phaseTimings)) { $phaseTimings.Add($timing) }

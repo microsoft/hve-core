@@ -959,7 +959,7 @@ $($script:SsscDisclaimerText)
             } | Should -Throw '*already been added*'
         }
 
-        It 'Declares and loads all six default canonical disclaimer sources without duplicate slugs' {
+        It 'Declares and loads all seven default canonical disclaimer sources without duplicate slugs' {
             $scriptFile = (Resolve-Path (Join-Path $PSScriptRoot '../../linting/Validate-PlannerArtifacts.ps1')).Path
             $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
             $paramAst = (Get-Command $scriptFile).ScriptBlock.Ast.ParamBlock.Parameters |
@@ -971,13 +971,14 @@ $($script:SsscDisclaimerText)
                 ) | ForEach-Object { $_.Value }
             )
 
-            $defaultSources | Should -HaveCount 6
+            $defaultSources | Should -HaveCount 7
             $defaultSources | Should -Be @(
-                '.github/skills/project-planning/security-disclaimers/SKILL.md'
-                '.github/skills/privacy/privacy-disclaimers/SKILL.md'
-                '.github/skills/rai/rai-disclaimers/SKILL.md'
-                '.github/skills/project-planning/project-planning-disclaimers/SKILL.md'
-                '.github/skills/coding-standards/code-review/references/code-review-disclaimer.md'
+                '.github/plugins/sdlc-security/skills/project-planning/security-disclaimers/SKILL.md'
+                '.github/plugins/sdlc-security/skills/privacy/privacy-disclaimers/SKILL.md'
+                '.github/plugins/sdlc-security/skills/rai/rai-disclaimers/SKILL.md'
+                '.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md'
+                '.github/plugins/base/skills/coding-standards/code-review/references/code-review-disclaimer.md'
+                '.github/plugins/sdlc-security/skills/accessibility/accessibility/references/accessibility-review-disclaimer.md'
                 '.github/skills/shared/disclaimer-language/SKILL.md'
             )
 

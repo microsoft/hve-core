@@ -2,7 +2,7 @@
 title: Contributing
 description: Guidelines for contributing code, documentation, and improvements to the HVE Core project
 author: HVE Core Team
-ms.date: 2026-11-02
+ms.date: 2026-12-07
 ms.topic: guide
 keywords:
   - contributing
@@ -348,6 +348,10 @@ Refer to the [DevContainer README](./.devcontainer/README.md) for detailed infor
 * Spell checking configuration
 * Git configuration in the container
 
+To test local HVE Core plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without altering repository manifests, run the `/setup-local-dev` skill or inspect and enable plugins with `npm run plugin:local:list` and `npm run plugin:local:install -- <plugin>` (always place `--` before flags such as `--dry-run`, `--json`, or `--scope`).
+
+See [VS Code Workspace Settings](./.vscode/README.md#live-local-plugin-testing) and [Copilot Plugin](./docs/getting-started/methods/cli-plugins.md#install-from-a-clone-or-branch) for setup options and host caveats.
+
 ### Coding Conventions
 
 * Follow the markdown style guide defined in `.github/instructions/hve-core/markdown.instructions.md`
@@ -405,7 +409,7 @@ This project uses [release-please](https://github.com/googleapis/release-please)
 
 ### How Releases Work
 
-1. Commit to `main` with Conventional Commits (see the [commit message conventions](./.github/skills/hve-core/git-commit/references/commit-message.md)).
+1. Commit to `main` with Conventional Commits (see the [commit message conventions](./.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md)).
 2. Review and merge the `main` to `release/prerelease` promotion PR. This creates no tag.
 3. Review and merge release-please's managed PreRelease PR. Its merge creates `prerelease-v<version>`, packages and attests one VSIX, and publishes the prerelease.
 4. Review and merge the `release/prerelease` to `release/stable` promotion PR, then the managed Stable PR. The managed merge creates `v<version>`, packages and attests one VSIX, publishes Stable OpenVEX, and publishes the release.
@@ -434,7 +438,7 @@ git commit -m "feat!: redesign skill folder structure
 BREAKING CHANGE: skills now require a category frontmatter field"
 ```
 
-For complete commit message format requirements, see the [commit message conventions](./.github/skills/hve-core/git-commit/references/commit-message.md) in the `git-commit` skill.
+For complete commit message format requirements, see the [commit message conventions](./.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md) in the `git-commit` skill.
 
 For complete release process documentation including extension publishing, maturity lifecycle, and detailed version calculation workflows, see the [Release Process Guide](./docs/contributing/release-process.md).
 

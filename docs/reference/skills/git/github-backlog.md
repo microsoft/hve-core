@@ -3,7 +3,7 @@ title: github-backlog
 description: "Plan and apply GitHub issue, sub-issue, milestone, label, and pull request field operations in one repository. Use for backlog discovery, triage, grooming, PRD hierarchies, and reviewed handoffs."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-11-24
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                            |
 |-------------|----------------------------------------------------------------------------------|
 | Kind        | skill                                                                            |
-| Source      | `.github/skills/git/github-backlog`                                              |
+| Source      | `.github/plugins/sdlc-git/skills/git/github-backlog`                             |
 | Invocation  | Invoked directly as `/github-backlog`, or loaded on demand by referencing agents |
 | Interactive | No                                                                               |
 <!-- END AUTO-GENERATED: metadata -->
@@ -40,8 +40,9 @@ or Jira trackers.
 Run `/github-backlog triage example/service "is:issue is:open no:label"` to
 review unlabeled issues in `example/service` without modifying GitHub.
 
-The skill runs repository preflight through the GitHub bindings, routes the
-request to `backlog-plan`, and returns a reviewable triage table with proposed
-labels, milestones, and ambiguities preserved. For approved single-item creation
-or handoff execution, invoke `/github-backlog add` or `/github-backlog run` with
-the target repository and reviewed artifact.
+The skill runs repository preflight through the GitHub bindings, applies the
+triage and milestone discovery rules in `github-backlog`, and writes a
+reviewable local plan under `.copilot-tracking/github-issues/` with proposed
+labels, milestones, and ambiguities preserved. For approved single-item
+creation or handoff execution, invoke `/github-backlog add` or
+`/github-backlog run` with the target repository and reviewed artifact.

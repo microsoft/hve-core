@@ -1201,7 +1201,32 @@ Describe 'VallyRunner module' -Tag 'Unit' {
             $argv | Should -Not -Contain '--tag'
             $workersIndex = [array]::IndexOf($argv, '--workers')
             $workersIndex | Should -BeGreaterThan -1
-            $argv[$workersIndex + 1] | Should -Be '8'
+            $argv[$workersIndex + 1] | Should -Be '3'
+        }
+
+        It 'Forwards --reasoning-effort when -ReasoningEffort is supplied' {
+            $outDir   = Join-Path $script:WorkRoot 'spec-effort'
+            $argvPath = Join-Path $script:WorkRoot 'spec-effort-argv.txt'
+            $env:STUB_VALLY_MODE = 'pass'
+            $env:STUB_VALLY_ARGV_OUT = $argvPath
+            try {
+                $result = Invoke-VallySpec `
+                    -SpecPath (Join-Path $script:WorkRoot 'fake.yaml') `
+                    -OutputDir $outDir `
+                    -Model 'gpt-6-luna' `
+                    -ReasoningEffort 'low' `
+                    -VallyCommand $script:StubPath
+            }
+            finally {
+                Remove-Item Env:\STUB_VALLY_MODE -ErrorAction SilentlyContinue
+                Remove-Item Env:\STUB_VALLY_ARGV_OUT -ErrorAction SilentlyContinue
+            }
+
+            $result.exitCode | Should -Be 0
+            $argv = Get-Content -LiteralPath $argvPath
+            $effortIndex = [array]::IndexOf($argv, '--reasoning-effort')
+            $effortIndex | Should -BeGreaterThan -1
+            $argv[$effortIndex + 1] | Should -Be 'low'
         }
     }
 
@@ -1716,7 +1741,7 @@ Describe 'Invoke-VallyEvals.ps1 entry script' -Tag 'Integration' {
         @{ Advisory = 'true'; ExitCode = 0; Status = 'advisory-fail'; ArtifactStatus = 'advisory-fail'; FailedSpecs = 0 }
         @{ Advisory = 'false'; ExitCode = 1; Status = 'integrity-failure'; ArtifactStatus = 'fail'; FailedSpecs = 1 }
     ) {
-        # One errored trial of three exceeds the recovery limit, so the gap reaches the integrity gate.
+        # One persistent errored trial of three survives recovery, so the gap reaches the integrity gate.
         $spec = @{
             name = 'integrity'; defaults = @{ runs = 3 }; scoring = @{ threshold = 0.7 }
             stimuli = @(@{ name = 'synthetic'; prompt = 'synthetic'; tags = @{ skill = 'pr-reference'; advisory = $Advisory }
@@ -1725,7 +1750,7 @@ Describe 'Invoke-VallyEvals.ps1 entry script' -Tag 'Integration' {
         $fx = New-EvalFixture -Artifacts @(@{ kind = 'skill'; artifactId = 'pr-reference'; path = '.github/skills/shared/pr-reference/SKILL.md'; status = 'M' }) `
             -Specs @(@{ Name = 'integrity.yaml'; Yaml = $spec })
         $env:STUB_VALLY_MODE = 'diagnostic'
-        $env:STUB_VALLY_DIAGNOSTIC_CASE = 'transient-error'
+        $env:STUB_VALLY_DIAGNOSTIC_CASE = 'persistent-error'
         try {
             & pwsh -NoProfile -File $script:ScriptPath -ManifestPath $fx.ManifestPath -EvalRoot $fx.EvalRoot `
                 -LogsDir $fx.LogsDir -RepoRoot $fx.Root -VallyCommand $script:StubPath -SkipInputModeration -SkipOutputModeration *> $null
@@ -3970,6 +3995,36 @@ Describe 'Errored trial recovery' -Tag 'Unit' {
             $summary.evals[0].hadExecutionErrors | Should -BeFalse
             @(Get-ErroredTrialRecord -RunDir $merge.RunDir) | Should -HaveCount 0
         }
+
+        It 'Detects and replaces grading-errored trials and clears hadGradingErrors once all recover' {
+            $gradedErrorRun = New-RunDirectory -Lines @(
+                '{"type":"trial-result","runId":"run-2","itemId":"spec::a::trial-0","evalFilePath":"/spec.yaml","stimulus":"a","trialIndex":0,"totalTrials":2,"status":"success","trajectory":{"id":"t-a0"},"gradeResult":{"status":"success","score":1,"passed":true,"details":[{"configuredName":"g","graderType":"prompt","status":"success","score":1,"passed":true}]}}'
+                '{"type":"trial-result","runId":"run-2","itemId":"spec::a::trial-1","evalFilePath":"/spec.yaml","stimulus":"a","trialIndex":1,"totalTrials":2,"status":"success","trajectory":{"id":"t-a1"},"gradeResult":{"status":"error","score":0,"passed":false,"details":[{"configuredName":"g","graderType":"prompt","status":"error","score":0,"passed":false}]}}'
+                '{"type":"run-summary","runId":"run-2","hadExecutionErrors":false,"hadGradingErrors":true,"evals":[{"name":"spec","hadExecutionErrors":false,"hadGradingErrors":true}]}'
+            )
+            $recovery = New-RunDirectory -Lines @(
+                '{"type":"trial-result","stimulus":"a","trialIndex":0,"status":"success","trajectory":{"id":"t-bad"},"gradeResult":{"status":"error","score":0,"passed":false,"details":[{"configuredName":"g","graderType":"prompt","status":"error","score":0,"passed":false}]}}'
+                '{"type":"trial-result","stimulus":"a","trialIndex":1,"status":"success","trajectory":{"id":"t-good"},"gradeResult":{"status":"success","score":1,"passed":true,"details":[{"configuredName":"g","graderType":"prompt","status":"success","score":1,"passed":true}]}}'
+            )
+
+            $detected = @(Get-ErroredTrialRecord -RunDir $gradedErrorRun)
+            $detected | Should -HaveCount 1
+            $detected[0].Stimulus | Should -Be 'a'
+            $detected[0].TrialIndex | Should -Be 1
+
+            $merge = Merge-RecoveredTrial -RunDir $gradedErrorRun -RecoveryRunDir $recovery -DestinationDir (Join-Path $TestDrive "merged-grade-$([guid]::NewGuid())")
+            $merge.Replaced | Should -Be 1
+            $merge.Remaining | Should -Be 0
+            @(Get-ErroredTrialRecord -RunDir $merge.RunDir) | Should -HaveCount 0
+            $lines = @(Get-Content -LiteralPath (Join-Path $merge.RunDir 'results.jsonl'))
+            $replaced = $lines[1] | ConvertFrom-Json -AsHashtable
+            $replaced.itemId | Should -BeExactly 'spec::a::trial-1'
+            $replaced.trajectory.id | Should -BeExactly 't-good'
+            $replaced.gradeResult.status | Should -BeExactly 'success'
+            $summary = $lines[2] | ConvertFrom-Json
+            $summary.hadGradingErrors | Should -BeFalse
+            $summary.evals[0].hadGradingErrors | Should -BeFalse
+        }
     }
 
     Context 'New-RecoveryEvalSpec' {
@@ -4021,6 +4076,40 @@ stimuli:
             $result.Errored | Should -Be 3
             $result.Remaining | Should -Be 3
             Should -Invoke Invoke-VallyProcess -ModuleName VallyRunner -Times 0 -Exactly
+        }
+
+        It 'Caps --workers during recovery invocations to -RecoveryWorkers' {
+            $script:CapturedRecoveryArgs = $null
+            Mock Invoke-VallyProcess {
+                $script:CapturedRecoveryArgs = $Arguments
+                @{ ExitCode = 0; Worker = $Worker; ElapsedMilliseconds = 1; ExitCategory = 'success' }
+            } -ModuleName VallyRunner
+            $specPath = Join-Path $TestDrive "rec-spec-$([guid]::NewGuid()).yaml"
+            Set-Content -LiteralPath $specPath -Encoding utf8NoBOM -Value "name: rec`ndefaults:`n  runs: 2`nstimuli:`n  - name: s0`n    prompt: hi`n"
+            $run = New-RunDirectory -Lines @(
+                '{"type":"trial-result","stimulus":"s0","trialIndex":0,"status":"error","trajectory":null}'
+            )
+
+            $null = Invoke-ErroredTrialRecovery -RunDir $run -Arguments @('eval', '--eval-spec', $specPath, '--output-dir', 'out', '--workers', '8') `
+                -SpecPath $specPath -WorkRoot (Join-Path $TestDrive "rec-work-$([guid]::NewGuid())") -Phase 'ordinary-eval' -Worker 'skill-01' `
+                -ExpectedTrials 10 -RecoveryWorkers 2 -MaxRounds 1
+
+            $script:CapturedRecoveryArgs | Should -Not -BeNullOrEmpty
+            $workersIdx = [array]::IndexOf($script:CapturedRecoveryArgs, '--workers')
+            $workersIdx | Should -BeGreaterThan -1
+            $script:CapturedRecoveryArgs[$workersIdx + 1] | Should -Be '2'
+        }
+    }
+
+    Context 'Get-VallyExitCategory (transient transport classification)' {
+        It 'Classifies <Message> as <Expected>' -ForEach @(
+            @{ Message = 'HTTP Too Many Requests from upstream'; Expected = 'rate-limited' }
+            @{ Message = 'Request deadline exceeded before turn finished'; Expected = 'timeout' }
+            @{ Message = 'Error: Connection is disposed during stream'; Expected = 'connection' }
+            @{ Message = 'Upstream returned 503 Service Unavailable'; Expected = 'connection' }
+            @{ Message = 'socket hang up while reading response'; Expected = 'connection' }
+        ) {
+            Get-VallyExitCategory -ExitCode 1 -OutputText $Message | Should -Be $Expected
         }
     }
 
