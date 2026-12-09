@@ -16,23 +16,26 @@ field boundaries that most often affect artifact design.
 
 ## Agent Frontmatter
 
-| Field                      | Required | Purpose                                                                    |
-|----------------------------|----------|----------------------------------------------------------------------------|
-| `name`                     | Yes      | Human-readable picker and dispatch identity                                |
-| `description`              | Yes      | Capability and parent-routing metadata                                     |
-| `tools`                    | No       | User-managed opaque tool configuration                                     |
-| `skills`                   | No       | Skills preloaded into the agent's context at start                         |
-| `model`                    | No       | One scalar model selection                                                 |
-| `reasoning-effort`         | No       | Reasoning effort for the selected model                                    |
-| `user-invocable`           | No       | Picker visibility; false for background-only workers                       |
-| `disable-model-invocation` | No       | Prevents model-driven invocation of an orchestrator                        |
-| `target`                   | No       | Host execution target                                                      |
-| `mcp-servers`              | No       | MCP server declarations; VS Code does not forward them to Copilot sessions |
-| `hooks`                    | No       | Preview lifecycle hooks                                                    |
+| Field                      | Required | Purpose                                                                 |
+|----------------------------|----------|-------------------------------------------------------------------------|
+| `name`                     | Yes      | Human-readable picker and dispatch identity                             |
+| `description`              | Yes      | Capability and parent-routing metadata                                  |
+| `tools`                    | No       | User-managed opaque tool configuration                                  |
+| `skills`                   | No       | Skills preloaded into the agent's context at start                      |
+| `model`                    | No       | Scalar Copilot App model ID (e.g., `gemini-4-hydrogen`) or catalog name |
+| `reasoning-effort`         | No       | Default reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`)      |
+| `context-tier`             | No       | Default context tier (`default`, `long_context`)                        |
+| `user-invocable`           | No       | Picker visibility; `false` for background-only subagents                |
+| `disable-model-invocation` | No       | Prevents model-driven subagent invocation                               |
+| `target`                   | No       | Host execution target                                                   |
+| `mcp-servers`              | No       | MCP server declarations                                                 |
+| `hooks`                    | No       | Lifecycle hook definitions                                              |
 
 The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and
 `npm run lint:frontmatter` rejects them. Describe the next agent to switch to, or the subagents to
-delegate to, in the body. Do not use an array for an agent or subagent `model` value.
+delegate to, in the body. Do not use an array for an agent or subagent `model` value. Omit static
+`model` in reusable subagents so calling parents can pass family-matched `model`, `reasoning_effort`,
+and `context_tier` at dispatch time.
 
 For `tools`, Copilot recognizes the aliases `read`, `edit`, `search`, `execute`, `web`, `agent`, and `todo`,
 MCP names in `server/tool` or `server/*` form, `skill`, and `ask_user`, and it ignores names it does
