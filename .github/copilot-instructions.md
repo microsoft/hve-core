@@ -138,12 +138,9 @@ RPI and HVE Builder records follow `copilot-tracking.instructions.md`; ADO, Jira
 Group agents by package, with subagents in the package's `subagents/` directory beneath its agents.
 Parent agents name subagents by their `name` value, such as Codebase Profiler. The Copilot subagent tool dispatches by name, so nesting depth does not matter.
 
-When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` for each subagent task rather than leaving them unset (which inherits the calling model). Default to the latest models in the **same model family** as the calling model unless user or repository instructions override that choice:
+When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` from the models exposed by the subagent tool rather than leaving them unset (which inherits the calling model).
 
-* **Google Gemini 4:** `gemini-4-hydrogen` (`low`/`medium` effort) for fast, high-volume, or well-defined tasks; `gemini-4-neon` (`medium`/`high` effort) for higher-reasoning tasks; `gemini-4-carbon` (`long_context`) when available for long, deeply complex reasoning.
-* **Anthropic Claude 5.5:** `claude-haiku-5.5` for fast/well-defined tasks; `claude-sonnet-5.5` for standard/higher-reasoning tasks; `claude-opus-5.5` (`long_context`) for complex reasoning.
-* **OpenAI GPT-6:** `gpt-6-luna` for fast/well-defined tasks; `gpt-6.2-sol` for standard/higher-reasoning tasks; `gpt-6.2-astra` (`long_context`) for complex reasoning.
-* **Microsoft MAI Code 2:** `mai-code-2-flash` for fast/high-volume tasks; `mai-code-2` for higher-reasoning tasks.
+Default to the latest models in the **same model family** as the calling model, matched to task complexity (fast/lower-reasoning tier for high-volume or well-defined work, standard/higher-reasoning tier for complex analysis, and `long_context` or deep-reasoning tier when available and needed). User and repository instructions always override these defaults.
 
 ### Plugin and Extension Packaging
 

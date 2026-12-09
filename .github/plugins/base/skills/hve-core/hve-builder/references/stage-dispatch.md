@@ -8,11 +8,11 @@ Use this reference when dispatching isolated work from `hve-builder`. Every disp
 
 ## Explicit Subagent Parameters
 
-Whenever dispatching `HVE Builder Reviewer` or any other subagent, explicitly pass `model`, `reasoning_effort`, and `context_tier` matched to the calling model family and task scope (see [artifact-types.md](artifact-types.md)):
+Whenever dispatching `HVE Builder Reviewer` or any other subagent, explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live models exposed by the subagent tool, defaulting to the latest models in the calling model's family matched to task scope (see [artifact-types.md](artifact-types.md)):
 
-* **Targeted closure / routine review:** lower-reasoning fast model in the same family (e.g., `gemini-4-hydrogen` / `claude-haiku-5.5` / `gpt-6-luna` / `mai-code-2-flash`, `reasoning_effort: "medium"`, `context_tier: "default"`).
-* **Full architecture or decision-rule review:** standard/higher-reasoning model in the same family (e.g., `gemini-4-neon` / `claude-sonnet-5.5` / `gpt-6.2-sol` / `mai-code-2`, `reasoning_effort: "high"`, `context_tier: "default"` or `"long_context"` for large multi-file diffs).
-* **Large cross-cutting architecture review:** deep reasoning model in the same family when available (e.g., `gemini-4-carbon` / `claude-opus-5.5` / `gpt-6.2-astra`, `context_tier: "long_context"`).
+* **Targeted closure / routine review:** same-family fast / lower-reasoning model (`reasoning_effort: "medium"`, `context_tier: "default"`).
+* **Full architecture or decision-rule review:** same-family standard / higher-reasoning model (`reasoning_effort: "high"`, `context_tier: "default"` or `"long_context"` for large multi-file diffs).
+* **Large cross-cutting architecture review:** same-family highest-capability model when available (`reasoning_effort: "high"` or `"xhigh"`, `context_tier: "long_context"`).
 
 User and repository instructions always override these defaults.
 
