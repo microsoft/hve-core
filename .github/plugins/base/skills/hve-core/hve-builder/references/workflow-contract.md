@@ -25,7 +25,7 @@ Honor narrower intent: `refactor only` preserves behavior; `review only`, `valid
 2. **Research only when needed:** Keep bounded reads of known targets and supplied references inline. Invoke `rpi-research` via [stage-dispatch.md](stage-dispatch.md) only for open-ended workspace exploration or decision-critical gaps (`Deferred` if required `rpi-research` is unavailable).
 3. **Author:** Apply complete, coherent edits directly within the approved boundary.
 4. **Validate:** Run fast, targeted non-mutating local checks covering changed files (never heavy full-repo suites by habit). Close in-scope mechanical findings before review.
-5. **Fresh-context review (default):** Dispatch `HVE Builder Reviewer` via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` for the calling model family. Self-review inline only when subagent dispatch is unavailable or the change is a trivial single-line edit.
+5. **Fresh-context review (default):** Dispatch a standard read-only fresh-context subagent via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` for the calling model family. Self-review inline only when subagent dispatch is unavailable or the change is a trivial single-line edit.
 6. **Parent-owned verification & convergence:** The parent reads every cited location, verifies each finding on its own reasoning, applies accepted required corrections in one batch, and runs targeted closure plus affected checks.
 
 ## Parent-Owned Convergence

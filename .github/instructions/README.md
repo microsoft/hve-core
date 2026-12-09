@@ -168,7 +168,7 @@ Activate the `hve-builder` skill:
 1. Open Copilot Chat and ask to create or improve an instruction artifact
 2. Provide context (files, folders, or requirements)
 3. HVE Builder resolves the mode, write boundary, and applicable conventions
-4. HVE Builder runs a review pass against its requirements catalog and review rubric, reviewing the candidate itself or dispatching the read-only `HVE Builder Reviewer` subagent in fresh context, and verifies every finding before recording it
+4. HVE Builder runs a fresh-context review pass against its requirements catalog and review rubric by dispatching a read-only subagent, then verifies every finding before recording it
 5. Known target files and caller-supplied canonical references remain bounded lifecycle reads; open-ended exploration and decision-critical research activate `rpi-research`
 6. The final response reports each gate and an overall Pass, Revise, Deferred, or Blocked outcome
 

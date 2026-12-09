@@ -61,20 +61,22 @@ instruction files.
 
 ## Skill Frontmatter
 
-| Field                      | Required | Purpose                                                            |
-|----------------------------|----------|--------------------------------------------------------------------|
-| `name`                     | Yes      | Lowercase kebab-case name matching the directory                   |
-| `description`              | Yes      | Capability and semantic activation metadata                        |
-| `argument-hint`            | No       | User invocation guidance                                           |
-| `license`                  | No       | SPDX license expression                                            |
-| `user-invocable`           | No       | Slash-command visibility                                           |
-| `disable-model-invocation` | No       | Hides the skill from the model, so only its slash command loads it |
-| `compatibility`            | No       | Runtime or environment requirements                                |
-| `metadata`                 | No       | Authors, specification version, and related facts                  |
+| Field                      | Required | Purpose                                                                                              |
+|----------------------------|----------|------------------------------------------------------------------------------------------------------|
+| `name`                     | Yes      | Lowercase kebab-case name matching the directory                                                     |
+| `description`              | Yes      | Capability and semantic activation metadata                                                          |
+| `argument-hint`            | No       | User invocation guidance                                                                             |
+| `license`                  | No       | SPDX license expression                                                                              |
+| `user-invocable`           | No       | Slash-command visibility; set `false` for internal skills not directly user-triggered                |
+| `disable-model-invocation` | No       | Hides the skill from ambient model selection; still preloadable via an agent's `skills:` frontmatter |
+| `compatibility`            | No       | Runtime or environment requirements                                                                  |
+| `metadata`                 | No       | Authors, specification version, and related facts                                                    |
 
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Put reusable
 scripts, references, templates, and assets beneath the skill root and reference them with relative
-paths.
+paths. Pairing `disable-model-invocation: true` with `user-invocable: false` keeps shared internal
+instructions and templates out of the ambient catalog while allowing a dedicated `.agent.md` agent to
+preload them through its `skills:` frontmatter.
 
 ## Validation
 

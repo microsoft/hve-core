@@ -1,9 +1,9 @@
 ---
 title: RPI Plan Critic
 description: "Assesses one lens of an RPI implementation plan, such as requirement coverage, evidence support, executability, or risk, and returns candidate findings with locations, suggested severity, and the smallest useful change for the critique parent to verify. Use during rpi-plan-critique when the assessment runs as parallel lenses."
-sidebar_position: 2
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - agent

@@ -27,7 +27,7 @@ Author crisp, high-signal agents, instructions, and skills that follow HVE Core'
 | Instruction (`.instructions.md`) | Conventions applied to matching paths                         | `applyTo` glob                     |
 | Skill (`SKILL.md`)               | Reusable workflow, domain knowledge, references, or utilities | Semantic match or slash invocation |
 
-Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness does not load `.prompt.md` files; build repeatable entry points as user-invocable skills with `argument-hint`. Add a thin agent only when a distinct entry point or isolated subagent is needed.
+Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness does not load `.prompt.md` files; build repeatable entry points as user-invocable skills with `argument-hint`. Keep dedicated `.agent.md` subagent files rare: author one only when you need consistent specific instructions, explicit `tools:` scoping (granting or restricting tools), or shared instructions/templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) to keep internal skills out of the ambient model catalog. Otherwise, let the running parent dispatch a standard subagent directly with tailored instructions and tell it which skills to use.
 
 ## Flow
 
@@ -60,9 +60,11 @@ Keep artifacts and their references inside their owning topic plugin directory. 
 
 Delegate work that gains parallel speedup, fresh-context isolation (such as independent review of canonical disk artifacts and `git diff`), or token efficiency. Keep small, tightly coupled edits inline.
 
+Prefer dispatching a standard subagent directly from the running parent with tailored instructions (naming any skills it should use). Author a dedicated `.agent.md` subagent file only when consistent specific instructions, explicit `tools:` scoping, or `skills:` preloading of hidden (`disable-model-invocation: true`) skills is genuinely needed.
+
 Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters chosen from the live models exposed by the subagent tool, matched to task complexity and defaulting to the latest models in the calling model's family. User and repository instructions always override these defaults.
 
-Name subagents in the parent body by `name`. Subagents receive no custom instructions, so supply required rules via their body, a preloaded skill, or the dispatch prompt.
+When dispatching a dedicated custom subagent, name it in the parent body by `name`. Subagents receive no custom instructions, so supply required rules via the dispatch prompt, the subagent body, or a preloaded skill.
 
 ## Tracking and Validation
 

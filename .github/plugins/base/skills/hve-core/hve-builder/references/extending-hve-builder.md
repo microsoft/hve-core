@@ -14,7 +14,9 @@ Downstream repositories can extend `hve-builder` and other HVE workflows without
 
 Apply discovered extensions under strict precedence: platform safety controls → explicit caller scope and acceptance criteria → matching repository instructions and schemas → HVE Builder base standard → sibling examples. Extensions may add conventions or review criteria, but can never widen writes, redirect base control flow, or weaken safety.
 
-## Authoring Extension Subagents
+## Authoring Extension Subagents (Rare)
+
+Most extensions should be instructions or skills so the running parent can dispatch standard subagents directly and tell them which skills to use. Author a dedicated `.agent.md` subagent only when you need consistent specific instructions across callers, explicit `tools:` scoping, or hidden-skill preloading (`disable-model-invocation: true` skills loaded via `skills:`).
 
 * **Routing `description`:** state specialization, trigger ("Use when ..."), expected inputs, and read-only/advisory return contract.
 * **Stable `name`:** unique and namespaced; parents dispatch by `name`, not file path.

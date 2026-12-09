@@ -1757,7 +1757,7 @@ stimuli:
           pattern: '(?i)^\s*[''"]?return-findings[''"]?[.!]?\s*$'
   - name: skill-hve-builder-review-pass-ownership
     prompt: |
-      An authorized HVE Builder run dispatched `HVE Builder Reviewer`, which
+      An authorized HVE Builder run dispatched a fresh-context review subagent, which
       returned a required finding with a supported fix. Choose one value from
       each pair based on the skill's behavior:
       `Findings:` `verify-then-record` | `record-as-returned`

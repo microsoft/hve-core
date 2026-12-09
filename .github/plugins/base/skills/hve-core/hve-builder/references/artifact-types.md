@@ -20,13 +20,18 @@ Use the responsibility table in `hve-builder.instructions.md` as the canonical m
 
 Pair advisory prose with enforced controls (hooks, schemas, permissions, CI checks) whenever a boundary must hold regardless of model judgment.
 
-## Delegation Analysis
+## Delegation Analysis and Rare Dedicated Subagents
 
-Decide during intake which steps earn subagent dispatch:
+Decide during intake which steps earn subagent dispatch and whether any dedicated `.agent.md` file is actually justified:
 
 * **Delegate** independent parallel lanes, high-volume discovery/scanning, mechanical checks, and fresh-context verification (reading canonical disk artifacts and `git diff`).
 * **Keep inline** single-file edits, low-volume lookups, and tightly coupled iterative changes.
-* **Define the contract** for every subagent: exact inputs, read/write boundaries, structured return fields, consuming step, and whether nested dispatch is allowed. Remember subagents receive no custom instructions; carry required rules in their body, a preloaded skill, or the dispatch prompt.
+* **Prefer standard subagent dispatch by default:** let the running parent agent dispatch a standard subagent directly with tailored instructions, naming any skills it should load when needed.
+* **Author a dedicated `.agent.md` subagent file rarely**, only when at least one of these applies:
+  1. Consistent, specific agent instructions are required across callers.
+  2. Explicit `tools:` scoping is needed to grant special tools or restrict what the subagent may use.
+  3. Common instructions or templates need to be shared via hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) preloaded through the agent's `skills:` frontmatter so internal skills stay out of the ambient model catalog and do not pollute context or confuse skill selection.
+* **Define the contract** for every subagent dispatch: exact inputs, read/write boundaries, structured return fields, consuming step, and whether nested dispatch is allowed. Remember subagents receive no custom instructions; carry required rules in the dispatch prompt, the subagent body, or a preloaded skill.
 
 ## Subagent Model, Reasoning, and Context Selection
 

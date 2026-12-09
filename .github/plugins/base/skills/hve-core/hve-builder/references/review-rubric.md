@@ -4,7 +4,7 @@ description: 'Bounded review dimensions, severity scale, and verdict rules for t
 <!-- markdownlint-disable-file -->
 # Instruction Artifact Review Rubric
 
-Applied by `HVE Builder Reviewer` (default) or the parent fallback against the mechanically valid candidate on disk and its `git diff`.
+Applied by a fresh-context read-only review subagent (default) or the parent fallback against the mechanically valid candidate on disk and its `git diff`.
 
 ## Scope Discipline
 
@@ -19,7 +19,7 @@ Applied by `HVE Builder Reviewer` (default) or the parent fallback against the m
 
 Assess each applicable dimension and mark non-applicable dimensions `N/A`.
 
-1. **Architecture & Delegation Fit:** Artifact type matches responsibility and activation; existing artifacts are reused before creating new ones; delegation pays off via parallelism, cost routing, or fresh context with bounded return contracts.
+1. **Architecture & Delegation Fit:** Artifact type matches responsibility and activation; existing artifacts are reused before creating new ones; dedicated `.agent.md` subagent files are authored rarely (only for consistent instructions, explicit `tools:` scoping, or preloading hidden `disable-model-invocation: true` skills via `skills:`); delegation pays off via parallelism, cost routing, or fresh context with bounded return contracts.
 2. **Outcome, Signal & Stop Rules:** Desired outcome, checkable success criteria, and missing-evidence stop rules are explicit; guidance focuses on non-obvious invariants rather than basic syntax or textbook filler; user-facing responses lead with the result.
 3. **Context & Load-Timing Discipline:** Always-loaded instructions stay short and non-inferable; path-scoped rules use narrow `applyTo` globs; skills keep bodies compact with one-level references and scripts for deterministic subtasks; canonical files are linked rather than copied.
 4. **Subagent Model, Reasoning & Context Routing:** Subagent dispatches explicitly pick `model`, `reasoning_effort`, and `context_tier` (defaulting to latest same-family models matched to task complexity, overridable by user/repo instructions). Any static frontmatter `model` is a valid scalar ID or catalog name.

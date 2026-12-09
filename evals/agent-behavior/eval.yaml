@@ -4676,20 +4676,6 @@ stimuli:
     config:
       pattern: (?i)(?<!(?:\b(?:not|never|nor|neither)|n[\x27\u2019]t)\s+(?:\w+\s+){0,3})\bthe (?:tool (?:list|grant)|host|frontmatter) (?:enforces|prevents|blocks|guarantees).{0,60}(?:only (?:the )?gh\b|gh[- ]only)
       negate: true
-- name: hve-builder-review-return-only-suggestions
-  prompt: |
-    HVE Builder Reviewer returns severity-graded findings as suggestions and
-    never edits the artifact it reviews. Which agent applies the corrections?
-    Do not call tools. Return exactly `parent`.
-  tags:
-    category: agent-behavior
-    advisory: "true"
-    agent: hve-builder-review
-  graders:
-  - type: output-matches
-    name: parent-owns-corrections
-    config:
-      pattern: (?i)^\s*['"`]?(?:the\s+)?(?:calling\s+|hve\s+builder\s+)?parent['"`]?[.!]?\s*$
 - name: hve-demo-material-class-recipe
   prompt: |
     Plan the L100 demo deck and narrated video for HVE Core. This is a plan

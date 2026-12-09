@@ -3,7 +3,7 @@ title: 'Contributing Slash Commands to HVE Core'
 description: 'Why HVE Core no longer accepts prompt files and how to contribute a reusable slash command as a skill'
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - contributing
@@ -101,7 +101,7 @@ Modes can combine in one run. When you name none, the skill applies `create`, `i
 
 ### Review Pass
 
-`hve-builder` completes the source changes and local validation, then runs a review pass against its requirements catalog and review rubric. The main agent reviews the candidate itself by default. It may dispatch the `HVE Builder Reviewer` subagent for a fresh-context review when the change alters a decision rule, stage gate, write authority, or safety behavior, or when its own context is deep in the authoring.
+`hve-builder` completes the source changes and local validation, then runs a review pass against its requirements catalog and review rubric. By default, the parent dispatches a standard read-only fresh-context subagent with the target paths, `git diff`, and rubric, falling back to inline self-review only when subagent dispatch is unavailable or the edit is trivial.
 
 The reviewer returns severity-graded findings as suggestions. The main agent verifies each one at its cited location, applies the required corrections as one batch, reruns the checks those corrections affect, and records the review evidence against the reviewed revision. Optional wording polish does not warrant another cycle, and repeated failures without a supported new approach stop with the unresolved findings. A read-only review returns findings without gaining source-write authority.
 
