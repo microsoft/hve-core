@@ -135,7 +135,6 @@ export function renderView(ctx) {
             margin: notesFor(ctx, ['plan-source']).map((item) => marginNote(ctx, item)),
         }));
     }
-    const critiqueSummaryBadges = freshContextBadges(ctx, 'critique');
     rows.push(row(ctx, {
         id: 'plan-summary', idLabel: null, title: 'Summary', level: 2,
         badges: [readiness ? badge(readiness.status === 'ready' ? { icon: 'check-circle', label: 'Ready to implement', tone: 'success' } : { icon: 'hand', label: 'Not ready', tone: 'attention' }) : null, updatedMark(ctx, 'plan-summary')],
@@ -145,15 +144,14 @@ export function renderView(ctx) {
         margin: [
             critique ? h('article', { class: ['card', 'critique-card', critique.run ? `is-${critique.run}` : null] },
                 h('header', { class: 'card-head' }, icon('shield-check', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Plan critique' }), runBadge(critique) ?? verdictBadge(critique.verdict)),
-                critiqueSummaryBadges.length ? h('div', { class: 'chip-row skill-badges' }, critiqueSummaryBadges) : null,
                 ...critiqueProgress(critique),
                 critique.run ? null : h('p', { class: 'meta', text: `${plural(critique.findings.length, 'finding')}.${critique.setting ? ` Setting: ${critique.setting}.` : ''}` }),
                 h('div', { class: 'btn-row' }, button(critique.run ? 'Go to the critique' : 'Review findings', { iconName: 'arrow-down', onClick: () => ctx.act.navigate('critique') }))) : null,
             ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'plan' } },
                 h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional planning skills' })),
                 h('div', { class: 'skill-inline-list' },
-                    optionalSkillControl(ctx, 'research', { prefix: 'plan-' }),
-                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-' }))),
+                    optionalSkillControl(ctx, 'research', { prefix: 'plan-', variant: 'row' }),
+                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-', variant: 'row' }))),
         ].filter(Boolean),
     }));
 
@@ -227,7 +225,7 @@ export function renderView(ctx) {
             critique.findings.length ? null : h('p', { class: 'empty', text: critique.run === 'running' ? 'No findings yet. Each lens adds its findings when it finishes.' : 'The critique recorded no findings.' }),
             h('ul', { class: 'finding-list' }, critique.findings.map((finding) => h('li', { class: 'mini-finding', dataset: { item: finding.id }, tabindex: '-1' },
             h('p', { class: 'mini-head' }, badge(known(SEVERITY, finding.severity), { strong: true }), h('span', { class: 'id-chip', text: finding.id }), h('strong', { text: finding.title }), badge(known(DISPOSITION, finding.disposition))),
-            h('p', { class: 'meta' }, mdInline(ctx, finding.response, { doc: 'plan' }), ' ', finding.related.map((id) => idChip(id, ctx.act.navigate))))))] : [h('p', { class: 'empty', text: 'No critique has been recorded for this plan.' }), ctx.readOnly ? null : optionalSkillControl(ctx, 'plan_critique', { prefix: 'critique-' })].filter(Boolean),
+            h('p', { class: 'meta' }, mdInline(ctx, finding.response, { doc: 'plan' }), ' ', finding.related.map((id) => idChip(id, ctx.act.navigate))))))] : [h('p', { class: 'empty', text: 'No critique has been recorded for this plan.' })],
     }));
 
     const record = recordRow(ctx, 'plan', 'Plan record');
