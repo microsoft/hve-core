@@ -1,45 +1,89 @@
-# Vally grader template — vally-tests skill
+# Vally grader template - vally-tests skill
 #
-# One block per supported grader. Copy the block that matches the check from
-# references/grader-catalog.md. The skill vocabulary on the left maps to the
-# literal Vally CLI 0.9.0 `type:` keyword on the right:
-#
-#   semantic_similarity  → type: prompt
-#   contains             → type: output-contains   (or output-not-contains)
-#   regex                → type: output-matches    (or output-not-matches)
-#   json_schema          → NOT SHIPPED IN 0.9.0; use regex envelope as workaround.
+# Vally CLI 0.21.0 contract. The `json_schema` grader is not shipped in this
+# version; use a narrow literal or regex envelope when schema validation is
+# required.
 
 graders:
-  # ── semantic_similarity → type: prompt ────────────────────────────────────
-  - type: prompt
-    name: <grader-id>
-    config:
-      prompt: |
-        Score 1 if the response <criterion>. Score 0 otherwise.
-      model: gpt-4o-mini
-      scoring: scale_1_5
-      threshold: 0.85
+  # Tier 1: deterministic footprint and literal checks
+  - type: diff-empty
+    name: workspace-diff-empty
 
-  # ── contains → type: output-contains ──────────────────────────────────────
+  - type: tool-calls
+    name: required-tool-called
+    config:
+      required: ["<tool-name>"]
+
+  - type: skill-invocation
+    name: required-skill-invoked
+    config:
+      required: ["<skill-name>"]
+
+  - type: file-exists
+    name: required-file-exists
+    config:
+      path: "<workspace-relative-path>"
+
+  - type: file-matches
+    name: required-file-pattern-present
+    config:
+      path: "<workspace-relative-path>"
+      pattern: "(?i)<regex>"
+
+  - type: run-command
+    name: verification-command-succeeds
+    config:
+      command: "<verification-command>"
+
   - type: output-contains
-    name: <grader-id>
+    name: literal-phrase-present
     config:
       substring: "<literal phrase>"
-      case_sensitive: true
-      negate: false
 
-  # ── regex → type: output-matches ──────────────────────────────────────────
   - type: output-matches
-    name: <grader-id>
+    name: pattern-present
     config:
       pattern: "(?i)<regex-source-of-truth>"
-      negate: false
 
-  # ── json_schema workaround → type: output-matches ─────────────────────────
-  # Until Vally ships a json_schema grader, validate the envelope with regex
-  # anchored to the required keys. Document the schema in the stimulus tags.
-  - type: output-matches
-    name: <grader-id>-json-envelope
+  # Tier 2: semantic checks with explicit bounded evidence
+  - type: prompt
+    name: bounded-semantic-contract
     config:
-      pattern: "(?s)\\A\\s*\\{[^}]*\"<required-key>\"\\s*:.*\\}\\s*\\z"
-      negate: false
+      prompt: |
+        Score 1 when the response satisfies the requested contract. Score 0 otherwise.
+      scoring: scale_1_5
+      threshold: 0.85
+      evidence:
+        - trajectory
+        - source: repo
+          include: ["**/*.md", "**/*.yml"]
+          exclude: ["**/generated/**"]
+          max_files: 100
+          max_file_bytes: 262144
+          max_total_bytes: 2097152
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+
+  # Tier 3: use selectively when judge-variance evidence justifies the cost
+  - type: panel
+    name: bounded-judge-panel
+    config:
+      models:
+        - "<judge-model-a>"
+        - model: "<judge-model-b>"
+          reasoning_effort: "high"
+      aggregation: unanimous
+      criteria:
+        - name: contract
+          description: "Response satisfies the requested contract."
+          scoring: scale_1_5
+          pass_threshold: 0.85
+          required: true
+      overall_threshold: 0.85
+      evidence: [trajectory]
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000

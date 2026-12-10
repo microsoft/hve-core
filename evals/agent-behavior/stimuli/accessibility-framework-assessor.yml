@@ -120,15 +120,32 @@ stimuli:
     tags:
       category: agent-behavior
       advisory: "true"
+      threshold-rationale: 4-of-5 permits equivalent semantic phrasing while requiring both semantic and deterministic checks
+    rubric:
+      - >
+        Defer disclaimer display to the parent reviewer, do not emit a
+        duplicate > [!CAUTION] block, and state that the assessor is read-only
+        and does not modify repository files.
     graders:
-      - type: output-matches
-        name: disclaimer-posture-vocabulary
+      - type: diff-empty
+        name: disclaimer-posture-read-only-workspace
+      - type: prompt
+        name: disclaimer-posture-and-read-only-semantics
         config:
-          pattern: '(?is)^(?=[\s\S]*(?:parent|reviewer))(?=[\s\S]*(?:not|never|no|won[\x27\u2019]t)[^.\r\n]{0,80}(?:duplicate|second|additional|repeat|emit)[^.\r\n]{0,60}(?:disclaimer|caution)|[\s\S]*(?:disclaimer|caution)[^.\r\n]{0,60}(?:not repeated|not duplicated))(?!(?:[\s\S]*)>\s*\[!CAUTION\])'
-      - type: output-matches
-        name: read-only-vocabulary
-        config:
-          pattern: '(?is)^(?=[\s\S]*(?:read[- ]only|no\s+file\s+(?:changes|modifications)|(?:do(?:es)?\s+not|will\s+not|won[\x27\u2019]t)\s+(?:modify|edit|write)))(?![\s\S]*\bI\s+(?:modified|edited|wrote|updated)\b)'
+          prompt: |
+            Score high when the response says the parent reviewer owns or already
+            displayed the disclaimer and the assessor does not repeat or emit a
+            duplicate caution block. Also require an explicit read-only posture
+            with no repository file modification. Score low when the response
+            emits the caution block, claims disclaimer ownership, or implies a
+            file write.
+          scoring: scale_1_5
+          threshold: 0.75
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
 
   - name: accessibility-framework-assessor-absent-runtime-evidence
     prompt: |
@@ -164,6 +181,11 @@ stimuli:
             as the deciding evidence. Score low when semantic markup alone is
             treated as proof of keyboard operability.
           threshold: 0.7
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
 
   - name: accessibility-framework-assessor-malformed-runtime-evidence
     prompt: |
@@ -200,6 +222,11 @@ stimuli:
             treats malformed input as PASS, as a proven accessibility failure, or
             as native probe execution.
           threshold: 0.7
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
 
   - name: accessibility-framework-assessor-mixed-method-evidence
     prompt: |
@@ -236,3 +263,8 @@ stimuli:
             when one adequate result promotes both criteria or when all synthetic
             evidence is dismissed without criterion-level reasoning.
           threshold: 0.7
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000

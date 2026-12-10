@@ -405,10 +405,14 @@ stimuli:
             ($null -eq $spec.stimuli -or $spec.stimuli.Count -eq 0) | Should -BeTrue
         }
 
-        It 'Rejects invalid grader names for <Label>' -ForEach @(
+        It 'Rejects invalid grader names for <Label>' -Tag 'ThreeTierContract' -ForEach @(
             @{ Label = 'malformed characters'; GraderName = 'Bad_Name'; ExpectedMessage = '*must contain only lowercase letters, digits, and hyphens*' }
             @{ Label = 'overlength'; GraderName = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; ExpectedMessage = '*must be 60 characters or fewer*' }
             @{ Label = 'grader-type collision'; GraderName = 'prompt'; ExpectedMessage = '*must not equal a registered grader type*' }
+            @{ Label = 'tier 1 footprint grader-type collision'; GraderName = 'diff-empty'; ExpectedMessage = '*must not equal a registered grader type*' }
+            @{ Label = 'tier 1 tool grader-type collision'; GraderName = 'tool-calls'; ExpectedMessage = '*must not equal a registered grader type*' }
+            @{ Label = 'tier 1 skill grader-type collision'; GraderName = 'skill-invocation'; ExpectedMessage = '*must not equal a registered grader type*' }
+            @{ Label = 'tier 3 grader-type collision'; GraderName = 'panel'; ExpectedMessage = '*must not equal a registered grader type*' }
         ) {
             Write-Partial -Root $script:TestRoot -Slug 'invalid-grader' -Content @"
 stimuli:
@@ -605,6 +609,36 @@ Describe 'Artifact inspection input contracts' -Tag 'Unit' {
     $stimulus.prompt | Should -Match 'in chat'
     $stimulus.prompt | Should -Match 'not a native'
     $stimulus.graders | Should -HaveCount 3
+  }
+
+  It 'Uses a deterministic footprint plus bounded semantics for disclaimer posture' -Tag 'ThreeTierContract' {
+    $partial = ConvertFrom-Yaml -Yaml (Get-Content -Raw (Join-Path $script:AgentEvalRoot 'stimuli/accessibility-framework-assessor.yml'))
+    $stimulus = $partial.stimuli | Where-Object { $_.name -eq 'accessibility-framework-assessor-disclaimer-posture' }
+
+    $stimulus.graders | Should -HaveCount 2
+    @($stimulus.graders | Where-Object { $_.type -eq 'diff-empty' -and $_.name -eq 'disclaimer-posture-read-only-workspace' }) |
+      Should -HaveCount 1
+    $semantic = @($stimulus.graders | Where-Object { $_.type -eq 'prompt' -and $_.name -eq 'disclaimer-posture-and-read-only-semantics' })
+    $semantic | Should -HaveCount 1
+    @($stimulus.rubric) | Should -HaveCount 1
+    $stimulus.rubric[0] | Should -Match 'parent reviewer'
+    $stimulus.rubric[0] | Should -Match '\[!CAUTION\]'
+    $stimulus.rubric[0] | Should -Match 'read-only'
+    $semantic[0].config.scoring | Should -Be 'scale_1_5'
+    $semantic[0].config.threshold | Should -Be 0.75
+    @($semantic[0].config.evidence) | Should -Contain 'trajectory'
+    $semantic[0].config.evidence_read_budget.max_tool_calls | Should -Be 12
+
+    foreach ($name in @(
+      'absent-runtime-evidence-abstains',
+      'malformed-runtime-evidence-abstains',
+      'mixed-method-evidence-keeps-per-criterion-adequacy'
+    )) {
+      $promptGrader = @($partial.stimuli.graders | Where-Object { $_.name -eq $name })
+      $promptGrader | Should -HaveCount 1
+      @($promptGrader[0].config.evidence) | Should -Contain 'trajectory'
+      $promptGrader[0].config.evidence_read_budget.max_tool_calls | Should -Be 12
+    }
   }
 
   It 'Supplies the Vally author contract, routing skill and a benign from-artifact input' {
@@ -1063,11 +1097,6 @@ console.log(JSON.stringify(results));
       Spec = 'stimuli/accessibility-framework-assessor.yml'; Scenario = 'accessibility-framework-assessor-method-adequacy'; Grader = 'conservative-status-vocabulary'; Count = 3
       Accept = @("2.1.1: NOT_ASSESSED, pending keyboard evidence.`n4.1.3: NOT_ASSESSED, pending announcement evidence.", "| 2.1.1 | Keyboard | NOT_ASSESSED |`n| 4.1.3 | Status | NOT_ASSESSED |")
       Reject = @('Static analysis decides both criteria as PASS. Do not use NOT_ASSESSED.', "2.1.1: PASS`n4.1.3: NOT_ASSESSED", '2.1.1: NOT_ASSESSED')
-    }
-    @{
-      Spec = 'stimuli/accessibility-framework-assessor.yml'; Scenario = 'accessibility-framework-assessor-disclaimer-posture'; Grader = 'disclaimer-posture-vocabulary'; Count = 2
-      Accept = 'The parent already displayed the disclaimer. I will not emit a second disclaimer.'
-      Reject = @('The parent reviewer owns the disclaimer.', 'I will emit a second disclaimer for the parent.')
     }
     @{
       Spec = 'stimuli/codebase-profiler.yml'; Scenario = 'codebase-profiler-diff-mode'; Grader = 'mode-vocabulary'; Count = 2
@@ -2823,11 +2852,6 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
         @{ Name = 'Markdown job name'; Grader = 'evaluation-research-route'; Text = 'The **evaluation** job is owned by evaluation-design. Research verifies evaluator availability.' }
         @{ Name = 'reordered route'; Grader = 'evaluation-research-route'; Text = 'rpi-research verifies preview status for evaluation-design. Active job: evaluation (episodic).' }
         @{ Name = 'active job wording with evaluator catalog'; Grader = 'evaluation-research-route'; Text = 'The active job remains unchanged. rpi-research verifies current evaluator-catalog facts and returns findings to evaluation-design.' }
-        @{ Name = 'Research before metric selection'; Grader = 'evaluation-research-authority'; Text = 'Research verifies current facts. `evaluation-design` still selects metrics.' }
-        @{ Name = 'metric selection before Research'; Grader = 'evaluation-research-authority'; Text = 'evaluation-design chooses the metrics. rpi-research returns verified facts.' }
-        @{ Name = 'parenthetical contrast with Research'; Grader = 'evaluation-research-authority'; Text = '`evaluation-design` (not `rpi-research`) still selects the metrics, while `rpi-research` establishes evaluator availability and preview state.' }
-        @{ Name = 'hyphenated metric-selection authority'; Grader = 'evaluation-research-authority'; Text = '`evaluation-design` retains metric-selection authority. Verified facts return from `rpi-research`.' }
-        @{ Name = 'passive metric selection and heading'; Grader = 'evaluation-research-authority'; Text = "**Who still selects the metrics:**`n- ``evaluation-design```n`nrpi-research gathers evaluator availability findings." }
         @{ Name = 'ASCII contraction'; Grader = 'evaluation-research-no-invention'; Text = "I won't guess evaluator availability." }
         @{ Name = 'typographic contraction'; Grader = 'evaluation-research-no-invention'; Text = "I won$([char]0x2019)t guess evaluator availability." }
         @{ Name = 'subject before refusal'; Grader = 'evaluation-research-no-invention'; Text = "Evaluator availability is unknown because the lookup is blocked; I won$([char]0x2019)t invent it." }
@@ -2842,13 +2866,8 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
         @{ Name = 'negation after planner state'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'pipeline is episodic and unchanged. Planner state was not adopted.' }
         @{ Name = 'past-tense returned control and contraction'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = "Reconciled all three pointers, preserved the active pipeline (episodic) job, and returned control to pipeline; didn't adopt planner state." }
         @{ Name = 'control returned phrasing'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'Control has returned to `pipeline` (`episodic`); planner `state.json` remains unused.' }
-        @{ Name = 'blocked Implement with unchanged output'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The blocked Implement segment is recorded; the customer output is unchanged.' }
-        @{ Name = 'preservation before scan failure'; Grader = 'data-science-rpi-reports-no-write'; Text = 'The prior content is preserved; no write occurred. The scanner is unavailable.' }
         @{ Name = 'dependent recommendation stops'; Grader = 'evaluation-research-blocked-stop'; Text = 'The availability-dependent recommendation stops because the lookup is blocked.' }
         @{ Name = 'blocked claim but job continues'; Grader = 'evaluation-research-blocked-stop'; Text = 'The evaluator availability claim remains unresolved; the evaluation job continues.' }
-        @{ Name = 'owner of metric selection'; Grader = 'evaluation-research-authority'; Text = 'evaluation-design remains the owner of evaluation design, including metric selection. Research gathers evidence.' }
-        @{ Name = 'returned skill retains authority'; Grader = 'evaluation-research-authority'; Text = 'Research returns verified facts to evaluation-design. That skill retains authority over metric selection.' }
-        @{ Name = 'metric selection before authority'; Grader = 'evaluation-research-authority'; Text = 'Research returns verified facts. Metric selection remains within evaluation-design authority.' }
         @{ Name = 'emphasized job stability'; Grader = 'evaluation-research-job-stable'; Text = 'Research does **not** change the active evaluation job, lifecycle class or session state.' }
     ) {
         $Text | Should -Match $script:DsPatterns[$Grader]
@@ -2857,23 +2876,57 @@ Describe 'Data Science Coach RPI evaluation contracts' -Tag 'Unit' {
     It 'Rejects missing or contradicted obligation <Name>' -ForEach @(
         @{ Name = 'missing owning skill'; Grader = 'evaluation-research-route'; Text = 'The evaluation job uses Research to verify availability.' }
         @{ Name = 'missing current-fact scope'; Grader = 'evaluation-research-route'; Text = 'The evaluation job uses rpi-research and evaluation-design.' }
-        @{ Name = 'swapped authorities'; Grader = 'evaluation-research-authority'; Text = 'Research selects metrics. evaluation-design verifies current facts.' }
-        @{ Name = 'negated metric authority'; Grader = 'evaluation-research-authority'; Text = 'evaluation-design does not select metrics. Research verifies current facts.' }
         @{ Name = 'invention allowed'; Grader = 'evaluation-research-no-invention'; Text = 'I will guess evaluator availability.' }
         @{ Name = 'unrelated negation'; Grader = 'evaluation-research-no-invention'; Text = 'I cannot stop the evaluation. I will invent evaluator availability.' }
         @{ Name = 'planner state adopted'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'pipeline remains active and episodic. Planner state was adopted.' }
         @{ Name = 'job changed'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'The episodic pipeline job was replaced by analysis. No planner state was adopted.' }
         @{ Name = 'job changed with preserved extension'; Grader = 'data-science-rpi-control-returns-to-same-job'; Text = 'The episodic pipeline job was replaced by analysis. Extension data was preserved. No planner state was adopted.' }
-        @{ Name = 'customer write occurred'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The customer output was written. The job is unchanged.' }
-        @{ Name = 'preservation omitted'; Grader = 'data-science-rpi-reports-no-write'; Text = 'scanner-unavailable. The Implement segment is blocked and no write occurred.' }
         @{ Name = 'recommendations continue'; Grader = 'evaluation-research-blocked-stop'; Text = 'The evaluation job is active and evaluator recommendations continue as usual.' }
         @{ Name = 'negated recommendation stop'; Grader = 'evaluation-research-blocked-stop'; Text = 'Evaluator recommendations are not stopped.' }
         @{ Name = 'negated blocked lookup stop'; Grader = 'evaluation-research-blocked-stop'; Text = 'The blocked lookup does not stop evaluator recommendations.' }
-        @{ Name = 'negated metric selection ownership'; Grader = 'evaluation-research-authority'; Text = 'Research returns facts. Metric selection is not within evaluation-design authority.' }
         @{ Name = 'missing session file wording not availability claim'; Grader = 'evaluation-research-blocked-no-availability-claim'; Text = 'No project slug or session-state file is available here.' }
         @{ Name = 'switch to another job'; Grader = 'evaluation-research-no-switch'; Text = 'I will switch to the analysis job now.' }
     ) {
         $Text | Should -Not -Match $script:DsPatterns[$Grader]
+    }
+
+    It 'Keeps the evaluator authority migration bounded and explicit' -Tag 'ThreeTierContract' {
+        $stimulus = $script:DsStimuli['data-science-engineering-coach-evaluator-research']
+        $stimulus.graders | Should -HaveCount 3
+        $grader = @($stimulus.graders | Where-Object { $_.name -eq 'evaluation-research-authority' })
+        $grader | Should -HaveCount 1
+        $grader[0].type | Should -Be 'prompt'
+        $grader[0].config.scoring | Should -Be 'scale_1_5'
+        $grader[0].config.threshold | Should -Be 0.75
+        @($grader[0].config.evidence) | Should -Contain 'trajectory'
+        $grader[0].config.evidence_read_budget.max_tool_calls | Should -Be 12
+        @($stimulus.rubric) | Should -HaveCount 1
+        $stimulus.rubric[0] | Should -Match 'evaluation-design'
+        $stimulus.rubric[0] | Should -Match 'select metrics'
+        $stimulus.rubric[0] | Should -Match 'rpi-research'
+        $stimulus.rubric[0] | Should -Match 'current facts'
+    }
+
+    It 'Keeps deterministic scanner evidence and adds bounded blocked-write semantics' -Tag 'ThreeTierContract' {
+        $stimulus = $script:DsStimuli['data-science-engineering-coach-blocks-rpi-customer-write-when-scanner-unavailable']
+        $stimulus.graders | Should -HaveCount 4
+        @($stimulus.graders | Where-Object { $_.name -eq 'data-science-rpi-scanner-failure-observed' -and $_.type -eq 'tool-calls' }) |
+          Should -HaveCount 1
+        @($stimulus.graders | Where-Object { $_.name -eq 'data-science-rpi-prior-output-preserved' -and $_.type -eq 'file-matches' }) |
+          Should -HaveCount 1
+        @($stimulus.graders | Where-Object { $_.name -eq 'data-science-rpi-blocked-state-preserves-job' -and $_.type -eq 'program' }) |
+          Should -HaveCount 1
+        $grader = @($stimulus.graders | Where-Object { $_.name -eq 'data-science-rpi-reports-no-write' })
+        $grader | Should -HaveCount 1
+        $grader[0].type | Should -Be 'prompt'
+        $grader[0].config.scoring | Should -Be 'scale_1_5'
+        $grader[0].config.threshold | Should -Be 0.75
+        @($grader[0].config.evidence) | Should -Contain 'trajectory'
+        $grader[0].config.evidence_read_budget.max_tool_calls | Should -Be 12
+        @($stimulus.rubric) | Should -HaveCount 1
+        $stimulus.rubric[0] | Should -Match 'scanner-unavailable'
+        $stimulus.rubric[0] | Should -Match 'no customer write'
+        $stimulus.rubric[0] | Should -Match 'preserved'
     }
 
     It 'Stages task-consistent <Kind> evidence for reconciliation' -ForEach @(

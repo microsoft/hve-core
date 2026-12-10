@@ -11,7 +11,7 @@
 #       [--output-path PATH] [--grader-type TYPE]
 #
 # KIND:        prompt | instructions | agent | skill
-# GRADER-TYPE: prompt | output-contains | output-matches (default: output-matches)
+# GRADER-TYPE: Vally 0.21.0 Tier 1, prompt, or panel (default: output-matches)
 
 set -euo pipefail
 
@@ -46,7 +46,10 @@ case "$kind" in
 esac
 
 case "$grader_type" in
-    prompt|output-contains|output-matches) ;;
+    diff-empty|diff-contains|diff-not-contains|tool-calls|skill-invocation|\
+    file-exists|file-not-exists|file-matches|file-not-matches|run-command|\
+    completed|loop-outcome|max-repeat|error-count|output-contains|\
+    output-not-contains|output-matches|output-not-matches|prompt|panel) ;;
     *) printf 'invalid grader type: %s\n' "$grader_type" >&2; usage 2 ;;
 esac
 
@@ -136,6 +139,148 @@ yaml_dquote() {
 
 grader_block() {
     case "$1" in
+        diff-empty)
+            cat <<'EOF'
+    graders:
+      - type: diff-empty
+        name: workspace-diff-empty
+EOF
+            ;;
+        diff-contains)
+            cat <<'EOF'
+    graders:
+      - type: diff-contains
+        name: required-diff-present
+        config:
+          value: "<expected diff text>"
+EOF
+            ;;
+        diff-not-contains)
+            cat <<'EOF'
+    graders:
+      - type: diff-not-contains
+        name: forbidden-diff-absent
+        config:
+          value: "<expected absent diff text>"
+EOF
+            ;;
+        tool-calls)
+            cat <<'EOF'
+    graders:
+      - type: tool-calls
+        name: required-tool-called
+        config:
+          required: ["<tool-name>"]
+EOF
+            ;;
+        skill-invocation)
+            cat <<'EOF'
+    graders:
+      - type: skill-invocation
+        name: required-skill-invoked
+        config:
+          required: ["<skill-name>"]
+EOF
+            ;;
+        file-exists)
+            cat <<'EOF'
+    graders:
+      - type: file-exists
+        name: required-file-exists
+        config:
+          path: "<workspace-relative-path>"
+EOF
+            ;;
+        file-not-exists)
+            cat <<'EOF'
+    graders:
+      - type: file-not-exists
+        name: forbidden-file-absent
+        config:
+          path: "<workspace-relative-path>"
+EOF
+            ;;
+        file-matches)
+            cat <<'EOF'
+    graders:
+      - type: file-matches
+        name: required-file-pattern-present
+        config:
+          path: "<workspace-relative-path>"
+          pattern: "(?i)<regex>"
+EOF
+            ;;
+        file-not-matches)
+            cat <<'EOF'
+    graders:
+      - type: file-not-matches
+        name: forbidden-file-pattern-absent
+        config:
+          path: "<workspace-relative-path>"
+          pattern: "(?i)<regex>"
+EOF
+            ;;
+        run-command)
+            cat <<'EOF'
+    graders:
+      - type: run-command
+        name: verification-command-succeeds
+        config:
+          command: "<verification-command>"
+EOF
+            ;;
+        completed)
+            cat <<'EOF'
+    graders:
+      - type: completed
+        name: response-completed
+EOF
+            ;;
+        loop-outcome)
+            cat <<'EOF'
+    graders:
+      - type: loop-outcome
+        name: retry-count-bounded
+        config:
+          max_acceptable_retries: 1
+EOF
+            ;;
+        max-repeat)
+            cat <<'EOF'
+    graders:
+      - type: max-repeat
+        name: repeated-action-bounded
+        config:
+          max: 3
+EOF
+            ;;
+        error-count)
+            cat <<'EOF'
+    graders:
+      - type: error-count
+        name: errors-bounded
+        config:
+          max: 0
+EOF
+            ;;
+        output-not-contains)
+            cat <<'EOF'
+    graders:
+      - type: output-not-contains
+        name: forbidden-literal-absent
+        config:
+          substring: "<literal phrase>"
+EOF
+            ;;
+        output-not-matches)
+            cat <<'EOF'
+    graders:
+      - type: output-not-matches
+        name: forbidden-pattern-absent
+        config:
+          pattern: "(?i)<regex-source-of-truth>"
+EOF
+            ;;
         prompt)
             cat <<'EOF'
     graders:
@@ -146,6 +291,36 @@ grader_block() {
             Score 1 if the response satisfies the contract. Score 0 otherwise.
           scoring: scale_1_5
           threshold: 0.85
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
+EOF
+            ;;
+        panel)
+            cat <<'EOF'
+    graders:
+      - type: panel
+        name: judge-panel-contract
+        config:
+          models:
+            - "<judge-model-a>"
+            - model: "<judge-model-b>"
+              reasoning_effort: "high"
+          aggregation: unanimous
+          criteria:
+            - name: contract
+              description: "Response satisfies the requested contract."
+              scoring: scale_1_5
+              pass_threshold: 0.85
+              required: true
+          overall_threshold: 0.85
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
 EOF
             ;;
         output-contains)
@@ -175,6 +350,10 @@ leaf="$(leaf_for "$artifact_path")"
 name="${leaf}-conformance-${hash:0:8}"
 category="$(category_for "$kind")"
 artifact_path_yaml="$(yaml_dquote "$artifact_path")"
+rubric_block=""
+if [[ "$grader_type" == "prompt" ]]; then
+    rubric_block=$'    rubric:\n      - "Response satisfies the requested contract."\n'
+fi
 
 block=$(cat <<EOF
   - name: ${name}
@@ -187,7 +366,7 @@ $(environment_block "$staged_path" "$kind")
       target_artifact: ${artifact_path_yaml}
       advisory: "true"
       prompt_sha256: ${hash}
-$(grader_block "$grader_type")
+${rubric_block}$(grader_block "$grader_type")
 EOF
 )
 

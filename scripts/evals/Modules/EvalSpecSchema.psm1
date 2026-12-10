@@ -304,6 +304,324 @@ function Test-EvalEnvironment {
     return $errors
 }
 
+function Test-EvalNumber {
+    <#
+    .SYNOPSIS
+    Tests whether a value is a finite numeric value.
+    .PARAMETER Value
+    Value to inspect.
+    .OUTPUTS
+    [bool] True for finite numeric values that are not booleans.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowNull()]$Value)
+
+    if ($Value -is [bool] -or
+        -not ($Value -is [double] -or $Value -is [single] -or $Value -is [decimal] -or
+            $Value -is [int] -or $Value -is [long] -or $Value -is [byte] -or
+            $Value -is [short] -or $Value -is [uint32] -or $Value -is [uint64] -or
+            $Value -is [uint16])) {
+        return $false
+    }
+    return [double]::IsFinite([double]$Value)
+}
+
+function Test-EvalIntegerRange {
+    <#
+    .SYNOPSIS
+    Tests whether a value is an integer inside inclusive bounds.
+    .PARAMETER Value
+    Value to inspect.
+    .PARAMETER Minimum
+    Inclusive lower bound.
+    .PARAMETER Maximum
+    Inclusive upper bound.
+    .OUTPUTS
+    [bool] True for bounded integral numeric values.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowNull()]$Value,
+        [Parameter(Mandatory = $true)][long]$Minimum,
+        [Parameter(Mandatory = $true)][long]$Maximum
+    )
+
+    if (-not (Test-EvalNumber -Value $Value)) { return $false }
+    $number = [double]$Value
+    return $number -ge $Minimum -and $number -le $Maximum -and $number -eq [math]::Truncate($number)
+}
+
+function Test-EvalGraderConfig {
+    <#
+    .SYNOPSIS
+    Validates Vally 0.21.0 semantic grader configuration.
+    .PARAMETER Grader
+    Parsed grader mapping.
+    .PARAMETER SpecPath
+    Workspace-relative eval spec path.
+    .PARAMETER FieldPrefix
+    Diagnostic path prefix for the grader.
+    .OUTPUTS
+    [System.Collections.Generic.List[hashtable]] Grader configuration errors.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Generic.List[hashtable]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$Grader,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SpecPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$FieldPrefix
+    )
+
+    $errors = [System.Collections.Generic.List[hashtable]]::new()
+    if ($Grader.Contains('must_pass')) {
+        $errors.Add(@{
+                path    = $SpecPath
+                field   = "$FieldPrefix.must_pass"
+                message = "'must_pass' is not supported by the repository's Vally 0.21.0 contract"
+            })
+    }
+
+    $type = if ($Grader.Contains('type')) { [string]$Grader['type'] } else { '' }
+    if ($type -cnotin @('prompt', 'panel')) { return $errors }
+
+    $hasConfig = $Grader.Contains('config')
+    $config = if ($hasConfig) { $Grader['config'] } else { $null }
+    if ($type -ceq 'panel' -and -not $hasConfig) {
+        $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config"; message = "Panel grader requires config.models" })
+        return $errors
+    }
+    if (-not $hasConfig) { return $errors }
+    if ($config -isnot [System.Collections.IDictionary]) {
+        $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config"; message = "$type grader config must be a mapping" })
+        return $errors
+    }
+
+    if ($config.Contains('output_delivery') -and [string]$config['output_delivery'] -cne 'workspace') {
+        $delivery = [string]$config['output_delivery']
+        $message = if ($delivery -ceq 'inline') {
+            "output_delivery 'inline' is invalid for Vally 0.21.0; use 'workspace' (temporary file delivery is enforced)"
+        }
+        else {
+            "output_delivery must be 'workspace' under the Vally 0.21.0 contract"
+        }
+        $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.output_delivery"; message = $message })
+    }
+
+    $usesSnapshotEvidence = $false
+    if ($config.Contains('evidence')) {
+        $evidence = $config['evidence']
+        if ($evidence -isnot [System.Collections.IList]) {
+            $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.evidence"; message = 'evidence must be a list' })
+        }
+        else {
+            $evidenceIndex = -1
+            foreach ($entry in $evidence) {
+                $evidenceIndex++
+                $evidenceField = "$FieldPrefix.config.evidence[$evidenceIndex]"
+                if ($entry -is [string]) {
+                    if ($entry -cnotin @('trajectory', 'diff', 'golden_patch', 'repo')) {
+                        $errors.Add(@{ path = $SpecPath; field = $evidenceField; message = "Unknown evidence source '$entry'" })
+                    }
+                    if ($entry -cin @('diff', 'repo')) { $usesSnapshotEvidence = $true }
+                    continue
+                }
+                if ($entry -isnot [System.Collections.IDictionary]) {
+                    $errors.Add(@{ path = $SpecPath; field = $evidenceField; message = 'evidence entries must be strings or mappings' })
+                    continue
+                }
+                $allowedRepoKeys = @('source', 'include', 'exclude', 'max_files', 'max_file_bytes', 'max_total_bytes')
+                foreach ($key in @($entry.Keys)) {
+                    if ([string]$key -cnotin $allowedRepoKeys) {
+                        $errors.Add(@{ path = $SpecPath; field = "$evidenceField.$key"; message = "Unknown repo evidence key '$key'" })
+                    }
+                }
+                if (-not $entry.Contains('source') -or [string]$entry['source'] -cne 'repo') {
+                    $errors.Add(@{ path = $SpecPath; field = "$evidenceField.source"; message = "Evidence mapping source must be 'repo'" })
+                }
+                else {
+                    $usesSnapshotEvidence = $true
+                }
+                foreach ($listKey in @('include', 'exclude')) {
+                    if (-not $entry.Contains($listKey)) { continue }
+                    $listValue = $entry[$listKey]
+                    $validList = $listValue -is [System.Collections.IList] -and $listValue.Count -gt 0
+                    if ($validList) {
+                        foreach ($pattern in $listValue) {
+                            if ($pattern -isnot [string] -or [string]::IsNullOrWhiteSpace($pattern)) {
+                                $validList = $false
+                                break
+                            }
+                        }
+                    }
+                    if (-not $validList) {
+                        $errors.Add(@{ path = $SpecPath; field = "$evidenceField.$listKey"; message = "$listKey must be a non-empty list of non-empty strings" })
+                    }
+                }
+                $repoBounds = @{
+                    max_files       = @(1, 100000)
+                    max_file_bytes  = @(1, 16777216)
+                    max_total_bytes = @(1, 67108864)
+                }
+                foreach ($limitKey in $repoBounds.Keys) {
+                    if (-not $entry.Contains($limitKey)) { continue }
+                    $bounds = $repoBounds[$limitKey]
+                    if (-not (Test-EvalIntegerRange -Value $entry[$limitKey] -Minimum $bounds[0] -Maximum $bounds[1])) {
+                        $errors.Add(@{
+                                path    = $SpecPath
+                                field   = "$evidenceField.$limitKey"
+                                message = "$limitKey must be an integer between $($bounds[0]) and $($bounds[1]) inclusive"
+                            })
+                    }
+                }
+            }
+        }
+    }
+
+    if ($usesSnapshotEvidence -and ($Grader.Contains('turn') -or $Grader.Contains('scope'))) {
+        $errors.Add(@{
+                path    = $SpecPath
+                field   = "$FieldPrefix.config.evidence"
+                message = "Snapshot evidence 'diff' or 'repo' cannot be combined with grader-level 'turn' or 'scope'"
+            })
+    }
+
+    if ($config.Contains('evidence_read_budget')) {
+        $budget = $config['evidence_read_budget']
+        if ($budget -isnot [System.Collections.IDictionary]) {
+            $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.evidence_read_budget"; message = 'evidence_read_budget must be a mapping' })
+        }
+        else {
+            $budgetBounds = @{
+                max_tool_calls   = @(1, 500)
+                max_result_chars = @(1000, 200000)
+                max_total_chars  = @(1000, 4000000)
+            }
+            foreach ($key in @($budget.Keys)) {
+                if ([string]$key -cnotin @($budgetBounds.Keys)) {
+                    $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.evidence_read_budget.$key"; message = "Unknown evidence_read_budget key '$key'" })
+                }
+            }
+            foreach ($limitKey in $budgetBounds.Keys) {
+                if (-not $budget.Contains($limitKey)) { continue }
+                $bounds = $budgetBounds[$limitKey]
+                if (-not (Test-EvalIntegerRange -Value $budget[$limitKey] -Minimum $bounds[0] -Maximum $bounds[1])) {
+                    $errors.Add(@{
+                            path    = $SpecPath
+                            field   = "$FieldPrefix.config.evidence_read_budget.$limitKey"
+                            message = "$limitKey must be an integer between $($bounds[0]) and $($bounds[1]) inclusive"
+                        })
+                }
+            }
+        }
+    }
+
+    if ($config.Contains('scoring') -and [string]$config['scoring'] -cnotin @('binary', 'scale_1_5', 'scale_1_10')) {
+        $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.scoring"; message = "scoring must be 'binary', 'scale_1_5', or 'scale_1_10'" })
+    }
+    if ($config.Contains('threshold')) {
+        if (-not (Test-EvalNumber -Value $config['threshold'])) {
+            $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.threshold"; message = 'threshold must be a number between 0.0 and 1.0 inclusive' })
+        }
+        elseif ([double]$config['threshold'] -lt 0.0 -or [double]$config['threshold'] -gt 1.0) {
+            $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.threshold"; message = 'threshold must be between 0.0 and 1.0 inclusive' })
+        }
+    }
+
+    if ($type -ceq 'panel') {
+        if (-not $config.Contains('models') -or $config['models'] -isnot [System.Collections.IList] -or $config['models'].Count -eq 0) {
+            $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.models"; message = 'Panel config.models must be a non-empty list' })
+        }
+        else {
+            $modelIndex = -1
+            foreach ($modelEntry in $config['models']) {
+                $modelIndex++
+                $modelField = "$FieldPrefix.config.models[$modelIndex]"
+                if ($modelEntry -is [string]) {
+                    if ([string]::IsNullOrWhiteSpace($modelEntry)) {
+                        $errors.Add(@{ path = $SpecPath; field = $modelField; message = 'Panel model must be a non-empty string' })
+                    }
+                }
+                elseif ($modelEntry -is [System.Collections.IDictionary]) {
+                    if (-not $modelEntry.Contains('model') -or $modelEntry['model'] -isnot [string] -or [string]::IsNullOrWhiteSpace($modelEntry['model'])) {
+                        $errors.Add(@{ path = $SpecPath; field = "$modelField.model"; message = 'Panel model mapping requires a non-empty model string' })
+                    }
+                    if ($modelEntry.Contains('reasoning_effort') -and
+                        ($modelEntry['reasoning_effort'] -isnot [string] -or [string]::IsNullOrWhiteSpace($modelEntry['reasoning_effort']))) {
+                        $errors.Add(@{ path = $SpecPath; field = "$modelField.reasoning_effort"; message = 'Panel reasoning_effort must be a non-empty string when present' })
+                    }
+                    foreach ($key in @($modelEntry.Keys)) {
+                        if ([string]$key -cnotin @('model', 'reasoning_effort')) {
+                            $errors.Add(@{ path = $SpecPath; field = "$modelField.$key"; message = "Unknown panel model key '$key'" })
+                        }
+                    }
+                }
+                else {
+                    $errors.Add(@{ path = $SpecPath; field = $modelField; message = 'Panel model entries must be non-empty strings or mappings' })
+                }
+            }
+        }
+        if ($config.Contains('aggregation') -and [string]$config['aggregation'] -cnotin @('mean', 'median', 'min', 'majority', 'unanimous')) {
+            $errors.Add(@{
+                    path    = $SpecPath
+                    field   = "$FieldPrefix.config.aggregation"
+                    message = "aggregation must be 'mean', 'median', 'min', 'majority', or 'unanimous'"
+                })
+        }
+        if ($config.Contains('overall_threshold')) {
+            if (-not (Test-EvalNumber -Value $config['overall_threshold'])) {
+                $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.overall_threshold"; message = 'overall_threshold must be a number between 0.0 and 1.0 inclusive' })
+            }
+            elseif ([double]$config['overall_threshold'] -lt 0.0 -or [double]$config['overall_threshold'] -gt 1.0) {
+                $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.overall_threshold"; message = 'overall_threshold must be between 0.0 and 1.0 inclusive' })
+            }
+        }
+        if ($config.Contains('criteria')) {
+            $criteria = $config['criteria']
+            if ($criteria -isnot [System.Collections.IList] -or $criteria.Count -eq 0) {
+                $errors.Add(@{ path = $SpecPath; field = "$FieldPrefix.config.criteria"; message = 'criteria must be a non-empty list when present' })
+            }
+            else {
+                $criterionIndex = -1
+                foreach ($criterion in $criteria) {
+                    $criterionIndex++
+                    $criterionField = "$FieldPrefix.config.criteria[$criterionIndex]"
+                    if ($criterion -isnot [System.Collections.IDictionary]) {
+                        $errors.Add(@{ path = $SpecPath; field = $criterionField; message = 'Panel criteria entries must be mappings' })
+                        continue
+                    }
+                    if (-not $criterion.Contains('name') -or $criterion['name'] -isnot [string] -or [string]::IsNullOrWhiteSpace($criterion['name'])) {
+                        $errors.Add(@{ path = $SpecPath; field = "$criterionField.name"; message = 'Panel criterion requires a non-empty name string' })
+                    }
+                    if ($criterion.Contains('description') -and
+                        ($criterion['description'] -isnot [string] -or [string]::IsNullOrWhiteSpace($criterion['description']))) {
+                        $errors.Add(@{ path = $SpecPath; field = "$criterionField.description"; message = 'Panel criterion description must be a non-empty string when present' })
+                    }
+                    foreach ($numericKey in @('weight', 'pass_threshold')) {
+                        if ($criterion.Contains($numericKey) -and -not (Test-EvalNumber -Value $criterion[$numericKey])) {
+                            $errors.Add(@{ path = $SpecPath; field = "$criterionField.$numericKey"; message = "Panel criterion $numericKey must be a finite number" })
+                        }
+                    }
+                    if ($criterion.Contains('scoring') -and [string]$criterion['scoring'] -cnotin @('binary', 'scale_1_5', 'scale_1_10')) {
+                        $errors.Add(@{ path = $SpecPath; field = "$criterionField.scoring"; message = "Panel criterion scoring must be 'binary', 'scale_1_5', or 'scale_1_10'" })
+                    }
+                    if ($criterion.Contains('required') -and $criterion['required'] -isnot [bool]) {
+                        $errors.Add(@{ path = $SpecPath; field = "$criterionField.required"; message = 'Panel criterion required must be a boolean' })
+                    }
+                }
+            }
+        }
+    }
+
+    return $errors
+}
+
 function Test-EvalSpecCompliance {
     <#
     .SYNOPSIS
@@ -459,9 +777,14 @@ function Test-EvalSpecCompliance {
             $graderIndex = -1
             foreach ($grader in $graders) {
                 $graderIndex++
-                if ($grader -isnot [System.Collections.IDictionary] -or -not $grader.Contains('name')) {
+                if ($grader -isnot [System.Collections.IDictionary]) {
                     continue
                 }
+                $graderField = "$stimulusLabel.graders[$graderIndex]"
+                foreach ($errorRecord in (Test-EvalGraderConfig -Grader $grader -SpecPath $SpecPath -FieldPrefix $graderField)) {
+                    $errors.Add($errorRecord)
+                }
+                if (-not $grader.Contains('name')) { continue }
                 $graderName = [string]$grader['name']
                 if ([string]::IsNullOrWhiteSpace($graderName)) {
                     continue
@@ -469,14 +792,14 @@ function Test-EvalSpecCompliance {
                 if ($graderName -cnotmatch '^[a-z0-9][a-z0-9-]{0,59}$') {
                     $errors.Add(@{
                             path    = $SpecPath
-                            field   = "$stimulusLabel.graders[$graderIndex].name"
+                            field   = "$graderField.name"
                             message = "Invalid grader name '$graderName'; names must contain only lowercase letters, digits, and hyphens, start with a letter or digit, and contain at most 60 characters"
                         })
                 }
                 if (-not $isComparisonSpec -and $seenGraderNames.ContainsKey($graderName)) {
                     $errors.Add(@{
                             path    = $SpecPath
-                            field   = "$stimulusLabel.graders[$graderIndex].name"
+                            field   = "$graderField.name"
                             message = "Duplicate grader name '$graderName'; first declared in stimulus '$($seenGraderNames[$graderName])'"
                         })
                 }

@@ -78,7 +78,15 @@ $script:GeneratorScriptPath = $PSCommandPath
 $script:RegisteredGraderTypes = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
 )
-foreach ($graderType in @('file-exists', 'file-matches', 'output-matches', 'prompt', 'wall-time')) {
+foreach ($graderType in @(
+        'output-contains', 'output-not-contains', 'output-matches', 'output-not-matches',
+        'transcript-contains', 'transcript-not-contains', 'transcript-matches', 'transcript-not-matches',
+        'assistant-contains-tool-output', 'file-exists', 'file-not-exists', 'file-contains', 'file-not-contains',
+        'file-matches', 'file-not-matches', 'diff-contains', 'diff-not-contains', 'diff-empty', 'tool-calls',
+        'skill-invocation', 'system-event', 'run-command', 'program', 'prompt', 'panel', 'completed', 'exit-success',
+        'token-budget', 'tool-call-count', 'step-count', 'turn-count', 'error-count', 'wall-time', 'custom-metrics',
+        'max-repeat', 'loop-outcome'
+    )) {
     [void]$script:RegisteredGraderTypes.Add($graderType)
 }
 

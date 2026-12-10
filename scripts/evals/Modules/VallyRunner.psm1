@@ -249,6 +249,23 @@ function Get-VallyDiagnosticConfiguration {
                     if ($grader.Contains('config') -and $grader.config -is [System.Collections.IDictionary] -and $grader.config.Contains('model')) {
                         [void]$judges.Add([string]$grader.config.model)
                     }
+                    if ($grader.Contains('config') -and $grader.config -is [System.Collections.IDictionary] -and
+                        $grader.config.Contains('models') -and $grader.config.models -is [System.Collections.IList]) {
+                        foreach ($modelEntry in $grader.config.models) {
+                            $modelName = if ($modelEntry -is [string]) {
+                                $modelEntry
+                            }
+                            elseif ($modelEntry -is [System.Collections.IDictionary] -and $modelEntry.Contains('model')) {
+                                [string]$modelEntry.model
+                            }
+                            else {
+                                $null
+                            }
+                            if (-not [string]::IsNullOrWhiteSpace($modelName)) {
+                                [void]$judges.Add($modelName)
+                            }
+                        }
+                    }
                     $index++
                 }
             )
