@@ -97,6 +97,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Import-Module (Join-Path $PSScriptRoot 'Modules/VallyRunner.psm1') -ErrorAction Stop
+
 #region Helper Functions
 
 function Import-YamlModule {
@@ -351,15 +353,87 @@ function Get-VallyOutputDirFromLog {
     return ''
 }
 
+function Get-AgentReliabilitySummary {
+    <#
+    .SYNOPSIS
+    Rolls per-stimulus multi-trial reliability up to one agent.
+    .PARAMETER Aggregate
+    Result of Read-VallyResultsJsonl for the agent's run.
+    .PARAMETER Threshold
+    Spec threshold used to resolve per-trial verdicts, recorded for auditability.
+    .OUTPUTS
+    [ordered] reliability rollup, or $null when the run has no trial records.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory)] [AllowNull()] [System.Collections.IDictionary]$Aggregate,
+        [Nullable[double]]$Threshold = $null
+    )
+
+    if ($null -eq $Aggregate -or [int]$Aggregate['trials'] -le 0 -or $Aggregate['perStimulus'] -isnot [System.Collections.IDictionary]) { return $null }
+    $perStimulus = @(
+        foreach ($name in @($Aggregate['perStimulus'].Keys)) {
+            $bucket = $Aggregate['perStimulus'][$name]
+            [ordered]@{
+                stimulusName     = [string]$name
+                trials           = [int]$bucket['trials']
+                evaluatedTrials  = [int]$bucket['evaluatedTrials']
+                passedTrials     = [int]$bucket['passedTrials']
+                perTrialPassRate = $bucket['perTrialPassRate']
+                passAtK          = $bucket['passAtK']
+                passToTheK       = $bucket['passToTheK']
+                flaky            = $bucket['flaky']
+                flakinessPercent = $bucket['flakinessPercent']
+            }
+        }
+    )
+    $evaluatedSum = 0
+    $passedSum = 0
+    $flakyCount = 0
+    $minPassToTheK = $null
+    $maxFlakinessPercent = $null
+    foreach ($item in $perStimulus) {
+        $evaluatedSum += $item['evaluatedTrials']
+        $passedSum += $item['passedTrials']
+        if ($item['flaky'] -eq $true) { $flakyCount++ }
+        if ($item['evaluatedTrials'] -gt 0) {
+            if ($null -eq $minPassToTheK -or $item['passToTheK'] -lt $minPassToTheK) { $minPassToTheK = $item['passToTheK'] }
+            if ($null -eq $maxFlakinessPercent -or $item['flakinessPercent'] -gt $maxFlakinessPercent) { $maxFlakinessPercent = $item['flakinessPercent'] }
+        }
+    }
+    return [ordered]@{
+        threshold           = $Threshold
+        evaluatedTrials     = $evaluatedSum
+        passedTrials        = $passedSum
+        flakyStimuliCount   = $flakyCount
+        minPassToTheK       = $minPassToTheK
+        maxFlakinessPercent = $maxFlakinessPercent
+        flaky               = $flakyCount -gt 0
+        perStimulus         = $perStimulus
+    }
+}
+
 function Read-VallyTrajectoryDetails {
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)] [AllowEmptyString()] [string]$OutputDir)
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string]$OutputDir,
+        [Nullable[double]]$Threshold = $null
+    )
 
-    $empty = @{ stimulusPrompt = ''; output = ''; richGraders = @() }
+    $empty = @{ stimulusPrompt = ''; output = ''; richGraders = @(); reliability = $null }
     if (-not $OutputDir) { return $empty }
-    $jsonlPath = Join-Path $OutputDir 'results.jsonl'
+    # Vally prints either the run directory itself or its --output-dir parent.
+    $runDir = if (Test-Path -LiteralPath (Join-Path $OutputDir 'results.jsonl') -PathType Leaf) { $OutputDir }
+    else { Resolve-VallyRunDir -OutputDir $OutputDir }
+    if (-not $runDir) { return $empty }
+    $jsonlPath = Join-Path $runDir 'results.jsonl'
     if (-not (Test-Path -LiteralPath $jsonlPath -PathType Leaf)) { return $empty }
+
+    # Reliability spans every trial-result record; the drill-down below stays on the first trial.
+    $reliability = Get-AgentReliabilitySummary -Aggregate (Read-VallyResultsJsonl -RunDir $runDir -Threshold $Threshold) -Threshold $Threshold
+    $empty['reliability'] = $reliability
 
     try {
         $first = Get-Content -LiteralPath $jsonlPath -TotalCount 1 -ErrorAction Stop
@@ -411,6 +485,7 @@ function Read-VallyTrajectoryDetails {
         stimulusPrompt = $stimPrompt
         output         = $output
         richGraders    = $rich.ToArray()
+        reliability    = $reliability
     }
 }
 
@@ -484,7 +559,8 @@ function New-AgentSummary {
         [Parameter(Mandatory)] [string]$LogPath,
         [string]$OutputDir = '',
         [string]$StimulusPrompt = '',
-        [string]$Output = ''
+        [string]$Output = '',
+        [AllowNull()] [System.Collections.IDictionary]$Reliability = $null
     )
 
     $overall = if ($ExitCode -eq 0) { 'pass' } else { 'fail' }
@@ -517,6 +593,7 @@ function New-AgentSummary {
         vallyOutputDir = $OutputDir
         stimulusPrompt = $StimulusPrompt
         output         = $Output
+        reliability    = $Reliability
     }
 }
 
@@ -533,6 +610,11 @@ function New-MatrixSummary {
 
     $failures = @($Results | Where-Object { $_['overall'] -eq 'fail' } | ForEach-Object { [string]$_['slug'] })
     $overall = if ($Verdict) { $Verdict } elseif ($failures.Count -gt 0) { 'fail' } else { 'pass' }
+    # Flakiness is informational; it never changes overall or failures.
+    $flakyAgents = @($Results | Where-Object {
+            $reliability = if ($_ -is [System.Collections.IDictionary]) { $_['reliability'] } else { $null }
+            $reliability -is [System.Collections.IDictionary] -and $reliability['flaky'] -eq $true
+        } | ForEach-Object { [string]$_['slug'] } | Sort-Object)
 
     return [ordered]@{
         generatedAt     = (Get-Date -AsUTC).ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -541,6 +623,7 @@ function New-MatrixSummary {
         agentCount      = $Results.Count
         overall         = $overall
         failures        = $failures
+        flakyAgents     = $flakyAgents
         results         = @($Results)
         plannedCommands = @($PlannedCommands)
     }
@@ -629,6 +712,8 @@ if ($MyInvocation.InvocationName -ne '.') {
 
         $logsRoot = Join-Path $resolvedRoot 'logs/agent-matrix'
         $runId = (Get-Date -AsUTC).ToString('yyyyMMddTHHmmssfffZ')
+        Import-YamlModule
+        $specThreshold = Get-VallySpecThreshold -SpecPath (Join-Path $resolvedRoot 'evals/agent-behavior/eval.yaml')
 
         $results = [System.Collections.Generic.List[hashtable]]::new()
         foreach ($slug in $slugs) {
@@ -640,14 +725,14 @@ if ($MyInvocation.InvocationName -ne '.') {
             if ($null -eq $graders) { $graders = [System.Collections.Generic.List[hashtable]]::new() }
 
             $vallyOutDir = Get-VallyOutputDirFromLog -Lines $run['Lines']
-            $details = Read-VallyTrajectoryDetails -OutputDir $vallyOutDir
+            $details = Read-VallyTrajectoryDetails -OutputDir $vallyOutDir -Threshold $specThreshold
             if ($details['richGraders'] -and $details['richGraders'].Count -gt 0) {
                 $graders = Merge-GraderDetails -LogGraders $graders -RichGraders $details['richGraders']
             }
 
             $summary = New-AgentSummary -AgentEntry $entry -ExitCode $run['ExitCode'] -Graders $graders `
                 -LogPath $logPath -OutputDir $vallyOutDir `
-                -StimulusPrompt $details['stimulusPrompt'] -Output $details['output']
+                -StimulusPrompt $details['stimulusPrompt'] -Output $details['output'] -Reliability $details['reliability']
 
             $perAgentPath = Join-Path $OutputDir "$slug.json"
             Write-SummaryJson -Summary $summary -Path $perAgentPath

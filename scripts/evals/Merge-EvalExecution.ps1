@@ -108,6 +108,7 @@ function Merge-EvalSummaryValue {
     }
 
     $totals = [ordered]@{ artifacts = 0; specs = 0; assertionsPassed = 0; assertionsFailed = 0; durationMs = 0; failedSpecs = 0 }
+    $flakyStimuli = 0
     $perArtifact = [System.Collections.Generic.List[object]]::new()
     $perSpec = [System.Collections.Generic.List[object]]::new()
     $equivalence = [System.Collections.Generic.List[object]]::new()
@@ -139,11 +140,18 @@ function Merge-EvalSummaryValue {
         }
         foreach ($name in @($totals.Keys)) { $totals[$name] += [int]$summaryItem.totals.$name }
         $totals.failedSpecs += [Math]::Max(0, $integrityFailures - [int]$summaryItem.totals.failedSpecs)
+        # Informational flakiness; older and equivalence summaries omit the field.
+        $producerTotals = $summaryItem.totals
+        if ($producerTotals -is [System.Collections.IDictionary]) {
+            if ($producerTotals.Contains('flakyStimuli')) { $flakyStimuli += [int]$producerTotals['flakyStimuli'] }
+        }
+        elseif ($null -ne $producerTotals -and $producerTotals.PSObject.Properties['flakyStimuli']) { $flakyStimuli += [int]$producerTotals.flakyStimuli }
         foreach ($item in @($summaryItem.perArtifact)) { $perArtifact.Add($item) }
         foreach ($item in @($summaryItem.perSpec)) { $perSpec.Add($item) }
         foreach ($item in @($summaryItem.equivalence)) { $equivalence.Add($item) }
         foreach ($item in @($summaryItem.phaseTimings)) { $phaseTimings.Add($item) }
     }
+    $totals.flakyStimuli = $flakyStimuli
     return [ordered]@{
         schemaVersion = '1.0.0'; planDigest = $Plan.planDigest; producers = @($expectedFanIn | Sort-Object)
         totals = $totals
@@ -180,7 +188,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                     schemaVersion = '1.0.0'
                     planDigest = $null
                     producers = @()
-                    totals = [ordered]@{ artifacts = 0; specs = 0; assertionsPassed = 0; assertionsFailed = 1; durationMs = 0; failedSpecs = 1 }
+                    totals = [ordered]@{ artifacts = 0; specs = 0; assertionsPassed = 0; assertionsFailed = 1; durationMs = 0; failedSpecs = 1; flakyStimuli = 0 }
                     perArtifact = @()
                     perSpec = @()
                     equivalence = @()

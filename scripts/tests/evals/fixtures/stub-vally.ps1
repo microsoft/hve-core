@@ -390,6 +390,12 @@ $records = switch ($mode) {
                     $record['status'] = 'error'
                     $record.Remove('gradeResult')
                 }
+                # Models a flaky stimulus: the first stimulus fails its second trial on a graded verdict.
+                if ($env:STUB_VALLY_DIAGNOSTIC_CASE -eq 'flaky' -and $stimulus.name -eq $configuredSpec.stimuli[0].name -and $trialIndex -eq 1) {
+                    $record.gradeResult.passed = $false
+                    $record.gradeResult.score = 0.0
+                    foreach ($detail in $record.gradeResult.details) { $detail.passed = $false; $detail.score = 0.0 }
+                }
                 # Models a transient executor fault: the original run errors one trial, and
                 # the filtered recovery copy of the spec runs cleanly.
                 if ($env:STUB_VALLY_DIAGNOSTIC_CASE -eq 'transient-error' -and $specBase -notlike '.recovery-*' -and

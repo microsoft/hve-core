@@ -244,6 +244,33 @@ function ConvertTo-AgentMatrixRows {
 
         $lastPass = if ($LastPassBySlug.ContainsKey($slug)) { $LastPassBySlug[$slug] } else { '' }
 
+        # Older summaries omit reliability; those rows render an em dash.
+        $reliability = $null
+        if ($row -and $row.PSObject.Properties['reliability'] -and $row.reliability) {
+            $rel = $row.reliability
+            $readField = { param($Source, [string]$Name) if ($Source -and $Source.PSObject.Properties[$Name]) { $Source.$Name } else { $null } }
+            $reliability = @{
+                flaky               = (& $readField $rel 'flaky') -eq $true
+                flakyStimuliCount   = [int](& $readField $rel 'flakyStimuliCount')
+                evaluatedTrials     = [int](& $readField $rel 'evaluatedTrials')
+                passedTrials        = [int](& $readField $rel 'passedTrials')
+                minPassToTheK       = & $readField $rel 'minPassToTheK'
+                maxFlakinessPercent = & $readField $rel 'maxFlakinessPercent'
+                perStimulus         = @(foreach ($s in @(& $readField $rel 'perStimulus')) {
+                        if (-not $s) { continue }
+                        @{
+                            stimulusName     = [string](& $readField $s 'stimulusName')
+                            evaluatedTrials  = [int](& $readField $s 'evaluatedTrials')
+                            passedTrials     = [int](& $readField $s 'passedTrials')
+                            passAtK          = & $readField $s 'passAtK'
+                            passToTheK       = & $readField $s 'passToTheK'
+                            flaky            = (& $readField $s 'flaky') -eq $true
+                            flakinessPercent = & $readField $s 'flakinessPercent'
+                        }
+                    })
+            }
+        }
+
         $rows.Add([ordered]@{
             slug           = $slug
             class          = [string]$entry['class']
@@ -258,9 +285,23 @@ function ConvertTo-AgentMatrixRows {
             stimulusPrompt = $stimulusPrompt
             output         = $agentOutput
             vallyOutputDir = $vallyOutputDir
+            reliability    = $reliability
+            flaky          = $null -ne $reliability -and $reliability.flaky
         })
     }
     return , $rows.ToArray()
+}
+
+function Format-ReliabilityPercent {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([AllowNull()]$Value, [switch]$Fraction)
+
+    if ($null -eq $Value -or $Value -is [string] -or $Value -is [bool]) { return '&mdash;' }
+    $number = [double]$Value
+    if (-not [double]::IsFinite($number)) { return '&mdash;' }
+    if ($Fraction) { $number *= 100 }
+    return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:0.#}%', $number)
 }
 
 function ConvertTo-AgentMatrixHtml {
@@ -278,6 +319,7 @@ function ConvertTo-AgentMatrixHtml {
     $failCount = @($Rows | Where-Object { $_.functional -eq 'fail' }).Count
     $unknownCount = @($Rows | Where-Object { $_.functional -eq 'unknown' }).Count
     $dryRunCount = @($Rows | Where-Object { $_.functional -eq 'dry-run' }).Count
+    $flakyCount = @($Rows | Where-Object { $_.Contains('flaky') -and $_.flaky }).Count
 
     $tier = if ($Summary -and $Summary.PSObject.Properties['tier']) { [string]$Summary.tier } else { 'unknown' }
     $mode = if ($Summary -and $Summary.PSObject.Properties['mode']) { [string]$Summary.mode } else { 'unknown' }
@@ -349,6 +391,9 @@ td.slug { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .fail { color: #b30000; font-weight: bold; }
 .unknown { color: #777; }
 .dry-run { color: #b8860b; font-weight: bold; }
+.flaky { color: #b8860b; font-weight: bold; }
+.drill-reliability { width: auto; margin-top: 0.25rem; }
+.drill-reliability th, .drill-reliability td { font-size: 0.8rem; padding: 0.2rem 0.4rem; }
 .present { color: #0a7d28; }
 .missing { color: #b30000; }
 .na { color: #777; font-style: italic; }
@@ -390,6 +435,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
     [void]$sb.AppendLine("<div>Functional fail: <strong class=`"fail`">$failCount</strong></div>")
     [void]$sb.AppendLine("<div>Dry-run: <strong class=`"dry-run`">$dryRunCount</strong></div>")
     [void]$sb.AppendLine("<div>Unknown: <strong class=`"unknown`">$unknownCount</strong></div>")
+    [void]$sb.AppendLine("<div>Flaky: <strong class=`"flaky`">$flakyCount</strong></div>")
     [void]$sb.AppendLine('</div>')
     [void]$sb.AppendLine('</header>')
 
@@ -448,6 +494,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
     }
     [void]$sb.AppendLine('</select></label>')
     [void]$sb.AppendLine('<label><input type="checkbox" id="filter-failures-only"> Failures only</label>')
+    [void]$sb.AppendLine('<label><input type="checkbox" id="filter-flaky-only"> Flaky only</label>')
     [void]$sb.AppendLine('</div>')
 
     [void]$sb.AppendLine('<table id="matrix">')
@@ -458,6 +505,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
     [void]$sb.AppendLine('<th data-sort-key="functional">Functional</th>')
     [void]$sb.AppendLine('<th data-sort-key="equivalence">Equivalence</th>')
     [void]$sb.AppendLine('<th data-sort-key="lastPass">Last pass</th>')
+    [void]$sb.AppendLine('<th data-sort-key="reliability">Reliability</th>')
     [void]$sb.AppendLine('</tr></thead>')
     [void]$sb.AppendLine('<tbody>')
 
@@ -497,16 +545,30 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
         )
         $failingNamesAttr = Edit-HtmlEscape ($rowFailingNames -join ',')
 
-        [void]$sb.AppendLine("<tr class=`"row`" data-slug=`"$slugEsc`" data-class=`"$classEsc`" data-cost=`"$costEsc`" data-functional=`"$funcEsc`" data-equivalence=`"$eqEsc`" data-lastpass=`"$lastSortVal`" data-failing-graders=`"$failingNamesAttr`">")
+        $rowReliability = if ($row.Contains('reliability')) { $row.reliability } else { $null }
+        $rowFlaky = $row.Contains('flaky') -and [bool]$row.flaky
+        $minPassToTheK = if ($rowReliability) { $rowReliability.minPassToTheK } else { $null }
+        # Fixed-width sort value; agents without reliability sort after every measured agent.
+        $reliabilitySortVal = if ($null -ne $minPassToTheK) {
+            [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:F6}', [double]$minPassToTheK)
+        } else { '2' }
+        $reliabilityText = if ($null -ne $minPassToTheK) {
+            'pass^k ' + (Format-ReliabilityPercent -Value $minPassToTheK -Fraction) + $(if ($rowFlaky) { ' (flaky)' } else { '' })
+        } else { '&mdash;' }
+        $reliabilityClass = if ($rowFlaky) { 'flaky' } elseif ($null -ne $minPassToTheK) { 'pass' } else { 'na' }
+        $flakyAttr = if ($rowFlaky) { 'true' } else { 'false' }
+
+        [void]$sb.AppendLine("<tr class=`"row`" data-slug=`"$slugEsc`" data-class=`"$classEsc`" data-cost=`"$costEsc`" data-functional=`"$funcEsc`" data-equivalence=`"$eqEsc`" data-lastpass=`"$lastSortVal`" data-failing-graders=`"$failingNamesAttr`" data-flaky=`"$flakyAttr`" data-reliability=`"$reliabilitySortVal`">")
         [void]$sb.AppendLine("<td class=`"slug`">$slugCell</td>")
         [void]$sb.AppendLine("<td>$classEsc</td>")
         [void]$sb.AppendLine("<td>$costEsc</td>")
         [void]$sb.AppendLine("<td class=`"$funcClass`">$funcEsc</td>")
         [void]$sb.AppendLine("<td class=`"$eqClass`">$eqEsc</td>")
         [void]$sb.AppendLine("<td>$lastEsc</td>")
+        [void]$sb.AppendLine("<td class=`"$reliabilityClass`">$reliabilityText</td>")
         [void]$sb.AppendLine('</tr>')
 
-        [void]$sb.AppendLine("<tr class=`"drill`" id=`"$drillId`" data-drill-for=`"$slugEsc`"><td colspan=`"6`">")
+        [void]$sb.AppendLine("<tr class=`"drill`" id=`"$drillId`" data-drill-for=`"$slugEsc`"><td colspan=`"7`">")
         $exitText = if ($row.exitCode -ge 0) { [string]$row.exitCode } else { 'n/a' }
         $logCell = if ($row.logPath) {
             $logEsc = Edit-HtmlEscape $row.logPath
@@ -536,6 +598,16 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
             [void]$sb.AppendLine('</tbody></table>')
         } else {
             [void]$sb.AppendLine('<div class="drill-empty">No grader results recorded.</div>')
+        }
+        if ($rowReliability -and @($rowReliability.perStimulus).Count -gt 0) {
+            [void]$sb.AppendLine("<div class=`"drill-meta`">Multi-trial reliability across all trials (graders above show the first trial only)</div>")
+            [void]$sb.AppendLine('<table class="drill-reliability"><thead><tr><th>Stimulus</th><th>Passed / Eval</th><th>pass@k</th><th>pass^k</th><th>Flakiness</th></tr></thead><tbody>')
+            foreach ($s in @($rowReliability.perStimulus)) {
+                $sName = Edit-HtmlEscape $s.stimulusName
+                $sClass = if ($s.flaky) { ' class="flaky"' } else { '' }
+                [void]$sb.AppendLine("<tr$sClass><td>$sName</td><td>$($s.passedTrials) / $($s.evaluatedTrials)</td><td>$(Format-ReliabilityPercent -Value $s.passAtK -Fraction)</td><td>$(Format-ReliabilityPercent -Value $s.passToTheK -Fraction)</td><td>$(Format-ReliabilityPercent -Value $s.flakinessPercent)</td></tr>")
+            }
+            [void]$sb.AppendLine('</tbody></table>')
         }
         if ($row.stimulusPrompt) {
             $stimEsc = Edit-HtmlEscape $row.stimulusPrompt
@@ -567,6 +639,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
   var costSel = document.getElementById('filter-cost');
   var failSel = document.getElementById('filter-failing-grader');
   var failOnly = document.getElementById('filter-failures-only');
+  var flakyOnly = document.getElementById('filter-flaky-only');
   var verdictBoxes = Array.prototype.slice.call(document.querySelectorAll('[data-filter-verdict]'));
 
   function applyFilters() {
@@ -575,6 +648,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
     var cost = costSel ? costSel.value : '';
     var failName = failSel ? failSel.value : '';
     var onlyFailures = !!(failOnly && failOnly.checked);
+    var onlyFlaky = !!(flakyOnly && flakyOnly.checked);
     var allowed = {};
     verdictBoxes.forEach(function (b) { allowed[b.value] = b.checked; });
     var rows = tbody.querySelectorAll('tr.row');
@@ -589,6 +663,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
       if (ok && cost && rcost !== cost) { ok = false; }
       if (ok && verdictBoxes.length && !allowed[rverdict]) { ok = false; }
       if (ok && onlyFailures && rverdict !== 'fail') { ok = false; }
+      if (ok && onlyFlaky && r.getAttribute('data-flaky') !== 'true') { ok = false; }
       if (ok && failName) {
         var fgAttr = r.getAttribute('data-failing-graders') || '';
         var fgList = fgAttr ? fgAttr.split(',') : [];
@@ -643,7 +718,8 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
       cost: 'data-cost',
       functional: 'data-functional',
       equivalence: 'data-equivalence',
-      lastPass: 'data-lastpass'
+      lastPass: 'data-lastpass',
+      reliability: 'data-reliability'
     };
     var attr = attrMap[key];
     if (!attr) { return; }
@@ -677,6 +753,7 @@ tr.drill > td { background: #fafafa; padding: 0.5rem 1rem; }
   if (costSel) { costSel.addEventListener('change', applyFilters); }
   if (failSel) { failSel.addEventListener('change', applyFilters); }
   if (failOnly) { failOnly.addEventListener('change', applyFilters); }
+  if (flakyOnly) { flakyOnly.addEventListener('change', applyFilters); }
   verdictBoxes.forEach(function (b) { b.addEventListener('change', applyFilters); });
 })();
 '@)

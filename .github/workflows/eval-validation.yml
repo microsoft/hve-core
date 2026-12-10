@@ -1113,6 +1113,27 @@ jobs:
                 header = '✅ **Status**: Passed';
               }
 
+              // Flaky stimuli passed some but not all evaluated trials. They are an advisory
+              // reliability signal built only from bounded counts, rates, and configured names,
+              // and never gate this PR.
+              const flakyStimuli = [];
+              const flakySeen = new Set();
+              for (const s of summaries) {
+                for (const spec of (Array.isArray(s.perSpec) ? s.perSpec : [])) {
+                  for (const item of (Array.isArray(spec.flakyStimuli) ? spec.flakyStimuli : [])) {
+                    if (!item || typeof item.stimulusName !== 'string') { continue; }
+                    const key = `${item.specPath}|${item.tag}|${item.stimulusName}`;
+                    if (flakySeen.has(key)) { continue; }
+                    flakySeen.add(key);
+                    flakyStimuli.push(item);
+                  }
+                }
+              }
+              flakyStimuli.sort((x, y) => (Number(Boolean(x.advisory)) - Number(Boolean(y.advisory)))
+                || (Number(x.passToTheK) - Number(y.passToTheK))
+                || (Number(y.flakinessPercent) - Number(x.flakinessPercent))
+                || (x.stimulusName < y.stimulusName ? -1 : x.stimulusName > y.stimulusName ? 1 : 0));
+
               const lines = [
                 marker,
                 '## Eval Execution',
@@ -1125,6 +1146,7 @@ jobs:
                 `- Assertions failed (blocking): ${blockingTotal}`,
                 `- Assertions failed (advisory): ${advisoryTotal}`,
                 `- Trial dips tolerated by per-stimulus aggregate: ${toleratedTotal}`,
+                `- Flaky stimuli (advisory signal): ${flakyStimuli.length}`,
                 `- Failed specs (merge-blocking): ${totals.failedSpecs}`,
                 '',
               ];
@@ -1151,6 +1173,37 @@ jobs:
                 lines.push('> Only **Failed specs (merge-blocking)** gates this PR. Advisory assertion failures are signal-quality checks captured during iteration; review them, but they do not block merge and may be acceptable.');
                 lines.push('>');
                 lines.push('> Token columns are advisory means per trial reported by the model provider. They vary between trials and never gate this PR.');
+                lines.push('>');
+                lines.push('> Flaky stimuli passed some but not all evaluated trials. Flakiness is an advisory reliability signal and never gates this PR.');
+
+                if (flakyStimuli.length > 0) {
+                  const maxFlakyRows = 25;
+                  const cell = (value) => String(value ?? '').replace(/[|`\r\n]/g, ' ').slice(0, 200);
+                  const percent = (value, digits) => {
+                    if (value === null || value === undefined || value === '') { return '—'; }
+                    const n = Number(value);
+                    return Number.isFinite(n) ? `${n.toFixed(digits)}%` : '—';
+                  };
+                  const count = (value) => (Number.isInteger(Number(value)) && value !== null && value !== '' ? Number(value) : '—');
+                  lines.push('');
+                  lines.push(`<details><summary>⚠️ Flaky stimuli (${flakyStimuli.length})</summary>`);
+                  lines.push('');
+                  lines.push('| Stimulus | Spec / Tag | Posture | Passed / Evaluated | pass^k | Flakiness | Aggregate |');
+                  lines.push('|----------|------------|---------|--------------------|--------|-----------|-----------|');
+                  for (const item of flakyStimuli.slice(0, maxFlakyRows)) {
+                    const specTag = item.tag ? `\`${cell(item.specPath)}\` · \`${cell(item.tag)}\`` : `\`${cell(item.specPath)}\``;
+                    const posture = item.advisory ? 'advisory' : 'blocking';
+                    const aggregate = item.aggregatePassed === true ? 'pass' : item.aggregatePassed === false ? 'fail' : '—';
+                    const passToTheK = item.passToTheK === null || item.passToTheK === undefined ? null : Number(item.passToTheK) * 100;
+                    lines.push(`| \`${cell(item.stimulusName)}\` | ${specTag} | ${posture} | ${count(item.passedTrials)} / ${count(item.evaluatedTrials)} | ${percent(passToTheK, 1)} | ${percent(item.flakinessPercent, 0)} | ${aggregate} |`);
+                  }
+                  if (flakyStimuli.length > maxFlakyRows) {
+                    lines.push('');
+                    lines.push(`${flakyStimuli.length - maxFlakyRows} more flaky stimuli omitted; see \`eval-summary.json\` in the \`eval-authoritative\` artifact.`);
+                  }
+                  lines.push('');
+                  lines.push('</details>');
+                }
               } else {
                 lines.push('No changed AI artifacts required evaluation.');
               }

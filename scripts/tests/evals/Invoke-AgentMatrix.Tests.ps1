@@ -378,4 +378,132 @@ Describe 'Invoke-AgentMatrix helper functions' -Tag 'Unit' {
             $merged[0]['message'] | Should -Be 'Output does not match pattern /\.cs/'
         }
     }
+
+    Context 'Multi-trial reliability' {
+        BeforeAll {
+            function New-MatrixResultsJsonl {
+                param([string]$Dir, [object[]]$Trials)
+                New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+                $lines = foreach ($trial in $Trials) {
+                    $record = [ordered]@{ type = 'trial-result'; stimulus = $trial.Name; trialIndex = $trial.Index; status = 'success'
+                        trajectory = [ordered]@{ stimulus = [ordered]@{ name = $trial.Name; prompt = "prompt $($trial.Name)" }; output = "output $($trial.Name)"; metrics = @{ wallTimeMs = 1 } } }
+                    if ($null -ne $trial.Score) {
+                        $passed = $trial.Score -ge 0.65
+                        $record.gradeResult = [ordered]@{ status = 'success'; score = $trial.Score; passed = $passed
+                            details = @([ordered]@{ name = 'check'; passed = $passed; evidence = 'Output matches pattern /x/' }) }
+                    }
+                    $record | ConvertTo-Json -Depth 10 -Compress
+                }
+                Set-Content -LiteralPath (Join-Path $Dir 'results.jsonl') -Value @($lines) -Encoding utf8
+            }
+            $script:FlakyTrials = @(
+                @{ Name = 'A'; Index = 0; Score = 0.9 }, @{ Name = 'A'; Index = 1; Score = 0.9 }, @{ Name = 'A'; Index = 2; Score = 0.9 },
+                @{ Name = 'B'; Index = 0; Score = 0.9 }, @{ Name = 'B'; Index = 1; Score = 0.1 }, @{ Name = 'B'; Index = 2; Score = 0.9 }
+            )
+        }
+
+        It 'Aggregates every trial across stimuli while keeping the first-trial drill-down' {
+            $dir = Join-Path $TestDrive 'flat-run'
+            New-MatrixResultsJsonl -Dir $dir -Trials $script:FlakyTrials
+
+            $details = Read-VallyTrajectoryDetails -OutputDir $dir -Threshold 0.65
+
+            $details.stimulusPrompt | Should -Be 'prompt A'
+            $details.output | Should -Be 'output A'
+            @($details.richGraders).Count | Should -Be 1
+            $reliability = $details.reliability
+            $reliability.threshold | Should -Be 0.65
+            $reliability.evaluatedTrials | Should -Be 6
+            $reliability.passedTrials | Should -Be 5
+            $reliability.flakyStimuliCount | Should -Be 1
+            [math]::Abs($reliability.minPassToTheK - 8 / 27) | Should -BeLessThan 1e-9
+            [math]::Abs($reliability.maxFlakinessPercent - 100 / 3) | Should -BeLessThan 1e-9
+            $reliability.flaky | Should -BeTrue
+            @($reliability.perStimulus | ForEach-Object stimulusName) | Should -Be @('A', 'B')
+        }
+
+        It 'Selects the newest nested run directory under a printed output directory' {
+            $parent = Join-Path $TestDrive 'nested-run'
+            New-MatrixResultsJsonl -Dir (Join-Path $parent 'older') -Trials @(@{ Name = 'old'; Index = 0; Score = 0.1 })
+            New-MatrixResultsJsonl -Dir (Join-Path $parent 'newer') -Trials $script:FlakyTrials
+            (Get-Item (Join-Path $parent 'older')).LastWriteTime = (Get-Date).AddMinutes(-5)
+            (Get-Item (Join-Path $parent 'newer')).LastWriteTime = Get-Date
+
+            $details = Read-VallyTrajectoryDetails -OutputDir $parent -Threshold 0.65
+
+            $details.stimulusPrompt | Should -Be 'prompt A'
+            $details.reliability.evaluatedTrials | Should -Be 6
+        }
+
+        It 'Reports null extremes when no trial reached a verdict' {
+            $dir = Join-Path $TestDrive 'errored-run'
+            New-MatrixResultsJsonl -Dir $dir -Trials @(@{ Name = 'A'; Index = 0; Score = $null }, @{ Name = 'A'; Index = 1; Score = $null })
+
+            $reliability = (Read-VallyTrajectoryDetails -OutputDir $dir -Threshold 0.65).reliability
+
+            $reliability.evaluatedTrials | Should -Be 0
+            $reliability.minPassToTheK | Should -BeNullOrEmpty
+            $reliability.maxFlakinessPercent | Should -BeNullOrEmpty
+            $reliability.flaky | Should -BeFalse
+        }
+
+        It 'Carries reliability into agent and matrix summaries without changing verdicts' {
+            $dir = Join-Path $TestDrive 'summary-run'
+            New-MatrixResultsJsonl -Dir $dir -Trials $script:FlakyTrials
+            $details = Read-VallyTrajectoryDetails -OutputDir $dir -Threshold 0.65
+            $graders = [System.Collections.Generic.List[hashtable]]::new()
+            $agent = New-AgentSummary -AgentEntry @{ slug = 'b'; class = 'c'; cost_tier = 'light' } -ExitCode 0 -Graders $graders -LogPath 'b.log' -Reliability $details.reliability
+            $agent.overall | Should -Be 'pass'
+            $agent.reliability.flaky | Should -BeTrue
+
+            $results = [System.Collections.Generic.List[hashtable]]::new()
+            $results.Add(@{ slug = 'b'; overall = 'pass'; reliability = $agent.reliability })
+            $results.Add(@{ slug = 'a'; overall = 'pass'; reliability = $null })
+            $results.Add(@{ slug = 'c'; overall = 'pass' })
+            $summary = New-MatrixSummary -Tier 'pr' -Mode 'all' -Results $results -PlannedCommands @()
+
+            $summary.overall | Should -Be 'pass'
+            $summary.failures.Count | Should -Be 0
+            @($summary.flakyAgents) | Should -Be @('b')
+            (New-AgentSummary -AgentEntry @{ slug = 'd' } -ExitCode 0 -Graders $graders -LogPath 'd.log').reliability | Should -BeNullOrEmpty
+        }
+    }
+}
+
+Describe 'Update-AgentMatrixSummariesFromLogs.ps1 reliability backfill' -Tag 'Unit' {
+    It 'Backfills reliability from saved logs using the repository spec threshold' {
+        $root = Join-Path $TestDrive 'backfill-root'
+        $specDir = Join-Path $root 'evals/agent-behavior'
+        $matrixDir = Join-Path $root 'evals/results/agent-matrix/2026-05-28'
+        $logsDir = Join-Path $root 'logs/agent-matrix'
+        $vallyParent = Join-Path $root 'vally-out'
+        foreach ($dir in @($specDir, $matrixDir, $logsDir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        Set-Content -LiteralPath (Join-Path $specDir 'eval.yaml') -Value "scoring:`n  threshold: 0.65" -Encoding utf8NoBOM
+        $runDir = Join-Path $vallyParent '2026-05-28T00-00-00'
+        New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+        $lines = foreach ($trial in @(@{ s = 'A'; v = 0.9 }, @{ s = 'B'; v = 0.9 }, @{ s = 'B'; v = 0.5 }, @{ s = 'B'; v = 0.9 })) {
+            [ordered]@{ type = 'trial-result'; stimulus = $trial.s; status = 'success'
+                trajectory = [ordered]@{ stimulus = [ordered]@{ name = $trial.s; prompt = 'p' }; output = 'o' }
+                gradeResult = [ordered]@{ status = 'success'; score = $trial.v; passed = $true; details = @() } } | ConvertTo-Json -Depth 10 -Compress
+        }
+        Set-Content -LiteralPath (Join-Path $runDir 'results.jsonl') -Value @($lines) -Encoding utf8
+        Set-Content -LiteralPath (Join-Path $logsDir 'sample-agent-20260528.log') -Value @("Output directory: $vallyParent") -Encoding utf8
+        [ordered]@{ slug = 'sample-agent'; class = 'c'; cost_tier = 'light'; overall = 'pass'; exitCode = 0 } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $matrixDir 'sample-agent.json') -Encoding utf8NoBOM
+
+        $script = Join-Path $PSScriptRoot '../../evals/Update-AgentMatrixSummariesFromLogs.ps1'
+        Push-Location $TestDrive
+        try { & pwsh -NoProfile -File $script -MatrixDir $matrixDir -LogsDir $logsDir -RepoRoot $root *> $null }
+        finally { Pop-Location }
+
+        $LASTEXITCODE | Should -Be 0
+        $agent = Get-Content -LiteralPath (Join-Path $matrixDir 'sample-agent.json') -Raw | ConvertFrom-Json -Depth 20
+        $agent.reliability.threshold | Should -Be 0.65
+        $agent.reliability.evaluatedTrials | Should -Be 4
+        $agent.reliability.passedTrials | Should -Be 3
+        $agent.reliability.flaky | Should -BeTrue
+        $agent.overall | Should -Be 'pass'
+        $aggregate = Get-Content -LiteralPath (Join-Path $matrixDir 'agent-matrix-summary.json') -Raw | ConvertFrom-Json -Depth 20
+        @($aggregate.flakyAgents) | Should -Be @('sample-agent')
+    }
 }

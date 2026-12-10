@@ -80,9 +80,11 @@ $root = Resolve-RepoRoot -Hint $RepoRoot
 $matrixDirResolved = Resolve-MatrixDir -Hint $MatrixDir -Root $root
 if (-not $LogsDir) { $LogsDir = Join-Path $root 'logs/agent-matrix' }
 if (-not (Test-Path -LiteralPath $LogsDir)) { throw "Logs directory not found: $LogsDir" }
+Import-YamlModule
+$specThreshold = Get-VallySpecThreshold -SpecPath (Join-Path $root 'evals/agent-behavior/eval.yaml')
 
-$perAgentFiles = Get-ChildItem -LiteralPath $matrixDirResolved -Filter '*.json' -File |
-    Where-Object { $_.Name -ne 'agent-matrix-summary.json' }
+$perAgentFiles = @(Get-ChildItem -LiteralPath $matrixDirResolved -Filter '*.json' -File |
+    Where-Object { $_.Name -ne 'agent-matrix-summary.json' })
 Write-Host "Backfill: matrix dir=$matrixDirResolved slugs=$($perAgentFiles.Count)" -ForegroundColor Cyan
 
 $updated = [System.Collections.Generic.List[hashtable]]::new()
@@ -110,7 +112,7 @@ foreach ($file in $perAgentFiles) {
     if ($null -eq $graders) { $graders = [System.Collections.Generic.List[hashtable]]::new() }
 
     $vallyOutDir = Get-VallyOutputDirFromLog -Lines $lines
-    $details = Read-VallyTrajectoryDetails -OutputDir $vallyOutDir
+    $details = Read-VallyTrajectoryDetails -OutputDir $vallyOutDir -Threshold $specThreshold
     if ($details['richGraders'] -and $details['richGraders'].Count -gt 0) {
         $graders = Merge-GraderDetails -LogGraders $graders -RichGraders $details['richGraders']
     }
@@ -120,7 +122,7 @@ foreach ($file in $perAgentFiles) {
 
     $summary = New-AgentSummary -AgentEntry $agentEntry -ExitCode $exitCode -Graders $graders `
         -LogPath $logPath -OutputDir $vallyOutDir `
-        -StimulusPrompt $details['stimulusPrompt'] -Output $details['output']
+        -StimulusPrompt $details['stimulusPrompt'] -Output $details['output'] -Reliability $details['reliability']
 
     if ($PSCmdlet.ShouldProcess($file.FullName, "Rewrite enriched per-agent summary")) {
         Write-SummaryJson -Summary $summary -Path $file.FullName
