@@ -13,7 +13,7 @@ tags:
   - rai-planning
   - how-to
 author: Microsoft
-ms.date: 2026-03-11
+ms.date: 2026-10-31
 ms.topic: how-to
 estimated_reading_time: 5
 ---
@@ -25,12 +25,13 @@ Use capture mode when starting a Responsible AI assessment from scratch with no 
 ### How It Works
 
 1. Provide an optional project slug or let the agent derive one from your project name
-2. The agent creates `.copilot-tracking/rai-plans/{project-slug}/` and initializes `state.json` with `entryMode: "capture"` and `currentPhase: 1`
-3. Phase 1 begins with up to 7 questions covering: AI system purpose, technology stack, model types, stakeholder roles, data inputs and outputs, deployment model, and intended use context
-4. Answer questions conversationally; use "skip" or "n/a" for items that do not apply
-5. The agent summarizes findings and asks for confirmation before advancing to Phase 2
+2. The agent resolves attached-material pointers and output preferences
+3. The agent creates `.copilot-tracking/rai-plans/{project-slug}/` and initializes `state.json` with `entryMode: "capture"` and `currentPhase: 1`, then enters the Phase 1 preflight
+4. After preflight and reference discovery, Phase 1 begins with up to 7 questions covering: AI system purpose, technology stack, model types, stakeholder roles, data inputs and outputs, deployment model, and intended use context
+5. Answer questions conversationally; use "skip" or "n/a" for items that do not apply
+6. The agent summarizes findings and asks for confirmation before advancing to Phase 2
 
-Prompt file: `.github/prompts/rai-planning/rai-capture.prompt.md`
+To start capture mode, select the **RAI Planner** agent and describe the AI system you want to assess.
 
 ### When to Choose Capture Mode
 
@@ -47,13 +48,12 @@ Use from-prd mode when product requirements documents or business requirements d
 
 ### How It Works
 
-1. The agent scans `.copilot-tracking/prd-sessions/` and `.copilot-tracking/brd-sessions/` for artifacts
-2. If the primary scan finds nothing, a secondary scan searches `.copilot-tracking/` for files matching PRD or BRD naming patterns
-3. Discovery results are presented for your confirmation with ✅ (valid) and ❌ (false positive) markers
-4. The agent extracts AI system scope, stakeholders, data classification, and technology stack from confirmed artifacts
-5. Phase 1 begins with pre-populated fields; the agent asks clarifying questions targeting gaps in the extracted information
+1. The agent resolves the PRD pointer and output preferences; when you do not name a PRD, it lists candidates from `.copilot-tracking/prd-sessions/` and `.copilot-tracking/brd-sessions/` for you to confirm
+2. The agent creates `.copilot-tracking/rai-plans/{project-slug}/` and initializes `state.json` with `entryMode: "from-prd"` and `currentPhase: 1`, then enters the Phase 1 preflight
+3. During project-material discovery in the preflight, the agent reads the PRD and extracts AI system scope, technology stack, model types, deployment model, and stakeholders
+4. Phase 1 begins with pre-populated fields; the agent asks clarifying questions targeting gaps in the extracted information
 
-Prompt file: `.github/prompts/rai-planning/rai-plan-from-prd.prompt.md`
+To start from-prd mode, select the **RAI Planner** agent and ask it to start from your product or business requirements, optionally naming the PRD. When no requirements artifact is found, the agent offers to switch to capture mode.
 
 ### When to Choose From-PRD Mode
 
@@ -69,12 +69,13 @@ Use from-security-plan mode after completing a security plan with the Security P
 
 ### How It Works
 
-1. The agent reads the security plan `state.json` from the path specified in the prompt or from the most recent security plan in `.copilot-tracking/security-plans/`
-2. AI components from the security plan's `aiComponents` array are pre-populated into the RAI assessment scope
-3. Threat IDs start at the next sequence after the security plan's threat count, maintaining continuity across both assessments
-4. Phase 1 begins with pre-populated AI element inventory; the agent asks targeted questions about RAI-specific aspects not covered in the security plan
+1. The agent validates the security-plan pointer and resolves output preferences; when you do not name a plan, it lists the Security Planner projects it finds under `.copilot-tracking/security-plans/` and asks you to choose
+2. The agent creates `.copilot-tracking/rai-plans/{project-slug}/` and initializes `state.json` with `entryMode: "from-security-plan"` and `currentPhase: 1`, then enters the Phase 1 preflight
+3. During project-material discovery in the preflight, the agent reads the security plan `state.json` and extracts AI components from its `aiComponents` array
+4. Threat IDs start at the next sequence after the security plan's threat count, maintaining continuity across both assessments
+5. Phase 1 begins with pre-populated AI element inventory; the agent asks targeted questions about RAI-specific aspects not covered in the security plan
 
-Prompt file: `.github/prompts/rai-planning/rai-plan-from-security-plan.prompt.md`
+To start from-security-plan mode, select the **RAI Planner** agent and ask it to start from your completed security plan, including when a Security Planner session recommends it at the end. When no security plan exists, the agent offers to switch to capture mode.
 
 ### When to Choose From-Security-Plan Mode
 
@@ -101,7 +102,7 @@ Prompt file: `.github/prompts/rai-planning/rai-plan-from-security-plan.prompt.md
 
 Once Phase 1 completes, all three modes converge into the same workflow for Phases 2 through 6. The entry mode is recorded in `state.json` and cannot change after assessment begins.
 
-See [Phase Reference](phase-reference.md) for the complete specification of each phase.
+See [Phase Reference](phase-reference) for the complete specification of each phase.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

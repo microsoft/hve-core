@@ -1,0 +1,6 @@
+project_slug: hve-core
+owner: HVE Core Maintainers
+default_status: proposed
+decision_id_format: NNNN
+template_source: madr-v4
+last_decision_id: '0012'

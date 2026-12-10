@@ -2,7 +2,7 @@
 title: Team Adoption and Governance
 description: Establish governance practices, naming conventions, onboarding patterns, and change management for team-wide HVE Core adoption
 author: Microsoft
-ms.date: 2026-03-10
+ms.date: 2026-11-02
 ms.topic: how-to
 keywords:
   - governance
@@ -10,14 +10,51 @@ keywords:
   - onboarding
   - naming conventions
   - change management
-estimated_reading_time: 7
+  - copilot plugin
+estimated_reading_time: 8
 ---
 
 ## Recommended Starting Point
 
-Start team adoption with the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) for the flagship RPI workflow across all team members.
-When the team is ready for clone-based methods, the [HVE Core Installer](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-installer) skill is the best way to choose the right one. It evaluates your environment, recommends peer clone, submodule, git-ignored, or another method, then configures MCP servers and agent bundles. Install the extension and ask any agent "help me customize hve-core installation".
-Move to direct clone setup only when artifact modification is required beyond what the installer provides.
+Start with the `hve-core` plugin, which carries every agent, skill, and
+instruction. To give the whole team the same setup, commit
+`.github/copilot/settings.json` to your repository so the Copilot harness offers
+the plugin to everyone who opens it:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "hve-core": {
+      "source": {
+        "source": "github",
+        "repo": "microsoft/hve-core"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hve-core@hve-core": true
+  }
+}
+```
+
+Each person can still turn the plugin off on the **Plugins** page.
+[Offer the Plugin to Your Team](../getting-started/install#offer-the-plugin-to-your-team)
+explains the file, and [Install the Plugin](../getting-started/install#install-the-plugin)
+covers installing it directly in VS Code or Copilot CLI.
+
+When your repository should own and customize its HVE Core files, ask an agent
+to use the included `hve-core-installer` skill. It copies every component into
+your `.github` folders, as described in
+[Copy HVE Core Into Your Repository](../getting-started/install#copy-hve-core-into-your-repository),
+and it can also recommend an install route and set up MCP servers. Teams that pin
+a version or change HVE Core itself can
+[work from a clone](../getting-started/install#work-from-a-clone).
+
+The [VS Code extension](../getting-started/install#use-the-vs-code-extension)
+also installs HVE Core from the Marketplace, but its instructions may not reach
+Copilot sessions, so prefer the plugin when your team relies on them. Settle on
+one route for the whole team: Copilot keeps copies that arrive by different
+routes, and each agent then appears more than once.
 
 ## Adoption Strategy
 
@@ -26,29 +63,31 @@ with simpler artifacts before advancing to complex ones.
 
 ### Phase 1: Instructions
 
-Start with instructions files. They require the least effort and deliver
-immediate value by shaping Copilot's behavior for every conversation. Write
-two or three instructions covering your team's coding standards, commit message
-format, or PR conventions.
+Start with instructions files. They take the least effort and pay off quickly:
+each one applies your team's conventions whenever Copilot reads or edits files
+that match its `applyTo` pattern. Write two or three covering your team's coding
+standards, test conventions, or documentation style. Give each one an `applyTo`
+pattern, because an instructions file without one loads into every session.
 
-### Phase 2: Agents and Prompts
+### Phase 2: Agents and Slash Commands
 
 Once the team is comfortable with instructions, introduce custom agents for
 repeatable workflows (code reviews, research tasks, implementation patterns)
-and prompts for one-shot operations (generating boilerplate, formatting
-outputs).
+and user-invocable skills for one-shot operations that people start with a
+slash command (generating boilerplate, formatting outputs). The Copilot harness
+does not load prompt files, so build these entry points as skills.
+[Reusable Slash Commands](prompts.md) shows how.
 
-### Phase 3: Skills and Collections
+### Phase 3: Skills and Shared Distribution
 
-Package domain knowledge into skills for complex, multi-step workflows. Bundle
-related artifacts into collections for distribution and reuse across teams.
+Package domain knowledge into skills for complex, multi-step workflows. Place related artifacts under package-scoped `.github` paths and synchronize root `plugin.json` for managed distribution, or copy HVE Core into your repository with the `hve-core-installer` skill.
 
 ### Measuring Adoption Progress
 
 Track adoption through observable indicators:
 
 * Number of team members using custom agents in daily work
-* Frequency of instructions and prompt invocations
+* Frequency of skill invocations
 * Reduction in repetitive manual tasks
 * Quality improvements in generated code and documentation
 
@@ -59,19 +98,16 @@ glance. Follow kebab-case patterns throughout.
 
 ### File Naming Patterns
 
-| Artifact Type | Pattern                                               | Example                         |
-|---------------|-------------------------------------------------------|---------------------------------|
-| Instructions  | `{topic}.instructions.md`                             | `python-script.instructions.md` |
-| Agents        | `{workflow}.agent.md`                                 | `code-review.agent.md`          |
-| Prompts       | `{action}.prompt.md`                                  | `generate-tests.prompt.md`      |
-| Skills        | `{skill-name}/SKILL.md`                               | `pr-reference/SKILL.md`         |
-| Collections   | `{collection-id}.collection.yml` and `.collection.md` | `ado.collection.yml`            |
+| Artifact Type  | Pattern                                        | Example                               |
+|----------------|------------------------------------------------|---------------------------------------|
+| Instructions   | `{topic}.instructions.md`                      | `python-script.instructions.md`       |
+| Agents         | `{workflow}.agent.md`                          | `code-review.agent.md`                |
+| Skills         | `{skill-name}/SKILL.md`                        | `pr-reference/SKILL.md`               |
+| Manifest paths | Plugin manifest and `docs/plugins/hve-core.md` | `.github/agents/ado/example.agent.md` |
 
-### Collection IDs
+### Namespace IDs
 
-Collection IDs serve as directory names throughout `.github/` and must be
-unique, lowercase, and kebab-cased. Choose IDs that reflect the domain or team
-the collection serves:
+Namespace IDs serve as conventional directory names throughout `.github/` and must be unique, lowercase, and kebab-cased. They organize source and do not create independently installable marketplace products. Choose IDs that reflect the domain or team the namespace serves:
 
 * `ado` for Azure DevOps integration
 * `coding-standards` for language-specific conventions
@@ -79,21 +115,25 @@ the collection serves:
 
 ### Directory Organization
 
-Place artifacts under their collection ID in the appropriate `.github/`
-subdirectory:
+Place artifacts under their namespace ID in the appropriate `.github/`
+subdirectory. Copilot finds artifacts in these folders at any depth, so a new
+namespace needs no settings for Copilot sessions:
 
 ```text
 .github/
-  agents/{collection-id}/
-  instructions/{collection-id}/
-  prompts/{collection-id}/
-  skills/{collection-id}/
+  agents/{package-id}/
+  instructions/{package-id}/
+  skills/{package-id}/
 ```
 
-Artifacts at the root of `.github/agents/`, `.github/instructions/`,
-`.github/prompts/`, or `.github/skills/` (without a subdirectory) are treated
-as repo-specific and excluded from collection manifests, plugin generation, and
-extension packaging.
+VS Code's Local harness may not find a new namespace's nested agents and skills
+until its folders are listed in your repository's `chat.agentFilesLocations`
+and `chat.agentSkillsLocations` settings, as
+[Copilot Discovery](environment#copilot-discovery) describes.
+
+Artifacts at the root of `.github/agents/`, `.github/instructions/`, or
+`.github/skills/` (without a subdirectory) are treated as repo-specific and
+excluded from plugin membership and extension packaging.
 
 ## Governance Model
 
@@ -101,7 +141,7 @@ extension packaging.
 
 Assign clear ownership for each artifact category:
 
-* A designated maintainer or team owns each collection
+* A designated maintainer or team owns each component namespace within the `hve-core` plugin
 * Individual instructions files can have separate owners when they span
   multiple domains
 * The `copilot-instructions.md` file at the repository root reflects
@@ -113,8 +153,8 @@ Treat Copilot customization files with the same rigor as production code:
 
 * Require pull request review for changes to instructions, agents, and skills
 * Use CODEOWNERS to route reviews to artifact owners
-* Validate changes with `npm run lint:all` before merging
-* Run `npm run plugin:generate` after modifying collection manifests
+* Validate changes with `npm run validate:local` before merging
+* Run `npm run plugin:sync` and `npm run plugin:validate` after changing distributable membership
 
 ### Handling Conflicting Instructions
 
@@ -130,8 +170,8 @@ follows priority order:
 
 ### Step-by-Step Onboarding
 
-1. Point new members to the [Getting Started](../getting-started/README.md)
-   guide for installation.
+1. Confirm that the repository default offers new members the plugin, or point
+   them to [Installing HVE Core](../getting-started/install).
 2. Walk through a first interaction using an existing agent (the RPI workflow
    is a good starting point).
 3. Show how instructions files shape Copilot behavior by editing one together.
@@ -143,19 +183,21 @@ follows priority order:
 Have new team members create their first instructions file as an onboarding
 exercise. A simple coding-style instruction works well:
 
-1. Create a file at `.github/instructions/{collection-id}/my-style.instructions.md`
+1. Create a file at `.github/instructions/{package-id}/my-style.instructions.md`
    with minimal frontmatter (`description` and `applyTo` fields)
-2. Run `/prompt-build` and reference an existing instructions file the team
-   uses, so Prompt Builder generates the body following established patterns
-3. Run `/prompt-analyze` against the generated file to check for quality gaps
-4. Iterate with `/prompt-build` to address any issues the analysis found
-5. Test by opening a Copilot chat and verifying the instructions influence
+2. Run `hve-builder` in create mode and supply an existing team instruction as
+  a known reference
+3. Review HVE Builder's review verdict and host validation result
+4. Continue the approved improve run if actionable findings require source
+  changes
+5. Run **Developer: Reload Window**, open a new Copilot chat, and work on a file
+   that matches the `applyTo` pattern to confirm the instructions influence
    responses
 6. Submit the file for review following the team's PR process
 
 > [!TIP]
 > Pair the new member with someone experienced during their first
-> customization. Seeing how Prompt Builder generates and refines an artifact
+> customization. Seeing how HVE Builder authors and validates an artifact
 > builds intuition for the full authoring workflow.
 
 ## Change Management
@@ -165,12 +207,11 @@ exercise. A simple coding-style instruction works well:
 Follow a structured process when adding new instructions, agents, or skills:
 
 1. Create the artifact file with minimal frontmatter in a feature branch
-2. Run `/prompt-build` with reference files to generate the body
-3. Run `/prompt-analyze` and iterate with `/prompt-build` until quality checks
-   pass
-4. Run `npm run lint:all` to validate formatting and frontmatter
-5. Update affected collection manifests in `collections/`
-6. Run `npm run plugin:generate` to regenerate plugin outputs
+2. Run `hve-builder` in create or improve mode with the relevant known references
+3. Resolve its static, behavior, and validation gates until the overall outcome passes
+4. Run `npm run validate:local` to validate local-safe checks, then reproduce any relevant CI-owned lane separately
+5. Run `npm run plugin:sync` and update `docs/plugins/hve-core.md` when the user-visible surface changes
+6. Run `npm run plugin:validate` and `npm run docs:generate:check`
 7. Submit a pull request with clear description of what the artifact does and
    why
 
@@ -184,22 +225,13 @@ Announce changes that affect team workflows:
 
 ### Deprecation Workflow
 
-HVE Core uses maturity levels to signal artifact lifecycle stage. Transition
-artifacts through these stages:
-
-| Level        | Meaning                                                      |
-|--------------|--------------------------------------------------------------|
-| experimental | Early-stage artifact; behavior may change without notice     |
-| preview      | Functional but subject to refinement based on feedback       |
-| stable       | Production-ready; changes follow semver-style considerations |
-| deprecated   | Scheduled for removal; migration path documented             |
-
 To deprecate an artifact:
 
-1. Update the artifact's frontmatter to include `maturity: deprecated`
-2. Run `/prompt-build` to add a deprecation notice pointing to the replacement
-3. Announce the deprecation and provide a migration timeline
-4. Remove the artifact after the agreed-upon transition period
+1. Use `hve-builder` improve mode to add a deprecation notice pointing to the replacement.
+2. Announce the deprecation and provide a migration timeline.
+3. Move the artifact under `.github/deprecated/` when it should leave managed distribution.
+4. Run `npm run plugin:sync` and `npm run plugin:validate`; the manifest change removes it from the plugin and from both extension channels.
+5. Remove the archived artifact after the agreed transition period.
 
 ## Role-Based Adoption Paths
 
@@ -215,14 +247,14 @@ starting points and progression for each of the nine roles.
 ### TPM (Technical Program Manager)
 
 1. Use the RPI workflow to research and document project status
-2. Create prompts for generating status reports and risk summaries
+2. Create slash-command skills for generating status reports and risk summaries
 3. Build an agent that tracks cross-team dependencies
 
 ### Tech Lead
 
 1. Write instructions for architecture decision conventions
 2. Create a code review agent that enforces team standards
-3. Establish a collection that bundles your team's full workflow
+3. Document which HVE Core agents and skills fit your team's workflow
 
 ### Security Architect
 
@@ -234,7 +266,7 @@ starting points and progression for each of the nine roles.
 ### Data Scientist
 
 1. Create instructions for notebook conventions and data handling
-2. Build prompts for exploratory data analysis patterns
+2. Build slash-command skills for exploratory data analysis patterns
 3. Package statistical methodology into a skill with reference
   datasets
 
@@ -242,12 +274,11 @@ starting points and progression for each of the nine roles.
 
 1. Write instructions for runbook format and incident response
 2. Create an agent for infrastructure review workflows
-3. Build a collection integrating monitoring, alerting, and
-  deployment tools
+3. Build a skill integrating monitoring, alerting, and deployment tools
 
 ### Business PM (Product Manager)
 
-1. Use prompts to generate user story drafts from requirements
+1. Create slash-command skills that draft user stories from requirements
 2. Create an agent for requirements analysis
 3. Build a Design Thinking workflow with custom agents
 
@@ -262,19 +293,18 @@ starting points and progression for each of the nine roles.
 
 ### Utility
 
-1. Use existing prompts and agents without modification
+1. Use existing agents and skills without modification
 2. Customize instructions for your specific workflow context
-3. Contribute improvements to shared collections based on
+3. Contribute improvements to shared components based on
   usage patterns
 
 ## Measuring Success
 
 ### Quantitative Indicators
 
-* Artifact count: track the number of instructions, agents, skills, and
-  collections over time
+* Artifact count: track the number of instructions, agents, and skills over time
 * Invocation frequency: monitor how often team members activate custom agents
-  and prompts
+  and skills
 * Error reduction: measure before-and-after rates for common mistakes the
   customizations target
 * Onboarding velocity: compare time-to-productivity for members who use HVE

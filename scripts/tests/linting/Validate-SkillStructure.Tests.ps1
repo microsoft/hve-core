@@ -1,4 +1,4 @@
-﻿# Copyright (c) Microsoft Corporation.
+﻿# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 #Requires -Modules Pester
@@ -24,6 +24,7 @@ BeforeAll {
             [switch]$WithEmptyScriptsDir,
             [switch]$WithUnrecognizedDir,
             [switch]$WithPyprojectToml,
+            [switch]$WithoutUvLock,
             [switch]$WithPythonScripts,
             [string]$WithPythonPackageDir,
             [string[]]$OptionalDirs = @()
@@ -73,6 +74,9 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
 "@
+            if (-not $WithoutUvLock) {
+                Set-Content -Path (Join-Path $skillDir 'uv.lock') -Value 'version = 1'
+            }
         }
 
         if ($WithPythonScripts) {
@@ -131,7 +135,7 @@ description: A test skill for validation
             $content = @"
 ---
 name: 'my-skill'
-description: 'A skill with single quotes - Brought to you by microsoft/hve-core'
+description: 'A skill with single quotes'
 ---
 
 # Skill
@@ -142,7 +146,7 @@ description: 'A skill with single quotes - Brought to you by microsoft/hve-core'
             $result = Get-SkillFrontmatter -Path $filePath
             $result | Should -Not -BeNullOrEmpty
             $result['name'] | Should -BeExactly 'my-skill'
-            $result['description'] | Should -BeExactly 'A skill with single quotes - Brought to you by microsoft/hve-core'
+            $result['description'] | Should -BeExactly 'A skill with single quotes'
         }
 
         It 'Strips double-quoted values correctly' {
@@ -290,7 +294,7 @@ Describe 'Test-SkillDirectory' -Tag 'Unit' {
             $frontmatter = @"
 ---
 name: test-skill
-description: 'A test skill for validation - Brought to you by microsoft/hve-core'
+description: 'A test skill for validation'
 ---
 
 # Test Skill
@@ -313,7 +317,7 @@ description: 'Skill with optional dirs'
 
 # Dirs Skill
 "@
-            $dir = New-TestSkillDirectory -SkillName 'dirs-skill' -FrontmatterContent $frontmatter -OptionalDirs @('scripts', 'references', 'assets', 'examples')
+            $dir = New-TestSkillDirectory -SkillName 'dirs-skill' -FrontmatterContent $frontmatter -OptionalDirs @('scripts', 'references', 'assets', 'examples','tests', 'templates')
             # Add both script types so scripts/ passes validation
             Set-Content -Path (Join-Path $dir.FullName 'scripts/run.sh') -Value '#!/bin/bash'
             Set-Content -Path (Join-Path $dir.FullName 'scripts/run.ps1') -Value 'Write-Host "hello"'
@@ -545,7 +549,7 @@ description: 'Skill with recognized dirs'
 
 # Recognized Dirs
 "@
-            $dir = New-TestSkillDirectory -SkillName 'recognized-dirs' -FrontmatterContent $frontmatter -OptionalDirs @('scripts', 'references', 'assets', 'examples')
+            $dir = New-TestSkillDirectory -SkillName 'recognized-dirs' -FrontmatterContent $frontmatter -OptionalDirs @('scripts', 'references', 'assets', 'examples','tests', 'templates')
             # Add both script types so scripts/ passes validation
             Set-Content -Path (Join-Path $dir.FullName 'scripts/run.sh') -Value '#!/bin/bash'
             Set-Content -Path (Join-Path $dir.FullName 'scripts/run.ps1') -Value 'Write-Host "hello"'
@@ -565,6 +569,22 @@ description: 'Skill with co-located tests directory'
 # Tests Dir Skill
 "@
             $dir = New-TestSkillDirectory -SkillName 'tests-dir-skill' -FrontmatterContent $frontmatter -OptionalDirs @('tests')
+
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:SkillTestDir
+            $result.IsValid | Should -BeTrue
+            $result.Warnings | Should -HaveCount 0
+        }
+
+        It 'Does not warn about templates/ subdirectory' {
+            $frontmatter = @"
+---
+name: templates-dir-skill
+description: 'Skill with co-located templates directory'
+---
+
+# Templates Dir Skill
+"@
+            $dir = New-TestSkillDirectory -SkillName 'templates-dir-skill' -FrontmatterContent $frontmatter -OptionalDirs @('templates')
 
             $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:SkillTestDir
             $result.IsValid | Should -BeTrue
@@ -1350,6 +1370,210 @@ description: 'Fallback skill'
     }
 }
 
+Describe 'Node Skill Validation' -Tag 'Unit' {
+    BeforeAll {
+        $script:NodeTestDir = Join-Path $script:TempTestDir 'node-tests'
+        New-Item -ItemType Directory -Path $script:NodeTestDir -Force | Out-Null
+
+        # Override TempTestDir for fixture helper within this Describe
+        $script:TempTestDir = $script:NodeTestDir
+    }
+
+    AfterAll {
+        $script:TempTestDir = (Split-Path $script:NodeTestDir -Parent)
+    }
+
+    Context 'Test-NodeSkillConfig' {
+        It 'Returns no errors when the skill has no scripts directory' {
+            $dir = New-TestSkillDirectory -SkillName 'node-none' -FrontmatterContent @"
+---
+name: node-none
+description: 'no scripts'
+---
+# Test
+"@
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-none'
+            $result.Errors | Should -HaveCount 0
+        }
+
+        It 'Ignores a scripts directory without .mjs modules' {
+            $dir = New-TestSkillDirectory -SkillName 'node-py' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-py
+description: 'py scripts'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/main.py') -Value '# py'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-py'
+            $result.Errors | Should -HaveCount 0
+        }
+
+        It 'Errors when .mjs modules ship without any *.test.mjs' {
+            $dir = New-TestSkillDirectory -SkillName 'node-untested' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-untested
+description: 'untested node'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-untested'
+            $result.Errors | Should -HaveCount 1
+            $result.Errors[0] | Should -BeLike '*unit tests*'
+        }
+
+        It 'Errors when a .js module ships without any test' {
+            $dir = New-TestSkillDirectory -SkillName 'node-js-untested' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-js-untested
+description: 'untested js'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/util.js') -Value 'module.exports = 1;'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-js-untested'
+            $result.Errors | Should -HaveCount 1
+            $result.Errors[0] | Should -BeLike '*unit tests*'
+        }
+
+        It 'Passes a .cjs module with a tests/ .test.cjs' {
+            $dir = New-TestSkillDirectory -SkillName 'node-cjs' -OptionalDirs @('scripts', 'tests') -FrontmatterContent @"
+---
+name: node-cjs
+description: 'cjs'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/lib.cjs') -Value 'module.exports = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'tests/lib.test.cjs') -Value 'const assert = require("node:assert");'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-cjs'
+            $result.Errors | Should -HaveCount 0
+            $result.Warnings | Should -HaveCount 0
+        }
+
+        It 'Accepts a .spec.js test as satisfying the requirement' {
+            $dir = New-TestSkillDirectory -SkillName 'node-spec' -OptionalDirs @('scripts', 'tests') -FrontmatterContent @"
+---
+name: node-spec
+description: 'spec'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/util.js') -Value 'export const x = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'tests/util.spec.js') -Value 'import assert from "node:assert";'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-spec'
+            $result.Errors | Should -HaveCount 0
+            $result.Warnings | Should -HaveCount 0
+        }
+
+        It 'Warns when a .spec.mjs test is not under tests/' {
+            $dir = New-TestSkillDirectory -SkillName 'node-spec-loose' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-spec-loose
+description: 'loose spec'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.spec.mjs') -Value 'import assert from "node:assert";'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-spec-loose'
+            $result.Errors | Should -HaveCount 0
+            $result.Warnings[0] | Should -BeLike '*tests/ directory*'
+        }
+
+        It 'Passes when .mjs modules have a tests/ unit test' {
+            $dir = New-TestSkillDirectory -SkillName 'node-tested' -OptionalDirs @('scripts', 'tests') -FrontmatterContent @"
+---
+name: node-tested
+description: 'tested node'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'tests/probe.test.mjs') -Value 'import assert from "node:assert";'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-tested'
+            $result.Errors | Should -HaveCount 0
+            $result.Warnings | Should -HaveCount 0
+        }
+
+        It 'Warns when a *.test.mjs exists outside a tests/ directory' {
+            $dir = New-TestSkillDirectory -SkillName 'node-loose' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-loose
+description: 'loose test'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.test.mjs') -Value 'import assert from "node:assert";'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-loose'
+            $result.Errors | Should -HaveCount 0
+            $result.Warnings | Should -Not -BeNullOrEmpty
+            $result.Warnings[0] | Should -BeLike '*tests/ directory*'
+        }
+
+        It 'Ignores a scripts directory containing only test modules' {
+            $dir = New-TestSkillDirectory -SkillName 'node-testonly' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-testonly
+description: 'test only'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/only.test.mjs') -Value 'import assert from "node:assert";'
+            $result = Test-NodeSkillConfig -SkillPath $dir.FullName -RelativePath 'node-testonly'
+            $result.Errors | Should -HaveCount 0
+        }
+    }
+
+    Context 'Test-SkillDirectory integration' {
+        It 'Passes a Node skill with .mjs modules and a matching test' {
+            $dir = New-TestSkillDirectory -SkillName 'node-skill' -OptionalDirs @('scripts', 'tests') -FrontmatterContent @"
+---
+name: node-skill
+description: 'A node skill'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'tests/probe.test.mjs') -Value 'import assert from "node:assert";'
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:NodeTestDir
+            $result.IsValid | Should -BeTrue
+            $result.Errors | Should -HaveCount 0
+        }
+
+        It 'Fails a Node skill that ships .mjs modules without tests' {
+            $dir = New-TestSkillDirectory -SkillName 'node-skill-untested' -OptionalDirs @('scripts') -FrontmatterContent @"
+---
+name: node-skill-untested
+description: 'A node skill'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/probe.mjs') -Value 'export const x = 1;'
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:NodeTestDir
+            $result.IsValid | Should -BeFalse
+            ($result.Errors -join "`n") | Should -BeLike '*unit tests*'
+        }
+
+        It 'Passes a Node skill with a .cjs module and a .test.cjs test' {
+            $dir = New-TestSkillDirectory -SkillName 'node-cjs-skill' -OptionalDirs @('scripts', 'tests') -FrontmatterContent @"
+---
+name: node-cjs-skill
+description: 'A node skill'
+---
+# Test
+"@
+            Set-Content -Path (Join-Path $dir.FullName 'scripts/lib.cjs') -Value 'module.exports = 1;'
+            Set-Content -Path (Join-Path $dir.FullName 'tests/lib.test.cjs') -Value 'const assert = require("node:assert");'
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:NodeTestDir
+            $result.IsValid | Should -BeTrue
+            $result.Errors | Should -HaveCount 0
+        }
+    }
+}
+
 Describe 'Python Skill Validation' -Tag 'Unit' {
     BeforeAll {
         $script:PythonTestDir = Join-Path $script:TempTestDir 'python-tests'
@@ -1540,6 +1764,42 @@ select = ["E", "F"]
             $result.Errors | Should -Contain "pyproject.toml missing [tool.pytest.ini_options] section in 'py-no-pytest' (tests/ directory exists)"
         }
 
+        It 'Errors when tests/ exists but [tool.ruff.lint].select missing isort ("I")' {
+            $dir = New-TestSkillDirectory -SkillName 'py-no-isort' -FrontmatterContent @"
+---
+name: py-no-isort
+description: 'Python skill with tests dir but missing isort rule'
+---
+# Test
+"@
+            $testsDir = Join-Path $dir.FullName 'tests'
+            New-Item -ItemType Directory -Path $testsDir -Force | Out-Null
+            Set-Content -Path (Join-Path $testsDir 'test_example.py') -Value '# test'
+            Set-Content -Path (Join-Path $testsDir 'fuzz_harness.py') -Value '# fuzz'
+            Set-Content -Path (Join-Path $dir.FullName 'pyproject.toml') -Value @"
+[project]
+name = "no-isort"
+version = "0.0.0"
+
+[dependency-groups]
+dev = ["ruff", "pytest"]
+fuzz = ["atheris>=3.0"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "fuzz_harness.py"]
+"@
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:PythonTestDir
+            $result.IsValid | Should -BeFalse
+            $result.Errors | Should -Contain "pyproject.toml [tool.ruff.lint].select must include 'I' (isort) in 'py-no-isort' (tests/ directory exists)"
+        }
+
         It 'Passes when pyproject.toml has all required sections' {
             $dir = New-TestSkillDirectory -SkillName 'py-complete' -WithPyprojectToml -FrontmatterContent @"
 ---
@@ -1683,4 +1943,285 @@ description: 'Skill for default output path test'
     }
 }
 #endregion Default OutputPath Parameter Test
+
+#region SECURITY.md Structure Tests
+
+Describe 'Test-SecurityModelStructure' -Tag 'Unit' {
+    BeforeAll {
+        $script:SecModelDir = Join-Path $script:TempTestDir "secmodel_$([guid]::NewGuid().ToString('N'))"
+        New-Item -ItemType Directory -Path $script:SecModelDir -Force | Out-Null
+
+        # Variant A (canonical): no umbrella, buckets at H2, STRIDE and Risk Rating at H3.
+        $script:VariantA = "# Skill Security Model`n`n## Bucket B1: Example`n`n### Spoofing`n`n* n/a`n`n### Risk Rating`n`n| Threat | Status |`n|--------|--------|`n| x | Mitigated |`n"
+
+        # Variant B (deprecated): umbrella heading, buckets at H3, STRIDE/Risk Rating at H4.
+        $script:VariantB = "# Skill Security Model`n`n## Trust Buckets`n`n### Bucket B1: Example`n`n#### Spoofing`n`n* n/a`n`n#### Risk Rating`n`n| Threat | Status |`n|--------|--------|`n| x | Mitigated |`n"
+
+        function New-SecurityModelFile {
+            param([string]$Name, [string]$Content)
+            $path = Join-Path $script:SecModelDir "$Name.md"
+            Set-Content -Path $path -Value $Content -NoNewline
+            return $path
+        }
+    }
+
+    It 'Returns no errors for a Variant A model' {
+        $path = New-SecurityModelFile -Name 'good' -Content $script:VariantA
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/good'
+        $errors | Should -BeNullOrEmpty
+    }
+
+    It 'Flags the deprecated ## Trust Buckets umbrella heading' {
+        $content = "# M`n`n## Trust Buckets`n`n## Bucket B1: x`n`n### Spoofing`n`n* n/a`n"
+        $path = New-SecurityModelFile -Name 'umbrella' -Content $content
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/umbrella'
+        ($errors -join "`n") | Should -Match 'Trust Buckets'
+    }
+
+    It 'Flags H3 bucket headings' {
+        $content = "# M`n`n### Bucket B1: x`n`n### Spoofing`n`n* n/a`n"
+        $path = New-SecurityModelFile -Name 'h3bucket' -Content $content
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/h3bucket'
+        ($errors -join "`n") | Should -Match 'H3'
+    }
+
+    It 'Flags H4 STRIDE headings' {
+        $content = "# M`n`n## Bucket B1: x`n`n#### Spoofing`n`n* n/a`n"
+        $path = New-SecurityModelFile -Name 'h4stride' -Content $content
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/h4stride'
+        ($errors -join "`n") | Should -Match 'H4'
+    }
+
+    It 'Flags H4 Risk Rating headings' {
+        $content = "# M`n`n## Bucket B1: x`n`n### Spoofing`n`n* n/a`n`n#### Risk Rating`n"
+        $path = New-SecurityModelFile -Name 'h4rr' -Content $content
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/h4rr'
+        ($errors -join "`n") | Should -Match 'H4'
+    }
+
+    It 'Reports all three violations for a full Variant B model' {
+        $path = New-SecurityModelFile -Name 'variantb' -Content $script:VariantB
+        $errors = Test-SecurityModelStructure -Path $path -RelativePath 'skills/variantb'
+        @($errors).Count | Should -Be 3
+    }
+
+    It 'Fails Test-SkillDirectory when a skill ships a Variant B SECURITY.md' {
+        $skillDir = Join-Path $script:SecModelDir 'wired-bad'
+        New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+        Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: wired-bad`ndescription: test`n---`n# S"
+        Set-Content -Path (Join-Path $skillDir 'SECURITY.md') -Value $script:VariantB -NoNewline
+        $result = Test-SkillDirectory -Directory (Get-Item $skillDir) -RepoRoot $script:SecModelDir
+        $result.IsValid | Should -BeFalse
+        ($result.Errors -join "`n") | Should -Match 'Trust Buckets'
+    }
+
+    It 'Passes Test-SkillDirectory when a skill ships a Variant A SECURITY.md' {
+        $skillDir = Join-Path $script:SecModelDir 'wired-good'
+        New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+        Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: wired-good`ndescription: test`n---`n# S"
+        Set-Content -Path (Join-Path $skillDir 'SECURITY.md') -Value $script:VariantA -NoNewline
+        $result = Test-SkillDirectory -Directory (Get-Item $skillDir) -RepoRoot $script:SecModelDir
+        ($result.Errors -join "`n") | Should -Not -Match 'SECURITY.md'
+    }
+}
+#endregion SECURITY.md Structure Tests
+
+#region Skill Security Classification Tests
+
+Describe 'Skill security classification' -Tag 'Unit' {
+    BeforeAll {
+        $script:ClassRoot = Join-Path $script:TempTestDir "classification_$([guid]::NewGuid().ToString('N'))"
+        $script:ClassSkillsRoot = Join-Path $script:ClassRoot 'skills'
+        New-Item -ItemType Directory -Path $script:ClassSkillsRoot -Force | Out-Null
+
+        function New-ClassifiedSkill {
+            param([string]$Key, [switch]$WithScript, [switch]$WithSecurityModel)
+            $skillDir = Join-Path $script:ClassSkillsRoot $Key
+            New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+            $name = Split-Path -Leaf $Key
+            Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: $name`ndescription: test`n---`n# S"
+            if ($WithScript) {
+                New-Item -ItemType Directory -Path (Join-Path $skillDir 'scripts') -Force | Out-Null
+                Set-Content -Path (Join-Path $skillDir 'scripts/run.py') -Value 'print("x")'
+            }
+            if ($WithSecurityModel) {
+                Set-Content -Path (Join-Path $skillDir 'SECURITY.md') -Value "# M`n`n## Bucket B1: x`n`n### Spoofing`n`n* n/a`n"
+            }
+            return Get-Item $skillDir
+        }
+
+        function New-ClassificationFile {
+            param([string]$Text)
+            $path = Join-Path $script:ClassRoot "classification-$([guid]::NewGuid().ToString('N')).json"
+            Set-Content -Path $path -Value $Text -NoNewline
+            return $path
+        }
+
+        function Invoke-ClassifiedSkillCheck {
+            param([System.IO.DirectoryInfo]$Directory, [hashtable]$Entries)
+            return Test-SkillDirectory -Directory $Directory -RepoRoot $script:ClassRoot `
+                -SecurityClassification $Entries -SkillsRoot $script:ClassSkillsRoot
+        }
+    }
+
+    It 'Rejects a classification file that is not strictly valid JSON' {
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {},}'
+        $result = Get-SkillSecurityClassification -Path $path
+        ($result.Errors -join "`n") | Should -Match 'not strictly valid JSON'
+    }
+
+    It 'Rejects a schemaVersion other than the integer 1' {
+        $path = New-ClassificationFile -Text '{"schemaVersion": 2, "skills": {}}'
+        $result = Get-SkillSecurityClassification -Path $path
+        ($result.Errors -join "`n") | Should -Match 'schemaVersion must be the integer 1'
+    }
+
+    It 'Rejects an entry whose status is neither exempt nor pending' {
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "ignored"}}}'
+        $result = Get-SkillSecurityClassification -Path $path
+        ($result.Errors -join "`n") | Should -Match "status 'ignored'"
+        $result.Skills.ContainsKey('a/b') | Should -BeFalse
+    }
+
+    It 'Rejects an exempt entry without a reason' {
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "exempt", "reason": " "}}}'
+        $result = Get-SkillSecurityClassification -Path $path
+        ($result.Errors -join "`n") | Should -Match 'exempt but has no reason'
+    }
+
+    It 'Rejects a pending entry without a positive integer issue number' {
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "pending", "issue": "3026"}, "a/c": {"status": "pending"}}}'
+        $result = Get-SkillSecurityClassification -Path $path
+        @($result.Errors | Where-Object { $_ -match 'pending but has no positive integer issue number' }).Count | Should -Be 2
+    }
+
+    It 'Fails a skill that ships scripts without a SECURITY.md or a classification entry' {
+        $dir = New-ClassifiedSkill -Key 'pkg/unclassified' -WithScript
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{}
+        $result.IsValid | Should -BeFalse
+        ($result.Errors -join "`n") | Should -Match 'neither a SECURITY.md nor a skill security classification entry'
+    }
+
+    It 'Passes a skill that ships scripts and has a SECURITY.md' {
+        $dir = New-ClassifiedSkill -Key 'pkg/modeled' -WithScript -WithSecurityModel
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{}
+        ($result.Errors -join "`n") | Should -Not -Match 'classification'
+    }
+
+    It 'Passes a skill that ships scripts and is declared exempt' {
+        $dir = New-ClassifiedSkill -Key 'pkg/exempt' -WithScript
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/exempt' = @{ status = 'exempt'; reason = 'stdout only' } }
+        ($result.Errors -join "`n") | Should -Not -Match 'classification'
+    }
+
+    It 'Passes a skill that ships scripts and has a pending model with an issue' {
+        $dir = New-ClassifiedSkill -Key 'pkg/pending' -WithScript
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/pending' = @{ status = 'pending'; issue = 42 } }
+        ($result.Errors -join "`n") | Should -Not -Match 'classification'
+    }
+
+    It 'Fails a stale entry for a skill that now has a SECURITY.md' {
+        $dir = New-ClassifiedSkill -Key 'pkg/stale' -WithScript -WithSecurityModel
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/stale' = @{ status = 'pending'; issue = 42 } }
+        $result.IsValid | Should -BeFalse
+        ($result.Errors -join "`n") | Should -Match 'still listed as .pending.'
+    }
+
+    It 'Fails validation when the classification lists a path that is not a skill' {
+        $repoRoot = Join-Path $script:ClassRoot 'repo-nonexistent'
+        $skillDir = Join-Path $repoRoot 'skills/pkg/real'
+        New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
+        Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: real`ndescription: test`n---`n# S"
+        Set-Content -Path (Join-Path $repoRoot 'classification.json') -Value '{"schemaVersion": 1, "skills": {"pkg/ghost": {"status": "exempt", "reason": "gone"}}}' -NoNewline
+        Mock git {
+            $global:LASTEXITCODE = 0
+            return $repoRoot
+        } -ParameterFilter { $args[0] -eq 'rev-parse' }
+
+        $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -SecurityClassificationPath 'classification.json' -OutputPath 'logs/results.json'
+
+        $exitCode | Should -Be 1
+        $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
+        ($json.results | Where-Object { $_.skillName -eq 'skill-security-classification' }).errors | Should -Match "'pkg/ghost', which is not a skill directory"
+    }
+
+    It 'Fails a missing classification file even when no skill changed' {
+        $repoRoot = Join-Path $script:ClassRoot 'repo-missing'
+        New-Item -ItemType Directory -Path (Join-Path $repoRoot 'skills') -Force | Out-Null
+        Mock git {
+            $global:LASTEXITCODE = 0
+            return $repoRoot
+        } -ParameterFilter { $args[0] -eq 'rev-parse' }
+        Mock Get-ChangedSkillDirectories { return @() }
+
+        $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -ChangedFilesOnly -SecurityClassificationPath 'missing.json' -OutputPath 'logs/results.json'
+
+        $exitCode | Should -Be 1
+        (Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json).results[0].errors | Should -Match 'classification file not found'
+    }
+
+    Context 'Changed-files-only classification coverage' {
+        BeforeAll {
+            function New-CoverageRepo {
+                param([string]$Name, [string]$ClassificationJson)
+                $root = Join-Path $script:ClassRoot $Name
+                foreach ($key in 'pkg/changed', 'other/unclassified') {
+                    $skillDir = Join-Path $root "skills/$key"
+                    New-Item -ItemType Directory -Path (Join-Path $skillDir 'scripts') -Force | Out-Null
+                    Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: $(Split-Path -Leaf $key)`ndescription: test`n---`n# S"
+                    Set-Content -Path (Join-Path $skillDir 'scripts/run.py') -Value 'print("x")'
+                }
+                Set-Content -Path (Join-Path $root 'classification.json') -Value $ClassificationJson -NoNewline
+                return $root
+            }
+        }
+
+        It 'Fails a skill in an unchanged collection that has no SECURITY.md or entry' {
+            $repoRoot = New-CoverageRepo -Name 'coverage-gap' -ClassificationJson '{"schemaVersion": 1, "skills": {"pkg/changed": {"status": "exempt", "reason": "stdout only"}}}'
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return $repoRoot
+            } -ParameterFilter { $args[0] -eq 'rev-parse' }
+            Mock Get-ChangedSkillDirectories { return @() }
+
+            $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -ChangedFilesOnly -SecurityClassificationPath 'classification.json' -OutputPath 'logs/results.json'
+
+            $exitCode | Should -Be 1
+            $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
+            ($json.results | Where-Object { $_.skillName -eq 'skill-security-classification' }).errors |
+                Should -Match "'skills/other/unclassified' ships scripts but has neither"
+        }
+
+        It 'Passes when every skill is classified and no collection changed' {
+            $repoRoot = New-CoverageRepo -Name 'coverage-clean' -ClassificationJson '{"schemaVersion": 1, "skills": {"pkg/changed": {"status": "exempt", "reason": "stdout only"}, "other/unclassified": {"status": "pending", "issue": 42}}}'
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return $repoRoot
+            } -ParameterFilter { $args[0] -eq 'rev-parse' }
+            Mock Get-ChangedSkillDirectories { return @() }
+
+            $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -ChangedFilesOnly -SecurityClassificationPath 'classification.json' -OutputPath 'logs/results.json'
+
+            $exitCode | Should -Be 0
+        }
+
+        It 'Reports a changed skill once, on its own result rather than the classification result' {
+            $repoRoot = New-CoverageRepo -Name 'coverage-changed' -ClassificationJson '{"schemaVersion": 1, "skills": {"other/unclassified": {"status": "pending", "issue": 42}}}'
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return $repoRoot
+            } -ParameterFilter { $args[0] -eq 'rev-parse' }
+            Mock Get-ChangedSkillDirectories { return [string[]]@('pkg') }
+
+            $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -ChangedFilesOnly -SecurityClassificationPath 'classification.json' -OutputPath 'logs/results.json'
+
+            $exitCode | Should -Be 1
+            $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
+            $json.results | Where-Object { $_.skillName -eq 'skill-security-classification' } | Should -BeNullOrEmpty
+            $allErrors = @($json.results | ForEach-Object { $_.errors })
+            @($allErrors | Where-Object { $_ -match "'skills/pkg/changed' ships scripts" }).Count | Should -Be 1
+        }
+    }
+}
+#endregion Skill Security Classification Tests
 

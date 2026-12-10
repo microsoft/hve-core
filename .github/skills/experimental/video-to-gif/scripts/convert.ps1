@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 <#
@@ -42,6 +42,10 @@
 .PARAMETER SkipPalette
     Use single-pass mode instead of two-pass palette optimization.
     Faster processing but lower quality output.
+
+.PARAMETER TimeoutSeconds
+    Maximum wall-clock seconds for each ffprobe or ffmpeg invocation. Valid range: 1-86400. Default: 600.
+    The output path must differ from the input path; a .gif input therefore needs an explicit -OutputPath.
 
 .EXAMPLE
     ./convert.ps1 -InputPath video.mp4
@@ -99,6 +103,10 @@ param(
     [Parameter(Mandatory = $false)]
     [ValidateRange(0.1, [double]::MaxValue)]
     [double]$Duration,
+
+    [Parameter(Mandatory = $false)]
+    [ValidateRange(1, 86400)]
+    [int]$TimeoutSeconds = 600,
 
     [Parameter(Mandatory = $false)]
     [switch]$SkipPalette
@@ -186,14 +194,69 @@ function Find-VideoFile {
     return $null
 }
 
+function Resolve-PhysicalPath {
+    <#
+    .SYNOPSIS
+        Resolve existing path segments through symbolic links and junctions.
+    .DESCRIPTION
+        Returns an absolute filesystem path while preserving any nonexistent
+        trailing segments, such as a new output filename.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    $pathRoot = [System.IO.Path]::GetPathRoot($fullPath)
+    $current = $pathRoot
+    $segments = $fullPath.Substring($pathRoot.Length).Split(
+        [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringSplitOptions]::RemoveEmptyEntries
+    )
+
+    for ($index = 0; $index -lt $segments.Length; $index++) {
+        $candidate = Join-Path -Path $current -ChildPath $segments[$index]
+        if (-not (Test-Path -LiteralPath $candidate -ErrorAction Stop)) {
+            for ($tailIndex = $index; $tailIndex -lt $segments.Length; $tailIndex++) {
+                $current = Join-Path -Path $current -ChildPath $segments[$tailIndex]
+            }
+            break
+        }
+
+        $item = Get-Item -LiteralPath $candidate -Force -ErrorAction Stop
+        if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            $target = $item.ResolveLinkTarget($true)
+            if (-not $target) {
+                throw "Unable to resolve symbolic link or junction: $candidate"
+            }
+            $current = $target.FullName
+        }
+        else {
+            $current = $item.FullName
+        }
+    }
+
+    return [System.IO.Path]::GetFullPath($current)
+}
+
 function Test-HDRContent {
     <#
     .SYNOPSIS
         Detect if video contains HDR content using ffprobe.
+    .DESCRIPTION
+        Runs ffprobe under the same wall-clock bound as the conversion. A probe that
+        times out, fails, or cannot start is treated as SDR content.
     #>
     param(
         [Parameter(Mandatory = $true)]
-        [string]$FilePath
+        [string]$FilePath,
+
+        [Parameter(Mandatory = $false)]
+        [int]$TimeoutSeconds = 600
     )
 
     $ffprobePath = Get-Command -Name 'ffprobe' -ErrorAction SilentlyContinue
@@ -201,18 +264,24 @@ function Test-HDRContent {
         return $false
     }
 
+    $probeArguments = @(
+        '-v', 'error'
+        '-select_streams', 'v:0'
+        '-show_entries', 'stream=color_primaries,color_transfer'
+        '-of', 'csv=p=0'
+        $FilePath
+    )
+
     try {
-        $colorInfo = & ffprobe -v error -select_streams v:0 `
-            -show_entries stream=color_primaries,color_transfer `
-            -of csv=p=0 $FilePath 2>$null
+        $probe = Invoke-BoundedProcess -FilePath 'ffprobe' -Arguments $probeArguments -TimeoutSeconds $TimeoutSeconds -CaptureOutput
 
         # Check for HDR indicators: bt2020 primaries or smpte2084 transfer
-        if ($colorInfo -match 'bt2020|smpte2084') {
+        if ($probe.ExitCode -eq 0 -and $probe.StdOut -match 'bt2020|smpte2084') {
             return $true
         }
     }
     catch {
-        Write-Verbose "ffprobe failed, assuming SDR content: $_"
+        Write-Warning "HDR detection failed; treating input as SDR: $($_.Exception.Message)"
     }
 
     return $false
@@ -232,13 +301,96 @@ function Format-FileSize {
     }
 }
 
+function Invoke-BoundedProcess {
+    <#
+    .SYNOPSIS
+        Runs an executable with the given argument list under a wall-clock timeout.
+    .DESCRIPTION
+        Uses the .NET process API so each argument (including the filtergraph) is
+        passed verbatim and is never re-parsed by a shell, and so the process tree can
+        be terminated if it exceeds TimeoutSeconds, preventing a hostile or
+        pathological input from hanging the conversion indefinitely.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$FilePath,
+
+        [Parameter(Mandatory = $false)]
+        [object[]]$Arguments = @(),
+
+        [Parameter(Mandatory = $false)]
+        [int]$TimeoutSeconds = 600,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$CaptureOutput
+    )
+
+    $psi = [System.Diagnostics.ProcessStartInfo]::new()
+    $psi.FileName = $FilePath
+    foreach ($arg in $Arguments) { [void]$psi.ArgumentList.Add([string]$arg) }
+    $psi.UseShellExecute = $false
+    if ($CaptureOutput) {
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+    }
+
+    $process = [System.Diagnostics.Process]::Start($psi)
+    try {
+        $stdoutTask = $null
+        if ($CaptureOutput) {
+            $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+            $null = $process.StandardError.ReadToEndAsync()
+        }
+
+        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+            try {
+                $process.Kill($true)
+                $process.WaitForExit()
+            }
+            catch {
+                Write-Verbose "Failed to terminate timed-out process: $_"
+            }
+            throw "$FilePath timed out after $TimeoutSeconds seconds."
+        }
+
+        # The parameterless overload waits for redirected streams to drain.
+        $process.WaitForExit()
+
+        return [pscustomobject]@{
+            ExitCode = $process.ExitCode
+            StdOut   = if ($stdoutTask) { $stdoutTask.Result } else { $null }
+        }
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
+function Invoke-FFmpegProcess {
+    <#
+    .SYNOPSIS
+        Runs ffmpeg with the given argument list under a wall-clock timeout.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]
+        [object[]]$Arguments,
+
+        [Parameter(Mandatory = $false)]
+        [int]$TimeoutSeconds = 600
+    )
+
+    $result = Invoke-BoundedProcess -FilePath 'ffmpeg' -Arguments $Arguments -TimeoutSeconds $TimeoutSeconds
+    return $result.ExitCode -eq 0
+}
+
 function Invoke-SinglePassConversion {
     param(
         [string]$SourcePath,
         [string]$DestinationPath,
         [int]$LoopCount,
         [string]$BaseFilter,
-        [double[]]$TimeArgs
+        [double[]]$TimeArgs,
+        [int]$TimeoutSeconds = 600
     )
 
     Write-Verbose "Running single-pass conversion..."
@@ -262,8 +414,7 @@ function Invoke-SinglePassConversion {
         '-y', $DestinationPath
     )
 
-    & ffmpeg @arguments
-    return $LASTEXITCODE -eq 0
+    return (Invoke-FFmpegProcess -Arguments $arguments -TimeoutSeconds $TimeoutSeconds)
 }
 
 function Invoke-TwoPassConversion {
@@ -273,10 +424,17 @@ function Invoke-TwoPassConversion {
         [string]$DitherAlgorithm,
         [int]$LoopCount,
         [string]$BaseFilter,
-        [double[]]$TimeArgs
+        [double[]]$TimeArgs,
+        [int]$TimeoutSeconds = 600
     )
 
-    $paletteFile = Join-Path -Path $env:TEMP -ChildPath "palette_$PID.png"
+    # Create the palette inside a private, unpredictable temp directory rather than
+    # a predictable palette_$PID.png, which is exposed to a symlink or pre-creation
+    # race on a shared temp location. The finally block removes it even on failure.
+    $paletteDir = New-Item -ItemType Directory -Force -Path (
+        Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ("video-to-gif-" + [System.IO.Path]::GetRandomFileName())
+    )
+    $paletteFile = Join-Path -Path $paletteDir.FullName -ChildPath 'palette.png'
 
     try {
         # Build time arguments array
@@ -300,8 +458,7 @@ function Invoke-TwoPassConversion {
             '-y', $paletteFile
         )
 
-        & ffmpeg @pass1Args
-        if ($LASTEXITCODE -ne 0) {
+        if (-not (Invoke-FFmpegProcess -Arguments $pass1Args -TimeoutSeconds $TimeoutSeconds)) {
             Write-Error "Palette generation failed."
             return $false
         }
@@ -318,13 +475,12 @@ function Invoke-TwoPassConversion {
             '-y', $DestinationPath
         )
 
-        & ffmpeg @pass2Args
-        return $LASTEXITCODE -eq 0
+        return (Invoke-FFmpegProcess -Arguments $pass2Args -TimeoutSeconds $TimeoutSeconds)
     }
     finally {
-        # Cleanup palette file
-        if (Test-Path -Path $paletteFile) {
-            Remove-Item -Path $paletteFile -Force -ErrorAction SilentlyContinue
+        # Remove the private palette directory (and its contents) even on failure.
+        if ($paletteDir -and (Test-Path -Path $paletteDir.FullName)) {
+            Remove-Item -Path $paletteDir.FullName -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }
@@ -368,6 +524,10 @@ function Invoke-VideoConversion {
         [double]$Duration,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 86400)]
+        [int]$TimeoutSeconds = 600,
+
+        [Parameter(Mandatory = $false)]
         [switch]$SkipPalette
     )
 
@@ -406,8 +566,14 @@ function Invoke-VideoConversion {
         $OutputPath = Join-Path -Path $inputItem.DirectoryName -ChildPath "$($inputItem.BaseName).gif"
     }
 
+    # Refuse to overwrite the source, for example the default output of a .gif input.
+    $pathComparison = if ($IsLinux) { [System.StringComparison]::Ordinal } else { [System.StringComparison]::OrdinalIgnoreCase }
+    if ([string]::Equals((Resolve-PhysicalPath -Path $OutputPath), (Resolve-PhysicalPath -Path $resolvedInput), $pathComparison)) {
+        throw "Output path is the same as the input path: $resolvedInput. Specify a different -OutputPath."
+    }
+
     # Detect HDR content
-    $isHDR = Test-HDRContent -FilePath $resolvedInput
+    $isHDR = Test-HDRContent -FilePath $resolvedInput -TimeoutSeconds $TimeoutSeconds
 
     # Build base filter chain
     $baseFilter = "fps=$Fps,scale=${Width}:-1:flags=lanczos"
@@ -453,7 +619,8 @@ function Invoke-VideoConversion {
             -DestinationPath $OutputPath `
             -LoopCount $Loop `
             -BaseFilter $baseFilter `
-            -TimeArgs $timeArgs
+            -TimeArgs $timeArgs `
+            -TimeoutSeconds $TimeoutSeconds
     }
     else {
         Write-Host "Mode:       Two-pass palette optimization"
@@ -465,7 +632,8 @@ function Invoke-VideoConversion {
             -DitherAlgorithm $Dither `
             -LoopCount $Loop `
             -BaseFilter $baseFilter `
-            -TimeArgs $timeArgs
+            -TimeArgs $timeArgs `
+            -TimeoutSeconds $TimeoutSeconds
     }
 
     if ($success -and (Test-Path -Path $OutputPath)) {

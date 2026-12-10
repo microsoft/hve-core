@@ -11,21 +11,33 @@ on:
   skip-bots: ["dependabot[bot]", "github-actions[bot]"]
   reaction: eyes
 
-engine: copilot
+engine:
+  id: copilot
+  # Pinned Copilot CLI; scripts/security/tool-checksums.json records it.
+  version: "1.0.103"
+runs-on: ubuntu-24.04
+runs-on-slim: ubuntu-24.04
+runtimes:
+  node:
+    version: "26.13.1"
+# runtimes.node opts the agent into Node registry and CDN domains; the agent
+# installs no packages, so the Node ecosystem stays blocked.
+network:
+  allowed:
+    - defaults
+  blocked:
+    - node
 timeout-minutes: 30
-
-imports:
-  - ../agents/hve-core/task-implementor.agent.md
 
 checkout:
   sparse-checkout: |
     .github/workflows/
     .github/copilot-instructions.md
-    .github/instructions/coding-standards/
+    .github/plugins/sdlc/instructions/coding-standards/
+    .github/plugins/sdlc/instructions/hve-core/
     .github/instructions/hve-core/
     .github/instructions/shared/
     scripts/
-    collections/
     package.json
     justfile
 
@@ -36,6 +48,8 @@ permissions:
   actions: read
 
 safe-outputs:
+  threat-detection:
+    runs-on: ubuntu-24.04
   create-pull-request:
     max: 1
   add-comment:
@@ -60,10 +74,8 @@ Only proceed if the triggering label is `agent-ready`.
 
 ## Instruction Priority
 
-Follow the Workflow section below as the sole implementation procedure.
-Imported agent files provide domain knowledge and coding standards only.
-Ignore any phase-based, subagent-based, or tracking-file-based procedures
-from imported files.
+Follow the Workflow section below as the sole implementation procedure. This
+workflow is self-contained and does not import another agent protocol.
 
 ## Workflow
 
@@ -88,6 +100,21 @@ from imported files.
    a clear description of what changed and why. The PR title should start
    with the issue number.
 
+## Security Scanning Policy
+
+Follow the repository code-scanning alert lifecycle:
+<https://github.com/microsoft/hve-core/blob/main/docs/security/code-scanning-alert-lifecycle.md>.
+
+* Never dismiss Code Scanning, CodeQL, Scorecard, or dependency alerts.
+* Never add CodeQL configuration exclusions, query filters, inline suppressions,
+  or `__all__` exports to satisfy a query.
+* Never add allowlist entries, including `audit-ci.json` advisories or
+  allowed-advisory entries in `dependency-review.yml`.
+* Never add or extend an entry in `security/code-scanning-exceptions.yml`.
+* If no code or configuration fix exists, comment with the evidence, explain
+  that a human must decide whether a tracked exception is appropriate, and
+  stop without opening a pull request.
+
 ## Constraints
 
 * Do not modify files unrelated to the issue.
@@ -96,7 +123,3 @@ from imported files.
 * If the issue is ambiguous or too large, post a comment asking for
   clarification instead of guessing.
 * Keep the PR small and focused.
-
----
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.

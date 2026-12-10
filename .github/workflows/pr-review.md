@@ -1,26 +1,51 @@
 ---
-description: "Automated quality review on pull requests"
+description: "Manual quality review on pull requests, triggered by /review"
 on:
-  pull_request:
-    types: [opened, ready_for_review, synchronize]
-  skip-bots: ["dependabot[bot]", "github-actions[bot]"]
+  slash_command:
+    name: review
+    events: [pull_request_comment, pull_request_review_comment]
+  roles: [admin, maintainer, write]
   reaction: eyes
+  # The pre-activation job needs no token scopes; declaring that explicitly
+  # keeps scanners from reading the empty workflow default as unset.
+  permissions:
+    contents: none
 
-engine: copilot
+engine:
+  id: copilot
+  # Pinned Copilot CLI; scripts/security/tool-checksums.json records it.
+  version: "1.0.103"
+runs-on: ubuntu-24.04
+runs-on-slim: ubuntu-24.04
+runtimes:
+  node:
+    version: "26.13.1"
+# runtimes.node opts the agent into Node registry and CDN domains; the agent
+# installs no packages, so the Node ecosystem stays blocked.
+network:
+  allowed:
+    - defaults
+  blocked:
+    - node
 timeout-minutes: 15
 
-imports:
-  - ../agents/hve-core/pr-review.agent.md
-
 checkout:
+  # Skills and instructions the code-review skill reads at runtime. The
+  # accessibility perspective needs only the accessibility skill entry and
+  # its framework references.
   sparse-checkout: |
     .github/copilot-instructions.md
     .github/PULL_REQUEST_TEMPLATE.md
-    .github/instructions/coding-standards/
-    .github/instructions/hve-core/
-    .github/instructions/shared/
+    .github/instructions/
+    .github/plugins/base/instructions/
+    .github/plugins/sdlc/instructions/
+    .github/plugins/base/skills/coding-standards/code-review/
+    .github/plugins/base/skills/coding-standards/hve-artifact-authoring/
+    .github/plugins/sdlc/skills/coding-standards/python-foundational/
+    .github/skills/shared/telemetry-foundations/
+    .github/plugins/sdlc-security/skills/accessibility/accessibility/SKILL.md
+    .github/plugins/sdlc-security/skills/accessibility/accessibility/references/frameworks/
     scripts/
-    collections/
     docs/
     package.json
 
@@ -31,6 +56,8 @@ permissions:
   actions: read
 
 safe-outputs:
+  threat-detection:
+    runs-on: ubuntu-24.04
   create-pull-request-review-comment:
     max: 20
   submit-pull-request-review:
@@ -49,34 +76,21 @@ safe-outputs:
 
 # PR Review
 
-Perform an automated quality review on pull requests before human review.
-
-## Activation Guard
-
-Check the PR state from the event context.
-
-**You MUST call `noop` and stop immediately if any of these conditions are true:**
-
-* The PR is a draft: call `noop` with message "Skipping: PR is a draft."
-* The PR has the `skip-review` label AND the PR author's association is `MEMBER`,
-  `OWNER`, or `COLLABORATOR`: call `noop` with message "Skipping: skip-review label
-  set by maintainer."
-* The PR originates from a fork (`github.event.pull_request.head.repo.id` is
-  null or does not equal `github.repository_id`): call `noop` with message
-  "Skipping: fork PR, secrets unavailable."
-* The PR author (`github.event.pull_request.user.login`) is `dependabot[bot]`
-  or `github-actions[bot]`: call `noop` with message "Skipping: PR authored by
-  bot." Keep this list aligned with the `skip-bots` frontmatter entry above.
-  Dependabot PRs are handed off to the `dependency-pr-review` workflow, which
-  owns automated review for dependency bumps; this guard prevents duplicate
-  review from `pr-review`.
-
-**Failure to call `noop` when no review action is taken will cause workflow failure.**
+Perform a quality review on a pull request when a maintainer or contributor
+invokes `/review` in a PR conversation comment or inline review comment. This
+workflow is manual-only; it does not run automatically on PR open or update,
+and it does not respond to `/review` placed in the PR description body.
+Because it is triggered via comment events on the base repository, it runs in
+the base-repo context with full secrets and write access, so it works on PRs
+from forks as well as same-repo PRs.
 
 ## Maintainer Advisory Mode
 
-Check the PR author's association from the event context. If the author is
-a `MEMBER`, `OWNER`, or `COLLABORATOR`, set the review mode to **advisory**.
+Determine the PR author's association from the event context. For PR
+conversation comments, read `github.event.issue.user.author_association`; for
+PR review comments, read `github.event.pull_request.user.author_association`.
+If the PR author is a `MEMBER`, `OWNER`, or `COLLABORATOR`, set the review
+mode to **advisory**.
 In advisory mode:
 
 * Never use `REQUEST_CHANGES`. Use `COMMENT` for all findings.
@@ -89,12 +103,62 @@ For all other associations (`CONTRIBUTOR`, `FIRST_TIMER`,
 `FIRST_TIME_CONTRIBUTOR`, `NONE`), use the standard review mode with full
 enforcement.
 
+## Code Review Skill Activation
+
+This workflow is the host-managed automation contract for the `code-review`
+skill. Read these before reviewing and follow them as the review policy for
+this run:
+
+1. `.github/plugins/base/skills/coding-standards/code-review/SKILL.md`, including its
+   Host-managed automation section
+2. `.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md`
+3. The perspective references under
+   `.github/plugins/base/skills/coding-standards/code-review/references/`: `functional.md`,
+   `standards.md`, `accessibility.md`, `security.md`, and `readiness.md`
+4. For accessibility, `.github/plugins/sdlc-security/skills/accessibility/accessibility/SKILL.md`
+   and only the files under its `references/frameworks/` that the changed
+   surface needs
+5. For standards, the applicable instructions in the checked-out roots and
+   the matching `python-foundational` and `hve-artifact-authoring` skills, and
+   `.github/skills/shared/telemetry-foundations/`
+
+Run the skill with these fixed settings:
+
+* Profile `full`: the functional, standards, accessibility, security, and
+  readiness perspectives explicitly requested by this workflow contract.
+* Depth `basic`.
+* No human pauses. Accept the change scope derived from the PR diff and treat
+  derived choices as agent-owned.
+* Apply each perspective inline. Do not dispatch subagents.
+* Keep review state in memory. Do not run the `code-review` helper CLI, write
+  tracking files or a local report, or open a canvas.
+* This run supplies no business-alignment sources or Security Plan Drift
+  baseline, so those comparisons do not run.
+
+The review target is the pull request that received the `/review` comment.
+Before step 1, read its open or closed state, base and head SHAs, description,
+linked issues, changed files, and diff through the GitHub tools. Record the
+state and both SHAs for the freshness check in step 5. If the pull request
+cannot be read, call `noop` with the reason.
+
 ## Instruction Priority
 
-Follow the Review Steps below as the sole review procedure.
-Imported agent files provide domain knowledge and coding standards only.
-Ignore any phase-based, tracking-file-based, or multi-pass procedures
-from imported files.
+Follow the Review Steps below as the authoritative procedure and output
+contract. This workflow owns target acquisition, output, freshness checks,
+and publication. The skills supply the review criteria and the finding
+verification, severity, and coverage rules. The Review Steps, not the skill's
+outcome, set the review event, labels, and draft conversion. Report findings
+in the matching review body section: readiness metadata under Issue Alignment
+or PR Template Compliance, standards under Coding Standards, and functional,
+security, accessibility, and changed-documentation findings under Code
+Quality. When required review work is blocked or unavailable, state what was
+not reviewed in the overview and do not add `review-passed`.
+
+Search for and apply `content-policy-citation.instructions.md` before submitting
+PR review comments, review summaries, PR updates, or other GitHub-visible text
+that references or alludes to a suspected content-policy or terms-of-service
+concern. When the output is community-facing, also search for and apply the
+relevant community writing instructions for the context.
 
 ## Review Steps
 
@@ -181,10 +245,25 @@ Based on all findings, determine the review verdict. If the review mode is
 * All required items are present but there are suggestions or minor issues.
 * Some coding standard deviations exist but are non-critical.
 
+Immediately before the first safe output that writes to the PR, re-read the
+pull request and compare its open or closed state and its base and head SHAs
+with the values recorded before step 1. If any of them changed, do not submit
+the review, inline comments, labels, or draft conversion. Post one
+`add-comment` stating that the review was not submitted because the pull
+request changed while it ran, then stop. Otherwise, confirm that each inline
+comment's path and line still fall on a changed line on the RIGHT side of the
+current diff, and move any finding that does not map into the review body.
+
 For each finding, create an inline `create-pull-request-review-comment`
 on the specific file and line where the issue occurs. For template and
 process findings that are not tied to a specific line, include them in
 the review body.
+
+When a finding references a suspected content-policy or terms-of-service
+concern, follow the imported content-policy guard. The public inline
+comment or review body must cite only the file path and line range, use
+neutral wording, and omit category labels, rationale, quoted snippets,
+paraphrases, payload examples, and deep links.
 
 Then call `submit-pull-request-review` with:
 
@@ -219,13 +298,11 @@ for review.
 * Do not close the PR.
 * Be constructive and specific in feedback. Reference the exact instruction
   file and rule when citing coding standard violations.
+* For content-policy concerns, use only the neutral shared template from the
+  imported content-policy guard.
 * Keep inline comments focused: one issue per comment.
 * If the PR is too large to review thoroughly (more than 50 changed files),
   post a comment suggesting the author split it into smaller PRs, submit
   `REQUEST_CHANGES`, and stop.
-* If no action is needed (maintainer PR or draft), you MUST call the `noop`
-  tool with a message explaining why.
-
----
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.
+* If you decide no review action is appropriate, call the `noop` tool with
+  a message explaining why.

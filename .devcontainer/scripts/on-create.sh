@@ -1,11 +1,101 @@
 #!/usr/bin/env bash
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 # on-create.sh
 # Install system dependencies for HVE Core development container
 
 set -euo pipefail
+
+sync_python_project() {
+  local project_dir="$1"
+  local default_index="${UV_DEFAULT_INDEX:-${UV_INDEX_URL:-https://pypi.org/simple}}"
+
+  if [[ "${default_index%/}" == "https://pypi.org/simple" ]]; then
+    (cd "${project_dir}" && uv sync --locked) || return 1
+    return
+  fi
+
+  (
+    local requirements_file
+
+    cd "${project_dir}" || exit 1
+    if python3 - <<'PY'
+import sys
+import tomllib
+
+with open("pyproject.toml", "rb") as project_file:
+    uv_config = tomllib.load(project_file).get("tool", {}).get("uv", {})
+
+if any(key in uv_config for key in ("index", "sources", "workspace")):
+    print("ERROR: Mirrored restore cannot preserve this project's uv source policy; "
+          "use a network that can reach its canonical sources.", file=sys.stderr)
+    sys.exit(2)
+PY
+    then
+      :
+    else
+      exit "$?"
+    fi
+
+    requirements_file="$(mktemp)" || exit 1
+    trap 'rm -f "${requirements_file}"' EXIT
+
+    env -u UV_DEFAULT_INDEX -u UV_INDEX_URL \
+      uv export \
+        --locked \
+        --offline \
+        --no-emit-project \
+        --quiet \
+        --output-file "${requirements_file}" || exit 1
+
+    if [[ ! -x .venv/bin/python ]]; then
+      uv venv .venv || exit 1
+    fi
+
+    uv pip sync \
+      --python .venv/bin/python \
+      --require-hashes \
+      --default-index "${default_index}" \
+      "${requirements_file}" || exit 1
+  )
+}
+
+sync_python_environments() {
+  local repo_root
+  local project_file
+  local project_dir
+  local failed=0
+
+  repo_root="$(cd "${1}" && pwd)"
+
+  while IFS= read -r -d '' project_file; do
+    project_dir="$(dirname "${project_file}")"
+    echo "Installing dependencies in ${project_dir}"
+
+    if [[ ! -f "${project_dir}/uv.lock" ]]; then
+      echo "ERROR: Missing uv.lock in ${project_dir}" >&2
+      failed=1
+      continue
+    fi
+
+    if ! sync_python_project "${project_dir}"; then
+      echo "ERROR: Python environment sync failed in ${project_dir}" >&2
+      failed=1
+    fi
+  done < <(
+    find "${repo_root}" \
+      -type d \( \
+        -name node_modules -o \
+        -path "${repo_root}/plugins" -o \
+        -path "${repo_root}/scripts/evals/moderation" -o \
+        -path "${repo_root}/scripts/tools" \
+      \) -prune -o \
+      -type f -name pyproject.toml -print0
+  )
+
+  return "${failed}"
+}
 
 main() {
   # Enterprise artifact hub overrides (public defaults when unset)
@@ -14,53 +104,80 @@ main() {
   PSGALLERY_SOURCE="${HVE_PSGALLERY_SOURCE_URL:-}"
 
   echo "Installing system dependencies..."
-  
-  sudo apt update
-  sudo apt install -y shellcheck
+
+  # The pinned shellcheck release is a .tar.xz archive; only xz comes from the distribution.
+  if ! command -v xz >/dev/null 2>&1; then
+    sudo apt update
+    sudo apt install -y xz-utils
+  fi
   
   # Dependencies are pinned for stability. Dependabot and security workflows manage updates.
-  echo "Installing actionlint..."
-  ACTIONLINT_VERSION="1.7.10"
   ARCH=$(uname -m)
-  if [[ "${ARCH}" == "x86_64" ]]; then
-    ACTIONLINT_ARCH="amd64"
-    ACTIONLINT_SHA256="f4c76b71db5755a713e6055cbb0857ed07e103e028bda117817660ebadb4386f"
-  elif [[ "${ARCH}" == "aarch64" ]]; then
-    ACTIONLINT_ARCH="arm64"
-    ACTIONLINT_SHA256="cd3dfe5f66887ec6b987752d8d9614e59fd22f39415c5ad9f28374623f41773a"
-  else
-    echo "ERROR: Unsupported architecture: ${ARCH}" >&2
-    exit 1
-  fi
-  curl -sSfL "${GITHUB_RELEASES_URL}/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${ACTIONLINT_ARCH}.tar.gz" -o /tmp/actionlint.tar.gz
 
-  echo "Checking actionlint tarball integrity..."
-  if ! echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c --quiet -; then
-    echo "ERROR: SHA256 checksum verification failed for actionlint tarball" >&2
-    rm /tmp/actionlint.tar.gz
+  echo "Installing shellcheck..."
+  # The workflow validator requires this exact version; the distribution
+  # package is older and unpinned.
+  SHELLCHECK_VERSION="0.11.0"
+  if [[ "${ARCH}" == "x86_64" ]]; then
+    SHELLCHECK_ARCH="x86_64"
+    SHELLCHECK_SHA256="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
+  elif [[ "${ARCH}" == "aarch64" ]]; then
+    SHELLCHECK_ARCH="aarch64"
+    SHELLCHECK_SHA256="12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588"
+  else
+    echo "ERROR: Unsupported architecture for shellcheck: ${ARCH}" >&2
     exit 1
   fi
-  sudo tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint
-  rm /tmp/actionlint.tar.gz
+  curl -sSfL "${GITHUB_RELEASES_URL}/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.${SHELLCHECK_ARCH}.tar.xz" -o /tmp/shellcheck.tar.xz
+
+  echo "Checking shellcheck tarball integrity..."
+  if ! echo "${SHELLCHECK_SHA256}  /tmp/shellcheck.tar.xz" | sha256sum -c --quiet -; then
+    echo "ERROR: SHA256 checksum verification failed for shellcheck tarball" >&2
+    rm /tmp/shellcheck.tar.xz
+    exit 1
+  fi
+  sudo tar -xJf /tmp/shellcheck.tar.xz -C /usr/local/bin --strip-components=1 "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+  rm /tmp/shellcheck.tar.xz
+
+  echo "Installing zizmor..."
+  # GitHub Actions static analysis at the version PR validation gates on.
+  ZIZMOR_VERSION="1.30.1"
+  if [[ "${ARCH}" == "x86_64" ]]; then
+    ZIZMOR_SHA256="e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a"
+  elif [[ "${ARCH}" == "aarch64" ]]; then
+    ZIZMOR_SHA256="7ff1dce33bdd18fd2a4affe63bdd47efcccca97b2cec1c1863ec26e9e2647540"
+  else
+    echo "ERROR: Unsupported architecture for zizmor: ${ARCH}" >&2
+    exit 1
+  fi
+  curl -sSfL "${GITHUB_RELEASES_URL}/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-${ARCH}-unknown-linux-gnu.tar.gz" -o /tmp/zizmor.tar.gz
+
+  echo "Checking zizmor tarball integrity..."
+  if ! echo "${ZIZMOR_SHA256}  /tmp/zizmor.tar.gz" | sha256sum -c --quiet -; then
+    echo "ERROR: SHA256 checksum verification failed for zizmor tarball" >&2
+    rm /tmp/zizmor.tar.gz
+    exit 1
+  fi
+  sudo tar -xzf /tmp/zizmor.tar.gz -C /usr/local/bin zizmor
+  rm /tmp/zizmor.tar.gz
 
   echo "Installing PowerShell modules..."
   if [[ -n "${PSGALLERY_SOURCE}" ]]; then
+    # shellcheck disable=SC2016  # PowerShell expands these environment variables.
     PSGALLERY_REPO="${PSGALLERY_REPO}" PSGALLERY_SOURCE="${PSGALLERY_SOURCE}" \
       pwsh -NoProfile -Command 'Register-PSRepository -Name $env:PSGALLERY_REPO -SourceLocation $env:PSGALLERY_SOURCE -InstallationPolicy Trusted -ErrorAction SilentlyContinue'
   fi
-  PSGALLERY_REPO="${PSGALLERY_REPO}" pwsh -NoProfile -Command 'Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Force -Scope CurrentUser -Repository $env:PSGALLERY_REPO'
-  PSGALLERY_REPO="${PSGALLERY_REPO}" pwsh -NoProfile -Command 'Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser -Repository $env:PSGALLERY_REPO'
-  PSGALLERY_REPO="${PSGALLERY_REPO}" pwsh -NoProfile -Command 'Install-Module -Name Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser -Repository $env:PSGALLERY_REPO'
+  pwsh -NoProfile -File scripts/security/Install-PSModules.ps1 -Repository "${PSGALLERY_REPO}"
 
   echo "Installing gitleaks..."
   # Download gitleaks tarball and verify checksum before extracting
-  GITLEAKS_VERSION="8.18.2"
+  GITLEAKS_VERSION="8.30.1"
   if [[ "${ARCH}" == "x86_64" ]]; then
     GITLEAKS_ARCH="x64"
-    GITLEAKS_SHA256="6298c9235dfc9278c14b28afd9b7fa4e6f4a289cb1974bd27949fc1e9122bdee"
+    GITLEAKS_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
   elif [[ "${ARCH}" == "aarch64" ]]; then
     GITLEAKS_ARCH="arm64"
-    GITLEAKS_SHA256="4df25683f95b9e1dbb8cc71dac74d10067b8aba221e7f991e01cafa05bcbd030"
+    GITLEAKS_SHA256="e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"
   else
     echo "ERROR: Unsupported architecture for gitleaks: ${ARCH}" >&2
     exit 1
@@ -99,15 +216,38 @@ main() {
   sudo install /tmp/cosign /usr/local/bin/cosign
   rm /tmp/cosign
 
+  echo "Installing osv-scanner..."
+  OSV_SCANNER_VERSION="2.3.8"
+  if [[ "${ARCH}" == "x86_64" ]]; then
+    OSV_ARCH="amd64"
+    OSV_SCANNER_SHA256="bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc"
+  elif [[ "${ARCH}" == "aarch64" ]]; then
+    OSV_ARCH="arm64"
+    OSV_SCANNER_SHA256="8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c"
+  else
+    echo "ERROR: Unsupported architecture for osv-scanner: ${ARCH}" >&2
+    exit 1
+  fi
+  curl -sSfL "${GITHUB_RELEASES_URL}/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${OSV_ARCH}" -o /tmp/osv-scanner
+
+  echo "Checking osv-scanner binary integrity..."
+  if ! echo "${OSV_SCANNER_SHA256}  /tmp/osv-scanner" | sha256sum -c --quiet -; then
+    echo "ERROR: SHA256 checksum verification failed for osv-scanner binary" >&2
+    rm /tmp/osv-scanner
+    exit 1
+  fi
+  sudo install /tmp/osv-scanner /usr/local/bin/osv-scanner
+  rm /tmp/osv-scanner
+
   echo "Installing uv package manager..."
   # Dependencies are pinned for stability. Dependabot and security workflows manage updates.
-  UV_VERSION="0.10.8"
+  UV_VERSION="0.13.6"
   if [[ "${ARCH}" == "x86_64" ]]; then
     UV_ARCH="x86_64-unknown-linux-gnu"
-    UV_SHA256="f0c566b55683395a62fefb9261a060fa09824914b5682c3b9629fa154762ae2f"
+    UV_SHA256="f29c3e94ffabd7e6f3ba521dba169a9b7ec12100bf3257087f0f24f6123f3645"
   elif [[ "${ARCH}" == "aarch64" ]]; then
     UV_ARCH="aarch64-unknown-linux-gnu"
-    UV_SHA256="661860e954f87dcd823251191866af3486484d1a9df60eed56f4586ed7559e3d"
+    UV_SHA256="229e194255c7958d86d56e8790d969a6f74736592133f0dfd0076f754c642c1d"
   else
     echo "ERROR: Unsupported architecture for uv: ${ARCH}" >&2
     exit 1
@@ -123,10 +263,27 @@ main() {
   sudo tar -xzf /tmp/uv.tar.gz -C /usr/local/bin --strip-components=1 "uv-${UV_ARCH}/uv" "uv-${UV_ARCH}/uvx"
   rm /tmp/uv.tar.gz
 
-  echo "Syncing Python environments for skills..."
-  find .github/skills -name pyproject.toml -type f -execdir uv sync \;
+  echo "Syncing lint-eligible Python environments..."
+  if ! sync_python_environments "."; then
+    echo "ERROR: One or more Python environment installations failed" >&2
+    exit 1
+  fi
+
+  echo "Syncing Python environment for moderation eval..."
+  if sync_python_project "scripts/evals/moderation"; then
+    :
+  else
+    local sync_status=$?
+    if (( sync_status == 2 )); then
+      echo "WARNING: Moderation is unavailable: its explicit source policy cannot be preserved behind this mirror." >&2
+    else
+      return "${sync_status}"
+    fi
+  fi
 
   echo "System dependencies installed successfully"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

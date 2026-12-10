@@ -20,6 +20,7 @@ activex
 acunetix
 adrm
 adrs
+agentics
 agentless
 alam
 alation
@@ -72,8 +73,12 @@ avanade
 avere
 avro
 Babelscape
+backlink
+backlinks
 backticked
 bargauge
+basehead
+beforeall
 blockchain
 chatbot
 chatbots
@@ -107,6 +112,7 @@ cnab
 cname
 codefresh
 codegen
+cognitiveservices
 codeowners
 codespace
 codespaces
@@ -148,6 +154,7 @@ cscf
 cse
 cse's
 cspell
+cairosvg
 cspm
 csps
 cte's
@@ -189,6 +196,7 @@ explainability
 Fairlearn
 Falco
 filesystem
+fsspec
 Flink
 frontmatter
 fullstack
@@ -198,6 +206,7 @@ git
 gitops
 helm
 Holo
+hotspot
 hotspots
 Fulcio
 gitsign
@@ -205,6 +214,7 @@ Huggingface
 Rekor
 sscp
 unforgeable
+unrequested
 hyperconverged
 hyperparameters
 hypervisor
@@ -417,6 +427,7 @@ exabytes
 exadata
 executables
 execs
+exploitability
 exponential
 failback
 failover
@@ -537,6 +548,7 @@ iscsi
 isfile
 isilon
 iskg
+isnot
 isnotempty
 ispf
 isql
@@ -693,6 +705,7 @@ objc
 odata
 odbc
 offboarding
+offence
 okera
 okrs
 olas
@@ -717,7 +730,10 @@ organisation
 organisations
 organised
 otel
+ooxml
+lxml
 otlp
+overclaiming
 overfitting
 overoptimization
 overprivileged
@@ -804,6 +820,8 @@ pseries
 psgallery
 pseudonymization
 pseudonymize
+pseudonymized
+pseudonymizes
 psql
 pstn
 psversiontable
@@ -814,6 +832,7 @@ purescale
 pyodbc
 pypackages
 pydantic
+pyjwt
 pypi
 pytest
 Pythonic
@@ -827,6 +846,7 @@ qube
 querystring
 quickstart
 quickstarts
+quoteattr
 racf
 raci
 rackware
@@ -838,6 +858,7 @@ rbsc
 rcnn
 rdbms
 rdma
+readback
 readonly
 rearchitect
 rearchitected
@@ -882,6 +903,7 @@ resiliency
 resourcegroups
 resourceless
 retargeted
+retarget
 retraining
 reuse
 reverification
@@ -902,6 +924,8 @@ rtmp
 rubrik
 runbook
 runbooks
+runspace
+runspaces
 runtime
 runtimes
 rx
@@ -1093,6 +1117,7 @@ unmanaged
 unoptimized
 unpublish
 unranked
+unredacted
 unregister
 unsnooze
 untrusted
@@ -1142,6 +1167,8 @@ vums
 vwan
 vxlan
 wafs
+walkback
+walkbacks
 walkthrough
 wans
 webgui
@@ -1237,8 +1264,14 @@ seaborn
 timescaledb
 trendline
 underrepresent
+misdescribe
 
 # Security & Compliance
+Cavoukian
+centricity
+organisational
+rollups
+rulemaking
 antimalware
 auditable
 auditability
@@ -1247,7 +1280,9 @@ gdpr
 hipaa
 oidc
 oldsha
+openvex
 OSSF
+osv
 passwordless
 siem
 sox
@@ -1277,6 +1312,7 @@ ipykernel
 ipywidgets
 iterdir
 langword
+nargs
 nums
 returncode
 rglob
@@ -1350,6 +1386,7 @@ windows
 gruntwork
 
 # File Formats & Extensions
+asar
 csv
 docx
 json
@@ -1370,27 +1407,41 @@ sql
 tcp
 udp
 url
+urlopen
 uri
 uuid
 vm
 vpc
 
 # Technical Terms
+affordances
 apis
 backend
+contentinfo
+describedby
 frontend
+haspopup
+hoverable
+hrefs
+inuse
+labelledby
 middleware
 microservice
 microservices
+supertitle
 webhook
 webhooks
 
 # Proper Nouns & Company Names
 Berryiii
+Cascadia
 Chronograf
+Consolas
 Kapacitor
 Katello
+Menlo
 Metaverse
+Neue
 Newtonsoft
 rhysd
 Segoe
@@ -1412,11 +1463,13 @@ backlog
 pipeline
 blockquotes
 deinit
+deprioritize
 deprioritized
 deprioritizes
 experim
 kata
 katas
+katex
 lofi
 miscategorized
 myactivity
@@ -1502,6 +1555,16 @@ triaging
 untriaged
 unvalidated
 vscodeignore
+Pipfile
+manylinux
+pipx
+pypa
+certifi
+filelock
+setuptools
+zizmor
+zizmorcore
+deepmerge
 
 # Video & Image Processing
 drawtext
@@ -1595,3 +1658,45 @@ LASTEXITCODE
 scriptblock
 DSSE
 intoto
+SSML
+auditd
+callees
+callsite
+callsites
+DPAPI
+EADDRINUSE
+exfiltrates
+getpass
+Kerberoasting
+loggable
+NONINTERACTIVE
+reauthentication
+inlines
+referer
+Repoint
+synchronizable
+syncer
+transitioner
+urlsafe
+wberry
+writeback
+Brussee
+adservice
+cartservice
+cartstore
+checkoutservice
+emailservice
+frontendservice
+paymentservice
+phamquiluan
+rcaeval
+redactions
+rescored
+rescoring
+shippingservice
+strippable
+unassessable
+unrecovered
+currencyservice
+productcatalogservice
+nonfinite

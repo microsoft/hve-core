@@ -1,311 +1,280 @@
 ---
 title: Code Review
-description: Pre-PR code review agents that catch functional defects and enforce project-defined coding standards through dynamic skill loading
+description: Skill-first code review for pull requests, branch comparisons, commits, local changes, and selected code, with focused perspectives and snapshot-backed review records
 sidebar_position: 1
 sidebar_label: Overview
+sidebar_custom_props:
+  accessibleName: "Overview: Code Review"
 keywords:
   - code review
+  - pull request review
   - pre-PR review
-  - standards review
   - functional review
-  - coding standards
+  - standards review
+  - accessibility review
+  - security review
+  - readiness review
+  - non-functional review
+  - review canvas
   - skills
 tags:
   - agents
   - code-review
   - coding-standards
 author: Microsoft
-ms.date: 2026-04-06
+ms.date: 2026-11-24
 ms.topic: concept
 estimated_reading_time: 10
 ---
 
-The code review system provides two complementary review passes that run before you open a pull request. A functional review catches logic errors, edge cases, and error handling gaps. A standards review enforces project-defined coding conventions through dynamically loaded skills. An orchestrator agent combines both into a single merged report.
+Code Review prioritizes functional review so changed code meets the contribution bar of the codebase, catches unintended side effects and regressions, reuses existing APIs, SDKs, and abstractions, and clears out unneeded edge-case checks. Everything lives in one consolidated `code-review` skill. You can run it with `/code-review` or select the **Code Review** agent, and both follow the same skill.
 
-> Most review feedback arrives after a PR is already open, when context switching and rework costs are highest. Running these agents on a local branch before pushing catches issues while the code is still fresh.
+Each review captures the change once as an immutable snapshot. Functional review runs first by default, while non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`) and BRD/PRD/ADR alignment remain completely unloaded unless you request them for specific areas or the whole review. Findings and discussion comments carry vector pills alongside severity, and `review.md` stays yours to edit before anything reaches a pull request.
 
-## Why Pre-PR Code Review?
+## Why use Code Review
 
-| Benefit                       | Description                                                                                |
-|-------------------------------|--------------------------------------------------------------------------------------------|
-| Earlier defect detection      | Catches functional bugs on the branch, before reviewers spend time on a PR                 |
-| Consistent standards coverage | Every diff gets the same skill-based analysis regardless of which reviewer picks up the PR |
-| Extensible language support   | Teams add their own skills without modifying the review agents                             |
-| Actionable output             | Every finding includes file paths, line numbers, current code, and a suggested fix         |
+Code Review focuses reviewer attention on functional contribution quality first while keeping evidence traceable:
+
+| Need                        | How Code Review handles it                                                                                                                         |
+|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Review the change you mean  | Reviews a PR or MR, a named branch comparison, a commit, staged or unstaged local changes, or selected code, and asks when the target is ambiguous |
+| Functional review first     | Checks codebase requirements, standards, unintended side effects, refactored paths, missed APIs/SDKs, missed abstractions, and unneeded edge cases |
+| Zero non-functional clutter | Security, RAI, SSSC, performance, privacy, accessibility, and BRD/PRD/ADR alignment stay unloaded unless you explicitly request them               |
+| Vector-tagged findings      | Findings and comments carry vector pills (`functional`, `security`, `rai`, `sssc`, `performance`, `privacy`) alongside severity                    |
+| Human control               | You edit `review.md`, and staging or posting to a pull request from an interactive review needs your explicit consent                              |
 
 > [!TIP]
-> New to hve-core code review? Start with the [functional review prompt](#functional-review) on your current branch to see the output format, then move to the [full orchestrated review](#full-orchestrated-review) once you are comfortable with the workflow.
+> To try it, stage a small change and run `/code-review staged changes`. Read the generated `review.md` before you act on any finding.
 
-## Architecture
+## Start a review
+
+| Entry point       | How to start                                                                                                                  |
+|-------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `/code-review`    | Type the command in Copilot Chat, optionally followed by a target and options                                                 |
+| Code Review agent | Select **Code Review** in the agent picker and describe the target. The agent preloads the `code-review` skill and follows it |
+
+Options follow the target, and each one is optional:
+
+```text
+/code-review [target] [vectors=functional|security,rai,sssc,performance,privacy] [depth=basic|standard|comprehensive] [mode=sweep|guided]
+```
+
+For example:
+
+```text
+/code-review PR #482
+/code-review feature/search compared with main
+/code-review staged changes depth=comprehensive
+/code-review src/auth/ vectors=functional,security mode=guided
+```
+
+Code Review supports these targets:
+
+| Target                        | What Code Review captures                                                                                                                      |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| Pull request or merge request | Provider identity, base and head revisions, description, required checks, template checkboxes, linked issues, and inline and timeline comments |
+| Branch comparison             | The named base and head, compared from their merge base unless you ask for a direct comparison                                                 |
+| Commit                        | The commit against its parent, or against a base you name. A merge commit needs an explicit base                                               |
+| Local changes                 | Staged, unstaged, or combined working-tree changes                                                                                             |
+| Selected code                 | The paths and line ranges you name                                                                                                             |
+
+Code Review doesn't guess a base branch, fetch, or check out a branch; it asks you instead. A PR review never mixes in uncommitted local edits. If you ask for a local overlay, Code Review treats it as a separate review, and that review can't produce PR inline comments. When provider reads are partial or unavailable, the review records the gap and doesn't treat the discussion as empty.
+
+## Choose the scope
+
+Three independent options shape a review. The mode decides when Code Review stops for your input, the profile picks the perspectives, and the depth sets how far each perspective traces the change.
+
+### Sweep and guided modes
+
+| Mode              | Behavior                                                                                  |
+|-------------------|-------------------------------------------------------------------------------------------|
+| `sweep` (default) | After the target is clear, Code Review shows a compact scope summary and continues        |
+| `guided`          | Code Review waits for your choice of areas, perspectives, or depth at each decision point |
+
+In both modes the chosen scope stays visible and you can override it. Material ambiguity, such as an unclear target, still stops for your input.
+
+### Functional default and opt-in non-functional vectors
+
+| Category                  | Perspectives and vectors                                             | When it runs                                                                                                                                     |
+|---------------------------|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Functional (default)      | `functional`, `standards`, `readiness` (vector: `functional`)        | Runs by default on every review to verify contribution quality, standards, bugs/side effects, API/SDK & abstraction fit, and unneeded edge cases |
+| Opt-in non-functional     | `security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility` | Runs **only** when explicitly requested by you (in chat, arguments, or the Code Review canvas) for specific areas or across all areas            |
+| Opt-in plan/doc alignment | BRD, PRD, ADR alignment and Security Plan Drift                      | Loaded **only** when explicitly requested by you; never scanned or preloaded during a standard functional review                                 |
+
+Adding an opt-in non-functional reviewer to one area (for example, `security` on an auth area and `sssc` plus `rai` on a dependency/prompt area) schedules work only on those areas. Adding one to a finished review reopens the review until that work finishes, then re-renders `review.md`.
+
+### Depth
+
+Depth sets how far each selected perspective follows the change, independently of the profile:
+
+| Depth                | What each perspective checks                                                  |
+|----------------------|-------------------------------------------------------------------------------|
+| `basic`              | The changed path and its immediate contract                                   |
+| `standard` (default) | Also relevant consumers, error paths, and validation evidence                 |
+| `comprehensive`      | Also follows demonstrated high-risk interactions and missing evidence further |
+
+Code Review uses `standard` unless you pick another depth or concrete risk in the change supports a different recommendation. A recommendation names the evidence and missing checks behind it; there's no fixed risk questionnaire. No depth authorizes source edits or a repository-wide audit.
+
+## Vectors, references, and parallel task orchestration
+
+All review guidance lives inside `.github/plugins/base/skills/coding-standards/code-review/` and its on-demand `references/` directory:
+
+:::table{caption="Review phases, perspectives, vector pills, and on-demand references"}
+
+| Phase or perspective | Vector pill     | Reference (loaded only when active) | Focus                                                                                                                 |
+|----------------------|-----------------|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `functional`         | `functional`    | `references/functional.md`          | Contribution bar, bugs and side effects, refactored paths, missed APIs/SDKs, missed abstractions, unneeded edge cases |
+| `standards`          | `functional`    | `references/standards.md`           | Applicable repository instructions and language/domain skills with cited provenance                                   |
+| `readiness`          | `functional`    | `references/readiness.md`           | PR description, linked issues, checklists, required checks, validation evidence, and changed documentation            |
+| `context`            | n/a (phase)     | `references/context.md`             | Factual overview of changed areas, `reasons`, `changeMap`, and symbol or call-path explanations                       |
+| `investigation`      | n/a (phase)     | `references/investigation.md`       | Bounded walkback answering one specific evidence gap without restarting the review                                    |
+| `security`           | `security`      | `references/security.md`            | Opt-in: trust-boundary weaknesses, auth, secrets, injection, and requested Security Plan Drift                        |
+| `rai`                | `rai`           | `references/specialist.md`          | Opt-in: model calls, prompts, human oversight, disclosure, and misuse paths (`rai-standards`)                         |
+| `sssc`               | `sssc`          | `references/specialist.md`          | Opt-in: dependencies, lockfiles, SHA pinning, workflow permissions, checksums (`supply-chain-security`)               |
+| `performance`        | `performance`   | `references/specialist.md`          | Opt-in: complexity growth, blocking I/O, memory retention, and stated SLO budgets (`performance-slo-planner`)         |
+| `privacy`            | `privacy`       | `references/specialist.md`          | Opt-in: personal data collection, logging, storage, minimization, retention, and deletion (`privacy-by-design`)       |
+| `accessibility`      | `accessibility` | `references/accessibility.md`       | Opt-in: user barriers in changed interaction, markup, and content (`accessibility`)                                   |
+
+:::
+
+Code Review does not rely on custom named `code-review-*` subagents. Instead:
+
+* Small or tightly coupled changes run inline in the orchestrating agent.
+* Multi-area or multi-vector reviews dispatch parallel **`general-purpose` tasks**, scaling to any number of tasks needed per vector, phase, or area, with task-matched `reasoning_effort` (`low` through `max`) and `long_context` when large snapshots or call graphs require it.
+* Each `general-purpose` task follows the `code-review` skill, reads `references/review-contract.md` plus **only** its assigned reference file, focuses on its assigned areas, and writes only its assigned result JSON.
+* When operating inside a persistent Project with a Project coordinator, the orchestrating agent can report recommended code-review vector and phase sessions back to the coordinator for session delegation; otherwise it manages all tasks directly.
+
+The standards perspective takes its criteria from the repository instructions and skills that apply to the changed files. See [Language Skills](language-skills.md) to add your own.
+
+## How a review runs
 
 ```mermaid
 flowchart TD
-  subgraph Prompts
-    P1["code-review-functional<br/>.prompt.md"]
-    P2["code-review-full<br/>.prompt.md"]
-  end
-
-  subgraph Agents
-    AF["Code Review<br/>Functional"]
-    AS["Code Review<br/>Standards"]
-    AO["Code Review Full<br/>(Orchestrator)"]
-  end
-
-  subgraph "Shared Protocols"
-    D["Diff Computation<br/>Protocol"]
-    R["Review Artifacts<br/>Protocol"]
-    PR["pr-reference<br/>Skill"]
-  end
-
-  subgraph Skills
-    S1["python-foundational"]
-    S2["(future language<br/>skills)"]
-    S3["Enterprise<br/>custom skills"]
-  end
-
-  subgraph Templates
-    T1["Standards Output<br/>Format"]
-    T2["Full Review<br/>Output Format"]
-    T3["Engineering<br/>Fundamentals"]
-  end
-
-  P1 -->|"invokes"| AF
-  P2 -->|"invokes"| AO
-  AO -->|"Step 1"| D
-  AO -->|"Step 1"| PR
-  AO -->|"Step 2 parallel"| AF & AS
-  AF -->|"follows"| R
-  AS -->|"follows"| R
-  AS -->|"loads at runtime"| S1 & S2 & S3
-  AS -->|"formats with"| T1
-  AS -->|"applies"| T3
-  AO -->|"Step 3 merge"| T2
+  accTitle: Code Review workflow
+  accDescr: Code Review resolves the target, captures one immutable snapshot, sets scope, reviews inline or with parallel workers, verifies findings, and renders an editable report. Posting to a pull request is a separate step that needs human consent.
+  T["Resolve target"] --> C["Capture snapshot"]
+  C --> S["Set scope:<br/>areas, perspectives, depth"]
+  S --> D{"Fits one<br/>direct pass?"}
+  D -- Yes --> I["Review inline"]
+  D -- No --> P["Parallel workers"]
+  I --> V["Verify findings and<br/>record dispositions"]
+  P --> V
+  V --> R["Render review.md"]
+  R --> H["You review and edit"]
+  H -.->|"explicit consent"| PUB["Stage or post to the PR"]
 ```
 
-The orchestrator computes the diff once in Step 1 using the pr-reference skill, writes a shared `diff-state.json`, then dispatches both subagents in parallel in Step 2. Each subagent writes structured JSON findings to disk. In Step 3, the orchestrator reads both findings files and merges them into a single deduplicated report using the full review output format template.
+1. Code Review resolves the target and its revisions, and asks when anything is ambiguous.
+2. The core helper captures the change once. Code Review groups the files into areas and records each area's intent, before and after behavior, and entry points. Scope accounting covers lockfiles, configuration, renames, deletions, and omitted files, and explains anything left out as irrelevant.
+3. Code Review records the scope and its reviewer choices, and assigns the work. Each acceptance criterion gets one owner: functional for behavior, readiness for deliverable-only criteria. Without a story definition, criteria stay unassessed.
+4. The selected perspectives run inline or as parallel workers.
+5. Code Review verifies each returned claim against its captured anchors and counter-evidence, merges duplicates once, and records each finding as accepted, disputed, deferred, or rejected with a reason.
+6. Optional integrations run when their context exists.
+7. The core helper renders `review.md`, keeping your edits and the canonical disclaimer.
 
-## The Three Agents
+| Integration         | Runs when                                                                                                          | Result                                                                                                         |
+|---------------------|--------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| Business alignment  | You supply BRD, PRD, or ADR sources, or confirm sources Code Review discovers                                      | Drift findings rated with the shared business-alignment rubric, compared with each source at the base revision |
+| Security Plan Drift | A confirmed security plan baseline exists and the security findings are accepted                                   | Accepted security findings correlated with the plan                                                            |
+| Specialist referral | A concern the added reviewers don't cover, or a full audit beyond the change, is warranted and a capability exists | A named follow-up, such as the Privacy, RAI, or SSSC Reviewer; no extra review runs                            |
 
-> [!NOTE]
-> The Functional and Standards agents are dual-mode: they operate independently when invoked from the Chat panel and run as subagents with lane boundaries when the orchestrator dispatches them. This differs from the separate-file subagent pattern used elsewhere in the repo (e.g., RPI's dedicated subagent files). The dual-mode design avoids duplicating agent definitions while supporting both standalone and orchestrated use.
+## Review records and the report
 
-### Code Review Functional
-
-Analyzes branch diffs for functional correctness across five focus areas:
-
-| Focus Area     | What It Catches                                                                   |
-|----------------|-----------------------------------------------------------------------------------|
-| Logic          | Incorrect control flow, wrong boolean conditions, off-by-one errors               |
-| Edge Cases     | Unhandled boundaries, missing null checks, empty collection handling              |
-| Error Handling | Uncaught exceptions, swallowed errors, resource cleanup gaps                      |
-| Concurrency    | Race conditions, deadlock potential, shared mutable state without synchronization |
-| Contract       | API misuse, type mismatches at boundaries, violated preconditions                 |
-
-Findings are severity-ordered (Critical, High, Medium, Low) with concrete code fixes. The agent includes false positive mitigation filters to keep noise low.
-
-### Code Review Standards
-
-Enforces project-defined coding standards through dynamically loaded skills. The agent is language-agnostic: it scans the workspace for `**/SKILL.md` files, matches them against the languages in the diff, and loads up to 8 relevant skills per review.
-
-Skills provide the domain-specific checklists. The standards agent provides the review protocol, output format, and verdict logic. See [Language Skills](language-skills.md) for details on the built-in skills and how to create your own.
-
-### Code Review Full (Orchestrator)
-
-Runs both agents in parallel and produces a merged report:
-
-| Step              | What happens                                                                                                                                                                             |
-|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Compute Diff      | Generates a structured XML diff via the pr-reference skill, captures working-tree changes, and writes `diff-state.json` with branch metadata, file list, and T-shirt size classification |
-| Parallel Dispatch | Dispatches Functional and Standards subagents simultaneously with lane directives that prevent overlapping findings (functional correctness vs skill-backed standards)                   |
-| Merge Report      | Reads both subagents' structured JSON findings, applies transformation rules (deduplication, severity sorting, source tagging), and writes a merged `review.md` plus `metadata.json`     |
-
-The orchestrator classifies review size into T-shirt tiers (XS through XL) and adapts its strategy accordingly. Small reviews dispatch a single pair of subagents. Large reviews (50+ files) split the file list into batches with one Functional + Standards pair per batch.
-
-Lane directives in the dispatch prompts tell each subagent what to focus on and what to skip, reducing duplicate findings in the merged output. The Functional agent covers logic, edge cases, and contract violations. The Standards agent covers skill-backed coding conventions.
-
-The merged report includes severity-tagged findings from both sources, a unified changed files table, combined testing recommendations, and acceptance criteria coverage when a story reference is provided.
-
-## How the Orchestrated Review Works
-
-```mermaid
-flowchart LR
-  subgraph "Step 1"
-    A1["pr-reference<br/>skill"] --> A2["diff-state.json<br/>+ T-shirt size"]
-  end
-
-  subgraph "Step 2 (parallel)"
-    B1["Functional<br/>agent"]
-    B2["Standards<br/>agent"]
-  end
-
-  subgraph "Step 3"
-    C1["Merge findings<br/>+ write report"]
-  end
-
-  A2 --> B1 & B2
-  B1 --> C1
-  B2 --> C1
-```
-
-The orchestrator's three steps are visible to the user through progress announcements emitted at each stage:
-
-| Step | Announcement       | What happens                                                                                                                         |
-|------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| 1    | Diff computed      | pr-reference generates a structured XML diff; the orchestrator writes `diff-state.json` with file list, extensions, and T-shirt size |
-| 2a   | Reviews dispatched | Both agents start in parallel with lane directives                                                                                   |
-| 2b   | Reviews complete   | Both agents have written JSON findings to disk                                                                                       |
-| 3    | Merged report      | Findings are deduplicated, severity-sorted, source-tagged, and written as `review.md` + `metadata.json`                              |
-
-### T-Shirt Size Classification
-
-The orchestrator classifies each review to choose the right dispatch strategy:
-
-| Size | Files | Diff Lines  | Strategy                             |
-|------|-------|-------------|--------------------------------------|
-| XS   | &lt;5 | &lt;100     | Single parallel pair                 |
-| S    | 5-19  | 100-399     | Single parallel pair                 |
-| M    | 20-49 | 400-999     | Single parallel pair                 |
-| L    | 50-99 | 1,000-2,999 | Batches of 30 files per pair         |
-| XL   | 100+  | 3,000+      | Multi-round batches, high-risk first |
-
-When files and lines fall in different tiers, the orchestrator uses the smaller tier to avoid over-batching.
-
-## Usage
-
-### Full Orchestrated Review
-
-Run both reviews in a single pass:
+Every review gets its own folder:
 
 ```text
-/code-review-full
+.copilot-tracking/reviews/code-reviews/<date>/<review-id>/
+├── snapshots/<snapshot-id>/
+│   ├── snapshot.json
+│   └── files/
+├── review-state.json
+├── results/<snapshot-id>/<work-id>.json
+├── feedback.json
+└── review.md
 ```
 
-Pass a work item reference to enable acceptance criteria coverage:
+The `code-review` skill's [review contract](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md) defines each record:
 
-```text
-/code-review-full story=AB#456
-```
+| Record                                 | Owner              | Contents                                                                                        |
+|----------------------------------------|--------------------|-------------------------------------------------------------------------------------------------|
+| `snapshot.json` and `files/`           | Core helper        | Immutable capture of the target, changed files and hunks, discussion, and omissions             |
+| `review-state.json`                    | Code Review        | Scope, reviewer choices, areas, work items, verified findings, limitations, and outcome         |
+| `results/<snapshot-id>/<work-id>.json` | Assigned worker    | One work item's coverage, findings, observations, and limitations                               |
+| `feedback.json`                        | Code Review canvas | Feedback you send from the canvas, including requests to add a reviewer and items you dismissed |
+| `review.md`                            | You                | The human-editable report                                                                       |
 
-The orchestrator passes the story reference to the Standards agent, which includes an Acceptance Criteria Coverage table in its report.
+Review IDs include a random identifier, so a second review of the same branch gets its own folder. Resuming a review reuses its snapshot when the repository and target still match. When the evidence changes, a new capture archives the previous state and resets coverage, while earlier snapshots, feedback, and reports stay in place.
 
-### Functional Review
+### Findings and outcome
 
-Run the functional review prompt from the Copilot Chat panel:
+Each finding states a claim and its consequence, anchors it to captured lines, names the criterion it applies when there is one, and suggests a remediation. Severity (`Critical`, `High`, `Medium`, or `Low`) describes the consequence, and findings carry no confidence scores. A new finding stays `proposed` until Code Review verifies it and records a disposition with a reason. Disputed and deferred findings stay visible in the report.
 
-```text
-/code-review-functional
-```
+| Completed review                      | Outcome                 |
+|---------------------------------------|-------------------------|
+| Any retained Critical or High finding | `request_changes`       |
+| Only Medium or Low findings           | `approve_with_comments` |
+| No retained findings                  | `approve`               |
 
-Optionally specify a base branch:
+When required work is blocked, unavailable, skipped, or stale, or a blocking limitation exists, the review is `incomplete` and has no outcome. Complete coverage and an empty findings list are separate facts, and the report shows both.
 
-```text
-/code-review-functional baseBranch=origin/develop
-```
+### The report
 
-Defaults to `origin/main` when no base branch is specified.
+`review.md` contains the target and coverage, the findings, context and limitations, and the disclaimer with an unchecked human-review checkbox. Pull request and merge request reports add a comment draft with the proposed event and its own unchecked posting checkbox. Only a human checks either box.
 
-### Standards Review
+Your edits are authoritative. Code Review regenerates `review.md` only while the file still matches its last render. If you've edited the file, rendering stops and Code Review reconciles the changes with you.
 
-The standards review does not have a standalone prompt. Invoke the Code Review Standards agent directly from the Copilot Chat panel and describe what you want reviewed. The agent detects the diff automatically using the diff computation protocol.
+## Code Review canvas
 
-## Review Output
+When your host supports canvases and the Code Review canvas (`hve-core-code-review`) is available, Code Review opens it on the current review. The canvas shows the captured changes, review coverage, findings, PR discussion, and your feedback in one read-only panel.
 
-Both agents produce severity-ordered findings. Each finding includes:
+| The canvas can                                               | The canvas can't                                                           |
+|--------------------------------------------------------------|----------------------------------------------------------------------------|
+| Show captured changes, coverage, findings, and PR discussion | Change coverage, dispositions, or human sign-off                           |
+| Send your feedback to Code Review                            | Stage, post, approve, or merge anything                                    |
+| Keep unsent drafts private                                   | Create another review or delete an earlier one                             |
+| Show which reviewers run and in what order, and request one  | Add a reviewer itself; Code Review does that when it collects your request |
+| Dismiss feedback the agent doesn't have yet, with Undo       | Take back an item the agent has already collected                          |
 
-* A descriptive title and severity level (Critical, High, Medium, Low)
-* The file path and line range where the issue appears
-* The current code from the diff that has the issue
-* A suggested fix with replacement code
-* The category and (for standards findings) the skill that surfaced the finding
-* A source tag (`[Functional]` or `[Standards]`) in orchestrated mode
+Code Review collects sent feedback at dispatch and completion boundaries, before a material decision, and before closeout. It applies each item within the review's authority and records what changed. If the canvas is missing or fails, the review continues in chat with the same evidence and decisions, and Code Review names the limitation. See the [Code Review canvas guide](canvas) for the panel itself.
 
-### Structured JSON Contracts
+## Publishing to a pull request
 
-When running under the orchestrator, subagents write findings as structured JSON rather than markdown. This enables deterministic merging without LLM re-parsing. The JSON schema is defined in the [Full Review Output Format](../../templates/full-review-output-format) template, which both the orchestrator and subagents reference as the authoritative data contract.
+Saving the local report, staging a draft review with the provider, and posting are separate actions. Staging a draft doesn't submit it, and neither the canvas nor the core helper can stage or post. Before Code Review stages or posts anything:
 
-The data flow through the orchestrator:
+1. It shows every retained Critical or High finding and any pending or unopened areas, and asks you to inspect them or explicitly acknowledge proceeding. Acknowledging doesn't complete missing review work.
+2. It links the report and the PR comment draft, then asks you to confirm the target, the event, and the comments. Posting the general comment also needs its checkbox, which only you can check.
+3. Right before submission, it re-reads the PR's identity, open or closed state, base and head revisions, and inline-comment anchors. A mismatch stops the submission until you agree how to refresh.
+4. It records what was staged or posted, including provider IDs, separately from findings and coverage.
 
-```text
-diff-state.json          (orchestrator writes, subagents read)
-  ↓
-functional-findings.json (functional subagent writes)
-standards-findings.json  (standards subagent writes)
-  ↓
-review.md + metadata.json (orchestrator merges and writes)
-```
+Code Review never resolves threads, approves, or merges as a side effect. Evidence from local changes or selected code can't become PR inline comments, and local stakeholder notes are never published. If you decline, the local report is the delivered result.
 
-### Lane Separation
+## Automated PR review
 
-The orchestrator's dispatch prompts include lane directives that tell each subagent what to focus on and what to skip:
+The PR Review workflow runs Code Review on a pull request when a user with write access posts `/review`. It activates the `code-review` skill in host-managed, non-interactive mode with fixed settings:
 
-| Subagent   | In-lane                                                                    | Out-of-lane                                                                       |
-|------------|----------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| Functional | Logic errors, edge cases, error handling, concurrency, contract violations | Coding style, naming conventions, skill-backed standards                          |
-| Standards  | Skill-backed coding standards violations                                   | Logic errors, edge cases, behavioral bugs (unless a skill explicitly covers them) |
+| Setting      | Value                                                                 |
+|--------------|-----------------------------------------------------------------------|
+| Perspectives | `full`: functional, standards, accessibility, security, and readiness |
+| Depth        | `basic`                                                               |
+| Execution    | Inline, without subagents                                             |
+| Output       | Owned by the workflow, including any review it submits                |
 
-This reduces duplicate findings in the merged report and keeps each subagent focused on its domain.
+In host-managed runs, Code Review asks no routine questions and doesn't require a canvas or local tracking files when the host forbids them. It applies the same criteria, verification, and coverage rules in memory.
+It uses only business sources the host supplies, never grants owner-acknowledged status, and returns a blocked or incomplete result when the target or required evidence is missing.
+See [Agentic Workflows](../../architecture/agentic-workflows.md) for the trigger, labels, and maintainer advisory mode.
 
-### Verdict Scale
+## What you need
 
-| Condition                     | Verdict               |
-|-------------------------------|-----------------------|
-| Any Critical or High findings | Request changes       |
-| Only Medium or Low findings   | Approve with comments |
-| No findings                   | Approve               |
+| Requirement                     | Details                                                                                                                         |
+|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| VS Code and GitHub Copilot Chat | Agent mode enabled                                                                                                              |
+| HVE Core                        | The `hve-core` extension or plugin, which includes the consolidated `code-review` skill and the Code Review agent               |
+| Git                             | The revisions under review must be in your local clone. Code Review doesn't fetch or check out branches                         |
+| Node.js                         | Runs the `code-review` helper (`scripts/review.mjs`) that captures snapshots, updates review state, and renders the report      |
+| Provider read access            | Optional. Needed for PR descriptions, checks, linked issues, and comments; without it, those checks are recorded as unavailable |
+| Canvas support                  | Optional. Needed only for the Code Review canvas                                                                                |
 
-The orchestrator uses the stricter verdict when merging: if either subagent would request changes, the merged report requests changes.
-
-### Artifact Persistence
-
-Review artifacts are saved to `.copilot-tracking/reviews/code-reviews/{branch-slug}/` with two files:
-
-* `review.md`: the full review report in the standards output format
-* `metadata.json`: a machine-readable summary for automation
-
-The `metadata.json` file contains fields that CI pipelines, pre-commit hooks, and custom scripts can consume:
-
-```json
-{
-  "schema_version": "1",
-  "branch": "feat/my-feature",
-  "head_commit": "abc123...",
-  "reviewed_at": "2026-03-28T15:30:00Z",
-  "verdict": "request_changes",
-  "files_changed": ["src/main.py", "src/utils.py"],
-  "findings_count": {
-    "critical": 0,
-    "high": 2,
-    "medium": 1,
-    "low": 0
-  },
-  "reviewer": "code-review-full"
-}
-```
-
-The `verdict` field holds one of three values: `approve`, `approve_with_comments`, or `request_changes`. A pre-commit hook can read this file and block commits when the verdict is `request_changes`, ensuring review findings are addressed before code leaves the local branch. For example:
-
-```bash
-verdict=$(jq -r '.verdict' .copilot-tracking/reviews/code-reviews/*/metadata.json 2>/dev/null)
-if [ "$verdict" = "request_changes" ]; then
-  echo "Code review requires changes. Fix findings before committing."
-  exit 1
-fi
-```
-
-## What You Need
-
-| Requirement         | Details                                                               |
-|---------------------|-----------------------------------------------------------------------|
-| VS Code + Copilot   | GitHub Copilot Chat with agent mode enabled                           |
-| Git branch          | A local branch with commits ahead of the base branch                  |
-| hve-core collection | The `coding-standards` or `hve-core-all` collection installed         |
-| pr-reference skill  | Included in the `coding-standards` collection; generates the XML diff |
-
-The agents work with any programming language. Standards enforcement requires skills that match the languages in your diff. If no matching skills are found, the standards agent notes the gap and restricts its verdict.
-
-## Extending with Custom Skills
-
-The standards agent discovers skills dynamically at review time. You extend coverage by adding `SKILL.md` files to your repository without modifying the agent itself. See [Language Skills](language-skills.md) for the full guide on built-in skills, skill stacking, and authoring enterprise-specific standards.
+Code Review works with any programming language. Standards and accessibility coverage depend on the instructions and skills available for the changed files. When none apply, the perspective reports the gap and doesn't count the change as passing.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

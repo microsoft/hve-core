@@ -4,7 +4,18 @@
 <!-- Provide a clear description of the changes in this PR -->
 
 ## Related Issue(s)
-<!-- Link to the issue(s) this PR addresses using "Fixes #123" or "Closes #123" -->
+<!--
+List each issue this PR will close on its own line, repeating the closing keyword for every issue.
+Do not group multiple issue references after a single keyword.
+Replace these examples with actual issue references outside this comment:
+
+Fixes #123
+Closes #456
+Closes owner/repository#789
+
+Use "Related to #123" for related issues or PRs that should not be closed.
+Issues referenced with closing keywords are automatically closed when this PR is merged into the default branch.
+-->
 
 ## Type of Change
 
@@ -27,17 +38,18 @@ Select all that apply:
 
 **AI Artifacts:**
 
-* [ ] Reviewed contribution with `prompt-builder` agent and addressed all feedback
+* [ ] Reviewed contribution with `hve-builder` and addressed all actionable findings
 * [ ] Copilot instructions (`.github/instructions/*.instructions.md`)
-* [ ] Copilot prompt (`.github/prompts/*.prompt.md`)
 * [ ] Copilot agent (`.github/agents/*.agent.md`)
 * [ ] Copilot skill (`.github/skills/*/SKILL.md`)
+* [ ] Copilot hook (`.github/hooks/*/*.json`)
+* [ ] Eval spec added/updated for changed AI artifacts (`evals/`)
 
 > Note for AI Artifact Contributors:
 >
 > * Agents: Research, indexing/referencing other project (using standard VS Code GitHub Copilot/MCP tools), planning, and general implementation agents likely already exist. Review `.github/agents/` before creating new ones.
 > * Skills: Must include both bash and PowerShell scripts. See [Skills](../docs/contributing/skills.md).
-> * Model Versions: Only contributions targeting the **latest Anthropic and OpenAI models** will be accepted. Older model versions (e.g., GPT-3.5, Claude 3) will be rejected.
+> * Model Versions: Contributions **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`) whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate references.
 > * See [Agents Not Accepted](../docs/contributing/custom-agents.md#agents-not-accepted) and [Model Version Requirements](../docs/contributing/ai-artifacts-common.md#model-version-requirements).
 
 **Other:**
@@ -51,7 +63,7 @@ Select all that apply:
 <!-- Delete this section if not applicable -->
 
 **User Request:**
-<!-- What natural language request would trigger this agent/prompt/instruction? -->
+<!-- What natural language request would trigger this agent, instruction, or skill? -->
 
 **Execution Flow:**
 <!-- Step-by-step: what happens when invoked? Include tool usage, decision points -->
@@ -66,7 +78,7 @@ For detailed contribution requirements, see:
 
 * Common Standards: [docs/contributing/ai-artifacts-common.md](../docs/contributing/ai-artifacts-common.md) - Shared standards for XML blocks, markdown quality, RFC 2119, validation, and testing
 * Agents: [docs/contributing/custom-agents.md](../docs/contributing/custom-agents.md) - Agent configurations with tools and behavior patterns
-* Prompts: [docs/contributing/prompts.md](../docs/contributing/prompts.md) - Workflow-specific guidance with template variables
+* Slash commands: [docs/contributing/prompts.md](../docs/contributing/prompts.md) - Why reusable slash commands are contributed as skills
 * Instructions: [docs/contributing/instructions.md](../docs/contributing/instructions.md) - Technology-specific standards with glob patterns
 * Skills: [docs/contributing/skills.md](../docs/contributing/skills.md) - Task execution utilities with cross-platform scripts
 
@@ -83,23 +95,19 @@ For detailed contribution requirements, see:
 * [ ] Tests added for new functionality (if applicable)
 
 ### AI Artifact Contributions
-<!-- If contributing an agent, prompt, instruction, or skill, complete these checks -->
-* [ ] Used `/prompt-analyze` to review contribution
-* [ ] Addressed all feedback from `prompt-builder` review
+<!-- If contributing an agent, instruction, or skill, complete these checks -->
+* [ ] Used `hve-builder` review mode to review contribution
+* [ ] Addressed all actionable findings from the `hve-builder` review
 * [ ] Verified contribution follows common standards and type-specific requirements
 
-### Required Automated Checks
+### Required Local Checks
 
-The following validation commands must pass before merging:
+The following local-safe validation commands must pass before merging:
 
-* [ ] Markdown linting: `npm run lint:md`
+* [ ] Local validation aggregate: `npm run validate:local`
+* [ ] Documentation validation (if docs changed): `npm run validate:docs`
 * [ ] Spell checking: `npm run spell-check`
-* [ ] Frontmatter validation: `npm run lint:frontmatter`
-* [ ] Skill structure validation: `npm run validate:skills`
 * [ ] Link validation: `npm run lint:md-links`
-* [ ] PowerShell analysis: `npm run lint:ps`
-* [ ] Plugin freshness: `npm run plugin:generate`
-* [ ] Docusaurus tests: `npm run docs:test`
 
 ## Security Considerations
 <!-- ⚠️ WARNING: Do not commit sensitive information such as API keys, passwords, or personal data -->

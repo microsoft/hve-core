@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -9,6 +11,7 @@ import {
   WorkflowsIcon,
   DesignThinkingIcon,
   TemplatesExamplesIcon,
+  SlidesIcon,
 } from '..';
 
 expect.extend(toHaveNoViolations);
@@ -20,6 +23,7 @@ const icons = [
   { name: 'WorkflowsIcon', Component: WorkflowsIcon },
   { name: 'DesignThinkingIcon', Component: DesignThinkingIcon },
   { name: 'TemplatesExamplesIcon', Component: TemplatesExamplesIcon },
+  { name: 'SlidesIcon', Component: SlidesIcon },
 ];
 
 describe('Icons', () => {

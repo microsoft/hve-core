@@ -1,21 +1,22 @@
 ﻿#!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 <#
 .SYNOPSIS
-    Validates AI artifact footer and disclaimer presence in instruction templates.
+    Validates AI artifact footer and disclaimer presence in instruction and skill templates.
 
 .DESCRIPTION
-    Reads footer-with-review.yml and disclaimers.yml config files as the single source
-    of truth, then scans instruction files for required footer text based on artifact
-    classification rules. Outputs results as JSON and sets CI environment variables on
-    failure.
+    Reads footer-with-review.yml for footer text and artifact-classification rules. Loads
+    the topic-owned and shared CAUTION sections into one disclaimer lookup, then scans
+    classified artifacts for their required footers and verbatim disclaimer. Outputs
+    results as JSON and sets CI environment variables on failure.
 
 .PARAMETER Paths
-    Directories to scan for instruction files. Defaults to '.github/instructions'.
+    Directories to scan for instruction and skill files. Defaults to '.github/instructions'
+    and '.github/skills'.
 
 .PARAMETER ExcludePaths
     Directories to exclude from scanning.
@@ -23,8 +24,10 @@
 .PARAMETER FooterConfigPath
     Path to the footer-with-review.yml config file.
 
-.PARAMETER DisclaimerConfigPath
-    Path to the disclaimers.yml config file.
+.PARAMETER DisclaimerSourcePath
+    One or more canonical Markdown files, absolute or relative to the repository root.
+    An explicit path or list replaces the default sources. Each notice's H2 heading
+    and optional disclaimer-id marker determine its label and lookup ID.
 
 .PARAMETER FailOnMissing
     When specified, treats missing footers and disclaimers as validation failures.
@@ -42,7 +45,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
-    [string[]]$Paths = @('.github/instructions'),
+    [string[]]$Paths = @('.github/instructions', '.github/skills'),
 
     [Parameter(Mandatory = $false)]
     [string[]]$ExcludePaths = @(),
@@ -51,7 +54,16 @@ param(
     [string]$FooterConfigPath = '.github/config/footer-with-review.yml',
 
     [Parameter(Mandatory = $false)]
-    [string]$DisclaimerConfigPath = '.github/config/disclaimers.yml',
+    [ValidateNotNullOrEmpty()]
+    [string[]]$DisclaimerSourcePath = @(
+        '.github/plugins/sdlc-security/skills/project-planning/security-disclaimers/SKILL.md'
+        '.github/plugins/sdlc-security/skills/privacy/privacy-disclaimers/SKILL.md'
+        '.github/plugins/sdlc-security/skills/rai/rai-disclaimers/SKILL.md'
+        '.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md'
+        '.github/plugins/base/skills/coding-standards/code-review/references/code-review-disclaimer.md'
+        '.github/plugins/sdlc-security/skills/accessibility/accessibility/references/accessibility-review-disclaimer.md'
+        '.github/skills/shared/disclaimer-language/SKILL.md'
+    ),
 
     [Parameter(Mandatory = $false)]
     [switch]$FailOnMissing,
@@ -107,40 +119,118 @@ function Import-FooterConfig {
     return $config
 }
 
-function Import-DisclaimerConfig {
+function Import-DisclaimerSource {
     <#
     .SYNOPSIS
-    Loads and validates disclaimers.yml.
+    Parses the CAUTION sections from one canonical Markdown source.
 
-    .PARAMETER ConfigPath
-    Absolute path to the disclaimer config YAML file.
+    .DESCRIPTION
+    Reads the markdown file, splits on H2 headings to identify planner sections,
+    and extracts the verbatim disclaimer prose from each section's CAUTION blockquote.
+    An optional disclaimer-id marker immediately before the CAUTION block supplies the
+    slug. When metadata is absent, the first word of the heading (lowercased) maps to
+    the planner key and disclaimer id convention.
+
+    .PARAMETER SourcePath
+    Path to the Markdown file that owns the notices.
 
     .OUTPUTS
-    [hashtable] Parsed disclaimer config.
+    [hashtable] Parsed config shaped as @{ version; source; disclaimers = @{ key = @{ id; label; text } } }.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$ConfigPath
+        [string]$SourcePath
     )
 
-    if (-not (Test-Path $ConfigPath)) {
-        throw "Disclaimer config not found: $ConfigPath"
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) {
+        throw "Disclaimer source not found: $SourcePath"
     }
 
-    $content = Get-Content -Path $ConfigPath -Raw -Encoding utf8
-    $config = ConvertFrom-Yaml -Yaml $content
+    $raw = Get-Content -LiteralPath $SourcePath -Raw -Encoding utf8
+    # Strip YAML frontmatter
+    $body = $raw -replace '(?s)\A---.*?\r?\n---\s*\r?\n', ''
 
-    if (-not $config.version) {
-        throw "Disclaimer config missing 'version' field: $ConfigPath"
-    }
-    if (-not $config.disclaimers) {
-        throw "Disclaimer config missing 'disclaimers' section: $ConfigPath"
+    $disclaimers = @{}
+    $sectionRegex = [regex]'(?ms)^##[ \t]+(?<heading>[^\r\n]+?)[ \t]*\r?\n(?<body>.*?)(?=^##[ \t]|\z)'
+    $cautionRegex = [regex]'(?m)^>[ \t]*\[!CAUTION\][ \t]*\r?\n(?<block>(?:^>.*\r?\n?)+)'
+    $prefixRegex = [regex]'^\*\*Disclaimer:?\*\*[\s:\-\u2014]*'
+
+    foreach ($match in $sectionRegex.Matches($body)) {
+        $heading = $match.Groups['heading'].Value.Trim()
+        $sectionBody = $match.Groups['body'].Value
+
+        $sectionLines = @($sectionBody -split '\r?\n')
+        $disclaimerIdCandidateIndexes = @()
+        for ($lineIndex = 0; $lineIndex -lt $sectionLines.Count; $lineIndex++) {
+            $normalizedCommentStart = $sectionLines[$lineIndex].TrimStart() -replace '^<!--[ \t]*', '<!-- '
+            if ($normalizedCommentStart.StartsWith('<!-- disclaimer-id', [System.StringComparison]::OrdinalIgnoreCase)) {
+                $disclaimerIdCandidateIndexes += $lineIndex
+            }
+        }
+
+        if ($disclaimerIdCandidateIndexes.Count -gt 1) {
+            throw "Disclaimer section '$heading' contains multiple disclaimer-id markers"
+        }
+
+        $explicitSlug = $null
+        if ($disclaimerIdCandidateIndexes.Count -eq 1) {
+            $markerIndex = $disclaimerIdCandidateIndexes[0]
+            $markerText = $sectionLines[$markerIndex].Trim()
+            $markerPrefix = '<!-- disclaimer-id: '
+            $markerSuffix = ' -->'
+            if (-not $markerText.StartsWith($markerPrefix, [System.StringComparison]::Ordinal) -or
+                -not $markerText.EndsWith($markerSuffix, [System.StringComparison]::Ordinal)) {
+                throw "Disclaimer section '$heading' contains an invalid disclaimer-id marker"
+            }
+
+            $explicitSlug = $markerText.Substring($markerPrefix.Length, $markerText.Length - $markerPrefix.Length - $markerSuffix.Length)
+            if (-not [regex]::IsMatch($explicitSlug, '^[a-z0-9]+(?:-[a-z0-9]+)*$')) {
+                throw "Disclaimer section '$heading' contains an invalid disclaimer-id marker"
+            }
+
+            if ($markerIndex + 1 -ge $sectionLines.Count -or $sectionLines[$markerIndex + 1].Trim() -ne '> [!CAUTION]') {
+                throw "Disclaimer section '$heading' must place disclaimer-id immediately before its CAUTION block"
+            }
+        }
+
+        $cautionMatch = $cautionRegex.Match($sectionBody)
+        if (-not $cautionMatch.Success) { continue }
+
+        $blockLines = $cautionMatch.Groups['block'].Value -split '\r?\n'
+        $proseParts = foreach ($line in $blockLines) {
+            $stripped = $line -replace '^>[ \t]?', ''
+            if ($stripped.Trim().Length -gt 0) { $stripped.Trim() }
+        }
+        $prose = ($proseParts -join ' ').Trim()
+        $prose = $prefixRegex.Replace($prose, '', 1)
+        if ([string]::IsNullOrWhiteSpace($prose)) { continue }
+
+        $slug = if ($explicitSlug) {
+            $explicitSlug
+        }
+        else {
+            ($heading -split '\s+' | Select-Object -First 1).ToLowerInvariant()
+        }
+        $key = "$slug-planner"
+        $disclaimers.Add($key, @{
+            id    = "$slug-full-disclaimer"
+            label = "$heading Disclaimer"
+            text  = $prose
+        })
     }
 
-    return $config
+    if ($disclaimers.Count -eq 0) {
+        throw "No disclaimer sections found in source: $SourcePath"
+    }
+
+    return @{
+        version     = 'markdown-source'
+        source      = $SourcePath
+        disclaimers = $disclaimers
+    }
 }
 
 function Get-FooterSearchText {
@@ -318,7 +408,7 @@ function Test-AIArtifactCompliance {
     Parsed footer-with-review.yml config.
 
     .PARAMETER DisclaimerConfig
-    Parsed disclaimers.yml config.
+    Parsed disclaimer source (see Import-DisclaimerSource).
 
     .PARAMETER RepoRoot
     Repository root for relative path display.
@@ -422,8 +512,8 @@ function Test-AIArtifactValidation {
     .PARAMETER FooterConfigPath
     Path to footer-with-review.yml relative to repo root.
 
-    .PARAMETER DisclaimerConfigPath
-    Path to disclaimers.yml relative to repo root.
+    .PARAMETER DisclaimerSourcePath
+    Canonical disclaimer Markdown file(s), absolute or relative to repo root.
 
     .PARAMETER FailOnMissing
     When set, missing footers cause a non-zero exit code.
@@ -447,7 +537,8 @@ function Test-AIArtifactValidation {
         [string]$FooterConfigPath,
 
         [Parameter(Mandatory = $true)]
-        [string]$DisclaimerConfigPath,
+        [ValidateNotNullOrEmpty()]
+        [string[]]$DisclaimerSourcePath,
 
         [Parameter(Mandatory = $false)]
         [switch]$FailOnMissing,
@@ -463,15 +554,24 @@ function Test-AIArtifactValidation {
     $repoRoot = (Resolve-Path $repoRoot).Path
 
     # Load configs
-    $footerConfig = Import-FooterConfig -ConfigPath (Join-Path $repoRoot $FooterConfigPath)
-    $disclaimerConfig = Import-DisclaimerConfig -ConfigPath (Join-Path $repoRoot $DisclaimerConfigPath)
+    $footerConfig = Import-FooterConfig -ConfigPath ([IO.Path]::GetFullPath($FooterConfigPath, $repoRoot))
+    $disclaimerConfig = @{ disclaimers = @{} }
+    foreach ($sourcePath in $DisclaimerSourcePath) {
+        $source = Import-DisclaimerSource -SourcePath ([IO.Path]::GetFullPath($sourcePath, $repoRoot))
+        # Hashtable addition rejects duplicate IDs across sources rather than shadowing a notice.
+        $disclaimerConfig.disclaimers += $source.disclaimers
+    }
 
-    # Collect instruction files
+    # Collect candidate files. Every scan path is supplied explicitly by the caller,
+    # so enumeration deliberately ignores .gitignore: generated artifacts live under
+    # .copilot-tracking/, which is ignored, and would otherwise be undiscoverable.
+    # Generated artifacts also omit the .instructions.md suffix (for example handoff.md),
+    # so discovery matches any markdown file and classification filters out non-artifacts.
     $allFiles = @()
     foreach ($searchPath in $Paths) {
         $fullPath = Join-Path $repoRoot $searchPath
         if (Test-Path $fullPath) {
-            $files = Get-FilesRecursive -Path $fullPath -Include @('*.instructions.md')
+            $files = Get-ChildItem -Path $fullPath -Filter '*.md' -File -Recurse
             $allFiles += $files
         }
     }
@@ -616,7 +716,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             -Paths $Paths `
             -ExcludePaths $ExcludePaths `
             -FooterConfigPath $FooterConfigPath `
-            -DisclaimerConfigPath $DisclaimerConfigPath `
+            -DisclaimerSourcePath $DisclaimerSourcePath `
             -FailOnMissing:$FailOnMissing `
             -OutputPath $OutputPath
 

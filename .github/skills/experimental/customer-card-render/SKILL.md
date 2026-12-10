@@ -1,47 +1,42 @@
 ---
 name: customer-card-render
-description: 'Generate customer-card PowerPoint content YAML from Design Thinking canonical artifacts and build using the shared PowerPoint skill pipeline - Brought to you by microsoft/hve-core'
+description: 'Generate customer-card slide content YAML from Design Thinking canonical artifacts'
 license: MIT
-compatibility: 'Requires Python 3.11+, uv, and the experimental powerpoint skill'
+compatibility: 'Requires Python 3.11+ and uv'
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-04-21"
+  last_updated: "2026-10-27"
 ---
 
 # Customer Card Render Skill
 
-Converts canonical Design Thinking markdown artifacts into PowerPoint skill `content.yaml` slide definitions and builds the final deck through the shared PowerPoint build pipeline.
+Converts canonical Design Thinking markdown artifacts into template-driven `content.yaml` slide definitions.
 
 ## Overview
 
-This skill is a sibling to the experimental powerpoint skill. It handles the Design Thinking-specific mapping layer: extracting sections from canonical markdown artifacts and filling template-driven `content.yaml` files. The PowerPoint skill then owns layout rendering, theming, export, and validation.
+This skill handles the Design Thinking-specific mapping layer: extracting sections from canonical markdown artifacts and filling template-driven `content.yaml` files. It does not build, theme, export, or validate a presentation file. The separate `hve-slides` skill owns HTML presentation authoring and rendering.
 
-Keeping these concerns separate means:
+Keeping this layer separate means:
 
-* Customer-card mapping logic stays independent from general PowerPoint capabilities.
-* The skill can be included in collections independently.
-* Layout primitives, `Invoke-PptxPipeline.ps1`, theming, and validation behavior are not reimplemented here.
-
-For full PowerPoint pipeline documentation, see [powerpoint/SKILL.md](../powerpoint/SKILL.md).
+* Customer-card mapping logic stays independent from any presentation tooling.
+* The skill can be included in packages independently.
+* The generated YAML stays a reviewable, renderer-neutral artifact.
 
 ## Prerequisites
 
 * Python 3.11+
-* `uv` package manager — install with one of:
+* `uv` package manager, installed with a package manager that verifies the download against a published hash:
 
   ```bash
-  # macOS / Linux
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-
   # Windows
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  winget install --id astral-sh.uv -e
 
-  # Via pip (fallback)
-  pip install uv
+  # macOS / Linux (Homebrew)
+  brew install uv
   ```
 
-* The experimental `powerpoint` skill at `.github/skills/experimental/powerpoint/` for the `Invoke-PptxPipeline.ps1` build step
+  To install from a release archive instead, download it from the [uv releases page](https://github.com/astral-sh/uv/releases) and check it against its `.sha256` file before extracting.
 
 ## Directory Structure
 
@@ -77,27 +72,30 @@ For full PowerPoint pipeline documentation, see [powerpoint/SKILL.md](../powerpo
 | Use Case          | **4 slides** (see below) |
 | Persona           | Single slide             |
 
-### Use Case 3-Slide Layout
+### Use Case 4-Slide Layout
 
-Each Use Case expands into 3 consecutive slides with distinct sections:
+Each Use Case expands into 4 consecutive slides with distinct sections:
 
-| Slide       | Content                                                                                |
-|-------------|----------------------------------------------------------------------------------------|
-| **Slide 1** | Use Case Description, Use Case Overview, Business Value, Primary User                  |
-| **Slide 2** | Secondary User, Preconditions, Steps, Data Requirements                                |
-| **Slide 3** | Equipment Requirements, Operating Environment, Success Criteria, Pain Points, Evidence |
+| Slide       | Content                                                                      |
+|-------------|------------------------------------------------------------------------------|
+| **Slide 1** | Use Case Description, Use Case Overview, Business Value, Primary User        |
+| **Slide 2** | Secondary User, Preconditions, Steps, Data Requirements                      |
+| **Slide 3** | Equipment Requirements, Operating Environment, Success Criteria, Pain Points |
+| **Slide 4** | Extensions, Evidence                                                         |
 
 Cards are ordered by artifact type (Vision → Problem → Scenario → Use Case → Persona), then alphabetically by title within each type. Use Cases appear with all 4 slides consecutive (Slide N, N+1, N+2, N+3).
 
-## Two-Command Flow
+## Generate Slide YAML
 
-### Step 1: Generate slide YAML from canonical markdown
+### Generate slide YAML from canonical markdown
 
 ```bash
-python .github/skills/experimental/customer-card-render/scripts/generate_cards.py \
+python "<customer-card-render-skill-root>/scripts/generate_cards.py" \
   --canonical-dir .copilot-tracking/dt/<project-slug>/canonical \
   --output-dir .copilot-tracking/dt/<project-slug>/render/content
 ```
+
+Resolve `<customer-card-render-skill-root>` from the loaded skill location before running the command.
 
 #### generate_cards.py CLI Reference
 
@@ -107,31 +105,22 @@ python .github/skills/experimental/customer-card-render/scripts/generate_cards.p
 | `--output-dir`    | No       | `<skill-root>/scripts/content` | Directory to write generated `content.yaml` files |
 | `-v`, `--verbose` | No       | —                              | Enable debug-level logging                        |
 
-The script reads each markdown file in `--canonical-dir`, detects the artifact type from frontmatter, extracts required sections, and generates `content.yaml` files. Vision, Problem, Scenario, and Persona artifacts produce one slide each. Use Case artifacts produce 3 consecutive slides per use case.
+The script reads each markdown file in `--canonical-dir`, detects the artifact type from frontmatter, extracts required sections, and generates `content.yaml` files. Vision, Problem, Scenario, and Persona artifacts produce one slide each. Use Case artifacts produce 4 consecutive slides per use case.
 
-For the section-to-field mapping contract and Use Case 3-slide layout details, see [references/mapping-spec.md](references/mapping-spec.md).
+For the section-to-field mapping contract and Use Case 4-slide layout details, see [references/mapping-spec.md](references/mapping-spec.md).
 
-### Step 2: Build PPTX using the PowerPoint skill pipeline
-
-```powershell
-./.github/skills/experimental/powerpoint/scripts/Invoke-PptxPipeline.ps1 -Action Build `
-  -ContentDir .copilot-tracking/dt/<project-slug>/render/content `
-  -StylePath .copilot-tracking/dt/<project-slug>/render/content/global/style.yaml `
-  -OutputPath .copilot-tracking/dt/<project-slug>/render/output/customer-cards.pptx
-```
-
-The PowerShell orchestrator manages virtual environment setup and dependency installation automatically via `uv sync`. See [powerpoint/SKILL.md](../powerpoint/SKILL.md) for the full `Invoke-PptxPipeline.ps1` parameter reference, template usage, validation, and export options.
+The generated `content.yaml` files are this skill's final output. For an explicitly requested HTML presentation, hand reviewed YAML to `hve-slides` authoring. For a levelled demo, use `hve-demo-material` and its `references/slide-content.md` adapter contract. Resolve skills by name, preserve canonical order, source labels and unknown-knowledge markers, and never claim a presentation exists until rendered and validated. This mapping skill does not synthesize narration or dispatch a deck subagent.
 
 ## DT Coach Integration
 
-The `dt-canonical-deck` prompt and `dt-canonical-deck.instructions.md` provide opt-in workflow integration for the Design Thinking coaching agent. When a user opts in, the coaching agent offers to build customer cards at method exit points. The two-command flow above runs as part of that workflow with `--canonical-dir` and `--output-dir` resolved from the active DT project slug in `.copilot-tracking/dt/`.
+The `dt-coaching-foundation` skill's `canonical-deck` reference provides opt-in workflow integration for the Design Thinking coaching agent. When a user opts in, the coaching agent offers to generate customer-card YAML at method exit points. The generation command above runs as part of that workflow with `--canonical-dir` and `--output-dir` resolved from the active DT project slug in `.copilot-tracking/dt/`.
 
 Canonical artifacts are produced by the DT coach and live under `.copilot-tracking/dt/<project-slug>/canonical/`.
 
 ## Running Tests
 
 ```bash
-cd .github/skills/experimental/customer-card-render
+cd "<customer-card-render-skill-root>"
 uv sync --group dev
 uv run pytest tests/
 ```
@@ -152,14 +141,10 @@ For complete mapping details, see [references/mapping-spec.md](references/mappin
 
 ## Troubleshooting
 
-| Issue                           | Cause                                      | Solution                                                                                 |
-|---------------------------------|--------------------------------------------|------------------------------------------------------------------------------------------|
-| `uv` not found                  | uv not installed                           | Run `curl -LsSf https://astral.sh/uv/install.sh \| sh` (macOS/Linux) or `pip install uv` |
-| Python not found by uv          | No Python 3.11+ on PATH                    | Run `uv python install 3.11`                                                             |
-| Template not found              | `--canonical-dir` contains unknown type    | Check frontmatter `type:` field against supported artifact types                         |
-| Empty output directory          | No canonical markdown files found          | Confirm `--canonical-dir` path and that files have `---` frontmatter                     |
-| PPTX build fails after generate | PowerPoint skill missing or path incorrect | Confirm `powerpoint/` skill exists at `.github/skills/experimental/powerpoint/`          |
+| Issue                  | Cause                                   | Solution                                                                               |
+|------------------------|-----------------------------------------|----------------------------------------------------------------------------------------|
+| `uv` not found         | uv not installed                        | Run `winget install --id astral-sh.uv -e` (Windows) or `brew install uv` (macOS/Linux) |
+| Python not found by uv | No Python 3.11+ on PATH                 | Run `uv python install 3.11`                                                           |
+| Template not found     | `--canonical-dir` contains unknown type | Check frontmatter `type:` field against supported artifact types                       |
+| Empty output directory | No canonical markdown files found       | Confirm `--canonical-dir` path and that files have `---` frontmatter                   |
 
-> Brought to you by microsoft/hve-core
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.

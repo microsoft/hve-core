@@ -7,6 +7,15 @@
 # Generated files
 .docusaurus
 .cache-loader
+/static/slides/
+
+# Playwright
+/test-results
+/playwright-report
+/playwright/.cache
+
+# Test coverage
+/coverage
 
 # Misc
 .DS_Store

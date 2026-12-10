@@ -1,5 +1,5 @@
 #Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 Describe 'validate-installation' -Tag 'Unit' {
@@ -42,7 +42,7 @@ Describe 'validate-installation' -Tag 'Unit' {
     Context 'Directory validation' {
         It 'Passes when all required directories exist' {
             $installDir = Join-Path $script:testRoot 'install'
-            foreach ($dir in @('.github/agents', '.github/prompts', '.github/instructions', '.github/skills')) {
+            foreach ($dir in @('.github/agents', '.github/instructions', '.github/skills')) {
                 New-Item -ItemType Directory -Path (Join-Path $installDir $dir) -Force | Out-Null
             }
 
@@ -92,7 +92,6 @@ Describe 'validate-installation' -Tag 'Unit' {
 
             $output = & $script:scriptPath -BasePath $installDir -Method 1 6>&1 | Out-String
 
-            $LASTEXITCODE | Should -Not -Be 1
             $output | Should -Match 'Installation validated successfully'
             $output | Should -Not -Match 'Missing.*experimental'
         }

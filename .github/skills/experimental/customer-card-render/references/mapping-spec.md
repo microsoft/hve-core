@@ -7,9 +7,7 @@ description: "Canonical markdown section-to-field mapping for customer-card gene
 
 This spec defines only canonical section extraction and field mapping.
 
-Layout, sizing, theming, rendering, export, and validation behavior are owned by the shared PowerPoint skill:
-
-- `.github/skills/experimental/powerpoint/SKILL.md`
+Layout, sizing, theming, rendering, export, and validation behavior are out of scope; this skill emits renderer-neutral `content.yaml`.
 
 ## Canonical Source Structure
 
@@ -170,5 +168,3 @@ Example with 2 scenarios, 1 use case, 1 persona:
 ## Missing Data Contract
 
 If canonical sections use `<insufficient knowledge>`, preserve it verbatim in generated slide fields. The generator must not invent replacement content.
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
