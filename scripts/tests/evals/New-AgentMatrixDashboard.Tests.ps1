@@ -28,6 +28,54 @@ Describe 'New-AgentMatrixDashboard.ps1' -Tag 'Unit' {
         $script:OutPath = Join-Path $TestDrive ("dash-" + [Guid]::NewGuid().ToString('N') + '.html')
     }
 
+    Context 'Multi-trial reliability' {
+        BeforeEach {
+            $reliability = [ordered]@{
+                threshold = 0.65; evaluatedTrials = 6; passedTrials = 5; flakyStimuliCount = 1
+                minPassToTheK = 0.2962962962962962; maxFlakinessPercent = 33.33333333333333; flaky = $true
+                perStimulus = @(
+                    [ordered]@{ stimulusName = 'steady'; trials = 3; evaluatedTrials = 3; passedTrials = 3; perTrialPassRate = 1.0; passAtK = 1.0; passToTheK = 1.0; flaky = $false; flakinessPercent = 0.0 },
+                    [ordered]@{ stimulusName = 'wobbly <b>'; trials = 3; evaluatedTrials = 3; passedTrials = 2; perTrialPassRate = 0.6666666666666666; passAtK = 1.0; passToTheK = 0.2962962962962962; flaky = $true; flakinessPercent = 33.33333333333333 }
+                )
+            }
+            $steady = [ordered]@{ threshold = 0.65; evaluatedTrials = 3; passedTrials = 3; flakyStimuliCount = 0; minPassToTheK = 1.0; maxFlakinessPercent = 0.0; flaky = $false
+                perStimulus = @([ordered]@{ stimulusName = 'steady'; trials = 3; evaluatedTrials = 3; passedTrials = 3; perTrialPassRate = 1.0; passAtK = 1.0; passToTheK = 1.0; flaky = $false; flakinessPercent = 0.0 }) }
+            New-FixtureDatedRun -MatrixRoot $script:Fix.MatrixRoot -Date '2026-05-26' -Results @(
+                @{ slug = 'sample-agent';  class = 'research-writer'; cost_tier = 'light'; overall = 'pass'; reliability = $reliability }
+                @{ slug = 'example-agent'; class = 'research-writer'; cost_tier = 'light'; overall = 'pass'; reliability = $steady }
+                @{ slug = 'other-agent';   class = 'research-writer'; cost_tier = 'standard'; overall = 'pass' }
+            ) | Out-Null
+
+            & $script:ScriptPath -RepoRoot $script:Fix.Root -AgentMatrixRoot $script:Fix.MatrixRoot `
+                -InventoryPath $script:Fix.InventoryPath -OutPath $script:OutPath *> $null
+            $script:Html = Get-Content -LiteralPath $script:OutPath -Raw
+        }
+
+        It 'Renders the reliability column, flaky total, and flaky filter' {
+            $script:Html | Should -Match '<th data-sort-key="reliability">Reliability</th>'
+            $script:Html | Should -Match 'Flaky: <strong class="flaky">1</strong>'
+            $script:Html | Should -Match '<input type="checkbox" id="filter-flaky-only"> Flaky only'
+            $script:Html | Should -Match 'data-slug="sample-agent"[^>]*data-flaky="true" data-reliability="0\.296296"'
+            $script:Html | Should -Match 'data-slug="example-agent"[^>]*data-flaky="false" data-reliability="1\.000000"'
+            $script:Html | Should -Match '<td class="flaky">pass\^k 29\.6% \(flaky\)</td>'
+            ([regex]::Matches($script:Html, '<td colspan="7">')).Count | Should -Be 3
+            $script:Html | Should -Not -Match 'colspan="6"'
+        }
+
+        It 'Renders an escaped per-stimulus reliability table in the drill row' {
+            $pattern = Get-DrillRowRegex -Slug 'sample-agent' -Inner '<table class="drill-reliability">.*?<td>wobbly &lt;b&gt;</td><td>2 / 3</td><td>100%</td><td>29\.6%</td><td>33\.3%</td>'
+            $script:Html | Should -Match $pattern
+            $script:Html | Should -Not -Match 'wobbly <b>'
+        }
+
+        It 'Renders an em dash for a legacy row without reliability' {
+            $script:Html | Should -Match 'data-slug="other-agent"[^>]*data-flaky="false" data-reliability="2"'
+            $script:Html | Should -Match '(?s)data-slug="other-agent".*?<td class="na">&mdash;</td>\s*</tr>'
+            $drill = [regex]::Match($script:Html, '(?s)data-drill-for="other-agent"[^>]*>(.*?)</td></tr>').Groups[1].Value
+            $drill | Should -Not -Match 'drill-reliability'
+        }
+    }
+
     Context 'Latest dated folder is auto-selected' {
         BeforeEach {
             New-FixtureDatedRun -MatrixRoot $script:Fix.MatrixRoot -Date '2026-05-24' -Results @(

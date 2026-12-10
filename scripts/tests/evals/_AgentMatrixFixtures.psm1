@@ -67,9 +67,10 @@ function New-FixtureDatedRun {
             exitCode  = if ($r.ContainsKey('exitCode')) { $r.exitCode } else { 0 }
             logPath   = "logs/agent-matrix/$($r.slug)-fake.log"
         }
+        if ($r.ContainsKey('reliability')) { $perAgent['reliability'] = $r.reliability }
         Set-Content `
             -LiteralPath (Join-Path $runDir "$($r.slug).json") `
-            -Value ($perAgent | ConvertTo-Json -Depth 4) `
+            -Value ($perAgent | ConvertTo-Json -Depth 8) `
             -Encoding utf8NoBOM
     }
 
@@ -81,7 +82,7 @@ function New-FixtureDatedRun {
         overall         = $Overall
         failures        = @($Results | Where-Object { $_.overall -eq 'fail' } | ForEach-Object { $_.slug })
         results         = @($Results | ForEach-Object {
-            [ordered]@{
+            $resultRow = [ordered]@{
                 slug      = $_.slug
                 class     = $_.class
                 cost_tier = $_.cost_tier
@@ -90,11 +91,13 @@ function New-FixtureDatedRun {
                 exitCode  = if ($_.ContainsKey('exitCode')) { $_.exitCode } else { 0 }
                 logPath   = "logs/agent-matrix/$($_.slug)-fake.log"
             }
+            if ($_.ContainsKey('reliability')) { $resultRow['reliability'] = $_.reliability }
+            $resultRow
         })
         plannedCommands = @($Results | ForEach-Object { "npx vally eval --eval-spec evals/agent-behavior/stimuli/$($_.slug).yml" })
     }
     $summaryPath = Join-Path $runDir 'agent-matrix-summary.json'
-    Set-Content -LiteralPath $summaryPath -Value ($summary | ConvertTo-Json -Depth 5) -Encoding utf8NoBOM
+    Set-Content -LiteralPath $summaryPath -Value ($summary | ConvertTo-Json -Depth 8) -Encoding utf8NoBOM
     return $summaryPath
 }
 
