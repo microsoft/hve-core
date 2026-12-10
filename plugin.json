@@ -1,7 +1,7 @@
 {
   "name": "hve-core",
   "description": "All HVE Core workflows, agents, skills, rules, and canvases. Choose this plugin instead of combining it with focused HVE plugins.",
-  "version": "3.2.2",
+  "version": "3.3.101",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"

@@ -1,7 +1,7 @@
 {
   "name": "hve-base",
   "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; review code with the RPI Workflow, Session Log, and Code Review canvases.",
-  "version": "3.2.2",
+  "version": "3.3.101",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"

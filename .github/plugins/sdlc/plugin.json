@@ -1,7 +1,7 @@
 {
   "name": "hve-sdlc",
   "description": "Language coding standards, documentation authoring, root cause analysis, and Vally conformance testing. Pair with hve-base for RPI workflows and code review.",
-  "version": "3.2.2",
+  "version": "3.3.101",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"

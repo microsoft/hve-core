@@ -1,7 +1,7 @@
 {
   "name": "hve-sdlc-security",
   "description": "Plan and review application security, software supply chain security (SSSC), privacy, Responsible AI, and accessibility. Pair with hve-base for code review.",
-  "version": "3.2.2",
+  "version": "3.3.101",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"
