@@ -4,6 +4,7 @@
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '../../evals/Merge-EvalExecution.ps1')
+    Import-Module powershell-yaml -ErrorAction Stop
     function New-FanInPlan {
         $plan = [pscustomobject][ordered]@{
             schemaVersion = '1.1.0'
@@ -69,6 +70,47 @@ BeforeAll {
                 -PassedTrials @($observed | Where-Object { $_.thresholdPassed -eq $true }).Count
             foreach ($key in $metrics.Keys) { $bucket[$key] = $metrics[$key] }
         }
+    }
+    function Invoke-EvalReportScript([object[]]$Summary, [string]$Name) {
+        $workflow = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml') -Raw | ConvertFrom-Yaml
+        $step = @($workflow.jobs['eval-report'].steps | Where-Object { $_.name -eq 'Post aggregated eval summary comment' })[0]
+        $caseRoot = Join-Path $TestDrive ('eval-report-' + $Name)
+        $index = 0
+        foreach ($item in $Summary) {
+            $directory = Join-Path $caseRoot "shard-results/eval-authoritative-$index"
+            New-Item -ItemType Directory -Path $directory -Force | Out-Null
+            $item | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath (Join-Path $directory 'eval-summary.json') -Encoding utf8NoBOM
+            $index++
+        }
+        Set-Content -LiteralPath (Join-Path $caseRoot 'report.js') -Value $step.with.script -Encoding utf8NoBOM
+        @'
+const fs = require('fs');
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const run = new AsyncFunction('github', 'context', 'require', fs.readFileSync('report.js', 'utf8'));
+let body = '';
+const capture = async (args) => { body = args.body; };
+const github = { rest: { issues: { listComments: async () => ({ data: [] }), createComment: capture, updateComment: capture } } };
+const context = { repo: { owner: 'owner', repo: 'repo' }, payload: { pull_request: { number: 1 } } };
+run(github, context, require).then(() => process.stdout.write(body)).catch((error) => { console.error(error.message); process.exit(1); });
+'@ | Set-Content -LiteralPath (Join-Path $caseRoot 'harness.js') -Encoding utf8NoBOM
+        Push-Location $caseRoot
+        try { $output = & node harness.js 2>&1 | Out-String }
+        finally { Pop-Location }
+        $LASTEXITCODE | Should -Be 0
+        return $output
+    }
+    function New-ReportSummary([object[]]$Flaky, [switch]$Legacy) {
+        $spec = [ordered]@{ specPath = 'evals/spec.yaml'; tag = 'skill=x' }
+        if (-not $Legacy) { $spec.flakyStimuli = @($Flaky) }
+        $totals = [ordered]@{ artifacts = 1; specs = 1; assertionsPassed = 3; assertionsFailed = 0; failedSpecs = 0 }
+        if (-not $Legacy) { $totals.flakyStimuli = @($Flaky).Count }
+        return [ordered]@{ totals = $totals; perSpec = @($spec)
+            perArtifact = @([ordered]@{ kind = 'skill'; artifactId = 'x'; status = 'pass'; specCount = 1; assertionsPassed = 3; assertionsFailed = 0
+                authoritativeFailed = 0; advisoryFailed = 0; toleratedFailed = 0 }) }
+    }
+    function New-ReportFlaky([string]$Name, [bool]$Advisory, [double]$ToK, [double]$Flakiness) {
+        return [ordered]@{ stimulusName = $Name; specPath = 'evals/spec.yaml'; tag = 'skill=x'; advisory = $Advisory; passedTrials = 2; evaluatedTrials = 3
+            expectedTrials = 3; perTrialPassRate = 0.6666666666666666; passAtK = 1.0; passToTheK = $ToK; flakinessPercent = $Flakiness; aggregatePassed = $true }
     }
 }
 
@@ -358,5 +400,52 @@ Describe 'Merge-EvalExecution.ps1' -Tag 'Unit' {
         $status.status | Should -Be 'fail'
         $status.category | Should -Be 'evidence'
         (Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json).totals.failedSpecs | Should -Be 1
+    }
+}
+
+Describe 'eval-report comment' -Tag 'Unit' {
+    It 'renders without a checkout step' {
+        $workflow = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml') -Raw | ConvertFrom-Yaml
+        @($workflow.jobs['eval-report'].steps | Where-Object { $_.Contains('uses') -and $_.uses -like 'actions/checkout@*' }) | Should -HaveCount 0
+    }
+    It 'omits the flaky table for <Case>' -ForEach @(
+        @{ Case = 'a clean summary'; Legacy = $false }
+        @{ Case = 'a legacy summary without flaky fields'; Legacy = $true }
+    ) {
+        $body = Invoke-EvalReportScript -Summary @(New-ReportSummary -Flaky @() -Legacy:$Legacy) -Name ($Case -replace '\W', '-')
+        $body | Should -Match '- Flaky stimuli \(advisory signal\): 0'
+        $body | Should -Not -Match '<details>'
+    }
+    It 'lists flaky stimuli blocking first with bounded formatting' {
+        $flaky = @(
+            (New-ReportFlaky -Name 'advisory-low' -Advisory $true -ToK 0.04 -Flakiness 33.3),
+            (New-ReportFlaky -Name 'blocking-high' -Advisory $false -ToK 0.2962962962962962 -Flakiness 33.33333333333333),
+            (New-ReportFlaky -Name 'blocking-low' -Advisory $false -ToK 0.125 -Flakiness 50.0)
+        )
+        $body = Invoke-EvalReportScript -Summary @(New-ReportSummary -Flaky $flaky) -Name 'mixed'
+
+        $body | Should -Match '- Flaky stimuli \(advisory signal\): 3'
+        $body | Should -Match '<details><summary>\u26A0\uFE0F Flaky stimuli \(3\)</summary>'
+        $rows = @($body -split "`n" | Where-Object { $_ -match '^\| `(advisory|blocking)-' })
+        $rows | Should -HaveCount 3
+        $rows[0] | Should -Match '^\| `blocking-low` \| `evals/spec\.yaml` \u00B7 `skill=x` \| blocking \| 2 / 3 \| 12\.5% \| 50% \| pass \|$'
+        $rows[1] | Should -Match '^\| `blocking-high` .* \| 29\.6% \| 33% \|'
+        $rows[2] | Should -Match '^\| `advisory-low` \| .* \| advisory \|'
+    }
+    It 'caps the flaky table and points to the authoritative artifact' {
+        $flaky = @(foreach ($i in 1..30) { New-ReportFlaky -Name ('stim-{0:d2}' -f $i) -Advisory $false -ToK 0.5 -Flakiness 25.0 })
+        $body = Invoke-EvalReportScript -Summary @(New-ReportSummary -Flaky $flaky) -Name 'capped'
+
+        @($body -split "`n" | Where-Object { $_ -match '^\| `stim-' }) | Should -HaveCount 25
+        $body | Should -Match '5 more flaky stimuli omitted; see `eval-summary\.json` in the `eval-authoritative` artifact\.'
+    }
+    It 'never renders untrusted fields or table-breaking characters' {
+        $item = New-ReportFlaky -Name "pipe|name`nnext" -Advisory $false -ToK 0.5 -Flakiness 25.0
+        $item.rawOutput = 'synthetic-private-output'
+        $item.rationale = 'synthetic-private-rationale'
+        $body = Invoke-EvalReportScript -Summary @(New-ReportSummary -Flaky @($item)) -Name 'untrusted'
+
+        $body | Should -Not -Match 'synthetic-private'
+        $body | Should -Match '\| `pipe name next` \|'
     }
 }
