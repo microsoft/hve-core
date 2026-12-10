@@ -17,7 +17,7 @@ defaults:
   # lower cap guaranteed timeouts plus retry storms on every run.
   timeout: 600s
   executor: copilot-sdk
-  judge_model: claude-haiku-4.5
+  judge_model: claude-haiku-5.5
 
 scoring:
   threshold: 0.6

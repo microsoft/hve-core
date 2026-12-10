@@ -48,7 +48,7 @@
     fixed-pair behavior is preserved. It does not affect `devloop` selection.
 
 .PARAMETER ComparisonJudgeModel
-    Model used as the `vally compare` judge. Defaults to `claude-haiku-4.5`.
+    Model used as the `vally compare` judge. Defaults to `claude-haiku-5.5`.
 
 .PARAMETER ComparisonSpecPath
     Repository-relative path to the comparison-judging contract passed to
@@ -125,7 +125,7 @@ param(
     # the invocation rather than buried in a spec the driver rendered at run time.
     [Parameter(Mandatory = $false)]
     [ValidateNotNullOrEmpty()]
-    [string]$ComparisonJudgeModel = 'claude-haiku-4.5',
+    [string]$ComparisonJudgeModel = 'claude-haiku-5.5',
 
     # Comparison judging reads the stimulus rubric. Without this spec, vally falls back
     # to the rubric embedded in the baseline trajectory and then to a general-purpose

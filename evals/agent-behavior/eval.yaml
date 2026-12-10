@@ -14,7 +14,7 @@ defaults:
   # past 180s, so lower caps failed integrity on most attempts.
   timeout: 300s
   executor: copilot-sdk
-  judge_model: claude-haiku-4.5
+  judge_model: claude-haiku-5.5
 
 # Skill paths are resolved relative to this spec's directory (evals/agent-behavior/),
 # so they ascend to the repo root before descending into .github/skills.
