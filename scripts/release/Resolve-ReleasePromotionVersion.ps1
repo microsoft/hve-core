@@ -7,11 +7,17 @@
 .SYNOPSIS
     Resolves an exact version for a release branch promotion.
 .DESCRIPTION
-    Applies two deterministic next-minor rules. A PreRelease promotion reads only
+    Applies two deterministic next-minor rules. A PreRelease promotion reads
     the current PreRelease version and advances to the next odd minor with patch
     zero. A Stable promotion derives the next even minor from the promoted
     PreRelease version with patch zero, and uses the current Stable version only
     to reject a candidate that does not advance the Stable line.
+
+    An explicit Stable major-line transition is requested with TargetMajor and
+    resolves to TargetMajor.0.0. When a PreRelease resolution receives the
+    current Stable version and the ordinary candidate does not exceed it, the
+    candidate advances past the Stable line so the PreRelease channel stays
+    ahead after a major transition.
 .PARAMETER Channel
     Channel receiving the promotion.
 .PARAMETER CurrentPreReleaseVersion
@@ -20,7 +26,12 @@
     Numeric version associated with the promoted source. Required for Stable.
 .PARAMETER CurrentStableVersion
     Current numeric Stable version. Required for Stable and used only as an
-    advancement guard.
+    advancement guard. Optional for PreRelease, where it keeps the next
+    PreRelease ahead of the Stable line.
+.PARAMETER TargetMajor
+    Optional major version for an explicit Stable major-line transition. Must
+    exceed the promoted source and Stable baseline majors. Not accepted for
+    PreRelease.
 .PARAMETER AsJson
     Emit a compressed JSON object instead of a PowerShell object.
 .EXAMPLE
@@ -29,6 +40,12 @@
 .EXAMPLE
     ./Resolve-ReleasePromotionVersion.ps1 -Channel Stable `
         -PromotedSourceVersion 3.5.0 -CurrentStableVersion 3.2.2 -AsJson
+.EXAMPLE
+    ./Resolve-ReleasePromotionVersion.ps1 -Channel Stable `
+        -PromotedSourceVersion 3.5.0 -CurrentStableVersion 3.2.2 -TargetMajor 4
+.EXAMPLE
+    ./Resolve-ReleasePromotionVersion.ps1 -Channel PreRelease `
+        -CurrentPreReleaseVersion 3.5.0 -CurrentStableVersion 4.0.0
 .NOTES
     This script performs no repository or network access. Promotion workflows
     supply the current branch state.
@@ -53,6 +70,10 @@ param(
     [string]$CurrentStableVersion,
 
     [Parameter(Mandatory = $false)]
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$TargetMajor,
+
+    [Parameter(Mandatory = $false)]
     [switch]$AsJson
 )
 
@@ -72,7 +93,10 @@ function Resolve-ReleasePromotionVersion {
         Version associated with the promoted source. Required for Stable.
     .PARAMETER CurrentStableVersion
         Current Stable version. Required for Stable and used only as an
-        advancement guard.
+        advancement guard. Optional for PreRelease, where it keeps the
+        resolved PreRelease ahead of the Stable line.
+    .PARAMETER TargetMajor
+        Optional major version for an explicit Stable major-line transition.
     .OUTPUTS
         [pscustomobject] The resolved version and its channel inputs.
     #>
@@ -93,9 +117,14 @@ function Resolve-ReleasePromotionVersion {
 
         [Parameter(Mandatory = $false)]
         [AllowNull()]
-        [version]$CurrentStableVersion
+        [version]$CurrentStableVersion,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$TargetMajor
     )
 
+    $hasTargetMajor = $PSBoundParameters.ContainsKey('TargetMajor')
     $preReleaseInput = $null
     $promotedInput = $null
     $stableInput = $null
@@ -107,6 +136,13 @@ function Resolve-ReleasePromotionVersion {
         if ($CurrentPreReleaseVersion.Minor % 2 -eq 0) {
             throw "PreRelease baseline must have an odd minor: $CurrentPreReleaseVersion"
         }
+        if ($null -ne $CurrentStableVersion -and $CurrentStableVersion.Minor % 2 -ne 0) {
+            throw "Stable baseline must have an even minor: $CurrentStableVersion"
+        }
+
+        if ($hasTargetMajor) {
+            throw 'TargetMajor applies only to Stable promotions'
+        }
 
         $candidate = [version]::new(
             $CurrentPreReleaseVersion.Major,
@@ -114,7 +150,20 @@ function Resolve-ReleasePromotionVersion {
             0
         )
 
+        # After a Stable major transition the ordinary candidate can trail
+        # Stable; step to the first odd minor above the Stable line.
+        if ($null -ne $CurrentStableVersion -and $candidate -le $CurrentStableVersion) {
+            $candidate = [version]::new(
+                $CurrentStableVersion.Major,
+                $CurrentStableVersion.Minor + 1,
+                0
+            )
+        }
+
         $preReleaseInput = $CurrentPreReleaseVersion.ToString(3)
+        if ($null -ne $CurrentStableVersion) {
+            $stableInput = $CurrentStableVersion.ToString(3)
+        }
     }
     else {
         if ($null -eq $PromotedSourceVersion) {
@@ -130,11 +179,19 @@ function Resolve-ReleasePromotionVersion {
             throw "Stable baseline must have an even minor: $CurrentStableVersion"
         }
 
-        $candidate = [version]::new(
-            $PromotedSourceVersion.Major,
-            $PromotedSourceVersion.Minor + 1,
-            0
-        )
+        if ($hasTargetMajor) {
+            if ($TargetMajor -le $PromotedSourceVersion.Major -or $TargetMajor -le $CurrentStableVersion.Major) {
+                throw "TargetMajor must be greater than the promoted source and Stable baseline majors: $TargetMajor"
+            }
+            $candidate = [version]::new($TargetMajor, 0, 0)
+        }
+        else {
+            $candidate = [version]::new(
+                $PromotedSourceVersion.Major,
+                $PromotedSourceVersion.Minor + 1,
+                0
+            )
+        }
 
         if ($candidate -le $CurrentStableVersion) {
             throw "Resolved Stable version must be greater than the Stable baseline: $candidate"
@@ -158,20 +215,16 @@ function Resolve-ReleasePromotionVersion {
 #region Main Execution
 
 if ($MyInvocation.InvocationName -ne '.') {
-    $result = Resolve-ReleasePromotionVersion `
-        -Channel $Channel `
-        -CurrentPreReleaseVersion $(
-            if ([string]::IsNullOrWhiteSpace($CurrentPreReleaseVersion)) { $null }
-            else { [version]$CurrentPreReleaseVersion }
-        ) `
-        -PromotedSourceVersion $(
-            if ([string]::IsNullOrWhiteSpace($PromotedSourceVersion)) { $null }
-            else { [version]$PromotedSourceVersion }
-        ) `
-        -CurrentStableVersion $(
-            if ([string]::IsNullOrWhiteSpace($CurrentStableVersion)) { $null }
-            else { [version]$CurrentStableVersion }
-        )
+    $resolveArguments = @{
+        Channel                  = $Channel
+        CurrentPreReleaseVersion = if ([string]::IsNullOrWhiteSpace($CurrentPreReleaseVersion)) { $null } else { [version]$CurrentPreReleaseVersion }
+        PromotedSourceVersion    = if ([string]::IsNullOrWhiteSpace($PromotedSourceVersion)) { $null } else { [version]$PromotedSourceVersion }
+        CurrentStableVersion     = if ([string]::IsNullOrWhiteSpace($CurrentStableVersion)) { $null } else { [version]$CurrentStableVersion }
+    }
+    if ($PSBoundParameters.ContainsKey('TargetMajor')) {
+        $resolveArguments['TargetMajor'] = $TargetMajor
+    }
+    $result = Resolve-ReleasePromotionVersion @resolveArguments
 
     if ($AsJson) {
         $result | ConvertTo-Json -Compress

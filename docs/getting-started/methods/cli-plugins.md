@@ -92,7 +92,7 @@ After an update, run **Developer: Reload Window** in VS Code so new chat session
 
 ## Replace an Earlier Registration
 
-If you registered a release-channel or tag ref, such as `microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`, remove that registration and register the repository again to follow `main`. The repository does not publish `release/prerelease` or `release/stable` branches, so those refs no longer resolve, and a tag ref stays fixed at that tag:
+If you registered a release-channel or tag ref, such as `microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`, remove that registration and register the repository again to follow `main`. The `release/prerelease` and `release/stable` branches hold extension release history and are not supported plugin sources, and a tag ref stays fixed at that tag:
 
 ```bash
 copilot plugin marketplace remove hve-core --force

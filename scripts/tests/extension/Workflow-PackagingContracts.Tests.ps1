@@ -978,7 +978,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
 
     It 'Limits the reusable signer to one protected release-tag push caller' {
         $callers = @(Get-ChildItem -LiteralPath $script:WorkflowDirectory -Filter '*.yml' |
-            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@3b36a825662603c0d564eb0f3b98ce5ba53857da\s+# snapshot-20260908\s*$')
+            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# snapshot-20261207\s*$')
         $callers | Should -HaveCount 1
         Split-Path -Path $callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
 
@@ -1974,7 +1974,7 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         @([regex]::Matches($notes, '--source-digest')) | Should -HaveCount 3
         @([regex]::Matches($notes, '--source-ref')) | Should -HaveCount 3
         $notes | Should -Match 'extension-provenance-signer\.yml'
-        $notes | Should -Match '3b36a825662603c0d564eb0f3b98ce5ba53857da'
+        $notes | Should -Match 'fc6017fd30d827d1fcc2182235709190435a44f3'
         $notes | Should -Match 'SBOMs are\s+predicate payloads'
         $notes | Should -Not -Match 'All release assets include.*build-provenance'
         $notes | Should -Not -Match '<file>\.zip'
@@ -2143,6 +2143,73 @@ Describe 'Release-please ownership and promotion transforms' -Tag 'Unit' {
         $run | Should -Match 'git checkout "\$SOURCE_SHA" --[\s\S]*plugin\.json \.github/plugin/marketplace\.json'
         $run | Should -Match "'plugin\.json'"
         $run | Should -Not -Match 'release-candidate\.json'
+    }
+
+    It 'Passes the optional major-line target to the resolver only through env in <Workflow>' -ForEach @(
+        @{ Workflow = 'release-stable.yml'; Step = 'Resolve exact Stable version' }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $document['on']['workflow_dispatch']['inputs']['target-major']['required'] | Should -BeFalse
+        $step = Get-NamedJobStep -Document $document -JobName 'prepare-promotion' -StepName $Step
+        [string]$step['env']['TARGET_MAJOR'] | Should -BeExactly '${{ inputs.target-major }}'
+        $run = [string]$step['run']
+        $run | Should -Not -Match '\$\{\{'
+        $run | Should -Match '\^\[1-9\]\[0-9\]\*\$'
+        $run | Should -Match '-TargetMajor "\$TARGET_MAJOR"'
+    }
+
+    It 'Keeps PreRelease resolution ahead of Stable and falls back to the seed catalog only at the anchor' {
+        $prepare = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-prerelease-prepare.yml') `
+            -JobName 'prepare-promotion' -StepName 'Resolve exact PreRelease version'
+        [string]$prepare['env']['STABLE_BASELINE'] | Should -BeExactly '${{ steps.state.outputs.stable-baseline }}'
+        [string]$prepare['run'] | Should -Match '-CurrentStableVersion "\$STABLE_BASELINE"'
+
+        $gate = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'pr-validation.yml') `
+            -JobName 'gate-completeness-check' -StepName 'Validate PreRelease promotion intent advances release/prerelease'
+        $run = [string]$gate['run']
+        $run | Should -Match '\\\(HTTP 404\\\)'
+        $run | Should -Match '"\$BASELINE_SHA" != "\$BOOTSTRAP_SHA"'
+        $run | Should -Match 'marketplace\.json\?ref=\$BASELINE_SHA'
+        $run | Should -Match 'failed without an explicit not-found result'
+    }
+
+    It 'Offers a one-time bootstrap from main only while release/stable sits at its seed' {
+        $document = Get-WorkflowDocument -Name 'release-stable.yml'
+        $inputs = $document['on']['workflow_dispatch']['inputs']
+        [string]$inputs['bootstrap']['type'] | Should -BeExactly 'boolean'
+        $inputs['bootstrap']['default'] | Should -BeFalse
+        $inputs['prerelease-tag']['required'] | Should -BeFalse
+        [string]$document['env']['BOOTSTRAP_HEAD'] | Should -BeExactly 'release-promotion--main--to--release-stable--bootstrap'
+
+        $state = Get-NamedJobStep -Document $document -JobName 'prepare-promotion' -StepName 'Resolve promotion state'
+        [string]$state['env']['DISPATCH_BOOTSTRAP'] | Should -BeExactly '${{ inputs.bootstrap }}'
+        $run = [string]$state['run']
+        $run | Should -Not -Match '\$\{\{'
+        $run | Should -Match '"\$BASE_TIP" != "\$BOOTSTRAP_SHA"'
+        $run | Should -Match 'A Stable vMAJOR\.MINOR\.PATCH tag already exists'
+        $run | Should -Match 'A bootstrap promotion takes no prerelease-tag'
+    }
+
+    It 'Validates the bootstrap head in <Workflow> against the seed anchor read from main' -ForEach @(
+        @{ Workflow = 'pr-validation.yml'; JobName = 'gate-completeness-check'; StepName = 'Validate Stable bootstrap promotion from main' }
+        @{ Workflow = 'release-stable-publish.yml'; JobName = 'validate-trigger'; StepName = 'Validate bootstrap promotion source and intent' }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name $Workflow) -JobName $JobName -StepName $StepName
+        $run = [string]$step['run']
+        $run | Should -Match 'release-please-config\.json\?ref=\$SOURCE_SHA'
+        $run | Should -Match 'A Stable vMAJOR\.MINOR\.PATCH tag already exists'
+        $run | Should -Match 'no main commit beyond'
+        $run | Should -Match 'has an odd minor'
+    }
+
+    It 'Accepts the bootstrap head as its own Stable trigger mode' {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        [string]$document['jobs']['validate-trigger']['if'] |
+            Should -Match "head-ref == 'release-promotion--main--to--release-stable--bootstrap'"
+        $identity = Get-NamedJobStep -Document $document -JobName 'validate-trigger' -StepName 'Validate merged head identity'
+        [string]$identity['run'] | Should -Match "MODE='bootstrap'"
+        $capture = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Capture release preparation branch'
+        [string]$capture['run'] | Should -Match '"\$VALIDATED_MODE" = ''bootstrap'''
     }
 
     It 'Syncs the managed release preparation branch through the bounded scripts in <Workflow>' -Tag 'PluginCatalog' -ForEach @(
@@ -2418,7 +2485,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
     It 'Calls the consolidated authorized signer with all validated inputs' {
         $builder = $script:ReleaseProducer['jobs']['extension-provenance']
         [string[]]@($builder['needs']) | Should -Be @('validate-release')
-        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@3b36a825662603c0d564eb0f3b98ce5ba53857da'
+        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3'
         [string]$builder['with']['source-ref'] | Should -BeExactly '${{ github.sha }}'
         [string]$builder['with']['version'] | Should -BeExactly '${{ needs.validate-release.outputs.version }}'
         [string]$builder['with']['channel'] | Should -BeExactly '${{ needs.validate-release.outputs.channel }}'
@@ -2437,7 +2504,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         [string]$publishedVerification['run'] | Should -Match 'gh release download.*\-p "\$asset"'
         [string]$publishedVerification['run'] | Should -Match 'Invoke-ProvenanceVerification\.ps1'
         [string]$publishedVerification['run'] | Should -Match 'ExpectedSourceSha.*EXPECTED_SHA'
-        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*3b36a825662603c0d564eb0f3b98ce5ba53857da'
+        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*fc6017fd30d827d1fcc2182235709190435a44f3'
         [string]$publishedVerification['env']['EXPECTED_SHA'] | Should -BeExactly '${{ steps.identity.outputs.source-sha }}'
         [string]$script:ReleaseProducer['jobs']['validate-release']['permissions']['attestations'] | Should -BeExactly 'read'
     }
@@ -2458,7 +2525,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         ) -Environment @{
             CHANNEL         = 'Stable'
             EXPECTED_SHA    = $sourceSha
-            EXPECTED_SIGNER_SHA = '3b36a825662603c0d564eb0f3b98ce5ba53857da'
+            EXPECTED_SIGNER_SHA = 'fc6017fd30d827d1fcc2182235709190435a44f3'
             GH_TOKEN        = 'fixture-token'
             RELEASE_ID      = '123'
             RELEASE_TAG     = "v$version"
@@ -2467,7 +2534,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         }
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match "ExpectedSourceSha $sourceSha"
-        $result.Output | Should -Match 'ExpectedSignerSha 3b36a825662603c0d564eb0f3b98ce5ba53857da'
+        $result.Output | Should -Match 'ExpectedSignerSha fc6017fd30d827d1fcc2182235709190435a44f3'
     }
 
     It 'Fails published verification when the source SHA binding is absent' -Skip:$script:SkipShellFixtureTests {

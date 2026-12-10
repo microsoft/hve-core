@@ -2,7 +2,7 @@
 title: GitHub Actions Workflows
 description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
 author: HVE Core Team
-ms.date: 2026-11-24
+ms.date: 2026-12-04
 ms.topic: reference
 keywords:
   - github actions
@@ -280,11 +280,17 @@ the promoted major, promoted minor plus one, and patch zero. Current Stable
 state only rejects a candidate that does not advance it.
 
 The ordinary sequence is `3.3.101` to `3.5.0` to `3.6.0`. The plugin manifest
-and VSIX use the identical channel version. A major-line transition and a
-Stable patch or hotfix each require a separate explicit manifest and
-release-state decision. Odd/even minor parity remains repository policy
-aligned with VS Code Marketplace guidance and behavior, rather than a
-requirement of `MAJOR.MINOR.PATCH` syntax.
+and VSIX use the identical channel version. A major-line transition is an
+explicit maintainer input: `target-major` on the `release-stable.yml` dispatch
+promotes the selected PreRelease to `<target-major>.0.0`. PreRelease preparation also reads the current
+`release/stable` version, so after a Stable major transition the next
+PreRelease steps above it (`4.1.0` after `4.0.0`). The first Stable release
+uses a one-time `bootstrap` dispatch of `release-stable.yml` that promotes
+`main` directly while `release/stable` sits at its seed. A Stable patch or
+hotfix still requires a separate explicit manifest and release-state decision.
+Odd/even minor parity remains repository policy aligned with VS Code
+Marketplace guidance and behavior, rather than a requirement of
+`MAJOR.MINOR.PATCH` syntax.
 
 Reviewed, release-gated VSIX assets from release branches and exact tags remain SBOM-covered, attested, and immutable. The Copilot CLI plugin registration instead sources current root `plugin.json` and canonical `.github` artifacts from `main` and has no published-release assurance.
 

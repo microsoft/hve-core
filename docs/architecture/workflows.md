@@ -3,7 +3,7 @@ title: Build Workflows
 description: GitHub Actions CI/CD pipeline architecture for validation, security, and release automation
 sidebar_position: 3
 author: WilliamBerryiii
-ms.date: 2026-11-18
+ms.date: 2026-12-04
 ms.topic: overview
 keywords:
   - github actions
@@ -287,10 +287,16 @@ only rejects a candidate that does not advance it. The ordinary sequence is
 
 No commit classification or automatic patch, minor, or major release class
 participates in ordinary allocation. The plugin manifest and VSIX use the same
-channel version. A major-line transition, or a Stable patch or hotfix, requires
-a separate explicit manifest and release-state decision. Odd/even minor parity
-is repository policy aligned with VS Code Marketplace guidance and behavior,
-not a requirement of `MAJOR.MINOR.PATCH` syntax.
+channel version. A major-line transition is an explicit maintainer input:
+dispatching `Stable Release Preparation` with `target-major` promotes the
+selected PreRelease to `<target-major>.0.0`. PreRelease preparation also reads the current
+`release/stable` version, so after a Stable major transition the next
+PreRelease steps to the first odd minor above it, for example `4.1.0` after
+`4.0.0`. The first Stable release uses a one-time `bootstrap` dispatch that
+promotes `main` directly while `release/stable` sits at its seed. A Stable patch or hotfix still requires a separate explicit
+manifest and release-state decision. Odd/even minor parity is repository policy
+aligned with VS Code Marketplace guidance and behavior, not a requirement of
+`MAJOR.MINOR.PATCH` syntax.
 
 ### Release Channel Jobs
 

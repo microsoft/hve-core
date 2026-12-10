@@ -315,14 +315,14 @@ jobs:
             -ArtifactDirectory "$ARTIFACT_DIRECTORY" \
             -Repository "$REPOSITORY" \
             -ExpectedSourceSha "$EXPECTED_SHA" \
-            -ExpectedSignerSha "3b36a825662603c0d564eb0f3b98ce5ba53857da" \
+            -ExpectedSignerSha "fc6017fd30d827d1fcc2182235709190435a44f3" \
             -ReleaseTag "$RELEASE_TAG"
 
   extension-provenance:
     name: Package and Attest VS Code Extension
     needs: [validate-release]
     if: ${{ needs.validate-release.outputs.release-state == 'draft' }}
-    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@3b36a825662603c0d564eb0f3b98ce5ba53857da # snapshot-20260908
+    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3 # snapshot-20261207
     with:
       source-ref: ${{ github.sha }}
       version: ${{ needs.validate-release.outputs.version }}
@@ -386,7 +386,7 @@ jobs:
         env:
           ARTIFACT_DIRECTORY: ./artifacts
           EXPECTED_SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
-          EXPECTED_SIGNER_SHA: 3b36a825662603c0d564eb0f3b98ce5ba53857da
+          EXPECTED_SIGNER_SHA: fc6017fd30d827d1fcc2182235709190435a44f3
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           REPOSITORY: ${{ github.repository }}
@@ -520,7 +520,7 @@ jobs:
 
           gh attestation verify <file>.vsix --repo microsoft/hve-core \
             --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-            --signer-digest 3b36a825662603c0d564eb0f3b98ce5ba53857da \
+            --signer-digest fc6017fd30d827d1fcc2182235709190435a44f3 \
             --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
           ```
 
