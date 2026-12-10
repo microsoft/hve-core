@@ -112,9 +112,10 @@ In `auto` mode, `mural auth login` and `mural auth bootstrap` promote file crede
 
 Manage credentials with the `mural auth` subcommands:
 
-* `mural auth status` prints the resolved backend, profile, source URI, per-key presence (client ID, client secret, refresh token), and (for `keyring`) the underlying keyring backend name. Its `authenticated` field is true only when the active profile has a usable token-store session; `backend_refresh_token` separately reports a refresh token stored in the keyring or credential file, which blocks `auth login` without `--force` but is not used for requests.
-* `mural auth logout [--profile NAME]` deletes credentials from the resolved backend; pass `--keep-credentials` to clear only the cached refresh token, or `--force` to skip confirmation. **Local logout does not revoke the refresh token server-side** (gap G-EOP-1): a leaked refresh token remains valid until you revoke it manually at <https://app.mural.co/account/api>.
-* `mural auth migrate --to {keyring|file} [--profile NAME] [--cleanup] [--force] [--yes]` moves credentials between backends. `--cleanup` requires `--force` for destructive deletion; `--yes` bypasses interactive confirmation. Reverse migration (`--to file`) is supported.
+* `mural auth status` prints JSON with the token-store session (`authenticated`, `token_store`, `profile`, `granted_scopes`, `expires_at`, `has_refresh_token`) and the credential side (`credential_profile`, `credential_file`, `credential_file_exists`, `backend`, `backend_selector`, `keyring_available`, `keyring_backend`, `concurrent_state`).
+  Its `authenticated` field is true only when the active profile has a usable token-store session; `backend_refresh_token` separately reports a refresh token stored in the keyring or credential file, which blocks `auth login` without `--force` but is not used for requests.
+* `mural auth logout [--profile NAME]` removes the profile's tokens from the token store and, by default, its credentials from the resolved backend; pass `--keep-credentials` to leave backend credentials untouched. `--force` is required to delete from the file backend (it removes the credential file). **Local logout does not revoke the refresh token server-side** (gap G-EOP-1): a leaked refresh token remains valid until you revoke it manually at <https://app.mural.co/me/apps>.
+* `mural auth migrate --to {keyring|file} [--profile NAME] [--cleanup] [--force] [--yes]` moves credentials between backends. `--cleanup` removes them from the source and asks for confirmation unless `--yes` is passed (`--yes` is required when `MURAL_NONINTERACTIVE=1`); `--force` is required with `--cleanup` when the source is the file backend, and to overwrite when both backends already hold credentials. Reverse migration (`--to file`) is supported.
 
 Devcontainer decision tree:
 
@@ -161,7 +162,7 @@ Discard the stored tokens with:
 
 ```bash
 # Local-only: deletes cached tokens. To revoke server-side, also remove the
-# credential at https://app.mural.co/account/api (see SECURITY.md gap G-EOP-1).
+# credential at https://app.mural.co/me/apps (see SECURITY.md gap G-EOP-1).
 python -m mural auth logout
 ```
 
