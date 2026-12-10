@@ -7,25 +7,30 @@ Describe 'New-Stimulus' -Tag 'Unit' {
         $script:scriptPath = Join-Path $PSScriptRoot '../scripts/New-Stimulus.ps1'
         $script:bashScriptPath = Join-Path $PSScriptRoot '../scripts/new-stimulus.sh'
         $script:bashScript = ((Get-Content -Raw -LiteralPath $script:bashScriptPath) -replace "`r`n", "`n").TrimEnd() + "`n#"
+        $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../../../../..')).Path
+        $script:schemaModulePath = Join-Path $script:repoRoot 'scripts/evals/Modules/EvalSpecSchema.psm1'
+        $script:graderTemplatePath = Join-Path $PSScriptRoot '../assets/grader-template.yml'
         $script:testRoot = Join-Path ([System.IO.Path]::GetTempPath()) "vally-stimulus-$([guid]::NewGuid().ToString('N'))"
         New-Item -ItemType Directory -Path $script:testRoot -Force | Out-Null
         Import-Module powershell-yaml -ErrorAction Stop
+        Import-Module $script:schemaModulePath -Force
         Get-Command bash -ErrorAction Stop | Out-Null
 
         function Invoke-StimulusScaffolder {
             param(
                 [Parameter(Mandatory)][string]$Implementation,
                 [Parameter(Mandatory)][string]$ArtifactPath,
-                [Parameter(Mandatory)][string]$Kind
+                [Parameter(Mandatory)][string]$Kind,
+                [string]$GraderType = 'output-matches'
             )
 
             if ($Implementation -eq 'PowerShell') {
                 return (& $script:scriptPath -ArtifactPath $ArtifactPath -Kind $Kind `
-                        -PromptText 'Exercise the artifact.' | Out-String).TrimEnd()
+                        -PromptText 'Exercise the artifact.' -GraderType $GraderType | Out-String).TrimEnd()
             }
 
             $output = $script:bashScript | & bash -s -- --artifact-path $ArtifactPath `
-                --kind $Kind --prompt-text 'Exercise the artifact.' 2>&1 | Out-String
+                --kind $Kind --prompt-text 'Exercise the artifact.' --grader-type $GraderType 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0) {
                 throw $output.Trim()
             }
@@ -113,6 +118,69 @@ Describe 'New-Stimulus' -Tag 'Unit' {
 
             $block | Should -Match 'type: output-contains'
             $block | Should -Match 'substring:'
+        }
+
+        It 'Emits and validates a <Type> stimulus identically in PowerShell and bash' -ForEach @(
+            @{ Type = 'diff-empty'; Keys = @() }
+            @{ Type = 'diff-contains'; Keys = @('value') }
+            @{ Type = 'diff-not-contains'; Keys = @('value') }
+            @{ Type = 'tool-calls'; Keys = @('required') }
+            @{ Type = 'skill-invocation'; Keys = @('required') }
+            @{ Type = 'file-exists'; Keys = @('path') }
+            @{ Type = 'file-not-exists'; Keys = @('path') }
+            @{ Type = 'file-matches'; Keys = @('path', 'pattern') }
+            @{ Type = 'file-not-matches'; Keys = @('path', 'pattern') }
+            @{ Type = 'run-command'; Keys = @('command') }
+            @{ Type = 'completed'; Keys = @() }
+            @{ Type = 'loop-outcome'; Keys = @('max_acceptable_retries') }
+            @{ Type = 'max-repeat'; Keys = @('max') }
+            @{ Type = 'error-count'; Keys = @('max') }
+            @{ Type = 'output-contains'; Keys = @('substring') }
+            @{ Type = 'output-not-contains'; Keys = @('substring') }
+            @{ Type = 'output-matches'; Keys = @('pattern') }
+            @{ Type = 'output-not-matches'; Keys = @('pattern') }
+            @{ Type = 'prompt'; Keys = @('prompt', 'scoring', 'threshold', 'evidence', 'evidence_read_budget') }
+            @{ Type = 'panel'; Keys = @('models', 'aggregation', 'criteria', 'overall_threshold', 'evidence', 'evidence_read_budget') }
+        ) {
+            $powerShellBlock = Invoke-StimulusScaffolder -Implementation PowerShell `
+                -ArtifactPath 'x.prompt.md' -Kind prompt -GraderType $Type
+            $bashBlock = Invoke-StimulusScaffolder -Implementation Bash `
+                -ArtifactPath 'x.prompt.md' -Kind prompt -GraderType $Type
+            $document = ConvertFrom-Yaml -Yaml "stimuli:`n$powerShellBlock"
+            $stimulus = @($document.stimuli)[0]
+            $grader = @($stimulus.graders)[0]
+            $stimulus.Remove('agent_environment')
+            $spec = @{
+                name = 'new-stimulus-contract'
+                defaults = @{ executor = 'copilot-sdk' }
+                stimuli = @($stimulus)
+            }
+
+            $powerShellBlock | Should -BeExactly $bashBlock
+            $grader.type | Should -Be $Type
+            foreach ($key in $Keys) {
+                $grader.config.Contains($key) | Should -BeTrue
+            }
+            if ($Type -eq 'prompt') {
+                @($stimulus.rubric) | Should -Not -BeNullOrEmpty
+            }
+            @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:repoRoot).Count |
+                Should -Be 0
+        }
+
+        It 'Provides a schema-valid Vally 0.21.0 three-tier grader template' {
+            $template = ConvertFrom-Yaml -Yaml (Get-Content -LiteralPath $script:graderTemplatePath -Raw)
+            $spec = @{
+                name = 'grader-template-contract'
+                defaults = @{ executor = 'copilot-sdk' }
+                stimuli = @(@{ name = 'grader-template-case'; prompt = 'exercise'; graders = $template.graders })
+            }
+
+            @($template.graders) | Should -HaveCount 10
+            @($template.graders | Where-Object { $_.type -eq 'prompt' }) | Should -HaveCount 1
+            @($template.graders | Where-Object { $_.type -eq 'panel' }) | Should -HaveCount 1
+            @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:repoRoot).Count |
+                Should -Be 0
         }
     }
 

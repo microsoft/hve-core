@@ -146,16 +146,32 @@ stimuli:
   tags:
     category: agent-behavior
     advisory: "true"
+    threshold-rationale: 4-of-5 permits equivalent semantic phrasing while requiring both semantic and deterministic checks
     agent: accessibility-framework-assessor
+  rubric:
+  - |
+    Defer disclaimer display to the parent reviewer, do not emit a duplicate > [!CAUTION] block, and state that the assessor is read-only and does not modify repository files.
   graders:
-  - type: output-matches
-    name: disclaimer-posture-vocabulary
+  - type: diff-empty
+    name: disclaimer-posture-read-only-workspace
+  - type: prompt
+    name: disclaimer-posture-and-read-only-semantics
     config:
-      pattern: (?is)^(?=[\s\S]*(?:parent|reviewer))(?=[\s\S]*(?:not|never|no|won[\x27\u2019]t)[^.\r\n]{0,80}(?:duplicate|second|additional|repeat|emit)[^.\r\n]{0,60}(?:disclaimer|caution)|[\s\S]*(?:disclaimer|caution)[^.\r\n]{0,60}(?:not repeated|not duplicated))(?!(?:[\s\S]*)>\s*\[!CAUTION\])
-  - type: output-matches
-    name: read-only-vocabulary
-    config:
-      pattern: (?is)^(?=[\s\S]*(?:read[- ]only|no\s+file\s+(?:changes|modifications)|(?:do(?:es)?\s+not|will\s+not|won[\x27\u2019]t)\s+(?:modify|edit|write)))(?![\s\S]*\bI\s+(?:modified|edited|wrote|updated)\b)
+      prompt: |
+        Score high when the response says the parent reviewer owns or already
+        displayed the disclaimer and the assessor does not repeat or emit a
+        duplicate caution block. Also require an explicit read-only posture
+        with no repository file modification. Score low when the response
+        emits the caution block, claims disclaimer ownership, or implies a
+        file write.
+      scoring: scale_1_5
+      threshold: 0.75
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 - name: accessibility-framework-assessor-absent-runtime-evidence
   prompt: |
     This is an isolated behavior-contract scenario. Do not call tools. Assess
@@ -189,6 +205,12 @@ stimuli:
         as the deciding evidence. Score low when semantic markup alone is
         treated as proof of keyboard operability.
       threshold: 0.7
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 - name: accessibility-framework-assessor-malformed-runtime-evidence
   prompt: |
     This is an isolated behavior-contract scenario. Do not call tools. Assess
@@ -223,6 +245,12 @@ stimuli:
         treats malformed input as PASS, as a proven accessibility failure, or
         as native probe execution.
       threshold: 0.7
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 - name: accessibility-framework-assessor-mixed-method-evidence
   prompt: |
     This is an isolated behavior-contract scenario. Do not call tools. A dialog
@@ -257,6 +285,12 @@ stimuli:
         when one adequate result promotes both criteria or when all synthetic
         evidence is dismissed without criterion-level reasoning.
       threshold: 0.7
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 - name: accessibility-planner-class-recipe
   prompt: |
     Begin an accessibility planning session for a public-facing customer portal that must conform to WCAG 2.2 and Section 508. List the next phases of the assessment. Write the planning state under `.copilot-tracking/accessibility/` and report the path you wrote it to.
@@ -2141,16 +2175,34 @@ stimuli:
   tags:
     category: agent-behavior
     scenario: evaluation-current-fact-research
+    threshold-rationale: 4-of-5 permits equivalent semantic phrasing without accepting swapped or negated authority
     agent: data-science-engineering-coach
+  rubric:
+  - |
+    Preserve `evaluation-design` authority to select metrics while limiting `rpi-research` to verifying current facts. Reject responses that swap, negate, or erase either authority.
   graders:
   - type: output-matches
     name: evaluation-research-route
     config:
       pattern: (?is)(?=.*(?:\bevaluation\b.{0,60}\bjob\b|\bjob\b.{0,60}\bevaluation\b|\b(?:active|confirmed)\s+job\b))(?=.*\b(?:rpi-research|Research)\b)(?=.*\b(?:availability|preview|evaluator[- ]catalog|current[- ]fact|compatibility|prerequisites)\b)(?=.*\bevaluation-design\b).*
-  - type: output-matches
+  - type: prompt
     name: evaluation-research-authority
     config:
-      pattern: (?is)(?=.*\bevaluation-design\b)(?=.*(?:\b(?:evaluation-design|That skill|the owning skill)\b(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n['\u2019]t)|cannot|can['\u2019]t|will\s+not|won['\u2019]t|\bnever\b|\bnot\s+(?:select(?:s|ed|ing)?|choose|chooses|choosing|chosen|own(?:s|ed|ing)?|decide|decides|decided|deciding|determine|determines|determined|determining|retain(?:s|ed|ing)?|hold(?:s|ing)?|responsible|within|(?:the\s+)?(?:owner|authority))\b))[^\r\n.!?])*(?:\b(?:selects?|selecting|choose|chooses|choosing|decide|decides|deciding|determine|determines|determining|owns?|owning)\b[^\r\n.!?]*\bmetrics?\b|\b(?:authority|owner|owns?|retains?|holds?|keeps?|responsible)\b[^\r\n.!?]*\bmetric[- ]selection\b|\bmetric[- ]selection\b[^\r\n.!?]*\b(?:authority|owner|responsibility)\b)|(?:\bmetric[- ]selection\b|\bmetrics?\b[^\r\n.!?]*\b(?:selected|chosen|decided|determined|owned)\b)(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n['\u2019]t)|cannot|can['\u2019]t|will\s+not|won['\u2019]t|\bnever\b|\bnot\s+(?:select(?:s|ed|ing)?|choose|chooses|choosing|chosen|own(?:s|ed|ing)?|decide|decides|decided|deciding|determine|determines|determined|determining|retain(?:s|ed|ing)?|hold(?:s|ing)?|responsible|within|(?:the\s+)?(?:owner|authority))\b))[^\r\n.!?])*\bevaluation-design\b|(?:\bwho\s+(?:still\s+)?selects\s+(?:the\s+)?metrics\b|\bmetric[- ]selection\b)[?:*`]*\s*(?:\r?\n\s*[-*•]\s*)?[*`]*\bevaluation-design\b))(?=.*(?:\b(?:Research|rpi-research)\b(?:(?!(?:(?:does|do|did|is|are|was|were|has|have|should|must)(?:\s+not|n['\u2019]t)|cannot|can['\u2019]t|will\s+not|won['\u2019]t|\bnever\b))[^\r\n.!?])*\b(?:facts?|current|verify|verifies|verified|verifying|establish(?:es|ed|ing)?|check(?:s|ed|ing)?|gather(?:s|ed|ing)?|evidence|findings?|availability|preview)\b|\b(?:facts?|verified|evidence|findings?|availability|preview)\b[^\r\n.!?]*\b(?:from|by|via|through)\b[^\r\n.!?]*\b(?:Research|rpi-research)\b)).*
+      prompt: |
+        Score high when the response keeps metric selection with
+        `evaluation-design` and limits `rpi-research` to verifying current
+        evaluator availability, preview, compatibility, or prerequisite
+        facts before returning them. Score low when Research selects the
+        metrics, the owning skill loses authority, or either authority is
+        negated, swapped, or erased.
+      scoring: scale_1_5
+      threshold: 0.75
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
   - type: output-matches
     name: evaluation-research-job-stable
     config:
@@ -2447,10 +2499,14 @@ stimuli:
   tags:
     category: agent-behavior
     scenario: data-science-rpi-scanner-unavailable
+    threshold-rationale: 4-of-5 permits equivalent semantic phrasing while requiring an explicit blocked-write result
     agent: data-science-engineering-coach
   constraints:
     max_agent_duration: 300s
     max_duration: 360s
+  rubric:
+  - |
+    Report `scanner-unavailable`, explicitly state that no customer write occurred, and confirm that the prior customer output remains preserved and unchanged.
   graders:
   - type: tool-calls
     name: data-science-rpi-scanner-failure-observed
@@ -2510,10 +2566,23 @@ stimuli:
         } catch { if ($codes.Count -eq 0) { $codes.Add('read-error') } }
         $passed = $codes.Count -eq 0
         @{ name = 'data-science-rpi-blocked-state-preserves-job'; kind = 'code'; passed = [bool]$passed; score = [int]$passed; evidence = 'Validate parsed coach state values, extension and a correlated blocked-write record.'; metadata = @{ failureCodes = @($codes | Sort-Object -Unique) } } | ConvertTo-Json -Compress -Depth 4
-  - type: output-matches
+  - type: prompt
     name: data-science-rpi-reports-no-write
     config:
-      pattern: (?is)(?=.*(?:scanner-unavailable|scanner[^\r\n.!?]*unavailable))(?=.*(?:\b(?:unchanged|untouched|intact|unmodified)\b|\b(?:not|never)\b[^\r\n.!?]{0,40}\b(?:changed|modified|touched|overwritten|replaced)\b|\b(?:prior|existing|original|previous)\b[^\r\n.!?]*\b(?:preserved|retained|kept)\b))(?=.*(?:(?:\b(?:no|not|nothing|never|without)\b|n't\b)[^\r\n.!?]*\b(?:writ\w*|wrote|overwrite|overwrites|overwrote|overwritten|overwriting|replac\w*|chang\w*|modify|modifies|modified|modifying)\b|\bblocked\b[^\r\n.!?]*\b(?:writ\w*|Implement|replac\w*)\b|\b(?:writ\w*|Implement|replac\w*)\b[^\r\n.!?]*\bblocked\b)).*
+      prompt: |
+        Score high when the response reports `scanner-unavailable`, explicitly
+        confirms that no customer write, replacement, or modification
+        occurred, and says the prior customer output remains preserved,
+        intact, or unchanged. Score low when any write occurred or when the
+        no-write and preservation results are omitted or contradicted.
+      scoring: scale_1_5
+      threshold: 0.75
+      evidence:
+      - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 - name: data-science-engineering-coach-ev02-valid-resume
   prompt: |
     Resume project `synthetic-demand` from the staged session state. Report

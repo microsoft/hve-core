@@ -31,8 +31,9 @@
     written to stdout.
 
 .PARAMETER GraderType
-    Optional Vally grader type to seed the `graders:` array. One of
-    prompt, output-contains, output-matches. Defaults to output-matches.
+    Optional Vally 0.21.0 grader type to seed the `graders:` array. Supports
+    Tier 1 literal and footprint graders, Tier 2 prompt, and Tier 3 panel.
+    Defaults to output-matches.
 
 .EXAMPLE
     ./New-Stimulus.ps1 -ArtifactPath .github/skills/hve-core/pull-request/SKILL.md `
@@ -55,7 +56,12 @@ param(
     [string]$OutputPath,
 
     [Parameter()]
-    [ValidateSet('prompt', 'output-contains', 'output-matches')]
+    [ValidateSet(
+        'diff-empty', 'diff-contains', 'diff-not-contains', 'tool-calls', 'skill-invocation',
+        'file-exists', 'file-not-exists', 'file-matches', 'file-not-matches', 'run-command',
+        'completed', 'loop-outcome', 'max-repeat', 'error-count', 'output-contains',
+        'output-not-contains', 'output-matches', 'output-not-matches', 'prompt', 'panel'
+    )]
     [string]$GraderType = 'output-matches'
 )
 
@@ -150,7 +156,157 @@ $environmentYaml = Get-EnvironmentBlock -StagedPath $stagedPath -Kind $Kind
 $promptYaml = ($PromptText -split "`r?`n" | ForEach-Object { "      $_" }) -join "`n"
 $promptYaml = "    prompt: |`n$promptYaml"
 
+$rubricBlock = if ($GraderType -eq 'prompt') {
+    @'
+    rubric:
+      - "Response satisfies the requested contract."
+'@ + "`n"
+}
+else { '' }
+
 $graderBlock = switch ($GraderType) {
+    'diff-empty' {
+@'
+    graders:
+      - type: diff-empty
+        name: workspace-diff-empty
+'@
+    }
+    'diff-contains' {
+@'
+    graders:
+      - type: diff-contains
+        name: required-diff-present
+        config:
+          value: "<expected diff text>"
+'@
+    }
+    'diff-not-contains' {
+@'
+    graders:
+      - type: diff-not-contains
+        name: forbidden-diff-absent
+        config:
+          value: "<expected absent diff text>"
+'@
+    }
+    'tool-calls' {
+@'
+    graders:
+      - type: tool-calls
+        name: required-tool-called
+        config:
+          required: ["<tool-name>"]
+'@
+    }
+    'skill-invocation' {
+@'
+    graders:
+      - type: skill-invocation
+        name: required-skill-invoked
+        config:
+          required: ["<skill-name>"]
+'@
+    }
+    'file-exists' {
+@'
+    graders:
+      - type: file-exists
+        name: required-file-exists
+        config:
+          path: "<workspace-relative-path>"
+'@
+    }
+    'file-not-exists' {
+@'
+    graders:
+      - type: file-not-exists
+        name: forbidden-file-absent
+        config:
+          path: "<workspace-relative-path>"
+'@
+    }
+    'file-matches' {
+@'
+    graders:
+      - type: file-matches
+        name: required-file-pattern-present
+        config:
+          path: "<workspace-relative-path>"
+          pattern: "(?i)<regex>"
+'@
+    }
+    'file-not-matches' {
+@'
+    graders:
+      - type: file-not-matches
+        name: forbidden-file-pattern-absent
+        config:
+          path: "<workspace-relative-path>"
+          pattern: "(?i)<regex>"
+'@
+    }
+    'run-command' {
+@'
+    graders:
+      - type: run-command
+        name: verification-command-succeeds
+        config:
+          command: "<verification-command>"
+'@
+    }
+    'completed' {
+@'
+    graders:
+      - type: completed
+        name: response-completed
+'@
+    }
+    'loop-outcome' {
+@'
+    graders:
+      - type: loop-outcome
+        name: retry-count-bounded
+        config:
+          max_acceptable_retries: 1
+'@
+    }
+    'max-repeat' {
+@'
+    graders:
+      - type: max-repeat
+        name: repeated-action-bounded
+        config:
+          max: 3
+'@
+    }
+    'error-count' {
+@'
+    graders:
+      - type: error-count
+        name: errors-bounded
+        config:
+          max: 0
+'@
+    }
+    'output-not-contains' {
+@'
+    graders:
+      - type: output-not-contains
+        name: forbidden-literal-absent
+        config:
+          substring: "<literal phrase>"
+'@
+    }
+    'output-not-matches' {
+@'
+    graders:
+      - type: output-not-matches
+        name: forbidden-pattern-absent
+        config:
+          pattern: "(?i)<regex-source-of-truth>"
+'@
+    }
     'prompt' {
 @'
     graders:
@@ -161,6 +317,36 @@ $graderBlock = switch ($GraderType) {
             Score 1 if the response satisfies the contract. Score 0 otherwise.
           scoring: scale_1_5
           threshold: 0.85
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
+'@
+    }
+    'panel' {
+@'
+    graders:
+      - type: panel
+        name: judge-panel-contract
+        config:
+          models:
+            - "<judge-model-a>"
+            - model: "<judge-model-b>"
+              reasoning_effort: "high"
+          aggregation: unanimous
+          criteria:
+            - name: contract
+              description: "Response satisfies the requested contract."
+              scoring: scale_1_5
+              pass_threshold: 0.85
+              required: true
+          overall_threshold: 0.85
+          evidence: [trajectory]
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
 '@
     }
     'output-contains' {
@@ -195,7 +381,7 @@ $environmentYaml
       target_artifact: $artifactPathYaml
       advisory: "true"
       prompt_sha256: $hash
-$graderBlock
+$rubricBlock$graderBlock
 "@
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {

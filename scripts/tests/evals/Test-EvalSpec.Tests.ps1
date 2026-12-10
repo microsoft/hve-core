@@ -15,6 +15,16 @@ BeforeAll {
         throw "Pester suite requires 'powershell-yaml' module. Install via Install-Module powershell-yaml -Scope CurrentUser."
     }
     Import-Module powershell-yaml -ErrorAction Stop
+
+    function New-GraderContractSpec {
+        param([Parameter(Mandatory)][System.Collections.IDictionary[]]$Graders)
+
+        @{
+            name     = 'grader-contract'
+            defaults = @{ executor = 'copilot-sdk' }
+            stimuli  = @(@{ name = 'grader-contract-case'; prompt = 'test'; graders = $Graders })
+        }
+    }
 }
 
 Describe 'Test-EvalSpecCompliance (module)' -Tag 'Unit' {
@@ -168,6 +178,151 @@ Describe 'Test-EvalSpecCompliance (module)' -Tag 'Unit' {
             $errors = Test-EvalSpecCompliance -Spec $spec -SpecPath 'evals/baseline-equivalence/compare.eval.yml' -RepoRoot $script:RepoRoot
 
             @($errors | Where-Object { $_.message -like 'Duplicate grader name*' }) | Should -HaveCount 0
+        }
+
+        It 'Accepts a prompt grader with bounded repo evidence and read budget' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{
+                    type   = 'prompt'
+                    name   = 'bounded-prompt'
+                    config = @{
+                        prompt = 'Evaluate the response.'
+                        scoring = 'scale_1_5'
+                        threshold = 0.85
+                        evidence = @(
+                            @{
+                                source = 'repo'
+                                include = @('scripts/**/*.ps1')
+                                exclude = @('scripts/tests/**')
+                                max_files = 100
+                                max_file_bytes = 32768
+                                max_total_bytes = 65536
+                            }
+                        )
+                        evidence_read_budget = @{
+                            max_tool_calls = 12
+                            max_result_chars = 16000
+                            max_total_chars = 64000
+                        }
+                    }
+                }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            $errors | Should -HaveCount 0
+        }
+
+        It 'Accepts a panel grader with explicit models and criteria' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{
+                    type   = 'panel'
+                    name   = 'bounded-panel'
+                    config = @{
+                        models = @('model-a', @{ model = 'model-b'; reasoning_effort = 'high' })
+                        aggregation = 'unanimous'
+                        overall_threshold = 0.85
+                        criteria = @(
+                            @{
+                                name = 'contract'
+                                description = 'Contract satisfied.'
+                                weight = 1.0
+                                pass_threshold = 0.8
+                                scoring = 'scale_1_5'
+                                required = $true
+                            }
+                        )
+                    }
+                }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            $errors | Should -HaveCount 0
+        }
+
+        It 'Rejects must_pass on named and unnamed graders without rejecting unknown types' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{ type = 'noop'; name = 'named'; must_pass = $false },
+                @{ type = 'noop'; must_pass = $false }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+            $mustPassErrors = @($errors | Where-Object { $_.field -like '*.must_pass' })
+
+            $mustPassErrors | Should -HaveCount 2
+            @($errors | Where-Object { $_.message -like '*Unknown grader type*' }) | Should -HaveCount 0
+        }
+
+        It 'Rejects inline and unknown output delivery values' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{ type = 'prompt'; name = 'inline'; config = @{ output_delivery = 'inline' } },
+                @{ type = 'prompt'; name = 'unknown'; config = @{ output_delivery = 'stream' } }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            @($errors | Where-Object { $_.field -like '*.output_delivery' }) | Should -HaveCount 2
+            @($errors | Where-Object { $_.message -like "*inline*temporary file delivery*" }) | Should -HaveCount 1
+        }
+
+        It 'Rejects snapshot evidence combined with <ScopeField>' -ForEach @(
+            @{ Evidence = 'diff'; ScopeField = 'turn'; ScopeValue = 1 },
+            @{ Evidence = 'diff'; ScopeField = 'scope'; ScopeValue = 'stimulus' },
+            @{ Evidence = 'repo'; ScopeField = 'turn'; ScopeValue = 1 },
+            @{ Evidence = 'repo'; ScopeField = 'scope'; ScopeValue = 'stimulus' }
+        ) {
+            $grader = @{
+                type = 'prompt'
+                name = "snapshot-$Evidence-$ScopeField"
+                config = @{ evidence = @($Evidence) }
+            }
+            $grader[$ScopeField] = $ScopeValue
+            $spec = New-GraderContractSpec -Graders @($grader)
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            @($errors | Where-Object { $_.message -like "*cannot be combined with grader-level*" }) | Should -HaveCount 1
+        }
+
+        It 'Rejects out-of-range repo evidence and evidence read budget values' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{
+                    type = 'prompt'
+                    name = 'oversized-evidence'
+                    config = @{
+                        evidence = @(
+                            @{
+                                source = 'repo'
+                                max_files = 0
+                                max_file_bytes = 16777217
+                                max_total_bytes = 67108865
+                            }
+                        )
+                        evidence_read_budget = @{
+                            max_tool_calls = 501
+                            max_result_chars = 999
+                            max_total_chars = 4000001
+                        }
+                    }
+                }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            @($errors | Where-Object { $_.message -like '*must be an integer between*' }) | Should -HaveCount 6
+        }
+
+        It 'Rejects panels with missing models or invalid aggregation' {
+            $spec = New-GraderContractSpec -Graders @(
+                @{ type = 'panel'; name = 'missing-models'; config = @{} },
+                @{ type = 'panel'; name = 'bad-aggregation'; config = @{ models = @('model'); aggregation = 'average' } }
+            )
+
+            $errors = @(Test-EvalSpecCompliance -Spec $spec -SpecPath 'inline.yaml' -RepoRoot $script:RepoRoot)
+
+            @($errors | Where-Object { $_.field -like '*.models' }) | Should -HaveCount 1
+            @($errors | Where-Object { $_.field -like '*.aggregation' }) | Should -HaveCount 1
         }
     }
 

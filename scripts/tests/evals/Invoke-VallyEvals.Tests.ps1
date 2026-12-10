@@ -681,7 +681,24 @@ Describe 'VallyRunner module' -Tag 'Unit' {
                 defaults = @{ runs = 5; judge_model = 'declared-judge' }
                 tags = @{ agent = 'selected' }
                 stimuli = @(
-                    @{ name = 'included'; prompt = 'synthetic'; graders = @(@{ name = 'authored'; type = 'output-matches' }, @{ type = 'tool-calls' }) }
+                    @{
+                        name = 'included'
+                        prompt = 'synthetic'
+                        graders = @(
+                            @{ name = 'authored'; type = 'output-matches' }
+                            @{ type = 'tool-calls' }
+                            @{
+                                name = 'ensemble'
+                                type = 'panel'
+                                config = @{
+                                    models = @(
+                                        'panel-model-a',
+                                        @{ model = 'panel-model-b'; reasoning_effort = 'high' }
+                                    )
+                                }
+                            }
+                        )
+                    }
                     @{ name = 'overridden'; prompt = 'synthetic'; tags = @{ agent = 'other' }; graders = @() }
                     @{ name = 'wrong-case'; prompt = 'synthetic'; tags = @{ agent = 'Selected' }; graders = @() }
                 )
@@ -695,6 +712,8 @@ Describe 'VallyRunner module' -Tag 'Unit' {
             $configuration.stimuli['included'].graders[0].name | Should -Be 'authored'
             $configuration.stimuli['included'].graders[1].name | Should -Be 'tool-calls-1'
             $configuration.judgeModels | Should -Contain 'declared-judge'
+            $configuration.judgeModels | Should -Contain 'panel-model-a'
+            $configuration.judgeModels | Should -Contain 'panel-model-b'
             $configuration.selectionDigest | Should -Match '^sha256:[a-f0-9]{64}$'
         }
     }

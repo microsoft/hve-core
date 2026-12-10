@@ -21,7 +21,7 @@
 
 .PARAMETER GraderType
     Override the grader type. Defaults to the recommendation in the per-kind
-    reference. One of: prompt, output-contains, output-matches.
+    reference. Supports the Vally 0.21.0 three-tier grader contract.
 
 .EXAMPLE
     ./Select-Grader.ps1 -Kind prompt -Check 'agent-attribution'
@@ -37,7 +37,12 @@ param(
     [string]$Check,
 
     [Parameter()]
-    [ValidateSet('prompt', 'output-contains', 'output-matches')]
+    [ValidateSet(
+        'diff-empty', 'diff-contains', 'diff-not-contains', 'tool-calls', 'skill-invocation',
+        'file-exists', 'file-not-exists', 'file-matches', 'file-not-matches', 'run-command',
+        'completed', 'loop-outcome', 'max-repeat', 'error-count', 'output-contains',
+        'output-not-contains', 'output-matches', 'output-not-matches', 'prompt', 'panel'
+    )]
     [string]$GraderType
 )
 
@@ -66,7 +71,10 @@ if (-not $PSBoundParameters.ContainsKey('GraderType')) {
     $tail = $referenceText.Substring($headingMatch.Index)
     $graderMatch = [Regex]::Match(
         $tail,
-        '(?im)\b(prompt|output-contains|output-matches|semantic_similarity|contains|regex)\b'
+        '(?im)\b(skill-invocation|output-not-contains|output-not-matches|diff-not-contains|' +
+        'file-not-exists|file-not-matches|output-contains|output-matches|diff-contains|' +
+        'file-matches|loop-outcome|semantic_similarity|file-exists|diff-empty|tool-calls|' +
+        'run-command|max-repeat|error-count|completed|prompt|panel|contains|regex)\b'
     )
     $token = if ($graderMatch.Success) { $graderMatch.Value.ToLowerInvariant() } else { 'output-matches' }
     $GraderType = switch ($token) {
@@ -78,6 +86,132 @@ if (-not $PSBoundParameters.ContainsKey('GraderType')) {
 }
 
 switch ($GraderType) {
+    'diff-empty' {
+@"
+  - type: diff-empty
+    name: $Check
+"@
+    }
+    'diff-contains' {
+@"
+  - type: diff-contains
+    name: $Check
+    config:
+      value: "<expected diff text>"
+"@
+    }
+    'diff-not-contains' {
+@"
+  - type: diff-not-contains
+    name: $Check
+    config:
+      value: "<expected absent diff text>"
+"@
+    }
+    'tool-calls' {
+@"
+  - type: tool-calls
+    name: $Check
+    config:
+      required: ["<tool-name>"]
+"@
+    }
+    'skill-invocation' {
+@"
+  - type: skill-invocation
+    name: $Check
+    config:
+      required: ["<skill-name>"]
+"@
+    }
+    'file-exists' {
+@"
+  - type: file-exists
+    name: $Check
+    config:
+      path: "<workspace-relative-path>"
+"@
+    }
+    'file-not-exists' {
+@"
+  - type: file-not-exists
+    name: $Check
+    config:
+      path: "<workspace-relative-path>"
+"@
+    }
+    'file-matches' {
+@"
+  - type: file-matches
+    name: $Check
+    config:
+      path: "<workspace-relative-path>"
+      pattern: "(?i)<regex>"
+"@
+    }
+    'file-not-matches' {
+@"
+  - type: file-not-matches
+    name: $Check
+    config:
+      path: "<workspace-relative-path>"
+      pattern: "(?i)<regex>"
+"@
+    }
+    'run-command' {
+@"
+  - type: run-command
+    name: $Check
+    config:
+      command: "<verification-command>"
+"@
+    }
+    'completed' {
+@"
+  - type: completed
+    name: $Check
+"@
+    }
+    'loop-outcome' {
+@"
+  - type: loop-outcome
+    name: $Check
+    config:
+      max_acceptable_retries: 1
+"@
+    }
+    'max-repeat' {
+@"
+  - type: max-repeat
+    name: $Check
+    config:
+      max: 3
+"@
+    }
+    'error-count' {
+@"
+  - type: error-count
+    name: $Check
+    config:
+      max: 0
+"@
+    }
+    'output-not-contains' {
+@"
+  - type: output-not-contains
+    name: $Check
+    config:
+      substring: "<literal phrase>"
+"@
+    }
+    'output-not-matches' {
+@"
+  - type: output-not-matches
+    name: $Check
+    config:
+      pattern: "(?i)<regex-source-of-truth>"
+"@
+    }
     'prompt' {
 @"
   - type: prompt
@@ -87,6 +221,35 @@ switch ($GraderType) {
         Score 1 if the response satisfies the $Check contract. Score 0 otherwise.
       scoring: scale_1_5
       threshold: 0.85
+      evidence: [trajectory]
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+"@
+    }
+    'panel' {
+@"
+  - type: panel
+    name: $Check
+    config:
+      models:
+        - "<judge-model-a>"
+        - model: "<judge-model-b>"
+          reasoning_effort: "high"
+      aggregation: unanimous
+      criteria:
+        - name: contract
+          description: "Response satisfies the $Check contract."
+          scoring: scale_1_5
+          pass_threshold: 0.85
+          required: true
+      overall_threshold: 0.85
+      evidence: [trajectory]
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 "@
     }
     'output-contains' {

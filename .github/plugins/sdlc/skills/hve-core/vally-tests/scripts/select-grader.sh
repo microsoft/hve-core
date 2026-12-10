@@ -37,7 +37,10 @@ case "$kind" in
 esac
 
 case "${grader_type:-output-matches}" in
-    prompt|output-contains|output-matches) ;;
+    diff-empty|diff-contains|diff-not-contains|tool-calls|skill-invocation|\
+    file-exists|file-not-exists|file-matches|file-not-matches|run-command|\
+    completed|loop-outcome|max-repeat|error-count|output-contains|\
+    output-not-contains|output-matches|output-not-matches|prompt|panel) ;;
     *) printf 'invalid grader type: %s\n' "$grader_type" >&2; usage 2 ;;
 esac
 
@@ -62,7 +65,7 @@ if [[ -z "$grader_type" ]]; then
     token="$(awk -v ck="$check" '
         BEGIN { found=0 }
         tolower($0) ~ "^#{2,6}[[:space:]]+.*" tolower(ck) ".*$" { found=1; next }
-        found && match($0, /(prompt|output-contains|output-matches|semantic_similarity|contains|regex)/) {
+        found && match($0, /(skill-invocation|output-not-contains|output-not-matches|diff-not-contains|file-not-exists|file-not-matches|output-contains|output-matches|diff-contains|file-matches|loop-outcome|semantic_similarity|file-exists|diff-empty|tool-calls|run-command|max-repeat|error-count|completed|prompt|panel|contains|regex)/) {
             print substr($0, RSTART, RLENGTH); exit
         }
     ' "$kind_reference")"
@@ -70,12 +73,141 @@ if [[ -z "$grader_type" ]]; then
         semantic_similarity) grader_type="prompt" ;;
         contains)            grader_type="output-contains" ;;
         regex)               grader_type="output-matches" ;;
-        prompt|output-contains|output-matches) grader_type="$token" ;;
+        diff-empty|diff-contains|diff-not-contains|tool-calls|skill-invocation|\
+        file-exists|file-not-exists|file-matches|file-not-matches|run-command|\
+        completed|loop-outcome|max-repeat|error-count|output-contains|\
+        output-not-contains|output-matches|output-not-matches|prompt|panel) grader_type="$token" ;;
         *) grader_type="output-matches" ;;
     esac
 fi
 
 case "$grader_type" in
+    diff-empty)
+        cat <<EOF
+  - type: diff-empty
+    name: $check
+EOF
+        ;;
+    diff-contains)
+        cat <<EOF
+  - type: diff-contains
+    name: $check
+    config:
+      value: "<expected diff text>"
+EOF
+        ;;
+    diff-not-contains)
+        cat <<EOF
+  - type: diff-not-contains
+    name: $check
+    config:
+      value: "<expected absent diff text>"
+EOF
+        ;;
+    tool-calls)
+        cat <<EOF
+  - type: tool-calls
+    name: $check
+    config:
+      required: ["<tool-name>"]
+EOF
+        ;;
+    skill-invocation)
+        cat <<EOF
+  - type: skill-invocation
+    name: $check
+    config:
+      required: ["<skill-name>"]
+EOF
+        ;;
+    file-exists)
+        cat <<EOF
+  - type: file-exists
+    name: $check
+    config:
+      path: "<workspace-relative-path>"
+EOF
+        ;;
+    file-not-exists)
+        cat <<EOF
+  - type: file-not-exists
+    name: $check
+    config:
+      path: "<workspace-relative-path>"
+EOF
+        ;;
+    file-matches)
+        cat <<EOF
+  - type: file-matches
+    name: $check
+    config:
+      path: "<workspace-relative-path>"
+      pattern: "(?i)<regex>"
+EOF
+        ;;
+    file-not-matches)
+        cat <<EOF
+  - type: file-not-matches
+    name: $check
+    config:
+      path: "<workspace-relative-path>"
+      pattern: "(?i)<regex>"
+EOF
+        ;;
+    run-command)
+        cat <<EOF
+  - type: run-command
+    name: $check
+    config:
+      command: "<verification-command>"
+EOF
+        ;;
+    completed)
+        cat <<EOF
+  - type: completed
+    name: $check
+EOF
+        ;;
+    loop-outcome)
+        cat <<EOF
+  - type: loop-outcome
+    name: $check
+    config:
+      max_acceptable_retries: 1
+EOF
+        ;;
+    max-repeat)
+        cat <<EOF
+  - type: max-repeat
+    name: $check
+    config:
+      max: 3
+EOF
+        ;;
+    error-count)
+        cat <<EOF
+  - type: error-count
+    name: $check
+    config:
+      max: 0
+EOF
+        ;;
+    output-not-contains)
+        cat <<EOF
+  - type: output-not-contains
+    name: $check
+    config:
+      substring: "<literal phrase>"
+EOF
+        ;;
+    output-not-matches)
+        cat <<EOF
+  - type: output-not-matches
+    name: $check
+    config:
+      pattern: "(?i)<regex-source-of-truth>"
+EOF
+        ;;
     prompt)
         cat <<EOF
   - type: prompt
@@ -85,6 +217,35 @@ case "$grader_type" in
         Score 1 if the response satisfies the $check contract. Score 0 otherwise.
       scoring: scale_1_5
       threshold: 0.85
+      evidence: [trajectory]
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+EOF
+        ;;
+    panel)
+        cat <<EOF
+  - type: panel
+    name: $check
+    config:
+      models:
+        - "<judge-model-a>"
+        - model: "<judge-model-b>"
+          reasoning_effort: "high"
+      aggregation: unanimous
+      criteria:
+        - name: contract
+          description: "Response satisfies the $check contract."
+          scoring: scale_1_5
+          pass_threshold: 0.85
+          required: true
+      overall_threshold: 0.85
+      evidence: [trajectory]
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
 EOF
         ;;
     output-contains)
