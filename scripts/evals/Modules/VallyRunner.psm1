@@ -349,6 +349,9 @@ function Test-VallyDiagnosticEvidence {
             $expectedTrials += $expected.runs
         }
         if (@($data.attempts).Count -eq 0) { throw 'Missing attempts.' }
+        $aggregateFields = @('stimulusName', 'expectedTrials', 'observedTrials', 'aggregateScore', 'aggregatePassed')
+        # Optional all-or-nothing group; when present every value is recomputed from the trial verdicts.
+        $reliabilityFields = @('evaluatedTrials', 'passedTrials', 'perTrialPassRate', 'passAtK', 'passToTheK', 'flaky', 'flakinessPercent')
         $selectedCount = 0
         $bestOrdinal = 0
         $bestErrors = [int]::MaxValue
@@ -440,7 +443,9 @@ function Test-VallyDiagnosticEvidence {
                 else {
                     if (-not $scores.ContainsKey($trial.stimulusName)) { $scores[$trial.stimulusName] = [System.Collections.Generic.List[double]]::new() }
                     $scores[$trial.stimulusName].Add([double]$trial.score)
-                    if ($null -ne $data.threshold -and $trial.thresholdPassed -ne ($trial.score -ge $data.threshold)) {
+                    # A grading error resolves to a failing verdict regardless of score, as in Vally's resolveGradePass.
+                    if ($null -ne $data.threshold -and $trial.gradeStatus -ceq 'success' -and
+                        $trial.thresholdPassed -ne ($trial.score -ge $data.threshold)) {
                         throw 'Threshold verdict mismatch.'
                     }
                 }
@@ -481,9 +486,11 @@ function Test-VallyDiagnosticEvidence {
             if (@($attempt.perStimulus).Count -ne $data.expectedStimuli.Count) { throw 'Missing stimulus aggregates.' }
             $aggregateNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
             foreach ($bucket in $attempt.perStimulus) {
-                if (@($bucket.Keys | Where-Object { $_ -cnotin @('stimulusName', 'expectedTrials', 'observedTrials', 'aggregateScore', 'aggregatePassed') }).Count -gt 0) {
+                if (@($bucket.Keys | Where-Object { $_ -cnotin @($aggregateFields + $reliabilityFields) }).Count -gt 0) {
                     throw 'Invalid aggregate fields.'
                 }
+                $presentReliabilityFields = @($reliabilityFields | Where-Object { $bucket.Contains($_) })
+                if ($presentReliabilityFields.Count -notin @(0, $reliabilityFields.Count)) { throw 'Invalid reliability fields.' }
                 if (-not $data.expectedStimuli.Contains($bucket.stimulusName) -or -not $aggregateNames.Add($bucket.stimulusName)) { throw 'Invalid stimulus aggregate.' }
                 $observed = @($attempt.trials | Where-Object { $_.stimulusName -ceq $bucket.stimulusName })
                 if ($bucket.expectedTrials -ne $data.expectedStimuli[$bucket.stimulusName].runs -or $bucket.observedTrials -ne $observed.Count) { throw 'Stimulus count mismatch.' }
@@ -494,6 +501,33 @@ function Test-VallyDiagnosticEvidence {
                 elseif ($null -ne $data.threshold) { $mean -ge $data.threshold }
                 else { @($observed | Where-Object { $_.thresholdPassed -eq $false }).Count -eq 0 }
                 if ($bucket.aggregatePassed -ne $verdict) { throw 'Stimulus verdict mismatch.' }
+                if ($presentReliabilityFields.Count -eq $reliabilityFields.Count) {
+                    foreach ($field in @('evaluatedTrials', 'passedTrials')) {
+                        if (($bucket[$field] -isnot [long] -and $bucket[$field] -isnot [int]) -or $bucket[$field] -lt 0) { throw 'Invalid reliability count.' }
+                    }
+                    if ($bucket.passedTrials -gt $bucket.evaluatedTrials -or $bucket.evaluatedTrials -gt $bucket.observedTrials) { throw 'Invalid reliability count.' }
+                    $expectedReliability = Measure-VallyMultiTrialMetrics `
+                        -EvaluatedTrials @($observed | Where-Object { $_.thresholdPassed -is [bool] }).Count `
+                        -PassedTrials @($observed | Where-Object { $_.thresholdPassed -eq $true }).Count
+                    if ($bucket.evaluatedTrials -ne $expectedReliability.evaluatedTrials -or
+                        $bucket.passedTrials -ne $expectedReliability.passedTrials) { throw 'Reliability count mismatch.' }
+                    foreach ($field in @('perTrialPassRate', 'passAtK', 'passToTheK', 'flakinessPercent')) {
+                        $value = $bucket[$field]
+                        $expectedValue = $expectedReliability[$field]
+                        if ($null -eq $expectedValue) {
+                            if ($null -ne $value) { throw 'Reliability metric mismatch.' }
+                            continue
+                        }
+                        $upperBound = if ($field -ceq 'flakinessPercent') { 50.0 } else { 1.0 }
+                        if ($null -eq $value -or $value -isnot [ValueType] -or $value -is [bool] -or
+                            -not [double]::IsFinite([double]$value) -or $value -lt 0 -or $value -gt $upperBound) { throw 'Invalid reliability metric.' }
+                        if ([math]::Abs([double]$value - [double]$expectedValue) -gt 0.000000001) { throw 'Reliability metric mismatch.' }
+                    }
+                    if ($null -eq $expectedReliability.flaky) {
+                        if ($null -ne $bucket.flaky) { throw 'Reliability flag mismatch.' }
+                    }
+                    elseif ($bucket.flaky -isnot [bool] -or $bucket.flaky -ne $expectedReliability.flaky) { throw 'Reliability flag mismatch.' }
+                }
             }
             if ($attempt.selected) {
                 $selectedCount++
@@ -610,6 +644,84 @@ function Test-VallyAdvisoryIntegrityTolerance {
     }
 }
 
+function Get-VallyPassAtK {
+    <#
+    .SYNOPSIS
+    Computes the unbiased pass@k estimator used by Vally's scorer.
+    .DESCRIPTION
+    Returns `1 - C(n - c, k) / C(n, k)`: the probability that at least one of
+    `k` trials sampled without replacement from `n` evaluated trials passes.
+    With `k = n` the result is binary (1 when any trial passed, otherwise 0).
+    .PARAMETER Trials
+    Evaluated trial count `n`.
+    .PARAMETER Passed
+    Passing trial count `c`.
+    .PARAMETER K
+    Sample size `k`; must not exceed `n`.
+    .OUTPUTS
+    [double] in [0, 1], or $null when the inputs are out of range.
+    #>
+    [CmdletBinding()]
+    [OutputType([double])]
+    param(
+        [Parameter(Mandatory = $true)][int]$Trials,
+        [Parameter(Mandatory = $true)][int]$Passed,
+        [Parameter(Mandatory = $true)][int]$K
+    )
+
+    if ($Trials -le 0 -or $K -le 0 -or $K -gt $Trials -or $Passed -lt 0 -or $Passed -gt $Trials) { return $null }
+    if ($Trials - $Passed -lt $K) { return 1.0 }
+    # Product form of C(n - c, k) / C(n, k) avoids overflow for large n.
+    $ratio = 1.0
+    for ($i = 0; $i -lt $K; $i++) {
+        $ratio *= ([double]($Trials - $Passed - $i)) / ([double]($Trials - $i))
+    }
+    return 1.0 - $ratio
+}
+
+function Measure-VallyMultiTrialMetrics {
+    <#
+    .SYNOPSIS
+    Computes per-stimulus multi-trial reliability metrics from trial verdicts.
+    .DESCRIPTION
+    Mirrors Vally's multi-trial metrics with `k` equal to the evaluated trial
+    count. Trials that errored before producing a verdict are excluded from
+    `evaluatedTrials`. Rates and the flaky flag are $null when no trial was
+    evaluated.
+    .PARAMETER EvaluatedTrials
+    Trials with a pass or fail verdict.
+    .PARAMETER PassedTrials
+    Trials whose verdict passed.
+    .OUTPUTS
+    [ordered] evaluatedTrials, passedTrials, perTrialPassRate, passAtK, passToTheK, flaky, flakinessPercent.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory = $true)][int]$EvaluatedTrials,
+        [Parameter(Mandatory = $true)][int]$PassedTrials
+    )
+
+    $metrics = [ordered]@{
+        evaluatedTrials = $EvaluatedTrials
+        passedTrials = $PassedTrials
+        perTrialPassRate = $null
+        passAtK = $null
+        passToTheK = $null
+        flaky = $null
+        flakinessPercent = $null
+    }
+    if ($EvaluatedTrials -le 0 -or $PassedTrials -lt 0 -or $PassedTrials -gt $EvaluatedTrials) { return $metrics }
+    $failedTrials = $EvaluatedTrials - $PassedTrials
+    $rate = [double]$PassedTrials / [double]$EvaluatedTrials
+    $metrics.perTrialPassRate = $rate
+    $metrics.passAtK = Get-VallyPassAtK -Trials $EvaluatedTrials -Passed $PassedTrials -K $EvaluatedTrials
+    $metrics.passToTheK = [math]::Pow($rate, $EvaluatedTrials)
+    $metrics.flaky = $PassedTrials -gt 0 -and $PassedTrials -lt $EvaluatedTrials
+    $metrics.flakinessPercent = ([double][math]::Min($PassedTrials, $failedTrials) / [double]$EvaluatedTrials) * 100.0
+    return $metrics
+}
+
 function Read-VallyResultsJsonl {
     <#
     .SYNOPSIS
@@ -639,7 +751,10 @@ function Read-VallyResultsJsonl {
 
     .OUTPUTS
     [hashtable] `@{ assertionsPassed; assertionsFailed; durationMs; inputTokens; outputTokens; cacheReadTokens; tokenTrials; trials; resultsPath; perStimulus; failedOrErroredTrials }`.
-    `perStimulus` is an ordered map keyed by stimulus name with `@{ assertionsPassed; assertionsFailed; durationMs; trials }`.
+    `perStimulus` is an ordered map keyed by stimulus name with `@{ assertionsPassed; assertionsFailed; errored; durationMs; trials;
+    aggregateScore; aggregatePassed; evaluatedTrials; passedTrials; perTrialPassRate; passAtK; passToTheK; flaky; flakinessPercent }`.
+    Reliability metrics come from per-trial verdicts with `k` equal to `evaluatedTrials`; trials that errored before a
+    verdict are excluded, and rates and `flaky` are $null when no trial was evaluated.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -754,7 +869,9 @@ function Read-VallyResultsJsonl {
         # not gate the build as a conformance failure.
         $trialErrored = -not ($hasScore -or $hasPassed)
 
-        if (-not $trialErrored) {
+        # A grading error never passes, matching Vally's resolveGradePass.
+        $gradingErrored = $gradeResult -and $gradeResult.PSObject.Properties['status'] -and $gradeResult.status -ceq 'error'
+        if (-not $trialErrored -and -not $gradingErrored) {
             if ($hasScore -and $PSBoundParameters.ContainsKey('Threshold') -and $null -ne $Threshold) {
                 $trialPassed = $scoreValue -ge [double]$Threshold
             }
@@ -1036,6 +1153,8 @@ function Read-VallyResultsJsonl {
 
         $bucket.aggregateScore = $aggregateScore
         $bucket.aggregatePassed = $aggregatePassed
+        $reliability = Measure-VallyMultiTrialMetrics -EvaluatedTrials ($bucket.assertionsPassed + $bucket.assertionsFailed) -PassedTrials $bucket.assertionsPassed
+        foreach ($key in $reliability.Keys) { $bucket[$key] = $reliability[$key] }
         $bucket.Remove('scoreSum')
         $bucket.Remove('scoredTrials')
         if ($null -ne $aggregatePassed) {
@@ -2102,13 +2221,19 @@ function Invoke-VallySpec {
             perStimulus = @(
                 foreach ($name in $configuration.stimuli.Keys) {
                     $bucket = $aggregate.perStimulus[$name]
-                    [ordered]@{
+                    $reliability = if ($bucket) {
+                        Measure-VallyMultiTrialMetrics -EvaluatedTrials ([int]$bucket.assertionsPassed + [int]$bucket.assertionsFailed) -PassedTrials ([int]$bucket.assertionsPassed)
+                    }
+                    else { Measure-VallyMultiTrialMetrics -EvaluatedTrials 0 -PassedTrials 0 }
+                    $projection = [ordered]@{
                         stimulusName = $name
                         expectedTrials = [int]$configuration.stimuli[$name].runs
                         observedTrials = if ($bucket) { [int]$bucket.trials } else { 0 }
                         aggregateScore = if ($bucket) { $bucket.aggregateScore } else { $null }
                         aggregatePassed = if ($bucket) { $bucket.aggregatePassed } else { $null }
                     }
+                    foreach ($key in $reliability.Keys) { $projection[$key] = $reliability[$key] }
+                    $projection
                 }
             )
             trials = @($aggregate.trialDiagnostics)
@@ -2934,10 +3059,13 @@ function Assert-AgentEvalOwnership {
 
 Export-ModuleMember -Function @(
     'Resolve-VallyRunDir',
+    'Get-VallySpecThreshold',
     'Get-VallyDiagnosticConfiguration',
     'Get-VallyInputDigest',
     'Test-VallyDiagnosticEvidence',
     'Test-VallyAdvisoryIntegrityTolerance',
+    'Get-VallyPassAtK',
+    'Measure-VallyMultiTrialMetrics',
     'Read-VallyResultsJsonl',
     'Get-VallyExitCategory',
     'Resolve-VallyCommandPath',

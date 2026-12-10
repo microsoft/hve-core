@@ -384,8 +384,8 @@ Describe 'VallyRunner module' -Tag 'Unit' {
         }
 
         It 'Preserves native identity and classifies <Status> without leaking status text' -Tag 'Diagnostic' -ForEach @(
-            @{ Status = 'error'; ExpectedStatus = 'error' }
-            @{ Status = 'synthetic-private-status'; ExpectedStatus = 'invalid' }
+            @{ Status = 'error'; ExpectedStatus = 'error'; ExpectedPassed = $false }
+            @{ Status = 'synthetic-private-status'; ExpectedStatus = 'invalid'; ExpectedPassed = $true }
         ) {
             $runDir = Join-Path $script:WorkRoot 'native-identity'
             New-Item -ItemType Directory -Path $runDir -Force | Out-Null
@@ -406,7 +406,7 @@ Describe 'VallyRunner module' -Tag 'Unit' {
             $trial.itemIdDigest | Should -Be (Get-AgentEvalValueDigest -Value 'synthetic-private-path::native::0')
             $trial.gradeStatus | Should -Be $ExpectedStatus
             $trial.allGradersPassed | Should -BeFalse
-            $trial.thresholdPassed | Should -BeTrue
+            $trial.thresholdPassed | Should -Be $ExpectedPassed
             ($trial | ConvertTo-Json -Depth 10) | Should -Not -Match 'synthetic-private'
         }
 
@@ -927,6 +927,163 @@ Describe 'VallyRunner module' -Tag 'Unit' {
         }
     }
 
+    Context 'Multi-trial reliability metrics' {
+        BeforeAll {
+            function New-ReliabilityRecord {
+                param([string]$Stimulus, [int]$Index, [int]$Total, $Score, $Passed, [string]$GradeStatus = 'success', [switch]$Errored)
+                $record = [ordered]@{ type = 'trial-result'; stimulus = $Stimulus; trialIndex = $Index; totalTrials = $Total; status = 'success'; durationMs = 1
+                    trajectory = [ordered]@{ stimulus = [ordered]@{ name = $Stimulus; prompt = 'synthetic-private-prompt' }; output = 'synthetic-private-output'; metrics = @{ wallTimeMs = 1 } } }
+                if ($Errored) {
+                    $record.status = 'error'
+                    $record.error = 'synthetic-private-error'
+                    return $record | ConvertTo-Json -Depth 10 -Compress
+                }
+                $grade = [ordered]@{ status = $GradeStatus }
+                $detail = [ordered]@{ configuredName = 'check'; graderType = 'program'; status = $GradeStatus; evidence = 'synthetic-private-evidence' }
+                if ($null -ne $Score) { $grade.score = $Score; $detail.score = $Score }
+                if ($null -ne $Passed) { $grade.passed = $Passed; $detail.passed = $Passed }
+                $grade.details = @($detail)
+                $record.gradeResult = $grade
+                return $record | ConvertTo-Json -Depth 10 -Compress
+            }
+
+            function New-ReliabilityRun {
+                param([object[]]$Trials, [AllowNull()]$Threshold, [string]$Stimulus = 'flaky')
+                $runDir = Join-Path $script:WorkRoot ('reliability-' + [Guid]::NewGuid())
+                New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+                $total = $Trials.Count
+                $lines = for ($i = 0; $i -lt $total; $i++) {
+                    $trial = $Trials[$i]
+                    if ($trial -ceq 'error') { New-ReliabilityRecord -Stimulus $Stimulus -Index $i -Total $total -Errored }
+                    else { New-ReliabilityRecord -Stimulus $Stimulus -Index $i -Total $total -Score $trial.Score -Passed $trial.Passed -GradeStatus $(if ($trial.GradeStatus) { $trial.GradeStatus } else { 'success' }) }
+                }
+                Set-Content -LiteralPath (Join-Path $runDir 'results.jsonl') -Value @($lines) -Encoding utf8
+                $inventory = [ordered]@{ $Stimulus = [ordered]@{ runs = $total; graders = @([ordered]@{ name = 'check'; type = 'program' }) } }
+                $aggregate = if ($null -ne $Threshold) { Read-VallyResultsJsonl -RunDir $runDir -Threshold $Threshold -ExpectedStimuli $inventory }
+                else { Read-VallyResultsJsonl -RunDir $runDir -ExpectedStimuli $inventory }
+                return @{ Aggregate = $aggregate; Inventory = $inventory; Threshold = $Threshold }
+            }
+
+            function New-ReliabilityDiagnostic {
+                param([hashtable]$Run, [switch]$Legacy)
+                $aggregate = $Run.Aggregate
+                $trials = @($aggregate.trialDiagnostics)
+                $baseFields = @('aggregateScore', 'aggregatePassed')
+                $reliabilityFields = @('evaluatedTrials', 'passedTrials', 'perTrialPassRate', 'passAtK', 'passToTheK', 'flaky', 'flakinessPercent')
+                return [ordered]@{ schemaVersion = '2.0.0'; runKey = 'synthetic.yaml'; configurationStatus = 'available'; specDigest = ('sha256:' + 'a' * 64); inputDigest = ('sha256:' + 'b' * 64)
+                    inputDigestScope = 'spec-only'; selectionDigest = (Get-AgentEvalValueDigest -Value $Run.Inventory); checkout = $null; executorModel = 'model'; judgeModels = @()
+                    versions = @{ vally = '0.21.0'; 'vally-cli' = '0.21.0' }; threshold = $Run.Threshold; expectedStimuli = $Run.Inventory; selectedAttempt = 1
+                    attempts = @([ordered]@{ runKey = 'synthetic.yaml'; ordinal = 1; selected = $true; selectionReason = 'fewest-errors-first-on-tie'; exitCategory = 'success'
+                        assertionsPassed = [int]$aggregate.assertionsPassed; assertionsFailed = [int]$aggregate.assertionsFailed; erroredTrials = [int]$aggregate.errored
+                        observedTrials = $trials.Count; recordIssues = @($aggregate.recordIssues); trials = $trials
+                        perStimulus = @(foreach ($name in $Run.Inventory.Keys) {
+                            $bucket = $aggregate.perStimulus[$name]
+                            $projection = [ordered]@{ stimulusName = $name; expectedTrials = [int]$Run.Inventory[$name].runs; observedTrials = [int]$bucket.trials }
+                            foreach ($field in $baseFields) { $projection[$field] = $bucket[$field] }
+                            if (-not $Legacy) { foreach ($field in $reliabilityFields) { $projection[$field] = $bucket[$field] } }
+                            $projection
+                        }) }) }
+            }
+        }
+
+        It 'Computes <Case> reliability from graded trial verdicts' -Tag 'Diagnostic' -ForEach @(
+            @{ Case = 'deterministic pass 3/3'; Scores = @(0.9, 0.8, 1.0); Evaluated = 3; PassedCount = 3; Rate = 1.0; AtK = 1.0; ToK = 1.0; Flaky = $false; Flakiness = 0.0; Aggregate = $true }
+            @{ Case = 'flaky aggregate-pass 2/3'; Scores = @(0.9, 0.9, 0.5); Evaluated = 3; PassedCount = 2; Rate = 2 / 3; AtK = 1.0; ToK = 8 / 27; Flaky = $true; Flakiness = 100 / 3; Aggregate = $true }
+            @{ Case = 'flaky aggregate-pass 1/3'; Scores = @(1.0, 0.6, 0.6); Evaluated = 3; PassedCount = 1; Rate = 1 / 3; AtK = 1.0; ToK = 1 / 27; Flaky = $true; Flakiness = 100 / 3; Aggregate = $true }
+            @{ Case = 'deterministic fail 0/3'; Scores = @(0.1, 0.2, 0.3); Evaluated = 3; PassedCount = 0; Rate = 0.0; AtK = 0.0; ToK = 0.0; Flaky = $false; Flakiness = 0.0; Aggregate = $false }
+            @{ Case = 'single pass 1/1'; Scores = @(0.9); Evaluated = 1; PassedCount = 1; Rate = 1.0; AtK = 1.0; ToK = 1.0; Flaky = $false; Flakiness = 0.0; Aggregate = $true }
+            @{ Case = 'single fail 0/1'; Scores = @(0.2); Evaluated = 1; PassedCount = 0; Rate = 0.0; AtK = 0.0; ToK = 0.0; Flaky = $false; Flakiness = 0.0; Aggregate = $false }
+            @{ Case = 'partial pass 4/5'; Scores = @(0.9, 0.9, 0.9, 0.9, 0.1); Evaluated = 5; PassedCount = 4; Rate = 0.8; AtK = 1.0; ToK = 0.32768; Flaky = $true; Flakiness = 20.0; Aggregate = $true }
+            @{ Case = 'partial errored 1/2 with one errored'; Scores = @(0.9, 'error', 0.1); Evaluated = 2; PassedCount = 1; Rate = 0.5; AtK = 1.0; ToK = 0.25; Flaky = $true; Flakiness = 50.0; Aggregate = $false }
+        ) {
+            $trials = @(foreach ($score in $Scores) { if ($score -ceq 'error') { 'error' } else { @{ Score = $score; Passed = $true } } })
+            $run = New-ReliabilityRun -Trials $trials -Threshold 0.65
+            $bucket = $run.Aggregate.perStimulus['flaky']
+
+            $bucket.evaluatedTrials | Should -Be $Evaluated
+            $bucket.passedTrials | Should -Be $PassedCount
+            [math]::Abs($bucket.perTrialPassRate - $Rate) | Should -BeLessThan 1e-9
+            [math]::Abs($bucket.passAtK - $AtK) | Should -BeLessThan 1e-9
+            [math]::Abs($bucket.passToTheK - $ToK) | Should -BeLessThan 1e-9
+            $bucket.flaky | Should -Be $Flaky
+            [math]::Abs($bucket.flakinessPercent - $Flakiness) | Should -BeLessThan 1e-9
+            $bucket.aggregatePassed | Should -Be $Aggregate
+        }
+
+        It 'Returns null rates and flag when every trial errored before a verdict' -Tag 'Diagnostic' {
+            $run = New-ReliabilityRun -Trials @('error', 'error', 'error') -Threshold 0.65
+            $bucket = $run.Aggregate.perStimulus['flaky']
+
+            $bucket.evaluatedTrials | Should -Be 0
+            $bucket.passedTrials | Should -Be 0
+            foreach ($field in @('perTrialPassRate', 'passAtK', 'passToTheK', 'flaky', 'flakinessPercent')) { $bucket[$field] | Should -BeNullOrEmpty }
+            (Test-VallyDiagnosticEvidence -Diagnostics (New-ReliabilityDiagnostic -Run $run) -RunKey 'synthetic.yaml').contractValid | Should -BeTrue
+        }
+
+        It 'Uses the binary passed verdict when the spec omits a threshold' -Tag 'Diagnostic' {
+            $run = New-ReliabilityRun -Threshold $null -Trials @(
+                @{ Score = 0.1; Passed = $true },
+                @{ Score = 0.9; Passed = $false },
+                @{ Score = 1.0; Passed = $null }
+            )
+            $bucket = $run.Aggregate.perStimulus['flaky']
+
+            @($run.Aggregate.trialDiagnostics | ForEach-Object thresholdPassed) | Should -Be @($true, $false, $false)
+            $bucket.evaluatedTrials | Should -Be 3
+            $bucket.passedTrials | Should -Be 1
+            $bucket.flaky | Should -BeTrue
+            (Test-VallyDiagnosticEvidence -Diagnostics (New-ReliabilityDiagnostic -Run $run) -RunKey 'synthetic.yaml').contractValid | Should -BeTrue
+        }
+
+        It 'Fails a grading-error trial closed despite a passing score and keeps the contract valid' -Tag 'Diagnostic' {
+            $run = New-ReliabilityRun -Threshold 0.65 -Trials @(
+                @{ Score = 1.0; Passed = $true; GradeStatus = 'error' },
+                @{ Score = 1.0; Passed = $true }
+            )
+            $bucket = $run.Aggregate.perStimulus['flaky']
+
+            $run.Aggregate.trialDiagnostics[0].thresholdPassed | Should -BeFalse
+            $bucket.passedTrials | Should -Be 1
+            $bucket.evaluatedTrials | Should -Be 2
+            $evidence = Test-VallyDiagnosticEvidence -Diagnostics (New-ReliabilityDiagnostic -Run $run) -RunKey 'synthetic.yaml'
+            $evidence.contractValid | Should -BeTrue
+            $evidence.integrityPassed | Should -BeFalse
+            $evidence.issues | Should -Contain 'grading-error'
+        }
+
+        It 'Accepts legacy and full aggregate buckets after a JSON round trip' -Tag 'Diagnostic' {
+            $run = New-ReliabilityRun -Threshold 0.65 -Trials @(@{ Score = 0.9; Passed = $true }, @{ Score = 0.9; Passed = $true }, @{ Score = 0.5; Passed = $false })
+            foreach ($legacy in @($true, $false)) {
+                $roundTrip = New-ReliabilityDiagnostic -Run $run -Legacy:$legacy | ConvertTo-Json -Depth 50 | ConvertFrom-Json -AsHashtable -Depth 50
+                @($roundTrip.attempts[0].perStimulus[0].Keys).Count | Should -Be $(if ($legacy) { 5 } else { 12 })
+                $evidence = Test-VallyDiagnosticEvidence -Diagnostics $roundTrip -RunKey 'synthetic.yaml'
+                $evidence.contractValid | Should -BeTrue
+                $evidence.integrityPassed | Should -BeTrue
+            }
+            (New-ReliabilityDiagnostic -Run $run | ConvertTo-Json -Depth 50) | Should -Not -Match 'synthetic-private'
+        }
+
+        It 'Rejects an aggregate bucket with <Case>' -Tag 'Diagnostic' -ForEach @(
+            @{ Case = 'a partial reliability group'; Mutate = { param($b) $b.Remove('flakinessPercent') } }
+            @{ Case = 'an unknown field'; Mutate = { param($b) $b['rawOutput'] = 'synthetic-private-output' } }
+            @{ Case = 'a tampered evaluatedTrials'; Mutate = { param($b) $b['evaluatedTrials'] = 2 } }
+            @{ Case = 'a tampered passedTrials'; Mutate = { param($b) $b['passedTrials'] = 3 } }
+            @{ Case = 'a tampered perTrialPassRate'; Mutate = { param($b) $b['perTrialPassRate'] = 0.7 } }
+            @{ Case = 'a tampered passAtK'; Mutate = { param($b) $b['passAtK'] = 0.5 } }
+            @{ Case = 'a tampered passToTheK'; Mutate = { param($b) $b['passToTheK'] = 1.0 } }
+            @{ Case = 'a tampered flaky flag'; Mutate = { param($b) $b['flaky'] = $false } }
+            @{ Case = 'a tampered flakinessPercent'; Mutate = { param($b) $b['flakinessPercent'] = 10.0 } }
+        ) {
+            $run = New-ReliabilityRun -Threshold 0.65 -Trials @(@{ Score = 0.9; Passed = $true }, @{ Score = 0.9; Passed = $true }, @{ Score = 0.5; Passed = $false })
+            $diagnostics = New-ReliabilityDiagnostic -Run $run
+            & $Mutate $diagnostics.attempts[0].perStimulus[0]
+
+            $evidence = Test-VallyDiagnosticEvidence -Diagnostics $diagnostics -RunKey 'synthetic.yaml'
+            $evidence.contractValid | Should -BeFalse
+            $evidence.issues | Should -Contain 'invalid-diagnostic-contract'
+        }
+    }
+
     Context 'Invoke-VallySpec (stub)' {
         It 'Emits a verifiable complete diagnostic contract using native-shaped records' -Tag 'DiagnosticIntegration' {
             $specPath = Join-Path $script:WorkRoot 'configured.yaml'
@@ -952,6 +1109,14 @@ Describe 'VallyRunner module' -Tag 'Unit' {
             $trial.observedTurns | Should -Be 1
             $trial.responseTurns | Should -Be 1
             $trial.wallTimeMs | Should -Be 12
+            $bucket = $result.diagnostics.attempts[0].perStimulus[0]
+            @($bucket.Keys) | Should -Be @('stimulusName', 'expectedTrials', 'observedTrials', 'aggregateScore', 'aggregatePassed',
+                'evaluatedTrials', 'passedTrials', 'perTrialPassRate', 'passAtK', 'passToTheK', 'flaky', 'flakinessPercent')
+            $bucket.evaluatedTrials | Should -Be 2
+            $bucket.passedTrials | Should -Be 2
+            $bucket.passToTheK | Should -Be 1.0
+            $bucket.flaky | Should -BeFalse
+            ($result.diagnostics | ConvertTo-Json -Depth 50) | Should -Not -Match 'Synthetic prompt|Synthetic response|stub output for|synthetic::'
         }
 
         It 'Recovers a transient errored trial inside its attempt and keeps the evidence complete' -Tag 'DiagnosticIntegration' {
@@ -1803,6 +1968,55 @@ stimuli:
         $trial.errorCategory | Should -Be 'unknown'
         $trial.elapsedMs | Should -BeNullOrEmpty
         $trial.observedShellTools | Should -BeNullOrEmpty
+    }
+
+    It 'Reports a flaky aggregate-passing stimulus without changing the verdict' -Tag 'DiagnosticIntegration' {
+        $spec = @{
+            name = 'reliability'; defaults = @{ runs = 3 }; scoring = @{ threshold = 0.6 }
+            stimuli = @(
+                @{ name = 'wobbly'; prompt = 'synthetic'; tags = @{ skill = 'pr-reference'; advisory = 'false' }; graders = @(@{ name = 'check'; type = 'program' }) },
+                @{ name = 'steady'; prompt = 'synthetic'; tags = @{ skill = 'pr-reference'; advisory = 'true' }; graders = @(@{ name = 'check'; type = 'program' }) }
+            )
+        } | ConvertTo-Yaml
+        $fx = New-EvalFixture -Artifacts @(@{ kind = 'skill'; artifactId = 'pr-reference'; path = '.github/skills/shared/pr-reference/SKILL.md'; status = 'M' }) `
+            -Specs @(@{ Name = 'reliability.yaml'; Yaml = $spec })
+        $env:STUB_VALLY_MODE = 'diagnostic'
+        $env:STUB_VALLY_DIAGNOSTIC_CASE = 'flaky'
+        try {
+            & pwsh -NoProfile -File $script:ScriptPath -ManifestPath $fx.ManifestPath -EvalRoot $fx.EvalRoot `
+                -LogsDir $fx.LogsDir -RepoRoot $fx.Root -VallyCommand $script:StubPath -SkipInputModeration -SkipOutputModeration *> $null
+            $LASTEXITCODE | Should -Be 0
+        }
+        finally {
+            Remove-Item Env:\STUB_VALLY_MODE, Env:\STUB_VALLY_DIAGNOSTIC_CASE -ErrorAction SilentlyContinue
+        }
+
+        $summaryText = Get-Content -Raw $fx.SummaryPath
+        $summary = $summaryText | ConvertFrom-Json -Depth 50
+        $summary.totals.failedSpecs | Should -Be 0
+        $summary.totals.flakyStimuli | Should -Be 1
+        $summary.perSpec[0].status | Should -Be 'pass'
+        $summary.perSpec[0].integrity.integrityPassed | Should -BeTrue
+        $summary.perSpec[0].flakyStimulusCount | Should -Be 1
+        $flaky = $summary.perSpec[0].flakyStimuli[0]
+        @($flaky.PSObject.Properties.Name) | Should -Be @('stimulusName', 'specPath', 'tag', 'advisory', 'passedTrials', 'evaluatedTrials',
+            'expectedTrials', 'perTrialPassRate', 'passAtK', 'passToTheK', 'flakinessPercent', 'aggregatePassed')
+        $flaky.stimulusName | Should -Be 'wobbly'
+        $flaky.specPath | Should -Match 'reliability\.yaml$'
+        $flaky.advisory | Should -BeFalse
+        $flaky.passedTrials | Should -Be 2
+        $flaky.evaluatedTrials | Should -Be 3
+        $flaky.expectedTrials | Should -Be 3
+        [math]::Abs($flaky.passToTheK - 8 / 27) | Should -BeLessThan 1e-9
+        [math]::Abs($flaky.flakinessPercent - 100 / 3) | Should -BeLessThan 1e-9
+        $flaky.aggregatePassed | Should -BeTrue
+        $summary.perArtifact[0].status | Should -Be 'pass'
+        $summary.perArtifact[0].flakyStimulusCount | Should -Be 1
+        $summary.perArtifact[0].flakyStimuli[0].stimulusName | Should -Be 'wobbly'
+
+        $resultsText = Get-Content -Raw (Join-Path $fx.Root $summary.perArtifact[0].resultsFile)
+        ($resultsText | ConvertFrom-Json -Depth 50).flakyStimulusCount | Should -Be 1
+        foreach ($text in @($summaryText, $resultsText)) { $text | Should -Not -Match 'Synthetic prompt|Synthetic response|stub output for' }
     }
 
     It 'Exits 0 and aggregates passing trials per artifact' -Tag 'DiagnosticIntegration' {
@@ -3864,6 +4078,53 @@ stimuli:
     It 'Falls back to the full set when the tag filter matches no stimulus' {
         $map = Get-SpecStimulusAdvisoryMap -SpecPath $script:MixedSpec -TagFilter 'agent=does-not-exist'
         $map.Keys.Count | Should -Be 3
+    }
+}
+
+Describe 'Flaky stimulus projection' -Tag 'Unit' {
+    BeforeAll {
+        . $script:ScriptPath
+        function New-FlakyBucket([int]$Passed, [int]$Evaluated) {
+            $bucket = [ordered]@{ assertionsPassed = $Passed; assertionsFailed = $Evaluated - $Passed; trials = $Evaluated; aggregatePassed = $true }
+            $metrics = Measure-VallyMultiTrialMetrics -EvaluatedTrials $Evaluated -PassedTrials $Passed
+            foreach ($key in $metrics.Keys) { $bucket[$key] = $metrics[$key] }
+            return $bucket
+        }
+    }
+
+    It 'Emits only configured flaky stimuli with per-stimulus or spec-level advisory posture' {
+        $result = @{
+            isAdvisory = $true
+            perStimulusAdvisory = @{ blocking = $false }
+            diagnostics = [ordered]@{ expectedStimuli = [ordered]@{ blocking = @{ runs = 3 }; fallback = @{ runs = 5 }; steady = @{ runs = 3 } } }
+            perStimulus = [ordered]@{
+                fallback = (New-FlakyBucket 4 5)
+                blocking = (New-FlakyBucket 1 3)
+                steady = (New-FlakyBucket 3 3)
+                'synthetic-private-unexpected' = (New-FlakyBucket 1 3)
+            }
+        }
+
+        $records = @(Get-SpecFlakyStimulusList -Result $result -SpecPath 'evals/spec.yaml' -Tag 'skill=x')
+
+        @($records | ForEach-Object stimulusName) | Should -Be @('blocking', 'fallback')
+        $records[0].advisory | Should -BeFalse
+        $records[1].advisory | Should -BeTrue
+        $records[1].expectedTrials | Should -Be 5
+        ($records | ConvertTo-Json -Depth 5) | Should -Not -Match 'synthetic-private'
+    }
+
+    It 'Deduplicates records shared by one run key and sorts blocking, then lowest pass^k' {
+        $make = { param($Name, $Advisory, $ToK) [ordered]@{ stimulusName = $Name; specPath = 'evals/spec.yaml'; tag = ''; advisory = $Advisory; passToTheK = $ToK; flakinessPercent = 10.0 } }
+        $records = @(Select-FlakyStimulusList -Records @(
+                (& $make 'b' $true 0.1), (& $make 'a' $false 0.5), (& $make 'c' $false 0.2), (& $make 'a' $false 0.5)
+            ))
+
+        @($records | ForEach-Object stimulusName) | Should -Be @('c', 'a', 'b')
+    }
+
+    It 'Returns no records without a configured inventory' {
+        @(Get-SpecFlakyStimulusList -Result @{ perStimulus = [ordered]@{ s = (New-FlakyBucket 1 3) } } -SpecPath 'x' -Tag '') | Should -HaveCount 0
     }
 }
 

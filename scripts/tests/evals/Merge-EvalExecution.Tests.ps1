@@ -61,6 +61,15 @@ BeforeAll {
                 assertionsPassed = $Runs; assertionsFailed = 0; erroredTrials = 0; observedTrials = $Runs; recordIssues = @(); trials = $trials
                 perStimulus = @([ordered]@{ stimulusName = 'synthetic'; expectedTrials = $Runs; observedTrials = $Runs; aggregateScore = 1.0; aggregatePassed = $true }) }) }
     }
+    function Add-FanInReliability([System.Collections.IDictionary]$Diagnostics) {
+        $attempt = $Diagnostics.attempts[0]
+        foreach ($bucket in $attempt.perStimulus) {
+            $observed = @($attempt.trials | Where-Object { $_.stimulusName -eq $bucket.stimulusName })
+            $metrics = Measure-VallyMultiTrialMetrics -EvaluatedTrials @($observed | Where-Object { $_.thresholdPassed -is [bool] }).Count `
+                -PassedTrials @($observed | Where-Object { $_.thresholdPassed -eq $true }).Count
+            foreach ($key in $metrics.Keys) { $bucket[$key] = $metrics[$key] }
+        }
+    }
 }
 
 Describe 'Merge-EvalExecution.ps1' -Tag 'Unit' {
@@ -255,6 +264,52 @@ Describe 'Merge-EvalExecution.ps1' -Tag 'Unit' {
         { Merge-EvalSummaryValue -Plan $plan -Summary $summaries } | Should -Throw '*wrong manifest digests*'
     }
 
+    It 'preserves reliability fields and sums optional flaky totals across producers' {
+        $plan = New-FanInPlan
+        $summaries = New-ValidFanInSummary $plan
+        Add-FanInReliability $summaries[0].perSpec[0].diagnostics
+        $summaries[0].perSpec[0] | Add-Member -NotePropertyName flakyStimuli -NotePropertyValue @([ordered]@{ stimulusName = 'synthetic'; passToTheK = 0.25 })
+        $summaries[0].totals | Add-Member -NotePropertyName flakyStimuli -NotePropertyValue 1
+        $summaries[1].totals | Add-Member -NotePropertyName flakyStimuli -NotePropertyValue 2
+
+        $result = Merge-EvalSummaryValue -Plan $plan -Summary $summaries
+
+        $result.totals.flakyStimuli | Should -Be 3
+        $result.totals.failedSpecs | Should -Be 0
+        $spec = @($result.perSpec | Where-Object specPath -eq 'alpha.yaml')[0]
+        $spec.integrity.integrityPassed | Should -BeTrue
+        $spec.diagnostics.attempts[0].perStimulus[0].passToTheK | Should -Be 1.0
+        $spec.flakyStimuli[0].stimulusName | Should -Be 'synthetic'
+        ($result | ConvertTo-Json -Depth 50) | Should -Not -Match 'synthetic-private'
+    }
+    It 'records a grading-error trial with a passing score as an integrity failure rather than a contract failure' {
+        $plan = New-FanInPlan
+        $summaries = New-ValidFanInSummary $plan
+        $diagnostics = $summaries[0].perSpec[0].diagnostics
+        $trial = $diagnostics.attempts[0].trials[1]
+        $trial.gradeStatus = 'error'
+        $trial.thresholdPassed = $false
+        $trial.allGradersPassed = $false
+        $diagnostics.attempts[0].assertionsPassed = 1
+        $diagnostics.attempts[0].assertionsFailed = 1
+        Add-FanInReliability $diagnostics
+
+        $result = Merge-EvalSummaryValue -Plan $plan -Summary $summaries
+
+        $spec = @($result.perSpec | Where-Object specPath -eq 'alpha.yaml')[0]
+        $spec.integrity.contractValid | Should -BeTrue
+        $spec.integrity.issues | Should -Contain 'grading-error'
+        $spec.status | Should -Be 'integrity-failure'
+        $spec.diagnostics.attempts[0].perStimulus[0].flaky | Should -BeTrue
+    }
+    It 'rejects tampered reliability fields on a shard' {
+        $plan = New-FanInPlan
+        $summaries = New-ValidFanInSummary $plan
+        Add-FanInReliability $summaries[0].perSpec[0].diagnostics
+        $summaries[0].perSpec[0].diagnostics.attempts[0].perStimulus[0].passToTheK = 0.5
+        { Merge-EvalSummaryValue -Plan $plan -Summary $summaries } | Should -Throw '*invalid diagnostic contract*'
+    }
+
     It 'writes bounded summary and status evidence on contract failure' {
         $planPath = Join-Path $TestDrive 'plan.json'
         $summaryDirectory = Join-Path $TestDrive 'summaries'
@@ -268,7 +323,9 @@ Describe 'Merge-EvalExecution.ps1' -Tag 'Unit' {
             -OutputPath $outputPath -StatusPath $statusPath 2>$null
 
         $LASTEXITCODE | Should -Be 2
-        (Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json).fanInStatus | Should -Be 'contract-failure'
+        $fallback = Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json
+        $fallback.fanInStatus | Should -Be 'contract-failure'
+        $fallback.totals.flakyStimuli | Should -Be 0
         (Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json).category | Should -Be 'contract'
     }
 

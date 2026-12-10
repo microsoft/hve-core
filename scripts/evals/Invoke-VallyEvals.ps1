@@ -367,6 +367,94 @@ function Write-JsonFile {
     Set-Content -LiteralPath $Path -Value $json -Encoding utf8NoBOM
 }
 
+function Select-FlakyStimulusList {
+    <#
+    .SYNOPSIS
+    Deduplicates and orders flaky stimulus records for reporting.
+    .DESCRIPTION
+    Keeps the first record per spec path, tag, and stimulus name, then sorts
+    blocking before advisory, lowest pass^k first, highest flakiness first, and
+    stimulus name.
+    .PARAMETER Records
+    Bounded flaky stimulus records.
+    .OUTPUTS
+    [object[]] Sorted unique records.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([AllowNull()][AllowEmptyCollection()][object[]]$Records)
+
+    $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $unique = @(foreach ($record in @($Records)) {
+            if ($null -eq $record) { continue }
+            if ($seen.Add("$($record.specPath)`0$($record.tag)`0$($record.stimulusName)")) { $record }
+        })
+    return @($unique | Sort-Object -CaseSensitive -Property @(
+            @{ Expression = { [int][bool]$_.advisory } },
+            @{ Expression = { [double]$_.passToTheK } },
+            @{ Expression = { [double]$_.flakinessPercent }; Descending = $true },
+            @{ Expression = { [string]$_.stimulusName } }
+        ))
+}
+
+function Get-SpecFlakyStimulusList {
+    <#
+    .SYNOPSIS
+    Projects a spec run's flaky stimuli into bounded reliability records.
+    .DESCRIPTION
+    Emits only stimuli the spec configured, as recorded in the run's diagnostic
+    inventory, and only counts, rates, flags, and configured identifiers, so no
+    prompt, model output, or grader text reaches published summaries. Flakiness
+    is informational and never changes a spec verdict.
+    .PARAMETER Result
+    Spec result carrying perStimulus, diagnostics, and advisory posture.
+    .PARAMETER SpecPath
+    Repository-relative spec path recorded on each record.
+    .PARAMETER Tag
+    Tag filter recorded on each record.
+    .OUTPUTS
+    [object[]] Sorted bounded flaky stimulus records.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param(
+        [Parameter(Mandatory = $true)][System.Collections.IDictionary]$Result,
+        [AllowNull()][AllowEmptyString()][string]$SpecPath,
+        [AllowNull()][AllowEmptyString()][string]$Tag
+    )
+
+    $diagnostics = if ($Result.Contains('diagnostics')) { $Result['diagnostics'] } else { $null }
+    $inventory = if ($diagnostics -is [System.Collections.IDictionary] -and $diagnostics.Contains('expectedStimuli')) { $diagnostics['expectedStimuli'] } else { $null }
+    $perStimulus = if ($Result.Contains('perStimulus')) { $Result['perStimulus'] } else { $null }
+    if ($inventory -isnot [System.Collections.IDictionary] -or $perStimulus -isnot [System.Collections.IDictionary]) { return @() }
+    $advisoryMap = if ($Result.Contains('perStimulusAdvisory')) { $Result['perStimulusAdvisory'] } else { $null }
+    $specAdvisory = $Result.Contains('isAdvisory') -and [bool]$Result['isAdvisory']
+
+    $records = foreach ($name in @($perStimulus.Keys)) {
+        if ($name -isnot [string] -or -not $inventory.Contains($name)) { continue }
+        $bucket = $perStimulus[$name]
+        if ($bucket -isnot [System.Collections.IDictionary] -or $bucket['flaky'] -ne $true) { continue }
+        $advisory = if ($advisoryMap -is [System.Collections.IDictionary] -and $advisoryMap.Contains($name)) { [bool]$advisoryMap[$name] } else { $specAdvisory }
+        $configured = $inventory[$name]
+        $expectedTrials = if ($configured -is [System.Collections.IDictionary] -and $configured.Contains('runs')) { [int]$configured['runs'] } else { [int]$bucket['trials'] }
+        [ordered]@{
+            stimulusName = $name
+            specPath = $SpecPath
+            tag = $Tag
+            advisory = $advisory
+            passedTrials = [int]$bucket['passedTrials']
+            evaluatedTrials = [int]$bucket['evaluatedTrials']
+            expectedTrials = $expectedTrials
+            perTrialPassRate = [double]$bucket['perTrialPassRate']
+            passAtK = [double]$bucket['passAtK']
+            passToTheK = [double]$bucket['passToTheK']
+            flakinessPercent = [double]$bucket['flakinessPercent']
+            aggregatePassed = if ($bucket['aggregatePassed'] -is [bool]) { $bucket['aggregatePassed'] } else { $null }
+        }
+    }
+    return @(Select-FlakyStimulusList -Records @($records))
+}
+
 # Skip the eval workflow below when dot-sourced (e.g. by Pester unit tests) so
 # callers can load the helper functions without executing a run.
 if ($MyInvocation.InvocationName -ne '.') {
@@ -567,6 +655,7 @@ if ($artifacts.Count -eq 0 -and -not $equivalenceWorkPending) {
             assertionsFailed = 0
             durationMs       = 0
             failedSpecs      = 0
+            flakyStimuli     = 0
         }
         perArtifact  = @()
         perSpec      = @()
@@ -1261,6 +1350,7 @@ foreach ($plan in $artifactPlan) {
     $artifactHasEvaluatorError = $false
     $artifactHasToleratedGap = $false
     $artifactFailedOrErroredTrials = [System.Collections.Generic.List[object]]::new()
+    $artifactFlakyStimuli = [System.Collections.Generic.List[object]]::new()
     $specBreakdown     = [System.Collections.Generic.List[object]]::new()
     $allSpecsRan       = @($plan.specRuns).Count -gt 0
 
@@ -1316,6 +1406,10 @@ foreach ($plan in $artifactPlan) {
                 $artifactFailedOrErroredTrials.Add($trial) | Out-Null
             }
         }
+        $specPathForFlaky = if ($r.ContainsKey('specRel')) { $r.specRel } else { $runKey }
+        foreach ($flakyStimulus in @(Get-SpecFlakyStimulusList -Result $r -SpecPath $specPathForFlaky -Tag $r.tag)) {
+            $artifactFlakyStimuli.Add($flakyStimulus) | Out-Null
+        }
 
         $specEntry = [ordered]@{
             specPath         = $r.specRel
@@ -1351,6 +1445,7 @@ foreach ($plan in $artifactPlan) {
     # Means derive from summed totals; $null marks a run with no token measurement.
     $meanInputTokensPerTrial = if ($artifactTokenTrials -gt 0) { [math]::Round($artifactInputTokens / $artifactTokenTrials, 1) } else { $null }
     $meanCacheReadTokensPerTrial = if ($artifactTokenTrials -gt 0) { [math]::Round($artifactCacheReadTokens / $artifactTokenTrials, 1) } else { $null }
+    $artifactFlakyList = @(Select-FlakyStimulusList -Records @($artifactFlakyStimuli))
 
     $artifactKey  = Get-ArtifactFileKey -Kind $plan.kind -ArtifactId $plan.artifactId
     $artifactFile = Join-Path -Path $resolvedLogsDir -ChildPath "eval-results-$artifactKey.json"
@@ -1375,6 +1470,8 @@ foreach ($plan in $artifactPlan) {
         authoritativeStimuliFailed = $artifactAuthoritativeStimuliFailed
         advisoryStimuliFailed = $artifactAdvisoryStimuliFailed
         toleratedFailed     = $artifactToleratedFailed
+        flakyStimulusCount  = $artifactFlakyList.Count
+        flakyStimuli        = $artifactFlakyList
         failedOrErroredTrials = @($artifactFailedOrErroredTrials)
         specs               = @($specBreakdown)
     }
@@ -1401,6 +1498,8 @@ foreach ($plan in $artifactPlan) {
         authoritativeStimuliFailed = $artifactAuthoritativeStimuliFailed
         advisoryStimuliFailed = $artifactAdvisoryStimuliFailed
         toleratedFailed     = $artifactToleratedFailed
+        flakyStimulusCount  = $artifactFlakyList.Count
+        flakyStimuli        = $artifactFlakyList
         failedOrErroredTrials = @($artifactFailedOrErroredTrials)
         specCount           = $specBreakdown.Count
         resultsFile         = "logs/eval-results-$artifactKey.json"
@@ -1435,12 +1534,16 @@ foreach ($runKey in $specResults.Keys) {
         $record['authoritativePassed'] = [int]$r.authoritativePassed
         $record['perStimulusAdvisory'] = $r.perStimulusAdvisory
     }
+    $specFlakyStimuli = @(Get-SpecFlakyStimulusList -Result $r -SpecPath $record.specPath -Tag $record.tag)
+    $record['flakyStimulusCount'] = $specFlakyStimuli.Count
+    $record['flakyStimuli'] = $specFlakyStimuli
     $perSpec.Add($record) | Out-Null
 }
 
 $totalPassed   = 0
 $totalFailed   = 0
 $totalDuration = 0
+$totalFlakyStimuli = @(Select-FlakyStimulusList -Records @($perSpec | ForEach-Object { $_.flakyStimuli })).Count
 foreach ($s in $perSpec) {
     $totalPassed   += [int]$s.assertionsPassed
     $totalFailed   += [int]$s.assertionsFailed
@@ -1462,6 +1565,7 @@ $summary = [ordered]@{
         assertionsFailed = $totalFailed
         durationMs       = $totalDuration
         failedSpecs      = $failedSpecs
+        flakyStimuli     = $totalFlakyStimuli
     }
     perArtifact  = @($perArtifact)
     perSpec      = @($perSpec)
