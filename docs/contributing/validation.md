@@ -3,7 +3,7 @@ title: Validation Commands and CI-Owned Lanes
 description: Choose local-safe validation defaults and reproduce CI-owned documentation and evaluation lanes when their prerequisites are available
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-11-06
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - validation
@@ -184,10 +184,11 @@ also read UI assets and the repository project entries.
 Reproduce a project locally with `node --test` from its directory, or use a
 package command:
 
-| Project                         | Command                   |
-|---------------------------------|---------------------------|
-| Copilot extensions and canvases | `npm run test:extensions` |
-| HVE slides skill and decks      | `npm run test:slides`     |
+| Project                         | Command                        |
+|---------------------------------|--------------------------------|
+| Copilot extensions and canvases | `npm run test:extensions`      |
+| HVE slides skill and decks      | `npm run test:slides`          |
+| Setup Local Dev skill           | `npm run test:setup-local-dev` |
 
 ## Install behind a restricted network
 

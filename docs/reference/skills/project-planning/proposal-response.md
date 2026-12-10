@@ -1,9 +1,9 @@
 ---
 title: proposal-response
 description: "Build traceable internal-review proposal, RFI, RFP, tender, bid, and questionnaire responses from supplied questions and approved sources. Use to analyze questions, contribute business or product evidence, or draft qualified responses."
-sidebar_position: 14
+sidebar_position: 15
 author: Microsoft
-ms.date: 2026-10-27
+ms.date: 2026-11-18
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                               |
 |-------------|-------------------------------------------------------------------------------------|
 | Kind        | skill                                                                               |
-| Source      | `.github/skills/project-planning/proposal-response`                                 |
+| Source      | `.github/plugins/project-planning/skills/project-planning/proposal-response`        |
 | Invocation  | Invoked directly as `/proposal-response`, or loaded on demand by referencing agents |
 | Interactive | No                                                                                  |
 <!-- END AUTO-GENERATED: metadata -->

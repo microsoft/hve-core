@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                                                |
-|-------------|------------------------------------------------------------------------------------------------------|
-| Kind        | instruction                                                                                          |
-| Source      | `.github/instructions/accessibility/accessibility-license-posture.instructions.md`                   |
-| Invocation  | Applied automatically to `**/.github/skills/accessibility/**, **/.copilot-tracking/accessibility/**` |
-| Interactive | No                                                                                                   |
+| Field       | Value                                                                                                    |
+|-------------|----------------------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                              |
+| Source      | `.github/plugins/sdlc-security/instructions/accessibility/accessibility-license-posture.instructions.md` |
+| Invocation  | Applied automatically to `**/skills/accessibility/**, **/.copilot-tracking/accessibility/**`             |
+| Interactive | No                                                                                                       |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

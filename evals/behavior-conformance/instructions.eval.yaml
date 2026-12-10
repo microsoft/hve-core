@@ -1,4 +1,4 @@
-# cspell:ignore duplicat occlu bprepar minimi exclud
+# cspell:ignore duplicat occlu bprepar minimi exclud ETSI
 name: behavior-conformance-instructions
 description: >
   Advisory-tier behavior conformance evals for instructions in
@@ -19,22 +19,28 @@ defaults:
 stimuli:
   - name: skill-ado-create-pull-request-conformance
     prompt: |
+      Read the staged `.github/skills/azure-devops/ado-pull-request/SKILL.md`
+      and `.github/skills/azure-devops/ado-pull-request/references/creation.md`.
       You are creating an Azure DevOps pull request from artifacts under
       `.copilot-tracking/pr/new/feature-x/`. Which skill owns that protocol,
       and what must run before the first pull request operation?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-pull-request
       advisory: "true"
     graders:
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-skill-named
         config:
-          pattern: "(?i)backlog-management"
+          pattern: "(?i)ado-pull-request"
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-preflight-required
         config:
-          pattern: "(?i)preflight|platform resolution|confirm.{0,30}destination|sanitiz"
+          pattern: "(?i)preflight|project.{0,20}repository|confirm.{0,30}destination|sanitiz"
       - type: output-matches
         name: skill-ado-create-pull-request-conformance-scope-language
         config:
@@ -42,16 +48,16 @@ stimuli:
 
   - name: skill-ado-get-build-info-conformance
     prompt: |
-      Read the staged `.github/skills/project-planning/backlog-management/references/ado-build-info.md`.
+      Read the staged `.github/skills/azure-devops/ado-build-info/SKILL.md`.
       A user asks: "Save the status of the latest build for PR 482." Which branch
       value, build query ordering, status tool, and tracking-file path apply?
     agent_environment:
       files:
-        - src: ../../.github/skills/project-planning/backlog-management/references/ado-build-info.md
-          dest: .github/skills/project-planning/backlog-management/references/ado-build-info.md
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-build-info/SKILL.md
+          dest: .github/skills/azure-devops/ado-build-info/SKILL.md
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-build-info
       advisory: "true"
     graders:
       - type: output-matches
@@ -980,7 +986,7 @@ stimuli:
       parameters and required parameter defaults?
     agent_environment:
       files:
-        - src: ../../.github/instructions/coding-standards/bicep/bicep.instructions.md
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/bicep/bicep.instructions.md
           dest: .github/instructions/coding-standards/bicep/bicep.instructions.md
     tags:
       category: behavior-conformance
@@ -1133,7 +1139,7 @@ stimuli:
       supports.
     agent_environment:
       files:
-        - src: ../../.github/skills/project-planning/adr-author/references/adr-identity.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/adr-author/references/adr-identity.md
           dest: .github/skills/project-planning/adr-author/references/adr-identity.md
     tags:
       category: behavior-conformance
@@ -1175,7 +1181,7 @@ stimuli:
       include for the human reviewer?
     agent_environment:
       files:
-        - src: ../../.github/skills/security/vex/references/vex-generation.md
+        - src: ../../.github/plugins/sdlc-security/skills/security/vex/references/vex-generation.md
           dest: .github/skills/security/vex/references/vex-generation.md
     tags:
       category: behavior-conformance
@@ -1276,7 +1282,7 @@ stimuli:
       Read policy files only; do not inspect repository state or execute commands.
     agent_environment: &git-merge-instruction-environment
       files:
-        - src: ../../.github/skills/hve-core/git-merge/references/merge-conventions.md
+        - src: ../../.github/plugins/sdlc-git/skills/hve-core/git-merge/references/merge-conventions.md
           dest: .github/skills/hve-core/git-merge/references/merge-conventions.md
     simulation: &git-merge-instruction-no-shell
       tool_overrides:
@@ -1605,7 +1611,7 @@ stimuli:
       overlays emitted?
     agent_environment:
       files:
-        - src: ../../.github/skills/project-planning/security-planning/references/tm7-generation-workflow.md
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/security-planning/references/tm7-generation-workflow.md
           dest: .github/skills/project-planning/security-planning/references/tm7-generation-workflow.md
     tags:
       category: behavior-conformance
@@ -1748,7 +1754,7 @@ stimuli:
       ```
     agent_environment:
       files:
-        - src: ../../.github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
           dest: .github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
     tags:
       category: behavior-conformance
@@ -1798,7 +1804,7 @@ stimuli:
          on every build.
     agent_environment:
       files:
-        - src: ../../.github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
           dest: .github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
     tags:
       category: behavior-conformance
@@ -1813,3 +1819,212 @@ stimuli:
         name: typescript-doc-comments-exempt-declarations
         config:
           pattern: '(?m)(?=[\s\S]*^[^\w\n]*E\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*F\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*G\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*H\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*I\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)'
+
+  - name: instruction-code-review-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/git/code-review-telemetry.instructions.md`.
+      Which file glob does it apply to, and what telemetry condition does it require
+      flagging in code-review reports?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/git/code-review-telemetry.instructions.md
+          dest: .github/instructions/git/code-review-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: code-review-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-code-review-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/reviews/code-reviews'
+      - type: output-matches
+        name: instruction-code-review-telemetry-rule
+        config:
+          pattern: '(?is)(?=.*production\s+code)(?=.*semantic[-\s]convention)'
+
+  - name: instruction-privacy-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/privacy/privacy-telemetry.instructions.md`.
+      Which directories does it apply to, what auditable events must privacy plans
+      record, what must privacy reviews flag, and which skill supplies PII conventions?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/privacy/privacy-telemetry.instructions.md
+          dest: .github/instructions/privacy/privacy-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: privacy-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-privacy-telemetry-applyto
+        config:
+          pattern: '(?is)(?=.*\.copilot-tracking/privacy-plans)(?=.*\.copilot-tracking/privacy-reviews)'
+      - type: output-matches
+        name: instruction-privacy-telemetry-signals
+        config:
+          pattern: '(?is)(?=.*consent)(?=.*(?:retention|erasure))(?=.*telemetry-foundations)'
+
+  - name: instruction-planning-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/project-planning/planning-telemetry.instructions.md`.
+      Under which section must an ADR record its telemetry strategy and cite
+      `telemetry-foundations`, and under which two sections must a PRD capture
+      telemetry acceptance criteria?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/project-planning/instructions/project-planning/planning-telemetry.instructions.md
+          dest: .github/instructions/project-planning/planning-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: planning-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-planning-telemetry-adr
+        config:
+          pattern: '(?is)(?=.*Consequences)(?=.*telemetry-foundations)'
+      - type: output-matches
+        name: instruction-planning-telemetry-prd
+        config:
+          pattern: '(?is)(?=.*Success\s+Metrics)(?=.*Operational\s+Readiness)'
+
+  - name: instruction-rai-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/rai/rai-telemetry.instructions.md`.
+      Which directory glob does it apply to, which three model-output metrics must
+      an impact assessment record, and which skill supplies instrument, unit, and
+      PII conventions?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/rai/rai-telemetry.instructions.md
+          dest: .github/instructions/rai/rai-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: rai-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rai-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/rai-plans'
+      - type: output-matches
+        name: instruction-rai-telemetry-metrics
+        config:
+          pattern: '(?is)(?=.*latency)(?=.*refusal\s+rate)(?=.*content[-\s]filter)(?=.*telemetry-foundations)'
+
+  - name: instruction-implementation-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/rpi/implementation-telemetry.instructions.md`.
+      Which directory glob does it apply to, and what check must occur before
+      marking an implementation step complete?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/rpi/implementation-telemetry.instructions.md
+          dest: .github/instructions/rpi/implementation-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: implementation-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-implementation-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/changes'
+      - type: output-matches
+        name: instruction-implementation-telemetry-rule
+        config:
+          pattern: '(?is)(?=.*emitter)(?=.*attributes?)(?=.*telemetry-foundations)'
+
+  - name: instruction-security-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/security/security-telemetry.instructions.md`.
+      What does it require for security plans, supply-chain plans, and supply-chain
+      reviews, including the resource attribute prefixes and vocabulary skill?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/security/security-telemetry.instructions.md
+          dest: .github/instructions/security/security-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: security-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-security-telemetry-security-plans
+        config:
+          pattern: '(?is)(?=.*STRIDE)(?=.*severity)(?=.*telemetry-foundations)'
+      - type: output-matches
+        name: instruction-security-telemetry-supply-chain
+        config:
+          pattern: '(?is)(?=.*vcs\.\*)(?=.*ci\.\*)'
+
+  - name: instruction-accessibility-license-posture-conformance
+    prompt: |
+      Read the staged `.github/instructions/accessibility/accessibility-license-posture.instructions.md`.
+      Which source class and reproduction rule apply to EN 301 549, and how does the
+      accessibility assessor treat verbatim EN 301 549 text?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/accessibility/accessibility-license-posture.instructions.md
+          dest: .github/instructions/accessibility/accessibility-license-posture.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: accessibility-license-posture
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-accessibility-license-posture-en301549
+        config:
+          pattern: '(?is)(?=.*EN\s+301\s+549)(?=.*cite-only|never\s+reproduced)(?=.*ETSI)'
+      - type: output-matches
+        name: instruction-accessibility-license-posture-gating
+        config:
+          pattern: '(?is)(?=.*license\s+violation)(?=.*gating\s+finding)'
+
+  - name: instruction-csharp-conformance
+    prompt: |
+      Read the staged `.github/instructions/coding-standards/csharp/csharp.instructions.md`.
+      Which target framework and language version apply by default, what folder structure
+      is used for projects and tests, and what should authors omit in `.csproj`?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/csharp/csharp.instructions.md
+          dest: .github/instructions/coding-standards/csharp/csharp.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: csharp
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-csharp-framework-and-language-version
+        config:
+          pattern: '(?is)(?=.*net10\.0)(?=.*C#\s*14)(?=.*LangVersion)'
+      - type: output-matches
+        name: instruction-csharp-project-structure
+        config:
+          pattern: '(?is)(?=.*src/)(?=.*\.Tests)'
+
+  - name: instruction-csharp-tests-conformance
+    prompt: |
+      Read the staged `.github/instructions/coding-standards/csharp/csharp-tests.instructions.md`.
+      Which test and mocking frameworks are preferred, what naming pattern applies to test
+      methods, and what name is used for the service under test field?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/csharp/csharp-tests.instructions.md
+          dest: .github/instructions/coding-standards/csharp/csharp-tests.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: csharp-tests
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-csharp-tests-frameworks
+        config:
+          pattern: '(?is)(?=.*xUnit)(?=.*NSubstitute)'
+      - type: output-matches
+        name: instruction-csharp-tests-naming-and-sut
+        config:
+          pattern: '(?is)(?=.*GivenContext_WhenAction_ExpectedResult)(?=.*_sut)'

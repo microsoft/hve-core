@@ -2,7 +2,7 @@
 title: HVE Core
 description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-07
 ms.topic: overview
 keywords:
   - hypervelocity engineering
@@ -47,7 +47,7 @@ HVE Core provides structured workflow building blocks:
 
 ## Where to Start
 
-1. Install the `hve-core` plugin. In VS Code, run **Chat: Open Customizations**, select **Browse**, add the `microsoft/hve-core` marketplace through **Configure Marketplaces**, and install `hve-core`. In GitHub Copilot CLI, run:
+1. Choose [All or a focused plugin](docs/plugins/hve-core.md#choose-a-plugin). For the complete set, keep the existing `hve-core` install. In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
 
    ```bash
    copilot plugin marketplace add microsoft/hve-core
@@ -72,7 +72,7 @@ HVE Core provides structured workflow building blocks:
 
 * New to HVE-Core: Start with [Start Here](docs/getting-started/README.md) to complete your first workflow quickly.
 * Leading a team: Use the [Team Adoption Guide](docs/customization/team-adoption.md) to roll out standards and onboarding.
-* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills.
+* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills, and use `/setup-local-dev` or `npm run plugin:local:*` ([Live Directory Marketplace](docs/getting-started/methods/cli-plugins.md#live-directory-marketplace)) to test local plugin changes live across hosts.
 
 ## Navigate This Repository
 
@@ -82,6 +82,7 @@ HVE Core provides structured workflow building blocks:
 | Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md) |
 | Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                           |
 | Browse docs by topic         | [docs/README.md](docs/README.md)                                   |
+| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)               |
 | Explore agents               | [.github/CUSTOM-AGENTS.md](.github/CUSTOM-AGENTS.md)               |
 | Explore instructions         | [.github/instructions/README.md](.github/instructions/README.md)   |
 | Explore skills               | [.github/skills/](.github/skills/)                                 |
@@ -94,7 +95,7 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 |------------------------------------------------------------------|--------------------------------------------------|
 | [Getting Started](docs/getting-started/README.md)                | Setup and first workflow tutorial                |
 | [HVE Core Identity](docs/getting-started/packages.md)            | Distribution channels and lifecycle disclosure   |
-| [Plugin Inventory](docs/plugins/hve-core.md)                     | One-plugin identity and included capabilities    |
+| [Plugin Inventory](docs/plugins/hve-core.md)                     | Install names and capabilities by topic          |
 | [Package Migration](docs/getting-started/package-migration.md)   | Move from retired distribution identities        |
 | [RPI Workflow](docs/rpi/README.md)                               | Deep dive into Research, Plan, Implement, Review |
 | [RPI Workflow Canvas](docs/rpi/rpi-workflow-canvas.md)           | Follow and steer an RPI session beside the chat  |
@@ -108,7 +109,7 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 
 We appreciate contributions! Whether you're fixing typos or adding new components:
 
-1. Read our [Contributing Guide](CONTRIBUTING.md).
+1. Read our [Contributing Guide](CONTRIBUTING.md) and [Local Development Setup](CONTRIBUTING.md#local-development-setup) to test focused plugins live from your clone with `/setup-local-dev` or `npm run plugin:local:*`.
 2. Check out [open issues](https://github.com/microsoft/hve-core/issues).
 3. Join the [discussion](https://github.com/microsoft/hve-core/discussions).
 
