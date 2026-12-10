@@ -3,7 +3,7 @@ title: Evals in CI
 description: Auth contract, fork-PR policy, and how to add a new eval spec for the hve-core vally pipeline
 sidebar_position: 11
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords:
   - evals
@@ -141,6 +141,30 @@ sessions (no `applyTo`, or an `applyTo` of `**` or `**/*`). An agent above its c
 fails, and an agent above its target passes with a warning. Skills the agent activates by
 name load later and are not counted, and `#file:` directives load nothing. This replaces
 the retired activation harness, which gated only the ADR Creator.
+
+### Multi-Trial Reliability
+
+When a spec runs a stimulus more than once, the runner reports how consistently it passed, not only its mean score. It computes these metrics for each stimulus from the graded `trial-result` records in `results.jsonl`, after errored-trial recovery, using the same formulas as Vally's scorer:
+
+| Metric             | Definition                                                                                                    |
+|--------------------|---------------------------------------------------------------------------------------------------------------|
+| `perTrialPassRate` | Passing trials divided by evaluated trials                                                                    |
+| `passAtK`          | Unbiased pass@k with `k` equal to the evaluated trials; at that `k` it is `1` when any trial passed, else `0` |
+| `passToTheK`       | `perTrialPassRate` raised to the power `k`: the chance that every trial passes                                |
+| `flaky`            | `true` when some, but not all, evaluated trials passed                                                        |
+| `flakinessPercent` | The smaller of the passing and failing trial counts, divided by evaluated trials, times 100 (at most 50)      |
+
+Because `passAtK` is binary at `k` equal to the trial count, `passToTheK` and `flakinessPercent` are the values that separate a reliable stimulus from a flaky one. A stimulus that passed three of three trials has `passToTheK` of `1`; one that passed two of three has `passToTheK` of about `0.30` and `flakinessPercent` of about `33`.
+
+Each trial's verdict follows Vally's rule. A trial whose grade reports `status: error` fails. Otherwise, a spec that sets `scoring.threshold` passes a trial when its score meets the threshold, and a spec that omits `scoring.threshold` uses the grade's `passed` flag. The metrics therefore work unchanged for threshold-free specs that score trials as pass or fail.
+
+Trials that errored before any verdict are excluded from evaluated trials; when no trial was evaluated, the rates and `flaky` are `null`. A single-trial stimulus is never flaky.
+
+Reliability is advisory. It never changes a spec status, `failedSpecs`, or the job exit code, and the per-stimulus aggregate verdict still decides whether a stimulus passes. The metrics appear in three places:
+
+* `perSpec[].diagnostics.attempts[].perStimulus[]` carries all five metrics plus `evaluatedTrials` and `passedTrials`. Fan-in recomputes them from the trial verdicts and rejects a summary whose values disagree, so a tampered or partial set fails the diagnostic contract.
+* `perSpec[]` and `perArtifact[]` in `eval-summary.json`, and each `eval-results-*.json`, carry `flakyStimulusCount` and a `flakyStimuli` list. `totals.flakyStimuli` counts unique flaky stimuli across specs.
+* The pull request comment adds a **Flaky stimuli (advisory signal)** count. When the count is above zero, a collapsed table lists up to 25 flaky stimuli, blocking stimuli first and then the lowest `pass^k`; the full list stays in `eval-summary.json` in the `eval-authoritative` artifact.
 
 ## Advisory Model Lanes
 
@@ -310,6 +334,8 @@ Eval artifacts therefore publish aggregate results only. These paths are deliber
 | `logs/vally-compare-*.log`       | Raw judge-run output                               |
 
 What is still published covers the summaries that drive the gate and the per-artifact debugging payloads: `logs/eval-summary.json`, `logs/eval-results-*.json`, `logs/baseline-equivalence-*.json`, and the changed-artifact and stimulus-presence manifests. None of these embed model output.
+
+Flaky stimulus records follow the same boundary. Each record holds only the configured stimulus name, spec path, tag, advisory posture, trial counts, reliability rates, and aggregate verdict, and only stimuli the spec configured are listed. No prompt, response, or grader rationale reaches `eval-summary.json`, `eval-results-*.json`, or the pull request comment.
 
 To narrow a failed program grader without a transcript, read its bounded `failureCodes` under `perSpec[].diagnostics.attempts[].trials[].graders[]` in `eval-summary.json`. Only codes from a fixed per-grader vocabulary are published; the [agent-behavior suite guide](https://github.com/microsoft/hve-core/blob/main/evals/agent-behavior/README.md#program-grader-failure-codes) lists the outcome grader's field codes.
 
@@ -538,6 +564,8 @@ Beyond the lint lanes, `scripts/evals/` holds the scripts that scope runs, moder
 `Invoke-ArtifactModeration.ps1` and `Invoke-CorpusModeration.ps1` are distinct lanes over the same changed-artifact manifest, each writing to its own output file. Artifact moderation covers every eval spec plus the changed AI artifacts and is the lane the `content-moderation` job runs; corpus moderation (`ci:eval:moderate:corpus`) strips frontmatter from the changed `.github/{agents,prompts,instructions,skills}/**/*.md` files and scores only their bodies.
 
 `ci:eval:agent:report` is the end-to-end convenience command: it runs `ci:eval:agent:matrix` and then `ci:eval:agent:dashboard`.
+
+The matrix reads every trial in each agent's `results.jsonl`, not only the first, and records a `reliability` rollup per agent and a `flakyAgents` list in `agent-matrix-summary.json`. The dashboard adds a **Reliability** column (the agent's lowest `pass^k`), a flaky count, a **Flaky only** filter, and a per-stimulus reliability table in each drill-down. Summaries written before this change render a dash. `Update-AgentMatrixSummariesFromLogs.ps1` backfills the rollup from saved logs at no model cost.
 
 ## Running Pester Tests Locally
 
