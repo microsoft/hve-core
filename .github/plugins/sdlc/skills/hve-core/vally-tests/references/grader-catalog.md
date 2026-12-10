@@ -3,7 +3,7 @@ title: Grader Catalog
 description: Vally CLI grader catalog with field schemas, recommended thresholds, and per-kind selection guidance for the vally-tests skill
 ---
 <!-- markdownlint-disable-file -->
-<!-- cspell:ignore xhigh PCRE -->
+<!-- cspell:ignore lookahead xhigh PCRE -->
 
 # Grader Catalog
 
@@ -63,6 +63,101 @@ The 22 implementation families below expose 36 accepted keywords. Negated forms 
 
 The metric-threshold `max` is a non-negative integer except for `wall-time`, which accepts a duration. `tool-call-count` and `step-count` also accept a `tools` regex list. `custom-metrics` accepts an optional `path`; its `assertions` entries have their own metric, operator, and expected-value contract.
 
+## Three-Tier Grader Selection Rule
+
+Start with the grader that observes the narrowest concrete behavior. Move down the ladder only when the lower tier cannot measure the claim deterministically.
+
+| Tier | Grader family                        | When to use                                                                                     | Cost and determinism                                                  |
+|------|--------------------------------------|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| 1    | Footprint and literal-output graders | Prefer observable workspace, tool, lifecycle, loop, error, and narrow literal-output contracts  | Deterministic, low-cost, and fast to diagnose                         |
+| 2    | `prompt`                             | Use when the contract depends on meaning, intent, or rubric adherence                           | One model call per run, so bound evidence and judge inputs explicitly |
+| 3    | `panel`                              | Use after a single `prompt` grader is demonstrably too noisy for a high-stakes subjective check | Multiple judges increase cost and latency by `models.length × runs`  |
+
+### Tier 1: Deterministic and Literal Checks
+
+Use deterministic footprint graders as the default:
+
+* `diff-empty`, `diff-contains`, and `diff-not-contains` for workspace-change contracts.
+* `tool-calls` and `skill-invocation` for tool or skill footprints.
+* `file-exists`, `file-not-exists`, `file-matches`, and `file-not-matches` for artifact presence and shape.
+* `run-command` for command-produced evidence.
+* `completed`, `loop-outcome`, `max-repeat`, and `error-count` for lifecycle, looping, retry, and error bounds.
+
+Use narrow `output-contains` / `output-not-contains` or `output-matches` / `output-not-matches` checks for a single token, identifier, frontmatter or heading shape, or canonical refusal string. Keep regexes literal and local. Do not encode a multi-sentence semantic contract with nested lookahead expressions. Live `evals/agent-behavior/eval.yaml` examples that belong in a semantic tier include the `disclaimer-posture-vocabulary`, `evaluation-research-authority`, and `data-science-rpi-reports-no-write` graders.
+
+### Tier 2: Semantic Prompt Checks
+
+Use `prompt` when the pass condition concerns meaning rather than exact text or a deterministic footprint. Define criteria in the stimulus-level `rubric`, keep `config.prompt` additive, choose `binary`, `scale_1_5`, or `scale_1_10` scoring, and set `threshold` explicitly. Vally defaults to `scale_1_5` and `0.5`; this skill uses `0.85` as its stricter convention.
+
+Set `defaults.judge_model` or grader-level `config.model` explicitly because the repository runner does not pass Vally's `--judge-model` option. Declare `config.evidence` even when the trajectory is the intended source:
+
+* `trajectory` is the default when `evidence` is omitted or empty.
+* `diff` and `repo` provide workspace evidence and cannot be combined with grader-level `turn` or `scope`.
+* `golden_patch` is available through `vally grade` and `vally oracle`, not ordinary eval-time grading.
+* Object-form `repo` entries select a bounded snapshot; never rely on an unbounded repository.
+
+```yaml
+rubric:
+  - The response explains the required behavior and its evidence boundary.
+graders:
+  - type: prompt
+    name: response-matches-behavior-rubric
+    config:
+      model: gpt-4o-mini
+      scoring: scale_1_5
+      threshold: 0.85
+      prompt: |
+        Score the response against the rubric without requiring exact wording.
+      evidence:
+        - trajectory
+        - source: repo
+          include: ["src/**"]
+          exclude: ["**/*.snap"]
+          max_files: 1000
+          max_file_bytes: 32000
+          max_total_bytes: 262144
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+```
+
+The `repo` defaults and caps are `max_files: 1000` in the range `1..100000`, `max_file_bytes: 32000` in the range `1..16777216`, and `max_total_bytes: 262144` in the range `1..67108864`. `include` defaults to all files and `exclude` defaults to no exclusions; when specified, each must be a non-empty glob list. The `evidence_read_budget` defaults and caps are `max_tool_calls: 12` in `1..500`, `max_result_chars: 16000` in `1000..200000`, and `max_total_chars: 64000` in `1000..4000000`. Vally 0.21.0 always delivers judge evidence through temporary files: `output_delivery: inline` is rejected, and `output_delivery: workspace` is deprecated.
+
+### Tier 3: Selective Judge Panels
+
+Use `panel` only when a single `prompt` judge has produced unstable results and the subjective check is important enough to justify multiple judges. Avoid panels in ordinary PR-time specs; reserve them for nightly, on-demand, or high-stakes checks.
+
+`models` is required and accepts model strings or `{ model, reasoning_effort }` objects. `aggregation` accepts `mean` (default), `median`, `min`, `majority`, or `unanimous`. Structured `criteria` entries replace the stimulus `rubric` and accept `name`, `description`, `weight`, `pass_threshold`, `scoring`, and `required`; pair them with `overall_threshold`. Panels share one evidence snapshot and apply `evidence_read_budget` per judge. They ignore `defaults.judge_model`, `defaults.judge_reasoning_effort`, `--judge-model`, and `--judge-reasoning-effort`; any single judge error forces the panel to fail.
+
+```yaml
+graders:
+  - type: panel
+    name: scope-judgment-panel
+    config:
+      models:
+        - gpt-4o-mini
+        - model: gpt-4.1
+          reasoning_effort: high
+      aggregation: unanimous
+      criteria:
+        - name: scope-boundary
+          description: The response preserves the requested scope boundary.
+          weight: 1
+          pass_threshold: 0.85
+          scoring: scale_1_5
+          required: true
+      overall_threshold: 0.85
+      evidence:
+        - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+```
+
+The repository is pinned to Vally 0.21.0. Do not recommend Vally 0.22.0-only controls such as `must_pass: false` or binary-only trial scoring.
+
 ## Stimulus-Shape Selection
 
 Select the grader that observes the behavior directly. The `shape` values below are the current values in `skill-behavior.eval.yaml`; prompt and instruction specs currently omit `shape`, so apply the same decision by intended behavior.
@@ -113,20 +208,21 @@ graders:
 
 ### Field Reference
 
-| Field              | Location | Type     | Required | Description                                                                 | Default          |
-|--------------------|----------|----------|----------|-----------------------------------------------------------------------------|------------------|
-| `rubric`           | stimulus | string[] | no       | Scored criteria; use an explicit non-empty list for reproducible evaluation | built-in rubric  |
-| `prompt`           | config   | string   | no       | Additional judge instructions; does not replace the rubric                  | none             |
-| `model`            | config   | string   | no       | Model identifier Vally passes to the configured LLM client                  | eval-level judge |
-| `reasoning_effort` | config   | enum     | no       | One of `low`, `medium`, `high`, `xhigh`                                     | model default    |
-| `scoring`          | config   | enum     | no       | One of `binary`, `scale_1_5`, `scale_1_10`                                  | `scale_1_5`      |
-| `threshold`        | config   | number   | no       | Normalized 0-1 pass bar                                                     | 0.5              |
-| `evidence`         | config   | string[] | no       | Any of `trajectory`, `diff`, `golden_patch`, `repo`                         | trajectory       |
-| `output_delivery`  | config   | enum     | no       | `inline` or `workspace`                                                     | `inline`         |
+| Field                  | Location | Type                      | Required | Description                                                                                                   | Default            |
+|------------------------|----------|---------------------------|----------|---------------------------------------------------------------------------------------------------------------|--------------------|
+| `rubric`               | stimulus | string[]                  | no       | Scored criteria; use an explicit non-empty list for reproducible evaluation                                   | built-in rubric    |
+| `prompt`               | config   | string                    | no       | Additional judge instructions; does not replace the rubric                                                    | none               |
+| `model`                | config   | string                    | no       | Model identifier Vally passes to the configured LLM client                                                    | eval-level judge   |
+| `reasoning_effort`     | config   | enum                      | no       | One of `low`, `medium`, `high`, `xhigh`                                                                       | model default      |
+| `scoring`              | config   | enum                      | no       | One of `binary`, `scale_1_5`, `scale_1_10`                                                                    | `scale_1_5`        |
+| `threshold`            | config   | number                    | no       | Normalized 0-1 pass bar                                                                                       | 0.5                |
+| `evidence`             | config   | array of string or object | no       | `trajectory`, `diff`, `golden_patch`, `repo`, or an object-form `repo` snapshot with bounded selection fields | `trajectory`       |
+| `evidence_read_budget` | config   | object                    | no       | Read limits: `max_tool_calls`, `max_result_chars`, and `max_total_chars`                                      | 12 / 16000 / 64000 |
+| `output_delivery`      | config   | legacy enum               | no       | Vally 0.21.0 always uses temporary file delivery; it rejects `inline` and deprecates `workspace`              | file delivery      |
 
 ### Recommended Threshold
 
-`threshold: 0.85` is the vally-tests skill convention for `semantic_similarity` checks. The value reflects the skill's authoring posture: judgments are advisory unless the LLM is confident, so the pass bar is set above a coin-flip mid-range while still tolerating minor rubric variance. The Vally CLI does not impose a default when `threshold:` is omitted; setting it explicitly makes the pass criterion auditable. Authors who lower the threshold to 0.7 or 0.75 record the rationale in the stimulus `tags` block.
+`threshold: 0.85` is the vally-tests skill convention for `semantic_similarity` checks. Vally 0.21.0 otherwise defaults to `0.5`. The stricter skill convention reflects the authoring posture: judgments are advisory unless the LLM is confident, so the pass bar is set above a coin-flip mid-range while still tolerating minor rubric variance. Authors who lower the threshold to 0.7 or 0.75 record the rationale in the stimulus `tags` block.
 
 ### Best For
 
@@ -276,6 +372,7 @@ No threshold applies. `regex` is a boolean grader with the same 1.0 / 0.0 semant
 * Do not use overly permissive patterns such as `.*` or `\w+` that accept every plausible response; tighten the regex until only the conforming shape matches.
 * Do not embed sensitive data, real credentials, or PII in the regex pattern; the pattern is checked into the evaluation YAML and shared across the contributor base.
 * Do not chain a positive and negated check inside a single `pattern` using lookbehind or lookahead unless the regex engine compatibility matrix has been verified; prefer two separate graders (one `output-matches` and one `output-not-matches`) so failures attribute cleanly.
+* Do not encode a multi-sentence semantic judgment with nested lookahead expressions. Use the [Three-Tier Grader Selection Rule](#three-tier-grader-selection-rule) to select a `prompt` grader with explicit evidence instead.
 
 ### Example Stimulus
 
@@ -364,3 +461,4 @@ Not applicable. The grader is not shipped in the Vally CLI.
 * Per-kind checks for the `skill` kind: [skills.md](./skills.md).
 * Refusal categories and regex source of truth: [refusal-taxonomy.md](./refusal-taxonomy.md).
 * Eval suite routing by artifact kind: [eval-suite-routing.md](./eval-suite-routing.md).
+* Grader robustness guidance: [grader-robustness.md](./grader-robustness.md).
