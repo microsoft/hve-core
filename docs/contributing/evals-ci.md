@@ -3,7 +3,7 @@ title: Evals in CI
 description: Auth contract, fork-PR policy, and how to add a new eval spec for the hve-core vally pipeline
 sidebar_position: 11
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords:
   - evals
@@ -146,14 +146,15 @@ the retired activation harness, which gated only the ADR Creator.
 
 The `equivalence-advisory` job reports how additional models behave on the
 baseline-equivalence suite without gating the pull request. It currently runs Microsoft
-`mai-code-1.1-flash`.
+`mai-code-2-flash`.
 
 * When it runs: under the same conditions as the gating baseline model lanes, and in
   parallel with them.
 * What it runs: the equivalence driver in the advisory `devloop` tier with
-  `-Model mai-code-1.1-flash`, `-NoBaselineCache`, and the shared `compare-shard-count`.
-  The model runs at its default reasoning and context settings because GitHub does not
-  list it among models with configurable reasoning or the extended context window.
+  `-Model mai-code-2-flash`, `-NoBaselineCache`, and the shared `compare-shard-count`.
+  The model runs at its default reasoning and context settings, without
+  `-ReasoningEffort`, to match the gating baseline lanes and GitHub's guidance to use
+  default settings for typical work.
 * Why it never gates: the job is `continue-on-error`, no fan-in lists it in `needs`, and
   its artifact name matches no fan-in download pattern. MAI models also receive new
   checkpoints over time, so their behavior can change independently of this repository.

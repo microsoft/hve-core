@@ -404,7 +404,7 @@ Describe 'Eval validation workflow contract' -Tag 'Unit' {
         foreach ($jobName in @($jobs.Keys)) {
             @($jobs[$jobName].needs) | Should -Not -Contain 'equivalence-advisory' -Because "$jobName must not depend on the advisory lane"
         }
-        @($advisory.strategy.matrix.include | ForEach-Object { $_.model }) | Should -Contain 'mai-code-1.1-flash'
+        @($advisory.strategy.matrix.include | ForEach-Object { $_.model }) | Should -Contain 'mai-code-2-flash'
 
         $run = (@($advisory.steps | Where-Object { $_.name -eq 'Execute advisory model' }))[0].run
         $run | Should -Match '-Tier devloop'

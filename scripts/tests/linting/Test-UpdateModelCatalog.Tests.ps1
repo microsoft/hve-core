@@ -55,6 +55,25 @@ Describe 'Get-RemoteYaml' -Tag 'Unit' {
 
 #endregion Get-RemoteYaml Tests
 
+#region Get-ModelProvider Tests
+
+Describe 'Get-ModelProvider' -Tag 'Unit' {
+    It 'Maps <ModelName> to <Expected>' -TestCases @(
+        @{ ModelName = 'MAI Code 2 Flash'; Expected = 'Microsoft' }
+        @{ ModelName = 'MAI-Code-1.1-Flash'; Expected = 'Microsoft' }
+        @{ ModelName = 'Claude Haiku 5.5'; Expected = 'Anthropic' }
+        @{ ModelName = 'GPT-6 Luna'; Expected = 'OpenAI' }
+        @{ ModelName = 'Mainframe Model'; Expected = 'Unknown' }
+        @{ ModelName = 'Goldeneye'; Expected = 'Unknown' }
+    ) {
+        param($ModelName, $Expected)
+
+        Get-ModelProvider -ModelName $ModelName | Should -Be $Expected
+    }
+}
+
+#endregion Get-ModelProvider Tests
+
 #region Merge-ModelData Tests
 
 Describe 'Merge-ModelData' -Tag 'Unit' {

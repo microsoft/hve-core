@@ -217,6 +217,13 @@
             "multiplier": 0.25,
             "status": "ga",
             "provider": "Microsoft"
+        },
+        {
+            "name": "MAI Code 2 Flash (copilot)",
+            "tier": "fast",
+            "multiplier": 0.33,
+            "status": "ga",
+            "provider": "Microsoft"
         }
     ],
     "providerAllowlist": [
@@ -226,6 +233,6 @@
         "Microsoft"
     ],
     "$schema": "./schemas/model-catalog.schema.json",
-    "lastUpdated": "2026-10-12",
+    "lastUpdated": "2026-12-10",
     "source": "https://docs.github.com/en/copilot/reference/ai-models/supported-models"
 }

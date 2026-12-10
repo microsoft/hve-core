@@ -3,7 +3,7 @@ title: 'AI Artifacts Common Standards'
 description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - contributing
@@ -107,7 +107,7 @@ Any model in the catalog whose provider appears in `providerAllowlist` and whose
 Model references in frontmatter use the VS Code display name with vendor suffix, as a single scalar string:
 
 ```yaml
-model: Claude Haiku 4.5 (copilot)
+model: Claude Haiku 5.5 (copilot)
 ```
 
 The `(copilot)` suffix is required. Do not use an array of fallback models. Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array and dropped the agent, and HVE Core keeps a single value so every client loads it. Run `npm run lint:models` to validate all model references against the catalog; it also reports an array-form `model` on an agent as an error.
@@ -120,7 +120,7 @@ Use explicit model selection for cost optimization:
 
 | Tier     | Multiplier     | Use When                                                | Example Models                 |
 |----------|----------------|---------------------------------------------------------|--------------------------------|
-| Fast     | 0.25x to 0.33x | Read-only research, mechanical file ops, classification | Claude Haiku 4.5, GPT-5.4 mini |
+| Fast     | 0.25x to 0.33x | Read-only research, mechanical file ops, classification | MAI Code 2 Flash, GPT-5.4 mini |
 | Standard | 1x             | Code generation, architecture, complex synthesis        | Claude Sonnet 4.6, GPT-5.4     |
 | Premium  | 3x to 15x      | Vision-capable tasks, complex architectural decisions   | Claude Opus 4.6, GPT-5.5       |
 

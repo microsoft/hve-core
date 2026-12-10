@@ -196,7 +196,7 @@ Describe 'Invoke-BaselineEquivalence.ps1 (dry-run)' -Tag 'Unit' {
             $compare.Count | Should -Be 2
             foreach ($line in $compare) {
                 $line | Should -Match '--eval-spec evals/baseline-equivalence/compare\.eval\.yml'
-                $line | Should -Match '--judge-model claude-haiku-4\.5'
+                $line | Should -Match '--judge-model claude-haiku-5\.5'
             }
         }
     }
@@ -700,7 +700,7 @@ Describe 'Comparison judge pin' -Tag 'Unit' {
         $param | Should -Not -BeNullOrEmpty
 
         $driverText = Get-Content -LiteralPath $script:ScriptPath -Raw
-        $driverText | Should -Match "ComparisonJudgeModel\s*=\s*'claude-haiku-4\.5'"
+        $driverText | Should -Match "ComparisonJudgeModel\s*=\s*'claude-haiku-5\.5'"
     }
 
     It 'Passes the judge model on the compare invocation' {
