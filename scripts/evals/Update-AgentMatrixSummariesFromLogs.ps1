@@ -81,8 +81,8 @@ $matrixDirResolved = Resolve-MatrixDir -Hint $MatrixDir -Root $root
 if (-not $LogsDir) { $LogsDir = Join-Path $root 'logs/agent-matrix' }
 if (-not (Test-Path -LiteralPath $LogsDir)) { throw "Logs directory not found: $LogsDir" }
 
-$perAgentFiles = Get-ChildItem -LiteralPath $matrixDirResolved -Filter '*.json' -File |
-    Where-Object { $_.Name -ne 'agent-matrix-summary.json' }
+$perAgentFiles = @(Get-ChildItem -LiteralPath $matrixDirResolved -Filter '*.json' -File |
+    Where-Object { $_.Name -ne 'agent-matrix-summary.json' })
 Write-Host "Backfill: matrix dir=$matrixDirResolved slugs=$($perAgentFiles.Count)" -ForegroundColor Cyan
 
 $updated = [System.Collections.Generic.List[hashtable]]::new()
