@@ -767,7 +767,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - model: mai-code-1.1-flash
+          - model: mai-code-2-flash
             key: mai
     env:
       COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
