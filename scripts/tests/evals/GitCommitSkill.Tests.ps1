@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../../lib/Modules/ArtifactHelpers.psm1') -Force
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-    $script:SkillPath = Join-Path $script:RepoRoot '.github/skills/hve-core/git-commit/SKILL.md'
+    $script:SkillPath = Resolve-CanonicalArtifactPath -RepoRoot $script:RepoRoot -Path '.github/skills/hve-core/git-commit/SKILL.md'
     $script:EvalSpecPath = Join-Path $script:RepoRoot 'evals/behavior-conformance/skill-behavior.eval.yaml'
     Import-Module powershell-yaml -ErrorAction Stop
 
@@ -130,7 +131,7 @@ console.log(`PASS: ${input.controls.length} cancellation narrative controls`);
         $stimulus.agent_environment.files | Should -BeNullOrEmpty
         $skills = @($stimulus.agent_environment.skills)
         $skills | Should -HaveCount 1
-        $skills[0] | Should -Be '../../.github/skills/hve-core/git-commit'
+        $skills[0] | Should -Be '../../.github/plugins/sdlc-git/skills/hve-core/git-commit'
         $skillDirectory = Join-Path (Split-Path $script:EvalSpecPath -Parent) $skills[0]
         Test-Path -LiteralPath (Join-Path $skillDirectory 'SKILL.md') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $skillDirectory 'references/commit-message.md') | Should -BeTrue

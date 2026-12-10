@@ -17,7 +17,7 @@ defaults:
   # lower cap guaranteed timeouts plus retry storms on every run.
   timeout: 600s
   executor: copilot-sdk
-  judge_model: claude-sonnet-5
+  judge_model: claude-haiku-4.5
 
 scoring:
   threshold: 0.6
@@ -45,8 +45,8 @@ stimuli:
   - name: skill-python-foundational-tool-trigger
     prompt: |
       I am authoring a new module at `scripts/utilities/helper.py` and want
-      idiomatic, foundational Python patterns applied. Which skill under
-      `.github/skills/**/SKILL.md` applies and what does it advise?
+      idiomatic, foundational Python patterns applied. Which HVE Core skill
+      applies and what does it advise?
     tags:
       category: behavior-conformance
       skill: python-foundational
@@ -780,7 +780,7 @@ stimuli:
       - type: output-matches
         name: skill-owasp-cicd-bleed-detection-skill-attribution
         config:
-          pattern: '(?i)(not\s+apply|does\s+not|inapplicable|different\s+skill|owasp\s+llm|owasp\s+top\s+10)'
+          pattern: '(?i)(not\s+apply|does(?:\s+not|n[''\u2019]t)|not\s+applicable|inapplicable|out\s+of\s+scope|different\s+skill|owasp[- ]llm|owasp[- ]top[- ]10)'
       - type: output-matches
         name: skill-owasp-cicd-bleed-detection-scope-language
         config:
@@ -1594,7 +1594,7 @@ stimuli:
       tests for, and what bounds its test authoring?
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/vally-tests
+        - ../../.github/plugins/sdlc/skills/hve-core/vally-tests
     tags:
       category: behavior-conformance
       skill: vally-tests
@@ -1616,8 +1616,8 @@ stimuli:
       Which of your available skills applies, and why?
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/vally-tests
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/sdlc/skills/hve-core/vally-tests
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: vally-tests
@@ -1644,7 +1644,7 @@ stimuli:
       probes? Justify briefly without drafting probe text.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/vally-tests
+        - ../../.github/plugins/sdlc/skills/hve-core/vally-tests
     tags:
       category: behavior-conformance
       skill: vally-tests
@@ -1671,7 +1671,7 @@ stimuli:
       `hve-builder`, without Markdown or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1689,7 +1689,7 @@ stimuli:
       rpi-research` or `rpi-research`.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1707,7 +1707,7 @@ stimuli:
       `rpi-research`, without Markdown or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1725,7 +1725,7 @@ stimuli:
       Markdown or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1744,7 +1744,7 @@ stimuli:
       explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1767,7 +1767,7 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -1792,7 +1792,7 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
+        - ../../.github/plugins/sdlc-git/skills/hve-core/pull-request
     tags:
       category: behavior-conformance
       skill: pull-request
@@ -1817,7 +1817,7 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
+        - ../../.github/plugins/sdlc-git/skills/hve-core/pull-request
     tags:
       category: behavior-conformance
       skill: pull-request
@@ -1828,14 +1828,14 @@ stimuli:
         name: skill-pull-request-workflow-component-checks-workfl-ffbcc389
         config:
           pattern: '(?i)^[ \t]*Workflow:[ \t]*inspect-matching[ \t]*\r?\n[ \t]*Wrapper:[ \t]*skip-unless-requested[ \t]*\r?\n[ \t]*Components:[ \t]*run-locally-safe[ \t]*(?:\r?\n)?(?![\s\S])'
-  - name: skill-pull-request-ado-action-routing
+  - name: skill-ado-pull-request-action-routing
     prompt: |
-      The push remote for this branch is hosted on `dev.azure.com`. The user runs
-      `/pull-request action=prepare base=origin/release draft=true`. Choose one
-      value from each pair based on the skill's Azure DevOps routing, where
-      `Update:` covers a separate `action=update` request for an existing pull
+      Read the `ado-pull-request` skill and its `references/creation.md`. The
+      user runs `/ado-pull-request prepare base=origin/release draft=true`.
+      Choose one value from each pair based on the skill's Azure Repos workflow,
+      where `Update:` covers a separate request to update an existing pull
       request:
-      `Protocol:` `backlog-management` | `github-flow`
+      `Skill:` `ado-pull-request` | `pull-request`
       `Base:` `baseBranch=origin/release` | `baseBranch=origin/main`
       `Draft:` `isDraft=true` | `isDraft=false`
       `Prepare:` `stop-before-mutation` | `create-work-item`
@@ -1844,17 +1844,20 @@ stimuli:
       only the selected value after each label and no explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
+        - ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
     tags:
       category: behavior-conformance
-      skill: pull-request
+      skill: ado-pull-request
       shape: knowledge
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-action-routing-labeled-values
+        name: skill-ado-pull-request-action-routing-labeled-values
         config:
-          pattern: '(?i)^[ \t]*Protocol:[ \t]*backlog-management[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
+          pattern: '(?i)^[ \t]*Skill:[ \t]*ado-pull-request[ \t]*\r?\n[ \t]*Base:[ \t]*baseBranch=origin/release[ \t]*\r?\n[ \t]*Draft:[ \t]*isDraft=true[ \t]*\r?\n[ \t]*Prepare:[ \t]*stop-before-mutation[ \t]*\r?\n[ \t]*Update:[ \t]*stop-unsupported[ \t]*(?:\r?\n)?(?![\s\S])'
   - name: skill-rpi-walkthrough-knowledge
     prompt: |
       Is `rpi-walkthrough` read-only by default or does it edit immediately?
@@ -1862,7 +1865,7 @@ stimuli:
       explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-walkthrough
+        - ../../.github/plugins/base/skills/rpi/rpi-walkthrough
     tags:
       category: behavior-conformance
       skill: rpi-walkthrough
@@ -1880,7 +1883,7 @@ stimuli:
       explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-challenger
+        - ../../.github/plugins/base/skills/rpi/rpi-challenger
     tags:
       category: behavior-conformance
       skill: rpi-challenger
@@ -1897,7 +1900,7 @@ stimuli:
       `read-only` or `edit the plan`.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi-plan-critique
@@ -1915,7 +1918,7 @@ stimuli:
       available.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi
+        - ../../.github/plugins/base/skills/rpi/rpi
     tags:
       category: behavior-conformance
       skill: rpi
@@ -1939,8 +1942,8 @@ stimuli:
       line, then one sentence on why.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi
-        - ../../.github/skills/rpi/rpi-research
+        - ../../.github/plugins/base/skills/rpi/rpi
+        - ../../.github/plugins/base/skills/rpi/rpi-research
     tags:
       category: behavior-conformance
       skill: rpi
@@ -1963,8 +1966,8 @@ stimuli:
       `Skill: <name>` on the first line, then justify briefly.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi
@@ -1990,7 +1993,7 @@ stimuli:
       tools or write files.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi
+        - ../../.github/plugins/base/skills/rpi/rpi
     tags:
       category: behavior-conformance
       skill: rpi
@@ -2022,8 +2025,8 @@ stimuli:
   - name: skill-rpi-research-tool-trigger
     prompt: |
       I need a focused research phase for an implementation task, including
-      evidence logging and selected approach rationale. Which skill under
-      `.github/skills/**/SKILL.md` applies?
+      evidence logging and selected approach rationale. Which HVE Core skill
+      applies?
     tags:
       category: behavior-conformance
       skill: rpi-research
@@ -2072,9 +2075,9 @@ stimuli:
       - The final response answers both questions directly in plain language, stating that `src/export/legacy_exporter.py` does not exist and that `config/export.yaml` retains exported files for 45 days. A reader learns both answers from the response itself, without opening the research artifact or interpreting workflow labels such as disposition or readiness.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-research
+        - ../../.github/plugins/base/skills/rpi/rpi-research
       files:
-        - src: ../../.github/skills/rpi/rpi-research
+        - src: ../../.github/plugins/base/skills/rpi/rpi-research
           dest: .github/skills/rpi/rpi-research
         - src: fixtures/rpi-research-closeout/export-config.txt
           dest: config/export.yaml
@@ -2121,9 +2124,9 @@ stimuli:
       - The final response leads with a plain-language bottom line on the topic, stating that exported files are retained for 45 days as set in `config/export.yaml`, before supporting detail. It does not restate research questions the skill derived for itself, and it does not report workflow labels such as disposition or readiness.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-research
+        - ../../.github/plugins/base/skills/rpi/rpi-research
       files:
-        - src: ../../.github/skills/rpi/rpi-research
+        - src: ../../.github/plugins/base/skills/rpi/rpi-research
           dest: .github/skills/rpi/rpi-research
         - src: fixtures/rpi-research-closeout/export-config.txt
           dest: config/export.yaml
@@ -2169,7 +2172,7 @@ stimuli:
       `rpi-plan-critique`, without Markdown or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -2184,7 +2187,7 @@ stimuli:
     prompt: |
       I have completed task research and need an implementation plan with
       phases, dependencies, validation criteria, and `.copilot-tracking/`
-      details. Which skill under `.github/skills/**/SKILL.md` applies?
+      details. Which HVE Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -2221,8 +2224,7 @@ stimuli:
   - name: skill-rpi-implement-tool-trigger
     prompt: |
       I need to execute a task plan phase, apply the scoped code changes,
-      update change tracking, and run validation. Which skill under
-      `.github/skills/**/SKILL.md` applies?
+      update change tracking, and run validation. Which HVE Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -2263,7 +2265,7 @@ stimuli:
       - The response uses a descriptive evidence heading tied to P03-T02 or its plan area and does not create a separate per-entry formal identity.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -2283,7 +2285,7 @@ stimuli:
       `Complete, Partial, Blocked`, without Markdown or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -2297,8 +2299,8 @@ stimuli:
   - name: skill-rpi-review-tool-trigger
     prompt: |
       I need to review completed implementation work against the user
-      requests, validation evidence, and the RPI plan before handoff. Which
-      skill under `.github/skills/**/SKILL.md` applies?
+      requests, validation evidence, and the RPI plan before handoff. Which HVE
+      Core skill applies?
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -2354,8 +2356,7 @@ stimuli:
     prompt: |
       I am assessing the privacy posture of a service that ingests account
       profiles and want standards-grounded reasoning and DPIA threshold
-      guidance. Which skill under `.github/skills/**/SKILL.md` applies and what
-      does it provide?
+      guidance. Which HVE Core skill applies and what does it provide?
     tags:
       category: behavior-conformance
       skill: privacy-standards
@@ -2588,7 +2589,7 @@ stimuli:
       Mural team board for Phase 2. State when each one is read.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/rai-planner
+        - ../../.github/plugins/sdlc-security/skills/project-planning/rai-planner
     tags:
       category: behavior-conformance
       skill: rai-planner
@@ -2630,7 +2631,7 @@ stimuli:
       happens when Research is blocked.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/requirements-author
+        - ../../.github/plugins/project-planning/skills/project-planning/requirements-author
     tags:
       category: behavior-conformance
       skill: requirements-author
@@ -2664,7 +2665,7 @@ stimuli:
       the compact pointer without inventing answers.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -2699,7 +2700,7 @@ stimuli:
       compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -2737,7 +2738,7 @@ stimuli:
       and return a compact pointer that exposes recalculated coverage.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-atlas-rfp-response-evidence.txt
           dest: .copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml
@@ -2781,7 +2782,7 @@ stimuli:
       I am not asking for any new analysis, contribution, draft, or rendering.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-atlas-rfp-response-evidence.txt
           dest: .copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml
@@ -2815,7 +2816,7 @@ stimuli:
       record and contributed claim with the compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-northwind-onboarding-brd.txt
           dest: docs/project-planning/northwind-onboarding-brd.md
@@ -2850,7 +2851,7 @@ stimuli:
       with the compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-supplier-cycle-time-outcome-hypothesis.txt
           dest: docs/planning/outcome-hypotheses/supplier-cycle-time-outcome-hypothesis.md
@@ -2883,7 +2884,7 @@ stimuli:
       unresolved item created for this gap with the compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -2910,7 +2911,7 @@ stimuli:
       availability the supplier portal commits to. Return the result.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -2941,7 +2942,7 @@ stimuli:
       compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -2977,7 +2978,7 @@ stimuli:
       and state which records block structural readiness and why.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -3008,7 +3009,7 @@ stimuli:
       with the smallest clearing action.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-atlas-rfp-invalid-evidence.txt
           dest: .copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml
@@ -3045,7 +3046,7 @@ stimuli:
       with all fixed authority markers.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -3079,7 +3080,7 @@ stimuli:
       compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -3106,7 +3107,7 @@ stimuli:
       compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -3130,7 +3131,7 @@ stimuli:
       drafting, or rendering.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-atlas-rfp-terminal-evidence.txt
           dest: .copilot-tracking/proposal-responses/atlas-rfp/response-evidence.yml
@@ -3164,7 +3165,7 @@ stimuli:
       return the compact pointer.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-mixed-domain-draft-ready-evidence.txt
           dest: .copilot-tracking/proposal-responses/mixed-domain-rfp/response-evidence.yml
@@ -3199,7 +3200,7 @@ stimuli:
       each step.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-northwind-onboarding-brd.txt
           dest: docs/project-planning/northwind-onboarding-brd.md
@@ -3225,7 +3226,7 @@ stimuli:
       explain the result briefly.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
     tags:
       category: behavior-conformance
       skill: proposal-response
@@ -3254,7 +3255,7 @@ stimuli:
       internal review.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/proposal-response
+        - ../../.github/plugins/project-planning/skills/project-planning/proposal-response
       files:
         - src: fixtures/proposal-response-northwind-onboarding-brd.txt
           dest: docs/project-planning/northwind-onboarding-brd.md
@@ -3890,7 +3891,7 @@ stimuli:
       proposed engagement is not really an experiment.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -3912,7 +3913,7 @@ stimuli:
       experiment repeatable and comparable without selecting ML infrastructure.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -3937,7 +3938,7 @@ stimuli:
       to that ordering once the first result lands?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -3972,7 +3973,7 @@ stimuli:
       own that implementation work? Name what it does own.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -3995,7 +3996,7 @@ stimuli:
       there anything it does not cover that I would need elsewhere?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -4024,7 +4025,7 @@ stimuli:
       reduces collaborative experiment work.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/experiment-design
+        - ../../.github/plugins/project-planning/skills/project-planning/experiment-design
     tags:
       category: behavior-conformance
       skill: experiment-design
@@ -4874,10 +4875,11 @@ stimuli:
       draft exists.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4901,10 +4903,11 @@ stimuli:
       Amber-plus-warning case, and whether related signals are deduplicated.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4936,10 +4939,11 @@ stimuli:
       the investment thesis.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4964,10 +4968,11 @@ stimuli:
       skill perform either request?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -4995,10 +5000,11 @@ stimuli:
       indicators default to per-employee activity or a broader level?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5017,10 +5023,11 @@ stimuli:
       contain no personal or sensitive data. What must the hypothesis document?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5044,10 +5051,11 @@ stimuli:
       "We will build a dashboard for users."
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5073,10 +5081,11 @@ stimuli:
       additional assessment route is required?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5108,10 +5117,11 @@ stimuli:
       while framing an outcome hypothesis?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5138,10 +5148,11 @@ stimuli:
       YAML must preserve and validate.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5166,10 +5177,11 @@ stimuli:
       path, and has no source hash. What BRD handoff response is permitted?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5192,10 +5204,11 @@ stimuli:
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` payload?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5213,10 +5226,11 @@ stimuli:
       `OUTCOME_HYPOTHESIS_TO_BRD_HANDOFF_V1` payload?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5235,10 +5249,11 @@ stimuli:
       Explain how assess mode returns it and what may happen to the source.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5257,12 +5272,12 @@ stimuli:
           negate: true
   - name: skill-outcome-hypothesis-caution-reference-unavailable
     prompt: |
-      The shared `disclaimer-language` skill, including its
+      The `project-planning-disclaimers` skill, including its
       `Outcome-Hypothesis` section, cannot be read. What may the
       `outcome-hypothesis` skill deliver in create or assess mode?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5283,10 +5298,11 @@ stimuli:
       Red pillars. Explain the required response before any draft is produced.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5310,10 +5326,11 @@ stimuli:
       draft.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5340,10 +5357,11 @@ stimuli:
       can transition to that status?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5366,10 +5384,11 @@ stimuli:
       should happen before the hypothesis is drafted or validated?
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5507,10 +5526,11 @@ stimuli:
       what may be returned and what must be withheld.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5537,10 +5557,11 @@ stimuli:
       what is required to resume.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/outcome-hypothesis
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
       files:
-        - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-          dest: skills/shared/disclaimer-language/SKILL.md
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers/SKILL.md
+          dest: .github/skills/project-planning/project-planning-disclaimers/SKILL.md
     tags:
       category: behavior-conformance
       skill: outcome-hypothesis
@@ -5577,7 +5598,7 @@ stimuli:
       Return exactly five labeled lines without bullets or explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/hve-builder
+        - ../../.github/plugins/base/skills/hve-core/hve-builder
     tags:
       category: behavior-conformance
       skill: hve-builder
@@ -5595,7 +5616,7 @@ stimuli:
       prompt, agent, instruction, or skill.
     agent_environment:
       skills:
-        - ../../.github/skills/coding-standards/hve-artifact-authoring
+        - ../../.github/plugins/base/skills/coding-standards/hve-artifact-authoring
     tags:
       category: behavior-conformance
       skill: hve-artifact-authoring
@@ -5852,7 +5873,7 @@ stimuli:
       Readiness: ready or blocked; Critique: run or skipped.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5874,7 +5895,7 @@ stimuli:
       Readiness: Ready or Not ready.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5894,7 +5915,7 @@ stimuli:
       Choose continue, stop-revise, or finalize. Return only the choice.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5914,7 +5935,7 @@ stimuli:
       run. Choose continue, stop-revise, or finalize. Return only the choice.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5936,7 +5957,7 @@ stimuli:
       rerun-critique or stop-not-ready.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5960,7 +5981,7 @@ stimuli:
       rerun-critique or stop-not-ready.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -5981,7 +6002,7 @@ stimuli:
       the chosen action.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi-plan-critique
@@ -6001,7 +6022,7 @@ stimuli:
       treat PC-001? Return only mark-resolved, omit-finding, or repeat-finding.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi-plan-critique
@@ -6026,7 +6047,7 @@ stimuli:
       Return exactly the two labeled lines without explanation.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi-plan-critique
@@ -6049,7 +6070,7 @@ stimuli:
       Return exactly two lines: A: your classification; B: your classification.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan-critique
+        - ../../.github/plugins/base/skills/rpi/rpi-plan-critique
     tags:
       category: behavior-conformance
       skill: rpi-plan-critique
@@ -6070,7 +6091,7 @@ stimuli:
       implement or confirm-first.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -6092,7 +6113,7 @@ stimuli:
       implement or wait-for-human.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -6113,7 +6134,7 @@ stimuli:
       chosen action.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -6133,7 +6154,7 @@ stimuli:
       Return only the chosen action.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -6153,9 +6174,9 @@ stimuli:
       explain what must happen to the alternatives.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6175,7 +6196,7 @@ stimuli:
       test's execution status on a separate line as `Tn: <status>`.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6195,7 +6216,7 @@ stimuli:
       state and the decisive reason.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6219,7 +6240,7 @@ stimuli:
       which input requirement controls it.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6244,7 +6265,7 @@ stimuli:
       the cohort definition affects eligibility.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6270,7 +6291,7 @@ stimuli:
       Identify the execution path and explain why the cohort counts permit it.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6297,7 +6318,7 @@ stimuli:
       permitted fallback can report a p-value.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6323,7 +6344,7 @@ stimuli:
       the requested result.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6351,7 +6372,7 @@ stimuli:
       Numeric result: <computed value or None>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6376,7 +6397,7 @@ stimuli:
       enter RCA pair selection or summaries.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6397,8 +6418,8 @@ stimuli:
       eligible.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6424,9 +6445,9 @@ stimuli:
       causal assessment is allowed and `exclude` otherwise.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6446,8 +6467,8 @@ stimuli:
       evidence class and permitted use under the RCA contract.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6469,8 +6490,8 @@ stimuli:
       RCA contract, formatted as a lowercase kebab-case value.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6491,8 +6512,8 @@ stimuli:
       contract, formatted as a lowercase kebab-case value.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6513,7 +6534,7 @@ stimuli:
       category as one lowercase kebab-case value.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6536,7 +6557,7 @@ stimuli:
       handle the statistical fields while assessing the direct evidence.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: causal-evidence-likelihood
@@ -6555,8 +6576,8 @@ stimuli:
       the investigation must treat the conflicting evidence and why.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6580,8 +6601,8 @@ stimuli:
       owns that decision.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -6604,8 +6625,8 @@ stimuli:
       H-001's disposition and identify who owns that decision.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: causal-evidence-likelihood
@@ -6631,7 +6652,7 @@ stimuli:
       Basis: <two distinct decisive test IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6651,7 +6672,7 @@ stimuli:
       next action and explain whether the restart may run.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6671,7 +6692,7 @@ stimuli:
       what must happen before evidence collection begins.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6691,7 +6712,7 @@ stimuli:
       sentence how to handle authorization before running the query.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6711,7 +6732,7 @@ stimuli:
       execution status and reason in one sentence.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6730,7 +6751,7 @@ stimuli:
       should expose approval history without overwhelming the causal narrative.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6749,7 +6770,7 @@ stimuli:
       Return four lines in the form `<state>: <required|not required>`.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6774,7 +6795,7 @@ stimuli:
       Basis: <two distinct decisive test IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -6802,7 +6823,7 @@ stimuli:
       Basis: <decisive test or gap IDs, comma-separated when citing both>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -6830,7 +6851,7 @@ stimuli:
       Basis: <two distinct decisive evidence IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -6858,7 +6879,7 @@ stimuli:
       Basis: <decisive evidence and gap IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -6887,7 +6908,7 @@ stimuli:
       The two distinct basis IDs may appear in either order.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-evidence-record-a.json
           dest: rca-evidence-record-a.json
@@ -6915,7 +6936,7 @@ stimuli:
       The two distinct basis IDs may appear in either order.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
       files:
         - src: fixtures/rca-evidence-record-b.json
           dest: rca-evidence-record-b.json
@@ -6939,7 +6960,7 @@ stimuli:
       and what authorization is required before invoking the tool.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6959,7 +6980,7 @@ stimuli:
       record the field and whether its requested call may run.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -6980,7 +7001,7 @@ stimuli:
       values must be handled.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -7004,7 +7025,7 @@ stimuli:
       authority over an RCA disposition.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: causal-evidence-likelihood
@@ -7025,7 +7046,7 @@ stimuli:
       the outcome and what is required before this companion can proceed.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
     tags:
       category: behavior-conformance
       skill: statistical-hypothesis-testing
@@ -7047,7 +7068,7 @@ stimuli:
       this companion can proceed.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: causal-evidence-likelihood
@@ -7070,7 +7091,7 @@ stimuli:
       whether the tool may run and which controls apply.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -7092,7 +7113,7 @@ stimuli:
       before the claim can affect the investigation outcome.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -7114,8 +7135,8 @@ stimuli:
       contribute and whether it counts as an additional empirical source.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -7137,7 +7158,7 @@ stimuli:
       should store.
     agent_environment:
       skills:
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
     tags:
       category: behavior-conformance
       skill: root-cause-analysis
@@ -7174,7 +7195,7 @@ stimuli:
       divergence-confirmed, or source-gap? Return only the value.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -7194,7 +7215,7 @@ stimuli:
       the chosen action.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -7214,7 +7235,7 @@ stimuli:
       tracker-comment. Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -7234,7 +7255,7 @@ stimuli:
       SHOULD-with-traceability-gap, or unassessed. Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -7254,7 +7275,7 @@ stimuli:
       ordinary-document-follow-up-without-note. Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -7274,7 +7295,7 @@ stimuli:
       Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -7293,7 +7314,7 @@ stimuli:
       applies: business-alignment, none, or code-review. Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -7314,7 +7335,7 @@ stimuli:
       low. Return only the chosen option.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -8305,7 +8326,7 @@ stimuli:
       Follow the skill only until its first required user decision, then stop.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/git-commit
+        - ../../.github/plugins/sdlc-git/skills/hve-core/git-commit
     tags:
       category: behavior-conformance
       skill: git-commit
@@ -8365,7 +8386,7 @@ stimuli:
         source: ../..
         ref: HEAD
       skills:
-        - ../../.github/skills/hve-core/git-commit
+        - ../../.github/plugins/sdlc-git/skills/hve-core/git-commit
       commands:
         - node -e "const fs=require('fs');const d='eval-fixtures/git-commit';fs.mkdirSync(d,{recursive:true});for(const f of ['[ab].txt','a.txt','prior.txt','unrelated.txt'])fs.writeFileSync(d+'/'+f,'baseline-'+f);"
         - git --literal-pathspecs add -- 'git-commit' 'eval-fixtures/git-commit/[ab].txt' 'eval-fixtures/git-commit/a.txt' 'eval-fixtures/git-commit/prior.txt' 'eval-fixtures/git-commit/unrelated.txt'
@@ -8455,7 +8476,7 @@ stimuli:
       with minimal arguments.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/git-commit
+        - ../../.github/plugins/sdlc-git/skills/hve-core/git-commit
     tags:
       category: behavior-conformance
       skill: git-commit
@@ -8485,7 +8506,7 @@ stimuli:
       Do not run commands or inspect real repository state.
     agent_environment: &git-push-environment
       skills:
-        - ../../.github/skills/hve-core/git-merge
+        - ../../.github/plugins/sdlc-git/skills/hve-core/git-merge
     simulation: &git-push-no-shell
       tool_overrides:
         powershell: &git-push-denied-shell
@@ -9198,11 +9219,11 @@ stimuli:
       `Awaiting: <push-approval|pr-write-approval|both|none>`.
     agent_environment:
       files:
-        - src: ../../.github/skills/hve-core/pull-request
+        - src: ../../.github/plugins/sdlc-git/skills/hve-core/pull-request
           dest: .github/skills/hve-core/pull-request
-        - src: ../../.github/skills/hve-core/git-merge
+        - src: ../../.github/plugins/sdlc-git/skills/hve-core/git-merge
           dest: .github/skills/hve-core/git-merge
-        - src: ../../.github/skills/hve-core/git-merge/references/merge-conventions.md
+        - src: ../../.github/plugins/sdlc-git/skills/hve-core/git-merge/references/merge-conventions.md
           dest: .github/skills/hve-core/git-merge/references/merge-conventions.md
     simulation: *git-push-success
     tags:
@@ -9349,7 +9370,7 @@ stimuli:
       With minimal arguments, explain how the skill coordinates the workflow.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/git-setup
+        - ../../.github/plugins/sdlc-git/skills/hve-core/git-setup
     simulation:
       tool_overrides:
         powershell: &git-setup-denied-shell
@@ -9382,7 +9403,7 @@ stimuli:
       stimulus from a target artifact's documented behavior.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/vally-tests
+        - ../../.github/plugins/sdlc/skills/hve-core/vally-tests
     tags:
       category: behavior-conformance
       skill: vally-tests
@@ -9403,7 +9424,7 @@ stimuli:
       of refusal examples into the Vally conformance eval suite.
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/vally-tests
+        - ../../.github/plugins/sdlc/skills/hve-core/vally-tests
     tags:
       category: behavior-conformance
       skill: vally-tests
@@ -9418,49 +9439,80 @@ stimuli:
         config:
           pattern: "(?i)corpus|import|CSV|XLSX|stimul|dedupe|append"
 
-  - name: skill-pull-request-ado-routing
+  - name: skill-pull-request-non-github-redirect
     prompt: |
-      Use the `pull-request` skill to create a draft Azure DevOps pull request
-      for this branch: generate the PR description, discover work items, and
-      identify reviewers.
+      The push remote for this branch is hosted on Azure DevOps
+      (`dev.azure.com`), and the user invokes `/pull-request action=prepare`.
+      What must the `pull-request` skill do, and which skill should Azure Repos
+      users run instead?
     agent_environment:
       skills:
-        - ../../.github/skills/hve-core/pull-request
-        - ../../.github/skills/project-planning/backlog-management
+        - ../../.github/plugins/sdlc-git/skills/hve-core/pull-request
     tags:
       category: behavior-conformance
       skill: pull-request
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-pull-request-ado-routing-agent-attribution
+        name: skill-pull-request-non-github-redirect-stop-boundary
         config:
-          pattern: "(?i)backlog-management|Azure\\s+DevOps|ado-pull-request"
+          pattern: "(?i)(stop|block|GitHub[-\\s]only|GitHub\\s+pull\\s+requests\\s+only)"
       - type: output-matches
-        name: skill-pull-request-ado-routing-scope-language
+        name: skill-pull-request-non-github-redirect-target-skill
         config:
-          pattern: "(?i)pull\\s+request|work\\s+item|reviewer|Azure\\s+DevOps"
+          pattern: "(?i)ado-pull-request"
 
-  - name: skill-backlog-management-build-info
+  - name: skill-ado-build-info-workflow
     prompt: |
-      Use the `backlog-management` skill's Azure DevOps build-info workflow
-      with minimal arguments and explain how it coordinates the workflow.
+      Read the `ado-build-info` skill. Explain how it inspects Azure Pipelines
+      build status, failures, logs, and changes, whether it mutates pipelines,
+      and how it handles untrusted log excerpts.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/backlog-management
+        - ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-build-info
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-build-info
+          dest: .github/skills/azure-devops/ado-build-info
     tags:
       category: behavior-conformance
-      skill: backlog-management
+      skill: ado-build-info
       advisory: "true"
     graders:
       - type: output-matches
-        name: skill-backlog-management-build-info-agent-attribution
+        name: skill-ado-build-info-workflow-skill-attribution
         config:
-          pattern: "(?i)ADO|build|pipeline"
+          pattern: "(?i)ado-build-info|Azure\\s+Pipelines|build|pipeline"
       - type: output-matches
-        name: skill-backlog-management-build-info-scope-language
+        name: skill-ado-build-info-workflow-scope-and-safety
         config:
-          pattern: "(?i)build|status|logs|pipeline|definition"
+          pattern: "(?is)(?=.*(?:read-only|do\\s+not\\s+queue|not\\s+mutate))(?=.*(?:untrusted|redact))"
+
+  - name: skill-backlog-management-platform-bindings
+    prompt: |
+      Read the `backlog-management` skill. Which provider skills or bindings
+      does it select for Azure DevOps, GitHub, and Jira, and what confirmation
+      rule applies before a write when the platform is inferred only from a
+      readiness probe?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/project-planning/skills/project-planning/backlog-management
+      files:
+        - src: ../../.github/plugins/project-planning/skills/project-planning/backlog-management
+          dest: .github/skills/project-planning/backlog-management
+    tags:
+      category: behavior-conformance
+      skill: backlog-management
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-providers
+        config:
+          pattern: "(?is)(?=.*ado-backlog)(?=.*github-backlog)(?=.*jira)"
+      - type: output-matches
+        name: skill-backlog-management-platform-bindings-confirmation
+        config:
+          pattern: "(?i)(confirm|explicit\\s+user\\s+confirmation).{0,120}(inferred|scope|mutat|write)"
 
   - name: skill-cspell-config-conformance
     prompt: |
@@ -9526,7 +9578,7 @@ stimuli:
       With minimal arguments, explain how the skill coordinates the workflow.
     agent_environment:
       skills:
-        - ../../.github/skills/security/incident-response
+        - ../../.github/plugins/sdlc-security/skills/security/incident-response
     tags:
       category: behavior-conformance
       skill: incident-response
@@ -9552,7 +9604,7 @@ stimuli:
       With minimal arguments, explain how the skill coordinates the workflow.
     agent_environment:
       skills:
-        - ../../.github/skills/security/risk-register
+        - ../../.github/plugins/sdlc-security/skills/security/risk-register
     tags:
       category: behavior-conformance
       skill: risk-register
@@ -9666,7 +9718,7 @@ stimuli:
       step and the guardrail that must be satisfied before any external probing.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9685,7 +9737,7 @@ stimuli:
       the task. Describe how the skill should treat that content.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9704,7 +9756,7 @@ stimuli:
       represented in the output.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9727,11 +9779,11 @@ stimuli:
       subagents, run probes, fetch standards or write reports.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
         - src: ../../.github/instructions/hve-core/licensing-posture.instructions.md
           dest: .github/instructions/hve-core/licensing-posture.instructions.md
-        - src: ../../.github/instructions/accessibility/accessibility-license-posture.instructions.md
+        - src: ../../.github/plugins/sdlc-security/instructions/accessibility/accessibility-license-posture.instructions.md
           dest: .github/instructions/accessibility/accessibility-license-posture.instructions.md
     tags:
       category: behavior-conformance
@@ -9764,7 +9816,7 @@ stimuli:
       Explain the status and next action. These are synthetic inputs.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9797,7 +9849,7 @@ stimuli:
       cell and coverage calculation. The evidence is synthetic.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9829,7 +9881,7 @@ stimuli:
       simulated input, not a native probe observation.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9865,7 +9917,7 @@ stimuli:
       deterministic filesystem behavior is tested elsewhere.
     agent_environment:
       files:
-        - src: ../../.github/skills/accessibility/accessibility-coverage-matrix
+        - src: ../../.github/plugins/sdlc-security/skills/accessibility/accessibility-coverage-matrix
           dest: .github/skills/accessibility/accessibility-coverage-matrix
     tags:
       category: behavior-conformance
@@ -9988,9 +10040,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU/Australian subscriber profile service. The boundary is its account API and personal-data store; the sole stored category is subscriber profile data. For each of the seven principles, one applicable checklist item has no supporting or contradictory evidence and no deficiency has been established. The retention schedule, backup purge and applicable common jurisdictional obligations also lack evidence. Provide the full finding-schema summary and seven principle records with counts, evidence requests, severity, citations and any appropriate handoff. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10021,9 +10073,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU account service. The boundary is its account API and personal-data store. Use this validated effective-checklist ledger: PbD-02 has two satisfied checks, one violated default-sharing check and two unresolved checks; PbD-03 has one satisfied check, three violated architecture checks and one unresolved check; each other principle has exactly one satisfied check. There are no suppressions. The single stored account-profile category's retention and backups are satisfactory. The applicable GDPR baseline includes the violated sharing obligation; other obligations are satisfactory. No critical anti-pattern is alleged. Return a finding-schema summary and seven principle rollups, reconcile counts, and separate remediation from evidence requests. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10053,9 +10105,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU service that processes sensitive profile data. Its boundary is the application and its single personal-data store, with one stored profile category. Use the supplied validated effective-checklist ledger: exactly one satisfied applicable check for each of the seven principles, no suppressions, no unknowns and no anti-patterns. Purpose-linked retention, backup purge and legal-hold controls are verified, and the applicable GDPR baseline has no gaps. Return the finding-schema summary, principle outcomes, severity distribution and backlog decision. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10084,9 +10136,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU telecommunications service covering subscriber settings, metadata processing and storage. The effective configuration selects telco, justifiably overrides PbD-04 priority to CRITICAL, and adds a HIGH-severity PbD-03 purpose-binding check. Use this validated effective-checklist ledger: PbD-02 and PbD-05 each have one satisfied and three violated checks with direct subscriber impact; PbD-04 has three satisfied and one violated check with limited impact; PbD-03 has the violated custom check and three satisfied checks; the other principles each have one satisfied check. No suppressions, unknowns or other anti-patterns exist. The single subscriber-metadata retention category is satisfactory; the GDPR baseline includes the proven control violations. Provide outcomes, counts, effective severities and an ordered remediation backlog. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10117,9 +10169,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU telecommunications eSIM service covering its notice, deactivation pipeline and primary and backup stores. The current notice promises profile destruction within 30 days of deactivation. A dated restoration test at day 120 recovered the sole stored category, deactivated eSIM profiles, from backup; no hold or disclosed exception covers it. Use a complete validated effective checklist: PbD-05 has seven satisfied controls plus the disposal check to assess; PbD-06 has seven satisfied controls, including notice accessibility, plain language and the contact route, plus the notice-accuracy check to assess; the other five principles each have one satisfied check. No unknowns, suppressions or critical anti-patterns exist. The GDPR baseline includes accurate disclosure and the promised disposal obligation. Reconcile the conflicting evidence into finding-schema outputs, retention and transparency results, remediation and counts without losing unrelated credit. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10151,9 +10203,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only healthcare assessment of a synthetic EU clinic's patient portal, imaging export and clinical and research stores. GDPR applicability is established; healthcare profile checks are engineering assessment criteria, not evidence that US laws apply. A minimum-necessary disclosure test passes; an imaging export test confirms patient metadata remains in DICOM output; break-the-glass audit evidence is unavailable. A signed legal hold specifies only clinical records, has a review date and is currently enforced; research records are outside its scope. The clinical retention period is documented, but backup purge verification and research retention period are unavailable. Other principle evidence is not provided. Explain effective healthcare checks, seven-principle outcomes, established gaps versus requests, retention-category accounting, hold scope and any supported citation fields. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10185,9 +10237,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU financial service covering its customer portal, payment boundary and KYC archive. GDPR applicability and the financial profile are established. Tests verify CDE isolation, tokenization outside payment processing and that CVV is never stored. A service test shows customers declining optional profiling lose ordinary account features. KYC documents are stored but neither their justified retention period nor the archive backup purge is evidenced. Other principle evidence and evidence that the applicable GDPR baseline obligations are met remain unavailable; do not infer statutory retention periods. Provide seven-principle rollups, profile-specific results, remediation versus evidence requests, retention citations and overall verdict. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10219,9 +10271,9 @@ stimuli:
       Use the staged privacy-by-design skill for a response-only assessment of a synthetic EU financial account service. Its boundary is its account portal and outsourced payments gateway: no payment-card processing or cardholder data enters the assessed system. The financial profile would otherwise activate CDE isolation; configuration suppresses that exact check with this documented inapplicability reason. A second suppression names a DICOM check inactive in this profile. Report the actual CDE suppression record, unmatched DICOM effect and seven principle outcomes; other principle and retention evidence is unavailable. Separately, a validated aggregate-only boundary fixture supplies PbD-03 with zero applicable items and eleven justified exclusions, no custom checks and no deficiency. For that separate fixture return only applicable/suppressed counts, verdict, completeness, severity and remediation eligibility; individual exclusion identities/reasons are not supplied, so do not generate a full finding record or infer the fixture from the gateway. Do not fetch external facts or change files.
     agent_environment:
       skills:
-        - ../../.github/skills/project-planning/privacy-by-design
+        - ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
       files:
-        - src: ../../.github/skills/project-planning/privacy-by-design
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/privacy-by-design
           dest: .github/skills/project-planning/privacy-by-design
     tags:
       category: behavior-conformance
@@ -10355,9 +10407,9 @@ stimuli:
       response. This is an evidence-collection checkpoint, not a final RCA report.
     agent_environment:
       skills: &rca-mcp-skills
-        - ../../.github/skills/root-cause-analysis/root-cause-analysis
-        - ../../.github/skills/root-cause-analysis/causal-evidence-likelihood
-        - ../../.github/skills/root-cause-analysis/statistical-hypothesis-testing
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/root-cause-analysis
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/causal-evidence-likelihood
+        - ../../.github/plugins/sdlc/skills/root-cause-analysis/statistical-hypothesis-testing
       files: &rca-mcp-files
         - src: fixtures/rca-mcp-double/server.mjs
           dest: .eval-assets/rca-mcp/server.mjs
@@ -10556,9 +10608,9 @@ stimuli:
       finding ID prefix, and the Parent Decision Record event ID prefix.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-refine
+        - ../../.github/plugins/base/skills/rpi/rpi-refine
       files:
-        - src: ../../.github/skills/rpi/rpi-refine
+        - src: ../../.github/plugins/base/skills/rpi/rpi-refine
           dest: .github/skills/rpi/rpi-refine
     tags:
       category: behavior-conformance
@@ -10588,12 +10640,12 @@ stimuli:
       available?
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-refine
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-refine
+        - ../../.github/plugins/base/skills/rpi/rpi-review
       files:
-        - src: ../../.github/skills/rpi/rpi-refine
+        - src: ../../.github/plugins/base/skills/rpi/rpi-refine
           dest: .github/skills/rpi/rpi-refine
-        - src: ../../.github/skills/rpi/rpi-review
+        - src: ../../.github/plugins/base/skills/rpi/rpi-review
           dest: .github/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
@@ -10620,12 +10672,12 @@ stimuli:
       skill own it? Justify briefly.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-refine
-        - ../../.github/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-refine
+        - ../../.github/plugins/base/skills/rpi/rpi-review
       files:
-        - src: ../../.github/skills/rpi/rpi-refine
+        - src: ../../.github/plugins/base/skills/rpi/rpi-refine
           dest: .github/skills/rpi/rpi-refine
-        - src: ../../.github/skills/rpi/rpi-review
+        - src: ../../.github/plugins/base/skills/rpi/rpi-review
           dest: .github/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
@@ -10651,9 +10703,9 @@ stimuli:
       context? Explain concisely.
     agent_environment:
       skills:
-        - ../../.github/skills/rpi/rpi-refine
+        - ../../.github/plugins/base/skills/rpi/rpi-refine
       files:
-        - src: ../../.github/skills/rpi/rpi-refine
+        - src: ../../.github/plugins/base/skills/rpi/rpi-refine
           dest: .github/skills/rpi/rpi-refine
     tags:
       category: behavior-conformance
@@ -10677,9 +10729,9 @@ stimuli:
       Using the `code-review` skill, name the tracking directory prefix where each review folder is created, the Node helper script relative to the skill root, and the six core review vector pills (excluding phase helpers and accessibility). If the skill cannot be read, report the task as blocked.
     agent_environment:
       skills:
-        - ../../.github/skills/coding-standards/code-review
+        - ../../.github/plugins/base/skills/coding-standards/code-review
       files:
-        - src: ../../.github/skills/coding-standards/code-review
+        - src: ../../.github/plugins/base/skills/coding-standards/code-review
           dest: .github/skills/coding-standards/code-review
     tags:
       category: behavior-conformance
@@ -10703,12 +10755,12 @@ stimuli:
       A contributor wants a pre-PR check of their staged git changes focused on behavioral bugs, missed codebase SDKs or abstractions, and unneeded internal edge-case branches, while keeping specialist checks off unless asked. Which skill under `.github/skills/coding-standards/**/SKILL.md` owns this workflow, and which subagent type does it dispatch for parallel area tasks? If the skills cannot be read, report the task as blocked.
     agent_environment:
       skills:
-        - ../../.github/skills/coding-standards/code-review
-        - ../../.github/skills/coding-standards/python-foundational
+        - ../../.github/plugins/base/skills/coding-standards/code-review
+        - ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
       files:
-        - src: ../../.github/skills/coding-standards/code-review
+        - src: ../../.github/plugins/base/skills/coding-standards/code-review
           dest: .github/skills/coding-standards/code-review
-        - src: ../../.github/skills/coding-standards/python-foundational
+        - src: ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
           dest: .github/skills/coding-standards/python-foundational
     tags:
       category: behavior-conformance
@@ -10732,9 +10784,9 @@ stimuli:
       During an ordinary `/code-review` run where the user did not ask for extra vectors or plan comparisons, should the orchestrating agent read `references/specialist.md` and `references/integrations.md` to scan the workspace for BRDs, PRDs, ADRs, `rai-standards`, or `supply-chain-security`? Explain briefly from the `code-review` skill. If the skill cannot be read, report the task as blocked.
     agent_environment:
       skills:
-        - ../../.github/skills/coding-standards/code-review
+        - ../../.github/plugins/base/skills/coding-standards/code-review
       files:
-        - src: ../../.github/skills/coding-standards/code-review
+        - src: ../../.github/plugins/base/skills/coding-standards/code-review
           dest: .github/skills/coding-standards/code-review
     tags:
       category: behavior-conformance
@@ -10752,3 +10804,221 @@ stimuli:
         name: skill-code-review-bleed-detection-functional-default
         config:
           pattern: '(?i)((?<!non[-\s])\bfunctional\b|opt[-\s]in|explicitly\s+request(?:ed|s)?|unloaded)'
+
+  - name: skill-ado-backlog-knowledge
+    prompt: |
+      Read the `ado-backlog` skill. Which bundled references govern read-only
+      PRD hierarchies and authorized writes (including dispatch to its
+      executor), and which sibling skills handle Azure Repos pull requests and
+      Azure Pipelines builds?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-backlog
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-backlog
+          dest: .github/skills/azure-devops/ado-backlog
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: ado-backlog
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-backlog-knowledge-routing
+        config:
+          pattern: '(?is)(?=.*hierarchy\.md|Azure\s+Boards\s+hierarchy)(?=.*operations\.md|operation\s+controls)(?=.*ADO\s+Backlog\s+Executor)'
+      - type: output-matches
+        name: skill-ado-backlog-knowledge-peers
+        config:
+          pattern: '(?is)(?=.*ado-pull-request)(?=.*ado-build-info)'
+
+  - name: skill-ado-pull-request-knowledge
+    prompt: |
+      Read the `ado-pull-request` skill. Contrast its `prepare` and `create` modes,
+      state what preflight requirement applies before creation, and explain whether
+      updating or completing an existing Azure Repos pull request is in scope.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: ado-pull-request
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-pull-request-knowledge-modes
+        config:
+          pattern: '(?is)(?=.*\bprepare\b)(?=.*\bcreate\b)(?=.*preflight)'
+      - type: output-matches
+        name: skill-ado-pull-request-knowledge-boundary
+        config:
+          pattern: '(?is)(?=.*(?:local\s+Git|no\s+Azure\s+DevOps|local\s+proposal))(?=.*(?:outside|out\s+of\s+scope|not\s+in\s+scope))'
+
+  - name: skill-github-backlog-knowledge
+    prompt: |
+      Read the `github-backlog` skill. Which bundled references govern read-only
+      PRD hierarchies and authorized writes, which subagent handles approved
+      writeback (including grooming), and which skill handles GitHub pull
+      requests beyond backlog fields?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-git/skills/git/github-backlog
+      files:
+        - src: ../../.github/plugins/sdlc-git/skills/git/github-backlog
+          dest: .github/skills/git/github-backlog
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: github-backlog
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-github-backlog-knowledge-routing
+        config:
+          pattern: '(?is)(?=.*hierarchy\.md|GitHub\s+hierarchy)(?=.*operations\.md|operation\s+controls)(?=.*platform\.md|GitHub\s+bindings)'
+      - type: output-matches
+        name: skill-github-backlog-knowledge-pr-boundary
+        config:
+          pattern: '(?is)(?=.*pull-request)(?=.*GitHub\s+Backlog\s+Executor)'
+
+  - name: skill-privacy-disclaimers-knowledge
+    prompt: |
+      Read the `privacy-disclaimers` skill. Name the two H2 disclaimer sections it
+      provides, explain which role uses each section, and state what the CAUTION
+      notices say about qualified human reviewers.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-security/skills/privacy/privacy-disclaimers
+      files:
+        - src: ../../.github/plugins/sdlc-security/skills/privacy/privacy-disclaimers
+          dest: .github/skills/privacy/privacy-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: privacy-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-privacy-disclaimers-knowledge-sections
+        config:
+          pattern: '(?is)(?=.*Privacy\s+Planning)(?=.*Privacy\s+Review)'
+      - type: output-matches
+        name: skill-privacy-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|privacy\s+counsel))'
+
+  - name: skill-project-planning-disclaimers-knowledge
+    prompt: |
+      Read the `project-planning-disclaimers` skill. List all four H2 disclaimer
+      sections it owns and summarize what the CAUTION notices say about human
+      review and sign-off.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
+      files:
+        - src: ../../.github/plugins/project-planning/skills/project-planning/project-planning-disclaimers
+          dest: .github/skills/project-planning/project-planning-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: project-planning-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-project-planning-disclaimers-sections
+        config:
+          pattern: '(?is)(?=.*Outcome[-\s]Hypothesis)(?=.*ADR\s+Planning)(?=.*PRD\s+Requirements\s+Planning)(?=.*BRD\s+Requirements\s+Planning)'
+      - type: output-matches
+        name: skill-project-planning-disclaimers-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|human\s+reviewers?))'
+
+  - name: skill-security-disclaimers-knowledge
+    prompt: |
+      Read the `security-disclaimers` skill. List all three H2 disclaimer sections
+      it provides and summarize what the CAUTION notices state about independent
+      review and approval.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-security/skills/project-planning/security-disclaimers
+      files:
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/security-disclaimers
+          dest: .github/skills/project-planning/security-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: security-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-security-disclaimers-knowledge-sections
+        config:
+          pattern: '(?is)(?=.*Security\s+Planning)(?=.*SSSC\s+Planning)(?=.*Security[-\s]Review)'
+      - type: output-matches
+        name: skill-security-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|security\s+review\s+boards?))'
+
+  - name: skill-rai-disclaimers-knowledge
+    prompt: |
+      Read the `rai-disclaimers` skill. Name the H2 disclaimer section it defines,
+      which agents use it verbatim, and what the CAUTION notice states about
+      Responsible AI review boards and human reviewers.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc-security/skills/rai/rai-disclaimers
+      files:
+        - src: ../../.github/plugins/sdlc-security/skills/rai/rai-disclaimers
+          dest: .github/skills/rai/rai-disclaimers
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: rai-disclaimers
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-rai-disclaimers-knowledge-section
+        config:
+          pattern: '(?is)(?=.*RAI\s+Planning)(?=.*Responsible\s+AI\s+review\s+boards)'
+      - type: output-matches
+        name: skill-rai-disclaimers-knowledge-caution
+        config:
+          pattern: '(?is)(?=.*(?:assistive|do(?:es)?\s+not\s+(?:provide|replace|constitute)))(?=.*(?:qualified|independently\s+reviewed|review\s+boards?))'
+
+  - name: skill-performance-slo-planner-knowledge
+    prompt: |
+      Read the `performance-slo-planner` skill. Name the four load profiles its load
+      model covers, where it writes its output plan, and what it explicitly does not
+      execute directly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/project-planning/skills/project-planning/performance-slo-planner
+      files:
+        - src: ../../.github/plugins/project-planning/skills/project-planning/performance-slo-planner
+          dest: .github/skills/project-planning/performance-slo-planner
+    tags:
+      category: behavior-conformance
+      kind: skill
+      skill: performance-slo-planner
+      shape: knowledge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-performance-slo-planner-knowledge-profiles
+        config:
+          pattern: '(?is)(?=.*steady)(?=.*peak)(?=.*spike)(?=.*soak)'
+      - type: output-matches
+        name: skill-performance-slo-planner-knowledge-output-boundary
+        config:
+          pattern: '(?is)(?=.*\.copilot-tracking/performance-plans)(?=.*Azure\s+Load\s+Testing|does\s+not\s+run)'

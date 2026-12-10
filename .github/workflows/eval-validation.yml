@@ -41,10 +41,10 @@ on:
         type: number
         default: 2
       skill-shard-count:
-        description: "Skill shard count (1 or 2)"
+        description: "Skill shard count (1, 2, or 4)"
         required: false
         type: number
-        default: 2
+        default: 4
       baseline-max-parallel:
         description: "Maximum simultaneous isolated baseline model jobs (1 or 2)"
         required: false
@@ -436,7 +436,7 @@ jobs:
         env:
           ORDINARY_SHARD_COUNT: ${{ inputs.ordinary-shard-count || 4 }}
           INSTRUCTION_SHARD_COUNT: ${{ inputs.instruction-shard-count || 2 }}
-          SKILL_SHARD_COUNT: ${{ inputs.skill-shard-count || 2 }}
+          SKILL_SHARD_COUNT: ${{ inputs.skill-shard-count || 4 }}
           BASELINE_MAX_PARALLEL: ${{ inputs.baseline-max-parallel || 2 }}
           COMPARE_SHARD_COUNT: ${{ inputs.compare-shard-count || 7 }}
           COPILOT_GITHUB_TOKEN: ${{ secrets.copilot-github-token }}
@@ -447,8 +447,8 @@ jobs:
           if ($env:INSTRUCTION_SHARD_COUNT -notin @('1', '2')) {
             throw "instruction-shard-count must be 1 or 2; received '$env:INSTRUCTION_SHARD_COUNT'."
           }
-          if ($env:SKILL_SHARD_COUNT -notin @('1', '2')) {
-            throw "skill-shard-count must be 1 or 2; received '$env:SKILL_SHARD_COUNT'."
+          if ($env:SKILL_SHARD_COUNT -notin @('1', '2', '4')) {
+            throw "skill-shard-count must be 1, 2, or 4; received '$env:SKILL_SHARD_COUNT'."
           }
           if ($env:BASELINE_MAX_PARALLEL -notin @('1', '2')) {
             throw "baseline-max-parallel must be 1 or 2; received '$env:BASELINE_MAX_PARALLEL'."
@@ -583,6 +583,7 @@ jobs:
             '-Kind', $env:MATRIX_KIND,
             '-ChangedSpecManifestPath', 'logs/changed-spec-stimuli.json',
             '-Model', 'gpt-6-luna',
+            '-ReasoningEffort', 'low',
             '-SkipInputModeration'
           )
           if (-not [string]::IsNullOrWhiteSpace($env:MATRIX_SHARD)) {

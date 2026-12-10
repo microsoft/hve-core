@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                                   |
 |-------------|-----------------------------------------------------------------------------------------|
 | Kind        | skill                                                                                   |
-| Source      | `.github/skills/hve-core/architecture-diagrams`                                         |
+| Source      | `.github/plugins/project-planning/skills/hve-core/architecture-diagrams`                |
 | Invocation  | Invoked directly as `/architecture-diagrams`, or loaded on demand by referencing agents |
 | Interactive | No                                                                                      |
 <!-- END AUTO-GENERATED: metadata -->

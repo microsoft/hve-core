@@ -76,10 +76,10 @@ subagents, and skills.
 
 ### Platform Integration Agents
 
-| Agent                  | Purpose                                                                                             | Key Constraint                                                       |
-|------------------------|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO PR/build/sprint    | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
-| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses | Planning-only; never mutates a tracker                               |
+| Agent                  | Purpose                                                                                                | Key Constraint                                                       |
+|------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO build info and sprint | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
+| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses    | Planning-only; never mutates a tracker                               |
 
 ## Agent Details
 
@@ -167,7 +167,7 @@ After Review, an automatic session offers ranked follow-up choices plus **Stop a
 
 **Workflow:** Context Discovery → Review Scoping → Well-Architected Evaluation → Trade-Off Analysis → ADR Documentation → Escalation Review
 
-**Critical:** Asks questions and reviews existing artifacts (ADRs, PRDs, plans) before making assumptions. Scopes reviews to 2-3 relevant framework areas based on gathered context. Delegates security-specific reviews to `security-planner` and detailed ADR coaching to `adr-creation`. Uses `docs/templates/adr-template-solutions.md` for ADR structure.
+**Critical:** Asks questions and reviews existing artifacts (ADRs, PRDs, plans) before making assumptions. Scopes reviews to 2-3 relevant framework areas based on gathered context. Delegates security-specific reviews to `security-planner` and detailed ADR coaching to `adr-creation`. Uses `.github/plugins/project-planning/skills/project-planning/adr-author/templates/adr-template-solutions.md` for ADR structure.
 
 ### documentation
 
@@ -275,7 +275,7 @@ Users are responsible for verifying their repository's `.gitignore` configuratio
 * `results/<snapshot-id>/<work-id>.json` (one result per perspective or context/investigation task)
 * `review.md` (human-editable report, with a PR comment draft for PR and MR targets)
 
-**Skills:** The agent preloads `code-review` and `disclaimer-language` and follows the same workflow as `/code-review`. All perspective and phase guidance lives under `.github/skills/coding-standards/code-review/references/`.
+**Skills:** The agent preloads `code-review` and follows the same workflow as `/code-review`. All perspective and phase guidance lives under `.github/plugins/base/skills/coding-standards/code-review/references/`.
 
 **Workflow:** Resolve target → Capture snapshot → Map areas and reasons → Run functional review (inline or parallel general-purpose tasks) → Verify findings → Render report → Publish only with consent
 
@@ -290,7 +290,8 @@ Review-only: source and Git state stay read-only, and staging or posting to a PR
 
 **Workflow:** Platform and Intent Classification → Workflow Dispatch → Summary and Handoff
 
-**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates knowledge to the `backlog-management` skill, folds in ADO PR creation, build/pipeline info (and GitHub Actions), sprint, and task planning, routes PRD planning to the functional planner, and applies GitHub community-interaction guardrails for contributor-facing comments.
+**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates shared protocols to `backlog-management` and provider bindings to `ado-backlog`, `github-backlog`, and `jira`, and dispatches Azure Pipelines build info to `ado-build-info`.
+Coordinates sprint, task planning, and GitHub grooming, routes PRD planning to the functional planner, and applies `github-backlog` community-interaction guardrails for contributor-facing comments. Azure Repos pull requests use `/ado-pull-request` directly.
 
 ### functional-planner
 

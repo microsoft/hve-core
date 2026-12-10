@@ -1,9 +1,9 @@
 ---
 title: backlog-management
-description: "Shared backlog conventions for Azure DevOps, GitHub, and Jira. Use for platform resolution, autonomy tiers, sanitization guards, and story quality, and for Azure DevOps pull request creation and build status or log retrieval."
+description: "Shared backlog conventions for Azure DevOps, GitHub, and Jira. Use for tracker resolution, planning and execution lifecycles, authorization, sanitization, and story quality."
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-10-02
+ms.date: 2026-11-24
 ms.topic: reference
 keywords:
   - skill
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                |
-|-------------|------------------------------------------------------|
-| Kind        | skill                                                |
-| Source      | `.github/skills/project-planning/backlog-management` |
-| Invocation  | Loaded on demand by referencing agents               |
-| Interactive | No                                                   |
+| Field       | Value                                                                         |
+|-------------|-------------------------------------------------------------------------------|
+| Kind        | skill                                                                         |
+| Source      | `.github/plugins/project-planning/skills/project-planning/backlog-management` |
+| Invocation  | Loaded on demand by referencing agents                                        |
+| Interactive | No                                                                            |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Shared backlog conventions for Azure DevOps, GitHub, and Jira. Use for platform resolution, autonomy tiers, sanitization guards, and story quality, and for Azure DevOps pull request creation and build status or log retrieval.
+Shared backlog conventions for Azure DevOps, GitHub, and Jira. Use for tracker resolution, planning and execution lifecycles, authorization, sanitization, and story quality.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

@@ -13,7 +13,7 @@ tags:
   - concepts
   - handoff
 author: Microsoft
-ms.date: 2026-08-26
+ms.date: 2026-12-02
 ms.topic: concept
 estimated_reading_time: 6
 ---
@@ -34,7 +34,7 @@ flowchart LR
   end
 
   subgraph Handoff ["State Transfer"]
-    ST["security plan state.json\naiComponents\nthreatCount\nproject context"]
+    ST["security plan state.json<br/>aiComponents<br/>threat count<br/>project context"]
   end
 
   subgraph RP ["RAI Planner"]
@@ -50,12 +50,16 @@ flowchart LR
 
 When entering via `from-security-plan` mode, the RAI Planner reads the security plan's `state.json` and inherits:
 
-| Data                    | Source field                                            | How it is used                                                        |
-|-------------------------|---------------------------------------------------------|-----------------------------------------------------------------------|
-| AI component inventory  | `aiComponents` array                                    | Pre-populates Phase 1 AI element catalog                              |
-| Threat count            | `threatCount`                                           | Seeds `raiThreatCount` as the starting sequence for `T-RAI-{NNN}` IDs |
-| Security plan reference | state.json path                                         | Stored in `securityPlanRef` for cross-referencing                     |
-| Project context         | tech stack, deployment, data classification, compliance | Pre-populates Phase 1 scope                                           |
+| Data                    | Source                                                                            | How it is used                                                        |
+|-------------------------|-----------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| AI component inventory  | `aiComponents` array                                                              | Pre-populates Phase 1 AI element catalog                              |
+| Threat count            | The security plan's threat count                                                  | Seeds `raiThreatCount` as the starting sequence for `T-RAI-{NNN}` IDs |
+| Security plan reference | Path to the security plan's `state.json`                                          | Stored in `securityPlanRef` for cross-referencing                     |
+| Project context         | Technology inventory, compliance targets, deployment context, stakeholder mapping | Pre-populates Phase 1 scope                                           |
+
+The RAI Planner also reads `securityPlanRef` in Phase 4, to reuse STRIDE threats relevant to AI components (cross-referenced as `T-{BUCKET}-AI-{NNN}`), and in Phase 5, to share evidence-register entries with the security plan.
+
+When no security plan reference is supplied, the RAI Planner looks for `state.json` in each subdirectory of `.copilot-tracking/security-plans/` and lets the user choose a project.
 
 > [!NOTE]
 > The RAI assessment depth (`assessmentDepth`) is not inherited from the security plan. It defaults to `standard` and is confirmed during Phase 2 risk classification.
@@ -69,37 +73,30 @@ Phase 6 produces a review summary covering observations across six dimensions. T
 ```mermaid
 flowchart TD
   accTitle: RAI Review Summary Synthesis
-  accDescr: RAI planning Phases 1 through 5 feed six review dimensions: standards alignment, threat completeness, control effectiveness, evidence quality, risk classification, and tradeoff resolution. All six dimensions feed the final review summary.
-  P1["Phase 1\nAI System Scoping"] --> D1["Standards\nAlignment"]
-  P2["Phase 2\nRisk Classification"] --> D6["Risk\nClassification"]
-  P3["Phase 3\nStandards Mapping"] --> D1
-  P4["Phase 4\nSecurity Model"] --> D2["Threat\nCompleteness"]
-  P5["Phase 5\nImpact Assessment"] --> D3["Control\nEffectiveness"]
-  P5 --> D4["Evidence\nQuality"]
-  P5 --> D5["Tradeoff\nResolution"]
-
-  D1 --> RS["Review Summary"]
-  D2 --> RS
-  D3 --> RS
-  D4 --> RS
-  D5 --> RS
-  D6 --> RS
+  accDescr: The rai-plan.md sections written in Phases 1 through 5 all feed the Phase 6 review summary, which reports observations across six dimensions.
+  P1["Phase 1<br/>AI System Scoping"] --> RS["Phase 6<br/>Review Summary"]
+  P2["Phase 2<br/>Risk Classification"] --> RS
+  P3["Phase 3<br/>Standards Mapping"] --> RS
+  P4["Phase 4<br/>Security Model"] --> RS
+  P5["Phase 5<br/>Impact Assessment"] --> RS
 ```
 
 ### Review Dimensions
 
-| Dimension             | What it covers                                                                          |
-|-----------------------|-----------------------------------------------------------------------------------------|
-| Standards Alignment   | How well AI components map to trustworthiness characteristics and regulatory frameworks |
-| Threat Completeness   | Completeness and accuracy of AI-specific threat identification                          |
-| Control Effectiveness | Coverage and effectiveness of controls for identified threats                           |
-| Evidence Quality      | Quality and availability of evidence supporting control effectiveness                   |
-| Tradeoff Resolution   | Clarity of characteristic tradeoff analysis and resolution rationale                    |
-| Risk Classification   | Whether risk indicators were evaluated with documented mitigations                      |
+| Dimension                     | What it covers                                                                     |
+|-------------------------------|------------------------------------------------------------------------------------|
+| Scope boundary clarity        | Whether the system boundary, components, and intended use are clearly defined      |
+| Risk identification coverage  | How completely AI-specific risks and threats were identified                       |
+| Control surface adequacy      | Whether the control surface covers the identified risks                            |
+| Evidence sufficiency          | Whether evidence supports each control claim                                       |
+| Future work governance        | How the gaps and follow-up work the review identifies are tracked                  |
+| Risk classification alignment | Whether the confirmed assessment depth fits the risk indicators found in screening |
+
+Before generating backlog items, the planner also checks a closely related list that names tradeoff documentation and alignment with the selected framework in place of the last two dimensions.
 
 ## Backlog Generation
 
-Gaps identified during Phases 3 through 5 are converted to work items using the same dual-platform format as the Security Planner.
+Work items are generated from the Phase 5 evidence register and maturity observations, using the shared dual-platform format from the `backlog-templates` skill.
 
 ### Dual-Platform Support
 
@@ -110,38 +107,47 @@ Gaps identified during Phases 3 through 5 are converted to work items using the 
 
 ### Autonomy Tiers
 
-Each generated work item receives an autonomy tier based on the severity and complexity of the finding.
+The autonomy tier is a session preference, not a per-item assignment. It is stored as `userPreferences.autonomyTier` (`guided`, `partial`, or `full`; default `partial`), chosen to fit the project context, and the user confirms the final handoff. It controls how rendered work items reach the backlog system.
 
-| Tier    | Human involvement                                    | When assigned                                              |
-|---------|------------------------------------------------------|------------------------------------------------------------|
-| Full    | Agent creates and submits without confirmation       | Low-severity findings with clear remediation               |
-| Partial | Agent creates items; user confirms before submission | Default tier for most findings                             |
-| Manual  | Agent recommends; user creates items                 | High-severity findings or cross-team coordination required |
+| Tier            | Human involvement                                                                                  |
+|-----------------|----------------------------------------------------------------------------------------------------|
+| Full            | Agent creates the sanitized batch in one operation after the user pre-approves the run             |
+| Partial         | Agent drafts items and presents batches of 5 to 10 for review, creating them on approval (default) |
+| Guided (Manual) | Agent writes the handoff file; the user creates each work item                                     |
 
 ### Content Sanitization
 
 All generated backlog content is sanitized before handoff:
 
-1. Replace `.copilot-tracking/` paths with descriptive text
-2. Replace full file system paths with relative references
-3. Remove state JSON content or references
-4. Remove internal tracking IDs that are not work item IDs
-5. Preserve standards references in all cases
+1. Replace `.copilot-tracking/` paths with a descriptive phrase such as "RAI plan artifacts"
+2. Replace absolute file system paths with workspace-relative references
+3. Remove embedded state JSON or pointers to state JSON files
+4. Preserve standards identifiers verbatim
+5. Record a `sanitization` entry in the session's notice log for each sanitized artifact
+
+The RAI Planner adds one rule of its own: no secrets, credentials, internal URLs, or PII in work item content.
 
 ## Pipeline Artifacts
 
-| Artifact                              | Path                                                                      | Generated during |
-|---------------------------------------|---------------------------------------------------------------------------|------------------|
-| System definition pack                | `.copilot-tracking/rai-plans/{slug}/system-definition-pack.md`            | Phase 1          |
-| Stakeholder impact map                | `.copilot-tracking/rai-plans/{slug}/stakeholder-impact-map.md`            | Phase 1          |
-| Risk classification screening summary | `.copilot-tracking/rai-plans/{slug}/system-definition-pack.md` (appended) | Phase 2          |
-| RAI standards mapping                 | `.copilot-tracking/rai-plans/{slug}/rai-standards-mapping.md`             | Phase 3          |
-| RAI threat addendum                   | `.copilot-tracking/rai-plans/{slug}/rai-threat-addendum.md`               | Phase 4          |
-| Control surface catalog               | `.copilot-tracking/rai-plans/{slug}/control-surface-catalog.md`           | Phase 5          |
-| Evidence register                     | `.copilot-tracking/rai-plans/{slug}/evidence-register.md`                 | Phase 5          |
-| RAI tradeoffs                         | `.copilot-tracking/rai-plans/{slug}/rai-tradeoffs.md`                     | Phase 5          |
-| RAI review summary                    | `.copilot-tracking/rai-plans/{slug}/rai-review-summary.md`                | Phase 6          |
-| Handoff summary                       | `.copilot-tracking/rai-plans/{slug}/rai-backlog-handoff-summary.md`       | Phase 6          |
+The phase deliverables are sections of one consolidated `rai-plan.md` under `.copilot-tracking/rai-plans/{slug}/`. The backlog handoff files and the signing manifest stay separate files in the same directory.
+
+| Artifact                      | Location                                                                     | Generated during |
+|-------------------------------|------------------------------------------------------------------------------|------------------|
+| System definition             | `rai-plan.md`, `## System Definition` (with AI component inventory)          | Phase 1          |
+| Stakeholder impact            | `rai-plan.md`, `## Stakeholder Impact`                                       | Phase 1          |
+| Template-aligned content      | `assessment-content.md` (only when a document or Mural template is supplied) | Phase 1          |
+| Risk classification screening | `rai-plan.md`, `### Risk Classification Screening`                           | Phase 2          |
+| Standards mapping             | `rai-plan.md`, `## Standards Mapping`                                        | Phase 3          |
+| Threat addendum               | `rai-plan.md`, `## Threat Addendum`                                          | Phase 4          |
+| Control surface catalog       | `rai-plan.md`, `## Control Surface Catalog`                                  | Phase 5          |
+| Evidence register             | `rai-plan.md`, `## Evidence Register`                                        | Phase 5          |
+| Tradeoffs                     | `rai-plan.md`, `## Tradeoffs`                                                | Phase 5          |
+| Review summary                | `rai-plan.md`, `## Review Summary`                                           | Phase 6          |
+| ADO backlog handoff           | `ado-backlog-handoff.md` (when the target system includes ADO)               | Phase 6          |
+| GitHub backlog handoff        | `github-backlog-handoff.md` (when the target system includes GitHub)         | Phase 6          |
+| Artifact manifest             | `artifact-manifest.json` (when signing is accepted)                          | Phase 6          |
+
+Session state is kept alongside them in `state.json`.
 
 ## Artifact Attribution and Review
 
@@ -171,7 +177,7 @@ The Handoff Summary and Compact Handoff Summary append the full RAI Planner disc
 
 ### Footer Classification
 
-The following table shows which footer components appear on each Phase 5 and Phase 6 artifact. Agentic artifacts are consumed by subsequent agent phases, while human-facing artifacts are delivered to reviewers.
+The following table shows which footer components `.github/config/footer-with-review.yml` assigns to each Phase 5 and Phase 6 artifact. Agentic artifacts are consumed by subsequent agent phases, while human-facing artifacts are delivered to reviewers.
 
 | Artifact                  | Phase | Category     | AI-content note | Review checkbox | Full disclaimer |
 |---------------------------|-------|--------------|:---------------:|:---------------:|:---------------:|
@@ -187,18 +193,19 @@ The following table shows which footer components appear on each Phase 5 and Pha
 | Compact handoff summary   | 6     | Human-facing |        ✓        |        ✓        |        ✓        |
 
 > [!NOTE]
-> Transparency note outline and monitoring summary are optional artifacts generated only when the user opts in during Phase 6.
+> Transparency note outline and monitoring summary are optional artifacts, generated only when the user opts in through the Phase 1 output preferences (`includeOptionalArtifacts`).
 
 <details>
 <summary>End-to-end assessment flow</summary>
 
 1. Security Planner completes Phase 6 with `raiEnabled: true` and AI component data in state
-2. User starts RAI Planner with `from-security-plan` prompt, providing the security plan project slug
-3. RAI Planner reads security plan state and pre-populates Phase 1 with AI components and threat count
-4. Phases 1-5 proceed with focused assessment of AI-specific risks, building on the security plan's foundation
+2. User starts the RAI Planner agent in `from-security-plan` entry mode, supplying the security plan's `state.json` path as `securityPlanRef` or choosing from the discovered security plans
+3. RAI Planner reads the security plan and pre-populates Phase 1 with AI components and the threat count offset
+4. Phases 1-5 proceed with focused assessment of AI-specific risks, building on the security plan's foundation and writing each phase's section of `rai-plan.md`
 5. Phase 6 produces the review summary with observations across six dimensions
-6. Backlog items are generated for identified gaps using the user's preferred platform format
-7. Assessment artifacts persist under `.copilot-tracking/rai-plans/{project-slug}/` for future reference and updates
+6. Backlog items are generated for identified gaps in the target system's format (ADO, GitHub, or both)
+7. The agent offers to sign the session artifacts and writes `artifact-manifest.json` when the user accepts
+8. Assessment artifacts persist under `.copilot-tracking/rai-plans/{project-slug}/` for future reference and updates
 
 </details>
 

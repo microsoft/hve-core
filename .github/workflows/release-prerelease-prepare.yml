@@ -34,6 +34,8 @@ env:
   PROMOTION_HEAD: release-promotion--main--to--release-prerelease
   TARGET_CONFIG: release-please-prerelease-config.json
   TARGET_MANIFEST: .release-please-prerelease-manifest.json
+  STABLE_BRANCH: release/stable
+  STABLE_MANIFEST: .release-please-manifest.json
 
 jobs:
   prepare-promotion:
@@ -69,6 +71,7 @@ jobs:
           sparse-checkout: |
             scripts/release/Resolve-ReleasePromotionVersion.ps1
             scripts/release/Set-RepositoryVersion.ps1
+            scripts/plugins/PluginCatalog.psm1
             scripts/plugins/Sync-PluginManifest.ps1
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -182,11 +185,31 @@ jobs:
             exit 1
           fi
 
+          # After a Stable major-line transition the ordinary PreRelease
+          # candidate can trail Stable, so the resolver also reads the current
+          # Stable version once release/stable exists.
+          STABLE_BASELINE=''
+          if git ls-remote --exit-code --heads origin "$STABLE_BRANCH" >/dev/null 2>&1; then
+            git fetch --no-tags origin "+refs/heads/$STABLE_BRANCH:refs/remotes/origin/$STABLE_BRANCH"
+            STABLE_BASELINE=$(git show "refs/remotes/origin/$STABLE_BRANCH:$STABLE_MANIFEST" | jq -r '.["."] // ""')
+            if [[ "$STABLE_BASELINE" == *$'\n'* || "$STABLE_BASELINE" == *$'\r'* || ! "$STABLE_BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$STABLE_BRANCH $STABLE_MANIFEST has no MAJOR.MINOR.PATCH version"
+              exit 1
+            fi
+            STABLE_MINOR=${STABLE_BASELINE#*.}
+            STABLE_MINOR=${STABLE_MINOR%%.*}
+            if (( 10#$STABLE_MINOR % 2 != 0 )); then
+              echo "::error::Stable baseline $STABLE_BASELINE has an odd minor"
+              exit 1
+            fi
+          fi
+
           {
             echo "continue=true"
             echo "bootstrap-sha=$BOOTSTRAP_SHA"
             echo "source-sha=$SOURCE_SHA"
             echo "prerelease-baseline=$PRERELEASE_BASELINE"
+            echo "stable-baseline=$STABLE_BASELINE"
           } >> "$GITHUB_OUTPUT"
 
       - name: Resolve exact PreRelease version
@@ -194,12 +217,19 @@ jobs:
         if: ${{ steps.state.outputs.continue == 'true' }}
         env:
           PRERELEASE_BASELINE: ${{ steps.state.outputs.prerelease-baseline }}
+          STABLE_BASELINE: ${{ steps.state.outputs.stable-baseline }}
         run: |
           set -euo pipefail
+          RESOLVE_ARGS=(
+            -Channel PreRelease
+            -CurrentPreReleaseVersion "$PRERELEASE_BASELINE"
+            -AsJson
+          )
+          if [ -n "$STABLE_BASELINE" ]; then
+            RESOLVE_ARGS+=(-CurrentStableVersion "$STABLE_BASELINE")
+          fi
           RESOLVED=$(pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Resolve-ReleasePromotionVersion.ps1" \
-              -Channel PreRelease \
-              -CurrentPreReleaseVersion "$PRERELEASE_BASELINE" \
-              -AsJson)
+              "${RESOLVE_ARGS[@]}")
 
           VERSION=$(printf '%s' "$RESOLVED" | jq -r '.Version // ""')
           if [[ "$VERSION" == *$'\n'* || "$VERSION" == *$'\r'* || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -309,7 +339,7 @@ jobs:
           merge_ref "$SOURCE_SHA" theirs
 
           # Target-owned release state is restored whole, so a promotion
-          # never carries a source changelog or catalog forward.
+          # never carries a source changelog forward.
           # A seeded branch can predate its branch-local manifest, so that one
           # is restored only when the base already carries it and the first
           # reviewed promotion introduces it from the merged source instead of
@@ -335,8 +365,15 @@ jobs:
             fi
           }
 
-          restore_from_base required CHANGELOG.md .github/plugin/marketplace.json
+          restore_from_base required CHANGELOG.md
           restore_from_base optional "$TARGET_MANIFEST"
+
+          # Reapply selected-source shared content on every rerun. Once the
+          # source commit is an ancestor, merging it again is a no-op.
+          git checkout "$SOURCE_SHA" -- \
+            package.json package-lock.json \
+            extension/templates/package.template.json \
+            plugin.json .github/plugin/marketplace.json
 
           TARGET_VERSION=$(jq -r '.["."] // ""' "$TARGET_MANIFEST")
           if [ "$TARGET_VERSION" != "$PRERELEASE_BASELINE" ]; then

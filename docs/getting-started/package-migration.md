@@ -3,7 +3,7 @@ title: Migrate to the HVE Core Identity
 description: Move retired package installations to the single HVE Core plugin or extension and find replacements for retired slash commands
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-07
+ms.date: 2026-12-04
 ms.topic: how-to
 keywords:
   - migration
@@ -17,7 +17,7 @@ keywords:
 estimated_reading_time: 10
 ---
 
-HVE Core now publishes one `hve-core` plugin and one `ise-hve-essentials.hve-core` extension, both carrying every component. [HVE Core Identity and Channels](packages) explains how they relate.
+Keep `hve-core` for the complete plugin. The same marketplace also offers [focused plugins](../plugins/hve-core#choose-a-plugin); these are new install identities, not replacements required for an existing All install. The single VS Code extension remains `ise-hve-essentials.hve-core`. [HVE Core Identity and Channels](packages) explains how they relate.
 
 Neither GitHub Copilot nor VS Code migrates automatically between different published identities, so follow the steps for your host below.
 
@@ -37,7 +37,7 @@ Register the repository as a marketplace. The registration tracks `main`:
 copilot plugin marketplace add microsoft/hve-core
 ```
 
-There are no PreRelease or Stable plugin channels. The repository does not publish `release/prerelease` or `release/stable` branches, so a registration such as `microsoft/hve-core#release/stable` no longer resolves, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. To follow `main`, remove the earlier registration and register again:
+There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. To follow `main`, remove any registration that names a branch or tag and register again:
 
 ```bash
 copilot plugin marketplace remove hve-core --force
@@ -229,8 +229,8 @@ These commands became skills with the same name, so the slash command still work
 | `/git-commit-message`      | `/git-commit mode=message-only`, which writes a message for your staged changes without committing                                                  |
 | `/vally-test-write`        | `/vally-tests mode=from-artifact`, with `files=<path>`                                                                                              |
 | `/evals-import`            | `/vally-tests mode=corpus-import`, with `path=<corpus>`                                                                                             |
-| `/ado-create-pull-request` | `/pull-request action=create`, which routes Azure DevOps repositories to the `backlog-management` pull request protocol                             |
-| `/ado-get-build-info`      | The Azure DevOps build reference in the `backlog-management` skill, loaded when you ask for build status                                            |
+| `/ado-create-pull-request` | `/ado-pull-request`, which prepares or creates an Azure Repos pull request with optional work items and reviewers                                   |
+| `/ado-get-build-info`      | `/ado-build-info`, which inspects Azure Pipelines build status, failures, logs, and changes                                                         |
 
 ## Historical Catalog Support
 

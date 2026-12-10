@@ -16,10 +16,11 @@ Check and configure gitignore entries based on the installation method. Differen
 
 #### Method-Specific Gitignore Entries
 
-| Method                                     | Gitignore Entry      | Reason                                     |
-|--------------------------------------------|----------------------|--------------------------------------------|
-| 2, 3, 4 (Git-Ignored, Mounted, Codespaces) | `.hve-core/`         | Excludes the local HVE-Core clone or mount |
-| All routes                                 | `.copilot-tracking/` | Excludes AI workflow artifacts             |
+| Method                                     | Gitignore Entry                       | Reason                                     |
+|--------------------------------------------|---------------------------------------|--------------------------------------------|
+| 2, 3, 4 (Git-Ignored, Mounted, Codespaces) | `.hve-core/`                          | Excludes the local HVE-Core clone or mount |
+| Personal repo-local directory marketplace  | `.github/copilot/settings.local.json` | Excludes personal local plugin overrides   |
+| All routes                                 | `.copilot-tracking/`                  | Excludes AI workflow artifacts             |
 
 **Detection:** Check if `.gitignore` exists and contains the required entries.
 
@@ -244,14 +245,14 @@ After writing the file, display:
 
 After the gitignore and MCP checkpoints, display the final completion message. Opening the agent picker and the `/` menu needs the user, so ask the user to run the checks and report what they see.
 
-When HVE-Core is installed as a plugin, from the marketplace or from source, VS Code uses the plugin name as a command prefix for its skills. Skills copied into the project's own `.github/skills` folder appear without a prefix. Fill in the checks for the route the user installed:
+When HVE-Core is installed as a plugin (from the marketplace, as a live directory marketplace, or from source), VS Code uses the installed plugin name as a command prefix for its skills (for example, `/hve-core:rpi-research` for All or `/hve-base:rpi-research` for `hve-base`). Skills copied into the project's own `.github/skills` folder appear without a prefix. Fill in the checks for the route the user installed:
 
-| Route                                                | Agent check                      | Skill check                                                            |
-|------------------------------------------------------|----------------------------------|------------------------------------------------------------------------|
-| Plugin, team default, or clone installed from source | `RPI Agent` is listed            | `/hve-core:rpi-research` appears                                       |
-| Clone declared in `.github/copilot/settings.json`    | `RPI Agent` is listed            | A skill such as `/rpi-research` or `/hve-core:rpi-research` appears    |
-| Native adoption                                      | The agents you copied are listed | The skills you copied appear without a prefix, such as `/rpi-research` |
-| VS Code extension                                    | `RPI Agent` is listed            | A skill such as `/rpi-research` or `/hve-core:rpi-research` appears    |
+| Route                                                                   | Agent check                                                 | Skill check                                                                                  |
+|-------------------------------------------------------------------------|-------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| Plugin, team default, live directory marketplace, or plugin from source | `RPI Agent` (or an agent from the selected topic) is listed | `/hve-core:rpi-research` (for All) or `/<plugin>:<skill>` (such as `/hve-base:rpi-research`) |
+| Clone declared in `.github/copilot/settings.json`                       | `RPI Agent` (or an agent from the declared topic) is listed | A skill such as `/rpi-research` or `/hve-core:rpi-research` appears                          |
+| Native adoption                                                         | The agents you copied are listed                            | The skills you copied appear without a prefix, such as `/rpi-research`                       |
+| VS Code extension                                                       | `RPI Agent` is listed                                       | A skill such as `/rpi-research` or `/hve-core:rpi-research` appears                          |
 
 <!-- <final-completion-report> -->
 ```text
@@ -271,9 +272,10 @@ If the user reports a missing or repeated agent or skill:
 
 * Confirm the session uses the Copilot harness. When the chat title starts with Local, HVE-Core agents can't run as written there. Have the user start a new chat and select **Copilot** in the **Session Target** control.
 * Confirm the user reloaded the window after the last install, update, or edit. VS Code keeps the list of path-specific instructions for the life of the window, and new chat sessions pick up changes after **Developer: Reload Window**.
-* For the team default, check on the **Plugins** page that `hve-core` is turned on.
+* For the team default, check on the **Plugins** page that `hve-core` (or the configured focused plugin) is turned on.
+* For a live directory marketplace, verify with `copilot plugin list --json` (confirm `source: "live"` and `enabled: true`) and confirm the repository folder is trusted in Copilot CLI when using `.github/copilot/settings.local.json`. Remember that some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even when sessions load them live, and Copilot CLI does not currently surface `.instructions.md` plugin rules.
 * For folders declared in `.github/copilot/settings.json`, confirm that the workspace folder is trusted.
-* An agent listed twice means HVE-Core arrived through more than one route. Keep one route and remove the others.
+* An agent listed twice means HVE-Core arrived through more than one route, or All (`hve-core`) and a focused plugin are both enabled. Keep one route (and either All or focused plugins, not both) and remove the others.
 
 For **Extension** installations, also include:
 

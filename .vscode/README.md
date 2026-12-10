@@ -2,25 +2,35 @@
 title: VS Code Workspace Settings and MCP Servers
 description: What the repository's VS Code settings configure and how to enable the sample MCP servers for Copilot sessions
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-07
 ms.topic: reference
 keywords:
   - mcp
   - github copilot
   - vscode
   - configuration
-estimated_reading_time: 3
+estimated_reading_time: 4
 ---
 
 ## Workspace settings
 
-`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter and planner state files, and commit message generation. Generated commit messages follow `.github/skills/hve-core/git-commit/references/commit-message.md`, the same conventions the `/git-commit` skill uses.
+`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter and planner state files, and commit message generation. Generated commit messages follow `.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md`, the same conventions the `/git-commit` skill uses.
 
-Copilot sessions find agents, skills, and instructions in the nested folders under `.github/agents`, `.github/skills`, and `.github/instructions` on their own. VS Code's Local harness may not find agents and skills in nested package folders without help, so `settings.json` lists this repository's package folders in `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and `chat.agentSkillsLocations` for contributors who still use Local.
+For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the conventional directories and the neutral topic roots under `.github/plugins/`.
 
-HVE Core supports only the Copilot harness, as [Use the Copilot Harness](../docs/getting-started/install.md#use-the-copilot-harness) explains, so treat these settings as a bridge while you switch. VS Code also forwards files from these folders to Copilot sessions.
+These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application.
 
-When you add or rename a package folder under `.github/agents`, `.github/instructions`, or `.github/skills`, add it to the matching setting, and list an agent package's `subagents` folder as its own entry too. The install guide's advice to remove HVE Core location settings covers other projects whose entries point at an HVE Core clone, not these entries.
+For live cross-host testing across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files, use the `/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>` (see [Live local plugin testing](#live-local-plugin-testing)).
+
+When adding or renaming a collection, update its matching setting. In another workspace choose one discovery route rather than loading both a clone and an installed plugin.
+
+### Live local plugin testing
+
+The repo-only `/setup-local-dev` skill and `npm run plugin:local:*` scripts register this checkout under a local `hve-core-local` directory-marketplace alias in user or repository Copilot settings, keeping `.vscode/settings.json`, `.github/extensions/`, `.github/plugin/marketplace.json`, and `plugin.json` untouched.
+
+To avoid duplicating agents, skills, and canvases inside VS Code when `.vscode/settings.json` is active in this checkout, either pass `--suppress-in-repo` with user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`) or scope activation to another repository (`npm run plugin:local:install -- hve-base --scope repo --target /path/to/other-repo`). Always place `--` before flags when using `npm run`.
+
+For the full command sequence, `--disable-published` options, and upstream host caveats, see [Live Directory Marketplace](../docs/getting-started/methods/cli-plugins.md#live-directory-marketplace).
 
 ## MCP servers
 

@@ -207,6 +207,18 @@ Describe 'New-AgentEvalPlan.ps1' -Tag 'Unit' {
         @($rollback.ordinaryShards | Where-Object { $_.kind -eq 'skill' }).expectedTrialWeight | Should -Be 69
         @($rollback.expectedProducers) | Should -Contain 'instruction-01'
         @($rollback.expectedProducers) | Should -Contain 'skill-01'
+
+        $fourWay = New-AgentEvalPlanValue `
+            -ManifestPath $fixture.ManifestPath `
+            -ChangedSpecManifestPath $fixture.ChangedSpecPath `
+            -EvalRoot $fixture.EvalRoot `
+            -ShardCount 4 `
+            -InstructionShardCount 2 `
+            -SkillShardCount 4 `
+            -BaselineSubject 'rpi-agent'
+        $fourWaySkills = @($fourWay.ordinaryShards | Where-Object { $_.kind -eq 'skill' })
+        @($fourWaySkills.id) | Should -Be @('skill-01', 'skill-02', 'skill-03')
+        @($fourWaySkills.expectedTrialWeight) | Should -Be @(33, 33, 3)
     }
 
     It 'rejects an artifact without coverage' {
