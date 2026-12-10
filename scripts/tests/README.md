@@ -2,7 +2,7 @@
 title: Test Scripts
 description: Pester test runner, changed-file detection, and test directory organization
 author: HVE Core Team
-ms.date: 2026-03-17
+ms.date: 2026-11-02
 ms.topic: reference
 keywords:
   - powershell
@@ -27,7 +27,10 @@ local and CI environments.
 
 #### Features
 
-* Writes `logs/pester-summary.json` with overall pass/fail counts and duration
+* Writes `logs/pester-summary.json` with overall pass/fail counts and duration.
+  When code coverage is enabled, the summary also includes `CoveragePercent`
+  (measured percentage, rounded to two decimal places) and `CoverageTarget`
+  (configured threshold from `pester.config.ps1`)
 * Writes `logs/pester-failures.json` with failure details including test name,
   file path, error message, and stack trace
 * Supports code coverage reporting
@@ -38,6 +41,11 @@ local and CI environments.
 * `-TestPath` - Path to specific test file(s) or directory
 * `-CI` (switch) - Enable CI mode with exit codes and NUnit output
 * `-CodeCoverage` (switch) - Enable code coverage analysis
+* `-Tag` / `-IncludeTag` - Run only tests whose Describe/Context/It blocks carry
+  one of the supplied tags
+* `-ExcludeTag` - Exclude tests whose blocks carry any of the supplied tags;
+  defaults to `@('Integration','Slow')` when omitted, and passing this parameter
+  (including `-ExcludeTag @()`) replaces the default rather than appending to it
 
 #### Usage
 
@@ -74,24 +82,44 @@ changed production scripts.
 
 #### Parameters
 
-* `-BaseBranch` - Git branch to compare against (defaults to `main`)
-* `-FileFilter` - Glob pattern for filtering changed files
-* `-SkillsRoot` - Root path for skill scripts
-* `-TestRoot` - Root path for test files
+* `-BaseBranch` - Git branch to compare against (required when the script runs
+  directly; changes are diffed against `origin/<BaseBranch>`, which must be
+  fetched locally, for example with `git fetch origin <BaseBranch>`)
+* `-FileFilter` - Glob patterns for filtering changed files (defaults to
+  `*.ps1`, `*.psm1`)
+* `-SkillsRoot` - Root path for skill scripts (defaults to `.github/skills`)
+* `-TestRoot` - Root path for test files (defaults to `scripts/tests`)
+
+The root defaults, the `git diff` path filter and the lookup for directly changed
+test files all resolve against the current working directory rather than the
+script location, so run the script from the repository root. Absolute root
+paths alone do not make a run from elsewhere correct.
+
+#### Outputs
+
+When run directly under GitHub Actions (with `GITHUB_ENV` set) or Azure
+DevOps, the script publishes its results through `Set-CIEnv`:
+
+* `HAS_CHANGES` - `True` when at least one matching test file was found
+* `TEST_PATHS` - Semicolon-separated list of test file paths
+
+Outside those environments, `Set-CIEnv` only writes a verbose message
+(visible with `-Verbose`), so neither value is published. The changed and
+matching test files are still listed on the console.
 
 #### Usage
 
 ```powershell
-# Get test files for all changed scripts
-./scripts/tests/Get-ChangedTestFiles.ps1
+# Get test files for scripts changed relative to origin/main
+./scripts/tests/Get-ChangedTestFiles.ps1 -BaseBranch main
 
-# Compare against a specific branch
+# Compare against a different branch (origin/develop)
 ./scripts/tests/Get-ChangedTestFiles.ps1 -BaseBranch develop
 ```
 
 ### `pester.config.ps1`
 
-Pester 5.x configuration script that defines test execution behavior, coverage
+Pester 6.x configuration script that defines test execution behavior, coverage
 targets, and output paths. See
 [Testing Architecture](../../docs/architecture/testing.md) for configuration
 details.
@@ -102,11 +130,10 @@ Test suites mirror the production `scripts/` layout:
 
 ```text
 tests/
-├── collections/     Collection validation tests
 ├── extension/       Extension packaging tests
 ├── lib/             Library utility tests
 ├── linting/         Linting script tests
-├── plugins/         Plugin generation tests
+├── plugins/         Plugin manifest synchronization tests
 ├── security/        Security validation tests
 ├── Fixtures/        Shared test fixtures
 └── Mocks/           Shared mock data (GitMocks.psm1)
@@ -114,6 +141,63 @@ tests/
 
 Test files use the `.Tests.ps1` suffix convention for automatic discovery by
 Pester.
+
+Planner-related tests are split intentionally: rule-validator suites (state
+schema, cadence ordering, startup blocks, risk-grid grammar) live under
+`linting/` alongside other linter tests, while artifact-signing and runtime
+concerns (e.g. `Sign-PlannerArtifacts.Tests.ps1`) live under `security/`.
+
+## PowerShell 7 and Pester gotchas
+
+### Read empty files as empty strings
+
+In PowerShell 7, `Get-Content -Raw` returns `$null` for a 0-byte file instead of
+an empty string. This can make string assertions fail unexpectedly. Check the
+file size and use `[System.IO.File]::ReadAllText` when a string result is
+required:
+
+```powershell
+$Bytes = if (Test-Path $Path) { (Get-Item $Path).Length } else { -1 }
+$Content = if ($Bytes -gt 0) {
+    [System.IO.File]::ReadAllText($Path)
+}
+else {
+    ''
+}
+```
+
+### Wait for redirected output to flush
+
+`Start-Process -Wait` can return before redirected output file handles finish
+flushing, especially for small payloads in a Pester runspace. Call
+`WaitForExit()`, check the output size, and use a short retry when successful
+execution should have produced output:
+
+```powershell
+$Process = Start-Process -FilePath 'pwsh' -ArgumentList $Arguments `
+    -RedirectStandardOutput $OutputPath -Wait -PassThru
+$Process.WaitForExit()
+
+$Bytes = if (Test-Path $OutputPath) { (Get-Item $OutputPath).Length } else { -1 }
+if ($Bytes -eq 0 -and $Process.ExitCode -eq 0) {
+    Start-Sleep -Milliseconds 100
+    $Bytes = (Get-Item $OutputPath).Length
+}
+```
+
+### Put diagnostic context in assertions
+
+`[System.IO.File]::AppendAllText` calls inside Pester `It` blocks can be
+silently swallowed, so in-test diagnostic files are unreliable. Add context
+with `Should -Because`; the test runner preserves it in
+`logs/pester-failures.json`:
+
+```powershell
+$Result.StdOut | Should -Match 'expected text' -Because (
+    "ExitCode=$($Result.ExitCode); StdOutBytes=$($Result.StdOutBytes); " +
+    "StdErr=[$($Result.StdErr)]"
+)
+```
 
 ## Related Documentation
 

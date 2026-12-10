@@ -17,40 +17,78 @@ Detect whether the current environment is local, devcontainer, or Codespaces.
 ./scripts/detect-environment.sh
 ```
 
+### Full Component Set
+
+Phase 7 copies the components declared in the source clone's root `plugin.json`. Omit the source prefix (`.github/` or `.github/plugins/<topic>/`) from selection names, not from the source checkout.
+
+```powershell
+$plugin = Get-Content ./lib/hve-core/plugin.json -Raw | ConvertFrom-Json
+$prefix = '^\.github/(?:plugins/[a-z0-9][a-z0-9-]*/)?'
+$components = @(
+    $plugin.agents | ForEach-Object { $_ -creplace $prefix, '' -creplace '\.agent\.md$', '.md' }
+    $plugin.commands | ForEach-Object { $_ -creplace "${prefix}prompts/", 'commands/' -creplace '\.prompt\.md$', '.md' }
+    $plugin.rules | ForEach-Object { $_ -creplace "${prefix}instructions/", 'rules/' }
+    $plugin.skills | ForEach-Object { $_ -creplace $prefix, '' }
+)
+```
+
+```bash
+mapfile -t components < <(jq -r '
+  def localpath: sub("^\\.github/(plugins/[a-z0-9][a-z0-9-]*/)?"; "");
+  (.agents[] | localpath | sub("\\.agent\\.md$"; ".md")),
+  (.commands[] | localpath | sub("^prompts/"; "commands/") | sub("\\.prompt\\.md$"; ".md")),
+  (.rules[] | localpath | sub("^instructions/"; "rules/")),
+  (.skills[] | localpath)' ./lib/hve-core/plugin.json)
+```
+
 ### Collision Detection
 
-Check for existing agent files before copying.
+Report component types and target collisions before copying.
 
 ```powershell
-./scripts/collision-detection.ps1 -Selection hve-core
+./scripts/collision-detection.ps1 -HveCoreBasePath ./lib/hve-core -TargetRoot . -Component $components
 ```
 
-Use a custom collection with explicit agent paths.
-
-```powershell
-./scripts/collision-detection.ps1 -Selection my-collection -CollectionAgents @('my-collection/custom.agent.md')
+```bash
+bash ./scripts/collision-detection.sh ./lib/hve-core . "${components[@]}"
 ```
 
-### Agent Copy
+### Component Copy
 
-Copy agents from the HVE-Core source into the target project.
+Copy the full set from the HVE-Core source into the target project.
 
 ```powershell
-./scripts/agent-copy.ps1 -HveCoreBasePath ./lib/hve-core -CollectionId hve-core -FilesToCopy @('hve-core/task-researcher.agent.md', 'hve-core/task-planner.agent.md')
+./scripts/component-copy.ps1 -HveCoreBasePath ./lib/hve-core -TargetRoot . -SelectionName all -Component $components
 ```
 
-Preserve existing files during an upgrade.
+```bash
+bash ./scripts/component-copy.sh ./lib/hve-core . all "${components[@]}"
+```
+
+Preserve components the user chose to keep during collision resolution.
 
 ```powershell
-./scripts/agent-copy.ps1 -HveCoreBasePath ./lib/hve-core -CollectionId hve-core -FilesToCopy @('hve-core/task-researcher.agent.md') -KeepExisting -Collisions @('.github/agents/task-researcher.agent.md')
+./scripts/component-copy.ps1 -HveCoreBasePath ./lib/hve-core -TargetRoot . -SelectionName all -Component $components -KeepExisting -Collisions @('skills/rpi/rpi-plan')
+```
+
+```bash
+# collisions.txt contains one selection to keep per line, such as skills/rpi/rpi-plan.
+KEEP_EXISTING=true COLLISIONS_FILE=./collisions.txt \
+  bash ./scripts/component-copy.sh ./lib/hve-core . all "${components[@]}"
 ```
 
 ### Upgrade Detection
 
 Check whether an existing installation needs upgrading.
 
+Output includes the installed profile and component paths. Replay those component paths through collision detection and copy after validating them against the current plugin manifest.
+
 ```powershell
 ./scripts/upgrade-detection.ps1 -HveCoreBasePath ./lib/hve-core
+```
+
+```bash
+./scripts/upgrade-detection.sh ./lib/hve-core
 ```
 
 ### Validate Installation
@@ -89,12 +127,20 @@ Compare installed file hashes against the tracking manifest.
 ./scripts/file-status-check.ps1
 ```
 
-### Eject a File
+```bash
+./scripts/file-status-check.sh
+```
 
-Mark a managed file as ejected so upgrades no longer overwrite it.
+### Eject a Component
+
+Mark every file of a managed component as ejected so upgrades no longer overwrite it.
 
 ```powershell
-./scripts/eject.ps1 -FilePath .github/agents/task-researcher.agent.md
+./scripts/eject.ps1 -Component skills/rpi/rpi-plan
+```
+
+```bash
+./scripts/eject.sh skills/rpi/rpi-plan
 ```
 
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*

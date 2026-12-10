@@ -3,7 +3,7 @@ title: Using the DT Coach
 description: Guide to using the dt-coach agent for AI-assisted Design Thinking sessions
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-02-25
+ms.date: 2026-11-06
 ms.topic: tutorial
 keywords:
   - dt-coach
@@ -29,39 +29,58 @@ Use the DT Coach when your project involves:
 
 1. Coaches through all nine methods using a Think/Speak/Empower philosophy
 2. Manages session state so you can pause and resume across conversations
-3. Enforces quality appropriate to each space (rough in Problem, scrappy in Solution, functional in Validation)
+3. Enforces quality appropriate to each space (rough in Problem, scrappy in Solution, functional in the Implementation Space)
 4. Guides transitions between methods based on exit signals rather than arbitrary timelines
-5. Prepares handoffs to RPI agents when your DT session reaches a natural exit point
+5. Prepares a handoff to the RPI workflow when your DT session reaches a natural exit point
 
 > [!NOTE]
 > The DT Coach never prescribes solutions. It shares observations, asks questions, and offers choices. You drive the thinking; the coach helps you think more clearly.
 
 ## Output Artifacts
 
-DT Coach creates session artifacts at:
+DT Coach creates session artifacts in one location:
 
 ```text
 .copilot-tracking/dt/{project-slug}/
 ```
 
-This directory contains:
+This project directory contains:
 
 * `coaching-state.md`: Session state with method progress, transition log, and recovery points
+* `transition_log`: Recorded handoff and method-transition history
+
+Project artifacts live in the same directory:
+
+```text
+.copilot-tracking/dt/{project-slug}/
+```
+
+This directory also contains:
+
 * `method-{NN}-*/`: Per-method working artifacts (notes, themes, prototypes)
-* Handoff artifacts when transitioning to RPI agents
+* Handoff artifacts when transitioning to RPI
 
 ## How to Use DT Coach
 
 ### Option 1: Select the Custom Agent (Recommended)
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I`)
-2. Click the agent picker dropdown at the top
+2. Open the agent picker
 3. Select **DT Coach**
 4. Describe your project or problem area
 
-### Option 2: Start from a DT Prompt
+### Option 2: Ask the Coach or Run a Skill
 
-Use `/dt-method-next` to have the coach assess where you are and guide you to the next appropriate method.
+During a session, ask the coach for the next step in plain language, or run the matching skill:
+
+* Ask which method comes next. The coach checks your coaching state, quotes the sequencing rule that supports a move, and recommends the next method.
+* Request a new or refreshed canonical deck snapshot at any time. The coach also offers one at the Method 3 and Method 5 exits once the work is ready, and after each snapshot it asks whether to generate customer-card slide content (`content.yaml`) from the snapshot.
+* At a natural exit point, ask the coach to prepare the RPI handoff. It writes an RPI entry document. Run `/rpi-research` with that document to begin the Research phase, or select **RPI Agent** in the agent picker and give it the document when you want one agent to coordinate every RPI phase.
+* Run `/dt-figma-export`, accept the coach's board-export offer, or ask for a Mural board export to put existing DT artifacts on a collaborative board for review.
+
+With the plugin installed in VS Code, these commands carry the plugin name as a prefix, such as `/hve-core:rpi-research` and `/hve-core:dt-figma-export`.
+
+To resume earlier work, select DT Coach and name the project. When a project with that name exists, the coach confirms before resuming it and restores context from `coaching-state.md`.
 
 ### Starting a Session
 
@@ -74,7 +93,9 @@ We've been asked to "build a digital dashboard" but I'm not sure that's
 the right solution.
 ```
 
-The coach responds with observations and a guiding question, never a solution. You drive the conversation forward.
+The coach responds with observations and a guiding question, never a solution. When a new project starts, the coach creates the project directory at `.copilot-tracking/dt/{project-slug}/` for both state and artifacts, and initializes `coaching-state.md` before method-specific coaching begins.
+
+It does not ask about the canonical deck and customer-card workflow at that point. That offer arrives at the Method 3 and Method 5 exits, once the work has produced content worth capturing, and you can ask for it directly at any time.
 
 ### Navigating Methods
 
@@ -91,9 +112,9 @@ The coach tracks your progress through each method and signals when exit conditi
 
 Session state persists in `.copilot-tracking/dt/{project-slug}/coaching-state.md`. When you return to a project after clearing context or starting a new chat:
 
-1. Open the coaching state file in your editor
-2. Select DT Coach
-3. The coach reads the state file and picks up where you left off
+1. Select DT Coach
+2. Name the project you want to continue
+3. The coach reads the state file, recaps the active method, current phase, and earlier work, and picks up where you left off
 
 ## Example Interaction
 
@@ -123,9 +144,8 @@ Session state persists in `.copilot-tracking/dt/{project-slug}/coaching-state.md
 
 * [Design Thinking Guide](README.md): Overview of all nine methods and three spaces
 * [DT to RPI Integration](dt-rpi-integration.md): How DT outputs feed into the RPI workflow
+* [Export DT Artifacts to Figma](figma-export.md): Optional board export workflow for workshop collaboration
 * [DT Learning Tutor](dt-learning-tutor.md): Curriculum-based training across all methods
-
-> Brought to you by microsoft/hve-core
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

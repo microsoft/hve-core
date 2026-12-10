@@ -1,6 +1,10 @@
 ﻿#Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
+
+# Discovery-time probe: Pester evaluates -Skip: while discovering tests, before
+# any BeforeAll runs, so a flag set in BeforeAll reads as $null here.
+$script:GitAvailable = [bool](Get-Command git -ErrorAction SilentlyContinue)
 
 BeforeAll {
     . $PSScriptRoot/../../security/Test-DependencyPinning.ps1
@@ -12,8 +16,8 @@ BeforeAll {
     Import-Module $mockPath -Force
 
     # Fixture paths
-    $script:FixturesPath = Join-Path $PSScriptRoot '../Fixtures/Workflows'
-    $script:SecurityFixturesPath = Join-Path $PSScriptRoot '../Fixtures/Security'
+    $script:FixturesPath = Join-Path $PSScriptRoot '../fixtures/Workflows'
+    $script:SecurityFixturesPath = Join-Path $PSScriptRoot '../fixtures/Security'
 
     # CI helper mocks — suppress console output and enable assertions
     Mock Write-Host {}
@@ -25,42 +29,67 @@ BeforeAll {
     Mock Write-CIStepSummary {} -ModuleName SecurityHelpers
 }
 
-Describe 'Test-SHAPinning' -Tag 'Unit' {
+Describe 'Test-DependencyPinned' -Tag 'Unit' {
     Context 'Valid SHA references for github-actions' {
         It 'Returns true for valid 40-char lowercase SHA' {
-            Test-SHAPinning -Version 'a5ac7e51b41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeTrue
+            Test-DependencyPinned -Version 'a5ac7e51b41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeTrue
         }
 
         It 'Returns true for valid 40-char mixed case SHA' {
-            Test-SHAPinning -Version 'A5AC7E51B41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeTrue
+            Test-DependencyPinned -Version 'A5AC7E51B41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeTrue
         }
     }
 
     Context 'Invalid SHA references for github-actions' {
         It 'Returns false for tag reference' {
-            Test-SHAPinning -Version 'v4' -Type 'github-actions' | Should -BeFalse
+            Test-DependencyPinned -Version 'v4' -Type 'github-actions' | Should -BeFalse
         }
 
         It 'Returns false for branch reference' {
-            Test-SHAPinning -Version 'main' -Type 'github-actions' | Should -BeFalse
+            Test-DependencyPinned -Version 'main' -Type 'github-actions' | Should -BeFalse
         }
 
         It 'Returns false for 39-char reference' {
-            Test-SHAPinning -Version 'a5ac7e51b41094c92402da3b24376905380afc2' -Type 'github-actions' | Should -BeFalse
+            Test-DependencyPinned -Version 'a5ac7e51b41094c92402da3b24376905380afc2' -Type 'github-actions' | Should -BeFalse
         }
 
         It 'Returns false for 41-char reference' {
-            Test-SHAPinning -Version 'a5ac7e51b41094c92402da3b24376905380afc291' -Type 'github-actions' | Should -BeFalse
+            Test-DependencyPinned -Version 'a5ac7e51b41094c92402da3b24376905380afc291' -Type 'github-actions' | Should -BeFalse
         }
 
         It 'Returns false for non-hex characters' {
-            Test-SHAPinning -Version 'g5ac7e51b41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeFalse
+            Test-DependencyPinned -Version 'g5ac7e51b41094c92402da3b24376905380afc29' -Type 'github-actions' | Should -BeFalse
+        }
+    }
+
+    Context 'Python package references' {
+        It 'Returns true for an exact release version' {
+            Test-DependencyPinned -Version '2.12.1' -Type 'pip' | Should -BeTrue
+        }
+
+        It 'Returns true for an exact prerelease version' {
+            Test-DependencyPinned -Version '1.2.3rc1' -Type 'pip' | Should -BeTrue
+        }
+
+        It 'Returns true for an exact two-segment release version' {
+            Test-DependencyPinned -Version '1.2' -Type 'pip' | Should -BeTrue
+        }
+
+        It 'Returns false for a wildcard version' {
+            Test-DependencyPinned -Version '1.2.*' -Type 'pip' | Should -BeFalse
+        }
+
+        It 'Returns false for a release label without a numeric segment' -ForEach @(
+            @{ Version = 'latest' }
+            @{ Version = 'abc' }
+        ) {
+            Test-DependencyPinned -Version $Version -Type 'pip' | Should -BeFalse
         }
     }
 
     Context 'Unknown type' {
         It 'Returns false for unknown dependency type' {
-            Test-SHAPinning -Version 'a5ac7e51b41094c92402da3b24376905380afc29' -Type 'unknown-type' | Should -BeFalse
+            Test-DependencyPinned -Version 'a5ac7e51b41094c92402da3b24376905380afc29' -Type 'unknown-type' | Should -BeFalse
         }
     }
 }
@@ -77,6 +106,16 @@ Describe 'Test-NpmExactVersion' -Tag 'Unit' {
 
         It 'Returns true for semver with build metadata' {
             Test-NpmExactVersion -Version '2.0.0+build.42' | Should -BeTrue
+        }
+    }
+
+    Context 'Local-path protocol references' {
+        It 'Returns true for file: local path' {
+            Test-NpmExactVersion -Version 'file:../..' | Should -BeTrue
+        }
+
+        It 'Returns true for link: local path' {
+            Test-NpmExactVersion -Version 'link:../shared' | Should -BeTrue
         }
     }
 
@@ -155,17 +194,10 @@ Describe 'Test-ShellDownloadSecurity' -Tag 'Unit' {
 
         It 'Detects insecure download when checksum is beyond lookahead window' {
             $scriptPath = Join-Path $TestDrive 'beyond-lookahead.sh'
-            # Download at line 1, checksum at line 8 (beyond 6-line window)
-            $content = @(
-                'curl -o /tmp/tool.tar.gz https://example.com/tool.tar.gz'
-                'echo "line 2"'
-                'echo "line 3"'
-                'echo "line 4"'
-                'echo "line 5"'
-                'echo "line 6"'
-                'echo "line 7"'
-                'sha256sum -c /tmp/tool.tar.gz.sha256'
-            )
+            # Download at line 1, checksum at line 12 (beyond the 10-line window)
+            $content = @('curl -o /tmp/tool.tar.gz https://example.com/tool.tar.gz') +
+                @(2..11 | ForEach-Object { "echo `"line $_`"" }) +
+                @('sha256sum -c /tmp/tool.tar.gz.sha256')
             Set-Content -Path $scriptPath -Value $content
             $fileInfo = @{
                 Path         = $scriptPath
@@ -249,17 +281,12 @@ Describe 'Test-ShellDownloadSecurity' -Tag 'Unit' {
             $result.Violations | Should -HaveCount 0
         }
 
-        It 'Accepts checksum at lookahead boundary (line 5 after download)' {
+        It 'Accepts checksum at lookahead boundary (line 10 after download)' {
             $scriptPath = Join-Path $TestDrive 'boundary-check.sh'
-            # Download at line 1, checksum at line 6 (index 0+5 = within window)
-            $content = @(
-                'curl -o /tmp/tool.tar.gz https://example.com/tool.tar.gz'
-                'echo "line 2"'
-                'echo "line 3"'
-                'echo "line 4"'
-                'echo "line 5"'
-                'sha256sum -c /tmp/tool.tar.gz.sha256'
-            )
+            # Download at line 1, checksum at line 11 (index 0+10 = within window)
+            $content = @('curl -o /tmp/tool.tar.gz https://example.com/tool.tar.gz') +
+                @(2..10 | ForEach-Object { "echo `"line $_`"" }) +
+                @('sha256sum -c /tmp/tool.tar.gz.sha256')
             Set-Content -Path $scriptPath -Value $content
             $fileInfo = @{
                 Path         = $scriptPath
@@ -272,6 +299,23 @@ Describe 'Test-ShellDownloadSecurity' -Tag 'Unit' {
     }
 
     Context 'Edge cases' {
+        It 'Detects a download from a variable URL by its output flag' {
+            $scriptPath = Join-Path $TestDrive 'variable-url.sh'
+            Set-Content -Path $scriptPath -Value @('curl --fail --location --output "${NAME}.onnx" "${BASE}/${NAME}.onnx"')
+            $result = Test-ShellDownloadSecurity -FileInfo @{ Path = $scriptPath; Type = 'shell-downloads'; RelativePath = 'variable-url.sh' }
+            $result.Violations | Should -HaveCount 1
+        }
+
+        It 'Skips commented downloads and API calls without an output flag' {
+            $scriptPath = Join-Path $TestDrive 'api-call.sh'
+            Set-Content -Path $scriptPath -Value @(
+                '# curl -o /tmp/x https://example.com/x'
+                'curl -sf -H "Accept: application/json" "${API}/status" | jq .'
+            )
+            $result = Test-ShellDownloadSecurity -FileInfo @{ Path = $scriptPath; Type = 'shell-downloads'; RelativePath = 'api-call.sh' }
+            $result.TotalCount | Should -Be 0
+        }
+
         It 'Returns empty array for empty file' {
             $scriptPath = Join-Path $TestDrive 'empty.sh'
             Set-Content -Path $scriptPath -Value ''
@@ -299,6 +343,62 @@ Describe 'Test-ShellDownloadSecurity' -Tag 'Unit' {
 }
 
 Describe 'Get-DependencyViolation' -Tag 'Unit' {
+    Context 'Pinned Python dependencies' {
+        It 'Accepts exact versions embedded in a pyproject dependency array' {
+            $pyprojectPath = Join-Path $TestDrive 'pyproject.toml'
+            Set-Content -LiteralPath $pyprojectPath -Value @'
+dependencies = [
+    "detoxify==0.5.2",
+    "torch==2.12.1",
+]
+'@
+            $fileInfo = @{
+                Path         = $pyprojectPath
+                Type         = 'pip'
+                RelativePath = 'pyproject.toml'
+            }
+
+            $result = Get-DependencyViolation -FileInfo $fileInfo
+
+            $result.TotalCount | Should -Be 2
+            $result.Violations | Should -HaveCount 0
+        }
+
+        It 'Accepts extras and whitespace in exact requirement declarations' {
+            $requirementsPath = Join-Path $TestDrive 'requirements-extras.txt'
+            Set-Content -LiteralPath $requirementsPath -Value @(
+                'requests[security]==2.31.0'
+                'urllib3 == 2.2.1'
+            )
+            $fileInfo = @{
+                Path         = $requirementsPath
+                Type         = 'pip'
+                RelativePath = 'requirements-extras.txt'
+            }
+
+            $result = Get-DependencyViolation -FileInfo $fileInfo
+
+            $result.TotalCount | Should -Be 2
+            $result.Violations | Should -HaveCount 0
+        }
+
+        It 'Reports wildcard equality as unpinned' {
+            $requirementsPath = Join-Path $TestDrive 'requirements.txt'
+            Set-Content -LiteralPath $requirementsPath -Value 'requests==2.31.*'
+            $fileInfo = @{
+                Path         = $requirementsPath
+                Type         = 'pip'
+                RelativePath = 'requirements.txt'
+            }
+
+            $result = Get-DependencyViolation -FileInfo $fileInfo
+
+            $result.TotalCount | Should -Be 1
+            $result.Violations | Should -HaveCount 1
+            $result.Violations[0].Version | Should -Be '2.31.*'
+        }
+    }
+
     Context 'Pinned workflows' {
         It 'Returns no violations for fully pinned workflow' {
             $pinnedPath = Join-Path $script:FixturesPath 'pinned-workflow.yml'
@@ -336,6 +436,35 @@ Describe 'Get-DependencyViolation' -Tag 'Unit' {
             $result.Violations[0].Type | Should -Be 'github-actions'
             $result.Violations[0].Severity | Should -Be 'High'
             $result.Violations[0].ViolationType | Should -Be 'Unpinned'
+        }
+
+        It 'Detects a remote uses: with no ref and ignores local, docker, and pinned references' {
+            $path = Join-Path $TestDrive 'no-ref.yml'
+            Set-Content -Path $path -Value @(
+                'jobs:'
+                '  a:'
+                '    steps:'
+                '      - uses: actions/checkout'
+                "      - uses: 'owner/repo/sub/path' # no ref"
+                '      - uses: ./.github/actions/local'
+                '      - uses: $/.github/actions/local'
+                '      - uses: docker://alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000'
+                "      - uses: actions/setup-node@$('a' * 40) # v1.0.0"
+                '  b:'
+                '    uses: org/repo/.github/workflows/x.yml'
+                '  c:'
+                '    uses: $/.github/workflows/y.yml'
+            )
+            $result = Get-DependencyViolation -FileInfo @{ Path = $path; Type = 'github-actions'; RelativePath = 'no-ref.yml' }
+            @($result.Violations | ForEach-Object Name) | Should -Be @('actions/checkout', 'owner/repo/sub/path', 'org/repo/.github/workflows/x.yml')
+            @($result.Violations | ForEach-Object Line) | Should -Be @(4, 5, 11)
+        }
+
+        It 'Catches the workflow validator uses-without-ref capability probe' {
+            # The parser misses this case, and the probe watch relies on this rule to cover it.
+            $probe = Join-Path $PSScriptRoot '../../linting/workflow-validator/probes/uses-without-ref.yml'
+            $result = Get-DependencyViolation -FileInfo @{ Path = $probe; Type = 'github-actions'; RelativePath = 'uses-without-ref.yml' }
+            @($result.Violations | ForEach-Object Name) | Should -Be @('actions/checkout')
         }
     }
 
@@ -430,9 +559,20 @@ Describe 'Export-ComplianceReport' -Tag 'Unit' {
             $mediumViolation.Description = 'Version range not pinned'
             $mediumViolation.Remediation = 'Pin to exact version'
             $script:MockReport.Violations += $mediumViolation
+            $script:MockReport.Metadata = @{ IncludedTypes = 'github-actions,pip,npm' }
 
             Export-ComplianceReport -Report $script:MockReport -Format 'sarif' -OutputPath $script:SarifFile
             $script:SarifContent = Get-Content $script:SarifFile -Raw | ConvertFrom-Json
+        }
+
+        It 'Uses a type-specific rule ID for each result' {
+            @($script:SarifContent.runs[0].results | ForEach-Object ruleId | Sort-Object) |
+                Should -Be @('dependency-not-pinned/github-actions', 'dependency-not-pinned/pip')
+        }
+
+        It 'Declares a rule for every included type, including types with no results' {
+            @($script:SarifContent.runs[0].tool.driver.rules | ForEach-Object id | Sort-Object) |
+                Should -Be @('dependency-not-pinned/github-actions', 'dependency-not-pinned/npm', 'dependency-not-pinned/pip')
         }
 
         It 'Has valid SARIF version 2.1.0' {
@@ -475,6 +615,65 @@ Describe 'Export-ComplianceReport' -Tag 'Unit' {
             $result = $script:SarifContent.runs[0].results[0]
             $result.properties.dependencyName | Should -Not -BeNullOrEmpty
             $result.properties.remediation | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    Context 'Exception gate integration' {
+        BeforeAll {
+            $script:GateScript = Join-Path $PSScriptRoot '../../security/Test-CodeQLSarifThreshold.ps1'
+
+            function script:Invoke-PinningGate {
+                param([object[]]$Violations, [string]$Rule, [string]$Name)
+                $report = [ComplianceReport]::new()
+                $report.ComplianceScore = 90
+                $report.TotalDependencies = 10
+                $report.UnpinnedDependencies = @($Violations).Count
+                $report.Violations = @($Violations)
+                $report.Metadata = @{ IncludedTypes = 'setup-action-versions,container-images' }
+                $sarif = Join-Path $TestDrive "$Name.sarif"
+                Export-ComplianceReport -Report $report -Format 'sarif' -OutputPath $sarif
+                $register = Join-Path $TestDrive "$Name.yml"
+                @(
+                    'exceptions:'
+                    '  - tool: dependency-pinning-analyzer'
+                    "    rule: $Rule"
+                    '    path: .github/workflows/sample.lock.yml'
+                    '    count: 1'
+                    '    kind: generated-code'
+                    '    upstream: https://github.com/github/gh-aw/issues/1'
+                    '    issue: 1'
+                    '    owner: octocat'
+                    '    reason: generated'
+                    '    expires: 2026-12-01'
+                ) | Set-Content -LiteralPath $register -Encoding utf8
+                $output = & pwsh -NoProfile -File $script:GateScript -SarifPath $sarif -ExceptionsPath $register -Threshold All -CheckDate '2026-10-06' -SummaryPath (Join-Path $TestDrive "$Name.md") 2>&1
+                return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
+            }
+
+            function script:New-PinViolation {
+                param([string]$Type)
+                [PSCustomObject]@{
+                    File = '.github/workflows/sample.lock.yml'; Line = 12; Type = $Type; Name = 'example'
+                    Version = '24'; Severity = 'High'; Description = 'Unpinned'; Remediation = 'Pin'
+                }
+            }
+        }
+
+        It 'Reports a type-specific exception stale when its finding disappears' {
+            $gate = Invoke-PinningGate -Violations @() -Rule 'dependency-not-pinned/setup-action-versions' -Name 'stale'
+            $gate.ExitCode | Should -Be 1
+            $gate.Output | Should -Match 'Stale exception: dependency-pinning-analyzer dependency-not-pinned/setup-action-versions'
+        }
+
+        It 'Does not excuse a different category in the same file' {
+            $gate = Invoke-PinningGate -Violations @(New-PinViolation -Type 'container-images') -Rule 'dependency-not-pinned/setup-action-versions' -Name 'other-category'
+            $gate.ExitCode | Should -Be 1
+            $gate.Output | Should -Match 'dependency-not-pinned/container-images'
+        }
+
+        It 'Excuses the registered category' {
+            $gate = Invoke-PinningGate -Violations @(New-PinViolation -Type 'setup-action-versions') -Rule 'dependency-not-pinned/setup-action-versions' -Name 'excused'
+            $gate.ExitCode | Should -Be 0
         }
     }
 
@@ -648,13 +847,13 @@ Describe 'shell-downloads ExcludePatterns' -Tag 'Unit' {
         # Script file that should be scanned
         Set-Content -Path (Join-Path $scriptsDir 'install.sh') -Value 'echo hello'
 
-        # File inside Fixtures directory (should be excluded)
-        $fixturesDir = Join-Path $scriptsDir 'Fixtures'
+        # File inside fixtures directory (should be excluded)
+        $fixturesDir = Join-Path $scriptsDir 'fixtures'
         New-Item -Path $fixturesDir -ItemType Directory -Force | Out-Null
         Set-Content -Path (Join-Path $fixturesDir 'test-download.sh') -Value 'echo fixture'
     }
 
-    It 'Excludes Fixtures directory from shell-downloads scans' {
+    It 'Excludes fixtures directory from shell-downloads scans' {
         $files = @(Get-FilesToScan -ScanPath $shellTestRoot -Types 'shell-downloads')
         $files | Should -HaveCount 1
         $files[0].RelativePath | Should -Be (Join-Path 'scripts' 'install.sh')
@@ -666,12 +865,216 @@ Describe 'shell-downloads ExcludePatterns' -Tag 'Unit' {
     }
 }
 
-Describe 'Dot-sourced execution protection' -Tag 'Unit' {
+Describe 'pip comment and environment-marker handling' -Tag 'Unit' {
+    BeforeAll {
+        # `sys_platform == 'linux'` is a PEP 508 marker variable, not a package.
+        # The matcher looks for `==` anywhere, so a comment or a marker used to
+        # be reported as an unpinned dependency named after the marker variable.
+        $script:PipRoot = Join-Path $TestDrive 'pip-markers'
+        New-Item -Path $script:PipRoot -ItemType Directory -Force | Out-Null
+
+        $pyproject = @'
+[project]
+dependencies = [
+    # sys_platform == 'linux' condition for secretstorage.
+    "requests==2.32.3",
+    "cryptography>=50.0.0,<51.0; sys_platform == 'linux'",
+    "pywinauto>=0.6.8 ; platform_system == 'Windows'",
+    "httpx==0.27.0 ; python_version < '3.13'",
+]
+'@
+        Set-Content -Path (Join-Path $script:PipRoot 'pyproject.toml') -Value $pyproject
+
+        $script:PipResult = Get-DependencyViolation -FileInfo @{
+            Path         = (Join-Path $script:PipRoot 'pyproject.toml')
+            Type         = 'pip'
+            RelativePath = 'pyproject.toml'
+        }
+    }
+
+    It 'Reports no violation for a marker variable or a commented comparison' {
+        @($script:PipResult.Violations).Name | Should -Not -Contain 'sys_platform'
+        @($script:PipResult.Violations).Name | Should -Not -Contain 'platform_system'
+    }
+
+    It 'Reports no violations at all for this file' {
+        @($script:PipResult.Violations) | Should -HaveCount 0
+    }
+
+    It 'Still counts a pinned dependency that carries an environment marker' {
+        # Blanking the marker must not blank the requirement in front of it.
+        $script:PipResult.TotalCount | Should -Be 2
+    }
+
+    It 'Still flags an unpinned dependency outside a comment or marker' {
+        $root = Join-Path $TestDrive 'pip-unpinned'
+        New-Item -Path $root -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $root 'requirements.txt') -Value 'requests==latest'
+
+        $result = Get-DependencyViolation -FileInfo @{
+            Path         = (Join-Path $root 'requirements.txt')
+            Type         = 'pip'
+            RelativePath = 'requirements.txt'
+        }
+
+        @($result.Violations).Name | Should -Contain 'requests'
+    }
+}
+
+Describe 'git-tracked scan scope' -Tag 'Unit' {    BeforeAll {
+        # CI scans a clean checkout, so an ignored or untracked working-tree file
+        # is content the pipeline never sees. Counting it locally produces a
+        # compliance failure no pipeline run can reproduce.
+        $script:TrackedRoot = Join-Path $TestDrive 'tracked-scope'
+        New-Item -Path $script:TrackedRoot -ItemType Directory -Force | Out-Null
+
+        if (Get-Command git -ErrorAction SilentlyContinue) {
+            & git -C $script:TrackedRoot init --quiet
+            & git -C $script:TrackedRoot config user.email 'test@example.com'
+            & git -C $script:TrackedRoot config user.name 'Test'
+
+            Set-Content -Path (Join-Path $script:TrackedRoot '.gitignore') -Value 'sandbox/'
+            Set-Content -Path (Join-Path $script:TrackedRoot 'package.json') -Value '{ "dependencies": { "left-pad": "1.3.0" } }'
+            & git -C $script:TrackedRoot add .gitignore package.json
+            & git -C $script:TrackedRoot commit --quiet -m 'tracked fixture'
+
+            # Ignored, and untracked-but-not-ignored: neither reaches CI.
+            $sandbox = Join-Path $script:TrackedRoot 'sandbox'
+            New-Item -Path $sandbox -ItemType Directory -Force | Out-Null
+            Set-Content -Path (Join-Path $sandbox 'package.json') -Value '{ "dependencies": { "left-pad": "^1.3.0" } }'
+            Set-Content -Path (Join-Path $script:TrackedRoot 'untracked-package.json') -Value '{ }'
+        }
+
+        $script:PlainRoot = Join-Path $TestDrive 'plain-scope'
+        New-Item -Path $script:PlainRoot -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $script:PlainRoot 'package.json') -Value '{ "dependencies": { "left-pad": "1.3.0" } }'
+    }
+
+    It 'Excludes a gitignored file from the scan' -Skip:(-not $script:GitAvailable) {
+        $files = @(Get-FilesToScan -ScanPath $script:TrackedRoot -Types 'npm')
+        @($files.RelativePath) | Should -Not -Contain (Join-Path 'sandbox' 'package.json')
+    }
+
+    It 'Includes a tracked file in the scan' -Skip:(-not $script:GitAvailable) {
+        $files = @(Get-FilesToScan -ScanPath $script:TrackedRoot -Types 'npm')
+        @($files.RelativePath) | Should -Contain 'package.json'
+    }
+
+    It 'Scans every matching file when the root is not a git working tree' {
+        $files = @(Get-FilesToScan -ScanPath $script:PlainRoot -Types 'npm')
+        @($files.RelativePath) | Should -Contain 'package.json'
+    }
+}
+
+Describe 'github-actions composite action discovery' -Tag 'Unit' {
+    BeforeAll {
+        $ghaTestRoot = Join-Path $TestDrive 'gha-composite-test'
+
+        # Workflow file (should be scanned)
+        $workflowsDir = Join-Path $ghaTestRoot '.github' 'workflows'
+        New-Item -Path $workflowsDir -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $workflowsDir 'ci.yml') -Value 'name: CI'
+
+        # Composite action file (should be scanned)
+        $actionsDir = Join-Path $ghaTestRoot '.github' 'actions' 'setup-ps-modules'
+        New-Item -Path $actionsDir -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $actionsDir 'action.yml') -Value 'name: Setup'
+    }
+
+    It 'Discovers workflow files under .github/workflows' {
+        $files = @(Get-FilesToScan -ScanPath $ghaTestRoot -Types 'github-actions')
+        $workflowFile = $files | Where-Object { $_.RelativePath -like '*workflows*' }
+        $workflowFile | Should -Not -BeNullOrEmpty
+    }
+
+    It 'Discovers composite action files under .github/actions' {
+        $files = @(Get-FilesToScan -ScanPath $ghaTestRoot -Types 'github-actions')
+        $actionFile = $files | Where-Object { $_.RelativePath -like '*actions*setup*' }
+        $actionFile | Should -Not -BeNullOrEmpty
+    }
+
+    It 'Returns correct type metadata for github-actions files' {
+        $files = @(Get-FilesToScan -ScanPath $ghaTestRoot -Types 'github-actions')
+        $files | ForEach-Object { $_.Type | Should -Be 'github-actions' }
+    }
+
+    It 'Finds both workflow and composite action files in a single scan' {
+        $files = @(Get-FilesToScan -ScanPath $ghaTestRoot -Types 'github-actions')
+        $files.Count | Should -Be 2
+    }
+}
+
+Describe 'workflow-npm-commands composite action discovery' -Tag 'Unit' {
+    BeforeAll {
+        $npmTestRoot = Join-Path $TestDrive 'npm-composite-test'
+
+        # Workflow file (should be scanned)
+        $workflowsDir = Join-Path $npmTestRoot '.github' 'workflows'
+        New-Item -Path $workflowsDir -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $workflowsDir 'ci.yml') -Value 'name: CI'
+
+        # Composite action file (should be scanned)
+        $actionsDir = Join-Path $npmTestRoot '.github' 'actions' 'setup-node'
+        New-Item -Path $actionsDir -ItemType Directory -Force | Out-Null
+        Set-Content -Path (Join-Path $actionsDir 'action.yml') -Value 'name: Setup Node'
+    }
+
+    It 'Discovers workflow files under .github/workflows' {
+        $files = @(Get-FilesToScan -ScanPath $npmTestRoot -Types 'workflow-npm-commands')
+        $workflowFile = $files | Where-Object { $_.RelativePath -like '*workflows*' }
+        $workflowFile | Should -Not -BeNullOrEmpty
+    }
+
+    It 'Discovers composite action files under .github/actions' {
+        $files = @(Get-FilesToScan -ScanPath $npmTestRoot -Types 'workflow-npm-commands')
+        $actionFile = $files | Where-Object { $_.RelativePath -like '*actions*setup*' }
+        $actionFile | Should -Not -BeNullOrEmpty
+    }
+
+    It 'Returns correct type metadata for workflow-npm-commands files' {
+        $files = @(Get-FilesToScan -ScanPath $npmTestRoot -Types 'workflow-npm-commands')
+        $files | ForEach-Object { $_.Type | Should -Be 'workflow-npm-commands' }
+    }
+
+    It 'Finds both workflow and composite action files in a single scan' {
+        $files = @(Get-FilesToScan -ScanPath $npmTestRoot -Types 'workflow-npm-commands')
+        $files.Count | Should -Be 2
+    }
+}
+
+Describe 'overlapping dependency scanner discovery' -Tag 'Unit' {
+        BeforeAll {
+                $overlapRoot = Join-Path $TestDrive 'overlapping-scanners'
+                $workflowDir = Join-Path $overlapRoot '.github' 'workflows'
+                New-Item -Path $workflowDir -ItemType Directory -Force | Out-Null
+                Set-Content -Path (Join-Path $workflowDir 'ci.yml') -Value @'
+name: CI
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - run: npm install
+'@
+        }
+
+        It 'Returns one entry per path and scanner type' {
+                $files = @(Get-FilesToScan -ScanPath $overlapRoot -Types @('github-actions', 'workflow-npm-commands'))
+
+                $files | Should -HaveCount 2
+                $files.Type | Should -Contain 'github-actions'
+                $files.Type | Should -Contain 'workflow-npm-commands'
+        }
+}
+
+Describe 'Dot-sourced execution protection' -Tag 'Integration' {
     Context 'When script is dot-sourced' {
         It 'Does not execute main block when dot-sourced' {
             # Arrange
             $testScript = Join-Path $PSScriptRoot '../../security/Test-DependencyPinning.ps1'
             $tempOutputPath = Join-Path $TestDrive 'dot-source-test.json'
+
+            # This retained smoke test exercises the guard in a child process.
 
             # Act - Invoke in new process with dot-sourcing simulation
             $scriptBlock = ". '$testScript' -OutputPath '$tempOutputPath'; [System.IO.File]::Exists('$tempOutputPath')"
@@ -705,13 +1108,24 @@ Describe 'GitHub Actions error annotation' {
             New-Item -ItemType Directory -Path (Join-Path $testWorkflowDir '.github/workflows') -Force | Out-Null
             $corruptedFile = Join-Path $testWorkflowDir '.github/workflows/test.yml'
             "uses: actions/checkout@invalid!!!" | Out-File -FilePath $corruptedFile -Encoding UTF8
-            
-            # Act - Run script in new process with GITHUB_ACTIONS set
-            $scriptCommand = @"
-`$env:GITHUB_ACTIONS = 'true'
-& '$script:TestScript' -Path '$testWorkflowDir' -Format 'json' -OutputPath '$TestDrive/gha-test.json' -FailOnUnpinned 2>&1
-"@
-            $output = pwsh -Command $scriptCommand
+
+            # Act - Invoke the analysis core in-process with GITHUB_ACTIONS enabled
+            $originalGha = $env:GITHUB_ACTIONS
+            try {
+                $env:GITHUB_ACTIONS = 'true'
+                $output = Invoke-DependencyPinningAnalysis -Path $testWorkflowDir -Format 'json' -OutputPath "$TestDrive/gha-test.json" -FailOnUnpinned *>&1
+            }
+            catch {
+                $output = $_
+            }
+            finally {
+                if ($null -eq $originalGha) {
+                    Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+                }
+                else {
+                    $env:GITHUB_ACTIONS = $originalGha
+                }
+            }
 
             # Assert - Should contain GitHub Actions error annotation or error output
             # The script should execute and potentially generate warnings/errors
@@ -728,7 +1142,7 @@ Describe 'Get-ComplianceReportData' -Tag 'Unit' {
     Context 'Array coercion operations' {
         It 'Handles empty violations array' {
             $result = Get-ComplianceReportData -ScanPath 'TestDrive:/' -Violations @() -ScannedFiles @() -TotalDependencies 0
-            
+
             $result.TotalDependencies | Should -Be 0
             $result.UnpinnedDependencies | Should -Be 0
             $result.PinnedDependencies | Should -Be 0
@@ -739,20 +1153,20 @@ Describe 'Get-ComplianceReportData' -Tag 'Unit' {
             $v1 = [DependencyViolation]::new()
             $v1.Type = 'github-actions'
             $v1.Severity = 'High'
-            
+
             $v2 = [DependencyViolation]::new()
             $v2.Type = 'github-actions'
             $v2.Severity = 'Medium'
-            
+
             $v3 = [DependencyViolation]::new()
             $v3.Type = 'npm'
             $v3.Severity = 'High'
-            
+
             $violations = @($v1, $v2, $v3)
             $scannedFiles = @(@{ Path = 'test1.yml' }, @{ Path = 'test2.json' })
-            
+
             $result = Get-ComplianceReportData -ScanPath 'TestDrive:/' -Violations $violations -ScannedFiles $scannedFiles -TotalDependencies 3
-            
+
             $result.TotalDependencies | Should -Be 3
             $result.UnpinnedDependencies | Should -Be 3
         }
@@ -761,20 +1175,20 @@ Describe 'Get-ComplianceReportData' -Tag 'Unit' {
             $v1 = [DependencyViolation]::new()
             $v1.Type = 'github-actions'
             $v1.Severity = 'High'
-            
+
             $v2 = [DependencyViolation]::new()
             $v2.Type = 'github-actions'
             $v2.Severity = 'Low'
-            
+
             $v3 = [DependencyViolation]::new()
             $v3.Type = 'npm'
             $v3.Severity = 'Medium'
-            
+
             $violations = @($v1, $v2, $v3)
             $scannedFiles = @(@{ Path = 'test.yml' })
-            
+
             $result = Get-ComplianceReportData -ScanPath 'TestDrive:/' -Violations $violations -ScannedFiles $scannedFiles -TotalDependencies 3
-            
+
             $result.Summary.Keys | Should -Contain 'github-actions'
             $result.Summary.Keys | Should -Contain 'npm'
             $result.Summary['github-actions'].Total | Should -Be 2
@@ -795,9 +1209,9 @@ Describe 'Get-ComplianceReportData' -Tag 'Unit' {
                 $violations += $v
             }
             $scannedFiles = @(@{ Path = 'test.yml' })
-            
+
             $result = Get-ComplianceReportData -ScanPath 'TestDrive:/' -Violations $violations -ScannedFiles $scannedFiles -TotalDependencies 4
-            
+
             $result.Summary['github-actions'].High | Should -Be 2
             $result.Summary['github-actions'].Medium | Should -Be 1
             $result.Summary['github-actions'].Low | Should -Be 1
@@ -807,12 +1221,12 @@ Describe 'Get-ComplianceReportData' -Tag 'Unit' {
             $v = [DependencyViolation]::new()
             $v.Type = 'github-actions'
             $v.Severity = 'High'
-            
+
             $violations = @($v)
             $scannedFiles = @(@{ Path = 'test.yml' })
-            
+
             $result = Get-ComplianceReportData -ScanPath 'TestDrive:/' -Violations $violations -ScannedFiles $scannedFiles -TotalDependencies 1
-            
+
             $result.TotalDependencies | Should -Be 1
             $result.Summary['github-actions'].Total | Should -Be 1
             $result.Summary['github-actions'].High | Should -Be 1
@@ -862,7 +1276,7 @@ Describe 'Main Script Execution' {
         $script:TestScript = Join-Path $PSScriptRoot '../../security/Test-DependencyPinning.ps1'
         $script:TestWorkspaceDir = Join-Path $TestDrive 'test-workspace'
         New-Item -ItemType Directory -Path $script:TestWorkspaceDir -Force | Out-Null
-        
+
         # Create .github/workflows directory
         $workflowDir = Join-Path $script:TestWorkspaceDir '.github/workflows'
         New-Item -ItemType Directory -Path $workflowDir -Force | Out-Null
@@ -881,12 +1295,12 @@ jobs:
       - uses: actions/checkout@v4
 '@
             Set-Content -Path (Join-Path $script:TestWorkspaceDir '.github/workflows/test.yml') -Value $workflowContent
-            
+
             $jsonPath = Join-Path $TestDrive 'scan-output.json'
-            
+
             # Execute script with array coercion operations
-            & $script:TestScript -Path $script:TestWorkspaceDir -Format 'json' -OutputPath $jsonPath *>&1 | Out-Null
-            
+            Invoke-DependencyPinningAnalysis -Path $script:TestWorkspaceDir -Format 'json' -OutputPath $jsonPath *>&1 | Out-Null
+
             # Verify output was created (proves array operations executed)
             Test-Path $jsonPath | Should -BeTrue
             $result = Get-Content $jsonPath | ConvertFrom-Json
@@ -896,7 +1310,7 @@ jobs:
         It 'Handles empty scan results with array coercion' {
             # Remove workflow files
             Remove-Item -Path (Join-Path $script:TestWorkspaceDir '.github/workflows/*.yml') -Force -ErrorAction SilentlyContinue
-            
+
             # Create pinned workflow
             $pinnedContent = @'
 name: Pinned
@@ -908,12 +1322,12 @@ jobs:
       - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab
 '@
             Set-Content -Path (Join-Path $script:TestWorkspaceDir '.github/workflows/pinned.yml') -Value $pinnedContent
-            
+
             $jsonPath = Join-Path $TestDrive 'empty-output.json'
-            
+
             # Execute with all dependencies pinned (tests zero count array coercion)
-            & $script:TestScript -Path $script:TestWorkspaceDir -Format 'json' -OutputPath $jsonPath *>&1 | Out-Null
-            
+            Invoke-DependencyPinningAnalysis -Path $script:TestWorkspaceDir -Format 'json' -OutputPath $jsonPath *>&1 | Out-Null
+
             Test-Path $jsonPath | Should -BeTrue
             $result = Get-Content $jsonPath | ConvertFrom-Json
             $result.UnpinnedDependencies | Should -Be 0
@@ -924,7 +1338,7 @@ jobs:
 Describe 'Get-NpmDependencyViolations' -Tag 'Unit' {
     BeforeAll {
         . $PSScriptRoot/../../security/Test-DependencyPinning.ps1
-        $script:FixturesPath = Join-Path $PSScriptRoot '../Fixtures/Npm'
+        $script:FixturesPath = Join-Path $PSScriptRoot '../fixtures/Npm'
     }
 
     Context 'Metadata-only package.json' {
@@ -1591,7 +2005,7 @@ Describe 'Get-WorkflowNpmCommandViolations' -Tag 'Unit' {
         # Source the script to get functions
         . $PSScriptRoot/../../security/Test-DependencyPinning.ps1
 
-        $script:fixtureDir = Join-Path $PSScriptRoot '../Fixtures/Workflows'
+        $script:fixtureDir = Join-Path $PSScriptRoot '../fixtures/Workflows'
     }
 
     Context 'when workflow contains npm install commands' {
@@ -1705,6 +2119,268 @@ jobs:
             $result = Get-WorkflowNpmCommandViolations -FileInfo $fileInfo
             $result.Violations | Should -HaveCount 1
             $result.Violations[0].Name | Should -BeLike 'npm install*'
+        }
+    }
+
+    Context 'when workflow uses list-item run steps and npm options' {
+        BeforeAll {
+            $fileInfo = @{
+                Path         = Join-Path $script:fixtureDir 'workflow-npm-list-item.yml'
+                Type         = 'workflow-npm-commands'
+                RelativePath = 'workflow-npm-list-item.yml'
+            }
+            $script:listItemViolations = @((Get-WorkflowNpmCommandViolations -FileInfo $fileInfo).Violations)
+        }
+
+        It 'should detect npm install in a one-line list-item run step' {
+            ($script:listItemViolations | Where-Object Line -EQ 7).Name | Should -Be 'npm install'
+        }
+
+        It 'should detect npm install inside a list-item run block' {
+            ($script:listItemViolations | Where-Object Line -EQ 9).Name | Should -Be 'npm install'
+        }
+
+        It 'should detect npm install when npm options precede the subcommand' {
+            ($script:listItemViolations | Where-Object Line -EQ 16).Name | Should -Be 'npm --prefix scripts/extension install'
+        }
+
+        It 'should not treat sibling keys or the next step as list-item block content' {
+            $script:listItemViolations.Line | Should -Not -Contain 12
+            $script:listItemViolations.Line | Should -Not -Contain 13
+        }
+
+        It 'should not flag npm ci with options or non-npm list-item steps' {
+            $script:listItemViolations.Line | Should -Not -Contain 17
+            $script:listItemViolations.Line | Should -Not -Contain 18
+        }
+
+        It 'should keep scanning a run block after a heredoc line that looks like a run key' {
+            ($script:listItemViolations | Where-Object Line -EQ 24).Name | Should -Be 'npm install'
+            $script:listItemViolations.Line | Should -Not -Contain 22
+        }
+
+        It 'should report only the four unpinned commands' {
+            $script:listItemViolations.Line | Should -Be @(7, 9, 16, 24)
+        }
+    }
+}
+
+Describe 'Test-NpmCommandLine' -Tag 'Unit' {
+    It 'Matches <Line> when npm options precede the subcommand' -ForEach @(
+        @{ Line = 'npm --prefix scripts/extension install'; Expected = 'npm --prefix scripts/extension install' }
+        @{ Line = 'npm --prefix=dir install'; Expected = 'npm --prefix=dir install' }
+        @{ Line = 'npm -g install foo'; Expected = 'npm -g install' }
+        @{ Line = 'npm --prefix dir i'; Expected = 'npm --prefix dir i' }
+        @{ Line = 'npm --prefix ${{ matrix.dir }} install'; Expected = 'npm --prefix ${{ matrix.dir }} install' }
+        @{ Line = 'npm --prefix "${{ github.workspace }}/ext" install'; Expected = 'npm --prefix "${{ github.workspace }}/ext" install' }
+        @{ Line = 'npm --prefix="${{ matrix.dir }}" install'; Expected = 'npm --prefix="${{ matrix.dir }}" install' }
+        @{ Line = 'npm --omit dev install'; Expected = 'npm --omit dev install' }
+    ) {
+        Test-NpmCommandLine -Line $Line | Should -Be $Expected
+    }
+
+    It 'Does not match <Line>' -ForEach @(
+        @{ Line = 'npm ci' }
+        @{ Line = 'npm --prefix dir ci' }
+        @{ Line = 'npm --prefix ${{ matrix.dir }} ci' }
+        @{ Line = 'npm --prefix update-dir ci' }
+        @{ Line = 'npm --silent ci' }
+        @{ Line = 'npm --prefix docs run build' }
+        @{ Line = 'npm run install-deps' }
+        @{ Line = 'npm -s run update-snapshots' }
+        @{ Line = 'npm --silent run install-deps' }
+        @{ Line = 'npm --workspaces --if-present run update:version' }
+        @{ Line = 'npm --yes exec -- playwright install --with-deps chromium' }
+        @{ Line = 'npm --prefix install ci' }
+        @{ Line = 'npm --version' }
+        @{ Line = 'npx playwright install' }
+        @{ Line = 'pnpm install' }
+    ) {
+        Test-NpmCommandLine -Line $Line | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Expanded pinning rules' -Tag 'Unit' {
+    BeforeAll {
+        function script:Invoke-Rule {
+            param([string]$Function, [string]$Type, [string]$Name, [string[]]$Content)
+            $path = Join-Path $TestDrive $Name
+            New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $path -Value $Content
+            return & $Function -FileInfo @{ Path = $path; Type = $Type; RelativePath = $Name }
+        }
+        $script:Sha = 'a' * 40
+    }
+
+    Context 'setup-action-versions' {
+        It 'accepts exact versions and version files' {
+            $result = Invoke-Rule Get-SetupActionVersionViolations 'setup-action-versions' 'ok.yml' @(
+                'jobs:'
+                '  build:'
+                '    steps:'
+                "      - uses: actions/setup-node@$script:Sha # v7.0.0"
+                '        with:'
+                '          node-version-file: .node-version'
+                "      - uses: actions/setup-go@$script:Sha"
+                '        with:'
+                '          go-version: "1.24.3"'
+                "      - name: Setup gh-aw"
+                "        uses: github/gh-aw-actions/setup-cli@$script:Sha"
+                '        with:'
+                '          version: v0.86.2'
+            )
+            $result.TotalCount | Should -Be 3
+            $result.Violations | Should -HaveCount 0
+        }
+
+        It 'flags <Name>' -ForEach @(
+            @{ Name = 'a floating major'; With = @('        with:', "          node-version: '24'"); Pattern = "floating version '24'" }
+            @{ Name = 'an lts alias'; With = @('        with:', '          node-version: lts/*'); Pattern = 'floating version' }
+            @{ Name = 'an expression'; With = @('        with:', '          node-version: ${{ matrix.node }}'); Pattern = 'floating version' }
+            @{ Name = 'no version input'; With = @('        with:', '          cache: npm'); Pattern = 'installs no pinned version' }
+        ) {
+            $result = Invoke-Rule Get-SetupActionVersionViolations 'setup-action-versions' "bad-$($Name -replace '\W','-').yml" (@('jobs:', '  build:', '    steps:', "      - uses: actions/setup-node@$script:Sha") + $With)
+            $result.Violations | Should -HaveCount 1
+            $result.Violations[0].Description | Should -Match ([regex]::Escape($Pattern))
+            $result.Violations[0].Line | Should -Be 4
+        }
+
+        It 'flags an unregistered setup or installer action' {
+            $result = Invoke-Rule Get-SetupActionVersionViolations 'setup-action-versions' 'unknown.yml' @(
+                'jobs:', '  build:', '    steps:'
+                "      - uses: example/setup-thing@$script:Sha"
+                '        with:'
+                '          version: 1.2.3'
+                "      - uses: example/tool-installer@$script:Sha"
+            )
+            $result.Violations | Should -HaveCount 2
+            $result.Violations[0].Description | Should -Match 'no registered version input'
+        }
+
+        It 'ignores local composites and non-setup actions' {
+            $result = Invoke-Rule Get-SetupActionVersionViolations 'setup-action-versions' 'local.yml' @(
+                'jobs:', '  build:', '    steps:'
+                '      - uses: ./.github/actions/setup-uv'
+                '      - uses: $/.github/actions/setup-uv'
+                "      - uses: actions/checkout@$script:Sha"
+            )
+            $result.TotalCount | Should -Be 0
+        }
+    }
+
+    Context 'python-tool-runs' {
+        It 'flags <Name>' -ForEach @(
+            @{ Name = 'uvx with a pinned top-level package'; Line = '          uvx pip-audit@2.10.0 -r req.txt' }
+            @{ Name = 'uv tool install'; Line = '          uv tool install "pip-audit==2.10.0"' }
+            @{ Name = 'uv tool run'; Line = '          uv tool run ruff check .' }
+            @{ Name = 'pipx run'; Line = '          pipx run black .' }
+        ) {
+            $result = Invoke-Rule Get-PythonToolRunViolations 'python-tool-runs' 'tool.yml' @('steps:', '  - run: |', $Line)
+            $result.Violations | Should -HaveCount 1
+            $result.Violations[0].Line | Should -Be 3
+        }
+
+        It 'accepts locked runs, version queries, comments, and file names' {
+            $result = Invoke-Rule Get-PythonToolRunViolations 'python-tool-runs' 'ok.sh' @(
+                'uv run --locked --project scripts/tools/pip-audit pip-audit -r req.txt'
+                'uv sync --locked --project scripts/tools/pip-audit'
+                'uvx --version'
+                '# uvx pip-audit'
+                'tar -xzf uv.tar.gz "uv-x86_64/uvx"'
+                'uv tool dir --bin'
+            )
+            $result.TotalCount | Should -Be 0
+        }
+    }
+
+    Context 'container-images' {
+        It 'resolves Dockerfile ARG and default expansions and skips stages and scratch' {
+            $digest = 'b' * 64
+            $result = Invoke-Rule Get-ContainerImageViolations 'container-images' 'img/Dockerfile' @(
+                "ARG BASE=mcr.microsoft.com/devcontainers/base@sha256:$digest"
+                'FROM ${BASE} AS build'
+                'FROM ${OTHER:-node:24}'
+                'FROM build'
+                'FROM scratch'
+                'FROM --platform=linux/amd64 alpine:3.20 AS final'
+            )
+            $result.TotalCount | Should -Be 3
+            @($result.Violations.Name) | Should -Be @('node:24', 'alpine:3.20')
+        }
+
+        It 'checks compose and workflow image references' {
+            $digest = 'c' * 64
+            $result = Invoke-Rule Get-ContainerImageViolations 'container-images' 'compose.yaml' @(
+                'services:'
+                '  ok:'
+                "    image: otel/collector@sha256:$digest"
+                '  bad:'
+                '    image: grafana/otel-lgtm:latest'
+                '  # image: commented/out:1'
+            )
+            $result.TotalCount | Should -Be 2
+            $result.Violations | Should -HaveCount 1
+            $result.Violations[0].Line | Should -Be 5
+        }
+
+        It 'checks container:, docker:// actions, and registry images on docker lines' {
+            $digest = 'd' * 64
+            $result = Invoke-Rule Get-ContainerImageViolations 'container-images' 'wf.yml' @(
+                'jobs:'
+                '  a:'
+                '    container: node:24'
+                '    steps:'
+                '      - uses: docker://alpine:3.20'
+                "      - run: docker pull ghcr.io/org/tool:1.0@sha256:$digest"
+                '      - run: docker run --rm -p 127.0.0.1:80:80 ghcr.io/org/server:v1.2'
+                '      - run: docker pull "$image"'
+            )
+            $result.TotalCount | Should -Be 4
+            @($result.Violations.Name) | Should -Be @('node:24', 'alpine:3.20', 'ghcr.io/org/server:v1.2')
+        }
+    }
+
+    Context 'install-hints' {
+        It 'flags <Name>' -ForEach @(
+            @{ Name = 'a download piped to sh'; Line = 'err "Install with: curl -LsSf https://example.com/install.sh | sh"' }
+            @{ Name = 'a download piped to sudo bash'; Line = '# wget -qO- https://example.com/i.sh | sudo bash' }
+            @{ Name = 'irm piped to iex'; Line = 'throw "Run: irm https://example.com/install.ps1 | iex"' }
+            @{ Name = 'a floating latest tag'; Line = ('    - Linux: go install example.com/tool@' + 'latest') }
+            @{ Name = 'an unversioned pip install'; Line = '"PyMuPDF is required. Install via: pip install pymupdf"' }
+        ) {
+            $result = Invoke-Rule Get-InstallHintViolations 'install-hints' 'hint.ps1' @('# header', $Line)
+            $result.Violations | Should -HaveCount 1
+            $result.Violations[0].Line | Should -Be 2
+        }
+
+        It 'accepts verified and pinned hints' {
+            $result = Invoke-Rule Get-InstallHintViolations 'install-hints' 'ok.ps1' @(
+                'throw "Install with winget install --id astral-sh.uv -e or brew install uv"'
+                '"Run: pip install pymupdf==1.27.1"'
+                '"Run: pip install -r requirements.txt"'
+                '"Run uv sync --locked in the skill directory"'
+                'curl -fsSL -o tool.tgz https://example.com/tool.tgz'
+            )
+            $result.Violations | Should -HaveCount 0
+        }
+
+        It 'does not match its own rule source' {
+            $rule = Join-Path $PSScriptRoot '../../security/Test-DependencyPinning.ps1'
+            $result = Get-InstallHintViolations -FileInfo @{ Path = $rule; Type = 'install-hints'; RelativePath = 'Test-DependencyPinning.ps1' }
+            $result.Violations | Should -HaveCount 0
+        }
+    }
+
+    Context 'file selection' {
+        It 'scans nested and skill shell scripts and workflows for downloads but skips tests and fixtures' {
+            $root = Join-Path $TestDrive 'scan-root'
+            foreach ($relative in 'scripts/a.sh', 'scripts/nested/b.sh', '.github/skills/x/scripts/c.sh', '.github/workflows/w.yml', 'scripts/tests/d.sh', 'scripts/fixtures/e.sh') {
+                $path = Join-Path $root $relative
+                New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+                Set-Content -LiteralPath $path -Value 'echo hi'
+            }
+            $files = @(Get-FilesToScan -ScanPath $root -Types 'shell-downloads' | ForEach-Object { $_.RelativePath -replace '\\', '/' } | Sort-Object)
+            $files | Should -Be @('.github/skills/x/scripts/c.sh', '.github/workflows/w.yml', 'scripts/a.sh', 'scripts/nested/b.sh')
         }
     }
 }

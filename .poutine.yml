@@ -1,0 +1,60 @@
+# Poutine configuration
+# Poutine runs as an advisory supply-chain scanner in CI (see
+# .github/workflows/dangerous-workflow-scan.yml). Findings are uploaded to the
+# Security tab as SARIF under the "poutine" category and do not block merge.
+# The homegrown dangerous-workflow/template-injection check remains the hard gate.
+
+# Disable the once-per-day outbound version check in CI runs.
+disableVersionCheck: true
+
+# The read-only package job intentionally executes the release source to build
+# the VSIX. The dependent privileged attestation job has no source checkout,
+# local action, repository script, package manager, secret, or release write.
+skip:
+  - rule: untrusted_checkout_exec
+    path:
+      - .github/workflows/extension-provenance-signer.yml
+    job:
+      - package
+  # Publisher dependencies execute at an API-resolved main digest with only
+  # contents: read, outside the protected marketplace publication job.
+  - rule: untrusted_checkout_exec
+    path:
+      - .github/workflows/extension-marketplace-publish.yml
+    job:
+      - prepare-publisher
+  # gh-aw's activation job executes only compiler-installed scripts from
+  # RUNNER_TEMP; its sparse .github checkout cannot supply those scripts.
+  # Upstream: https://github.com/boostsecurityio/poutine/issues/457
+  # Tracking: https://github.com/microsoft/hve-core/issues/3137
+  # Expires: 2026-12-31
+  - rule: untrusted_checkout_exec
+    path:
+      - .github/workflows/backlog-groom.lock.yml
+    job:
+      - activation
+  # Same gh-aw activation pattern under comment triggers: the sparse .github
+  # checkout pins the base SHA or default-branch SHA, never the PR head.
+  # Upstream: https://github.com/boostsecurityio/poutine/issues/457
+  # Tracking: https://github.com/microsoft/hve-core/issues/3137
+  # Expires: 2026-12-31
+  - rule: untrusted_checkout_exec
+    path:
+      - .github/workflows/pr-review.lock.yml
+    job:
+      - activation
+  # The generated workflow explicitly defaults to no token scopes. Poutine
+  # treats the empty map as absent; explicit job grants are checked separately.
+  - rule: default_permissions_on_risky_events
+    path:
+      - .github/workflows/pr-review.lock.yml
+  # Marketplace verifies googleapis; Poutine's static creator list omits it.
+  # Remove after a pinned scanner upgrade recognizes this exact package.
+  - rule: github_action_from_unverified_creator_used
+    purl:
+      - pkg:githubactions/googleapis/release-please-action
+  # GitHub Marketplace verifies Astral; Poutine issue #452 tracks the missing
+  # astral-sh namespace in the rule's static verified-creator allowlist.
+  - rule: github_action_from_unverified_creator_used
+    purl:
+      - pkg:githubactions/astral-sh/setup-uv

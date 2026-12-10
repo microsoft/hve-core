@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
 import React from 'react';
 
 export function GettingStartedIcon({ className }: { className?: string }) {
@@ -86,6 +88,24 @@ export function DesignThinkingIcon({ className }: { className?: string }) {
   );
 }
 
+export function VsCodeExtensionIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="vscodeGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#29b6f6" />
+          <stop offset="35%" stopColor="#1a9fd8" />
+          <stop offset="70%" stopColor="#0d84c0" />
+          <stop offset="100%" stopColor="#0078d4" />
+        </linearGradient>
+      </defs>
+      <path d="M46 6L22 22l-10-8-6 6 10 8-10 8 6 6 10-8 24 16z" fill="url(#vscodeGrad)" />
+      <line x1="40" y1="18" x2="40" y2="38" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      <line x1="34" y1="22" x2="34" y2="34" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function TemplatesExamplesIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -101,6 +121,21 @@ export function TemplatesExamplesIcon({ className }: { className?: string }) {
       <rect x="10" y="46" width="10" height="2" rx="1" fill="#fff" opacity="0.4" />
       <rect x="40" y="40" width="14" height="2" rx="1" fill="#fff" opacity="0.6" />
       <rect x="40" y="46" width="10" height="2" rx="1" fill="#fff" opacity="0.4" />
+    </svg>
+  );
+}
+
+export function SlidesIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <rect x="4" y="6" width="56" height="6" rx="2" fill="#556a8a" />
+      <rect x="8" y="12" width="48" height="32" rx="2" fill="#0078d4" />
+      <rect x="14" y="18" width="20" height="3" rx="1.5" fill="#fff" />
+      <rect x="14" y="25" width="14" height="2" rx="1" fill="#fff" opacity="0.7" />
+      <rect x="14" y="31" width="16" height="2" rx="1" fill="#fff" opacity="0.7" />
+      <rect x="38" y="30" width="5" height="9" fill="#e8740c" />
+      <rect x="45" y="24" width="5" height="15" fill="#7719aa" />
+      <path d="M32 44v8M32 52l-10 8M32 52l10 8" fill="none" stroke="#556a8a" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }

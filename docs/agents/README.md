@@ -2,8 +2,12 @@
 title: Agent Systems Catalog
 description: Overview of all hve-core agent systems with workflow documentation and quick links
 sidebar_position: 1
+sidebar_label: Overview
+sidebar_custom_props:
+  accessibleName: "Overview: Agent Systems Catalog"
+pagination_label: Agent Systems Catalog
 author: Microsoft
-ms.date: 2026-02-12
+ms.date: 2026-11-06
 ms.topic: overview
 keywords:
   - github copilot
@@ -12,68 +16,83 @@ keywords:
 estimated_reading_time: 5
 ---
 
-hve-core organizes specialized agents into functional groups. Each group combines agents, prompts, and instruction files into cohesive workflows for specific engineering tasks.
+hve-core organizes specialized agents into functional groups. Each group combines agents, skills, and instruction files into cohesive workflows for specific engineering tasks.
 
-| Group                                   | Agents   | Complexity  | Documentation                                                                   |
-|-----------------------------------------|----------|-------------|---------------------------------------------------------------------------------|
-| RPI Orchestration                       | 5        | High        | [RPI Documentation](../rpi/README.md)                                           |
-| GitHub Backlog Management               | 1 active | Very High   | [Backlog Manager](github-backlog/README.md)                                     |
-| ADO Backlog Management                  | 1 active | Very High   | [Backlog Manager](ado-backlog/README.md)                                        |
-| Project Planning                        | 5        | Medium-High | [Project Planning](project-planning/README.md)                                  |
-| [Security Planning](#security-planning) | 2 active | Very High   | [Security Planner](security/README.md), [SSSC Planner](sssc-planning/README.md) |
-| [RAI Planning](#rai-planning)           | 1 active | Very High   | [RAI Planner](rai-planning/README.md)                                           |
-| Data Pipeline                           | 4        | Medium      | Planned                                                                         |
-| DevOps Quality                          | 2        | High        | Planned                                                                         |
-| Meta/Engineering                        | 1        | High        | Planned                                                                         |
-| Infrastructure                          | 1        | Very High   | Planned                                                                         |
-| Utility                                 | 1        | Low-Medium  | [Memory Agent](github-backlog/using-together.md#session-persistence)            |
-| [Design Thinking](#design-thinking)     | 2        | High        | Active                                                                          |
+| Group                                     | Agents   | Complexity  | Documentation                                                                                                                  |
+|-------------------------------------------|----------|-------------|--------------------------------------------------------------------------------------------------------------------------------|
+| RPI Orchestration                         | 1        | High        | [RPI Documentation](../rpi/README.md)                                                                                          |
+| [Code Review](#code-review)               | 3        | Medium      | [Code Review](code-review/README.md)                                                                                           |
+| [Backlog Management](#backlog-management) | 2 active | Very High   | [Backlog Management](backlog/README.md)                                                                                        |
+| [Project Planning](#project-planning)     | 9        | Medium-High | [Project Planning](project-planning/README.md)                                                                                 |
+| [Security Planning](#security-planning)   | 3 active | Very High   | [Security Planner](security/README.md), [SSSC Planner](sssc-planning/README.md)                                                |
+| [RAI Planning](#rai-planning)             | 1 active | Very High   | [RAI Planner](rai-planning/README.md)                                                                                          |
+| [Data Science](#data-science)             | 5        | Medium      | Data Science                                                                                                                   |
+| Experimental                              | 2        | Medium      | Experiment Designer                                                                                                            |
+| DevOps Quality                            | 1        | High        | Planned                                                                                                                        |
+| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/.github/agents/hve-core/documentation.agent.md) |
+| Infrastructure                            | 1        | Very High   | Planned                                                                                                                        |
+| [Design Thinking](#design-thinking)       | 2        | High        | Active                                                                                                                         |
 
 ## RPI Orchestration
 
-The Research, Plan, Implement methodology separates complex tasks into specialized phases. Five agents (task-researcher, task-planner, task-implementor, task-reviewer, and the RPI orchestrator) coordinate through planning files to deliver structured engineering workflows. See the [RPI Documentation](../rpi/) for the full guide.
+The Research, Plan, Implement, Review methodology separates complex tasks into specialized phases. RPI Agent coordinates `rpi-research`, `rpi-plan`, `rpi-implement`, and `rpi-review` through durable artifacts. The self-contained `rpi-challenger` skill complements the lifecycle by challenging a confirmed subject through adaptive skeptical questions. See the [RPI Documentation](../rpi/) for the full guide.
 
-## GitHub Backlog Management
+## Code Review
 
-Automates issue discovery, triage, sprint planning, and execution across GitHub repositories. The backlog manager agent orchestrates five distinct workflows with three-tier autonomy control. See the [Backlog Manager Documentation](github-backlog/) for workflow guides.
+Code Review runs through the `code-review` skill, from the `/code-review` command or the Code Review agent. It reviews a pull request, branch comparison, commit, local changes, or selected code against one captured snapshot with the functional, standards, accessibility, security, and readiness perspectives.
+Small reviews run inline, and larger independent work runs as parallel subagents. Depth (basic, standard, or comprehensive) sets how far each perspective traces the change. You get a report you can edit, and posting to a pull request needs your consent. See the [Code Review Documentation](code-review/) for usage guides and skill authoring.
 
-## ADO Backlog Management
+## Backlog Management
 
-Automates work item discovery, triage, sprint planning, execution, PR creation, build monitoring, and task planning across Azure DevOps projects. The ADO Backlog Manager agent orchestrates nine distinct workflows with three-tier autonomy control. See the [Backlog Manager Documentation](ado-backlog/README.md) for workflow guides.
+Automates work discovery, triage, sprint planning, task planning, and execution across Azure DevOps, GitHub, and Jira. One set of workflows serves all three: the commands resolve which tracker backs the workspace at runtime, so there is no per-platform variant to choose.
+
+`backlog-plan` covers the read-only half and `backlog-execute` covers every tracker mutation, gated by three-tier autonomy, dry-run preview, and content sanitization. The Backlog Manager agent orchestrates both across a longer session, and the Functional Planner agent converts a PRD into a planned hierarchy. See the [Backlog Management Documentation](backlog/README.md) for workflow guides and per-platform differences.
+
+### Azure DevOps Delivery Workflows
+
+Three workflows have no cross-platform equivalent and remain Azure DevOps only:
+
+| Workflow              | Documentation                                       |
+|-----------------------|-----------------------------------------------------|
+| Build monitoring      | [Build Monitoring](ado-backlog/build-monitoring.md) |
+| Pull request creation | [Pull Request Creation](ado-backlog/pr-creation.md) |
+| PRD planning          | [PRD Planning](ado-backlog/prd-planning.md)         |
 
 ## Project Planning
 
-Five specialized agents for project planning activities. Includes builders for Business Requirements Documents, Product Requirements Documents, Architecture Decision Records, architecture diagrams, and security plans. See the [Project Planning Agents](project-planning/README.md) for detailed documentation.
+Specialized agents for project planning activities. Includes builders for Business Requirements Documents, Product Requirements Documents, and Architecture Decision Records, plus meeting analysis, network ISA-95 planning, system architecture review, and UX/UI design.
 
-## Data Pipeline
+Agile story coaching now runs inside the backlog skill's work-item quality reference rather than as a separate agent, and architecture diagrams are delivered through the portable architecture-diagrams skill. See the [Project Planning Agents](project-planning/README.md).
 
-Processes and transforms data across formats and systems. Four agents handle data extraction, transformation, validation, and loading workflows.
+## Data Science
+
+Five agents handle evaluation dataset creation, data specification generation, Jupyter notebook generation, and Streamlit dashboard generation and testing.
+
+## Experimental
+
+Exploratory agents for emerging workflows. Includes the Experiment Designer for minimum viable experiment (MVE) coaching.
 
 ## DevOps Quality
 
-Two agents focused on code quality and deployment reliability. Covers PR review automation and build pipeline analysis.
+Agents focused on deployment reliability and build pipeline analysis.
 
 ## Meta/Engineering
 
-The prompt builder agent creates and validates prompt engineering artifacts. Supports interactive authoring with sandbox testing for prompts, instructions, agents, and skills.
+The `hve-builder` skill creates, improves, refactors, reviews, and validates prompt-engineering artifacts through independent quality gates. The Documentation agent coordinates documentation audit, drift, authoring, and validation across the repository through its four modes.
 
 ## Infrastructure
 
 Manages cloud infrastructure provisioning and configuration. Handles Bicep and Terraform deployments with validation and drift detection.
 
-## Utility
-
-General-purpose agents for cross-cutting concerns such as session persistence and context management across workflows.
-
 ## Security Planning
 
-Guides teams through a six-phase security assessment covering system scoping, operational bucketing, standards mapping, security model analysis, impact assessment, and backlog handoff. The security planner agent conducts interactive sessions with structured state tracking and produces dual-platform work items for ADO and GitHub. See the [Security Planner Documentation](security/) for phase details and entry modes.
+Guides teams through a six-phase security assessment covering system scoping, operational bucketing, standards mapping, security model analysis, impact assessment, and backlog handoff. The security planner agent conducts interactive sessions with structured state tracking and produces dual-platform work items for ADO and GitHub. The security reviewer agent performs automated security analysis of code changes. See the [Security Planner Documentation](security/) for phase details and entry modes.
 
 The **SSSC Planner** guides teams through a structured six-phase supply chain security assessment. It inventories 27 supply chain capabilities, maps against OpenSSF Scorecard, SLSA, Sigstore, and SBOM standards, performs gap analysis with adoption categories, and generates priority-sorted backlog items. Supports four entry modes: capture, from-PRD, from-BRD, and from-security-plan. See [SSSC Planning](sssc-planning/README.md) for details.
 
 ## RAI Planning
 
-Guides teams through a six-phase responsible AI assessment covering AI system scoping, sensitive uses screening, RAI standards mapping, security model analysis, impact assessment, and review with backlog handoff. The RAI planner agent builds on security plan outputs when available and produces scored assessments with dual-platform work items. See the [RAI Planner Documentation](rai-planning/) for phase details and entry modes.
+Guides teams through a six-phase responsible AI assessment planning workflow covering AI system scoping, risk classification, RAI standards mapping, security model analysis, impact assessment, and review with backlog handoff. The RAI planner agent builds on security plan outputs when available and produces dual-platform work items for identified gaps. See the [RAI Planner Documentation](rai-planning/) for phase details and entry modes.
 
 ## Design Thinking
 
@@ -83,8 +102,6 @@ The Design Thinking agents provide AI-assisted coaching through a nine-method, t
 |---------------------|--------------------------------------------------------------|
 | `dt-coach`          | Coaches teams through all 9 DT methods with session tracking |
 | `dt-learning-tutor` | Teaches DT curriculum with exercises and assessments         |
-
-> Brought to you by microsoft/hve-core
 
 ---
 

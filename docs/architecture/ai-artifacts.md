@@ -1,47 +1,36 @@
 ---
 title: AI Artifacts Architecture
-description: Prompt, agent, and instruction delegation model for Copilot customizations
+description: Agent, skill, and instruction model for Copilot customizations in the Copilot harness
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-03-10
+ms.date: 2026-11-18
 ms.topic: concept
+keywords:
+  - ai artifacts
+  - agents
+  - skills
+  - instructions
+  - slash commands
 ---
 
-HVE Core provides a four-tier artifact system for customizing GitHub Copilot behavior. Each tier serves a distinct purpose in the delegation chain, enabling structured, reusable AI guidance that flows from user intent to technology-specific standards and executable utilities.
+HVE Core customizes GitHub Copilot with three artifact types. Agents orchestrate workflows, skills carry entry points and reusable procedures, and instructions encode standards for matching files. Each type reaches a Copilot session in its own way, and together they take a request from user intent to technology-specific standards and executable utilities.
+
+> [!NOTE]
+> HVE Core targets the Copilot harness, the Copilot SDK runtime that is VS Code's default agent harness and also runs Copilot CLI. The Copilot harness does not load prompt files (`.prompt.md`) or `#file:` directives, and it has no handoff buttons. Prompt files were the entry points under VS Code's older Local harness. Skills fill that role now, and HVE Core ships no prompt files.
 
 ## Artifact Type Hierarchy
 
-The artifact system organizes customizations by scope and responsibility. Prompts handle user interaction, agents orchestrate workflows, instructions encode standards, and skills provide executable utilities.
-
-### Prompts
-
-Prompts (`.prompt.md`) serve as workflow entry points. They capture user intent and translate requests into structured guidance for Copilot execution.
-
-#### Core Characteristics
-
-* Define single-session workflows with clear inputs and outputs
-* Accept user inputs through `${input:varName}` template syntax
-* Delegate to agents via `agent:` frontmatter references
-
-#### Frontmatter Structure
-
-```yaml
----
-description: 'Protocol for creating ADO pull requests'
-agent: Task Planner
----
-```
-
-Prompts answer the question "what does the user want to accomplish?" and route execution to appropriate agents.
+The artifact system organizes customizations by scope and responsibility. Agents orchestrate workflows, skills hold entry points and the procedures that several agents share, and instructions encode standards.
 
 ### Agents
 
-Agents (`.agent.md`) define task-specific behaviors with access to Copilot tools. They orchestrate multi-step workflows and make decisions based on context.
+Agents (`.agent.md`) define task-specific behaviors with access to Copilot tools. They orchestrate multi-step workflows and make decisions based on context. A user selects an agent in the agent picker, or a parent agent starts one as a subagent.
 
 #### Core Characteristics
 
-* Specify available tools through `tools:` frontmatter arrays
-* Enable workflow handoffs via `handoffs:` references to other agents
+* Specify available tools through a `tools:` list of aliases such as `read`, `edit`, `search`, `execute`, `agent`, and `skill`
+* Preload the skills they need at start through `skills:`, and activate other skills by name
+* Dispatch subagents by `name` through the `task` tool
 * Maintain conversation context across multiple interactions
 * Apply domain expertise through detailed behavioral instructions
 
@@ -49,19 +38,24 @@ Agents (`.agent.md`) define task-specific behaviors with access to Copilot tools
 
 ```yaml
 ---
-description: 'Orchestrates task planning with research integration'
-tools: ['codebase', 'search', 'editFiles', 'changes']
-handoffs:
-  - label: "⚡ Implement"
-    agent: Task Implementor
-    prompt: /task-implement
-    send: true
-  - label: "🔬 Research"
-    agent: Task Researcher
-    prompt: /task-research
-    send: true
+name: RAI Planner
+description: 'Responsible AI assessment planner evaluating against NIST AI RMF 1.0'
+tools:
+  - read
+  - edit
+  - execute
+  - search
+  - web
+  - agent
+  - skill
+  - ask_user
+skills:
+  - disclaimer-language
+  - untrusted-content-boundary
 ---
 ```
+
+The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents. An agent's body names the subagents it uses and the skill or agent the user should turn to next.
 
 Agents answer the question "how should this task be executed?" and coordinate the necessary tools and resources.
 
@@ -71,10 +65,12 @@ Instructions (`.instructions.md`) encode technology-specific standards and conve
 
 #### Core Characteristics
 
-* Match files through `applyTo:` glob patterns for automatic application
+* Match files through `applyTo:` glob patterns and apply once a session reads or edits a matching file
+* Load into every session when they have no `applyTo`, so reserve that form for the rare rule every session needs
 * Define coding standards, naming conventions, and quality requirements
 * Apply to specific languages, frameworks, or file types
 * Stack with other instructions when multiple patterns match
+* Never reach subagents, which get their rules from their own body, a preloaded skill, or the dispatch prompt
 
 #### Frontmatter Structure
 
@@ -89,25 +85,27 @@ Instructions answer the question "what standards apply to this context?" and ens
 
 #### Repo-Specific Instructions
 
-Instructions placed at the root of `.github/instructions/` (without a subdirectory) are scoped to the hve-core repository itself and MUST NOT be included in collection manifests. These files govern internal repository concerns (CI/CD workflows, repo-specific conventions) that are not applicable outside the repository. Root-level artifacts are intentionally excluded from artifact selection and package composition.
+Instructions placed at the root of `.github/instructions/` (without a subdirectory) are scoped to the hve-core repository itself and MUST NOT be included in plugin membership. These files govern internal repository concerns (CI/CD workflows, repo-specific conventions) that are not applicable outside the repository. Root-level artifacts are intentionally excluded from artifact selection and plugin composition.
 
 > [!IMPORTANT]
-> Root-level files under `.github/instructions/` (no subdirectory) are repo-specific and never distributed. Files in subdirectories like `hve-core/`, `ado/`, and `shared/` are collection-scoped and distributable.
+> Root-level files under `.github/instructions/` (no subdirectory) are repo-specific and never distributed. Files in package subdirectories such as `hve-core/`, `ado/`, and `shared/` are eligible for distribution.
 
 ### Skills
 
-Skills (`.github/skills/<name>/SKILL.md`) provide executable utilities that agents invoke for specialized tasks. Unlike instructions (passive reference), skills contain actual scripts that perform operations.
+Skills (`.github/skills/<name>/SKILL.md`) package reusable workflows, domain knowledge, and executable utilities. HVE Core also uses them for two jobs: a user-invocable skill is an entry point that runs as a slash command, such as `/rpi-research`, and a shared protocol, such as `disclaimer-language`, lives in a skill that several agents preload.
 
 #### Core Characteristics
 
-* Provide self-contained utility packages with documentation and scripts
-* Include parallel implementations for cross-platform support (`.sh` and `.ps1`)
-* Execute actual operations rather than providing guidance
+* Run as slash commands that take their inputs from the user's message
+* Load by semantic match on `description`, unless `disable-model-invocation: true` limits them to their slash command
+* Carry shared protocols that agents preload with `skills:` or activate by name
+* Bundle references, templates, and scripts, linked with paths relative to the skill root
+* Include parallel implementations for cross-platform support (`.sh` and `.ps1`) when they ship scripts
 
 #### Directory Structure (by Convention)
 
 ```text
-.github/skills/{collection-id}/<skill-name>/
+.github/skills/{package-id}/<skill-name>/
 ├── SKILL.md           # Required entry point with frontmatter
 ├── scripts/
 │   ├── convert.sh     # Bash implementation
@@ -118,10 +116,25 @@ Skills (`.github/skills/<name>/SKILL.md`) provide executable utilities that agen
 
 #### Frontmatter Structure
 
+An entry-point skill that only users start:
+
 ```yaml
 ---
-name: video-to-gif
-description: 'Video-to-GIF conversion with FFmpeg optimization'
+name: git-merge
+description: 'Integrate branches with merge or rebase, resolve conflicts, and push when explicitly authorized'
+argument-hint: 'operation={merge|rebase|rebase-onto} branch=<ref> [onto=<ref>]'
+user-invocable: true
+disable-model-invocation: true
+---
+```
+
+A shared protocol that agents preload:
+
+```yaml
+---
+name: disclaimer-language
+description: 'Verbatim CAUTION disclaimers for HVE planning, coaching, and review agents'
+user-invocable: false
 ---
 ```
 
@@ -132,56 +145,87 @@ description: 'Video-to-GIF conversion with FFmpeg optimization'
 | `name`        | Lowercase kebab-case identifier matching directory name |
 | `description` | Brief capability description                            |
 
-Maturity is tracked in `collections/*.collection.yml`, not in skill frontmatter. See [Collection Manifests](#collection-manifests) for details.
+#### Invocation Fields
 
-Skills answer the question "what specialized utility does this task require?" and provide executable capabilities beyond conversational guidance.
+| Field                      | Effect                                                                    |
+|----------------------------|---------------------------------------------------------------------------|
+| `argument-hint`            | Shows the arguments a slash command expects                               |
+| `user-invocable`           | `false` hides the slash command for a skill that only agents load         |
+| `disable-model-invocation` | `true` hides the skill from the model, so only its slash command loads it |
+
+Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Distribution is determined by tracked path and license classification, not skill maturity metadata. See [Plugin Identity](#plugin-identity).
+
+Skills answer the question "what reusable procedure or utility does this task need?" and give users and agents the same entry point.
 
 #### Key Distinction from Instructions
 
-| Aspect     | Instructions                | Skills                |
-|------------|-----------------------------|-----------------------|
-| Nature     | Passive reference           | Active execution      |
-| Content    | Standards and conventions   | Scripts and utilities |
-| Activation | Automatic via glob patterns | Explicit invocation   |
-| Output     | Guidance for Copilot        | Executed operations   |
+| Aspect     | Instructions                    | Skills                                          |
+|------------|---------------------------------|-------------------------------------------------|
+| Nature     | Passive guidance                | On-demand capability                            |
+| Content    | Standards and conventions       | Workflows, protocols, references, and scripts   |
+| Activation | `applyTo` match on read or edit | Slash command, semantic match, preload, or name |
+| Output     | Guidance for Copilot            | Guided workflows and executed operations        |
 
 ## Delegation Flow
 
-The artifact system follows a hierarchical delegation model. User requests flow through prompts to agents, which apply relevant instructions during execution.
+A request enters through an agent that the user selects or through a skill's slash command. Agents then load skills, dispatch subagents, and pick up instructions for the files they work on.
 
 ```mermaid
 graph LR
-    USER[User Request] --> PROMPT[Prompt]
-    PROMPT --> AGENT[Agent]
-    AGENT --> INSTR[Instructions]
-    AGENT --> SKILLS[Skills]
+    accTitle: AI Artifact Delegation Flow
+    accDescr: A user selects an agent or types a slash command for a skill. Agents preload or activate skills, dispatch subagents through the task tool, and receive instructions for the files they read or edit. Subagents get their rules from preloaded skills and the dispatch prompt.
+    USER[User Request] -->|agent picker| AGENT[Agent]
+    USER -->|slash command| SKILLS[Skills]
+    AGENT -->|preload or activate| SKILLS
+    AGENT -->|task tool| SUB[Subagents]
+    SUB -->|preload| SKILLS
+    AGENT -->|matching files| INSTR[Instructions]
 ```
 
 ### Flow Mechanics
 
-1. User invokes a prompt through `/prompt` commands or workflow triggers.
-2. Prompt references an agent via `agent:` frontmatter, delegating execution.
-3. Agent executes with instructions auto-applied based on file context.
-4. Agent invokes skills for specialized utilities with executable scripts.
+1. The user selects an agent in the agent picker or types a skill's slash command, such as `/rpi-research`.
+2. The agent starts with the bodies of the skills in its `skills:` list and activates other skills by name as its workflow reaches them.
+3. When the agent reads or edits a file that matches an instruction's `applyTo` glob, Copilot applies that instruction.
+4. The agent dispatches subagents through the `task` tool. Subagents receive no repository instructions, so each one gets its rules from its own body, a preloaded skill, or the dispatch prompt.
 
-This delegation model separates concerns. Prompts handle user interaction, agents manage orchestration, and instructions provide standards.
+This delegation model separates concerns. Skills hold reusable procedures, agents manage orchestration, and instructions provide standards. Copilot has no handoff buttons, so a user moves to the next phase of a workflow by invoking its skill, such as `/rpi-plan`, or by working with the RPI Agent, which coordinates the phases.
 
 ## Interface Contracts
 
 Each artifact type defines clear interfaces for interoperability.
 
-### Prompt-to-Agent References
+### Agent-to-Skill References
 
-Prompts reference agents through the `agent:` frontmatter field:
+Agents reach skills by name. A skill listed under `skills:` loads when the agent starts, and the agent activates any other skill by name, which requires `skill` in its `tools` list:
 
 ```yaml
 ---
-description: 'Create a pull request with work item linking'
-agent: 'pr-creator'
+name: Code Review
+description: 'Prioritize functional code review through the consolidated code-review skill, with parallel general-purpose task orchestration, strictly opt-in non-functional vectors, and an optional Code Review canvas.'
+tools:
+  - agent
+  - execute
+  - search
+  - read
+  - edit
+  - skill
+  - ask_user
+skills:
+  - disclaimer-language
+  - code-review
 ---
 ```
 
-The referenced agent file (`pr-creator.agent.md`) is typically organized under `.github/agents/{collection-id}/` by convention. When a user invokes the prompt, Copilot activates the specified agent with the prompt's context.
+Copilot injects each preloaded skill's `SKILL.md` body at session start. Files that the skill links load only when the agent reads them. A skill's name matches its folder name, and Copilot finds the folder at any depth under `.github/skills`.
+
+### Subagent Dispatch
+
+A parent names each custom subagent in its body by the subagent's `name` value, such as Codebase Profiler,
+or dispatches standard `general-purpose` tasks when dedicated subagent files are unnecessary.
+The `task` tool dispatches custom subagents by `name`, so nesting depth under `.github/agents` does not matter.
+A parent with a `tools` list needs `agent` in it. A subagent sets `user-invocable: false` to stay out of the
+agent picker and leaves `agent` out of its own `tools` list when it must not dispatch further. Subagents never receive `ask_user`.
 
 ### Instruction Glob Patterns
 
@@ -195,12 +239,14 @@ Instructions use `applyTo:` patterns for automatic activation:
 
 Multiple instructions can apply to the same file. When patterns overlap, all matching instructions contribute guidance. Pattern specificity determines precedence for conflicting directives.
 
+An agent that depends on a path-specific instruction before it touches a matching file reads that instruction file by name. HVE Core's ADR Creator, for example, reads `adr-standards.instructions.md` when it enters a phase that needs those rules.
+
 ### Skill Entry Points
 
-Skills provide self-contained utilities through the `SKILL.md` file:
+Skills provide self-contained capabilities through the `SKILL.md` file:
 
 ```text
-.github/skills/{collection-id}/<skill-name>/
+.github/skills/{package-id}/<skill-name>/
 ├── SKILL.md                    # Entry point documentation
 ├── convert.sh                  # Bash implementation
 ├── convert.ps1                 # PowerShell implementation
@@ -208,188 +254,70 @@ Skills provide self-contained utilities through the `SKILL.md` file:
     └── README.md
 ```
 
-The `{collection-id}` path segment reflects the conventional organization; artifacts can reside in any subfolder.
+The `{package-id}` path segment reflects the conventional organization; artifacts can reside in any subfolder.
 
-Copilot discovers skills automatically when their description matches the current task context. Skills can also be referenced explicitly by name. The skill's `SKILL.md` documents prerequisites, parameters, and usage patterns. Cross-platform scripts ensure consistent behavior across operating systems.
+Copilot loads a skill when the user types its slash command, when its description matches the current task, when an agent preloads it, or when an agent activates it by name. A skill takes its input from the user's message. Its `argument-hint` shows the expected arguments, and its body names each input and its default.
+In VS Code, skills installed with the HVE Core plugin carry the plugin name as a prefix, such as `/hve-core:rpi-research`, while skills copied into a project's own `.github/skills` folder appear as `/rpi-research`. The skill's `SKILL.md` documents prerequisites, parameters, and usage patterns. Cross-platform scripts ensure consistent behavior across operating systems.
 
-## Collection Manifests
+## Plugin Identity
 
-Collection manifests in `collections/*.collection.yml` serve as the source of truth for artifact selection and maturity. They drive packaging for extension collections and contributor workflows without adding maturity metadata to artifact frontmatter.
+Root `plugin.json` is the sole component-membership authority for the `hve-core` plugin and VSIX. `.github/plugin/marketplace.json` contains one relative locator to the repository root and does not repeat membership. The plugin details surface resolves root `README.md` and `LICENSE`; the VSIX keeps `extension/README.md` and `extension/LICENSE` as its separate metadata surface.
 
-### Collection Architecture
+The one product identity includes every distributable agent, instruction, and skill. Stable and PreRelease use the same manifest membership.
 
-```text
-┌─────────────────────────────────────────────────────────────────────┐
-│                     Collection Manifests                             │
-│  collections/*.collection.yml                                        │
-│  ┌─────────────────────────────────────────────────────────────┐     │
-│  │ items[]                                                     │     │
-│  │ - path                                                      │     │
-│  │ - kind                                                      │     │
-│  │ - maturity (optional, defaults to stable)                  │     │
-│  └─────────────────────────────────────────────────────────────┘     │
-└─────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                         Build System                                 │
-│  ┌─────────────────┐    ┌─────────────────┐                         │
-│  │ Collection      │    │ Prepare-        │                         │
-│  │ Manifests       │───▶│ Extension.ps1   │                         │
-│  │ *.collection.yml     │ -Collection     │                         │
-│  └─────────────────┘    └─────────────────┘                         │
-└─────────────────────────────────────────────────────────────────────┘
-```
+### Deterministic Membership
 
-### Collection Item Structure
+`npm run plugin:sync` derives manifest membership from tracked canonical paths:
 
-Each collection item defines inclusion metadata for artifact selection and release channel filtering:
+* `agents/<package>/**/*.agent.md`
+* `instructions/<package>/**/*.instructions.md`
+* `skills/<package>/<skill>/SKILL.md`, unless its top-level license has a noncommercial qualifier
 
-```yaml
-items:
-    - path: .github/agents/hve-core/rpi-agent.agent.md
-        kind: agent
-        maturity: stable
-    - path: .github/prompts/hve-core/task-plan.prompt.md
-        kind: prompt
-        maturity: preview
-```
+Repository-root artifacts without a package segment are excluded. Paths are unique and ordinal-sorted. The manifest declares a hook only while one ships under the plugin root; the repository ships none today.
 
-| Field      | Purpose                                                           |
-|------------|-------------------------------------------------------------------|
-| `path`     | Repository-relative path to the artifact source                   |
-| `kind`     | Artifact type (`agent`, `prompt`, `instruction`, `skill`, `hook`) |
-| `maturity` | Optional release channel gating value (`stable` default)          |
+`npm run plugin:validate` checks root manifest drift, each locator's metadata and source containment, declared component coverage, and hooks without modifying files.
 
-### Collection Model
+### Direct Outputs
 
-Collections represent role-targeted artifact packages. Collection manifests select artifacts for those roles.
-
-| Collection           | Identifier         | Maturity     | Target Users                                     |
-|----------------------|--------------------|--------------|--------------------------------------------------|
-| **Full**             | `hve-core-all`     | Stable       | Universal inclusion                              |
-| **Core**             | `hve-core`         | Stable       | RPI workflow, code review, PR agents             |
-| **ADO**              | `ado`              | Stable       | Azure DevOps integration                         |
-| **GitHub**           | `github`           | Stable       | GitHub backlog and issue management              |
-| **Project Planning** | `project-planning` | Stable       | Architecture, requirements, agile coaching       |
-| **Coding Standards** | `coding-standards` | Stable       | Language-specific coding conventions             |
-| **Data Science**     | `data-science`     | Stable       | Notebooks, dashboards, data analysis             |
-| **Security**         | `security`         | Stable       | Security review, planning, and incident response |
-| **RAI Planning**     | `rai-planning`     | Experimental | Responsible AI assessment and impact analysis    |
-| **Design Thinking**  | `design-thinking`  | Preview      | 9-method DT coaching and learning                |
-| **Installer**        | `installer`        | Stable       | HVE-Core installation and setup                  |
-| **Experimental**     | `experimental`     | Experimental | Early-stage artifacts under active iteration     |
-
-The **Full** collection aggregates artifacts from all other stable and preview collections. Role-specific collections allow targeted installation for teams that need only a subset.
-
-### Collection Build System
-
-Collections define role-filtered artifact packages. Each collection manifest specifies which artifacts to include and controls release channel eligibility through a `maturity` field:
-
-```json
-{
-    "id": "data-science",
-    "name": "hve-data-science",
-    "displayName": "HVE Core - Data Science",
-    "description": "AI-powered agents for data analysis, notebooks, and dashboards",
-    "maturity": "stable",
-    "items": ["data-science"]
-}
-```
-
-The build system resolves collections by:
-
-1. Reading the collection manifest to identify target artifacts
-2. Checking collection-level maturity against the target release channel
-3. Filtering collection items by path/kind membership
-4. Including the `hve-core-all` collection artifacts as the base
-5. Adding collection-specific artifacts
-6. Resolving dependencies for included artifacts
-
-#### Collection Maturity
-
-Collections carry their own maturity level, independent of artifact-level maturity. This controls whether the entire collection is built for a given release channel:
-
-| Collection Maturity | PreRelease Channel | Stable Channel |
-|---------------------|--------------------|----------------|
-| `stable`            | Included           | Included       |
-| `preview`           | Included           | Included       |
-| `experimental`      | Included           | Excluded       |
-| `deprecated`        | Excluded           | Excluded       |
-
-New collections should start as `experimental` until validated, then graduate through `preview` to `stable` by changing a single field. The `maturity` field is optional and defaults to `stable` when omitted.
-
-### Dependency Resolution
-
-Agents may declare dependencies on other artifacts through the `requires` field. The dependency resolver ensures complete artifact graphs are installed:
-
-```mermaid
-graph TD
-    A[rpi-agent] --> B[task-researcher]
-    A --> C[task-planner]
-    A --> D[task-implementor]
-    A --> E[task-reviewer]
-    A --> F[checkpoint.prompt]
-    A --> G[rpi.prompt]
-```
-
-When installing `rpi-agent`, all dependent agents and prompts are automatically included regardless of collection filter.
+Copilot CLI and VS Code install the plugin directly from the repository root, where `plugin.json` lives. Extension preparation consumes the same manifest and produces one `hve-core` VSIX. The architecture has no package dependencies, package matrix, copied plugin tree, or plugin ZIP.
 
 ## Extension Integration
 
-The VS Code extension discovers and activates AI artifacts through contribution points.
+The VS Code extension contributes HVE Core's agents, instructions, and skills to VS Code through contribution points.
 
 ### Discovery Mechanism
 
-The extension scans these directories at startup:
+Copilot discovers these folders in a workspace at any depth, with no settings required:
 
-* `.github/prompts/{collection-id}/` for workflow entry points
-* `.github/agents/{collection-id}/` for specialized behaviors
-* `.github/instructions/{collection-id}/` for technology standards
-* `.github/skills/{collection-id}/` for utility packages
+* `.github/agents/{package-id}/` for specialized behaviors
+* `.github/instructions/{package-id}/` for technology standards
+* `.github/skills/{package-id}/` for skills and slash commands
 
-These paths reflect the conventional directory structure. Artifact inclusion is controlled by `collections/*.collection.yml`, and collection manifests can reference artifacts from any subfolder. Root-level artifacts (files directly under `.github/{type}/` with no subdirectory) are repo-specific, excluded from discovery, and never packaged into extension builds.
+These paths reflect the conventional directory structure. Plugin and extension membership is controlled by root `plugin.json`, whose declarations are repository-relative `.github/...` paths. Artifacts directly under `.github/{type}/` with no package subdirectory are repo-specific, excluded from plugin membership, and never packaged into extension builds.
 
-| Maturity       | Stable Channel | Pre-release Channel |
-|----------------|----------------|---------------------|
-| `stable`       | Included       | Included            |
-| `preview`      | Excluded       | Included            |
-| `experimental` | Excluded       | Included            |
-| `deprecated`   | Excluded       | Excluded            |
+Extension preparation writes the manifest's agents, instructions, and skills into the extension's contribution points. VS Code forwards the extension's agents and skills to Copilot sessions, but the extension's instructions may not reach those sessions, so install the plugin when you need HVE Core's instructions.
 
-The maturity table above applies to individual artifacts. Collections also carry a `maturity` field that gates the entire package at the channel level (see [Collection Maturity](#collection-maturity)).
+Stable and PreRelease differ in source ownership, cadence, and version, not component membership.
 
-### Collection Packages
+### Extension Identities
 
-Each collection produces two distributable outputs from the same codebase: a VS Code extension (`.vsix`) and a Copilot CLI plugin (under `plugins/`).
+HVE Core has one Copilot plugin root at the repository root and one VSIX identity, `ise-hve-essentials.hve-core`. Artifact discovery remains bounded to eligible package-scoped paths under `.github`.
 
-| Collection       | Extension ID                              | Contents                                       |
-|------------------|-------------------------------------------|------------------------------------------------|
-| Core (flagship)  | `ise-hve-essentials.hve-core`             | RPI workflow and core artifacts                |
-| Full             | `ise-hve-essentials.hve-core-all`         | All stable and preview artifacts combined      |
-| ADO              | `ise-hve-essentials.hve-ado`              | Azure DevOps integration                       |
-| GitHub           | `ise-hve-essentials.hve-github`           | GitHub backlog and issue management            |
-| Project Planning | `ise-hve-essentials.hve-project-planning` | Architecture, requirements, agile coaching     |
-| Coding Standards | `ise-hve-essentials.hve-coding-standards` | Language-specific coding conventions           |
-| Data Science     | `ise-hve-essentials.hve-data-science`     | Notebooks, dashboards, data analysis           |
-| Security         | `ise-hve-essentials.hve-security`         | Security review, planning, and threat modeling |
-| Design Thinking  | `ise-hve-essentials.hve-design-thinking`  | 9-method DT coaching and learning              |
-| Installer        | `ise-hve-essentials.hve-installer`        | HVE Core installation and setup                |
-| Experimental     | `ise-hve-essentials.hve-experimental`     | Early-stage artifacts under active iteration   |
+The VS Code extension is prepared with `Prepare-Extension.ps1` and packaged with `Package-Extension.ps1`. Both Stable and PreRelease preparation write the same component set to the single extension manifest and README. No Copilot package assembly step exists.
 
-The VS Code extension is built with `Prepare-Extension.ps1` and `Package-Extension.ps1`, parameterized by collection manifest. The Copilot CLI plugin is generated by `npm run plugin:generate`, which creates symlink-based plugin structures under `plugins/{collection-id}/`. Both outputs derive their artifact lists from the same `collections/*.collection.yml` source of truth.
+The plugin ships no hooks. Telemetry is opt-in through the `copilot-otel-metrics` skill, which the user installs and configures deliberately.
 
-Users install the collection matching their role for a curated experience. The **Core** extension provides the RPI workflow essentials, while the **Full** extension aggregates artifacts from all stable and preview collections.
+For a repository-owned selection, the installer validates chosen component paths against root `plugin.json`. It converts repository-relative manifest declarations to installer form, then copies agents, instructions, and complete distributable skill directories while preserving canonical `.github` target paths; hooks are not copied.
 
 ### Activation Context
 
-Instructions activate based on the current file's path matching `applyTo:` patterns. Prompts and agents activate through explicit user invocation. Skills activate when agents or users request their utilities.
+The three artifact types activate differently:
 
-The extension provides these contribution points:
+* Instructions with `applyTo` apply after the session reads or edits a matching file. Instructions without `applyTo` are inlined in every session.
+* Agents activate when a user selects them in the agent picker, or when a parent dispatches them as subagents through the `task` tool.
+* Skills load when a user types their slash command, when their description matches the task, when an agent preloads them with `skills:`, or when an agent activates them by name.
 
-* `/prompt <name>` invokes prompts by filename.
-* Agents activate through prompt references or direct invocation.
-* Matching instructions inject into Copilot context automatically.
+VS Code keeps its list of path-specific instructions for the life of the window. After you install, update, or edit instruction files, run **Developer: Reload Window** so that new chat sessions pick up the change.
 
 ## Deprecated Artifacts
 
@@ -401,7 +329,6 @@ Artifacts that have been superseded or are scheduled for removal live under `.gi
 .github/deprecated/
 ├── agents/         # Superseded agent files
 ├── instructions/   # Retired instruction files
-├── prompts/        # Retired prompt files
 └── skills/         # Retired skill packages
 ```
 
@@ -409,14 +336,13 @@ Artifacts that have been superseded or are scheduled for removal live under `.gi
 
 The build system excludes `.github/deprecated/` contents from all downstream surfaces:
 
-| Surface              | Exclusion Mechanism                         |
-|----------------------|---------------------------------------------|
-| Collection manifests | `Update-HveCoreAllCollection` path filter   |
-| Plugin generation    | `Get-ArtifactFiles` path filter             |
-| Extension packaging  | Discovery function `deprecated` path filter |
-| VS Code activation   | Not discovered at runtime                   |
+| Surface             | Exclusion Mechanism                      |
+|---------------------|------------------------------------------|
+| Plugin manifest     | Sync scans only active artifact roots    |
+| Extension packaging | Consumes only plugin manifest membership |
+| VS Code activation  | Deprecated paths are not contributed     |
 
-No manual removal from manifests is required when an artifact moves to `.github/deprecated/`. The path-based exclusion operates independently of `maturity` metadata, providing a reliable safety net against silent reintroduction.
+Run `npm run plugin:sync` after moving an artifact to `.github/deprecated/`. The path-based classification removes it from plugin and extension membership.
 
 ### Retention and Removal
 
@@ -430,11 +356,15 @@ Move an artifact to `.github/deprecated/{type}/` when:
 * The artifact is no longer maintained or tested
 * The artifact targets a retired platform or workflow
 
+## Removed Artifacts
+
+Remove a retired artifact from its active package-scoped path and run `npm run plugin:sync`. The manifest update removes it from both channels. Preserve migration history in the changelog or durable documentation when users need it; no distribution tombstone or compatibility entry is required.
+
 ## Related Documentation
 
 * [Agent Systems Catalog](../agents/) - Overview of all agent systems with workflow documentation
 * [AI Artifacts Common Standards](../contributing/ai-artifacts-common.md) - Quality requirements for all artifacts
-* [Contributing Prompts](../contributing/prompts.md) - Prompt file specifications
+* [Reusable Slash Commands](../customization/prompts.md) - Building a slash command as a skill
 * [Contributing Agents](../contributing/custom-agents.md) - Agent file specifications
 * [Contributing Instructions](../contributing/instructions.md) - Instruction file specifications
 * [Contributing Skills](../contributing/skills.md) - Skill package specifications

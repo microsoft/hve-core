@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 name: Action Version Consistency Scan
 
 on:
@@ -35,7 +37,7 @@ permissions:
 jobs:
   scan:
     name: Validate Action Version Consistency
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write  # Required for SARIF upload to Security tab
@@ -45,7 +47,7 @@ jobs:
       is-compliant: ${{ steps.consistency.outputs.is-compliant }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -66,7 +68,7 @@ jobs:
           }
           
           # Enable failure on violations unless soft-fail is requested
-          if ('${{ inputs.soft-fail }}' -ne 'true') {
+          if ($env:INPUT_SOFT_FAIL -ne 'true') {
             $params['FailOnMismatch'] = $true
             $params['FailOnMissingComment'] = $true
           }
@@ -75,7 +77,7 @@ jobs:
           & scripts/security/Test-ActionVersionConsistency.ps1 @params
           
           # Generate SARIF format if requested
-          if ('${{ inputs.upload-sarif }}' -eq 'true') {
+          if ($env:INPUT_UPLOAD_SARIF -eq 'true') {
             Write-Host "Generating SARIF format for Security tab..."
             $params['Format'] = 'sarif'
             $params['OutputPath'] = 'logs/action-version-consistency-results.sarif'
@@ -103,18 +105,23 @@ jobs:
             Write-Error "Failed to generate action version consistency report"
             exit 1
           }
+        env:
+          INPUT_SOFT_FAIL: ${{ inputs.soft-fail }}
+          INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
 
+      # Uploading needs security-events: write, which a fork pull request never
+      # receives. Skip the step for forks rather than attempt it; the validation
+      # step still decides every pull request.
       - name: Upload SARIF to Security tab
-        if: inputs.upload-sarif && always()
-        uses: github/codeql-action/upload-sarif@ce729e4d353d580e6cacd6a8cf2921b72e5e310a # v3.27.0
+        if: inputs.upload-sarif && always() && hashFiles('logs/action-version-consistency-results.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: logs/action-version-consistency-results.sarif
           category: action-version-consistency
-        continue-on-error: true
 
       - name: Upload validation report
         if: inputs.upload-artifact && always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v4.4.3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: action-version-consistency-results
           path: logs/action-version-consistency-results.json
@@ -124,9 +131,9 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $mismatchCount = '${{ steps.consistency.outputs.mismatch-count }}'
-          $missingComments = '${{ steps.consistency.outputs.missing-comments }}'
-          $isCompliant = '${{ steps.consistency.outputs.is-compliant }}'
+          $mismatchCount = $env:STEPS_CONSISTENCY_OUTPUTS_MISMATCH_COUNT
+          $missingComments = $env:STEPS_CONSISTENCY_OUTPUTS_MISSING_COMMENTS
+          $isCompliant = $env:STEPS_CONSISTENCY_OUTPUTS_IS_COMPLIANT
           
           @"
           ## Action Version Consistency Scan Results
@@ -156,3 +163,7 @@ jobs:
           "@
           })
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+        env:
+          STEPS_CONSISTENCY_OUTPUTS_MISMATCH_COUNT: ${{ steps.consistency.outputs.mismatch-count }}
+          STEPS_CONSISTENCY_OUTPUTS_MISSING_COMMENTS: ${{ steps.consistency.outputs.missing-comments }}
+          STEPS_CONSISTENCY_OUTPUTS_IS_COMPLIANT: ${{ steps.consistency.outputs.is-compliant }}

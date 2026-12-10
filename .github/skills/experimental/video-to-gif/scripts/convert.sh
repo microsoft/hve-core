@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 # convert.sh
@@ -47,6 +47,36 @@ err() {
   exit 1
 }
 
+# Maximum wall-clock seconds for any single FFmpeg/ffprobe invocation. Prevents a
+# hostile or pathological input from hanging the conversion indefinitely.
+# Override with VIDEO_TO_GIF_TIMEOUT (seconds).
+FFMPEG_TIMEOUT="${VIDEO_TO_GIF_TIMEOUT:-600}"
+
+# Script-global so the EXIT trap can still see it after main returns or errexit
+# unwinds the function; a function-local value is out of scope when the trap runs.
+palette_dir=""
+
+cleanup_palette_dir() {
+  if [[ -n "${palette_dir:-}" ]]; then
+    rm -rf "${palette_dir}"
+  fi
+}
+
+trap cleanup_palette_dir EXIT
+
+# Run an external command under a wall-clock bound when a timeout utility is
+# available (coreutils `timeout`, or macOS `gtimeout` from coreutils); otherwise
+# run it unbounded so the skill still functions where neither is installed.
+run_bounded() {
+  if command -v timeout &>/dev/null; then
+    timeout "${FFMPEG_TIMEOUT}" "$@"
+  elif command -v gtimeout &>/dev/null; then
+    gtimeout "${FFMPEG_TIMEOUT}" "$@"
+  else
+    "$@"
+  fi
+}
+
 get_file_size() {
   local file="$1"
   if [[ "$(uname)" == "Darwin" ]]; then
@@ -67,6 +97,11 @@ format_size() {
   fi
 }
 
+# Escape fnmatch metacharacters so a requested filename is matched literally.
+escape_glob() {
+  printf '%s' "$1" | sed 's/[][*?\\]/\\&/g'
+}
+
 # Find file using prefix matching to handle Unicode whitespace mismatches
 # macOS screen recordings use non-breaking spaces (U+00A0) that look like ASCII spaces
 find_by_prefix() {
@@ -78,14 +113,43 @@ find_by_prefix() {
   local base_no_ext="${basename%.*}"
   local ext="${basename##*.}"
   local prefix="${base_no_ext:0:15}"
+  local pattern
+  pattern="$(escape_glob "${prefix}")*.$(escape_glob "${ext}")"
 
   local found_file
   while IFS= read -r -d '' found_file; do
     echo "${found_file}"
     return 0
-  done < <(find "${dir}" -maxdepth 1 -type f -name "${prefix}*.${ext}" -print0 2>/dev/null)
+  done < <(find "${dir}" -maxdepth 1 -type f -name "${pattern}" -print0 2>/dev/null)
 
   return 1
+}
+
+# Print an absolute path with the directory resolved physically; the file itself
+# need not exist. Paths whose directory does not exist are printed unchanged.
+resolve_path() {
+  local target="$1"
+  local dir base
+  dir="$(dirname -- "${target}")"
+  base="$(basename -- "${target}")"
+  if [[ -d "${dir}" ]]; then
+    printf '%s/%s' "$(cd -- "${dir}" && pwd -P)" "${base}"
+  else
+    printf '%s' "${target}"
+  fi
+}
+
+# Compare two paths, ignoring case on macOS where the default filesystem is
+# case-insensitive.
+same_path() {
+  local left right
+  left="$(resolve_path "$1")"
+  right="$(resolve_path "$2")"
+  if [[ "$(uname)" == "Darwin" ]]; then
+    left="$(printf '%s' "${left}" | tr '[:upper:]' '[:lower:]')"
+    right="$(printf '%s' "${right}" | tr '[:upper:]' '[:lower:]')"
+  fi
+  [[ "${left}" == "${right}" ]]
 }
 
 # Search for file in workspace and common directories
@@ -155,7 +219,7 @@ detect_hdr() {
   fi
 
   local color_info
-  color_info=$(ffprobe -v error -select_streams v:0 \
+  color_info=$(run_bounded ffprobe -v error -select_streams v:0 \
     -show_entries stream=color_primaries,color_transfer \
     -of csv=p=0 "${file}" 2>/dev/null || echo "")
 
@@ -288,6 +352,11 @@ Searched: current directory, workspace root, ~/Movies (or ~/Videos), ~/Downloads
     output_file="${input_file%.*}.gif"
   fi
 
+  # Refuse to overwrite the source, for example the default output of a .gif input.
+  if same_path "${input_file}" "${output_file}"; then
+    err "Output path is the same as the input path: ${input_file}. Specify a different --output."
+  fi
+
   # Validate dithering algorithm
   case "${dither}" in
     sierra2_4a|floyd_steinberg|bayer|none) ;;
@@ -303,6 +372,25 @@ Searched: current directory, workspace root, ~/Movies (or ~/Videos), ~/Downloads
       err "Invalid tonemapping algorithm: ${tonemap}. Options: hable, reinhard, mobius, bt2390"
       ;;
   esac
+
+  # Validate numeric arguments before they are interpolated into the FFmpeg
+  # filtergraph. Without this, a value such as --fps "10,<filter>" could inject
+  # additional FFmpeg filters (filtergraph injection). Ranges mirror convert.ps1.
+  if [[ ! "${fps}" =~ ^[0-9]+$ ]] || (( fps < 1 || fps > 30 )); then
+    err "--fps must be an integer between 1 and 30"
+  fi
+  if [[ ! "${width}" =~ ^[0-9]+$ ]] || (( width < 100 || width > 3840 )); then
+    err "--width must be an integer between 100 and 3840"
+  fi
+  if [[ ! "${loop}" =~ ^[0-9]+$ ]]; then
+    err "--loop must be a non-negative integer"
+  fi
+  if [[ -n "${start_time}" && ! "${start_time}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+    err "--start must be a non-negative number (seconds)"
+  fi
+  if [[ -n "${duration}" && ! "${duration}" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+    err "--duration must be a non-negative number (seconds)"
+  fi
 
   # Check for FFmpeg
   if ! command -v ffmpeg &>/dev/null; then
@@ -351,29 +439,31 @@ Searched: current directory, workspace root, ~/Movies (or ~/Videos), ~/Downloads
     echo "Mode:       Single-pass (faster, lower quality)"
     echo ""
 
-    ffmpeg "${time_args[@]}" -i "${input_file}" \
+    run_bounded ffmpeg "${time_args[@]}" -i "${input_file}" \
       -vf "${base_filter}" \
       -loop "${loop}" -y "${output_file}"
   else
     echo "Mode:       Two-pass palette optimization"
     echo ""
 
-    local palette_file="/tmp/palette_$$.png"
+    # Create the palette inside a private, unpredictable temp directory (mode 0700)
+    # rather than a predictable /tmp/palette_$$.png, which is exposed to a symlink
+    # or pre-creation race on a world-writable /tmp. The EXIT trap removes it on
+    # success, failure, and timeout.
+    palette_dir=$(mktemp -d "${TMPDIR:-/tmp}/video-to-gif.XXXXXX") || err "Failed to create temporary directory"
+    local palette_file="${palette_dir}/palette.png"
 
     # Pass 1: Generate palette
     echo "Pass 1: Generating optimized palette..."
-    ffmpeg "${time_args[@]}" -i "${input_file}" \
+    run_bounded ffmpeg "${time_args[@]}" -i "${input_file}" \
       -vf "${base_filter},palettegen=stats_mode=diff" \
       -y "${palette_file}"
 
     # Pass 2: Create GIF
     echo "Pass 2: Creating GIF with palette..."
-    ffmpeg "${time_args[@]}" -i "${input_file}" -i "${palette_file}" \
+    run_bounded ffmpeg "${time_args[@]}" -i "${input_file}" -i "${palette_file}" \
       -filter_complex "${base_filter}[x];[x][1:v]paletteuse=dither=${dither}:diff_mode=rectangle" \
       -loop "${loop}" -y "${output_file}"
-
-    # Cleanup palette file
-    rm -f "${palette_file}"
   fi
 
   if [[ -f "${output_file}" ]]; then

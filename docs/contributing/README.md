@@ -2,8 +2,12 @@
 title: Contributing AI Artifacts
 description: Guides for contributing agents, instructions, and prompts to hve-core
 sidebar_position: 1
+sidebar_label: Overview
+sidebar_custom_props:
+  accessibleName: "Overview: Contributing AI Artifacts"
+pagination_label: Contributing AI Artifacts
 author: Microsoft
-ms.date: 2026-02-06
+ms.date: 2026-12-07
 ms.topic: overview
 keywords:
   - contributing
@@ -25,25 +29,33 @@ Use this table to navigate to the appropriate guide based on what you want to co
 | Report a bug or suggest an enhancement  | [CONTRIBUTING.md](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md#reporting-bugs)               |
 | Submit a code change                    | [CONTRIBUTING.md](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md#your-first-code-contribution) |
 | Improve general documentation           | [CONTRIBUTING.md](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md#improving-the-documentation)  |
+| Choose local validation or reproduce CI | [Validation Commands](validation)                                                                               |
+| Test local plugin changes live          | [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)                 |
+| Create or modify a hook                 | [Hooks](hooks.md)                                                                                               |
 | Create or modify an agent               | [Custom Agents](custom-agents.md)                                                                               |
 | Create or modify an instruction file    | [Instructions](instructions.md)                                                                                 |
-| Create or modify a prompt               | [Prompts](prompts.md)                                                                                           |
+| Contribute a slash command              | [Slash Commands](prompts.md)                                                                                    |
 | Create or modify a skill                | [Skills](skills.md)                                                                                             |
 | Understand shared AI artifact standards | [Common Standards](ai-artifacts-common.md)                                                                      |
 | Learn about the release process         | [Release Process](release-process.md)                                                                           |
 | Check CI and review requirements        | [Branch Protection](branch-protection.md)                                                                       |
+| Wire up evals for an AI artifact in CI  | [Evals in CI](evals-ci.md)                                                                                      |
 | See the project roadmap                 | [Roadmap](ROADMAP.md)                                                                                           |
 
 ## Contribution Guides
 
-| Guide                                      | Description                                                                     |
-|--------------------------------------------|---------------------------------------------------------------------------------|
-| [Common Standards](ai-artifacts-common.md) | Shared conventions, quality gates, and rejection criteria for all contributions |
-| [Custom Agents](custom-agents.md)          | How to create and submit new agent definitions                                  |
-| [Instructions](instructions.md)            | How to create repository-specific coding guidelines                             |
-| [Prompts](prompts.md)                      | How to create reusable prompt templates                                         |
-| [Skills](skills.md)                        | How to create skill packages with scripts and documentation                     |
-| [Release Process](release-process.md)      | Extension channels, maturity levels, and publishing workflow                    |
+| Guide                                                                 | Description                                                                      |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [Common Standards](ai-artifacts-common.md)                            | Shared conventions, quality gates, and rejection criteria for all contributions  |
+| [Accessibility Manual Validation](accessibility-manual-validation.md) | Public-safe, manual validation steps for the HVE Core docs accessibility bug set |
+| [Custom Agents](custom-agents.md)                                     | How to create and submit new agent definitions                                   |
+| [Instructions](instructions.md)                                       | How to create repository-specific coding guidelines                              |
+| [Slash Commands](prompts.md)                                          | Why reusable slash commands are contributed as skills                            |
+| [Skills](skills.md)                                                   | How to create skill packages with scripts and documentation                      |
+| [Hooks](hooks.md)                                                     | How to implement hook manifests, scripts, and collection registration            |
+| [Release Process](release-process.md)                                 | Extension channels, maturity levels, and publishing workflow                     |
+| [Evals in CI](evals-ci.md)                                            | Auth contract, fork-PR policy, and how to add a new eval spec                    |
+| [Validation Commands](validation)                                     | Local-safe defaults, named CI-owned lanes, prerequisites, and cleanup            |
 
 ## Before You Start
 
@@ -55,7 +67,6 @@ Use this table to navigate to the appropriate guide based on what you want to co
 
 * [Agents Directory](https://github.com/microsoft/hve-core/blob/main/.github/agents/)
 * [Instructions Directory](https://github.com/microsoft/hve-core/blob/main/.github/instructions/)
-* [Prompts Directory](https://github.com/microsoft/hve-core/blob/main/.github/prompts/)
 * [Skills Directory](https://github.com/microsoft/hve-core/blob/main/.github/skills/)
 
 ---

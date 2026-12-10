@@ -1,4 +1,4 @@
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT license.
 
@@ -7,7 +7,7 @@
 # Purpose: Shared security utility functions for hve-core security scripts.
 # Author: HVE Core Team
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 # Omit -Force so the standalone CIHelpers export is not shadowed by a nested re-import.
 Import-Module (Join-Path $PSScriptRoot '../../lib/Modules/CIHelpers.psm1')
@@ -73,7 +73,7 @@ function Write-SecurityLog {
         return
     }
 
-    $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+    $timestamp = Get-StandardTimestamp
     $logEntry = "[$timestamp] [$Level] $Message"
 
     # Console output with colors
@@ -176,7 +176,7 @@ function New-SecurityIssue {
         File           = $File
         Line           = $Line
         Recommendation = $Recommendation
-        Timestamp      = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        Timestamp      = Get-StandardTimestamp
     }
 }
 
@@ -228,7 +228,7 @@ function Write-SecurityReport {
             $output = @{
                 Summary   = $Summary
                 Issues    = $Results
-                Timestamp = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+                Timestamp = Get-StandardTimestamp
                 Count     = @($Results).Count
             }
             $jsonOutput = $output | ConvertTo-Json -Depth 5
@@ -339,6 +339,35 @@ function Get-GitHubApiBase {
 
     if ($env:HVE_GITHUB_API_URL) { return $env:HVE_GITHUB_API_URL }
     return 'https://api.github.com'
+}
+
+function Get-PSGalleryApiBase {
+    <#
+    .SYNOPSIS
+        Returns the PowerShell Gallery API base URL, respecting HVE_PSGALLERY_REPOSITORY.
+
+    .DESCRIPTION
+        Returns the OData v2 API base URL used for PowerShell Gallery queries
+        (for example, package metadata lookups in staleness checks). When the
+        HVE_PSGALLERY_REPOSITORY environment variable is set, its value is
+        returned to support offline mirrors and test doubles.
+
+    .OUTPUTS
+        [string] The API base URL without a trailing slash.
+
+    .EXAMPLE
+        $apiBase = Get-PSGalleryApiBase
+
+    .NOTES
+        Mirrors the shape of Get-GitHubApiBase. Callers append OData query
+        paths (for example, "/Packages()?`$filter=...") directly to the result.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    if ($env:HVE_PSGALLERY_REPOSITORY) { return $env:HVE_PSGALLERY_REPOSITORY }
+    return 'https://www.powershellgallery.com/api/v2'
 }
 
 function Test-GitHubToken {
@@ -615,11 +644,197 @@ function Invoke-GitHubAPIWithRetry {
     return $null
 }
 
+function ConvertTo-SecuritySarif {
+    <#
+    .SYNOPSIS
+        Builds a SARIF 2.1.0 document for a homegrown security control.
+
+    .DESCRIPTION
+        Every rule is listed in tool.driver.rules so the threshold gate can tell
+        a rule that ran clean from one that did not run. Each finding becomes one
+        result with a physical location.
+
+    .PARAMETER ToolName
+        SARIF tool.driver.name. The threshold gate and the exception register key on it.
+
+    .PARAMETER Rules
+        Hashtables with id, name, description, and level (error, warning, or note).
+
+    .PARAMETER Findings
+        Objects with RuleId, Message, File, and optional Line.
+
+    .OUTPUTS
+        Hashtable ready for ConvertTo-Json -Depth 20.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$ToolName,
+
+        [Parameter(Mandatory)]
+        [hashtable[]]$Rules,
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [object[]]$Findings = @(),
+
+        [Parameter()]
+        [string]$ToolVersion = '1.0.0'
+    )
+
+    $ruleIds = @($Rules | ForEach-Object { $_.id })
+    $driverRules = foreach ($rule in $Rules) {
+        @{
+            id                   = $rule.id
+            name                 = $rule.name
+            shortDescription     = @{ text = $rule.description }
+            fullDescription      = @{ text = $rule.description }
+            defaultConfiguration = @{ level = $rule.level }
+        }
+    }
+
+    $results = foreach ($finding in $Findings) {
+        if ($finding.RuleId -notin $ruleIds) {
+            throw "Finding uses undeclared rule '$($finding.RuleId)'."
+        }
+        $level = ($Rules | Where-Object { $_.id -eq $finding.RuleId } | Select-Object -First 1).level
+        $line = if ($finding.Line -and [int]$finding.Line -gt 0) { [int]$finding.Line } else { 1 }
+        @{
+            ruleId    = $finding.RuleId
+            level     = $level
+            message   = @{ text = $finding.Message }
+            locations = @(
+                @{
+                    physicalLocation = @{
+                        artifactLocation = @{ uri = ($finding.File -replace '\\', '/') }
+                        region           = @{ startLine = $line }
+                    }
+                }
+            )
+        }
+    }
+
+    return @{
+        version   = '2.1.0'
+        '$schema' = 'https://json.schemastore.org/sarif-2.1.0.json'
+        runs      = @(
+            @{
+                tool    = @{
+                    driver = @{
+                        name           = $ToolName
+                        version        = $ToolVersion
+                        informationUri = 'https://github.com/microsoft/hve-core'
+                        rules          = @($driverRules)
+                    }
+                }
+                results = @($results)
+            }
+        )
+    }
+}
+
+function Get-WorkflowActionStep {
+    <#
+    .SYNOPSIS
+        Finds workflow or composite-action steps whose uses: matches a pattern and returns their inputs.
+
+    .DESCRIPTION
+        Line-based and indentation-aware, so it needs no YAML module. A step is
+        bounded by its list item; inputs are the direct children of its with:
+        key. Values are unquoted and stripped of trailing comments only after a
+        matching closing quote. Block-scalar inputs (| or >) are returned as
+        their indicator.
+
+    .PARAMETER Content
+        File content with LF line endings.
+
+    .PARAMETER ActionPattern
+        Regular expression matched against the uses: value before '@'.
+
+    .OUTPUTS
+        PSCustomObject with Action, Ref, Line, and Inputs (ordered hashtable).
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject[]])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Content,
+
+        [Parameter(Mandatory)]
+        [string]$ActionPattern
+    )
+
+    $lines = $Content -split "`n"
+    $steps = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $match = [regex]::Match($lines[$i], '^(?<indent>\s*)(?<dash>-\s+)?uses:\s*[''"]?(?<action>[^@''"\s#]+)(?:@(?<ref>[^''"\s#]+))?')
+        if (-not $match.Success -or $match.Groups['action'].Value -notmatch $ActionPattern) { continue }
+
+        $start = $i
+        $itemIndent = $match.Groups['indent'].Length
+        if (-not $match.Groups['dash'].Success) {
+            for ($j = $i - 1; $j -ge 0; $j--) {
+                $item = [regex]::Match($lines[$j], '^(\s*)-\s')
+                if ($item.Success -and $item.Groups[1].Length -lt $itemIndent) {
+                    $start = $j
+                    $itemIndent = $item.Groups[1].Length
+                    break
+                }
+            }
+        }
+        $end = $lines.Count
+        for ($k = $start + 1; $k -lt $lines.Count; $k++) {
+            if ($lines[$k] -match '^\s*(#.*)?$') { continue }
+            if (([regex]::Match($lines[$k], '^\s*')).Length -le $itemIndent) { $end = $k; break }
+        }
+
+        $inputs = [ordered]@{}
+        for ($k = $start; $k -lt $end; $k++) {
+            $with = [regex]::Match($lines[$k], '^(\s*)(?:-\s+)?with:\s*(?:#.*)?$')
+            if (-not $with.Success) { continue }
+            $withIndent = $lines[$k].IndexOf('with:')
+            $childIndent = -1
+            for ($m = $k + 1; $m -lt $end; $m++) {
+                if ($lines[$m] -match '^\s*(#.*)?$') { continue }
+                $indent = ([regex]::Match($lines[$m], '^\s*')).Length
+                if ($indent -le $withIndent) { break }
+                if ($childIndent -lt 0) { $childIndent = $indent }
+                if ($indent -ne $childIndent) { continue }
+                $pair = [regex]::Match($lines[$m], '^\s*(?<key>[A-Za-z0-9_.-]+):\s*(?<value>.*?)\s*$')
+                if (-not $pair.Success) { continue }
+                $value = $pair.Groups['value'].Value.Trim()
+                $quoted = [regex]::Match($value, '^(?<quote>[''"])(?<value>.*)\k<quote>(?:\s+#.*)?$')
+                if ($quoted.Success) {
+                    $value = $quoted.Groups['value'].Value
+                }
+                else {
+                    $value = ($value -replace '\s+#.*$', '')
+                }
+                $inputs[$pair.Groups['key'].Value] = $value.Trim()
+            }
+            break
+        }
+
+        $steps.Add([pscustomobject]@{
+                Action = $match.Groups['action'].Value
+                Ref    = $match.Groups['ref'].Value
+                Line   = $i + 1
+                Inputs = $inputs
+            })
+    }
+    return $steps.ToArray()
+}
+
 Export-ModuleMember -Function @(
     'Write-SecurityLog'
     'New-SecurityIssue'
     'Write-SecurityReport'
     'Get-GitHubApiBase'
+    'Get-PSGalleryApiBase'
     'Test-GitHubToken'
     'Invoke-GitHubAPIWithRetry'
+    'ConvertTo-SecuritySarif'
+    'Get-WorkflowActionStep'
 )

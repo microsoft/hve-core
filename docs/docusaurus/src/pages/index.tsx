@@ -1,50 +1,78 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
 import React from 'react';
 import Layout from '@theme/Layout';
-import Mermaid from '@theme/Mermaid';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import HeroSection from '../components/HeroSection';
 import { IconCard, BoxCard, CardGrid } from '../components/Cards';
-import CollectionCard from '../components/CollectionCards';
+import PackageCard from '../components/PackageCards';
 import { iconCards, boxCards } from '../data/hubCards';
-import { collectionCards } from '../data/collectionCards';
+import type { PackageCardData } from '../data/packageCards';
+import { labelRegistry } from '../data/labelRegistry';
 import styles from './styles.module.css';
 
-const collectionDiagram = `graph TD
-    HCA["hve-core-all<br/>(163 artifacts)"]
-    INS["installer<br/>(2 artifacts)"]
-    ADO["ado"] CS["coding-standards"] DS["data-science"]
-    DT["design-thinking"] EXP["experimental"] GH["github"]
-    HC["hve-core"] PP["project-planning"] SP["security"]
-    HCA --> ADO
-    HCA --> CS
-    HCA --> DS
-    HCA --> DT
-    HCA --> EXP
-    HCA --> GH
-    HCA --> HC
-    HCA --> PP
-    HCA --> SP`;
-
 export default function Home(): React.ReactElement {
+  const { siteConfig } = useDocusaurusContext();
+  const packageCards = (siteConfig.customFields?.packageCards
+    ?? []) as PackageCardData[];
+
   return (
-    <Layout title="HVE Core" description="AI-Driven Software Development Across the Full Lifecycle">
+    <Layout
+      title="HVE Core"
+      description="AI-Driven Software Development Across the Full Lifecycle"
+    >
       <HeroSection
-        title="HVE Core"
+        title={labelRegistry.hveCoreExpanded}
         subtitle="AI-Driven Software Development Across the Full Lifecycle"
+        cta={[
+          {
+            label: "Install the Extension",
+            href: "https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core",
+            primary: true,
+          },
+          {
+            label: "Browse Marketplace Packages",
+            href: "/docs/getting-started/packages",
+          },
+        ]}
       />
 
       <main>
-        <section className={styles.sectionCompact}>
+        <p className={styles.heroPurpose}>
+          HVE Core helps teams move from an idea to a shipped solution with
+          shared guidance, reusable assets, and accessible documentation.
+        </p>
+
+        <section
+          className={styles.sectionCompact}
+          aria-labelledby="featured-title"
+        >
+          <h2 id="featured-title" className={styles.srOnly}>
+            Featured resources
+          </h2>
           <CardGrid>
             {iconCards.map((card) => (
-              <IconCard key={card.href} icon={card.icon} supertitle={card.supertitle} title={card.title} href={card.href} />
+              <IconCard
+                key={card.href}
+                icon={card.icon}
+                supertitle={card.supertitle}
+                title={card.title}
+                href={card.href}
+              />
             ))}
           </CardGrid>
         </section>
 
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Deep dive</h2>
+        <section className={styles.section} aria-labelledby="deep-dive-title">
+          <h2 id="deep-dive-title" className={styles.sectionTitle}>
+            {labelRegistry.deepDive}
+          </h2>
           <p className={styles.sectionSubtitle}>
             Explore best practices and patterns for AI-assisted development.
+          </p>
+          <p className={styles.sectionDescription}>
+            Deep dive groups practical guidance and reference material that
+            helps you apply the workflow in real projects.
           </p>
           <CardGrid columns={4}>
             {boxCards.map((card) => (
@@ -53,19 +81,19 @@ export default function Home(): React.ReactElement {
           </CardGrid>
         </section>
 
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Collections</h2>
-          <p className={styles.sectionSubtitle}>
-            Browse domain-specific artifact bundles.
+        <section className={styles.section} aria-labelledby="packages-title">
+          <h2 id="packages-title" className={styles.sectionTitle}>
+            {labelRegistry.packages}
+          </h2>
+          <p className={styles.sectionDescription}>
+            Browse the HVE Core plugin and extension packages and pick the
+            focused or full choice that fits your team.
           </p>
           <CardGrid>
-            {collectionCards.map((card) => (
-              <CollectionCard key={card.name} {...card} />
+            {packageCards.map((card) => (
+              <PackageCard key={card.name} {...card} />
             ))}
           </CardGrid>
-          <div className={styles.diagramContainer}>
-            <Mermaid value={collectionDiagram} />
-          </div>
         </section>
       </main>
     </Layout>

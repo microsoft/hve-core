@@ -4,24 +4,48 @@
     "**/packages/**",
     ".copilot-tracking/**",
     "logs/**",
+    "evals/results/**",
+    "evals/baseline-equivalence/customized/workspace/**",
+    "evals/baseline-equivalence/customized/surface/**",
+    "docs/docusaurus/playwright-report/**",
+    "docs/docusaurus/test-results/**",
+    "vally-results/**",
     "venv/**",
+    ".venv/**",
+    "**/.venv/**",
     "scripts/tests/Fixtures/**",
+    "scripts/tests/fixtures/**",
+    "scripts/tests/linting/fixtures/**",
     "extension/README.md",
     "extension/README.*.md",
     "extension/CHANGELOG.md",
-    "collections/*.collection.md",
     "plugins/**/agents/**",
-    "plugins/**/instructions/**",
+    "plugins/**/rules/**",
     "plugins/**/commands/**",
     "plugins/**/skills/**",
     "plugins/**/docs/**",
     "plugins/**/scripts/**",
     ".github/instructions/**",
+    ".github/aw/logs/**",
     ".github/agents/**",
     ".github/prompts/**",
-    ".github/skills/**"
+    ".github/skills/**",
+    ".github/plugins/*/agents/**",
+    ".github/plugins/*/instructions/**",
+    ".github/plugins/*/skills/**"
   ],
   "customRules": [
     "markdownlint-rule-search-replace"
+  ],
+  "outputFormatters": [
+    [
+      "markdownlint-cli2-formatter-default"
+    ],
+    [
+      "markdownlint-cli2-formatter-json",
+      {
+        "name": "logs/markdownlint-results.json"
+      }
+    ]
   ]
 }

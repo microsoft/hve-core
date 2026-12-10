@@ -18,6 +18,11 @@ coverage:
         threshold: 1%
         flags:
           - pytest
+      node:
+        target: auto
+        threshold: 1%
+        flags:
+          - node
     patch:
       default:
         target: 80%
@@ -32,10 +37,16 @@ coverage:
         informational: true
         flags:
           - pytest
+      node:
+        target: 80%
+        informational: true
+        flags:
+          - node
 
 ignore:
   - "scripts/tests/**"
   - "logs/**"
+  - ".github/extensions/**/tests/**"
 
 comment:
   layout: "reach,diff,flags,files"
@@ -50,4 +61,9 @@ flags:
   pytest:
     paths:
       - ".github/skills/**/scripts/**"
+    carryforward: true
+  node:
+    paths:
+      - ".github/skills/**/scripts/**"
+      - ".github/extensions/**"
     carryforward: true
