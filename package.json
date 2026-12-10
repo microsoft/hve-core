@@ -172,6 +172,7 @@
     "brace-expansion@^2": "2.1.7",
     "brace-expansion@^5": "5.0.12",
     "cross-spawn": "7.1.2",
+    "css-what": "8.1.0",
     "fast-uri": "3.1.9",
     "form-data": "4.0.6",
     "glob": "14.0.7",
