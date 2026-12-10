@@ -11,7 +11,7 @@ This catalog documents the grader families and literal `type:` keywords register
 
 ## CLI Compatibility Note
 
-The registry surface below was derived from the lockfile-resolved `@microsoft/vally` **0.15.0** package. The repository pins `@microsoft/vally-cli` 0.15.0, whose dependency on `@microsoft/vally` uses the range `^0.15.0`; re-check the resolved package after a lockfile refresh.
+The registry surface below was derived from the lockfile-resolved `@microsoft/vally` **0.21.0** package. The repository pins `@microsoft/vally-cli` 0.21.0, whose dependency on `@microsoft/vally` uses the range `^0.21.0`; re-check the resolved package after a lockfile refresh.
 
 To re-derive this catalog, enumerate the registrations in `createDefaultGraderRegistry` and `registerLlmGraders` from `dist/pipeline/grading.js`, then read `BUILTIN_CONFIG_SCHEMAS` in `dist/eval/validator-schemas.js` for accepted fields. Do not derive the keyword list from `*-grader.d.ts` filenames: aliases, negated forms, and generated metric graders do not each have a declaration file.
 
@@ -76,7 +76,9 @@ Select the grader that observes the behavior directly. The `shape` values below 
 | `blocking-derivation`, `invalid-continuation`, `routing`, `continuation`           | `skill-invocation`, output or transcript assertions, and absence checks for forbidden outputs               |
 | `cross-domain-draft`, `end-to-end`, `rendering-separation`, `outcome-evidence-gap` | File, diff, command, or program graders for artifacts; prompt/output graders only for semantic claims       |
 
-A knowledge question about a repository skill needs that skill staged: without it the agent has no access to the skill and can only report that it is unavailable. `tool-calls` is in use in this repository, for example in `skill-dt-rpi-integration-validation-and-dispatch-failure`. `skill-invocation` reads the trajectory's `skill_activation` events, which record each staged skill the agent activates. It is validated here by `skill-vally-tests-tool-trigger` (`required: [vally-tests]`), which passed on every hosted trial that activated the skill. A run with no `skill_activation` event would fail the requirement, per the grader's required-entry logic; that negative case has not yet been observed in a hosted run. Validate it again before relying on it under a different executor. This catalog does not authorize migration of existing stimuli.
+A knowledge question about a repository skill needs that skill staged: without it the agent has no access to the skill and can only report that it is unavailable. `tool-calls` is in use in this repository, for example in `skill-dt-rpi-integration-validation-and-dispatch-failure`. `skill-invocation` reads the trajectory's `skill_activation` events, which record each staged skill the agent activates, whether the model selected it or a leading `/<skill-name>` dispatched it (`user-invoked`). It is validated here by `skill-vally-tests-tool-trigger` (`required: [vally-tests]`), which passed on every hosted trial that activated the skill. A run with no `skill_activation` event would fail the requirement, per the grader's required-entry logic; that negative case has not yet been observed in a hosted run. Validate it again before relying on it under a different executor.
+
+A skill that declares `disable-model-invocation: true` activates only through slash dispatch. Pair a leading `/<skill-name>` prompt with `skill-invocation` (`required: [<skill-name>]`) so the grader confirms that dispatch reached the skill; [skills.md](./skills.md#native-slash-dispatch-for-user-invoked-skills) covers staging, input handling, and worktree setup. This catalog does not authorize migration of existing stimuli.
 
 ## Conceptual Compatibility Table
 
