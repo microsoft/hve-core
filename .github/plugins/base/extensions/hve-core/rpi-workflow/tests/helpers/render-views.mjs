@@ -39,7 +39,7 @@ export function initialUi(phase) {
         openDetails: new Set(),
         navFilter: '',
         shortcuts: true,
-        navOpen: true,
+        navOpen: false,
         steerOpen: true,
         drawer: null,
     };
