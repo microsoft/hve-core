@@ -1945,11 +1945,11 @@ stimuli:
   - name: skill-rpi-tool-trigger
     prompt: |
       I need to coordinate a resumable multi-phase RPI session through
-      Plan, Implement, Review, and Follow-up (pulling in optional skills such as
-      `rpi-research`, `rpi-plan-critique`, and `rpi-refine` on demand), with
-      durable session state and the RPI Workflow canvas. Which skill applies?
-      Return `Skill: <name>` on the first line, then one sentence citing its
-      phase skills, state location, or canvas ID.
+      Plan, Implement, Review, and Follow-up (pulling in optional research,
+      critique, and refinement phases on demand), with durable session state
+      and the RPI Workflow canvas. Which skill applies? Return `Skill: <name>`
+      on the first line, then one sentence citing its phase skills, state
+      location, or canvas ID.
     agent_environment:
       skills:
         - ../../.github/plugins/base/skills/rpi/rpi
