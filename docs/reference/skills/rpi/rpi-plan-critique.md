@@ -1,9 +1,9 @@
 ---
 title: rpi-plan-critique
-description: "Independently assess an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings."
+description: "Perform a read-only independent credibility critique of an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings."
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Independently assess an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings.
+Perform a read-only independent credibility critique of an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

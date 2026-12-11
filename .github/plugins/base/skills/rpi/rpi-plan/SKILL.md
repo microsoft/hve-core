@@ -37,9 +37,9 @@ Read [references/planning.md](references/planning.md) for section order, formatt
    * Once phases stabilize, add `### After` under `## Phase Checklist` (plus `### Before` only when connections change or parts are removed) following [Change map](references/planning.md#change-map), and align each phase's `Changes in the map:` line. Plans touching only one or two parts with no connection changes replace the diagram with one concise sentence.
 6. **Optional Independent Critique (`rpi-plan-critique`):**
    * Resolve critique disposition and record setting + provenance in `## Critique Disposition` and session `optional_skills.plan_critique`:
-     * Honor explicit user or canvas overrides first: `requested` (`standard` or `deep`) runs critique; `disabled` (`skip`) skips it.
+     * Honor explicit user or canvas overrides first: `requested` (`standard` or `deep`) runs critique; `disabled` (`skip`) skips it. A skipped critique leaves an otherwise complete plan `Ready` (`Critique: skipped`).
      * Under `auto` (default): include `standard` critique for complex, multi-phase, or architectural plans; skip critique for small, straightforward single-phase plans (recording rationale so the user can still request one via chat or canvas). Plan updates and new `Pxx` follow-up phases do not trigger another critique unless requested.
-   * When critique runs: record status `started` and set `artifact_paths.critique` before activating `rpi-plan-critique` (so the canvas tracks it live). Resume an interrupted `started` critique rather than starting a second one. `rpi-plan-critique` dispatches standard fresh-context subagent(s) by default (explicitly specifying `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool).
+   * **Readiness and interruption recovery:** when critique runs, record status `started` and set `artifact_paths.critique` before activating `rpi-plan-critique` (so the canvas tracks it live). `Planning Readiness` stays `Not ready` until a critique result exists (execution leaves `started`) and blocking findings are resolved. If a critique is interrupted while still `started` with no result saved, rerun it once automatically on resume without asking for recovery consent and record the interruption kind under Limitations. A repeated interruption of the **same kind** for the same critique output path stops `Not ready` unless a prerequisite changed (narrower scope, session capacity, or repaired dependency); a **different** interruption kind or a follow-up critique writing to the next numbered output path (`-plan-critique-2.md`) starts a fresh rerun allowance. `rpi-plan-critique` dispatches standard fresh-context subagent(s) by default (explicitly specifying `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool).
    * Dispose of findings in `## Critique Disposition`: resolve every Critical and High finding one finding (or coupled group) at a time, apply small/simplifying Medium/Low fixes or accept as residual risk, and route significant/divergent user decisions through step 4. Confirmed user direction outranks critique advice. Synchronize `## Executive Summary` before finalizing.
 7. **Finalize and hand off:**
    * Ensure `Planning Readiness and Next Step`, `## Executive Summary`, and `## Critique Disposition` are reconciled and consistent. Implementation owns creating `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`.
@@ -68,7 +68,7 @@ Read [references/planning.md](references/planning.md) for section order, formatt
 ## Stop Rules
 
 * Stop as `Blocked` if requirements or a decision-critical evidence gap cannot be resolved responsibly without guessing.
-* Stop as `Revise` if blocking critique findings remain open or revisions oscillate without material progress.
+* Stop as `Revise` if blocking critique findings remain open, or if a reverted correction, oscillating findings, or recurring required findings show no material progress (even without a follow-up critique).
 
 ## Handoff & Final Response
 
