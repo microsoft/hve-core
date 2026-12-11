@@ -516,28 +516,37 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.match(afterHtml, /data-key="research-req-undo"/);
     });
 
-    it('removes #skillsBar, #needsBtn, and #shortcutsBtn from ui/index.html and moves shortcuts into #appearanceMenu', async () => {
+    it('removes #skillsBar, #needsBtn, and #shortcutsBtn from ui/index.html, moves shortcuts into #appearanceMenu, and uses status icon in context bar', async () => {
         const htmlText = await fs.readFile(new URL('../ui/index.html', import.meta.url), 'utf8');
+        const appText = await fs.readFile(new URL('../ui/app.mjs', import.meta.url), 'utf8');
         assert.doesNotMatch(htmlText, /id="skillsBar"/, 'dedicated Optional phases strip removed');
         assert.doesNotMatch(htmlText, /id="needsBtn"/, 'standalone All clear / Needs you button removed');
         assert.doesNotMatch(htmlText, /id="shortcutsBtn"/, 'standalone Keyboard shortcuts button removed');
         assert.match(htmlText, /id="i-check-slash"/, 'check-slash sprite icon added');
         assert.match(htmlText, /id="appearanceMenu"[\s\S]*id="openShortcutsBtn"[\s\S]*View keyboard shortcuts/, 'shortcuts moved into Appearance & settings menu');
         assert.match(htmlText, /id="liveBtn"[\s\S]*id="liveNeedsCount"/, '#liveBtn carries overloaded needs count slot');
+        assert.match(appText, /context-status-icon/, 'context bar renders icon-only phase status indicator with tooltip');
+        assert.doesNotMatch(appText, /context-next/, 'separate Next pill removed from context bar');
     });
 
-    it('renders executionPlanBadges (Subagents tooltip with model, Custom instruction tooltip) and Workflow preferences UI', () => {
+    it('renders clickable jump-to-edit executionPlanBadges and Workflow preferences UI', () => {
         let session = buildScenario('implement', Date.parse(NOW));
+        const opened = [];
         const ctx = makeContext(session, 'implement');
+        ctx.act = { ...ctx.act, openWorkflowPrefPhase: (phase, field) => opened.push([phase, field]) };
         const implNodes = components.executionPlanBadges(ctx, 'implement');
         const implHtml = html(implNodes);
         const implBadges = textOf(implHtml);
         assert.match(implBadges, /New session/);
         assert.match(implBadges, /Always subagents/);
         assert.doesNotMatch(implBadges, /Model: gemini-4-hydrogen/, 'no standalone confusing Model badge in context bar');
-        assert.match(implHtml, /Always use subagents · Preferred model: gemini-4-hydrogen/, 'preferred model surfaces in Subagents tooltip');
-        assert.match(implHtml, /Phase instruction: Run unit tests after each task/, 'full instruction surfaces in Custom instruction tooltip');
-        assert.match(implHtml, /tabindex="0"/, 'tooltipped badges are keyboard focusable');
+        assert.match(implHtml, /Always use subagents · Preferred model: gemini-4-hydrogen · Click to edit in Workflow preferences/, 'preferred model surfaces in Subagents tooltip');
+        assert.match(implHtml, /Phase instruction: Run unit tests after each task · Click to edit in Workflow preferences/, 'full instruction surfaces in Custom instruction tooltip');
+        for (const node of implNodes) {
+            assert.equal(node.localName, 'button', 'preference badges are real clickable buttons');
+            node.listeners.click[0]({});
+        }
+        assert.deepEqual(opened, [['implement', 'target'], ['implement', 'subagents'], ['implement', 'note']], 'clicking each button jumps to its matching editor field');
 
         const followupHtml = html(components.executionPlanBadges(ctx, 'followup'));
         assert.match(textOf(followupHtml), /Coordinator/);
