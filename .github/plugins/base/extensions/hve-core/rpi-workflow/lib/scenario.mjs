@@ -257,6 +257,17 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
         optionalSkills,
         executionPlan,
         executionMetadata,
+        availableModels: [
+            'claude-haiku-5.5',
+            'claude-opus-5.5',
+            'claude-sonnet-5.5',
+            'gemini-4-carbon',
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+            'gpt-6-luna',
+            'gpt-6.2-astra',
+            'gpt-6.2-sol',
+        ],
         sections,
         research: {
             questions,

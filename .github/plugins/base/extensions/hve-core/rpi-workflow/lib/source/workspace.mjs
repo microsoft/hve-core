@@ -26,6 +26,34 @@ export class SourceError extends ModelError {}
 export const TRACKING_DIR = '.copilot-tracking';
 export const SESSIONS_DIR = 'rpi-sessions';
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_MODEL_CATALOG_BYTES = 512 * 1024;
+const MODEL_CATALOG_REL = path.join('scripts', 'linting', 'model-catalog.json');
+
+/**
+ * Optionally reads active model IDs from `<root>/scripts/linting/model-catalog.json` when present
+ * as a small regular file inside the workspace root; silently returns `[]` otherwise.
+ *
+ * @param {string | null | undefined} root
+ * @returns {Promise<string[]>}
+ */
+export async function readWorkspaceModels(root) {
+    if (typeof root !== 'string' || !path.isAbsolute(root)) return [];
+    const target = path.join(root, MODEL_CATALOG_REL);
+    try {
+        const stat = await fs.lstat(target);
+        if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_MODEL_CATALOG_BYTES) return [];
+        const realRoot = await fs.realpath(root);
+        const realTarget = await fs.realpath(target);
+        if (!inside(realRoot, realTarget)) return [];
+        const raw = JSON.parse(await fs.readFile(realTarget, 'utf8'));
+        const list = Array.isArray(raw?.models) ? raw.models : [];
+        return [...new Set(list
+            .filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() && !/^(deprecated|retired)$/i.test(String(entry.status ?? '')))
+            .map((entry) => entry.id.trim()))];
+    } catch {
+        return [];
+    }
+}
 const MAX_STATE_FILES = 2000;
 const STATE_FILE_RE = /-state\.json$/;
 const ARTIFACT_KEYS = ['research', 'plan', 'critique', 'changes', 'review', 'refinement'];

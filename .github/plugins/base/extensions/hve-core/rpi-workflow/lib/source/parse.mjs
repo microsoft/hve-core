@@ -362,6 +362,10 @@ export function parseState(raw) {
     const optionalSkills = parseOptionalSkills(doc.optional_skills, warnings);
     const executionPlan = parseExecutionPlan(doc.execution_plan, warnings);
     const executionMetadata = parseExecutionMetadata(doc.execution_metadata, warnings);
+    const rawModels = doc.available_models ?? doc.availableModels;
+    const availableModels = Array.isArray(rawModels)
+        ? [...new Set(rawModels.map(str).filter((value) => Boolean(value) && value.length <= 120))]
+        : [];
     return {
         taskId: str(doc.task_id),
         taskSlug: str(doc.task_slug) ?? str(doc.task_id),
@@ -378,6 +382,7 @@ export function parseState(raw) {
         optionalSkills,
         executionPlan,
         executionMetadata,
+        availableModels,
         decisions: objects(doc.confirmed_decisions).map((item) => ({ decision: str(item.decision) ?? '', status: str(item.status) ?? '', evidence: str(item.evidence) ?? '' })),
         blockers: objects(doc.blockers).map((item, index) => ({ id: str(item.id) ?? `B${index + 1}`, summary: str(item.summary) ?? '', resolution: str(item.resolution) ?? '' })),
         nextAction: doc.next_action && typeof doc.next_action === 'object' ? { phase: str(doc.next_action.phase), action: str(doc.next_action.action) ?? '' } : null,

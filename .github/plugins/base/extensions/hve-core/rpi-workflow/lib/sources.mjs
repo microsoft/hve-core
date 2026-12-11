@@ -13,9 +13,31 @@ import { lineageStatusOf } from './source/assemble.mjs';
 export const DEFAULT_STAGE = 'implement';
 const TASK_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const STATE_PATH_MAX = 400;
-const OPEN_KEYS = Object.freeze(['scenario', 'stage', 'task', 'state', 'session', 'sessions']);
+const OPEN_KEYS = Object.freeze(['scenario', 'stage', 'task', 'state', 'session', 'sessions', 'models']);
 /** The most Copilot sessions a canvas lists in its picker. */
 export const MAX_SESSIONS = 50;
+/** The most model suggestions a canvas accepts for its optional model combobox. */
+export const MAX_MODELS = 200;
+
+/** Alphanumeric comparator for model IDs (`gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-4-neon`). */
+export const compareModelIds = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+/**
+ * Normalizes an optional list of model IDs: trimmed, deduplicated, and alphanumerically sorted.
+ *
+ * @param {unknown} value
+ * @param {(code: string, message: string) => Error} makeError
+ * @returns {string[]}
+ */
+export function modelListOf(value, makeError) {
+    if (!Array.isArray(value) || !value.every((item) => typeof item === 'string' && item.trim().length > 0 && item.trim().length <= 120)) {
+        throw makeError('invalid_input', 'models must be a list of non-empty model ID strings.');
+    }
+    if (value.length > MAX_MODELS) {
+        throw makeError('invalid_input', `models lists at most ${MAX_MODELS} model IDs.`);
+    }
+    return [...new Set(value.map((item) => item.trim()))].sort(compareModelIds);
+}
 
 /**
  * The Copilot sessions a picker lists, as session IDs: deduplicated and lowercased, in the order given.
@@ -84,22 +106,26 @@ export function validateOpenInput(input, makeError) {
     if ((value.task !== undefined || value.state !== undefined) && (value.stage !== undefined || value.scenario !== undefined)) {
         throw makeError('invalid_input', 'task and state open an RPI task from the workspace; stage and scenario apply only to the sample.');
     }
+    const normalized = /** @type {Record<string, unknown>} */ ({ ...value });
     if (value.sessions !== undefined) {
-        return /** @type {any} */ ({ ...value, sessions: sessionListOf(value.sessions, makeError) });
+        normalized.sessions = sessionListOf(value.sessions, makeError);
     }
-    return /** @type {any} */ (value);
+    if (value.models !== undefined) {
+        normalized.models = modelListOf(value.models, makeError);
+    }
+    return /** @type {any} */ (normalized);
 }
 
 /**
- * Splits validated open input into what the canvas shows and the picker's sessions. The sessions apply on every
- * open, so they are never the input that a reopen or an open of a canvas that is already open replaces.
+ * Splits validated open input into what the canvas shows, the picker's sessions, and optional model suggestions.
+ * Sessions and models apply on every open without replacing a kept or restored task.
  *
  * @param {ReturnType<typeof validateOpenInput>} input
- * @returns {{ target: Record<string, unknown>, sessions: string[] | undefined }}
+ * @returns {{ target: Record<string, unknown>, sessions: string[] | undefined, models: string[] | undefined }}
  */
 export function splitOpenInput(input) {
-    const { sessions, ...target } = /** @type {Record<string, unknown> & { sessions?: string[] }} */ (input);
-    return { target, sessions };
+    const { sessions, models, ...target } = /** @type {Record<string, unknown> & { sessions?: string[], models?: string[] }} */ (input);
+    return models !== undefined ? { target, sessions, models } : { target, sessions };
 }
 
 /**
