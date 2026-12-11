@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas Style Guide
 description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - canvas
@@ -143,18 +143,19 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 +------------------------------------------------------------------------------------------------------+
 | [=] Task title  Plan - Implement - Review - Follow-up | Research (Optional)  Needs you 3  Send 2  Live |
 +------------------------------------------------------------------------------------------------------+
-| Optional phases & skills: [Challenge] [Research] [Plan critique] [Refine] [Walkthrough]              |
+| Optional phases | [Challenge]         [Research]           [Critique]          [Refine]               |
 +--------------+-------------------------------------------------------------------------+-------------+
-| Navigator    | Context bar: phase, artifact, updated, readiness, actions               | Steer       |
-|  filter      |-------------------------------------------------------------------------|  Needs your |
-|  outline     | Row text (70ch)                    | Margin: decisions,                 |  input      |
-|  items       |                                    | notes, comments                    |  Decided    |
-|              | Row text                           | Margin                             |  Feedback   |
-|              | ...                                                                     |  Add input  |
+| Navigator    | Context bar: phase, artifact, execution badges, updated, actions        | Preferences |
+|  filter      |-------------------------------------------------------------------------| Steer       |
+|  outline     | Row text (70ch)                    | Margin: decisions,                 |  Needs your |
+|  items       |                                    | notes, comments                    |  input      |
+|              | Row text                           | Margin                             |  Decided    |
+|              | ...                                                                     |  Feedback   |
+|              |                                                                         |  Add input  |
 +--------------+-------------------------------------------------------------------------+-------------+
 ```
 
-* Regions: header (48px), compact optional phases & skills strip, navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The header, skills strip, navigator, and steering panel use `--rw-bg-subtle`.
+* Regions: header (48px), fixed-grid optional phases strip (4 equal slots on desktop, 2x2 below 1200px, 1 column below 640px; 32px cell height so switching phases or toggling pending directives never causes layout bounce), navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The header, optional phases strip, navigator, and steering panel use `--rw-bg-subtle`.
 * Session line: the line under the task title starts with the session button, a 20px bordered chip with the nodes icon, the session name, the loop count ("Offline trail maps · 2 loops"), and a chevron that turns when its menu is open. It keeps its natural width up to 30 characters and never shrinks below it while the line has room.
   For a real session, the follow state comes next: the active icon and "Following" in the accent hue, or the pause icon and "Paused" in the attention hue followed by a Resume following link button. Assistive technology hears "Following the running loop" or "Paused: following the running loop is paused".
 * Source label: the session line continues with where the content comes from.
@@ -255,7 +256,7 @@ Decision cards are the heart of the canvas. Each card states what is being decid
 
 ## Steering Panel
 
-The panel is the person's control center. Its sections always appear in this order, so help and actions are found in the same place across phases:
+The panel starts with a collapsible **Workflow preferences** drawer (collapsed by default, with a count badge for active or pending session/coordinator preferences, per-phase execution controls, and **Save to AGENTS.md** / **Save to RPI skill** actions) directly above **Steer**. Below **Steer**, sections always appear in this order, so help and actions are found in the same place across phases:
 
 1. Needs your input: every decision awaiting the person, across phases, each a link to its card that names its phase. Read-backs do not wait on the person and are not listed here.
 2. Recorded decisions: two counts, "8 decisions the agent recorded" in the agent tone and "3 decisions you made" in the user tone, each a link to the first such decision, in the viewed phase when it has one, with its ID's go-to chip.
