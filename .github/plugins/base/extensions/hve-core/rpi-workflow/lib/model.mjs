@@ -2018,7 +2018,7 @@ export function trackResearchLane(session, input, now) {
     const summary = text(input?.summary, 'summary', { optional: true });
     const origin = input?.origin !== undefined ? identifier(input.origin, 'origin') : existing?.origin ?? null;
     const findingId = input?.findingId !== undefined ? identifier(input.findingId, 'findingId') : existing?.findingId ?? null;
-    const effort = input?.effort !== undefined ? oneOf(input.effort, ['low', 'medium', 'high', 'max'], 'effort') : existing?.effort ?? 'max';
+    const effort = input?.effort !== undefined ? oneOf(input.effort, ['low', 'medium', 'high', 'xhigh', 'max'], 'effort') : existing?.effort ?? 'max';
     return mutate(session, now, (draft) => {
         let lane = existing ? byId(draft.research.lanes, existing.id) : undefined;
         if (!lane) {

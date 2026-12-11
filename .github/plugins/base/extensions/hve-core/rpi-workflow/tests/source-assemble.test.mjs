@@ -148,6 +148,46 @@ describe('assembled document', () => {
         assert.deepEqual(statuses('Plan', { research: artifacts.research, plan: artifacts.plan }), ['done', 'active', 'upcoming', 'upcoming', 'upcoming'], 'a later phase with no document has not started');
     });
 
+    it('keeps Follow-up upcoming while Review is active with no prioritized follow-ups yet', () => {
+        const state = parseState({
+            ...ROOT_STATE,
+            active_phase: 'Review',
+            status: 'active',
+            session_status: 'running',
+            prioritized_follow_ups: [],
+        });
+        const { session } = assembleSession({
+            id: 'x',
+            state,
+            artifacts: { research: parseResearch(RESEARCH), plan: parsePlan(PLAN), changes: parseChanges(CHANGES), review: parseReview(REVIEW) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.equal(session.phases.review.status, 'active');
+        assert.equal(session.phases.followup.status, 'upcoming');
+    });
+
+    it('ignores Canonical plan list boilerplate lines under changes Follow-Up Items', () => {
+        const legacyChanges = [
+            '# RPI Changes: Boilerplate check',
+            '## Completed Work',
+            '### P01-T01 change',
+            '* Related phase or task: P01-T01',
+            '* Behavior or functionality changed: Added feature.',
+            '## Follow-Up Items',
+            '* Canonical plan list: [trail-maps-plan.md](../../plans/2026-01-15/trail-maps-plan.md)',
+            '* Real follow-up item for P01-T01',
+        ].join('\n');
+        const { session } = assembleSession({
+            id: 'x',
+            state: parseState({ ...ROOT_STATE, active_phase: 'Implement', status: 'active' }),
+            artifacts: { plan: parsePlan(PLAN), changes: parseChanges(legacyChanges) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.deepEqual(session.implementation.discoveries.map((d) => [d.kind, d.title]), [['follow-up', 'Real follow-up item for P01-T01']]);
+    });
+
     it('unifies acceptance and refinement reviews together and works when refinement runs alone', () => {
         const state = parseState({
             ...ROOT_STATE,

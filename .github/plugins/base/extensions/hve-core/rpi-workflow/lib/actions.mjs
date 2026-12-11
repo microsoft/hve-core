@@ -131,7 +131,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
     },
     {
         name: 'take_feedback',
-        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
+        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections, optional skill directives), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). An optional skill directive has kind "skill-control" with skill ("challenger", "research", "plan_critique", "refine", or "walkthrough"), action ("request" or "disable"), desiredStatus ("requested" or "disabled"), and optional text; persist it to optional_skills.<skill> (decided_by: "canvas") or call set_optional_skill on the sample. Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
         inputSchema: { type: 'object', properties: { checkpoint: { type: 'boolean', description: 'True at your checkpoints, to take only the items the user queued for you. Omit when the user asks you to check the canvas.' } }, additionalProperties: false },
     },
     {
@@ -209,7 +209,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
     {
         name: 'track_research_lane',
         description: 'Show a research subagent lane in the Research view: queued, running, done, or cancelled, with its question, origin feedback item, and summary.',
-        inputSchema: { type: 'object', properties: { id: str('Lane ID such as L3; omit to create'), question: str('The lane question'), status: { type: 'string', enum: ['queued', 'running', 'done', 'cancelled'] }, summary: str('What the lane found'), origin: str('Feedback ID that requested it'), findingId: str('Finding it informs'), effort: { type: 'string', enum: ['low', 'medium', 'high', 'max'] } }, required: ['status'], additionalProperties: false },
+        inputSchema: { type: 'object', properties: { id: str('Lane ID such as L3; omit to create'), question: str('The lane question'), status: { type: 'string', enum: ['queued', 'running', 'done', 'cancelled'] }, summary: str('What the lane found'), origin: str('Feedback ID that requested it'), findingId: str('Finding it informs'), effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh', 'max'] } }, required: ['status'], additionalProperties: false },
     },
     {
         name: 'focus_item',
@@ -399,6 +399,10 @@ export function createActionHandlers(deps) {
         get_state: (ctx) => guard(async () => {
             const instance = instanceOf(ctx);
             const input = inputOf(ctx);
+            if (instance.source?.kind === 'rpi' && typeof instance.source.follower?.refreshIfChanged === 'function') {
+                await instance.source.follower.refreshIfChanged();
+                await instance.moving;
+            }
             const common = { url: instance.server.address ?? null, editor: instance.server.editor ?? null, canvas: { handle: instance.handle ?? null, instanceId: instance.instanceId ?? ctx.instanceId }, preferences: await store.loadPreferences(), clientInfo: instance.server.clientInfo, pageConnected: instance.server.streamClients > 0, chatEvents: deps.chatEvents?.() ?? null };
             if (instance.source?.kind === 'none') {
                 return { ...common, connected: false, source: sourceSummary(instance, null), nextStep: NOT_CONNECTED_NEXT_STEP };

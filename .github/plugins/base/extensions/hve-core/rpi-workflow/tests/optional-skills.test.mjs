@@ -24,7 +24,7 @@ import {
 } from '../lib/model.mjs';
 import { buildScenario, SCENARIO_ID } from '../lib/scenario.mjs';
 import { assembleSession } from '../lib/source/assemble.mjs';
-import { parsePlan, parseRefinement, parseReview, parseState } from '../lib/source/parse.mjs';
+import { parseCritique, parsePlan, parseRefinement, parseReview, parseState } from '../lib/source/parse.mjs';
 import { createCanvasServer } from '../lib/server.mjs';
 import { createStore } from '../lib/store.mjs';
 import { elements, installFakeDom, serialize } from './helpers/fake-dom.mjs';
@@ -94,7 +94,7 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
                 critique_isolation: 'fresh-session',
                 refine_isolation: 'inline',
                 subagent_runs: [
-                    { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'rpi-plan-critic', model: 'claude-sonnet-5', reasoning_effort: 'high', context_tier: 'default', isolated: true },
+                    { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'claude-sonnet-5', reasoning_effort: 'high', context_tier: 'default', isolated: true },
                 ],
             },
         };
@@ -392,10 +392,10 @@ describe('UI rendering for optional phases, skills bar, contextual controls, and
         // Verify freshContextBadges only matches exact scope skills (excludes rpi-plan from critique and rpi-walkthrough from review)
         const scoped = structuredClone(reviewSession);
         scoped.executionMetadata.subagentRuns = [
-            { phase: 'Plan', skill: 'rpi-plan', agent: 'planner', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
-            { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'rpi-plan-critic', model: 'right-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
-            { phase: 'Review', skill: 'rpi-walkthrough', agent: 'guide', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
-            { phase: 'Review', skill: 'rpi-review', agent: 'rpi-reviewer', model: 'right-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Plan', skill: 'rpi-plan', agent: 'general-purpose', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'right-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-walkthrough', agent: 'general-purpose', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-review', agent: 'general-purpose', model: 'right-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
         ];
         const critiqueText = textOf(html(components.freshContextBadges(makeContext(scoped, 'plan'), 'critique')));
         assert.match(critiqueText, /right-critique-model/);
@@ -535,9 +535,30 @@ describe('HTTP round-trip for optional-skill directives', () => {
             assert.deepEqual(sent.json.delivered, [id]);
             assert.equal(delivered.length, 1);
             assert.match(delivered[0].prompt, /Optional skill directive: Disable Refine \(rpi-refine\)/);
+
+            const unfocused = server.focus({ phase: 'plan', itemId: 'P01-T01' });
+            assert.equal(unfocused.delivered, false);
+            assert.match(unfocused.reason, /No canvas page is connected/i);
         } finally {
             await server.stop();
             store.close();
         }
+    });
+
+    it('preserves inline backtick literals in critique finding headings without mangling hyphens', () => {
+        const critique = [
+            '# RPI Plan Critique: CLI parser',
+            '## Metadata',
+            '* Critique execution: Complete',
+            '## Verdict',
+            '* Verdict: Revise',
+            '## Findings',
+            '<!-- rpi:critique id=PC-001 -->',
+            '### PC-001 [Medium]: Reject `--`-prefixed flags safely',
+            '* Related IDs: P01-T01',
+            '* Concern: Ambiguous option parsing.',
+        ].join('\n');
+        const parsed = parseCritique(critique);
+        assert.equal(parsed.findings[0].title, 'Reject `--`-prefixed flags safely');
     });
 });

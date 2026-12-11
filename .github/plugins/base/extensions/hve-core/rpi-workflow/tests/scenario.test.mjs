@@ -106,6 +106,10 @@ describe('scenario stages', () => {
         assert.equal(review.executionMetadata.reviewIsolation, 'fresh-subagent');
         assert.equal(review.executionMetadata.refineIsolation, 'fresh-subagent');
         assert.equal(review.executionMetadata.subagentRuns.length, 3);
+        for (const stage of STAGES) {
+            const runs = buildScenario(stage, NOW).executionMetadata.subagentRuns;
+            assert.ok(runs.every((run) => run.agent === 'general-purpose'), `${stage} uses standard general-purpose subagent type`);
+        }
     });
 
     it('rejects an unknown stage', () => {

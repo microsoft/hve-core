@@ -693,6 +693,67 @@ describe('server following and task switching', () => {
         await server.stop();
         store.close();
     });
+
+    it('refreshes changed RPI files from disk on get_state even when pageConnected is false and polling is off', async (t) => {
+        const dir = path.join(tmp, 'stale-get-state');
+        await writeFixtureWorkspace(dir);
+        await writeJson(dir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Plan',
+            status: 'active',
+            session_status: 'running',
+            optional_skills: {
+                challenger: { status: 'skipped', decided_by: 'default', reason: null },
+                research: { status: 'skipped', decided_by: 'default', reason: null },
+                plan_critique: { status: 'included', decided_by: 'agent', reason: 'Multi-phase plan' },
+                refine: { status: 'skipped', decided_by: 'default', reason: null },
+                walkthrough: { status: 'skipped', decided_by: 'default', reason: null },
+            },
+            execution_metadata: { review_isolation: null, critique_isolation: null, refine_isolation: null, subagent_runs: [] },
+        });
+        const store = createStore({ root: path.join(tmp, 'stale-get-state-store') });
+        t.after(() => store.close());
+        const sources = createSourceController({ store, intervalMs: 60000 });
+        const record = { instanceId: 'i-headless', sessionId: '', source: null, server: { address: 'http://127.0.0.1:1/', editor: null, clientInfo: null, streamClients: 0, rebind: () => {} } };
+        sources.attach(record, await sources.prepare({ state: PATHS.rootState }, { candidates: [dir] }));
+        await sources.settled(record);
+        t.after(() => sources.detach(record));
+
+        const handlers = createActionHandlers({ getInstance: (id) => (id === 'i-headless' ? record : undefined), store, makeError });
+        const before = await handlers.get_state({ instanceId: 'i-headless', input: {} });
+        assert.equal(before.pageConnected, false);
+        assert.equal(before.source.polling, false);
+        assert.equal(before.activePhase, 'plan');
+        assert.equal(before.optionalSkills.refine.status, 'skipped');
+
+        // Edit state.json and plan file on disk while pageConnected remains false and polling is off
+        const later = new Date(Date.now() + 5000);
+        await writeJson(dir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Review',
+            status: 'active',
+            session_status: 'running',
+            prioritized_follow_ups: [],
+            optional_skills: {
+                challenger: { status: 'skipped', decided_by: 'default', reason: null },
+                research: { status: 'skipped', decided_by: 'default', reason: null },
+                plan_critique: { status: 'completed', decided_by: 'agent', reason: 'Done' },
+                refine: { status: 'requested', decided_by: 'canvas', reason: 'User asked' },
+                walkthrough: { status: 'skipped', decided_by: 'default', reason: null },
+            },
+            execution_metadata: { review_isolation: 'fresh-subagent', critique_isolation: 'fresh-subagent', refine_isolation: null, subagent_runs: [] },
+        });
+        await fs.utimes(path.join(dir, PATHS.rootState), later, later);
+
+        // Calling get_state directly (without show_task) must reflect disk edits immediately
+        const after = await handlers.get_state({ instanceId: 'i-headless', input: {} });
+        assert.equal(after.pageConnected, false);
+        assert.equal(after.source.polling, false);
+        assert.equal(after.activePhase, 'review');
+        assert.equal(after.phases.followup, 'upcoming');
+        assert.equal(after.optionalSkills.refine.status, 'requested');
+        assert.equal(after.executionMetadata.reviewIsolation, 'fresh-subagent');
+    });
 });
 
 describe('binding a canvas to a Copilot session', () => {

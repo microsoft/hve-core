@@ -574,6 +574,42 @@ describe('loading and importing a task', () => {
         assert.match(merged.session.sections['plan-unknowns'].markdown, /45 days/);
         store.close();
     });
+
+    it('surfaces challenge and walkthrough arrays in session.documents when present in state.json', async () => {
+        const optDir = path.join(tmp, 'optional-docs');
+        await writeFixtureWorkspace(optDir);
+        const challengePath = '.copilot-tracking/challenges/2026-01-15/trail-maps-challenge.md';
+        const walkthroughPath = '.copilot-tracking/walkthroughs/2026-01-15/trail-maps-walkthrough.md';
+        await fs.mkdir(path.dirname(path.join(optDir, challengePath)), { recursive: true });
+        await fs.mkdir(path.dirname(path.join(optDir, walkthroughPath)), { recursive: true });
+        await fs.writeFile(path.join(optDir, challengePath), '# Challenge: Tile cache scope\n\nScoped decisions.\n');
+        await fs.writeFile(path.join(optDir, walkthroughPath), '# Walkthrough: Offline sync tour\n\nGuided walk.\n');
+        await writeJson(optDir, PATHS.rootState, {
+            ...ROOT_STATE,
+            artifact_paths: { ...ROOT_STATE.artifact_paths, challenge: challengePath, walkthrough: walkthroughPath },
+            documents: {
+                challenge: [challengePath],
+                research: [PATHS.research],
+                plan: [PATHS.plan],
+                critique: [PATHS.critique],
+                changes: [PATHS.changes],
+                review: [PATHS.review],
+                walkthrough: [walkthroughPath],
+            },
+        });
+        const loaded = await loadTask(await resolveWorkspace([optDir]), PATHS.rootState, NOW);
+        assert.equal(loaded.session.documents.challenge.length, 1);
+        assert.deepEqual(
+            [loaded.session.documents.challenge[0].path, loaded.session.documents.challenge[0].title, loaded.session.documents.challenge[0].current],
+            [challengePath, 'Tile cache scope', true],
+        );
+        assert.equal(loaded.session.documents.walkthrough.length, 1);
+        assert.deepEqual(
+            [loaded.session.documents.walkthrough[0].path, loaded.session.documents.walkthrough[0].title, loaded.session.documents.walkthrough[0].current],
+            [walkthroughPath, 'Offline sync tour', true],
+        );
+        assert.ok(Array.isArray(loaded.session.documents.plan) && Array.isArray(loaded.session.documents.review));
+    });
 });
 
 describe('following the files', () => {
