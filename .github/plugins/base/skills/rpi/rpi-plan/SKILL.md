@@ -22,7 +22,7 @@ Read [references/planning.md](references/planning.md) (section order, formatting
    * **New requests in an existing session:** create a new plan named with a distinct lower-kebab-case work slug (continuing `Pxx`, `Pxx-Txx`, `D#`, `FR-`, and `NFR-` numbering across the session) so earlier plans stay intact.
    * **Follow-up loops from Review/Refine:** append new `Pxx` phases to the active plan continuing `Pxx`/`Pxx-Txx` numbering, keep completed phases checked, cite originating `RV-xxx`/`RF-xxx` IDs in `Requirements:` and `References:`, and update the `After` change map tags.
 2. **Pull in `rpi-research` on demand (optional):**
-   * Activate `rpi-research` (autonomously or with the user) only when planning hits genuine unknowns: missing contracts/evidence for requirements or dependencies, speculative architectural trade-offs, or external specs/APIs that local inspection cannot settle.
+   * Activate `rpi-research` (autonomously or with the user) only when planning hits genuine unknowns: missing contracts/evidence for requirements or dependencies, speculative architectural trade-offs, or external specs/APIs that local inspection cannot settle. When coordinated by a Project (or `execution_plan.research.target == "new-session"`), report the needed parallel research and canonical `.copilot-tracking/` paths to the coordinator via `send_session_message` (`purpose: "handoff"`) so it can dispatch dedicated research session(s).
    * If `optional_skills.research` is `disabled` by user/canvas override, do not invoke `rpi-research`; record the evidence gap as a blocker or open risk instead.
 3. **Draft the task-centered plan:**
    * Persist initial planning state in the plan sections, then send the concise `RPI Plan` opening from [references/decisions-and-critique.md](references/decisions-and-critique.md).
@@ -72,6 +72,6 @@ Read [references/planning.md](references/planning.md) (section order, formatting
 
 ## Handoff & Final Response
 
-* Standalone: do not invoke `rpi-implement`; advise `/rpi-implement` with the expected changes-record path when ready, or state the blocker/no-handoff reason.
-* Active automatic `rpi` session: return the ready plan and critique disposition so the orchestrator applies `before-implementation` or transitions to Implement.
+* Standalone (or when `execution_plan.implement.target == "new-session"`): do not invoke `rpi-implement`; advise `/rpi-implement` with the plan path and expected changes-record path when ready, or state the blocker/no-handoff reason.
+* Active automatic `rpi` session (or Project-coordinated session): return the ready plan and critique disposition so the orchestrator or coordinator applies `before-implementation`, transitions to Implement, or hands off to a dedicated implementation session.
 * Summarize the plan outcome, readiness, key decisions/trade-offs, optional critique/research status, and open blockers plainly. Render the two-column artifact table (`| [workspace/relative/path](workspace/relative/path) | Description |`) immediately before `## Next Steps`. Advise `/compact` only when stale context outweighs useful state, naming retained pointers.
