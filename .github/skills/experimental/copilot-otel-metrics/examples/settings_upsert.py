@@ -4,9 +4,10 @@
 """Reversible, audited upsert of Copilot OTel settings into a JSONC settings file.
 
 Every key, type, and value combination is checked against a schema before a
-byte is written. Non-target bytes are preserved exactly, the previous file is
-backed up, the write is staged and replaced atomically, and a result that fails
-to parse restores the backup.
+byte is written. Non-target bytes are preserved exactly, and the result is
+parsed before anything is written: a result that would not parse is refused.
+The previous file is then backed up, and the write is staged, validated and
+replaced atomically, so a failed write leaves the original in place.
 
     settings_upsert.py --settings <path> --set key=value [--set ...]      # dry run
     settings_upsert.py --settings <path> --set key=value --apply          # write

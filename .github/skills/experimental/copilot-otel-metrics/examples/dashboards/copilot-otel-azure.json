@@ -230,7 +230,7 @@
     {
       "type": "table",
       "title": "Content attributes present",
-      "description": "Prompt and response text has been observed on spans even with captureContent disabled. A non-zero count here means content is reaching billable storage and the collector's strip-content processor is not applied.",
+      "description": "Prompt and response text has been observed on spans even with captureContent disabled. A non-zero count here means content is reaching billable storage and the collector's redaction allow-list and transform/scrub processors are not applied.",
       "datasource": { "type": "grafana-azure-monitor-datasource", "uid": "${datasource}" },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 29 },
       "targets": [
