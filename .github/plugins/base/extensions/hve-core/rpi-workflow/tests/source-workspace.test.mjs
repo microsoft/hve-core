@@ -21,6 +21,7 @@ import {
     MAX_FILE_BYTES,
     readContained,
     readGit,
+    readWorkspaceModels,
     resolveState,
     resolveTask,
     resolveWorkspace,
@@ -554,6 +555,24 @@ describe('loading and importing a task', () => {
         const afterCreate = await loadTask(ws, PATHS.rootState, NOW);
         assert.deepEqual(afterCreate.warnings, []);
         assert.ok(afterCreate.session.plan.phases.length >= 1);
+    });
+
+    it('reads active model IDs from optional scripts/linting/model-catalog.json without failing when absent', async () => {
+        const emptyRepo = path.join(tmp, 'no-catalog');
+        await fs.mkdir(emptyRepo, { recursive: true });
+        assert.deepEqual(await readWorkspaceModels(emptyRepo), []);
+
+        const withCatalog = path.join(tmp, 'with-catalog');
+        const catalogPath = path.join(withCatalog, 'scripts', 'linting', 'model-catalog.json');
+        await fs.mkdir(path.dirname(catalogPath), { recursive: true });
+        await fs.writeFile(catalogPath, JSON.stringify({
+            models: [
+                { id: 'gemini-4-neon', status: 'ga' },
+                { id: 'gemini-4-hydrogen', status: 'preview' },
+                { id: 'old-model-1', status: 'deprecated' },
+            ],
+        }));
+        assert.deepEqual((await readWorkspaceModels(withCatalog)).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
     });
 
     it('changes the signature when a watched file, a state in the session, or a skipped file changes', async () => {

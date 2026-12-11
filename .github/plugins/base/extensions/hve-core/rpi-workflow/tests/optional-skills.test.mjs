@@ -298,7 +298,7 @@ describe('skill-control, workflow-pref, and save-instructions feedback lifecycle
         session = saveSkill.session;
 
         const delivery = composeDelivery(session, [pref2.result.id, saveAgents.result.id, saveSkill.result.id], NOW, { canvas: { handle: 'K7QF', instanceId: 'i1' } });
-        assert.match(delivery.prompt, /Workflow preference: Implement: Coordinator, Subagents/);
+        assert.match(delivery.prompt, /Workflow preference: Implement: Coordinator, Always subagents/);
         assert.match(delivery.prompt, /Directive: update execution_plan\.implement for this session\/coordinator only/);
         assert.match(delivery.prompt, /Save to AGENTS\.md/);
         assert.match(delivery.prompt, /destination="agents-md"/);
@@ -477,17 +477,22 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         assert.doesNotMatch(sheetOut, /\(rpi-(?:challenger|refine|plan-critique|research)\)/);
     });
 
-    it('renders executionPlanBadges and collapsible Workflow preferences panel above Steer', () => {
+    it('renders executionPlanBadges (Subagents tooltip with model, Custom instruction tooltip) and Workflow preferences UI', () => {
         let session = buildScenario('implement', Date.parse(NOW));
         const ctx = makeContext(session, 'implement');
-        const implBadges = textOf(html(components.executionPlanBadges(ctx, 'implement')));
+        const implNodes = components.executionPlanBadges(ctx, 'implement');
+        const implHtml = html(implNodes);
+        const implBadges = textOf(implHtml);
         assert.match(implBadges, /New session/);
-        assert.match(implBadges, /Subagents/);
-        assert.match(implBadges, /Model: gemini-4-hydrogen/);
-        assert.match(implBadges, /Custom instruction/);
+        assert.match(implBadges, /Always subagents/);
+        assert.doesNotMatch(implBadges, /Model: gemini-4-hydrogen/, 'no standalone confusing Model badge in context bar');
+        assert.match(implHtml, /Always use subagents · Preferred model: gemini-4-hydrogen/, 'preferred model surfaces in Subagents tooltip');
+        assert.match(implHtml, /Phase instruction: Run unit tests after each task/, 'full instruction surfaces in Custom instruction tooltip');
+        assert.match(implHtml, /tabindex="0"/, 'tooltipped badges are keyboard focusable');
 
-        const followupBadges = textOf(html(components.executionPlanBadges(ctx, 'followup')));
-        assert.match(followupBadges, /Coordinator/);
+        const followupHtml = html(components.executionPlanBadges(ctx, 'followup'));
+        assert.match(textOf(followupHtml), /Coordinator/);
+        assert.match(textOf(followupHtml), /Auto subagents/);
 
         // Collapsed by default with active count badge
         const collapsed = components.workflowPreferencesPanel(ctx);
@@ -496,7 +501,7 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         assert.match(collapsedText, /Workflow preferences/);
         assert.match(collapsedText, /\d+ active/);
 
-        // Expanded with pending workflow-pref and save-instructions buttons
+        // Expanded with separated Phase selector, Model combobox, styled Save buttons, and structured Active & pending phase cards
         session = createFeedback(session, { kind: 'workflow-pref', phase: 'review', target: 'new-session', subagents: 'none', model: 'gemini-4-neon', note: 'Strict contract check' }, NOW).session;
         session = createFeedback(session, { kind: 'save-instructions', destination: 'agents-md', summary: 'Save preferences', items: ['Review: New session, No subagents'] }, NOW).session;
         const expandedCtx = makeContext(session, 'review');
@@ -505,19 +510,27 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         const expandedHtml = html(expanded);
         const expandedText = textOf(expandedHtml);
         assert.match(expandedText, /2 changes/);
-        assert.match(expandedText, /Changes apply to this session \/ coordinator unless saved below\./);
-        assert.match(expandedText, /Queue phase preference/);
+        assert.match(expandedText, /Edit phase preferences/);
+        assert.match(expandedText, /Settings for Review/);
+        assert.match(expandedText, /Auto subagents/);
+        assert.match(expandedText, /Always subagents/);
+        assert.match(expandedText, /Queue Review preference/);
         assert.match(expandedText, /Save to AGENTS\.md/);
         assert.match(expandedText, /Save to RPI skill/);
-        assert.match(expandedHtml, /data-key="save-agents-md"/);
-        assert.match(expandedHtml, /data-key="save-rpi-skill"/);
+        assert.match(expandedHtml, /class="btn btn-neutral btn-action"[^>]*data-key="save-agents-md"/, 'Save to AGENTS.md uses filled action button class');
+        assert.match(expandedHtml, /class="btn btn-neutral btn-action"[^>]*data-key="save-rpi-skill"/, 'Save to RPI skill uses filled action button class');
+        assert.match(expandedHtml, /role="combobox"/, 'Model input is an editable combobox');
+        assert.match(expandedHtml, /class="model-combo-toggle"/, 'shows dropdown toggle when models are available');
+        assert.match(expandedHtml, /class="pref-card is-pending is-phase-card"/, 'structured phase cards in Active & pending');
+        assert.match(expandedHtml, /class="pref-setting-chip">Model: gemini-4-neon<\/span>/, 'structured setting chips inside phase cards');
+        assert.match(expandedHtml, /class="pref-card-note">Strict contract check<\/p>/, 'instruction rendered on dedicated readable line');
 
-        // Pending workflow-pref updates executionPlanBadges immediately
-        const revBadges = textOf(html(components.executionPlanBadges(expandedCtx, 'review')));
-        assert.match(revBadges, /New session/);
-        assert.match(revBadges, /No subagents/);
-        assert.match(revBadges, /Model: gemini-4-neon/);
-        assert.match(revBadges, /Custom instruction/);
+        // Pending workflow-pref updates executionPlanBadges immediately (model inside Subagents tooltip)
+        const revHtml = html(components.executionPlanBadges(expandedCtx, 'review'));
+        assert.match(textOf(revHtml), /New session/);
+        assert.match(textOf(revHtml), /No subagents/);
+        assert.match(revHtml, /Preferred model: gemini-4-neon/);
+        assert.match(textOf(revHtml), /Custom instruction/);
 
         // Steering panel shows clean labels for workflow-pref and save-instructions
         const steerText = textOf(html(components.steerPanel(expandedCtx)));
@@ -526,6 +539,43 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         assert.match(expandedHtml, /placeholder="e\.g\. model ID"/, 'short non-truncating model placeholder');
         assert.equal(expanded.dataset.renderedOpen, 'true', 'tracks rendered open state for outline navigation persistence');
         assert.equal(expanded.dataset.taskId, session.id);
+
+        // When no model suggestions are supplied, combobox gracefully falls back to a plain freeform text input
+        const bare = structuredClone(session);
+        bare.availableModels = [];
+        for (const p of Object.keys(bare.executionPlan)) bare.executionPlan[p].model = null;
+        bare.executionMetadata.subagentRuns = [];
+        const bareCtx = makeContext(bare, 'plan');
+        bareCtx.ui.openDetails.add('workflow-prefs');
+        const bareHtml = html(components.workflowPreferencesPanel(bareCtx));
+        assert.doesNotMatch(bareHtml, /class="model-combo-toggle"/, 'hides dropdown toggle when no model suggestions exist');
+        assert.match(bareHtml, /id="pref-model"/, 'freeform model input remains available');
+    });
+
+    it('sorts and filters model suggestions alphanumerically and renders Source file popover content cleanly', () => {
+        const models = ['gpt-6.2-sol', 'gemini-4-neon', 'claude-sonnet-5.5', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gpt-6-luna'];
+        assert.deepEqual(components.filterModels(models, ''), [
+            'claude-sonnet-5.5',
+            'gemini-4-carbon',
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+            'gpt-6-luna',
+            'gpt-6.2-sol',
+        ]);
+        assert.deepEqual(components.filterModels(models, 'gemini'), [
+            'gemini-4-carbon',
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+        ]);
+        assert.deepEqual(components.filterModels(models, 'no-such-model'), []);
+
+        const session = buildScenario('plan', Date.parse(NOW));
+        const ctx = makeContext(session, 'plan');
+        const popHtml = html(components.sourcePopoverContent(ctx, session.phases.plan));
+        assert.match(popHtml, /id="sourcePopoverTitle">Source file<\/h3>/);
+        assert.match(popHtml, /class="source-popover-path">/);
+        assert.match(popHtml, /Updated /);
+        assert.match(popHtml, /data-key="source-copy-path"/);
     });
 
     it('renders Skipped for user/canvas skip, View buttons for Challenge/Refine artifacts, and stable preference counts', () => {
