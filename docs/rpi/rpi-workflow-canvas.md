@@ -111,7 +111,7 @@ Selecting **Request**, **Enable**, **Skip**, or **Disable** queues a pending cha
 Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
 
 * Choose any core or optional phase in **Workflow preferences**, select where it runs (**This session**, **New session**, or **Coordinator**), set subagent posture (**Auto subagents**, **Always subagents**, or **No subagents**), and optionally choose or type a model ID or phase instruction.
-* Active and queued preferences appear as structured phase cards under **Active & pending** and as compact badges with tooltips (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents`, `Custom instruction`, and `Next`) in the single-line context bar beside the anchored **Source file** popover.
+* Active and queued preferences appear as structured phase cards under **Active & pending** and as clickable jump-to-edit badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents`, and `Custom instruction`) beside the phase status icon and anchored **Source file** popover in the single-line context bar.
 * Changes stay scoped to the active session or coordinator unless you select **Save to AGENTS.md** or **Save to RPI skill**, which queues a directive asking the agent or coordinator (optionally via a parallel subagent) to write those plain-language preferences into `AGENTS.md` or a repository-level skill loaded automatically with RPI.
 
 ### Send It to the Agent
