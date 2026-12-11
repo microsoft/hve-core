@@ -971,10 +971,10 @@ export function effectiveExecutionPlan(ctx, phase) {
 }
 
 /**
- * Consistent compact execution-plan badges for a phase's context bar:
- * - Target badge (`New session` / `Coordinator`) when non-default
- * - Subagents posture badge (`Auto subagents` / `Always subagents` / `No subagents`) carrying any preferred model in its tooltip
- * - `Custom instruction` badge carrying the full phase instruction in its tooltip
+ * Clickable execution-plan preference buttons for a phase's context bar:
+ * - Target button (`New session` / `Coordinator`) when non-default -> jumps to Execution select
+ * - Subagents posture button (`Auto subagents` / `Always subagents` / `No subagents`) carrying any preferred model in its tooltip -> jumps to Subagents select
+ * - `Custom instruction` button carrying the full phase instruction in its tooltip -> jumps to Phase instruction textarea
  *
  * @param {any} ctx
  * @param {string} phase
@@ -983,12 +983,21 @@ export function executionPlanBadges(ctx, phase) {
     const plan = effectiveExecutionPlan(ctx, phase);
     const pending = Boolean(plan.pending);
     const badges = [];
+    const prefButton = (meta, { title, key, field }) => h('button', {
+        type: 'button',
+        class: ['badge', 'badge-btn', `tone-${meta.tone}`],
+        title: `${title} · Click to edit in Workflow preferences`,
+        'aria-label': `${meta.label}: click to edit in Workflow preferences`,
+        dataset: { key, prefField: field },
+        onclick: () => ctx.act.openWorkflowPrefPhase?.(phase, field),
+    }, icon(meta.icon), meta.label);
+
     if (plan.target && plan.target !== 'current-session') {
         const meta = EXECUTION_TARGET_META[plan.target];
         if (meta) {
-            badges.push(badge(
+            badges.push(prefButton(
                 pending && plan.pending.target ? { ...meta, tone: 'user' } : meta,
-                { title: pending && plan.pending.target ? `${meta.label} (pending)` : meta.tip, focusable: true, dataset: { key: 'context-target' } },
+                { title: pending && plan.pending.target ? `${meta.label} (pending)` : meta.tip, key: 'context-target', field: 'target' },
             ));
         }
     }
@@ -1000,15 +1009,15 @@ export function executionPlanBadges(ctx, phase) {
         plan.model ? `Preferred model: ${plan.model}` : null,
         subPending ? '(pending)' : null,
     ].filter(Boolean).join(' · ');
-    badges.push(badge(
+    badges.push(prefButton(
         subPending ? { ...subMeta, tone: 'user' } : subMeta,
-        { title: subTip, focusable: true, dataset: { key: 'context-subagents' } },
+        { title: subTip, key: 'context-subagents', field: 'subagents' },
     ));
     if (plan.note) {
         const notePending = pending && plan.pending.note !== undefined;
-        badges.push(badge(
+        badges.push(prefButton(
             { icon: 'pencil', label: 'Custom instruction', tone: notePending ? 'user' : 'attention' },
-            { title: `Phase instruction: ${plan.note}${notePending ? ' (pending)' : ''}`, focusable: true, dataset: { key: 'context-instruction' } },
+            { title: `Phase instruction: ${plan.note}${notePending ? ' (pending)' : ''}`, key: 'context-instruction', field: 'note' },
         ));
     }
     return badges;
