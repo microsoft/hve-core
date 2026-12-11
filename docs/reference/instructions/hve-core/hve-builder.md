@@ -35,5 +35,10 @@ workflow behavior through `hve-builder` rather than duplicating it in wrappers.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When editing a skill or agent file in the repository:
+
+```text
+Refactor .github/plugins/sdlc/skills/coding-standards/python-foundational/SKILL.md so it focuses on high-signal Python invariants and removes stdlib basics.
+```
+
+With `hve-builder.instructions.md` applied automatically to `**/SKILL.md`, Copilot keeps the frontmatter portable, treats the `description` field as concise agent trigger instructions, avoids redundant boilerplate, and verifies the change with targeted skill and frontmatter checks.
