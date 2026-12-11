@@ -1171,7 +1171,28 @@ const act = {
     },
     /** Updates the in-progress Workflow preferences draft without sending yet. */
     setWorkflowPrefDraft(draft, rerender = true) {
+        if (draft?.subagents === 'none') state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
         state.ui.prefDraft = draft;
+        if (rerender) render();
+    },
+    /** Merges partial edits into the live Workflow preferences draft so non-rerendering inputs never clobber each other. */
+    patchWorkflowPrefDraft(patch, rerender = true) {
+        const current = state.ui.prefDraft;
+        const selectedKey = patch.selected ?? current?.selected ?? current?.phase ?? state.ui.phase ?? 'plan';
+        const execPhase = patch.phase ?? PREF_EXECUTION_PHASE[selectedKey] ?? 'plan';
+        let base = current && current.selected === selectedKey ? current : null;
+        if (!base && state.data) {
+            const plan = effectiveExecutionPlan(context(), execPhase);
+            base = { selected: selectedKey, phase: execPhase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+        }
+        const next = {
+            ...(base ?? { selected: selectedKey, phase: execPhase, target: 'current-session', subagents: 'auto', model: '', note: '' }),
+            ...patch,
+        };
+        if (next.subagents === 'none') {
+            state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+        }
+        state.ui.prefDraft = next;
         if (rerender) render();
     },
     /** Switches the phase or optional phase edited in Workflow preferences, prefilling from its owning execution_plan. */
@@ -1191,7 +1212,9 @@ const act = {
         act.selectWorkflowPrefPhase(key);
         const fieldIds = { target: 'pref-target', subagents: 'pref-subagents', model: 'pref-model', note: 'pref-note' };
         window.requestAnimationFrame(() => {
-            const target = (focusField && fieldIds[focusField] ? $(fieldIds[focusField]) : null)
+            const requested = focusField && fieldIds[focusField] ? $(fieldIds[focusField]) : null;
+            const target = (requested && !requested.disabled ? requested : null)
+                ?? (focusField === 'model' ? $('pref-subagents') : null)
                 ?? document.querySelector(`[data-pref-phase="${CSS.escape(key)}"]`);
             if (target) {
                 target.scrollIntoView?.({ block: 'nearest' });
@@ -1199,21 +1222,29 @@ const act = {
             }
         });
     },
-    /** Queues an ephemeral per-phase execution preference for this session / coordinator. */
+    /** Queues or updates an ephemeral per-phase execution preference for this session / coordinator. */
     async queueWorkflowPref(draft) {
-        const phaseLabel = PHASE_META[draft.phase]?.label ?? draft.phase;
+        const live = draft ?? state.ui.prefDraft;
+        if (!live) return;
+        const keepKey = live.selected ?? live.phase;
+        const phaseLabel = PHASE_META[live.phase]?.label ?? live.phase;
+        const model = live.subagents === 'none' ? null : (live.model?.trim() ? live.model.trim() : null);
+        const note = live.note?.trim() ? live.note.trim() : null;
         try {
             await api('/api/feedback', {
                 kind: 'workflow-pref',
-                phase: draft.phase,
-                target: draft.target,
-                subagents: draft.subagents,
-                model: draft.model?.trim() ? draft.model.trim() : null,
-                note: draft.note?.trim() ? draft.note.trim() : null,
+                phase: live.phase,
+                target: live.target,
+                subagents: live.subagents,
+                model,
+                note,
             });
             state.ui.prefDraft = null;
             announce(`Queued workflow preference for ${phaseLabel}. It waits in Review and send.`);
             await refresh();
+            if (keepKey && state.data && (RAIL_PHASES.includes(keepKey) || OPTIONAL_SKILL_ORDER.includes(keepKey))) {
+                act.selectWorkflowPrefPhase(keepKey);
+            }
         } catch (error) {
             reportFailure(`Workflow preference not saved: ${error.message}`);
         }
@@ -1229,7 +1260,7 @@ const act = {
             const parts = [];
             if (draft.target && draft.target !== 'current-session') parts.push(EXECUTION_TARGET_META[draft.target]?.label ?? draft.target);
             if (draft.subagents && draft.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[draft.subagents]?.label ?? draft.subagents);
-            if (draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
+            if (draft.subagents !== 'none' && draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
             if (draft.note?.trim()) parts.push(draft.note.trim());
             if (parts.length) {
                 const line = `${PHASE_META[draft.phase]?.label ?? draft.phase}: ${parts.join(', ')}`;

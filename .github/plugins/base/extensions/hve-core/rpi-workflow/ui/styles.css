@@ -7183,6 +7183,27 @@ tr.is-anchor-target > td {
   color: var(--rw-fg);
 }
 
+.pref-field.is-disabled .pref-label {
+  opacity: 0.65;
+}
+
+.pref-input:disabled,
+.model-combo.is-disabled .model-combo-input {
+  background: var(--rw-bg-subtle);
+  border-color: var(--rw-border-muted);
+  color: var(--rw-fg-muted);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.model-combo-toggle:disabled,
+.model-combo-toggle:disabled:hover {
+  background: var(--rw-bg-subtle);
+  color: var(--rw-fg-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .model-combo-chev {
   width: 12px;
   height: 12px;
