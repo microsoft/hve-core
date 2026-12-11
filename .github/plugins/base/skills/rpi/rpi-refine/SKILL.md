@@ -19,13 +19,13 @@ Read [references/refinement.md](references/refinement.md) for the four subtracti
 ## Flow
 
 1. **Resolve scope, depth, and participation:**
-   * Resolve the task artifact set (plan, changes record, relevant research, and changed files/`git diff`). Stop if multiple unrelated sets are ambiguous.
+   * Resolve the task artifact set (plan, changes record, relevant research, and changed files via `git diff` plus `git status` and any untracked new files, since plain `git diff` omits newly created untracked files). Stop if multiple unrelated sets are ambiguous.
    * Resolve depth (`standard` default; `surface` for a significant-change repeat loop or explicit surface request; `deep` only on explicit user request) and decision participation (`user-owned`, `agent-owned`, or `user-retained`).
    * Continue an interrupted `started` record from disk; reuse a finished record unless the user requests another pass or a repeat loop needs `surface` depth (`{{task_slug}}-refinement-2.md`, etc.).
 2. **Initialize the refinement record:**
    * Create the skeleton from [templates/refinement-log.md](templates/refinement-log.md) with `Review execution: started`, `Scope and Evidence`, `Opening Refinement State`, and an initial `FD-xxx` participation event in `## Parent Decision Record`. Record `artifact_paths.refinement` in parent state before writing so the canvas displays it alongside `rpi-review`, then send the concise opening from [references/refinement.md](references/refinement.md).
 3. **Run subtractive assessment across all four lenses:**
-   * **Fresh-context isolation by default during Review:** when invoked as part of an RPI session's Review phase (especially after implementation in the same session), run the refinement pass in fresh isolated context (a fresh session or an isolated subagent reading `.copilot-tracking/` artifacts and `git diff` without author reasoning) when available and `subagents` permits it. The reviewing/main agent owns synthesis and subtractive judgment across all four lenses.
+   * **Fresh-context isolation by default during Review:** when invoked as part of an RPI session's Review phase (especially after implementation in the same session), run the refinement pass in fresh isolated context (a fresh session or an isolated subagent reading `.copilot-tracking/` artifacts, `git diff`, and `git status` / untracked new files without author reasoning) when available and `subagents` permits it. The reviewing/main agent owns synthesis and subtractive judgment across all four lenses.
    * **`subagents=none` / unavailable dispatch fallback:** when `subagents=none` or no dispatch tool is available, assess all four subtractive lenses directly in the parent/main-agent context without failing or skipping any lens.
    * **Targeted parallel lookup helpers:** when searching untouched directories for duplicate helpers, call sites, test overlaps, or misplaced docs pays off and `subagents` permits it, dispatch narrow read-only lookup subagents in parallel. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each lookup's complexity and context size and defaulting to the latest models in the calling model's family; user, repository, and `effort=` overrides always take precedence. Verify every cited file before recording a finding.
    * Apply the four lenses and active depth boundary in [references/refinement.md](references/refinement.md) (activating domain review skills when relevant, excluding RPI lifecycle entrypoints).
@@ -40,7 +40,7 @@ Read [references/refinement.md](references/refinement.md) for the four subtracti
 
 ## Inputs
 
-* Task identity, scope (`full task`, `Pxx`, or `Pxx-Txx`), plan, changes record, changed files/`git diff`, and validation results
+* Task identity, scope (`full task`, `Pxx`, or `Pxx-Txx`), plan, changes record, changed and untracked new files (`git diff` + `git status`), and validation results
 * `depth`: `standard` (default), `surface`, or `deep` (explicit user request only)
 * `effort`: `auto` (task-appropriate same-family effort) or explicit override
 * `subagents`: `auto` (default) or user direction (`none`, etc.)
