@@ -754,6 +754,7 @@ export function assembleSession(input) {
         optionalSkills,
         executionPlan,
         executionMetadata,
+        ...(state.availableModels?.length ? { availableModels: [...state.availableModels] } : {}),
         sections,
         research: {
             questions: (research?.questions ?? []).map((question) => ({ id: question.id, text: inlineMarkdown(question.text), status: questionStatusOf(question.status), findings: findings.filter((finding) => finding.questions.includes(question.id)).map((finding) => finding.id) })),
