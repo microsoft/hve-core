@@ -337,4 +337,19 @@ describe('the picker\'s sessions', () => {
         assert.equal(await code(handlers.set_sessions({ instanceId: 'missing', input: { sessions: [] } })), 'instance_not_found');
         store.close();
     });
+
+    it('accepts set_models without a connected session, deduplicates and sorts alphanumerically', async () => {
+        const { store, instance, reloads, call } = await pickerSetup('models-replace');
+        assert.deepEqual(
+            await call('set_models', { models: ['gemini-4-neon', 'claude-sonnet-5.5', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'] }),
+            { models: 4 },
+        );
+        assert.deepEqual(instance.models, ['claude-sonnet-5.5', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.deepEqual(reloads, [{ models: true }]);
+        assert.deepEqual(await call('set_models', { models: [] }), { models: 0 });
+        assert.deepEqual(instance.models, []);
+        const bad = await call('set_models', { models: [''] }).then(() => null, (err) => err);
+        assert.equal(bad?.code, 'invalid_input');
+        store.close();
+    });
 });
