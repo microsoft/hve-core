@@ -358,9 +358,9 @@ export function optionalSkillStatusMeta(entry) {
             return { icon: 'check-circle', label: 'Completed', tone: 'success' };
         case 'skipped':
         default:
-            return by === 'agent'
-                ? { icon: 'dash-circle', label: 'Skipped by agent', tone: 'muted' }
-                : { icon: 'circle', label: 'Optional', tone: 'muted' };
+            if (by === 'agent') return { icon: 'dash-circle', label: 'Skipped by agent', tone: 'muted' };
+            if (by === 'user' || by === 'canvas') return { icon: 'dash-circle', label: 'Skipped', tone: 'muted' };
+            return { icon: 'circle', label: 'Optional', tone: 'muted' };
     }
 }
 
