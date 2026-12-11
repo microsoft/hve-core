@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas
 description: Canvas extension for following and steering RPI sessions through planning, implementation, review, follow-up, and optional skills
 author: Microsoft
-ms.date: 2026-12-10
+ms.date: 2026-12-11
 ms.topic: reference
 keywords:
   - canvas
@@ -220,7 +220,9 @@ A website source reads as the research file wrote it, with its link labeled by i
 
 Relative links in research, plans, changes records, and reviews, such as a task's References, open the same way. A code span after the link's colon, as in `` [path](path): `symbol` ``, sets the place. The file sheet for a change offers Show the file and Open in VS Code.
 
-A cited path that is not a file in the workspace appears in the problems list, and the RPI Agent fixes it. The research template asks for each code location as a workspace-relative path followed by its heading or symbol in backticks, with several locations separated by semicolons.
+Cross-repo and external code citations (such as `repo@ref:path/to/file.ts`, `owner/repo@ref:path`, or `../other-repo/file.ts`) render cleanly with an external repository badge without warning.
+A plain workspace-relative path that is not a file in this workspace appears in the problems list so the RPI Agent can fix it.
+The research template asks for each code location as a workspace-relative path (or repo-prefixed external reference) followed by its heading or symbol in backticks, with several locations separated by semicolons.
 
 ## Requirements
 
@@ -259,7 +261,10 @@ To show a task in another local Copilot session, pass that session's ID with a `
 ```
 
 `session` alone shows that session's current task, and `session` with `task` shows a task of that session by its ID or as `current`. The canvas reads the session's workspace from `workspace.yaml` in the session's folder under `~/.copilot/session-state/`, or under `COPILOT_HOME` when that is set.
-An open that cannot read the session fails with the reason, such as a session that is not on this machine or a workspace with no `.copilot-tracking` folder. A reopen of such a canvas shows Not connected with the same reason. Cloud sessions have no local workspace, so this input does not reach them. The canvas refuses a session ID that is not a UUID, a state path outside that workspace's `.copilot-tracking` folder, and a tracking folder that is a symbolic link.
+When `open_canvas` or `show_task` targets `task: "current"` (or `session` alone) on an existing workspace before `.copilot-tracking/` or its first `*-state.json` exists, the canvas enters a calm waiting state (`waiting-for-rpi`) and connects automatically as soon as state is written (via live polling while open and on `get_state`).
+An open that cannot read the session fails with the reason, such as a session that is not on this machine, a missing workspace directory, or a tracking folder that is a symbolic link.
+A reopen of a remembered canvas whose session is gone shows Not connected with the reason. Cloud sessions have no local workspace, so this input does not reach them.
+The canvas refuses a session ID that is not a UUID, a state path outside that workspace's `.copilot-tracking` folder, and a tracking folder that is a symbolic link.
 
 Opening a canvas without input keeps what it shows. When the host reopens a canvas, it repeats an input the canvas was opened with: after an extension reload, its latest open's input, and after a restart of the chat session, its first open's input. The canvas cannot tell that input from a new request, so any open of a canvas that is not open yet, in a conversation that has shown it, returns it to what it showed last.
 An open of a canvas that is already showing works as usual. When a reopen overrides an open's input, the open result says so; use `show_task` to show another task.
