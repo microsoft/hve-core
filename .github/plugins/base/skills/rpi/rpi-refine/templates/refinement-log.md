@@ -26,7 +26,7 @@ Order findings by severity and net simplification impact. When no substantive fi
 
 {{plain_language_explanation_of_what_can_be_removed_simplified_or_reworked_and_why}}
 
-* Related scope: {{Pxx_Pxx_Txx_CH_xxx_or_touched_surface}}
+* Related scope: {{Pxx_Pxx_Txx_or_touched_surface}}
 * Dimension: {{Logic_and_branching_Error_boundaries_Performance_and_resources_Conventions_Dependencies_and_SDKs_Language_and_version_features_Assumptions_and_architecture_Tests_Future_mistake_prevention_Documents_and_domain_language_or_Infrastructure_and_configuration}}
 * Current state and evidence: {{what_exists_now_with_workspace_relative_paths_and_symbols_or_headings}}
 * What to remove or rework: {{concrete_removal_simplification_consolidation_or_redesign_target}}
@@ -92,7 +92,7 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Review scope: {{full_task_or_bounded_pxx_or_pxx_txx_scope}}
 * Evidence readiness: {{available_artifacts_and_changed_files}}
 * Active read-only and trust boundaries: {{refinement_record_only_and_security_trust_boundary_preservation}}
-* Authority: the main agent performs the refinement analysis, verifies any targeted helper lookups, and writes findings; final outcome, route dispositions, and continuation live in Parent Decision Record
+* Authority: during Review, runs in fresh isolated context by default (an isolated subagent or fresh session reading canonical artifacts and git diff), falling back to inline main-agent execution when subagents=none, dispatch is unavailable, or invoked standalone; the reviewing agent verifies any targeted helper lookups and writes findings, while final outcome, route dispositions, and continuation live in Parent Decision Record
 * Initial blockers: {{none_or_active_blocker_with_next_action}}
 
 ### Lens Coverage and Kept-As-Is Summary

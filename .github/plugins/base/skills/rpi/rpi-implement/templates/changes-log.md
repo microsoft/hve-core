@@ -89,7 +89,8 @@ For a follow-up-only update, record why the item is outside immediate scope and 
 
 ## Follow-Up Items
 
-* Canonical plan list: [.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md](../../plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md), `## Follow-Up Items`
+Canonical plan list: [.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md](../../plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md), `## Follow-Up Items`
+
 * {{none_or_follow_up_item_mirrored_from_the_plan_with_reason_and_owner_or_next_action}}
 
 ## Return-to-Caller State

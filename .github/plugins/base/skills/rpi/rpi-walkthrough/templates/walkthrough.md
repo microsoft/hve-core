@@ -6,6 +6,6 @@
 
 ## Entries
 
-| # | Type                   | Reference                                      | Decision or requested change | Rationale     | Disposition                                                   | Outcome or handoff |
-|---|------------------------|------------------------------------------------|------------------------------|---------------|---------------------------------------------------------------|--------------------|
-| 1 | {{decision \| change}} | {{workspace/relative/path.ext symbol/heading}} | {{item}}                     | {{rationale}} | {{open \| applied now \| handed off \| deferred \| declined}} | {{outcome}}        |
+| # | Type                   | Reference                                             | Decision or requested change | Rationale     | Disposition                                                   | Outcome or handoff |
+|---|------------------------|-------------------------------------------------------|------------------------------|---------------|---------------------------------------------------------------|--------------------|
+| 1 | {{decision \| change}} | {{workspace/relative/path.ext}}#{{symbol_or_heading}} | {{item}}                     | {{rationale}} | {{open \| applied now \| handed off \| deferred \| declined}} | {{outcome}}        |
