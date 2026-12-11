@@ -1214,10 +1214,10 @@ export function createCanvasServer(deps) {
             const data = { phase: request.phase ?? null, itemId: request.itemId ?? null, at: now() };
             if (clients.size === 0) {
                 pendingFocus = data;
-            } else {
-                broadcast('focus', data);
+                return { delivered: false, reason: 'No canvas page is connected; focus request queued until a page connects.' };
             }
-            return { delivered: clients.size > 0 };
+            broadcast('focus', data);
+            return { delivered: true };
         },
 
         /** Tells the page that the selected session changed. `detail.sessions` says the picker's sessions changed, so an open picker fetches them again. */

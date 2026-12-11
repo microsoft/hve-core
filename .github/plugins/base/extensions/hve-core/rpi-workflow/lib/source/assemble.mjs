@@ -496,7 +496,9 @@ export function assembleSession(input) {
     }));
     const discoveries = [
         ...(changes?.planUpdates ?? []).map((update) => ({ kind: 'plan-change', title: update.title, detail: plainText(update.markdown), taskId: idsIn(`${update.title} ${update.area} ${update.markdown}`, TASK_ID)[0] ?? null })),
-        ...(changes?.followUps ?? []).map((item) => ({ kind: 'follow-up', title: truncate(plainText(item), 120), detail: plainText(item).length > 120 ? plainText(item) : '', taskId: idsIn(item, TASK_ID)[0] ?? null })),
+        ...(changes?.followUps ?? [])
+            .filter((item) => !/^canonical plan list:/i.test(plainText(item)))
+            .map((item) => ({ kind: 'follow-up', title: truncate(plainText(item), 120), detail: plainText(item).length > 120 ? plainText(item) : '', taskId: idsIn(item, TASK_ID)[0] ?? null })),
     ].map((item, index) => ({ id: `DS-${pad(index + 1)}`, decisionId: null, planUpdate: null, at: null, ...item }));
     const validationRows = (rows, source) => rows.map((row) => {
         const status = validationOf(row.status);
@@ -679,7 +681,7 @@ export function assembleSession(input) {
                 if (!execution) return index < activeIndex ? 'done' : 'active';
                 return /^started$/i.test(execution) ? 'active' : /^blocked/i.test(execution) ? 'blocked' : 'done';
             }
-            case 'followup': return review || refinement || completed || (reviewSkipped && changesComplete) ? 'done' : null;
+            case 'followup': return completed || ((review || refinement || (reviewSkipped && changesComplete)) && state.followUps.length > 0) ? 'done' : null;
             default: return null;
         }
     };
