@@ -316,6 +316,24 @@ export const FEEDBACK_KIND = Object.freeze({
 
 export const OPTIONAL_SKILL_ORDER = Object.freeze(['challenger', 'research', 'plan_critique', 'refine']);
 
+/** Unified phase selector order for Workflow preferences covering both core and optional phases. */
+export const PREF_PHASE_GROUPS = Object.freeze([
+    Object.freeze({ id: 'core', label: 'Core phases', keys: Object.freeze(['plan', 'implement', 'review', 'followup']) }),
+    Object.freeze({ id: 'optional', label: 'Optional phases', keys: Object.freeze(['challenger', 'plan_critique', 'refine', 'research']) }),
+]);
+
+/** Maps each selectable phase key in Workflow preferences to its owning `execution_plan` phase key. */
+export const PREF_EXECUTION_PHASE = Object.freeze({
+    plan: 'plan',
+    implement: 'implement',
+    review: 'review',
+    followup: 'followup',
+    research: 'research',
+    challenger: 'plan',
+    plan_critique: 'plan',
+    refine: 'review',
+});
+
 export const OPTIONAL_SKILL_UI = Object.freeze({
     challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', icon: 'question', phase: 'plan' }),
     research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', icon: 'search', phase: 'research' }),
@@ -362,6 +380,101 @@ export function optionalSkillStatusMeta(entry) {
             if (by === 'user' || by === 'canvas') return { icon: 'dash-circle', label: 'Skipped', tone: 'muted' };
             return { icon: 'circle', label: 'Optional', tone: 'muted' };
     }
+}
+
+/**
+ * Circle-checkmark icon metadata for optional phases on the top rail and in Workflow preferences:
+ * dotted circle = optional/not run, solid circle = scheduled/will run, active dot = running,
+ * green check = completed, green circle with slash = completed earlier & updating, slash circle = disabled.
+ *
+ * @param {{ status?: string, decidedBy?: string } | null | undefined} entry
+ * @param {{ pendingAction?: string | null, updating?: boolean }} [options]
+ */
+export function optionalRailCircle(entry, options = {}) {
+    const status = entry?.status ?? 'skipped';
+    const by = entry?.decidedBy ?? 'default';
+    const pending = options.pendingAction ?? null;
+    if (pending === 'request') {
+        if (status === 'completed' || options.updating) {
+            return { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' };
+        }
+        return { icon: 'circle', label: 'Requested', tone: 'user', tip: 'Pending request — scheduled to run' };
+    }
+    if (pending === 'disable') {
+        return { icon: 'slash-circle', label: 'Disabling', tone: 'muted', tip: 'Pending disable' };
+    }
+    if (pending === 'skip') {
+        return { icon: 'dash-circle', label: 'Skipping', tone: 'muted', tip: 'Pending skip' };
+    }
+    if (options.updating) {
+        return { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' };
+    }
+    switch (status) {
+        case 'completed':
+            return { icon: 'check-circle', label: 'Completed', tone: 'success', tip: 'Completed' };
+        case 'running':
+            return { icon: 'active', label: 'Running', tone: 'accent', tip: 'Running now' };
+        case 'included':
+            return { icon: 'circle', label: by === 'agent' ? 'Included by agent' : 'Included', tone: by === 'agent' ? 'agent' : 'accent', tip: 'Scheduled to run' };
+        case 'requested':
+            return { icon: 'circle', label: 'Requested', tone: 'user', tip: 'Requested — scheduled to run' };
+        case 'disabled':
+            return { icon: 'slash-circle', label: 'Disabled', tone: 'muted', tip: 'Disabled' };
+        case 'skipped':
+        default:
+            return {
+                icon: 'dash-circle',
+                label: by === 'agent' ? 'Skipped by agent' : (by === 'user' || by === 'canvas') ? 'Skipped' : 'Optional',
+                tone: 'muted',
+                tip: by === 'agent' ? 'Skipped by agent — click to request' : (by === 'user' || by === 'canvas') ? 'Skipped — click to request' : 'Optional — not selected to run yet',
+            };
+    }
+}
+
+/**
+ * Returns the set of phases that were completed earlier (`done` / `provided` / `completed`)
+ * and will be updated or partially repeated based on active or pending optional-phase requests
+ * (such as requesting Research after Plan or Implement has already completed).
+ *
+ * @param {any} session
+ * @param {any} view
+ * @returns {Set<string>}
+ */
+export function partialRepeatPhases(session, view) {
+    const repeating = new Set();
+    if (!session) return repeating;
+    const opt = session.optionalSkills ?? {};
+    const pending = view?.pendingSkillControls ?? {};
+    const phaseDone = (phase) => {
+        const s = session.phases?.[phase]?.status;
+        return s === 'done' || s === 'provided';
+    };
+
+    const researchPendingReq = pending.research?.action === 'request';
+    const researchQueuedOrActive = researchPendingReq || opt.research?.status === 'requested' || opt.research?.status === 'running';
+    if (researchPendingReq && (opt.research?.status === 'completed' || phaseDone('research'))) {
+        repeating.add('research');
+    }
+    if (researchQueuedOrActive) {
+        if (phaseDone('plan')) repeating.add('plan');
+        if (phaseDone('implement')) repeating.add('implement');
+    }
+
+    const planSkillReqs = pending.plan_critique?.action === 'request'
+        || pending.challenger?.action === 'request'
+        || opt.plan_critique?.status === 'requested'
+        || opt.challenger?.status === 'requested';
+    if (planSkillReqs && phaseDone('plan')) {
+        repeating.add('plan');
+        if (phaseDone('implement')) repeating.add('implement');
+    }
+
+    const refineReq = pending.refine?.action === 'request' || opt.refine?.status === 'requested';
+    if (refineReq && phaseDone('review')) {
+        repeating.add('review');
+    }
+
+    return repeating;
 }
 
 export const ISOLATION_META = vocab([

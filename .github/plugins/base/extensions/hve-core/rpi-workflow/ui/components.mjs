@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, chip, confidenceMeta, DECISION_STATUS, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, FEEDBACK_KIND, FEEDBACK_STATE, fullTime, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, RAIL_PHASES, relTime, sr, timeEl } from './dom.mjs';
+import { badge, button, chip, confidenceMeta, DECISION_STATUS, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, FEEDBACK_KIND, FEEDBACK_STATE, fullTime, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalRailCircle, optionalSkillStatusMeta, partialRepeatPhases, PHASE_META, plural, PREF_EXECUTION_PHASE, PREF_PHASE_GROUPS, RAIL_PHASES, relTime, sr, timeEl } from './dom.mjs';
 import { renderInline, renderMarkdown } from './markdown.mjs';
 import { evidenceSource } from './source-view.mjs';
 
@@ -1199,19 +1199,71 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
 }
 
 /**
- * Deterministic 4-column top control bar listing Challenge, Research, Critique, and Refine with zero layout bounce.
+ * Prominent Request research action bar rendered inside the Research phase view (works in any active phase).
+ * Queues a `skill-control` (`skill: 'research'`, `action: 'request'`) with an optional topic note and notes
+ * when already-completed downstream phases (`Plan`, `Implement`) will update with new findings.
  *
  * @param {any} ctx
  */
-export function optionalSkillsBar(ctx) {
-    const pendingCount = Object.values(ctx.data.view?.pendingSkillControls ?? {}).filter((item) => item.state === 'queued').length;
-    return h('div', { class: 'skills-bar-inner' },
-        h('div', { class: 'skills-bar-head' },
-            icon('sliders', { className: 'skills-bar-icon' }),
-            h('span', { class: 'skills-bar-title', text: 'Optional phases' }),
-            pendingCount ? h('span', { class: 'skills-bar-count', title: `${plural(pendingCount, 'change')} pending` }, String(pendingCount)) : null),
-        h('ul', { class: 'skills-list', 'aria-label': 'Optional phases' },
-            OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { variant: 'chip' })))));
+export function researchRequestBar(ctx) {
+    if (ctx.readOnly) return null;
+    const { session, view } = ctx.data;
+    const entry = session.optionalSkills?.research ?? { status: 'skipped', decidedBy: 'default', reason: null };
+    const pending = view?.pendingSkillControls?.research ?? null;
+    const repeating = partialRepeatPhases(session, view);
+    const circle = optionalRailCircle(entry, { pendingAction: pending?.action ?? null, updating: repeating.has('research') });
+    const sending = Boolean(pending) && isSending(ctx, pending);
+    const completedBefore = entry.status === 'completed' || session.phases?.research?.status === 'done' || session.phases?.research?.status === 'provided';
+    const downstreamDone = ['plan', 'implement'].filter((p) => {
+        const s = session.phases?.[p]?.status;
+        return s === 'done' || s === 'provided';
+    }).map((p) => PHASE_META[p].label);
+    const topicVal = ctx.ui.researchTopic ?? '';
+    const isPendingRequest = !sending && pending?.state === 'queued' && pending.action === 'request';
+
+    const submit = (event) => {
+        event.preventDefault();
+        const topic = (ctx.ui.researchTopic ?? '').trim();
+        const cascade = downstreamDone.length ? `Update ${downstreamDone.join(' and ')} with new findings as needed.` : '';
+        const note = [topic, cascade].filter(Boolean).join(' ');
+        ctx.act.toggleOptionalSkill('research', 'request', note);
+        ctx.ui.researchTopic = '';
+    };
+
+    return h('section', { class: ['research-request-bar', isPendingRequest ? 'is-pending' : null], 'aria-label': 'Request research' },
+        h('div', { class: 'research-request-head' },
+            h('span', { class: 'research-request-status' },
+                icon(circle.icon, { className: `tone-${circle.tone}-fg` }),
+                h('strong', { text: completedBefore ? 'Research completed' : 'Research' }),
+                badge(isPendingRequest ? { icon: 'person', label: 'Pending: Request', tone: 'user' } : sending ? SENDING : optionalSkillStatusMeta(entry))),
+            downstreamDone.length
+                ? h('span', { class: 'meta research-request-cascade', text: `Requesting research will update completed ${downstreamDone.join(' & ')} with new findings.` })
+                : null),
+        isPendingRequest
+            ? h('div', { class: 'btn-row research-request-actions' },
+                pending.text ? h('span', { class: 'meta', text: pending.text }) : null,
+                button('Undo request', {
+                    iconName: 'undo',
+                    className: 'skill-btn',
+                    attrs: { 'data-key': 'research-req-undo' },
+                    onClick: () => ctx.act.undoSkillControl('research', pending.id),
+                }))
+            : h('form', { class: 'research-request-form', onsubmit: submit },
+                h('input', {
+                    type: 'text',
+                    id: 'research-request-topic',
+                    class: 'pref-input research-request-input',
+                    value: topicVal,
+                    placeholder: 'Topic or question to investigate (optional)…',
+                    'aria-label': 'Topic or question to investigate',
+                    oninput: (event) => { ctx.ui.researchTopic = event.target.value; },
+                }),
+                h('button', {
+                    type: 'submit',
+                    class: 'btn btn-primary',
+                    disabled: sending,
+                    dataset: { key: 'research-request-btn' },
+                }, icon('search'), h('span', { text: completedBefore ? 'Request more research' : 'Request research' }))));
 }
 
 /** Debounce delay in milliseconds for filtering the Workflow preferences Model combobox. */
@@ -1572,12 +1624,17 @@ function modelCombobox(ctx, draft, models) {
 export function workflowPreferencesPanel(ctx) {
     const open = ctx.ui.openDetails.has('workflow-prefs');
     const summaryData = collectWorkflowPreferences(ctx);
-    const draftPhase = ctx.ui.prefDraft?.phase ?? ctx.ui.phase ?? 'plan';
-    const effective = effectiveExecutionPlan(ctx, draftPhase);
-    const draft = ctx.ui.prefDraft?.phase === draftPhase
+    const { session, view } = ctx.data;
+    const repeating = partialRepeatPhases(session, view);
+    const selectedKey = ctx.ui.prefDraft?.selected ?? ctx.ui.prefDraft?.phase ?? ctx.ui.phase ?? 'plan';
+    const isOptionalSelected = OPTIONAL_SKILL_ORDER.includes(selectedKey);
+    const execPhase = PREF_EXECUTION_PHASE[selectedKey] ?? 'plan';
+    const effective = effectiveExecutionPlan(ctx, execPhase);
+    const draft = ctx.ui.prefDraft?.selected === selectedKey
         ? ctx.ui.prefDraft
-        : { phase: draftPhase, target: effective.target, subagents: effective.subagents, model: effective.model ?? '', note: effective.note ?? '' };
-    const phaseLabel = PHASE_META[draft.phase]?.label ?? draft.phase;
+        : { selected: selectedKey, phase: execPhase, target: effective.target, subagents: effective.subagents, model: effective.model ?? '', note: effective.note ?? '' };
+    const selectedLabel = isOptionalSelected ? OPTIONAL_SKILL_UI[selectedKey].label : (PHASE_META[selectedKey]?.label ?? selectedKey);
+    const execPhaseLabel = PHASE_META[execPhase]?.label ?? execPhase;
     const models = availableModelsOf(ctx);
 
     const countBadge = summaryData.pendingCount > 0
@@ -1589,36 +1646,47 @@ export function workflowPreferencesPanel(ctx) {
     const patchDraft = (patch) => ctx.act.setWorkflowPrefDraft({ ...draft, ...patch });
 
     const phaseStrip = h('div', { class: 'pref-phase-picker' },
-        h('span', { class: 'pref-section-label', id: 'prefPhaseLabel', text: 'Edit phase preferences' }),
-        h('div', { class: 'pref-phase-tabs', role: 'group', 'aria-labelledby': 'prefPhaseLabel' },
-            RAIL_PHASES.map((phase) => {
-                const selected = phase === draft.phase;
-                const hasOverride = summaryData.phasesWithOverrides.has(phase);
-                return h('button', {
-                    type: 'button',
-                    class: ['pref-phase-tab', selected ? 'is-selected' : null, hasOverride ? 'has-override' : null],
-                    'aria-pressed': String(selected),
-                    dataset: { key: `pref-phase-${phase}`, prefPhase: phase },
-                    title: `Edit preferences for ${PHASE_META[phase].label}${hasOverride ? ' (customized)' : ''}`,
-                    onclick: () => ctx.act.selectWorkflowPrefPhase(phase),
-                },
-                icon(PHASE_META[phase].icon, { className: 'pref-phase-tab-icon' }),
-                h('span', { text: PHASE_META[phase].label }),
-                hasOverride ? h('span', { class: 'pref-phase-dot', 'aria-hidden': 'true' }) : null);
-            })));
+        PREF_PHASE_GROUPS.map((group) => h('div', { class: 'pref-phase-group' },
+            h('span', { class: 'pref-section-label', id: `prefGroup-${group.id}`, text: group.id === 'core' ? 'Core phases' : 'Optional phases' }),
+            h('div', { class: 'pref-phase-tabs', role: 'group', 'aria-labelledby': `prefGroup-${group.id}` },
+                group.keys.map((key) => {
+                    const selected = key === selectedKey;
+                    const isOpt = group.id === 'optional';
+                    const optEntry = isOpt ? (session.optionalSkills?.[key] ?? { status: 'skipped', decidedBy: 'default', reason: null }) : null;
+                    const optPending = isOpt ? (view?.pendingSkillControls?.[key] ?? null) : null;
+                    const circle = isOpt ? optionalRailCircle(optEntry, { pendingAction: optPending?.action ?? null, updating: key === 'research' && repeating.has('research') }) : null;
+                    const label = isOpt ? OPTIONAL_SKILL_UI[key].label : PHASE_META[key].label;
+                    const hasOverride = isOpt
+                        ? Boolean(optPending || (optEntry && (optEntry.decidedBy === 'user' || optEntry.decidedBy === 'canvas')))
+                        : summaryData.phasesWithOverrides.has(key);
+                    return h('button', {
+                        type: 'button',
+                        class: ['pref-phase-tab', selected ? 'is-selected' : null, hasOverride ? 'has-override' : null, isOpt ? 'is-optional-tab' : null],
+                        'aria-pressed': String(selected),
+                        dataset: { key: `pref-phase-${key}`, prefPhase: key },
+                        title: isOpt ? `${label}: ${circle.label} — ${circle.tip}` : `Edit preferences for ${label}${hasOverride ? ' (customized)' : ''}`,
+                        onclick: () => ctx.act.selectWorkflowPrefPhase(key),
+                    },
+                    isOpt
+                        ? icon(circle.icon, { className: `pref-phase-tab-icon tone-${circle.tone}-fg` })
+                        : icon(PHASE_META[key].icon, { className: 'pref-phase-tab-icon' }),
+                    h('span', { text: label }),
+                    !isOpt && hasOverride ? h('span', { class: 'pref-phase-dot', 'aria-hidden': 'true' }) : null);
+                })))));
 
     const activeCards = summaryData.items.length
         ? h('div', { class: 'workflow-prefs-active' },
             h('h4', { class: 'group-title', text: 'Active & pending' }),
             h('ul', { class: 'pref-summary-list', 'aria-label': 'Active and pending workflow preferences' },
                 summaryData.items.map((item) => {
-                    const phaseTag = item.phase
+                    const clickTarget = item.phase ?? item.key ?? null;
+                    const phaseTag = clickTarget
                         ? h('button', {
                             type: 'button',
                             class: ['pref-phase-pill', `tone-${item.tone}`],
-                            dataset: { key: `pref-edit-${item.phase}`, prefPhase: item.phase },
+                            dataset: { key: `pref-edit-${clickTarget}`, prefPhase: clickTarget },
                             title: `Load ${item.badgeLabel} settings into the editor above`,
-                            onclick: () => ctx.act.selectWorkflowPrefPhase(item.phase),
+                            onclick: () => ctx.act.selectWorkflowPrefPhase(clickTarget),
                         }, icon(item.icon), h('span', { text: item.badgeLabel }))
                         : h('span', { class: ['pref-phase-pill', `tone-${item.tone}`] }, icon(item.icon), h('span', { text: item.badgeLabel }));
                     const statusPill = item.status === 'pending'
@@ -1628,7 +1696,7 @@ export function workflowPreferencesPanel(ctx) {
                             : chip('Active', 'teal');
                     return h('li', {
                         class: ['pref-card', `is-${item.status}`, item.phase ? 'is-phase-card' : null],
-                        dataset: item.phase ? { prefCardPhase: item.phase } : undefined,
+                        dataset: item.phase ? { prefCardPhase: item.phase } : item.key ? { prefCardSkill: item.key } : undefined,
                     },
                     h('div', { class: 'pref-card-head' },
                         phaseTag,
@@ -1649,6 +1717,10 @@ export function workflowPreferencesPanel(ctx) {
                 })))
         : null;
 
+    const optionalControlBlock = isOptionalSelected
+        ? h('div', { class: 'pref-opt-control' }, optionalSkillControl(ctx, selectedKey, { prefix: 'prefs-', variant: 'row' }))
+        : null;
+
     const body = h('div', { class: 'workflow-prefs-body' },
         h('p', { class: 'meta workflow-prefs-scope', text: 'Changes apply to this session / coordinator unless saved below.' }),
         phaseStrip,
@@ -1660,7 +1732,11 @@ export function workflowPreferencesPanel(ctx) {
             },
         },
         h('fieldset', { class: 'pref-editor' },
-            h('legend', { class: 'pref-editor-legend', text: `Settings for ${phaseLabel}` }),
+            h('legend', { class: 'pref-editor-legend', text: `Settings for ${selectedLabel}` }),
+            optionalControlBlock,
+            isOptionalSelected && execPhase !== selectedKey
+                ? h('p', { class: 'meta pref-parent-note', text: `Execution settings apply to ${execPhaseLabel}:` })
+                : null,
             h('div', { class: 'pref-grid' },
                 h('label', { class: 'pref-field' },
                     h('span', { class: 'pref-label', text: 'Execution' }),
@@ -1699,7 +1775,7 @@ export function workflowPreferencesPanel(ctx) {
                     oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, note: event.target.value }, false),
                 }, draft.note ?? '')),
             h('div', { class: 'btn-row pref-actions' },
-                h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: `Queue ${phaseLabel} preference` }))))),
+                h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: `Queue ${execPhaseLabel} preference` }))))),
         activeCards,
         h('div', { class: 'workflow-prefs-save' },
             h('p', { class: 'pref-save-title', text: 'Make permanent (optional)' }),
