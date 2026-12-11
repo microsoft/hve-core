@@ -64,7 +64,7 @@ Subagents are also useful for narrow, parallel read-only lookups that feed refin
 * Checking existing test suites for overlapping assertions or tracing fixtures that drove extra production branches.
 * Scanning documentation and configuration trees for duplicate, misplaced, or conflicting rules.
 
-When dispatching an isolated refinement pass or targeted lookup subagents, run independent lookups in parallel with a read-only boundary and no nested subagents:
+When dispatching an isolated refinement pass or targeted lookup subagents, dispatch `general-purpose` subagents with complete, self-contained prompts (or custom subagents explicitly designated for `rpi-refine` via their `description`, `AGENTS.md`, or loaded skill instructions) in parallel with a read-only boundary and no nested subagents:
 
 * Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the subtask's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
 * Verify every cited workspace file before recording an `RF-xxx` finding, discard anything that adds ceremony or weakens a trust boundary, and record isolation/helper usage and verification under `### Scope and Evidence`.
