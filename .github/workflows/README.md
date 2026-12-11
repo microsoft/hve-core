@@ -284,13 +284,14 @@ identity.
 `extension-marketplace-publish.yml` has four jobs: `validate-inputs`, `verify`, `prepare-publisher`, and `publish`. Input validation resolves immutable release and protected-main commits before Marketplace environment activation. Verification downloads the one VSIX and checks its lane-specific attestation. Publisher preparation builds the minimal locked `vsce` toolchain from protected `main`. The protected publish job re-verifies provenance, obtains Azure OIDC, and invokes `vsce` directly.
 
 Tag governance is a mandatory activation prerequisite. Both rulesets are
-active: `release-tags-creation-by-release-app` restricts creation only and
-grants a bypass to the Release App, and `release-tags-immutable` restricts
-updates, deletion, and force pushes with no bypass. No release has run under
-them yet. `extension-provenance-signer.yml` checks both before packaging; it
-cannot see bypass lists, so an administrator audits them before each release.
-Marketplace environment reviewers and Azure OIDC claim policy remain external
-controls.
+active: `release-tags-creation-by-release-app` restricts tag creation, and
+`release-tags-immutable` restricts updates, deletion, and force pushes. The
+intended bypass policy is a creation bypass only for the Release App and no
+bypass for the immutable ruleset, but the current maintainer role cannot read
+the actor lists. `extension-provenance-signer.yml` checks the visible rules
+before packaging; an administrator verifies both hidden bypass lists before
+each release. Marketplace environment reviewers and Azure OIDC claim policy
+remain external controls.
 
 This architecture does not establish SLSA Build Level 3. Future Stable and
 PreRelease releases still require successful runtime evidence, active
