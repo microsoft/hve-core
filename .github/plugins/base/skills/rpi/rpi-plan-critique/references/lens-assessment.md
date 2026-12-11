@@ -18,7 +18,7 @@ Run Coverage, Evidence, Executability, and Risk for an initial critique. For a f
 
 ## Dispatch
 
-Fill in this assignment for each lens and dispatch standard read-only fresh-context subagents (`general-purpose` or `explore`) in one parallel batch before reading any return:
+Fill in this self-contained assignment for each lens and dispatch fresh-context `general-purpose` subagents (or custom subagents explicitly designated for `rpi-plan-critique` via their `description`, `AGENTS.md`, or loaded skill instructions) in one parallel batch before reading any return:
 
 ```text
 Lens: <name>. <question from the Lenses table>
