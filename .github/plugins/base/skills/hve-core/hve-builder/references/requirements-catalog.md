@@ -27,7 +27,7 @@ Before editing an existing artifact, capture its purpose, activation, inputs, ou
 
 ## 2. Outcome, Structure & Signal Density
 
-* **Outcome before process:** state the desired end state and checkable success criteria before procedural steps.
+* **Outcome before process:** lead with the desired end state (`## Goal`) before procedural steps (`## Flow`), and define checkable `## Success Criteria` (placed directly after `## Goal` or after `## Flow`/`## Inputs` per the standard skill template).
 * **Frontier signal density:** encode non-obvious invariants, codebase conventions, and real failure modes models still hit; strip basic language syntax, stdlib trivia, and generic textbook rules frontier models already follow.
 * **Stop rules & missing evidence:** define when to stop and how to surface gaps honestly so missing evidence never becomes a silent pass.
 * **Explain non-obvious constraints once:** state the reason behind a non-obvious rule at its narrowest scope; reserve forceful wording for tested, enforceable, or safety-critical boundaries.
@@ -55,7 +55,7 @@ Before editing an existing artifact, capture its purpose, activation, inputs, ou
 * **Keep dedicated `.agent.md` subagents rare:** author a dedicated `.agent.md` subagent only when you need (a) consistent specific agent instructions across callers, (b) explicit `tools:` scoping to grant special tools or restrict tools, and/or (c) shared instructions or templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) so internal skills stay out of the ambient model catalog and do not pollute context. Otherwise, let the running parent agent dispatch a standard subagent directly with tailored instructions and explicitly name any skills to use.
 * **Explicit subagent parameters (`model`, `reasoning_effort`, `context_tier`):** whenever dispatching a subagent, explicitly choose `model`, `reasoning_effort`, and `context_tier` for the subtask instead of omitting them (omitting them inherits the calling model, wasting latency and cost on routine work).
 * **Same-family latest defaults:** select from the live models exposed by the subagent tool, matching model capability, `reasoning_effort`, and `context_tier` to the subtask and defaulting to the latest models in the calling model's family. User and repository instructions always override these defaults.
-* **Fresh-context independent review by default:** verify non-trivial changes with an isolated read-only subagent or fresh session reading canonical disk files and `git diff` without author reasoning, and state what to ignore so the reviewer does not over-report.
+* **Fresh-context independent review by default:** verify changes with an isolated read-only subagent or fresh session reading canonical disk files and `git diff` without author reasoning, and state what to ignore so the reviewer does not over-report.
 * **Bounded dispatch contracts:** specify inputs, read/write boundaries, return shape, consuming step, and whether nested dispatch is allowed. Remember subagents receive no custom instructions; supply required rules via their body, preloaded skill, or dispatch prompt.
 * **Preserve non-tool capability surface:** keep existing `skills`, `hooks`, and other non-tool capability fields during `improve`/`refactor` unless caller direction or verified evidence justifies changing them.
 
@@ -77,7 +77,7 @@ Agent and subagent `tools:` configuration is a user-managed opaque boundary. HVE
 Evaluate against current requirements before removing; do not delete required behavior blindly.
 
 * Leaving subagent `model`, `reasoning_effort`, and `context_tier` unset (silently inheriting a slower or more expensive calling model).
-* Self-reviewing non-trivial authored work in the same context when fresh-context subagent review is available.
+* Self-reviewing authored work in the same context when fresh-context subagent review is available.
 * Teaching basic language syntax, stdlib APIs, or textbook conventions frontier models already know.
 * Mandatory STRIDE threat models, security classification boilerplate, or RAI disclaimers on simple local skills with no external trust boundary.
 * Persona-only prompts, all-caps persistence directives, repeated rules, and manual chain-of-thought ("think step by step") prose.

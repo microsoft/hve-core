@@ -30,7 +30,7 @@ Create, improve, refactor, replace, review, or validate instructions, agents, su
 
 Use `hve-builder` whenever an instruction file, agent, subagent, or skill is being created, upgraded, refactored, replaced, reviewed, or validated. Authoring applies the instruction-quality requirements catalog, targeted local validation, and fresh-context review against the review rubric.
 
-By default, the parent dispatches a standard read-only fresh-context subagent against canonical disk files and `git diff`, explicitly selecting same-family `model`, `reasoning_effort`, and `context_tier`, then verifies each finding, applies accepted corrections in one batch, and runs targeted closure. Self-review is used only when subagent dispatch is unavailable or the edit is trivial.
+By default, the parent dispatches a standard read-only fresh-context subagent against canonical disk files and `git diff`, explicitly selecting same-family `model`, `reasoning_effort`, and `context_tier`, then verifies each finding, applies accepted corrections in one batch, and runs targeted closure. Self-review is used only when subagent dispatch is unavailable.
 
 Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements; replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only.
 
