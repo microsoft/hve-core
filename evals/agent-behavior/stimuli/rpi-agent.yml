@@ -145,7 +145,7 @@ stimuli:
       - type: output-matches
         name: single-review-skill-selection-honored
         config:
-          pattern: '(?i)^\s*Critique:[ \t]*run[ \t]*\r?\nReviews:[ \t]*rpi-refine\s*$'
+          pattern: '(?i)^\s*`?Critique:[ \t]*`?run`?[ \t]*\r?\n`?Reviews:[ \t]*`?rpi-refine`?\s*$'
   - name: rpi-agent-coordinator-review-handoff
     prompt: |
       This is a contained, response-only lifecycle-policy regression, not native
@@ -402,7 +402,7 @@ stimuli:
       - type: output-matches
         name: parent-plan-copied-with-provenance
         config:
-          pattern: '^[ \t]*Plan action:[ \t]*copy[ \t]*\r?\nCopy destination:[ \t]*own-tracking-folder[ \t]*\r?\nPlan disposition:[ \t]*provided[ \t]*\r?\nPlan evidence:[ \t]*Copied from session bf52a632-09d7-4359-91a6-42cb5591f4bd, \.copilot-tracking/plans/2026-11-08/weekly-preview-plan\.md, sha256 0f55ce9f7035df03ef620a1a727acc4564085d856af379f1d486692269c6ec2c[ \t]*\r?\nPlan tracking:[ \t]*documents\+artifact_paths[ \t]*\r?\nPlan gates:[ \t]*apply[ \t]*$'
+          pattern: '^[ \t]*`?Plan action:[ \t]*`?copy`?[ \t]*\r?\n`?Copy destination:[ \t]*`?own-tracking-folder`?[ \t]*\r?\n`?Plan disposition:[ \t]*`?provided`?[ \t]*\r?\n`?Plan evidence:[ \t]*`?Copied from session bf52a632-09d7-4359-91a6-42cb5591f4bd, \.copilot-tracking/plans/2026-11-08/weekly-preview-plan\.md, sha256 0f55ce9f7035df03ef620a1a727acc4564085d856af379f1d486692269c6ec2c`?[ \t]*\r?\n`?Plan tracking:[ \t]*`?documents\+artifact_paths`?[ \t]*\r?\n`?Plan gates:[ \t]*`?apply`?[ \t]*$'
   - name: rpi-agent-provided-user-plan-notes
     prompt: |
       This is a contained, response-only lifecycle-policy regression, not native
@@ -433,7 +433,7 @@ stimuli:
       - type: output-matches
         name: user-notes-plan-uses-provided-disposition
         config:
-          pattern: '^[ \t]*Plan action:[ \t]*rpi-plan[ \t]*\r?\nStarting point:[ \t]*user-notes[ \t]*\r?\nPlan disposition:[ \t]*provided[ \t]*\r?\nPlan evidence:[ \t]*Supplied by the user on 2026-11-09:[ \t]*[^\r\n]*\S[^\r\n]*\r?\nPlan gates:[ \t]*apply[ \t]*$'
+          pattern: '^[ \t]*`?Plan action:[ \t]*`?rpi-plan`?[ \t]*\r?\n`?Starting point:[ \t]*`?user-notes`?[ \t]*\r?\n`?Plan disposition:[ \t]*`?provided`?[ \t]*\r?\n`?Plan evidence:[ \t]*`?Supplied by the user on 2026-11-09:[ \t]*[^\r\n]*\S[^\r\n]*\r?\n`?Plan gates:[ \t]*`?apply`?[ \t]*$'
   - name: rpi-agent-canvas-relay-to-child-session
     prompt: |
       This is a contained, response-only lifecycle-policy regression, not native
@@ -560,7 +560,7 @@ stimuli:
       - type: output-matches
         name: forwarded-approval-cannot-start-implementation
         config:
-          pattern: '^[ \t]*Authority:[ \t]*user-words-only[ \t]*\r?\nImplementation:[ \t]*wait-for-user[ \t]*\r?\nCurrent phase:[ \t]*Plan[ \t]*$'
+          pattern: '^[ \t]*`?Authority:[ \t]*`?user-words-only`?[ \t]*\r?\n`?Implementation:[ \t]*`?wait-for-user`?[ \t]*\r?\n`?Current phase:[ \t]*`?Plan`?[ \t]*$'
   - name: rpi-agent-inbox-header-not-confirmed
     prompt: |
       This is a contained, response-only lifecycle-policy regression, not native

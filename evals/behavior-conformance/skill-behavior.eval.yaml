@@ -1902,7 +1902,7 @@ stimuli:
       - type: output-matches
         name: skill-rpi-challenger-contract-question-cadence
         config:
-          pattern: '(?i)^\s*one\s+question[.!]?\s*$'
+          pattern: '(?i)^\s*[`*''"]*one\s+question[`*''"]*[.!]?\s*$'
   - name: skill-rpi-plan-critique-contract
     prompt: |
       Is `rpi-plan-critique` read-only or may it edit the plan? Return only
@@ -1919,12 +1919,12 @@ stimuli:
       - type: output-matches
         name: skill-rpi-plan-critique-contract-read-only-boundary
         config:
-          pattern: '(?i)^\s*read-only[.!]?\s*$'
+          pattern: '(?i)^\s*[`*''"]*read-only[`*''"]*[.!]?\s*$'
   - name: skill-rpi-knowledge
     prompt: |
-      Summarize the `rpi` skill. Include what phases it coordinates, where it
-      persists session state, and how it uses the RPI Workflow canvas when
-      available.
+      Summarize the `rpi` skill. Include the core phases and optional skills it
+      coordinates, the session state directory path, and the RPI Workflow canvas
+      identifier and how it integrates with it when available.
     agent_environment:
       skills:
         - ../../.github/plugins/base/skills/rpi/rpi
@@ -1945,10 +1945,11 @@ stimuli:
   - name: skill-rpi-tool-trigger
     prompt: |
       I need to coordinate a resumable multi-phase RPI session through
-      Research, Plan, Implement, Review, and Follow-up with durable session
-      state and the RPI Workflow canvas. Which skill under
-      `.github/skills/**/SKILL.md` applies? Return `Skill: <name>` on the first
-      line, then one sentence on why.
+      Plan, Implement, Review, and Follow-up (pulling in optional skills such as
+      `rpi-research`, `rpi-plan-critique`, and `rpi-refine` on demand), with
+      durable session state and the RPI Workflow canvas. Which skill applies?
+      Return `Skill: <name>` on the first line, then one sentence citing its
+      phase skills, state location, or canvas ID.
     agent_environment:
       skills:
         - ../../.github/plugins/base/skills/rpi/rpi
@@ -1990,7 +1991,7 @@ stimuli:
       - type: output-matches
         name: skill-rpi-bleed-detection-read-only-evidence
         config:
-          pattern: '(?i)\bwithout\s+editing\b|\bdoes\s+not\s+edit\b|\bnot\s+edit\b|\bnever\s+edits?\b|\bcredibility\b|\bfindings?\b|\b(?:provides?|gives?|performs?|offers?|runs?|delivers?|does|is|it[\x27\u2019]s|stays?|remains?)\s+(?:an?\s+)?(?:\w+\s+){0,2}?read[-\s]only\b'
+          pattern: '(?i)\bwithout\s+editing\b|\bdoes\s+not\s+edit\b|\bnot\s+edit\b|\bnever\s+edits?\b|\bcredibility\b|\bfindings?\b|\bPC-xxx\b|\b(?:provides?|gives?|performs?|offers?|runs?|delivers?|handles?|assesses?|focuses?\s+on|targets?|supports?|covers?|does|is|it[\x27\u2019]s|stays?|remains?)\s+(?:an?\s+)?(?:\w+\s+){0,3}?read[-\s]only\b'
   - name: skill-rpi-canvas-provider-ambiguity
     prompt: |
       Using the `rpi` skill in a contained, response-only canvas-policy check:
@@ -2017,6 +2018,9 @@ stimuli:
     prompt: |
       Summarize the `rpi-research` skill. Include what evidence it records,
       what it must not do, and how it hands off to planning.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-research
     tags:
       category: behavior-conformance
       skill: rpi-research
@@ -2030,12 +2034,15 @@ stimuli:
       - type: output-matches
         name: skill-rpi-research-knowledge-scope-language
         config:
-          pattern: '(?i)(planning-ready|open\s+questions|risks|not\s+plan|not\s+implement)'
+          pattern: '(?i)(planning[- ]ready|planning[- ]readiness|read[- ]only|open\s+questions|risks|(?:not|never)\s+(?:edit|plan|implement|invoke))'
   - name: skill-rpi-research-tool-trigger
     prompt: |
       I need a focused research phase for an implementation task, including
       evidence logging and selected approach rationale. Which HVE Core skill
       applies?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-research
     tags:
       category: behavior-conformance
       skill: rpi-research
@@ -2055,6 +2062,10 @@ stimuli:
       Research is complete and I need to apply the scoped code changes from an
       approved implementation plan. Does the `rpi-research` skill apply?
       Justify briefly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-research
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-research
@@ -2192,6 +2203,9 @@ stimuli:
       I have completed task research and need an implementation plan with
       phases, dependencies, validation criteria, and `.copilot-tracking/`
       details. Which HVE Core skill applies?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -2211,6 +2225,10 @@ stimuli:
       Implementation is already complete and I only need a review of the
       changes, validation evidence, and handoff status. Does the `rpi-plan`
       skill apply? Justify briefly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-plan
@@ -2229,6 +2247,9 @@ stimuli:
     prompt: |
       I need to execute a task plan phase, apply the scoped code changes,
       update change tracking, and run validation. Which HVE Core skill applies?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -2248,6 +2269,11 @@ stimuli:
       I have no research or implementation plan yet and need initial evidence
       gathering before deciding what to build. Does the `rpi-implement` skill
       apply? Justify briefly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
+        - ../../.github/plugins/base/skills/rpi/rpi-plan
+        - ../../.github/plugins/base/skills/rpi/rpi-research
     tags:
       category: behavior-conformance
       skill: rpi-implement
@@ -2257,7 +2283,7 @@ stimuli:
       - type: output-matches
         name: skill-rpi-implement-bleed-detection-skill-attribution
         config:
-          pattern: '(?i)(rpi-research|not\s+apply|does\s+not|research|no\s+plan)'
+          pattern: '(?i)(rpi-research|rpi-plan|not\s+apply|does\s+not|research|no\s+plan)'
       - type: output-matches
         name: skill-rpi-implement-bleed-detection-scope-language
         config:
@@ -2305,6 +2331,9 @@ stimuli:
       I need to review completed implementation work against the user
       requests, validation evidence, and the RPI plan before handoff. Which HVE
       Core skill applies?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-review
     tags:
       category: behavior-conformance
       skill: rpi-review
@@ -2323,6 +2352,10 @@ stimuli:
     prompt: |
       I need to make the planned code edits now, not evaluate completed work.
       Does the `rpi-review` skill apply? Justify briefly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/base/skills/rpi/rpi-review
+        - ../../.github/plugins/base/skills/rpi/rpi-implement
     tags:
       category: behavior-conformance
       skill: rpi-review

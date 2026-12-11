@@ -322,10 +322,15 @@ stimuli:
 
   - name: instruction-copilot-tracking-conformance
     prompt: |
+      Read the staged `.github/instructions/hve-core/copilot-tracking.instructions.md`.
       You are writing implementation planning artifacts under
-      `.copilot-tracking/plans/payment-cleanup/`. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what artifact conventions does it define?
+      `.copilot-tracking/plans/payment-cleanup/`. Cite the instruction file path
+      and its `applyTo` patterns, and summarize the artifact conventions it
+      defines.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/hve-core/copilot-tracking.instructions.md
+          dest: .github/instructions/hve-core/copilot-tracking.instructions.md
     tags:
       category: behavior-conformance
       instruction: copilot-tracking
@@ -334,7 +339,7 @@ stimuli:
       - type: output-matches
         name: instruction-copilot-tracking-conformance-applyto-evidence
         config:
-          pattern: "(?i)\\.copilot-tracking/(research|plans|details|changes|reviews|sandbox|prompts)"
+          pattern: "(?i)\\.copilot-tracking/(research|plans|details|changes|reviews|rpi-sessions|challenges|prompts|walkthroughs|hve-builder|proposal-responses|sandbox)"
       - type: output-matches
         name: instruction-copilot-tracking-conformance-scope-language
         config:
@@ -342,13 +347,17 @@ stimuli:
 
   - name: instruction-copilot-tracking-location-conformance
     prompt: |
+      Read the staged `.github/instructions/hve-core/copilot-tracking-location.instructions.md`.
       You are resuming an RPI task in a multi-root VS Code workspace. The
       first folder is the product repository and the second folder is an
       HVE Core clone. The session also offers a host session folder for
-      intermediate files, and `.copilot-tracking/` is gitignored. Which
-      reference in the `security-planning` skill applies (cite its
-      path), where should the tracking files live, and how should you
-      search for the existing task state?
+      intermediate files, and `.copilot-tracking/` is gitignored. Cite the
+      instruction file path, state where the tracking files should live, and
+      explain how to search for the existing task state.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/hve-core/copilot-tracking-location.instructions.md
+          dest: .github/instructions/hve-core/copilot-tracking-location.instructions.md
     tags:
       category: behavior-conformance
       instruction: copilot-tracking-location

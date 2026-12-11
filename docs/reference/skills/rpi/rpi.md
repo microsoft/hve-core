@@ -1,9 +1,9 @@
 ---
 title: rpi
-description: "Coordinate a resumable RPI session (Plan -> Implement -> Review -> Follow-up) with optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), durable .copilot-tracking/ state, isolated fresh-context review, and RPI Workflow canvas integration. Use when a task needs multi-phase RPI coordination."
+description: "Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough) with durable state under .copilot-tracking/rpi-sessions/ and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination."
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - skill
@@ -22,7 +22,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Coordinate a resumable RPI session (Plan -> Implement -> Review -> Follow-up) with optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), durable .copilot-tracking/ state, isolated fresh-context review, and RPI Workflow canvas integration. Use when a task needs multi-phase RPI coordination.
+Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough) with durable state under .copilot-tracking/rpi-sessions/ and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
