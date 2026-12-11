@@ -2,7 +2,7 @@
 title: Security Scripts
 description: PowerShell scripts for dependency pinning validation, SHA staleness monitoring, supply chain security, and centralized PS module installation
 author: HVE Core Team
-ms.date: 2026-11-24
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - powershell
@@ -743,7 +743,7 @@ install rather than from a copied guess.
 ./scripts/security/Get-PSModuleHash.ps1 -Path (Get-Module -Name Pester -ListAvailable | Select-Object -First 1).ModuleBase
 
 # Save every pinned module into a working folder and print its recorded hash
-./scripts/security/Get-PSModuleHash.ps1 -Generate -WorkingDirectory logs/psmodule-hash
+./scripts/security/Get-PSModuleHash.ps1 -Generate -WorkingDirectory logs/ps-module-hashes
 ```
 
 Review each version change before you copy a generated hash into the manifest. Regenerate every recorded hash

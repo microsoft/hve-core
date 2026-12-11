@@ -1087,6 +1087,18 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         $package.scripts.'audit:npm' | Should -Match 'npm run audit:npm:publisher'
         $package.scripts.'audit:npm:publisher' | Should -Be 'audit-ci --config audit-ci.json --directory scripts/extension/marketplace-publisher'
     }
+
+    It 'Audits the canonical accessibility npm lock roots' {
+        $package = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../../package.json') | ConvertFrom-Json
+        $runtimeCommand = $package.scripts.'audit:npm:runtime-a11y'
+        $scannerCommand = $package.scripts.'audit:npm:scanner'
+        $runtimeCommand | Should -BeExactly 'audit-ci --config audit-ci.json --directory .github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/runtime_a11y'
+        $scannerCommand | Should -BeExactly 'audit-ci --config audit-ci.json --directory .github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/scanner_npm'
+        Test-Path -LiteralPath (Join-Path $PSScriptRoot '../../../.github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/runtime_a11y/package-lock.json') |
+            Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $PSScriptRoot '../../../.github/plugins/sdlc-security/skills/accessibility/accessibility/scripts/scanner_npm/package-lock.json') |
+            Should -BeTrue
+    }
 }
 
 Describe 'Aggregate merge-group ownership' -Tag 'Unit' {

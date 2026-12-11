@@ -210,13 +210,13 @@ jobs:
           # The harness is Windows-only, opt-in, and not distributed as a
           # product; portable TM7 generation requires none of these.
           #
-          # axe-core and @axe-core/playwright are MPL-2.0, which is file-level
-          # copyleft rather than project-level. Both are already vendored at the
-          # same version by the Docusaurus site; the accessibility skill's
-          # runtime harness pins the same pair so probes resolve without a
-          # network fetch. They are development-time test tooling that is never
+          # axe-core, @axe-core/playwright, @axe-core/cli and
+          # @axe-core/webdriverjs are MPL-2.0, which is file-level copyleft
+          # rather than project-level. The axe packages are already present in
+          # the Docusaurus toolchain or the scanner-local runtime, are never
           # linked into or redistributed with a shipped artifact, and no
-          # MPL-covered file is modified.
+          # MPL-covered file is modified. pkg:npm/pako is an explicit transitive
+          # compound-license exception for MIT AND Zlib.
           #
           # pkg:npm/through2 resolves as the compound expression
           # "MIT AND MITNFA", which the action cannot match against
@@ -326,7 +326,10 @@ jobs:
             pkg:npm/lightningcss-win32-x64-msvc,
             pkg:npm/uri-js,
             pkg:npm/axe-core,
+            pkg:npm/%40axe-core/cli,
             pkg:npm/%40axe-core/playwright,
+            pkg:npm/%40axe-core/webdriverjs,
+            pkg:npm/pako,
             pkg:npm/through2,
             pkg:npm/hve-core,
             pkg:npm/docusaurus@0.0.0,

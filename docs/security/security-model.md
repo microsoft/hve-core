@@ -2325,7 +2325,7 @@ The `GITHUB_TOKEN` is issued for each run and expires with it, so it needs no ro
 ### 3. Remove and Withdraw
 
 * Revert the suspect change through a reviewed pull request that restores the last reviewed version. The pull request must pass `PR Validation Success`, including the OSV lockfile gate.
-* For a Marketplace version, remove or unlist the affected version in the publisher portal, as the portal allows. Publish a corrected version under a new number, and do not reuse the affected number.
+* For a Marketplace version, remove the affected version from the Marketplace listing, as the portal allows. Publish a corrected version under a new number, and do not reuse the affected number.
 * For a GitHub release, keep the tag. Release tags are immutable, so do not move, delete, or recreate it. Mark the release as withdrawn in its notes, and publish a corrected release under a new version.
 * Rebuild affected caches from a clean install.
 
