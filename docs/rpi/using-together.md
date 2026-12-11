@@ -3,7 +3,7 @@ title: Using RPI Together
 description: Complete walkthrough of an evidence-led RPI lifecycle from research readiness through Follow-up
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: tutorial
 keywords:
   - rpi workflow
@@ -445,7 +445,7 @@ In manual mode, the agent stays in the active phase until you ask for the next p
 
 In automatic mode, the agent moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
 
-On the session's initial pass, Planning optionally runs fresh-context `rpi-plan-critique` for complex plans, and Review runs fresh-context `/rpi-review` plus optional `/rpi-refine` when work scope warrants it, with every optional skill toggleable via chat or the RPI Workflow canvas (`optional_skills` in session state).
+On the session's initial pass, Planning optionally runs fresh-context `rpi-plan-critique` for complex plans, and Review runs fresh-context `/rpi-review` plus optional `/rpi-refine` when work scope warrants it, with every optional skill easy to enable or disable via chat or the RPI Workflow canvas (`optional_skills` in session state).
 When a Project coordinates the session and changes are significant enough to benefit from dedicated review sessions, the session sends a `handoff` report so the coordinator can run or delegate reviews across its sessions.
 
 After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into `rpi-plan` as new `Pxx` planning phases on the active plan and runs `rpi-implement`; broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.

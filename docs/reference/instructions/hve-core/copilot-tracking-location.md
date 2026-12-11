@@ -40,5 +40,10 @@ HVE Builder evidence.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When resuming an RPI task inside a multi-root workspace where `.copilot-tracking/` is gitignored:
+
+```text
+Find the saved RPI session state and plan for the report-export task.
+```
+
+With `copilot-tracking-location.instructions.md` applied, Copilot checks `.copilot-tracking/` at the primary workspace root (not a nested directory or host session folder) using ignore-bypassing search options (`includeIgnoredFiles` or `rg --no-ignore ... .copilot-tracking/`) so existing tracking files are found instead of recreated.
