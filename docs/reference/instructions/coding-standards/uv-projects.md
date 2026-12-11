@@ -35,5 +35,10 @@ Python outside the selected virtual environment.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When adding a new Python dependency or running tests inside a Python skill or script directory:
+
+```text
+Add pydantic and run the pytest suite for this Python package.
+```
+
+With `uv-projects.instructions.md` applied, Copilot runs `uv add pydantic` and `uv run pytest` inside the project `.venv` instead of invoking bare `pip install` or a global `python` interpreter.

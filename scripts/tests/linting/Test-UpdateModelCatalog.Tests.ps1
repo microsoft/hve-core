@@ -410,9 +410,9 @@ Describe 'Invoke-ModelCatalogUpdate' -Tag 'Unit' {
             $script:UnchangedResult.status | Should -Be 'unchanged'
         }
 
-        It 'Updates lastUpdated timestamp in file' {
+        It 'Does not modify lastUpdated when no model changes are detected' {
             $written = Get-Content $script:UnchangedPath -Raw | ConvertFrom-Json
-            $written.lastUpdated | Should -Be (Get-Date -Format 'yyyy-MM-dd')
+            $written.lastUpdated | Should -Be '2026-01-01'
         }
     }
 
