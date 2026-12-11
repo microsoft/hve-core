@@ -309,18 +309,31 @@ export const FEEDBACK_KIND = Object.freeze({
     edit: { icon: 'pencil', label: 'Suggested edit' },
     correction: { icon: 'undo', label: 'Correction' },
     'task-request': { icon: 'list', label: 'Task request' },
-    'skill-control': { icon: 'sliders', label: 'Optional skill' },
+    'skill-control': { icon: 'sliders', label: 'Optional phase' },
+    'workflow-pref': { icon: 'nodes', label: 'Workflow preference' },
+    'save-instructions': { icon: 'file', label: 'Save instructions' },
 });
 
-export const OPTIONAL_SKILL_ORDER = Object.freeze(['challenger', 'research', 'plan_critique', 'refine', 'walkthrough']);
+export const OPTIONAL_SKILL_ORDER = Object.freeze(['challenger', 'research', 'plan_critique', 'refine']);
 
 export const OPTIONAL_SKILL_UI = Object.freeze({
     challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', icon: 'question', phase: 'plan' }),
     research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', icon: 'search', phase: 'research' }),
-    plan_critique: Object.freeze({ label: 'Plan critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', icon: 'shield-check', phase: 'plan' }),
+    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', icon: 'shield-check', phase: 'plan' }),
     refine: Object.freeze({ label: 'Refine', skill: 'rpi-refine', summary: 'Subtractive review pass', icon: 'sliders', phase: 'review' }),
-    walkthrough: Object.freeze({ label: 'Walkthrough', skill: 'rpi-walkthrough', summary: 'Guided explanation', icon: 'signpost', phase: 'followup' }),
 });
+
+export const EXECUTION_TARGET_META = vocab([
+    ['current-session', 'circle', 'This session', 'muted', 'Runs in the current session'],
+    ['new-session', 'nodes', 'New session', 'teal', 'Runs in a separate dedicated agent session handing off through .copilot-tracking/'],
+    ['coordinator', 'nodes', 'Coordinator', 'teal', 'Coordinated by the Project coordinator across sessions'],
+]);
+
+export const EXECUTION_SUBAGENT_META = vocab([
+    ['auto', 'sparkle', 'Auto', 'muted', 'Agent decides subagent usage'],
+    ['use', 'sparkle', 'Subagents', 'accent', 'Uses subagents for parallel or isolated work in this phase'],
+    ['none', 'slash-circle', 'No subagents', 'muted', 'Runs without subagents in this phase'],
+]);
 
 /**
  * Status badge metadata for an optional skill entry.

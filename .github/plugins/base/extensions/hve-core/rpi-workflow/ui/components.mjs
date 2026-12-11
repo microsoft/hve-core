@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, chip, confidenceMeta, DECISION_STATUS, FEEDBACK_KIND, FEEDBACK_STATE, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, sr, timeEl } from './dom.mjs';
+import { badge, button, chip, confidenceMeta, DECISION_STATUS, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, FEEDBACK_KIND, FEEDBACK_STATE, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, RAIL_PHASES, sr, timeEl } from './dom.mjs';
 import { renderInline, renderMarkdown } from './markdown.mjs';
 import { evidenceSource } from './source-view.mjs';
 
@@ -717,13 +717,33 @@ export function stageOf(ctx, item) {
     return { badge: FEEDBACK_STATE[item.state] ?? FEEDBACK_STATE.queued, at: item.updatedAt ?? item.createdAt ?? null, words: null };
 }
 
-/** What a feedback item is about, as the steering panel and the send dialog name it. */
-function feedbackTarget(ctx, item) {
+const SKILL_VERB = Object.freeze({ request: 'Request', disable: 'Disable', skip: 'Skip' });
+
+/** Clean, non-wrapping summary for workflow directive feedback items (drops redundant `(rpi-*)` tags). */
+export function directiveSummary(item) {
     if (item.kind === 'skill-control' && item.skill) {
         const meta = OPTIONAL_SKILL_UI[item.skill];
-        const verb = item.action === 'request' ? 'Request' : 'Disable';
-        return h('span', null, ': ', h('strong', { text: `${verb} ${meta?.label ?? item.skill}` }), meta ? [' (', h('code', { text: meta.skill }), ')'] : null);
+        const verb = SKILL_VERB[item.action] ?? 'Disable';
+        return { title: `${meta?.label ?? item.skill}: ${verb}`, detail: '' };
     }
+    if (item.kind === 'workflow-pref' && item.phase) {
+        const phaseLabel = PHASE_META[item.phase]?.label ?? item.phase;
+        const parts = [];
+        if (item.executionTarget) parts.push(EXECUTION_TARGET_META[item.executionTarget]?.label ?? item.executionTarget);
+        if (item.subagents) parts.push(EXECUTION_SUBAGENT_META[item.subagents]?.label ?? item.subagents);
+        const title = parts.length ? `${phaseLabel}: ${parts.join(', ')}` : `${phaseLabel} preference`;
+        const detail = [item.model ? `Model: ${item.model}` : null, item.note || null].filter(Boolean).join(' · ');
+        return { title, detail };
+    }
+    if (item.kind === 'save-instructions' && item.destination) {
+        const dest = item.destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill';
+        return { title: `Save to ${dest}`, detail: item.summary ?? '' };
+    }
+    return null;
+}
+
+/** What a feedback item is about, as the steering panel and the send dialog name it. */
+function feedbackTarget(ctx, item) {
     if (!item.target) return null;
     const decision = item.target.type === 'decision' ? ctx.data.session.decisions.find((candidate) => candidate.id === item.target.id) : null;
     // A namespaced decision such as plan.D1 shows its artifact ID and phase.
@@ -738,7 +758,7 @@ function feedbackTarget(ctx, item) {
 }
 
 /** Matches EDITABLE_KINDS in lib/model.mjs: kinds whose words change here; the rest change where they were made. */
-const EDITABLE_KINDS = new Set(['comment', 'task-request', 'correction', 'answer', 'override', 'skill-control']);
+const EDITABLE_KINDS = new Set(['comment', 'task-request', 'correction', 'answer', 'override', 'skill-control', 'workflow-pref', 'save-instructions']);
 
 /** A second press within this time is a double click, not a decision. */
 export const CONFIRM_GUARD_MS = 500;
@@ -801,9 +821,10 @@ function feedbackEditor(ctx, where, taskId, item) {
     const edit = ctx.ui.feedbackEdit;
     const base = `${where === 'dialog' ? 'review' : 'fb'}-edit-${taskId}-${item.id}`;
     const fieldId = `${base}-text`;
-    const withOption = item.kind === 'skill-control' || ((item.kind === 'answer' || item.kind === 'override') && Boolean(item.optionLabel));
+    const directiveKind = item.kind === 'skill-control' || item.kind === 'workflow-pref' || item.kind === 'save-instructions';
+    const withOption = directiveKind || ((item.kind === 'answer' || item.kind === 'override') && Boolean(item.optionLabel));
     return h('div', { class: 'fb-editor' },
-        h('label', { class: 'field-label', for: fieldId, text: item.kind === 'skill-control' ? `Note for ${item.id} (optional)` : withOption ? `Why, for ${item.id} (optional)` : `Words of ${item.id}` }),
+        h('label', { class: 'field-label', for: fieldId, text: directiveKind ? `Note for ${item.id} (optional)` : withOption ? `Why, for ${item.id} (optional)` : `Words of ${item.id}` }),
         h('textarea', { id: fieldId, class: 'note', rows: '3', 'aria-invalid': edit.error ? 'true' : undefined, 'aria-describedby': edit.error ? `${base}-error` : undefined, oninput: (event) => ctx.act.setFeedbackDraft(event.target.value) }, edit.text),
         edit.error ? h('p', { class: 'field-error', id: `${base}-error` }, icon('alert'), h('span', { text: `Not saved: ${edit.error} Your words are kept.` })) : null,
         h('div', { class: 'btn-row' },
@@ -864,11 +885,19 @@ function feedbackRow(ctx, item, group) {
     }
     const stage = stageOf(ctx, item);
     const tools = feedbackActions(ctx, 'steer', group, item);
+    const directive = directiveSummary(item);
     // An item that may have been sent, or whose handoff expired, has one labeled action, which sits with the row's buttons; the others are icon buttons beside the stage chip.
     const labeled = (isUncertain(item) || isHandoffExpired(ctx, item)) && !editing ? tools : [];
     const iconTools = labeled.length ? [] : tools;
     return h('li', { class: 'fb-item', dataset: { item: item.id } },
-        h('div', { class: 'fb-head' }, icon(kind.icon), h('span', { class: 'fb-kind' }, kind.label, feedbackTarget(ctx, item)), badge(stage.badge), iconTools.length && !editing ? h('span', { class: 'fb-tools' }, iconTools) : null),
+        h('div', { class: 'fb-head' },
+            icon(kind.icon),
+            directive
+                ? h('span', { class: 'fb-kind fb-directive' }, h('strong', { text: directive.title }))
+                : h('span', { class: 'fb-kind' }, kind.label, feedbackTarget(ctx, item)),
+            badge(stage.badge),
+            iconTools.length && !editing ? h('span', { class: 'fb-tools' }, iconTools) : null),
+        directive?.detail ? h('p', { class: 'fb-text meta', text: excerpt(directive.detail, 160) }) : null,
         item.optionLabel ? h('p', { class: 'fb-text' }, h('strong', { text: item.optionLabel })) : null,
         editing ? feedbackEditor(ctx, 'steer', group.taskId, item) : item.text ? h('p', { class: 'fb-text', text: excerpt(item.text, 160) }) : null,
         item.interpretation ? h('p', { class: 'fb-interp' }, icon('sparkle'), h('span', { text: item.interpretation.text })) : null,
@@ -924,7 +953,68 @@ export function freshContextBadges(ctx, scope) {
 }
 
 /**
- * One optional skill control as a compact single-line chip (`variant: 'chip'`) for `#skillsBar`
+ * Effective execution plan for one phase, overlaying any queued/sent `workflow-pref` directive on top of `session.executionPlan`.
+ *
+ * @param {any} ctx
+ * @param {string} phase
+ */
+export function effectiveExecutionPlan(ctx, phase) {
+    const base = ctx.data.session.executionPlan?.[phase] ?? { target: 'current-session', subagents: 'auto', model: null, note: null };
+    const pending = ctx.data.view?.pendingWorkflowPrefs?.[phase] ?? null;
+    return {
+        target: pending?.target ?? base.target ?? 'current-session',
+        subagents: pending?.subagents ?? base.subagents ?? 'auto',
+        model: pending?.model !== undefined ? pending.model : (base.model ?? null),
+        note: pending?.note !== undefined ? pending.note : (base.note ?? null),
+        pending,
+    };
+}
+
+/**
+ * Consistent compact execution-plan badges for a phase (New session, Coordinator, Subagents, No subagents, Model, Custom instruction).
+ *
+ * @param {any} ctx
+ * @param {string} phase
+ */
+export function executionPlanBadges(ctx, phase) {
+    const plan = effectiveExecutionPlan(ctx, phase);
+    const pending = Boolean(plan.pending);
+    const badges = [];
+    if (plan.target && plan.target !== 'current-session') {
+        const meta = EXECUTION_TARGET_META[plan.target];
+        if (meta) {
+            badges.push(badge(
+                pending && plan.pending.target ? { ...meta, tone: 'user' } : meta,
+                { title: pending && plan.pending.target ? `${meta.label} (pending)` : meta.tip },
+            ));
+        }
+    }
+    if (plan.subagents && plan.subagents !== 'auto') {
+        const meta = EXECUTION_SUBAGENT_META[plan.subagents];
+        if (meta) {
+            badges.push(badge(
+                pending && plan.pending.subagents ? { ...meta, tone: 'user' } : meta,
+                { title: pending && plan.pending.subagents ? `${meta.label} (pending)` : meta.tip },
+            ));
+        }
+    }
+    if (plan.model) {
+        badges.push(badge(
+            { icon: 'sliders', label: `Model: ${plan.model}`, tone: pending && plan.pending.model !== undefined ? 'user' : 'muted' },
+            { title: `Preferred model for ${PHASE_META[phase]?.label ?? phase}: ${plan.model}` },
+        ));
+    }
+    if (plan.note) {
+        badges.push(badge(
+            { icon: 'pencil', label: 'Custom instruction', tone: pending && plan.pending.note !== undefined ? 'user' : 'attention' },
+            { title: plan.note },
+        ));
+    }
+    return badges;
+}
+
+/**
+ * One optional phase control as a fixed-height equal-width slot (`variant: 'chip'`) for `#skillsBar`
  * or a flat borderless row (`variant: 'row'`) inside contextual Plan/Review cards.
  *
  * @param {any} ctx
@@ -948,50 +1038,60 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
     const actions = [];
     const sending = Boolean(pending) && isSending(ctx, pending);
     if (sending) {
-        pendingBadge = badge(SENDING, { title: 'Sending optional skill directive to the agent' });
+        pendingBadge = badge(SENDING, { title: 'Sending optional phase directive to the agent' });
     } else if (!ctx.readOnly && pending?.state === 'queued') {
-        const requesting = pending.action === 'request';
+        const verb = SKILL_VERB[pending.action] ?? 'Disable';
         const where = pending.queuedForAgent ? "queued for the agent's next checkpoint" : 'waits in Review and send';
-        pendingBadge = badge(
-            requesting ? { icon: 'person', label: 'Pending: Request', tone: 'user' } : { icon: 'slash-circle', label: 'Pending: Disable', tone: 'attention' },
-            { title: `${requesting ? 'Request' : 'Disable'} ${meta.label} (${meta.skill}) ${where}` },
-        );
+        const badgeMeta = pending.action === 'request'
+            ? { icon: 'person', label: 'Pending: Request', tone: 'user' }
+            : pending.action === 'skip'
+                ? { icon: 'dash-circle', label: 'Pending: Skip', tone: 'attention' }
+                : { icon: 'slash-circle', label: 'Pending: Disable', tone: 'attention' };
+        pendingBadge = badge(badgeMeta, { title: `${meta.label}: ${verb} ${where}` });
         actions.push(button('Undo', {
             iconName: 'undo',
             className: 'skill-btn',
             title: `Undo pending ${pending.action} for ${meta.label}`,
-            attrs: { 'data-key': `${prefix}skill-undo-${skillKey}`, 'aria-label': `Undo pending ${pending.action} for ${meta.label} (${meta.skill})` },
+            attrs: { 'data-key': `${prefix}skill-undo-${skillKey}`, 'aria-label': `Undo pending ${pending.action} for ${meta.label}` },
             onClick: () => ctx.act.undoSkillControl(skillKey, pending.id),
         }));
     } else if (pending && (pending.state === 'sent' || pending.state === 'interpreted')) {
-        const requesting = pending.action === 'request';
+        const verb = SKILL_VERB[pending.action] ?? 'Disable';
         pendingBadge = badge(
-            { icon: 'send', label: requesting ? 'Sent: Request' : 'Sent: Disable', tone: 'accent' },
+            { icon: 'send', label: `Sent: ${verb}`, tone: 'accent' },
             { title: 'Sent to the agent; waiting for state update' },
         );
     } else if (!ctx.readOnly) {
-        if (entry.status === 'skipped') {
+        if (entry.status === 'running') {
+            actions.push(button('Skip', {
+                iconName: 'dash-circle',
+                className: 'skill-btn',
+                title: `Skip active ${meta.label}`,
+                attrs: { 'data-key': `${prefix}skill-skip-${skillKey}`, 'aria-label': `Skip ${meta.label}` },
+                onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'skip'),
+            }));
+        } else if (entry.status === 'skipped') {
             actions.push(button('Request', {
                 iconName: 'plus',
                 className: 'skill-btn',
-                title: `Request ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Request ${meta.label} (${meta.skill})` },
+                title: `Request ${meta.label}`,
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Request ${meta.label}` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
             }));
         } else if (entry.status === 'disabled') {
             actions.push(button('Enable', {
                 iconName: 'plus',
                 className: 'skill-btn',
-                title: `Enable ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Enable ${meta.label} (${meta.skill})` },
+                title: `Enable ${meta.label}`,
+                attrs: { 'data-key': `${prefix}skill-request-${skillKey}`, 'aria-label': `Enable ${meta.label}` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'request'),
             }));
         } else if (entry.status === 'included' || entry.status === 'requested') {
             actions.push(button('Disable', {
                 iconName: 'slash-circle',
                 className: 'skill-btn',
-                title: `Disable ${meta.label} (${meta.skill})`,
-                attrs: { 'data-key': `${prefix}skill-disable-${skillKey}`, 'aria-label': `Disable ${meta.label} (${meta.skill})` },
+                title: `Disable ${meta.label}`,
+                attrs: { 'data-key': `${prefix}skill-disable-${skillKey}`, 'aria-label': `Disable ${meta.label}` },
                 onClick: () => ctx.act.toggleOptionalSkill(skillKey, 'disable'),
             }));
         }
@@ -1000,18 +1100,16 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
         if (skillKey === 'research' && ctx.ui.phase !== 'research') {
             actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase' }, onClick: () => ctx.act.setPhase('research') }));
         } else if (skillKey === 'plan_critique' && ctx.ui.phase !== 'plan') {
-            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Plan critique' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
+            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Critique' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
         } else if (skillKey === 'refine' && ctx.ui.phase !== 'review') {
-            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refinement in Review' }, onClick: () => ctx.act.setPhase('review') }));
+            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refine in Review' }, onClick: () => ctx.act.setPhase('review') }));
         } else if (isRpi && skillKey === 'challenger' && artifacts.challenge) {
             actions.push(button('Open', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Challenge artifact' }, onClick: () => ctx.act.openSource(artifacts.challenge, null) }));
-        } else if (isRpi && skillKey === 'walkthrough' && artifacts.walkthrough) {
-            actions.push(button('Open', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Walkthrough artifact' }, onClick: () => ctx.act.openSource(artifacts.walkthrough, null) }));
         }
     }
 
     const tooltip = [
-        `${meta.label} (${meta.skill}): ${statusMeta.label}`,
+        `${meta.label}: ${statusMeta.label}`,
         entry.reason ? `Reason: ${entry.reason}` : meta.summary,
     ].join(' — ');
 
@@ -1021,10 +1119,12 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
             dataset: { skill: skillKey, skillStatus: entry.status },
             title: tooltip,
         },
-        icon(meta.icon, { className: 'skill-chip-icon' }),
-        h('span', { class: 'skill-chip-name', text: meta.label }),
-        pendingBadge ?? badge(statusMeta, { title: entry.reason ?? meta.summary }),
-        actions.length ? h('span', { class: 'skill-chip-actions' }, actions) : null);
+        h('span', { class: 'skill-chip-lead' },
+            icon(meta.icon, { className: 'skill-chip-icon' }),
+            h('span', { class: 'skill-chip-name', text: meta.label })),
+        h('span', { class: 'skill-chip-trail' },
+            pendingBadge ?? badge(statusMeta, { title: entry.reason ?? meta.summary }),
+            actions.length ? h('span', { class: 'skill-chip-actions' }, actions) : null));
     }
 
     return h('div', {
@@ -1036,14 +1136,13 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
         h('div', { class: 'skill-row-top' },
             icon(meta.icon, { className: 'skill-chip-icon' }),
             h('span', { class: 'skill-chip-name', text: meta.label }),
-            h('code', { class: 'skill-row-code', text: meta.skill }),
             pendingBadge ?? badge(statusMeta, { title: entry.reason ?? undefined })),
         h('p', { class: 'skill-row-reason meta', text: reason })),
     actions.length ? h('div', { class: 'skill-chip-actions' }, actions) : null);
 }
 
 /**
- * Compact top control strip listing all five optional phases and skills with one-click Request/Disable/Undo buttons.
+ * Deterministic 4-column top control bar listing Challenge, Research, Critique, and Refine with zero layout bounce.
  *
  * @param {any} ctx
  */
@@ -1052,10 +1151,197 @@ export function optionalSkillsBar(ctx) {
     return h('div', { class: 'skills-bar-inner' },
         h('div', { class: 'skills-bar-head' },
             icon('sliders', { className: 'skills-bar-icon' }),
-            h('span', { class: 'skills-bar-title', text: 'Optional phases & skills' }),
-            pendingCount ? chip(`${plural(pendingCount, 'change')} pending`, 'user') : null),
-        h('ul', { class: 'skills-list', 'aria-label': 'Optional phases and skills' },
+            h('span', { class: 'skills-bar-title', text: 'Optional phases' }),
+            pendingCount ? h('span', { class: 'skills-bar-count', title: `${plural(pendingCount, 'change')} pending` }, String(pendingCount)) : null),
+        h('ul', { class: 'skills-list', 'aria-label': 'Optional phases' },
             OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { variant: 'chip' })))));
+}
+
+/**
+ * Summarizes active and pending workflow & optional-phase preferences for the collapsible
+ * Workflow preferences drawer and for Save to AGENTS.md / Save to RPI skill directives.
+ *
+ * @param {any} ctx
+ */
+export function collectWorkflowPreferences(ctx) {
+    const { session, view } = ctx.data;
+    const pendingSkills = view?.pendingSkillControls ?? {};
+    const pendingPrefs = view?.pendingWorkflowPrefs ?? {};
+    const pendingSaves = view?.pendingSaveInstructions ?? {};
+    const items = [];
+    const lines = [];
+
+    for (const key of OPTIONAL_SKILL_ORDER) {
+        const meta = OPTIONAL_SKILL_UI[key];
+        const pending = pendingSkills[key];
+        const entry = session.optionalSkills?.[key];
+        if (pending) {
+            const verb = SKILL_VERB[pending.action] ?? 'Disable';
+            const label = `${meta.label}: ${verb}`;
+            items.push({ kind: 'skill-control', id: pending.id, key, label, status: pending.state === 'queued' ? 'pending' : 'sent', undoable: pending.state === 'queued' && !isSending(ctx, pending) });
+            lines.push(`${meta.label}: ${pending.desiredStatus}${pending.text ? ` (${pending.text})` : ''}`);
+        } else if (entry && entry.status !== 'completed' && (entry.status !== 'skipped' || entry.decidedBy !== 'default')) {
+            const statusLabel = optionalSkillStatusMeta(entry).label;
+            items.push({ kind: 'optional-active', key, label: `${meta.label}: ${statusLabel}`, status: 'active', undoable: false });
+            if (entry.status === 'requested' || entry.status === 'disabled' || entry.status === 'included') {
+                lines.push(`${meta.label}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ''}`);
+            }
+        }
+    }
+
+    for (const phase of RAIL_PHASES) {
+        const phaseLabel = PHASE_META[phase]?.label ?? phase;
+        const pending = pendingPrefs[phase];
+        const current = session.executionPlan?.[phase];
+        const format = (entry) => {
+            const parts = [];
+            if (entry.target && entry.target !== 'current-session') parts.push(EXECUTION_TARGET_META[entry.target]?.label ?? entry.target);
+            if (entry.subagents && entry.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[entry.subagents]?.label ?? entry.subagents);
+            if (entry.model) parts.push(`Model: ${entry.model}`);
+            if (entry.note) parts.push(entry.note);
+            return parts;
+        };
+        if (pending) {
+            const parts = format(pending);
+            const label = `${phaseLabel}: ${parts.join(', ') || 'Updated'}`;
+            items.push({ kind: 'workflow-pref', id: pending.id, phase, label, status: pending.state === 'queued' ? 'pending' : 'sent', undoable: pending.state === 'queued' && !isSending(ctx, pending) });
+            lines.push(label);
+        } else if (current) {
+            const parts = format(current);
+            if (parts.length) {
+                const label = `${phaseLabel}: ${parts.join(', ')}`;
+                items.push({ kind: 'plan-active', phase, label, status: 'active', undoable: false });
+                lines.push(label);
+            }
+        }
+    }
+
+    for (const dest of ['agents-md', 'rpi-skill']) {
+        const save = pendingSaves[dest];
+        if (!save) continue;
+        const label = `Save to ${dest === 'agents-md' ? 'AGENTS.md' : 'RPI skill'}`;
+        items.push({ kind: 'save-instructions', id: save.id, destination: dest, label, status: save.state === 'queued' ? 'pending' : 'sent', undoable: save.state === 'queued' && !isSending(ctx, save) });
+    }
+
+    const pendingCount = items.filter((entry) => entry.status === 'pending').length;
+    const activeCount = items.filter((entry) => entry.status === 'active').length;
+    return { items, lines, pendingCount, activeCount };
+}
+
+/**
+ * Collapsible Workflow preferences section rendered directly above Steer in the right panel.
+ * Collapsed by default; tracks session/coordinator-only per-phase execution preferences and
+ * offers explicit Save to AGENTS.md / Save to RPI skill buttons.
+ *
+ * @param {any} ctx
+ */
+export function workflowPreferencesPanel(ctx) {
+    const open = ctx.ui.openDetails.has('workflow-prefs');
+    const summaryData = collectWorkflowPreferences(ctx);
+    const draftPhase = ctx.ui.prefDraft?.phase ?? ctx.ui.phase ?? 'plan';
+    const effective = effectiveExecutionPlan(ctx, draftPhase);
+    const draft = ctx.ui.prefDraft?.phase === draftPhase
+        ? ctx.ui.prefDraft
+        : { phase: draftPhase, target: effective.target, subagents: effective.subagents, model: effective.model ?? '', note: effective.note ?? '' };
+
+    const countBadge = summaryData.pendingCount > 0
+        ? chip(plural(summaryData.pendingCount, 'change'), 'user')
+        : summaryData.activeCount > 0
+            ? chip(`${summaryData.activeCount} active`, 'teal')
+            : null;
+
+    const patchDraft = (patch) => ctx.act.setWorkflowPrefDraft({ ...draft, ...patch });
+
+    const body = h('div', { class: 'workflow-prefs-body' },
+        h('p', { class: 'meta workflow-prefs-scope', text: 'Changes apply to this session / coordinator unless saved below.' }),
+        h('form', {
+            class: 'workflow-prefs-form',
+            onsubmit: (event) => {
+                event.preventDefault();
+                ctx.act.queueWorkflowPref(draft);
+            },
+        },
+        h('div', { class: 'pref-grid' },
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label', text: 'Phase' }),
+                h('select', {
+                    id: 'pref-phase',
+                    class: 'pref-select',
+                    dataset: { key: 'pref-phase' },
+                    onchange: (event) => ctx.act.selectWorkflowPrefPhase(event.target.value),
+                }, RAIL_PHASES.map((phase) => h('option', { value: phase, selected: phase === draft.phase, text: PHASE_META[phase].label })))),
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label', text: 'Execution' }),
+                h('select', {
+                    id: 'pref-target',
+                    class: 'pref-select',
+                    dataset: { key: 'pref-target' },
+                    onchange: (event) => patchDraft({ target: event.target.value }),
+                }, [
+                    ['current-session', 'This session'],
+                    ['new-session', 'New session'],
+                    ['coordinator', 'Coordinator'],
+                ].map(([value, label]) => h('option', { value, selected: value === draft.target, text: label })))),
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label', text: 'Subagents' }),
+                h('select', {
+                    id: 'pref-subagents',
+                    class: 'pref-select',
+                    dataset: { key: 'pref-subagents' },
+                    onchange: (event) => patchDraft({ subagents: event.target.value }),
+                }, [
+                    ['auto', 'Auto'],
+                    ['use', 'Use subagents'],
+                    ['none', 'No subagents'],
+                ].map(([value, label]) => h('option', { value, selected: value === draft.subagents, text: label })))),
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label', text: 'Model (optional)' }),
+                h('input', {
+                    type: 'text',
+                    id: 'pref-model',
+                    class: 'pref-input',
+                    value: draft.model ?? '',
+                    placeholder: 'e.g. gemini-4-hydrogen',
+                    oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, model: event.target.value }, false),
+                }))),
+        h('label', { class: 'pref-field' },
+            h('span', { class: 'pref-label', text: 'Phase instruction (optional)' }),
+            h('textarea', {
+                id: 'pref-note',
+                class: 'note pref-note',
+                rows: '2',
+                placeholder: 'Special instruction for this phase…',
+                oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, note: event.target.value }, false),
+            }, draft.note ?? '')),
+        h('div', { class: 'btn-row pref-actions' },
+            h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: 'Queue phase preference' })))),
+        summaryData.items.length
+            ? h('div', { class: 'workflow-prefs-active' },
+                h('h4', { class: 'group-title', text: 'Active & pending' }),
+                h('ul', { class: 'pref-summary-list', 'aria-label': 'Active and pending workflow preferences' },
+                    summaryData.items.map((item) => h('li', { class: ['pref-summary-item', `is-${item.status}`] },
+                        h('span', { class: 'pref-summary-text', text: item.label }),
+                        item.status === 'pending' ? chip('Pending', 'user') : item.status === 'sent' ? chip('Sent', 'accent') : null,
+                        item.undoable ? button('Undo', { iconName: 'undo', className: 'skill-btn', attrs: { 'data-key': `pref-undo-${item.id}` }, onClick: () => ctx.act.undoWorkflowItem(item.id, item.label) }) : null))))
+            : null,
+        h('div', { class: 'workflow-prefs-save' },
+            h('p', { class: 'pref-save-title', text: 'Make permanent (optional)' }),
+            h('p', { class: 'meta', text: 'Queues an agent instruction to save these preferences without modifying files directly.' }),
+            h('div', { class: 'btn-row pref-save-actions' },
+                button('Save to AGENTS.md', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': 'save-agents-md' }, onClick: () => ctx.act.saveWorkflowInstructions('agents-md') }),
+                button('Save to RPI skill', { iconName: 'sparkle', className: 'skill-btn', attrs: { 'data-key': 'save-rpi-skill' }, onClick: () => ctx.act.saveWorkflowInstructions('rpi-skill') }))));
+
+    return h('details', {
+        class: 'workflow-prefs',
+        id: 'workflowPrefs',
+        open,
+        ontoggle: (event) => ctx.act.setDetailsOpen('workflow-prefs', event.target.open),
+    },
+    h('summary', { class: 'workflow-prefs-summary', dataset: { key: 'summary-workflow-prefs' } },
+        icon('sliders', { className: 'workflow-prefs-icon' }),
+        h('span', { class: 'workflow-prefs-title', text: 'Workflow preferences' }),
+        countBadge),
+    body);
 }
 
 /**
@@ -1357,7 +1643,7 @@ export function reviewSheet(ctx) {
             h('p', { text: 'Add something first, then review and send it all here:' }),
             h('ul', { class: 'send-howto' },
                 h('li', { text: 'Answer a decision the agent asks you, or override one it made.' }),
-                h('li', { text: 'Request or disable optional phases and skills from the Optional phases & skills bar.' }),
+                h('li', { text: 'Request, skip, or disable optional phases from the Optional phases bar, or configure per-phase execution in Workflow preferences.' }),
                 h('li', { text: 'Comment on a row, or suggest an edit to its text.' }),
                 h('li', { text: 'Write a comment under Add input: a question, context, or something to research.' })),
             h('div', { class: 'btn-row' }, button('Close', { attrs: { 'data-close': '', 'data-key': 'send-cancel' } }))];
@@ -1407,16 +1693,19 @@ function reviewGroup(ctx, group) {
 function reviewRow(ctx, group, item) {
     const kind = FEEDBACK_KIND[item.kind] ?? FEEDBACK_KIND.comment;
     const editing = editingHere(ctx, 'dialog', group.taskId, item);
-    const about = group.shown
-        ? feedbackTarget(ctx, item)
-        : item.kind === 'skill-control' && item.label
-            ? h('span', null, ': ', h('strong', { text: item.label }))
-            : item.about ? h('span', null, ` about ${item.about}`) : null;
+    const directive = group.shown ? directiveSummary(item) : null;
+    const isRemoteDirective = !group.shown && (item.kind === 'skill-control' || item.kind === 'workflow-pref' || item.kind === 'save-instructions') && Boolean(item.label);
+    const heading = directive
+        ? h('strong', { text: directive.title })
+        : isRemoteDirective
+            ? h('strong', { text: item.label })
+            : [kind.label, group.shown ? feedbackTarget(ctx, item) : item.about ? h('span', null, ` about ${item.about}`) : null];
     const lines = item.kind === 'edit' && Number.isFinite(item.section?.added) ? `${plural(item.section.added, 'line')} added, ${item.section.removed} removed` : null;
     return h('li', { class: 'send-item', dataset: { reviewItem: `${group.taskId}:${item.id}` } },
         icon(kind.icon, { className: 'send-item-icon' }),
         h('div', { class: 'send-item-text' },
-            h('p', { class: 'send-item-kind' }, h('span', { class: 'id-chip', text: item.id }), ' ', kind.label, about, queuedForAgent(item) ? [' ', badge(QUEUED)] : null),
+            h('p', { class: 'send-item-kind' }, h('span', { class: 'id-chip', text: item.id }), ' ', heading, queuedForAgent(item) ? [' ', badge(QUEUED)] : null),
+            directive?.detail ? h('p', { class: 'meta', text: directive.detail }) : null,
             item.optionLabel ? h('p', { class: 'send-item-option' }, h('strong', { text: item.optionLabel })) : null,
             editing ? feedbackEditor(ctx, 'dialog', group.taskId, item) : item.text ? h('p', { class: 'send-item-words', text: item.text }) : null,
             lines ? h('p', { class: 'meta', text: lines }) : null),
