@@ -432,37 +432,46 @@ describe('skill-control, workflow-pref, and save-instructions feedback lifecycle
     });
 });
 
-describe('UI rendering for 4-slot optional phases bar, execution badges, Workflow preferences, and fresh-context badges', () => {
-    it('renders 4 selectable optional phases (no Walkthrough, Critique label, Skip when running, clean feedback labels)', () => {
+describe('UI rendering for optional phases in Workflow preferences, circle vocabulary, Research bar, and fresh-context badges', () => {
+    it('renders core + optional phase tabs in Workflow preferences with Request/Skip/Disable/Undo and clean feedback labels', () => {
         let session = buildScenario('implement', Date.parse(NOW));
         session = setOptionalSkill(session, { skill: 'challenger', status: 'running', decidedBy: 'agent', reason: 'Active challenge from AGENTS.md' }, NOW).session;
-        const bar = components.optionalSkillsBar(makeContext(session, 'implement'));
-        const out = html(bar);
-        const text = textOf(out);
-        assert.match(text, /Optional phases/);
+        const ctx = makeContext(session, 'implement');
+        ctx.ui.openDetails.add('workflow-prefs');
+        ctx.ui.prefDraft = { selected: 'challenger', phase: 'plan', target: 'current-session', subagents: 'auto', model: '', note: '' };
+        const panelHtml = html(components.workflowPreferencesPanel(ctx));
+        const panelText = textOf(panelHtml);
+        assert.match(panelText, /Core phases/);
+        assert.match(panelText, /Optional phases/);
         for (const label of ['Challenge', 'Research', 'Critique', 'Refine']) {
-            assert.ok(text.includes(label), `includes ${label}`);
+            assert.ok(panelText.includes(label), `includes ${label}`);
         }
-        assert.doesNotMatch(text, /Walkthrough|Plan critique/, 'Walkthrough removed and Plan critique renamed to Critique');
-        // running challenger -> Skip button
-        assert.match(out, /data-key="skill-skip-challenger"[^>]*aria-label="Skip Challenge"/);
-        // refine (included by agent) -> Included by agent badge + Disable button
-        assert.match(text, /Included by agent/);
-        assert.match(out, /data-key="skill-disable-refine"[^>]*aria-label="Disable Refine"/);
+        assert.doesNotMatch(panelText, /Walkthrough|Plan critique/, 'Walkthrough removed and Plan critique renamed to Critique');
+        assert.match(panelHtml, /data-key="prefs-skill-skip-challenger"[^>]*aria-label="Skip Challenge"/);
+
+        // Selecting refine shows Included by agent + Disable button
+        ctx.ui.prefDraft = { selected: 'refine', phase: 'review', target: 'new-session', subagents: 'auto', model: '', note: '' };
+        const refineHtml = html(components.workflowPreferencesPanel(ctx));
+        assert.match(textOf(refineHtml), /Included by agent/);
+        assert.match(refineHtml, /data-key="prefs-skill-disable-refine"[^>]*aria-label="Disable Refine"/);
 
         // Disabled research -> Enable button
         const disabledResearch = setOptionalSkill(session, { skill: 'research', status: 'disabled', decidedBy: 'canvas', reason: 'Local only' }, NOW).session;
-        assert.match(html(components.optionalSkillsBar(makeContext(disabledResearch, 'implement'))), /data-key="skill-request-research"[^>]*aria-label="Enable Research"/);
+        const resCtx = makeContext(disabledResearch, 'implement');
+        resCtx.ui.openDetails.add('workflow-prefs');
+        resCtx.ui.prefDraft = { selected: 'research', phase: 'research', target: 'current-session', subagents: 'auto', model: '', note: '' };
+        assert.match(html(components.workflowPreferencesPanel(resCtx)), /data-key="prefs-skill-request-research"[^>]*aria-label="Enable Research"/);
 
         // Queue a pending disable on refine + skip on challenger and verify Pending + Undo + clean non-wrapping feedback labels
         session = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'disable' }, NOW).session;
         session = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'skip' }, NOW).session;
         const pendingCtx = makeContext(session, 'implement');
-        const pendingOut = html(components.optionalSkillsBar(pendingCtx));
-        assert.match(textOf(pendingOut), /Pending: Disable/);
-        assert.match(textOf(pendingOut), /Pending: Skip/);
-        assert.match(pendingOut, /data-key="skill-undo-refine"/);
-        assert.match(pendingOut, /data-key="skill-undo-challenger"/);
+        const refineControlOut = html(components.optionalSkillControl(pendingCtx, 'refine', { variant: 'row' }));
+        const chalControlOut = html(components.optionalSkillControl(pendingCtx, 'challenger', { variant: 'row' }));
+        assert.match(textOf(refineControlOut), /Pending: Disable/);
+        assert.match(textOf(chalControlOut), /Pending: Skip/);
+        assert.match(refineControlOut, /data-key="skill-undo-refine"/);
+        assert.match(chalControlOut, /data-key="skill-undo-challenger"/);
         assert.ok(components.waitingCount(pendingCtx) >= 2, 'increments Review and send waiting count');
 
         // Both steering panel and Review & send show clean non-wrapping labels without (rpi-*) parentheticals
@@ -475,6 +484,46 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         assert.match(sheetOut, /Refine: Disable/);
         assert.match(sheetOut, /Challenge: Skip/);
         assert.doesNotMatch(sheetOut, /\(rpi-(?:challenger|refine|plan-critique|research)\)/);
+    });
+
+    it('maps circle-checkmark states, detects partial-repeat phases when Research is requested, and renders Research request bar', async () => {
+        const dom = await import('../ui/dom.mjs');
+        assert.equal(dom.optionalRailCircle({ status: 'skipped', decidedBy: 'default' }).icon, 'dash-circle', 'dotted circle for optional');
+        assert.equal(dom.optionalRailCircle({ status: 'included', decidedBy: 'agent' }).icon, 'circle', 'solid circle for scheduled');
+        assert.equal(dom.optionalRailCircle({ status: 'requested', decidedBy: 'user' }).icon, 'circle', 'solid circle for requested');
+        assert.equal(dom.optionalRailCircle({ status: 'running', decidedBy: 'agent' }).icon, 'active', 'active dot for running');
+        assert.equal(dom.optionalRailCircle({ status: 'completed', decidedBy: 'agent' }).icon, 'check-circle', 'green check for completed');
+        assert.equal(dom.optionalRailCircle({ status: 'disabled', decidedBy: 'canvas' }).icon, 'slash-circle', 'slash circle for disabled');
+        const updating = dom.optionalRailCircle({ status: 'completed', decidedBy: 'agent' }, { pendingAction: 'request' });
+        assert.deepEqual([updating.icon, updating.tone], ['check-slash', 'success'], 'green circle with slash when completed earlier & rerunning');
+
+        // Requesting research during Review marks completed Research, Plan, and Implement as partial-repeat (updating)
+        let reviewSession = buildScenario('review', Date.parse(NOW));
+        reviewSession = createFeedback(reviewSession, { kind: 'skill-control', skill: 'research', action: 'request', text: 'Re-check storage quotas' }, NOW).session;
+        const repeating = dom.partialRepeatPhases(reviewSession, deriveView(reviewSession));
+        assert.ok(repeating.has('research') && repeating.has('plan') && repeating.has('implement'), 'marks completed research, plan, and implement as partial-repeat');
+
+        // Research request bar renders inside Research view in any phase
+        const beforeCtx = makeContext(buildScenario('review', Date.parse(NOW)), 'research');
+        const barHtml = html(components.researchRequestBar(beforeCtx));
+        assert.match(textOf(barHtml), /Request more research/);
+        assert.match(textOf(barHtml), /will update completed Plan &amp; Implement/);
+        assert.match(barHtml, /id="research-request-topic"/);
+
+        const afterCtx = makeContext(reviewSession, 'research');
+        const afterHtml = html(components.researchRequestBar(afterCtx));
+        assert.match(textOf(afterHtml), /Pending: Request/);
+        assert.match(afterHtml, /data-key="research-req-undo"/);
+    });
+
+    it('removes #skillsBar, #needsBtn, and #shortcutsBtn from ui/index.html and moves shortcuts into #appearanceMenu', async () => {
+        const htmlText = await fs.readFile(new URL('../ui/index.html', import.meta.url), 'utf8');
+        assert.doesNotMatch(htmlText, /id="skillsBar"/, 'dedicated Optional phases strip removed');
+        assert.doesNotMatch(htmlText, /id="needsBtn"/, 'standalone All clear / Needs you button removed');
+        assert.doesNotMatch(htmlText, /id="shortcutsBtn"/, 'standalone Keyboard shortcuts button removed');
+        assert.match(htmlText, /id="i-check-slash"/, 'check-slash sprite icon added');
+        assert.match(htmlText, /id="appearanceMenu"[\s\S]*id="openShortcutsBtn"[\s\S]*View keyboard shortcuts/, 'shortcuts moved into Appearance & settings menu');
+        assert.match(htmlText, /id="liveBtn"[\s\S]*id="liveNeedsCount"/, '#liveBtn carries overloaded needs count slot');
     });
 
     it('renders executionPlanBadges (Subagents tooltip with model, Custom instruction tooltip) and Workflow preferences UI', () => {
@@ -510,7 +559,8 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         const expandedHtml = html(expanded);
         const expandedText = textOf(expandedHtml);
         assert.match(expandedText, /2 changes/);
-        assert.match(expandedText, /Edit phase preferences/);
+        assert.match(expandedText, /Core phases/);
+        assert.match(expandedText, /Optional phases/);
         assert.match(expandedText, /Settings for Review/);
         assert.match(expandedText, /Auto subagents/);
         assert.match(expandedText, /Always subagents/);
@@ -588,17 +638,18 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         const basePrefs = components.collectWorkflowPreferences(makeContext(session, 'review'));
         assert.equal(basePrefs.activeCount, 3, 'counts only non-default executionPlan entries without agent-decided skills');
 
-        // Both Challenge (running with artifact) and Refine (completed with refinement assessment) show View buttons
-        const runningBar = html(components.optionalSkillsBar(makeContext(session, 'review')));
-        assert.match(runningBar, /data-key="skill-view-challenger"[^>]*aria-label="View Challenge artifact"/);
-        assert.match(runningBar, /data-key="skill-view-refine"[^>]*aria-label="View Refine in Review"/);
+        // Both Challenge (running with artifact) and Refine (completed with refinement assessment) show View buttons in optionalSkillControl
+        const runningChallenge = html(components.optionalSkillControl(makeContext(session, 'review'), 'challenger', { variant: 'row' }));
+        const completedRefine = html(components.optionalSkillControl(makeContext(session, 'review'), 'refine', { variant: 'row' }));
+        assert.match(runningChallenge, /data-key="skill-view-challenger"[^>]*aria-label="View Challenge artifact"/);
+        assert.match(completedRefine, /data-key="skill-view-refine"[^>]*aria-label="View Refine in Review"/);
 
         // When user/canvas skips Challenge, badge reads "Skipped" (not "Optional"), View remains available, and Active & pending shows "Challenge: Skipped"
         const skipped = setOptionalSkill(session, { skill: 'challenger', status: 'skipped', decidedBy: 'canvas', reason: 'Skipped by user' }, NOW).session;
         const skippedCtx = makeContext(skipped, 'review');
-        const skippedBar = html(components.optionalSkillsBar(skippedCtx));
-        assert.match(textOf(skippedBar), /Challenge\s+Skipped/);
-        assert.match(skippedBar, /data-key="skill-view-challenger"/, 'View stays available on skipped Challenge with artifact');
+        const skippedControl = html(components.optionalSkillControl(skippedCtx, 'challenger', { variant: 'row' }));
+        assert.match(textOf(skippedControl), /Challenge\s+Skipped/);
+        assert.match(skippedControl, /data-key="skill-view-challenger"/, 'View stays available on skipped Challenge with artifact');
         const skippedPrefs = components.collectWorkflowPreferences(skippedCtx);
         assert.equal(skippedPrefs.activeCount, 4, 'user/canvas optional override increments active preference count predictably');
         assert.ok(skippedPrefs.items.some((entry) => entry.label === 'Challenge: Skipped'));
@@ -642,11 +693,11 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         assert.match(reviewBadgeText, /right-review-model/);
         assert.doesNotMatch(reviewBadgeText, /wrong-walkthrough-model/);
 
-        // Completed plan_critique offers View in #skillsBar when outside Plan, and omits it on Plan
-        const implBar = html(components.optionalSkillsBar(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement')));
-        assert.match(implBar, /data-key="skill-view-plan_critique"/);
-        const planBar = html(components.optionalSkillsBar(makeContext(planSession, 'plan')));
-        assert.doesNotMatch(planBar, /data-key="skill-view-plan_critique"/);
+        // Completed plan_critique offers View when outside Plan, and omits it on Plan
+        const implCritique = html(components.optionalSkillControl(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement'), 'plan_critique', { variant: 'row' }));
+        assert.match(implCritique, /data-key="skill-view-plan_critique"/);
+        const planCritique = html(components.optionalSkillControl(makeContext(planSession, 'plan'), 'plan_critique', { variant: 'row' }));
+        assert.doesNotMatch(planCritique, /data-key="skill-view-plan_critique"/);
 
         // When refine is included by agent during Review (before refinement completes), Review view shows a live Disable button
         const assembled = assembleSession({
