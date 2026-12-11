@@ -534,6 +534,28 @@ describe('loading and importing a task', () => {
         await assert.rejects(loadTask(brokenWorkspace, PATHS.rootState, NOW), { code: 'source_invalid' });
     });
 
+    it('suppresses ENOENT warnings for pending pre-recorded artifact_paths on active tasks and loads once created', async () => {
+        const pendingDir = path.join(tmp, 'pending-artifact');
+        await writeFixtureWorkspace(pendingDir);
+        const pendingPlan = '.copilot-tracking/plans/2026-12-11/teams-request-approval-plan.md';
+        await writeJson(pendingDir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Research',
+            status: 'active',
+            artifact_paths: { research: PATHS.research, plan: pendingPlan, critique: null, changes: null, review: null },
+        });
+        const ws = await resolveWorkspace([pendingDir]);
+        const beforeCreate = await loadTask(ws, PATHS.rootState, NOW);
+        assert.deepEqual(beforeCreate.warnings, [], 'no warning for pre-recorded plan not yet written');
+        assert.ok(beforeCreate.watched.includes(pendingPlan), 'pending artifact path stays watched');
+
+        await fs.mkdir(path.dirname(path.join(pendingDir, pendingPlan)), { recursive: true });
+        await fs.writeFile(path.join(pendingDir, pendingPlan), PLAN);
+        const afterCreate = await loadTask(ws, PATHS.rootState, NOW);
+        assert.deepEqual(afterCreate.warnings, []);
+        assert.ok(afterCreate.session.plan.phases.length >= 1);
+    });
+
     it('changes the signature when a watched file, a state in the session, or a skipped file changes', async () => {
         const loaded = await loadTask(workspace, PATHS.rootState, NOW);
         const first = await sourceSignature(workspace, loaded.watched, SESSION_KEY);

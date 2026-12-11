@@ -351,6 +351,24 @@ describe('sources', () => {
         assert.match(root.textContent, /^markdown\.mjsnot a file in this workspaceui\/ · ID_RE$/, 'the file name and the reason, then its folder and anchor');
     });
 
+    it('renders external cross-repo citations cleanly with a repo badge and no error styling', async () => {
+        const { rootSession } = await import('./helpers/rpi-fixture.mjs');
+        const { sourceChip } = await import('../ui/source-view.mjs');
+        const ctx = withEditor(makeContext(rootSession().session, 'research'), { name: 'VS Code' });
+
+        const withRepo = document.createElement('div');
+        withRepo.appendChild(sourceChip(ctx, { path: 'scripts/azure/pilot-directory.py', anchor: 'sync', status: 'external', repo: 'ecolab-npi-phase-1@3fa1ceb' }));
+        assert.equal(elements(withRepo).some((node) => node.localName === 'button'), false);
+        assert.ok(withRepo.firstChild.classList.contains('is-external'));
+        assert.equal(withRepo.firstChild.classList.contains('is-unavailable'), false);
+        assert.equal(elements(withRepo).find((node) => node.classList.contains('source-repo')).textContent, 'ecolab-npi-phase-1@3fa1ceb');
+        assert.match(withRepo.textContent, /pilot-directory\.py.*ecolab-npi-phase-1@3fa1ceb.*scripts\/azure\/ · sync/);
+
+        const noRepo = document.createElement('div');
+        noRepo.appendChild(sourceChip(ctx, { path: '../other-repo/file.ts', anchor: null, status: 'external' }));
+        assert.equal(elements(noRepo).find((node) => node.classList.contains('source-repo')).textContent, 'external workspace');
+    });
+
     it('turns a relative link in a real artifact into a source link at the symbol after its colon', async () => {
         const { renderMarkdown } = await import('../ui/markdown.mjs');
         const opened = [];

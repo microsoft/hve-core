@@ -112,4 +112,22 @@ describe('Not connected screen', () => {
         assert.deepEqual(calls, [['help', false]]);
         assert.equal(render().querySelector('details').hasAttribute('open'), false);
     });
+
+    it('renders a calm waiting view without bug-report framing for waiting-for-rpi', () => {
+        const calls = [];
+        const root = render({
+            reason: 'waiting-for-rpi',
+            boundSession: 'e4adbad9-32cb-4c2e-8e3c-b4fd96cfdcfb',
+            detail: '/work/new-repo/.copilot-tracking',
+        }, calls);
+        assert.equal(root.querySelector('h2').textContent, 'Waiting for RPI session to start');
+        assert.ok(root.classList.contains('is-waiting'));
+        assert.match(textOf(root), /e4adbad9-32cb-4c2e-8e3c-b4fd96cfdcfb/);
+        assert.match(textOf(root), /connects automatically/);
+        assert.match(textOf(root), /\/work\/new-repo\/\.copilot-tracking/);
+        assert.equal(root.querySelector('details'), null, 'no Still seeing this? / report a bug card');
+        assert.equal(byKey(root, 'connect-ask'), null);
+        byKey(root, 'connect-sample').listeners.click[0]();
+        assert.deepEqual(calls, ['sample']);
+    });
 });
