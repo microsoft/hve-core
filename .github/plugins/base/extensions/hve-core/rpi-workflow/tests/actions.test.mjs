@@ -154,6 +154,8 @@ describe('handlers', () => {
         assert.equal((await call('track_research_lane', { question: 'More?', status: 'running', effort: 'xhigh' })).lane.id, 'L3');
         assert.ok(ACTION_DEFINITIONS.find((d) => d.name === 'track_research_lane').inputSchema.properties.effort.enum.includes('xhigh'));
         assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /skill-control/);
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /workflow-pref/);
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /save-instructions/);
         await call('focus_item', { itemId: 'D6', phase: 'implement' });
         assert.deepEqual(focusCalls[0], { phase: 'implement', itemId: 'D6' });
         assert.equal(await code(call('focus_item', { phase: 'ship' })), 'invalid_input');
