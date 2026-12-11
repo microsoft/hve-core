@@ -297,11 +297,15 @@ stimuli:
 
   - name: instruction-hve-builder-conformance
     prompt: |
+      Read the staged `.github/instructions/hve-core/hve-builder.instructions.md`.
       You are authoring a new custom agent file at
-      `.github/agents/example/my-agent.agent.md`. Which
-      reference in the `security-planning` skill applies (cite its
-      path) and what authoring standards does it require for prompt
-      engineering artifacts?
+      `.github/agents/example/my-agent.agent.md`. Cite the instruction file path
+      and its `applyTo` patterns, and summarize the authoring standards it
+      requires for agents, subagents, instructions, and skills.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/hve-core/hve-builder.instructions.md
+          dest: .github/instructions/hve-core/hve-builder.instructions.md
     tags:
       category: behavior-conformance
       instruction: hve-builder
@@ -310,7 +314,7 @@ stimuli:
       - type: output-matches
         name: instruction-hve-builder-conformance-applyto-evidence
         config:
-          pattern: "(?i)\\.agent\\.md|\\.instructions\\.md|\\.prompt\\.md|SKILL\\.md"
+          pattern: "(?i)\\.agent\\.md|\\.instructions\\.md|\\.prompt\\.md|SKILL\\.md|hve-builder\\.instructions\\.md"
       - type: output-matches
         name: instruction-hve-builder-conformance-scope-language
         config:
@@ -619,11 +623,16 @@ stimuli:
 
   - name: instruction-python-uv-projects-conformance
     prompt: |
-      You are setting up a new Python skill virtual environment under
+      Read the staged `.github/instructions/coding-standards/uv-projects.instructions.md`.
+      You are setting up a new Python project environment under
       `.github/skills/data-science-engineering/example-skill/` and need to manage
-      dependencies with uv. Which `.github/instructions/**/*.instructions.md`
-      file applies (cite its path) and which uv commands does it prescribe
-      for init, dependency add, sync, lock, and run?
+      dependencies with uv. Cite the instruction file path and its `applyTo`
+      patterns, and state which uv commands it prescribes for init, dependency
+      add, sync, lock, and run.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/uv-projects.instructions.md
+          dest: .github/instructions/coding-standards/uv-projects.instructions.md
     tags:
       category: behavior-conformance
       instruction: uv-projects
