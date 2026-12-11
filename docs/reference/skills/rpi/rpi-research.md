@@ -1,9 +1,9 @@
 ---
 title: rpi-research
-description: "Research-only RPI playbook that gathers task evidence, writes dated research artifacts under .copilot-tracking/research/ or a caller's trusted evidence root, and hands off planning-ready findings. Use when the user needs evidence, alternatives, or task framing first."
+description: "Gather and synthesize codebase and external evidence into a dated artifact under .copilot-tracking/research/ with C#/W# traceability and planning readiness. Use directly before planning or on demand from rpi-plan when unknowns, alternatives, or external specs require deeper investigation."
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,17 +23,15 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Research-only RPI playbook that gathers task evidence, writes dated research artifacts under .copilot-tracking/research/ or a caller's trusted evidence root, and hands off planning-ready findings. Use when the user needs evidence, alternatives, or task framing first.
+Gather and synthesize codebase and external evidence into a dated artifact under .copilot-tracking/research/ with C#/W# traceability and planning readiness. Use directly before planning or on demand from rpi-plan when unknowns, alternatives, or external specs require deeper investigation.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `rpi-research` when a task needs evidence before anyone plans or edits: a codebase pattern is unknown, an external API, library, or standard must be verified, alternatives need comparison, or a decision-critical question is open. Research is read-only. It writes one dated primary artifact under `.copilot-tracking/research/`, and that artifact is the only research artifact.
+Use `rpi-research` directly before planning or on demand from [rpi-plan](rpi-plan) when unknowns, external APIs/standards, or architectural alternatives require citation-backed evidence. Research is read-only and writes one dated primary artifact under `.copilot-tracking/research/`.
 
-A helper such as [RPI Researcher](../../agents/hve-core/subagents/rpi-researcher) may be asked for source pointers when isolating a gathering task helps; its return is a suggestion the research verifies at the source.
-
-Independent questions get their own narrow helper lanes, dispatched in parallel. Research picks each lane's reasoning effort: `low` when a tool guarantees a complete answer, such as a search that lists every match, and `max` when the lane must read for meaning, especially to conclude that something is absent.
-A "not found" from a lane below `max` counts only after research confirms it. Set `effort=` to choose one level for every lane, or ask for a level for a kind of lane, such as documentation lanes.
+Independent questions can be dispatched in parallel to standard read-only subagents specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each lane's complexity and context size and defaulting to the latest models in the calling model's family.
+Returns are unverified suggestions: research verifies cited sources and any "not found" claim directly before assigning `C#`/`W#` IDs. Set `effort=` to override lane effort or `subagents=none` to gather evidence inline.
 
 Each executed cycle runs Wider, Deeper, and Contrarian waves, then synthesizes findings, records Planning Readiness, and resolves material decisions according to the participation mode: `user-owned` when invoked directly, `agent-owned` or `user-retained` inside an automatic [RPI Agent](../../agents/hve-core/rpi-agent) session.
 

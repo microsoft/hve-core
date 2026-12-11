@@ -749,26 +749,11 @@ console.log(JSON.stringify(results));
     }
   }
 
-  It 'Keeps parent-approved reads and fallback constraints explicit' -Tag 'RpiReviewRemediation' {
+  It 'Keeps parent-approved reads and standard subagent constraints explicit in lens assessment' -Tag 'RpiReviewRemediation' {
     $root = (Resolve-Path (Join-Path $script:LexicalEvalRoot '../..')).Path
-    $critic = Get-Content -Raw (Join-Path $root '.github/plugins/base/agents/hve-core/subagents/rpi-plan-critic.agent.md')
     $lenses = Get-Content -Raw (Join-Path $root '.github/plugins/base/skills/rpi/rpi-plan-critique/references/lens-assessment.md')
-    $critic | Should -Match ([regex]::Escape('Do not open anything the assignment does not supply, such as a file the plan names'))
-    $critic | Should -Not -Match 'Open a file outside the supplied set only when a statement'
-    $fallback = [regex]::Match($lenses, '(?s)When `RPI Plan Critic` is unavailable,(.*?)(?=\r?\n## )').Value
-    $fallback | Should -Match ([regex]::Escape('read only the plan and evidence the assignment supplies, change no files, run no validation, and dispatch no other agents'))
+    $lenses | Should -Match ([regex]::Escape('Read only the plan and supplied evidence (do not open unsupplied files), edit no files, run no validation, dispatch no nested subagents'))
     $lenses | Should -Match ([regex]::Escape('When a lens returns `Partial`, `Blocked`, `Needs clarification`, or nothing'))
-  }
-
-  It 'Qualifies both public effort fallbacks by host and dispatch support' -Tag 'RpiReviewRemediation' {
-    $root = (Resolve-Path (Join-Path $script:LexicalEvalRoot '../..')).Path
-    foreach ($name in @('rpi-researcher', 'rpi-reviewer')) {
-      $text = Get-Content -Raw (Join-Path $root "docs/reference/agents/hve-core/subagents/$name.md")
-      $text | Should -Match 'only on hosts that honor reasoning-effort frontmatter'
-      $text | Should -Match ([regex]::Escape("VS Code's Local harness ignores that field"))
-      $text | Should -Match 'dispatch tool supports that parameter'
-      $text | Should -Match 'model picker'
-    }
   }
 
   It 'Projects document-owned BRD findings separately from pending user acceptance' -Tag 'ReceiptRepair' {

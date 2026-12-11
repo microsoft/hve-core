@@ -1,9 +1,9 @@
 ---
 title: rpi-plan-critique
-description: Independently assess an RPI plan without editing it. Use when an implementation-ready plan needs a credibility check or a revised plan needs its earlier findings reconciled.
+description: "Perform a read-only independent credibility critique of an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings."
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - skill
@@ -23,28 +23,17 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Independently assess an RPI plan without editing it. Use when an implementation-ready plan needs a credibility check or a revised plan needs its earlier findings reconciled.
+Perform a read-only independent credibility critique of an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-`rpi-plan-critique` is the optional readiness check inside planning. [rpi-plan](rpi-plan) runs it by
-default once the plan is implementation-ready, unless you skip it, and the critique writes its
-assigned artifact under `.copilot-tracking/reviews/plans/` without editing the plan. A run that
-produces no assessment has no verdict and never counts as a pass.
+`rpi-plan-critique` is the optional readiness check inside planning. [rpi-plan](rpi-plan) recommends and includes it for complex, multi-phase, or architectural plans (and skips it for small straightforward plans unless you request it via chat or canvas), writing its assigned artifact under `.copilot-tracking/reviews/plans/` without editing the plan. A run that produces no assessment has no verdict and never counts as a pass.
 
-You can also invoke it directly for an independent, evidence-bounded read of an existing plan; it
-needs no planning parent. A `Pass`, `Revise`, or `Blocked` verdict is advisory: confirmed user
-direction outranks critique advice, and a `Revise` verdict means the planner revises the plan or
-asks for a decision.
+You can also invoke it directly for an independent, evidence-bounded read of an existing plan; it needs no planning parent. A `Pass`, `Revise`, or `Blocked` verdict is advisory: confirmed user direction outranks critique advice, and a `Revise` verdict means the planner revises the plan or asks for a decision.
 
-The critique splits a multi-phase plan into coverage, evidence, executability, and risk lenses and
-runs them in parallel, each in an [RPI Plan Critic](../../agents/hve-core/subagents/rpi-plan-critic)
-subagent. It picks each lens's reasoning effort from the lens's work, starting at `low` or `medium`,
-and records the effort it used in the artifact. Set `effort=` to run every lens at one level, or
-name a level for specific lenses. A single-phase plan, a host without subagents, or `subagents=none` gets
-the same lens questions in one pass. The critique parent then verifies every candidate itself, so the total
-time also depends on the reasoning effort of the session that runs the critique.
+By default, the critique isolates judgment from authorship by dispatching standard fresh-context read-only subagent(s) across the coverage, evidence, executability, and risk lenses (in parallel for multi-phase plans), specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool matched to each lens's complexity and context size.
+Set `effort=` to override reasoning effort, or `subagents=none` to run inline. The critique parent verifies every returned candidate at its cited location before assigning `PC-xxx` IDs.
 
 A plan gets at most one critique. Corrections, implementation-time updates, and replanning do not start
 another; a follow-up critique runs only when you ask for one. When a correction changes

@@ -1,9 +1,9 @@
 ---
 title: rpi-refine
-description: "Review completed RPI work for what can be removed, simplified, consolidated, or redesigned across code, docs, domain language, tests, architecture, error boundaries, performance, language versions, and configuration, then route findings into planning or follow-up. Use when completed work needs subtractive refinement review."
+description: "Optionally review completed RPI work for what can be removed, simplified, consolidated, or redesigned across code, docs, domain language, tests, architecture, error boundaries, performance, and configuration, then route RF-xxx findings into planning or follow-up. Use optionally during Review or when explicitly requested."
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Review completed RPI work for what can be removed, simplified, consolidated, or redesigned across code, docs, domain language, tests, architecture, error boundaries, performance, language versions, and configuration, then route findings into planning or follow-up. Use when completed work needs subtractive refinement review.
+Optionally review completed RPI work for what can be removed, simplified, consolidated, or redesigned across code, docs, domain language, tests, architecture, error boundaries, performance, and configuration, then route RF-xxx findings into planning or follow-up. Use optionally during Review or when explicitly requested.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
@@ -31,11 +31,10 @@ Review completed RPI work for what can be removed, simplified, consolidated, or 
 Use `rpi-refine` after implementation finishes to examine completed work for what can be removed, simplified, consolidated, or redesigned across everything the session touched.
 While [rpi-review](rpi-review) checks whether delivered work meets planned requirements and acceptance criteria, `rpi-refine` looks across code, tests, documents, domain language, conventions, SDKs and libraries, base assumptions, error boundaries, runtime performance, language versions, and configuration to cut unnecessary weight and surface workarounds that warrant redesign.
 
-During an [rpi](rpi.md) or [RPI Agent](../../agents/hve-core/rpi-agent) session, `rpi-refine` runs alongside `rpi-review` in the Review phase, and the [RPI Workflow canvas](../../../rpi/rpi-workflow-canvas) displays both reviews together in its Review view.
-When a Project coordinates the session on significant changes, the coordinator can create a dedicated fresh-context session just to run and manage `rpi-refine` and hand back the completed record; without a Project coordinator (standalone `/rpi-refine` or single-session RPI), the current main agent runs and manages `rpi-refine` directly.
+During an [rpi](rpi.md) or [RPI Agent](../../agents/hve-core/rpi-agent) session, `rpi-refine` is an optional part of the Review phase: the agent decides whether to include it based on scope, refactor breadth, and complexity, and you can request or disable it anytime via chat or the [RPI Workflow canvas](../../../rpi/rpi-workflow-canvas).
+When included in Review, it runs in fresh isolated context by default (an isolated subagent or fresh session reading `.copilot-tracking/` and `git diff`), falling back to inline when dispatch is unavailable, `subagents=none`, or invoked standalone in a clean session.
 
-The main agent owns the refinement analysis, backward logic tracing, assumption and domain judgment, and authoring of `-refinement.md` across four subtractive lenses.
-When subagent dispatch is available, the main agent creates and manages regular subagents strictly for narrow targeted lookups (such as finding existing SDKs/helpers, enumerating call sites, checking test overlap, or scanning docs/configs for duplicates); pass `subagents=none` to run every lookup directly in the main agent:
+For narrow workspace lookups (such as finding existing SDKs/helpers, enumerating call sites, checking test overlap, or scanning docs/configs for duplicates), `rpi-refine` dispatches parallel read-only subagents specifying explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to lookup complexity and context size and defaulting to the latest models in the calling model's family; pass `subagents=none` to run inline:
 
 * Logic, branching, error boundaries, and performance: removable logic lines, deep branching simplified by tracing backward from outputs to inputs, redundant internal guards where failing fast or handling errors higher up the stack is cleaner (never removing trust-boundary, containment, auth, secret, or untrusted-content checks), and CPU, memory, or I/O waste.
 * Conventions, SDKs, libraries, and language versions: missed workspace helpers or SDKs, leftover scaffolding from corrected assumptions, avoidable added packages versus hand-rolled code replaceable by existing libraries, unused current-version language features, and safe non-breaking version upgrade offers.

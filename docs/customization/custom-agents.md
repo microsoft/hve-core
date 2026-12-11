@@ -2,7 +2,7 @@
 title: Creating Custom Agents
 description: Build specialized agents with tool lists, preloaded skills, and subagent delegation for your team
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-09
 ms.topic: how-to
 keywords:
   - agents
@@ -76,26 +76,26 @@ HVE Core's ADR Creator follows the same pattern. It preloads `disclaimer-languag
 
 ## Improving an Existing Agent
 
-Walk through improving the current RPI Researcher subagent using `hve-builder`.
+Walk through improving the current BRD Quality Reviewer subagent using `hve-builder`.
 
 ### Step 1: Identify the target and requirements
 
 ```text
-RPI Researcher target: .github/plugins/base/agents/hve-core/subagents/rpi-researcher.agent.md
-Requirements: Preserve its read-only, return-only contract, the source-pointer
-return shape, and the structured response contract.
+BRD Quality Reviewer target: .github/plugins/project-planning/agents/project-planning/subagents/brd-quality-reviewer.agent.md
+Requirements: Preserve its read-only tool scope (`search`, `read`), return-only contract,
+and structured findings/report payload format.
 ```
 
 ### Step 2: Run HVE Builder in improve mode
 
 ```text
 Use hve-builder with mode=improve and
-targets=.github/agents/hve-core/subagents/rpi-researcher.agent.md. Preserve its
-existing capability-bearing frontmatter and the rpi-research extension contract.
+targets=.github/plugins/project-planning/agents/project-planning/subagents/brd-quality-reviewer.agent.md.
+Preserve its existing capability-bearing frontmatter and read-only review contract.
 ```
 
 HVE Builder reads the known target and applicable conventions, confirms the
-write boundary, then authors within the current `rpi-research` architecture.
+write boundary, then authors within the current agent architecture.
 
 ### Step 3: Review the evidence
 

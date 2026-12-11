@@ -3,7 +3,7 @@ title: RPI Workflow Canvas
 description: Follow an RPI session phase by phase in a canvas beside the chat, answer the agent's decisions, send it your input, and show other local sessions' RPI work from the session picker
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-11
 ms.topic: how-to
 keywords:
   - rpi workflow canvas
@@ -189,6 +189,8 @@ Each row names its session and shows its repository, its branch, and its current
 ### Show or Open a Session
 
 Choose **Show here** to bind this canvas to that session. The canvas shows the session's current task, which is the running task or else the most recently changed one, and it keeps following the agent.
+Opening the canvas on a session before `.copilot-tracking/` exists enters a waiting state and connects automatically once state is written.
+When a Project or calling session coordinates a child RPI session, the child notifies its coordinator with `task_id`, `session_name`, workspace-relative `state` path, and `active_phase` as soon as its initial `*-state.json` (or a new task/loop state file) is written so the coordinator can decide which sessions to show.
 
 Choose **Open in new panel** to open that session's canvas in a new panel of this conversation. Each session has one panel, so choosing the button again focuses it, and this canvas stays as it is. When the host cannot open the panel, the canvas asks this chat's agent to open it, and the picker says so.
 

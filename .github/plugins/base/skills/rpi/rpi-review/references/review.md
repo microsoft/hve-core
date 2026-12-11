@@ -1,5 +1,5 @@
 ---
-description: "Reference protocol for evidence-based RPI review, outcome separation, and follow-up routing."
+description: "Reference protocol for isolated fresh-context RPI review, subagent routing, outcome separation, parent decision records, and follow-up routing."
 ---
 
 # RPI Review Reference
@@ -29,7 +29,7 @@ Use `templates/review-log.md` for one record that a person can review and a late
 
 ## Review method
 
-The skill's Flow step 6 runs one comparison pass. The parent compares the portions it keeps itself and reconciles lane returns for the rest. The comparison pass:
+The skill's Flow step 3 runs one comparison pass. The parent compares the portions it keeps itself and reconciles lane returns for the rest. The comparison pass:
 
 1. Compare plan requirements and each task's `Requirements:` block with completed `Pxx` and `Pxx-Txx` evidence.
 2. Reconcile implementation-time plan updates with current phase and task Goals, Requirements, Details, Guidance, References, triggering evidence, user decisions, and critique state.
@@ -38,19 +38,18 @@ The skill's Flow step 6 runs one comparison pass. The parent compares the portio
 5. Evaluate completed-work summaries, validation, blockers, remaining work, and intended behavior for material drift. When business sources are cited or Business Alignment entries exist, include the comparison in `business-alignment.md`.
 6. Write one complete substantive `RV-xxx` finding set, assessed outcome, and proposed routes in the review record.
 
-## Optional helpers
+## Fresh-Context Isolated Review & Subagent Routing
 
-The review parent owns the comparison. A subagent is never required, and no review gate depends on one. Use subagents only under the subagent-use rule in the skill's Flow; otherwise do the whole comparison yourself.
+Run the review comparison in a fresh-context `general-purpose` subagent with a complete, self-contained prompt (or a custom subagent explicitly designated for `rpi-review` via its `description`, `AGENTS.md`, or loaded skill instructions), or in a fresh session by default, so the reviewing agent reads canonical `.copilot-tracking/` artifacts, `git diff`, and `git status` / untracked new files without inheriting the author's reasoning trail. Fall back to inline comparison only when a dispatch tool is unavailable or `subagents=none`.
 
-Use subagents to keep the review fast and your context focused. Give each context-heavy, independent portion of the comparison its own narrow lane, such as one task's requirements, scoped from the plan's phase, task, and requirement IDs and the changed-file list; a lane's time grows with how much it reads. Dispatch the lanes in one parallel batch right after you initialize the record, before you read the evidence they cover, and compare the portions you keep while they run, so their work does not repeat yours. Good lanes include comparing one phase's `Requirements:` blocks against the changes record and diff, tracing one requirement through source and validation output, checking a long critique's dispositions against the current plan, and, for a large review, the tool checks below. Keep tightly coupled or low-volume comparison yourself, including a check that takes only a few tool calls.
+* For compact reviews, dispatch one fresh-context subagent over the full boundary. For larger reviews, split independent phases or requirement areas into narrow parallel lanes right after initializing the review record, before reading the full task bodies yourself.
+* Pass each reviewer subagent its bounded question or comparison, what acceptance decision depends on it, the canonical workspace-relative paths to read (plan, critique, changes, `git diff`, `git status` and any untracked new files, validation evidence), scope/exclusions, what to ignore, and read-only / no-nested-dispatch / no-`RV-xxx`-ID constraints—never pass an expected outcome or author rationale so the reviewer evaluates independently.
+* Expect candidate findings (expected vs. observed behavior, exact locations, impact, suggested severity and route), verified consistent requirements with exact locations, unassessed boundaries, and recorded validation seen.
+* Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the review scope's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
 
-Prefer a helper whose description says it is used during review, such as `RPI Reviewer`; a general-purpose subagent given the same instructions also works. Assign each lane one bounded question or comparison in your own words, its purpose (which acceptance decision depends on it), the evidence paths to read, the acceptance basis to compare against when the lane needs one, the scope, and what to exclude or ignore. Name the requirement, finding, or change to compare without stating the outcome you expect, so the lane compares rather than confirms. Tell a general-purpose helper not to dispatch other agents. It does not need an `RV-xxx` ID, a `Pxx` or `Pxx-Txx` boundary, or the full review context. Expect candidate findings with expected behavior, observed evidence and location, why each may matter, and suggested severity and route, plus the evidence location for each requirement it found consistent and what it could not assess.
+### Using Reviewer Returns
 
-Omit model and reasoning-effort overrides unless the current request or applicable persistent user instructions explicitly require that value for the helper.
-
-### Using lane returns
-
-Treat each return as suggestions. Read the cited evidence yourself, go deeper on any candidate that needs it, record an `RV-xxx` finding only when you confirm it, and assign IDs, execution status, outcome, and routes yourself. Count a requirement as consistent only when the lane cites where it is met, and read that location yourself before a material requirement supports a conformant outcome. Treat a requirement reported consistent without a location as not assessed, and compare it yourself. Helpers do not write the review record, ask the user, or decide anything. Record each lane's question and verified evidence in Scope and Evidence.
+Treat returned candidates as suggestions: inspect the cited evidence yourself before assigning `RV-xxx` IDs, final severities, execution status, outcome, or routes. Count a requirement consistent only from a cited location you verified; treat uncited consistency claims as unassessed and check them directly. Record each reviewer lane's scope, model routing, and verified evidence under `### Scope and Evidence`.
 
 ## Depth tiers
 
@@ -95,7 +94,7 @@ Record relevant validation as passed, failed, skipped, or unavailable. Failed ch
 
 ## Conversation protocol
 
-The opening state that the skill's Flow step 5 persists records the interpreted review goal, scope, depth and provenance, evidence readiness, acceptance basis, comparison boundary, decision authority, and initial blockers. After persisting it, send one opening message:
+The opening state that the skill's Flow step 2 persists records the interpreted review goal, scope, depth and provenance, evidence readiness, acceptance basis, comparison boundary, decision authority, and initial blockers. After persisting it, send one opening message:
 
 ```markdown
 ## RPI Review: [Task] | [Full task, Pxx, or Pxx-Txx scope]

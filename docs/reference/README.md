@@ -19,7 +19,7 @@ This page lists the generated reference documentation, grouped by asset kind.
 
 | Category                               | Assets |
 |----------------------------------------|--------|
-| [Agents](agents/README.md)             | 50     |
+| [Agents](agents/README.md)             | 47     |
 | [Instructions](instructions/README.md) | 40     |
 | [Skills](skills/README.md)             | 104    |
 <!-- END AUTO-GENERATED: index -->

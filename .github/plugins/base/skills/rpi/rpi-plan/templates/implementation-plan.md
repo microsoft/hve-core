@@ -239,7 +239,7 @@ Record the critique setting, status, verdict, finding dispositions, and any expl
 * [ ] Every arrow has an active verb and points from the part that acts, and boxes show where changes land, ordered so arrows run one way. Before appears only because connections change, in After's boxes with After's part IDs, and After shows the intended result of all phases.
 * [ ] Every new, changed, or removed part has its border class and a tag naming real phases; each new or changed part in After has a bold name and one short clause, and each changed or removed part in Before has a bold name and its tag. Each diagram has `accTitle` and `accDescr` and no fills, fonts, `%%{init}%%` line, front matter, edge IDs, or backticks inside labels. The key and walk-through follow After, and rendering in light and dark was checked, or the preview limitation is recorded.
 * [ ] Risks, open questions, blockers, critique findings, and accepted residual risks have owners and next actions.
-* [ ] The critique setting and provenance are recorded. The critique ran on the implementation-ready plan or was skipped by user or parent direction, and every `PC-xxx` has a disposition or accepted residual risk.
+* [ ] The critique setting and provenance are recorded. The critique ran on the implementation-ready plan or was skipped (by `auto` scope selection, user, canvas, or parent direction), and every `PC-xxx` has a disposition or accepted residual risk.
 * [ ] Readiness does not rely on a critique that returned no result.
 * [ ] Planning execution, readiness, continuation owner, gates, next action, and implementation paths are complete and consistent.
 * [ ] Follow-Up Items remain outside active plan completion and acceptance claims.

@@ -1,59 +1,26 @@
 <!-- markdownlint-disable-file -->
 # Challenge Session: {{task_slug}}
 
-## Session Details
-
-| Field        | Value                                                                  |
-|--------------|------------------------------------------------------------------------|
-| Date         | {{YYYY-MM-DD}}                                                         |
-| Status       | {{In progress \| Complete \| Partial \| Blocked}}                      |
-| Record path  | .copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md |
-| Scope source | {{caller-supplied targets, context, or bounded inspection}}            |
-| Focus        | {{caller-supplied focus or none}}                                      |
-
-## Confirmed Scope
-
+* Date: {{YYYY-MM-DD}}
+* Status: {{In progress | Complete | Partial | Blocked}}
 * Subject: {{confirmed subject}}
-* Boundary: {{included and excluded material}}
-* Confirmation: {{user confirmation}}
-* Evidence basis: {{facts, artifacts, or inspection used to form scope}}
-
-## Related Artifacts
-
-| Artifact                            | Relationship to the challenge   | Evidence used      |
-|-------------------------------------|---------------------------------|--------------------|
-| {{workspace-relative path or none}} | {{scope, context, or evidence}} | {{material facts}} |
-
-## Challenge Coverage
-
-| Angle or topic     | Material uncertainty examined                   | Status                                                | Notes              |
-|--------------------|-------------------------------------------------|-------------------------------------------------------|--------------------|
-| {{adaptive label}} | {{assumption, boundary, evidence, or decision}} | {{explored \| unresolved \| skipped \| out of scope}} | {{concise result}} |
+* Boundary: {{included and excluded scope}}
+* Related artifacts: {{workspace-relative paths or none}}
 
 ## Q&A Log
 
-### {{challenge topic}}
+### {{angle or topic}}
 
-Question:
+* **Q:** {{focused open-ended question}}
+* **A:** {{claim-bearing user answer}}
 
-{{focused open-ended question}}
+## Unresolved Assumptions & Decisions
 
-Answer:
+| Item                       | Why unresolved            | Smallest missing evidence or decision | Advisory next step                        |
+|----------------------------|---------------------------|---------------------------------------|-------------------------------------------|
+| {{assumption or decision}} | {{remaining uncertainty}} | {{specific evidence or decision}}     | {{user, rpi-plan, rpi-research, or none}} |
 
-{{claim-bearing user language, with nonmaterial wording condensed}}
+## Outcome
 
-Record note:
-
-{{evidence basis, follow-up rationale, or coverage update}}
-
-## Unresolved Items
-
-| Item                       | Why unresolved            | Smallest missing evidence or decision | Suggested next owner                                                             |
-|----------------------------|---------------------------|---------------------------------------|----------------------------------------------------------------------------------|
-| {{assumption or decision}} | {{remaining uncertainty}} | {{specific evidence or decision}}     | {{user, rpi-research, rpi-plan, rpi-implement, rpi-review, rpi-refine, or none}} |
-
-## Session Outcome
-
-* Coverage summary: {{topics explored and material conclusions}}
-* Unresolved items: {{count or none}}
-* Advisory next options: {{user-controlled options or none}}
+* Summary: {{what was pressure-tested and key takeaways}}
+* Advisory next options: {{user-controlled next steps or none}}

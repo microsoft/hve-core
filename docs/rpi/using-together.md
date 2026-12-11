@@ -3,7 +3,7 @@ title: Using RPI Together
 description: Complete walkthrough of an evidence-led RPI lifecycle from research readiness through Follow-up
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-13
+ms.date: 2026-12-11
 ms.topic: tutorial
 keywords:
   - rpi workflow
@@ -24,17 +24,22 @@ This guide walks through an evidence-led RPI lifecycle for a complex task. `RPI 
 ## The Complete Workflow
 
 ```text
-┌────────────────────┐     ┌─────────────────────┐     ┌────────────────────┐     ┌──────────────────────┐
-│ Research readiness │ ──→ │ Plan                │ ──→ │ Implement          │ ──→ │ Review               │
-│                    │     │ rpi-plan            │     │ rpi-implement      │     │ rpi-review +         │
-│ Reuse evidence or  │     │ Goals, task context,│     │ Direct execution,  │     │ rpi-refine           │
-│ research a gap     │     │ critique            │     │ changes, validation│     │ Acceptance + refine  │
-└────────────────────┘     └─────────────────────┘     └────────────────────┘     └──────────────────────┘
-     │                                                                    │
-     │ demonstrated gap                                                   │ routes open work
-     ▼                                                                    ▼
-   rpi-research                                                         Follow-up
-   research/{{YYYY-MM-DD}}/{{task_slug}}-research.md                    earliest stage or next item
+  [Optional: rpi-challenger]
+              │
+              ▼
+┌─────────────────────┐    on demand    ┌────────────────────┐
+│ 1. Plan (rpi-plan)  │ ◄─────────────► │ Optional:          │
+│    Default start    │   for unknowns  │ rpi-research       │
+│    Optional:        │                 └────────────────────┘
+│    rpi-plan-critique│
+└──────────┬──────────┘
+           ▼
+┌─────────────────────┐     ┌──────────────────────┐     ┌──────────────────────┐
+│ 2. Implement        │ ──→ │ 3. Review            │ ──→ │ 4. Follow-up         │
+│    rpi-implement    │     │    rpi-review        │     │    New Pxx phases,   │
+│    Changes & checks │     │    (fresh context)   │     │    new session, or   │
+└─────────────────────┘     │    + opt. rpi-refine │     │    clean closeout    │
+                            └──────────────────────┘     └──────────────────────┘
 ```
 
 ## Critical Rule: Manage Context Deliberately
@@ -214,8 +219,9 @@ Dependencies:
 
 Use `Pxx` and `Pxx-Txx` IDs, headings, and markers to navigate the plan. They remain stable when surrounding text changes. Code, commands, and symbols use backticks, and existing files are Markdown links relative to the plan so you can open them from the editor.
 
-`/rpi-plan` owns the complete plan and drafts every phase itself. Skills and subagents whose descriptions say they are used during planning extend it as their descriptions direct; no subagent is required.
-Every RPI phase uses subagents only when a dispatch tool is available and your direction allows them, and runs independent subagent work in parallel; pass `subagents=none` to any phase to work without them. `rpi-plan-critique` independently assesses the complete plan by default; skip it with `critique=skip` or by asking.
+`/rpi-plan` owns the complete plan and drafts every phase itself, inspecting local context first and pulling in `/rpi-research` on demand only when unknowns appear.
+Every RPI phase uses subagents when a dispatch tool is available and your direction allows them, specifying explicit `model`, `reasoning_effort`, and `context_tier` matched to each subtask's complexity and context size (defaulting to the latest models in the calling model's family). Pass `subagents=none` to work inline.
+Optional `rpi-plan-critique` runs in fresh context for complex or multi-phase plans and is skipped for small straightforward plans unless you request or disable it via chat or the canvas (`critique=standard|deep|skip`).
 
 ### Implement
 
@@ -426,12 +432,12 @@ Choose the entry surface that best fits the task.
 
 When neither your request nor a resumed session sets how to proceed, `RPI Agent` asks "How would you like us to work on this?" and offers four choices:
 
-| Choice                          | How the agent proceeds                                                                                                 |
-|---------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| Handle it end to end            | Makes the decisions and works through every phase and needed follow-up until your request is complete                  |
-| Keep going, but check with me   | Works through every phase and needed follow-up automatically, and asks you when a decision or the direction is unclear |
-| Research and plan with me       | Researches and plans with your input, walks you through both, and stops before Implementation                          |
-| Work through each phase with me | Manual mode: asks about unclear decisions, walks you through each phase's artifacts, and waits for you to move on      |
+| Choice                          | How the agent proceeds                                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Handle it end to end            | Makes the decisions and works through Plan, Implement, fresh-context Review, optional skills as needed, and follow-up |
+| Keep going, but check with me   | Works through the lifecycle automatically, pausing when material decisions or direction are unclear                   |
+| Plan with me                    | Plans the work (pulling in research if needed), walks you through the plan, and stops before Implementation           |
+| Work through each phase with me | Manual mode: walks through each phase's artifacts and waits for you to choose when to advance                         |
 
 You can also type your own answer, for example to keep only the Plan decisions or to choose follow-up work yourself. A clear request such as "use automatic mode" or "full auto" selects automatic mode without the question.
 
@@ -439,7 +445,10 @@ In manual mode, the agent stays in the active phase until you ask for the next p
 
 In automatic mode, the agent moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
 
-On the session's initial pass, Planning runs `rpi-plan-critique` and Review runs both `/rpi-review` and `/rpi-refine` (unless you or a coordinating Project select one review skill or skip a step). When a Project coordinates the session and the changes are significant enough to benefit from dedicated review sessions, the session sends a `handoff` report so the coordinator can run or delegate the reviews across its sessions.
+On the session's initial pass, Planning optionally runs fresh-context Critique (`rpi-plan-critique`) for complex plans, and Review runs fresh-context `/rpi-review` plus optional Refine (`/rpi-refine`) when work scope warrants it.
+You can enable, disable, or skip the four optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
+Any phase can run in the current session, via subagents, or in a dedicated child session managed by a Project coordinator handing off through `.copilot-tracking/`.
+Coordinated child sessions notify their coordinator with their `*-state.json` canvas details as soon as task state is written, and opening `hve-core-rpi-workflow` before `.copilot-tracking/` exists enters a waiting state that connects automatically once state appears.
 
 After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into `rpi-plan` as new `Pxx` planning phases on the active plan and runs `rpi-implement`; broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.
 

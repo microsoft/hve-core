@@ -20,8 +20,8 @@ Apply these conventions whenever an RPI, HVE Builder, or compatibility workflow 
 
 ## Handoff Expectations
 
-* Keep the parent skill response compact and evidence-first. Write full detail to the tracking file that the phase owns.
-* When a handoff is required, name the next phase and the expected artifact path instead of inlining the downstream workflow.
+* Treat `.copilot-tracking/` artifacts as the canonical on-disk handoff between phases, fresh sessions, and isolated subagents (such as fresh-context Review and Plan Critique).
+* Keep parent chat responses compact and evidence-first; write full detail to the phase's tracking file and name the next phase and artifact path rather than inlining downstream procedures.
 
 ## RPI Research Evidence Ownership
 
@@ -38,7 +38,7 @@ Apply these conventions whenever an RPI, HVE Builder, or compatibility workflow 
 * Acceptance review evidence stays under `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`. A new or `surface` review of the same work adds a numbered suffix, such as `{{task_slug}}-review-2.md`.
 * Subtractive refinement review evidence stays under `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`. A new or `surface` refinement review of the same work adds a numbered suffix, such as `{{task_slug}}-refinement-2.md`.
 * A session that takes on a later request names that work's documents for the work instead of numbering them: a short lower-kebab-case name that describes the work and differs from the session's other document names, such as `task-board-polish`, takes the place of `{{task_slug}}` in its research and plan paths. The plan's critique, changes record, review, and refinement record take the plan's name. The RPI Agent's state lists every document and names the ones the current work uses, and with the documents' references to each other, it ties a session's documents together.
-* RPI Agent session state stays under `.copilot-tracking/rpi-sessions/{{YYYY-MM-DD}}/{{session_slug}}/{{task_slug}}-state.json`. One folder holds every task of one session and is dated by the session's first day, and `{{session_slug}}` is at most 40 characters. The RPI Agent's State contract defines how session folders and state file names are derived, shortened, and kept unique, and defines the state fields; research, plan, critique, changes, and review records keep their own dated folders.
+* RPI session state stays under `.copilot-tracking/rpi-sessions/{{YYYY-MM-DD}}/{{session_slug}}/{{task_slug}}-state.json`. One folder holds every task of one session dated by the session's first day (`{{session_slug}}` max 40 chars). State includes `artifact_paths`/`documents` (with optional `challenge` and `walkthrough` keys), `optional_skills` toggles (4 selectable optional phases: `challenger`, `research`, `plan_critique`, `refine`), optional `execution_plan`, and optional `execution_metadata` as defined in the `rpi` skill's State Contract; phase artifacts keep their own dated folders.
 * Challenge session records stay under `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`.
 * Walkthrough decisions-and-changes ledgers stay under `.copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md`.
 * HVE Builder stage evidence stays under `.copilot-tracking/hve-builder/{{YYYY-MM-DD}}/{{artifact_slug}}-{{stage}}-{{attempt}}.md`. Scan existing files and increment `{{attempt}}` rather than overwriting another run.
