@@ -203,16 +203,25 @@ and passes its merged state, base, head branch, head repository, and head SHA to
 the existing checks. A push that is not a pull request merge, such as creating
 the branch, resolves to `merged=false` and releases nothing.
 
-The repository holds no copy of the release key, so `RELEASE_APP_PRIVATE_KEY` appears only in the `release-governance` environment's secret list. Rotation steps are in the [supply chain response runbook](../../docs/security/security-model.md#supply-chain-response-runbook).
+The repository holds no copy of the release key. `RELEASE_APP_PRIVATE_KEY` appears only in the
+`release-governance` environment's secret list, and that environment permits the reviewed branch
+and release-tag refs. Rotation remains a separately owned operation and is described in the
+[supply chain response runbook](../../docs/security/security-model.md#supply-chain-response-runbook).
 
 ### Marketplace Publishing Controls
 
-`extension-marketplace-publish.yml` publishes from the `marketplace` environment, which requires a release-owner
-approval, prevents self-review, and disallows admin bypass. Its `prepare-publisher` job installs the publisher
-toolchain with lifecycle scripts disabled. Before `azure/login`, the publish job checks that toolchain's tree
-digest against the value committed on protected `main`. `publisher-toolchain-digest.yml` runs on pull requests
-that change the toolchain, and it fails when the committed digest is stale. `marketplace-release-watch.yml`
-runs hourly, compares Marketplace versions with releases and attestations, and opens one neutral issue on a mismatch.
+`extension-marketplace-publish.yml` publishes from the `marketplace` environment. A live read confirms
+required reviewers and the `main`, `v*`, and `prerelease-v*` deployment refs, so the environment
+provides an approval gate and ref boundary. The intended independent-review configuration is not yet
+complete: one release owner is missing from the reviewer set, self-review is still allowed, and
+repository administrators can still bypass approval. A repository administrator must apply and
+verify that pending environment update before those properties can be described as enforced.
+
+The `prepare-publisher` job installs the publisher toolchain with lifecycle scripts disabled. Before
+`azure/login`, the publish job checks that toolchain's tree digest against the value committed on
+protected `main`. `publisher-toolchain-digest.yml` runs on pull requests that change the toolchain,
+and it fails when the committed digest is stale. `marketplace-release-watch.yml` runs hourly,
+compares Marketplace versions with releases and attestations, and opens one neutral issue on a mismatch.
 
 ### Release Channel Contract
 

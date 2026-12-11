@@ -3,7 +3,7 @@ title: Branch Protection
 description: Main branch protection requirements for the hve-core repository
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - branch protection
@@ -18,7 +18,13 @@ estimated_reading_time: 4
 
 The main branch for hve-core is protected to reduce the risk of unreviewed or unauthorized changes to workflow and release automation.
 
-That protection comes from a GitHub repository ruleset named `main-branch-protection` (id `9453100`), which targets the default branch and is actively enforced with no bypass actors. Classic branch protection is inert on this repository: the GitHub API reports `main` as `protected`, but `protection.enabled` is `false` and its status-check enforcement level is `off`. The ruleset is the mechanism that matters.
+That protection comes from a GitHub repository ruleset named `main-branch-protection` (id `9453100`),
+which targets the default branch and is actively enforced. The current maintainer API role cannot
+bypass that ruleset, but GitHub hides the complete `bypass_actors` list from that role. A repository
+administrator must verify the actor list before treating "no bypass actors" as observed state. Classic
+branch protection is inert on this repository: the GitHub API reports `main` as `protected`, but
+`protection.enabled` is `false` and its status-check enforcement level is `off`. The ruleset is the
+mechanism that matters.
 
 > This page describes the security policy and rationale for branch protection. For contributor-facing configuration steps, required status checks, and OpenSSF Scorecard guidance, see [Branch Protection Configuration](../contributing/branch-protection).
 
@@ -70,8 +76,8 @@ Release tags are not signed. The `v*` and `prerelease-v*` tags come from release
 
 The compensating controls are:
 
-* The `release-tags-creation-by-release-app` ruleset restricts creating `v*` and `prerelease-v*` tags. Its bypass list must hold only the release GitHub App, which keeps people from creating release tags by hand.
-* The `release-tags-immutable` ruleset blocks updates, deletions, and force pushes to those tags, and it has no bypass actors.
+* The `release-tags-creation-by-release-app` ruleset restricts creating `v*` and `prerelease-v*` tags. Its intended bypass list holds only the Release App, but that list is hidden from the maintainer role and requires administrator verification.
+* The `release-tags-immutable` ruleset blocks updates, deletions, and force pushes to those tags. Its intended bypass list is empty, but that list is also hidden from the maintainer role and requires administrator verification.
 * Release automation verifies each package's attestation with `gh attestation verify` against the source commit and the pinned signer digest before the draft release is published. The Marketplace publish workflow repeats that check before it publishes.
 * `main` accepts only GitHub-made squash merges through the merge queue, and the release branches accept changes only through pull requests that have an approval. Every source commit therefore traces to a reviewed pull request.
 

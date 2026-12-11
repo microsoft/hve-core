@@ -231,16 +231,16 @@ This section documents threats using [STRIDE](https://learn.microsoft.com/azure/
 
 #### S-3: Stolen Publishing Credential or Out-of-Band Marketplace Release
 
-| Field             | Value                                                                                                                                                                                                                                                                                  |
-|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Category**      | Spoofing                                                                                                                                                                                                                                                                               |
-| **Asset**         | Marketplace listing and publishing identity                                                                                                                                                                                                                                            |
-| **Threat**        | A stolen publishing credential, or a publisher-side account, publishes an extension version that the release pipeline did not build                                                                                                                                                    |
-| **Likelihood**    | Low (requires a credential or publisher account used outside the pipeline)                                                                                                                                                                                                             |
-| **Impact**        | High (users install a package that no release covers)                                                                                                                                                                                                                                  |
-| **Mitigations**   | Publish approval by a release owner in the `marketplace` environment, with self-review prevented and no admin bypass; publishing identity with no Azure role assignment; hourly Marketplace release watch that verifies attestations; publisher membership review and sign-in alerting |
-| **Residual Risk** | Medium (the watch reports an out-of-band version on its next hourly run, but does not prevent its publication)                                                                                                                                                                         |
-| **Status**        | Partially Mitigated                                                                                                                                                                                                                                                                    |
+| Field             | Value                                                                                                                                                                                                                                                                                                                                                                |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Spoofing                                                                                                                                                                                                                                                                                                                                                             |
+| **Asset**         | Marketplace listing and publishing identity                                                                                                                                                                                                                                                                                                                          |
+| **Threat**        | A stolen publishing credential, or a publisher-side account, publishes an extension version that the release pipeline did not build                                                                                                                                                                                                                                  |
+| **Likelihood**    | Low (requires a credential or publisher account used outside the pipeline)                                                                                                                                                                                                                                                                                           |
+| **Impact**        | High (users install a package that no release covers)                                                                                                                                                                                                                                                                                                                |
+| **Mitigations**   | The `marketplace` environment has required reviewers and the reviewed deployment refs; the release watch verifies new packages; the publish workflow is implemented with subscription-free Azure sign-in. Independent reviewer, no-admin-bypass, role-removal, publisher-membership, and sign-in-alert controls remain pending verification or administrator action. |
+| **Residual Risk** | Medium (the watch reports an out-of-band version on its next hourly run, but does not prevent its publication)                                                                                                                                                                                                                                                       |
+| **Status**        | Partially Mitigated                                                                                                                                                                                                                                                                                                                                                  |
 
 #### T-1: Unauthorized Modification of Security Controls
 
@@ -490,16 +490,16 @@ waiver of job-level least privilege. See [reviewed acknowledgments](dangerous-wo
 
 #### E-2: Branch Protection Bypass
 
-| Field             | Value                                                            |
-|-------------------|------------------------------------------------------------------|
-| **Category**      | Elevation of Privilege                                           |
-| **Asset**         | Protected branches                                               |
-| **Threat**        | Admin bypasses branch protection to merge unauthorized changes   |
-| **Likelihood**    | Low (requires admin access and intentional bypass)               |
-| **Impact**        | High (security controls circumvented)                            |
-| **Mitigations**   | Branch protection rules, audit logging, "Do not allow bypassing" |
-| **Residual Risk** | Low                                                              |
-| **Status**        | Mitigated                                                        |
+| Field             | Value                                                                                                                                                                                                                     |
+|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Elevation of Privilege                                                                                                                                                                                                    |
+| **Asset**         | Protected branches                                                                                                                                                                                                        |
+| **Threat**        | Admin bypasses branch protection to merge unauthorized changes                                                                                                                                                            |
+| **Likelihood**    | Low (requires admin access and intentional bypass)                                                                                                                                                                        |
+| **Impact**        | High (security controls circumvented)                                                                                                                                                                                     |
+| **Mitigations**   | Active branch ruleset; the current maintainer cannot bypass it; audit logging. The repository role used for this review cannot read the full bypass-actor list, so an administrator must verify that list before release. |
+| **Residual Risk** | Medium until an administrator verifies the hidden bypass list                                                                                                                                                             |
+| **Status**        | Partially Assessed                                                                                                                                                                                                        |
 
 #### E-3: Release Key Reachable from a Branch Workflow
 
@@ -2217,14 +2217,14 @@ than for CQ-6.
 
 ### Access Controls
 
-| ID   | Control                                  | Implementation                                                                                                                                                                      | Validates Against |
-|------|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
-| AC-1 | Branch Protection                        | Repository settings                                                                                                                                                                 | T-1, E-2          |
-| AC-2 | CODEOWNERS Enforcement                   | .github/CODEOWNERS                                                                                                                                                                  | T-1, T-2          |
-| AC-3 | PR Review Requirements                   | Branch protection rules                                                                                                                                                             | T-2, AI-1         |
-| AC-4 | Minimal Workflow Permissions             | permissions: in all workflows                                                                                                                                                       | E-1               |
-| AC-5 | Release Key in One Protected Place       | `RELEASE_APP_PRIVATE_KEY` exists only as a `release-governance` environment secret, and that environment admits `main`, the release branches, and the `v*` and `prerelease-v*` tags | E-3, S-3          |
-| AC-6 | Independent Marketplace Publish Approval | `marketplace` environment requires reviewers, prevents self-review, and disallows admin bypass; deployments are limited to `main` and the `v*` and `prerelease-v*` tags             | S-3, E-2          |
+| ID   | Control                                             | Implementation                                                                                                                                                                                                         | Validates Against |
+|------|-----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| AC-1 | Branch Protection                                   | Repository settings                                                                                                                                                                                                    | T-1, E-2          |
+| AC-2 | CODEOWNERS Enforcement                              | .github/CODEOWNERS                                                                                                                                                                                                     | T-1, T-2          |
+| AC-3 | PR Review Requirements                              | Branch protection rules                                                                                                                                                                                                | T-2, AI-1         |
+| AC-4 | Minimal Workflow Permissions                        | permissions: in all workflows                                                                                                                                                                                          | E-1               |
+| AC-5 | Release Key in One Protected Place                  | `RELEASE_APP_PRIVATE_KEY` exists only as a `release-governance` environment secret, and that environment admits `main`, the release branches, and the `v*` and `prerelease-v*` tags                                    | E-3, S-3          |
+| AC-6 | Marketplace Publish Approval (partially configured) | `marketplace` has required reviewers and deployment refs for `main`, `v*`, and `prerelease-v*`; the missing release owner, self-review prevention, and no-admin-bypass settings still await administrator verification | S-3, E-2          |
 
 ### Vulnerability Management Controls
 
@@ -2237,6 +2237,12 @@ than for CQ-6.
 ### Verifying supply chain controls
 
 The checks below are read-only unless marked otherwise. Run them with the GitHub CLI signed in to an account that can read repository settings. Replace each angle-bracket placeholder with a value from the earlier output, and run the `grep` commands in a POSIX shell such as Git Bash. None of the commands prints a secret value.
+
+The command examples are verification steps, not statements that a setting has already passed.
+For Marketplace publishing, the latest read confirms required reviewers and the intended three
+deployment refs, but still reports self-review and administrator bypass as allowed and does not
+include every planned release owner. The subscription secret is also still present in the
+`marketplace` environment until a subscription-free publish succeeds.
 
 ```bash
 # Every Dependabot update entry has a cooldown: the two counts should match
@@ -2285,8 +2291,9 @@ gh attestation verify hve-core-<version>.vsix --repo microsoft/hve-core \
 Some checks need a person rather than a command:
 
 * The owner of `COPILOT_GITHUB_TOKEN` confirms in GitHub settings that it is a fine-grained token limited to Copilot Requests, with no repository permissions.
-* A release owner checks the Marketplace publisher portal for members and roles that should not be there, and confirms that no maintainer holds a personal access token with Marketplace publish or manage scope.
-* The tenant routes sign-in logs for the publishing identity to a monitoring workspace, with an alert rule that covers them.
+* A release owner checks the Marketplace publisher portal for members and roles that should not be there, and confirms that no maintainer holds a personal access token with Marketplace publish or manage scope. This review has not been observed by automation.
+* The tenant owner confirms that sign-in logs for the publishing identity are routed to a monitoring workspace with an alert rule. This remains pending verification.
+* A repository administrator confirms ruleset bypass actors when GitHub hides the list from the maintainer role.
 
 To exercise the watch's failure path, dispatch it with a simulated version. The run fails and opens or updates the neutral mismatch issue, so close that issue after the check.
 
@@ -2337,7 +2344,7 @@ The `GITHUB_TOKEN` is issued for each run and expires with it, so it needs no ro
 
 ### 5. Verify
 
-* Run the read-only checks in [Verifying supply chain controls](#verifying-supply-chain-controls). Confirm that the rulesets, the `marketplace` environment, and the release key location match this page.
+* Run the read-only checks in [Verifying supply chain controls](#verifying-supply-chain-controls). Confirm the rulesets, record Marketplace environment gaps that remain, and verify the release key location separately.
 * Verify the attestation of every release package that you keep.
 * Confirm that `npm run audit:npm` passes and that `PR Validation Success` passes on the remediation pull request.
 * Compare the GitHub releases and Marketplace versions with the tags the pipeline created, and confirm that nothing was published outside it.

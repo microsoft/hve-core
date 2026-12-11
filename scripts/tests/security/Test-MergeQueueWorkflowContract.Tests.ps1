@@ -1211,7 +1211,7 @@ Describe 'PR validation OSV lockfile gate' -Tag 'Unit' {
         # Listed explicitly: this job runs repository npm scripts rather than a lockfile
         # install, and it must still wait for the gate.
         $script:OsvGateExplicitJobs = @('rca-harness-tests')
-        $script:InstallRunPattern = '(?i)\bnpm\s+(ci|install)\b|\buv\s+sync\b|\bpip\s+install\b|install-skill-node-deps|\bInstall-(Module|PSModules)\b'
+        $script:InstallRunPattern = '(?i)\bnpm\s+(ci|install)\b|\buv\s+sync\b|\bpip\s+install\b|install-skill-node-deps|\bInstall-(Module|PSModules)\b|Invoke-PSScriptAnalyzer\.ps1'
         $script:InstallUsesPattern = '(?i)setup-uv|setup-ps-modules|actions/cache'
 
         function Test-JobInstallsDependency {
@@ -1317,6 +1317,13 @@ Describe 'PR validation OSV lockfile gate' -Tag 'Unit' {
     It 'Gates every pr-validation job that installs or restores dependencies' {
         Get-OsvGateMissingJob -WorkflowPath $script:AggregateWorkflowPath -WorkflowRoot $script:WorkflowRoot |
             Should -BeNullOrEmpty
+    }
+
+    It 'Classifies the PSScriptAnalyzer bootstrap as dependency installation and gates it' {
+        $Job = $script:AggregateWorkflow['jobs']['psscriptanalyzer']
+        Test-JobInstallsDependency -Job $Job -WorkflowRoot $script:WorkflowRoot -Depth 0 |
+            Should -BeTrue
+        @($Job['needs']) | Should -Contain $script:OsvGateJob
     }
 
     It 'Reports a dependency-installing job that omits the gate' {
