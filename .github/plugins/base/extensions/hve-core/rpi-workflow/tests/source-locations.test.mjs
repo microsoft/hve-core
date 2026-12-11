@@ -36,6 +36,47 @@ describe('reading code evidence locations', () => {
         assert.deepEqual(sourceLocations('scripts/linting/schemas/*-state.schema.json; scripts/tests/a.Tests.ps1'), [{ path: 'scripts/tests/a.Tests.ps1', anchor: null }]);
         assert.deepEqual(sourceLocations('.github/skills/rpi/*/templates H1 lines'), []);
     });
+
+    it('parses repo-prefixed cross-repo citations and comma/and-separated multi-file lists', () => {
+        assert.deepEqual(
+            sourceLocations('ecolab-npi-phase-1@3fa1ceb:scripts/azure/pilot-directory.py'),
+            [{ path: 'scripts/azure/pilot-directory.py', anchor: null, repo: 'ecolab-npi-phase-1@3fa1ceb' }],
+        );
+        assert.deepEqual(
+            sourceLocations('owner/repo@main:src/file.ts `handler`; my-repo:docs/guide.md'),
+            [
+                { path: 'src/file.ts', anchor: 'handler', repo: 'owner/repo@main' },
+                { path: 'docs/guide.md', anchor: null, repo: 'my-repo' },
+            ],
+        );
+        assert.deepEqual(
+            sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/identity.ts and ecolab-npi-phase-1@3fa1ceb:src/entrypoints/auth-gate.ts'),
+            [
+                { path: 'src/adapters/identity.ts', anchor: null, repo: 'ecolab-npi-phase-1@3fa1ceb' },
+                { path: 'src/entrypoints/auth-gate.ts', anchor: null, repo: 'ecolab-npi-phase-1@3fa1ceb' },
+            ],
+        );
+        assert.deepEqual(
+            sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/teams/bot-auth.ts and src/adapters/teams/bot-connector.ts'),
+            [
+                { path: 'src/adapters/teams/bot-auth.ts', anchor: null, repo: 'ecolab-npi-phase-1@3fa1ceb' },
+                { path: 'src/adapters/teams/bot-connector.ts', anchor: null },
+            ],
+        );
+        assert.deepEqual(
+            sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/foundry/agent-orchestrator.ts, src/adapters/foundry/manifests.ts, and scripts/build-teams-package.mjs'),
+            [
+                { path: 'src/adapters/foundry/agent-orchestrator.ts', anchor: null, repo: 'ecolab-npi-phase-1@3fa1ceb' },
+                { path: 'src/adapters/foundry/manifests.ts', anchor: null },
+                { path: 'scripts/build-teams-package.mjs', anchor: null },
+            ],
+        );
+        // Never misread URLs or Windows drive letters as repo prefixes
+        assert.deepEqual(sourceLocations('https://example.com/repo:src/a.ts'), []);
+        const win = sourceLocations('C:\\other-repo\\src\\app.ts');
+        assert.deepEqual(win, [{ path: 'C:/other-repo/src/app.ts', anchor: null }]);
+        assert.equal(win[0].repo, undefined);
+    });
 });
 
 describe('reading locations from hostile text', () => {
@@ -72,11 +113,33 @@ describe('checking cited locations', () => {
             { id: 'W1' },
         ] } };
         const problems = await checkSourceLocations({ root: path.join(tmp, 'repo') }, session);
-        assert.deepEqual(session.research.evidence.slice(0, 4).map((item) => item.locations.map((location) => location.status)), [['file'], ['missing', 'folder', 'missing'], ['outside'], ['hidden']]);
+        assert.deepEqual(session.research.evidence.slice(0, 4).map((item) => item.locations.map((location) => location.status)), [['file'], ['missing', 'folder', 'missing'], ['external'], ['hidden']]);
         assert.deepEqual(problems, [
             'Research: C2 cites ui/markdown.mjs and ui/app.mjs, which are not files in this workspace; code evidence cites workspace-relative paths.',
-            'Research: C3 cites ../outside.md, which is not a file in this workspace; code evidence cites workspace-relative paths.',
             'Research: C5 cites a.md, b.md, and c.md, which are not files in this workspace; code evidence cites workspace-relative paths.',
         ]);
+    });
+
+    it('marks cross-repo, inherited-repo, and external-path citations as external with zero warnings', async () => {
+        const session = {
+            research: {
+                evidence: [
+                    { id: 'C2', locations: sourceLocations('ecolab-npi-phase-1@3fa1ceb:scripts/azure/pilot-directory.py') },
+                    { id: 'C3', locations: sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/identity.ts and ecolab-npi-phase-1@3fa1ceb:src/entrypoints/auth-gate.ts') },
+                    { id: 'C4', locations: sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/teams/bot-auth.ts and src/adapters/teams/bot-connector.ts') },
+                    { id: 'C5', locations: sourceLocations('ecolab-npi-phase-1@3fa1ceb:src/adapters/foundry/agent-orchestrator.ts, src/adapters/foundry/manifests.ts, and scripts/build-teams-package.mjs') },
+                    { id: 'C6', locations: sourceLocations('../other-repo/file.ts; /abs/other-repo/docs/blockers.md') },
+                ],
+            },
+        };
+        const problems = await checkSourceLocations({ root: path.join(tmp, 'repo') }, session);
+        assert.deepEqual(problems, [], 'zero warnings for external and cross-repo citations');
+        for (const item of session.research.evidence) {
+            for (const loc of item.locations) {
+                assert.equal(loc.status, 'external', `${item.id} ${loc.path}`);
+            }
+        }
+        assert.equal(session.research.evidence[2].locations[1].repo, 'ecolab-npi-phase-1@3fa1ceb', 'missing sibling inherits row repo');
+        assert.equal(session.research.evidence[3].locations[2].repo, 'ecolab-npi-phase-1@3fa1ceb');
     });
 });
