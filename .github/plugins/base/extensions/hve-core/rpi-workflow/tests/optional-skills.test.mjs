@@ -560,8 +560,8 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.match(collapsedText, /\d+ active/);
 
         // Expanded with separated Phase selector, Model combobox, styled Save buttons, and structured Active & pending phase cards
-        session = createFeedback(session, { kind: 'workflow-pref', phase: 'review', target: 'new-session', subagents: 'none', model: 'gemini-4-neon', note: 'Strict contract check' }, NOW).session;
-        session = createFeedback(session, { kind: 'save-instructions', destination: 'agents-md', summary: 'Save preferences', items: ['Review: New session, No subagents'] }, NOW).session;
+        session = createFeedback(session, { kind: 'workflow-pref', phase: 'review', target: 'new-session', subagents: 'use', model: 'gemini-4-neon', note: 'Strict contract check' }, NOW).session;
+        session = createFeedback(session, { kind: 'save-instructions', destination: 'agents-md', summary: 'Save preferences', items: ['Review: New session, Always subagents'] }, NOW).session;
         const expandedCtx = makeContext(session, 'review');
         expandedCtx.ui.openDetails.add('workflow-prefs');
         const expanded = components.workflowPreferencesPanel(expandedCtx);
@@ -573,7 +573,7 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.match(expandedText, /Settings for Review/);
         assert.match(expandedText, /Auto subagents/);
         assert.match(expandedText, /Always subagents/);
-        assert.match(expandedText, /Queue Review preference/);
+        assert.match(expandedText, /Update Review preference/);
         assert.match(expandedText, /Save to AGENTS\.md/);
         assert.match(expandedText, /Save to RPI skill/);
         assert.match(expandedHtml, /class="btn btn-neutral btn-action"[^>]*data-key="save-agents-md"/, 'Save to AGENTS.md uses filled action button class');
@@ -587,19 +587,19 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         // Pending workflow-pref updates executionPlanBadges immediately (model inside Subagents tooltip)
         const revHtml = html(components.executionPlanBadges(expandedCtx, 'review'));
         assert.match(textOf(revHtml), /New session/);
-        assert.match(textOf(revHtml), /No subagents/);
+        assert.match(textOf(revHtml), /Always subagents/);
         assert.match(revHtml, /Preferred model: gemini-4-neon/);
         assert.match(textOf(revHtml), /Custom instruction/);
 
         // Steering panel shows clean labels for workflow-pref and save-instructions
         const steerText = textOf(html(components.steerPanel(expandedCtx)));
-        assert.match(steerText, /Review: New session, No subagents/);
+        assert.match(steerText, /Review: New session, Always subagents/);
         assert.match(steerText, /Save to AGENTS\.md/);
         assert.match(expandedHtml, /placeholder="e\.g\. model ID"/, 'short non-truncating model placeholder');
         assert.equal(expanded.dataset.renderedOpen, 'true', 'tracks rendered open state for outline navigation persistence');
         assert.equal(expanded.dataset.taskId, session.id);
 
-        // When no model suggestions are supplied, combobox gracefully falls back to a plain freeform text input
+        // When no model suggestions are supplied, combobox gracefully falls back to a plain freeform text input and shows Queue button when no pending pref exists
         const bare = structuredClone(session);
         bare.availableModels = [];
         for (const p of Object.keys(bare.executionPlan)) bare.executionPlan[p].model = null;
@@ -607,8 +607,155 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         const bareCtx = makeContext(bare, 'plan');
         bareCtx.ui.openDetails.add('workflow-prefs');
         const bareHtml = html(components.workflowPreferencesPanel(bareCtx));
+        assert.match(textOf(bareHtml), /Queue Plan preference/);
         assert.doesNotMatch(bareHtml, /class="model-combo-toggle"/, 'hides dropdown toggle when no model suggestions exist');
         assert.match(bareHtml, /id="pref-model"/, 'freeform model input remains available');
+    });
+
+    it('updates live draft across Model and Phase instruction edits, clears Phase instruction on re-queue, and disables Model for No subagents', () => {
+        let session = buildScenario('implement', Date.parse(NOW));
+        session = setExecutionPlan(session, {
+            phase: 'implement',
+            target: 'new-session',
+            subagents: 'use',
+            model: 'gemini-4-hydrogen',
+            note: 'use gemini-4-hydrogen only for genuine parallel subagents',
+        }, NOW).session;
+        // First queue: switch Implement to No subagents while keeping the initial note
+        session = createFeedback(session, {
+            kind: 'workflow-pref',
+            phase: 'implement',
+            target: 'new-session',
+            subagents: 'none',
+            model: null,
+            note: 'use gemini-4-hydrogen only for genuine parallel subagents',
+        }, NOW).session;
+
+        const submitted = [];
+        const makePrefCtx = (s, phase = 'implement') => {
+            const c = makeContext(s, phase);
+            c.ui.openDetails.add('workflow-prefs');
+            c.act = {
+                patchWorkflowPrefDraft(patch) {
+                    const cur = c.ui.prefDraft ?? {
+                        selected: phase,
+                        phase,
+                        target: components.effectiveExecutionPlan(c, phase).target,
+                        subagents: components.effectiveExecutionPlan(c, phase).subagents,
+                        model: components.effectiveExecutionPlan(c, phase).model ?? '',
+                        note: components.effectiveExecutionPlan(c, phase).note ?? '',
+                    };
+                    c.ui.prefDraft = { ...cur, ...patch };
+                    if (c.ui.prefDraft.subagents === 'none') c.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+                },
+                queueWorkflowPref(draft) {
+                    submitted.push(draft);
+                },
+            };
+            return c;
+        };
+
+        // 1. Editing/clearing Phase instruction after already queueing updates the pending item to note: null
+        const c1 = makePrefCtx(session, 'implement');
+        const panel1 = components.workflowPreferencesPanel(c1);
+        assert.match(textOf(html(panel1)), /Update Implement preference/);
+        const noteEl = panel1.querySelector('#pref-note');
+        const form1 = elements(panel1).find((n) => n.localName === 'form');
+        noteEl.value = '';
+        noteEl.listeners.input[0]({ target: noteEl });
+        form1.listeners.submit[0]({ preventDefault() {}, currentTarget: form1 });
+
+        assert.equal(submitted.length, 1);
+        assert.equal(submitted[0].note, '');
+        assert.equal(submitted[0].model, '');
+        assert.equal(submitted[0].subagents, 'none');
+
+        // Persisting the cleared note supersedes the prior queued workflow-pref and clears the Pending card note + Custom instruction badge
+        session = createFeedback(session, {
+            kind: 'workflow-pref',
+            phase: submitted[0].phase,
+            target: submitted[0].target,
+            subagents: submitted[0].subagents,
+            model: submitted[0].subagents === 'none' ? null : (submitted[0].model.trim() || null),
+            note: submitted[0].note.trim() || null,
+        }, NOW).session;
+        const queuedImpl = session.feedback.filter((item) => item.kind === 'workflow-pref' && item.phase === 'implement' && item.state === 'queued');
+        assert.equal(queuedImpl.length, 1, 'supersedes previous unsent workflow-pref without stacking duplicates');
+        assert.equal(queuedImpl[0].note, null);
+        assert.equal(queuedImpl[0].model, null);
+
+        const cAfterClear = makePrefCtx(session, 'implement');
+        const afterClearHtml = html(components.workflowPreferencesPanel(cAfterClear));
+        assert.doesNotMatch(afterClearHtml, /use gemini-4-hydrogen only for genuine parallel subagents/, 'cleared note disappears from Pending card immediately');
+        const afterBadgesText = textOf(html(components.executionPlanBadges(cAfterClear, 'implement')));
+        assert.doesNotMatch(afterBadgesText, /Custom instruction/, 'Custom instruction badge clears when note is cleared');
+
+        // Re-editing to a non-empty note updates the Pending card with the new text
+        const panel2 = components.workflowPreferencesPanel(cAfterClear);
+        const noteEl2 = panel2.querySelector('#pref-note');
+        const form2 = elements(panel2).find((n) => n.localName === 'form');
+        noteEl2.value = 'Run targeted tests only';
+        noteEl2.listeners.input[0]({ target: noteEl2 });
+        form2.listeners.submit[0]({ preventDefault() {}, currentTarget: form2 });
+        assert.equal(submitted[1].note, 'Run targeted tests only');
+        session = createFeedback(session, {
+            kind: 'workflow-pref',
+            phase: submitted[1].phase,
+            target: submitted[1].target,
+            subagents: submitted[1].subagents,
+            model: null,
+            note: submitted[1].note,
+        }, NOW).session;
+        const updatedCardHtml = html(components.workflowPreferencesPanel(makePrefCtx(session, 'implement')));
+        assert.match(updatedCardHtml, /class="pref-card-note">Run targeted tests only<\/p>/);
+
+        // 2. Typing in Model and then Phase instruction without re-rendering preserves BOTH edits on submit
+        const cSeq = makePrefCtx(session, 'plan');
+        cSeq.ui.prefDraft = { selected: 'plan', phase: 'plan', target: 'current-session', subagents: 'auto', model: '', note: '' };
+        const seqPanel = components.workflowPreferencesPanel(cSeq);
+        const seqModel = seqPanel.querySelector('#pref-model');
+        const seqNote = seqPanel.querySelector('#pref-note');
+        const seqForm = elements(seqPanel).find((n) => n.localName === 'form');
+        seqModel.value = 'claude-sonnet-5.5';
+        seqModel.listeners.input[0]({ target: seqModel });
+        seqNote.value = 'Verify migration safety first';
+        seqNote.listeners.input[0]({ target: seqNote });
+        seqForm.listeners.submit[0]({ preventDefault() {}, currentTarget: seqForm });
+        const seqSubmitted = submitted.at(-1);
+        assert.equal(seqSubmitted.model, 'claude-sonnet-5.5', 'preserves Model edit when Phase instruction is edited afterward without re-render');
+        assert.equal(seqSubmitted.note, 'Verify migration safety first', 'preserves Phase instruction edit on submit');
+
+        // 3. Selecting No subagents disables/greys out #pref-model + chevron, closes listbox, sends model: null, and switching back re-enables them
+        const cNone = makePrefCtx(session, 'plan');
+        cNone.ui.modelCombo = { open: true, query: 'gemini', activeIndex: 0 };
+        cNone.ui.prefDraft = { selected: 'plan', phase: 'plan', target: 'new-session', subagents: 'none', model: 'gemini-4-hydrogen', note: '' };
+        const nonePanel = components.workflowPreferencesPanel(cNone);
+        const noneModel = nonePanel.querySelector('#pref-model');
+        const noneToggle = elements(nonePanel).find((n) => n.dataset?.key === 'pref-model-toggle');
+        const noneList = nonePanel.querySelector('#pref-model-list');
+        const noneForm = elements(nonePanel).find((n) => n.localName === 'form');
+        assert.equal(noneModel.hasAttribute('disabled'), true, 'Model input is disabled for No subagents');
+        assert.equal(noneModel.getAttribute('aria-disabled'), 'true');
+        assert.equal(noneModel.getAttribute('placeholder'), 'Not used with No subagents');
+        assert.match(noneModel.getAttribute('title') ?? '', /only when subagents are used/i);
+        assert.equal(noneToggle.hasAttribute('disabled'), true, 'Model combobox chevron is disabled for No subagents');
+        assert.equal(noneToggle.getAttribute('aria-disabled'), 'true');
+        assert.equal(noneList.hasAttribute('hidden'), true, 'Model listbox closes when No subagents is selected');
+        assert.equal(cNone.ui.modelCombo.open, false);
+
+        // Submitting with No subagents clears model to empty (-> null) even though draft.model previously held a value
+        noneModel.value = 'gemini-4-hydrogen';
+        noneForm.listeners.submit[0]({ preventDefault() {}, currentTarget: noneForm });
+        assert.equal(submitted.at(-1).model, '', 'submits empty/null model when Subagents is No subagents');
+
+        // Switching back to Auto subagents immediately re-enables #pref-model and chevron
+        cNone.ui.prefDraft = { ...cNone.ui.prefDraft, subagents: 'auto' };
+        const reEnabledPanel = components.workflowPreferencesPanel(cNone);
+        const reEnabledModel = reEnabledPanel.querySelector('#pref-model');
+        const reEnabledToggle = elements(reEnabledPanel).find((n) => n.dataset?.key === 'pref-model-toggle');
+        assert.equal(reEnabledModel.hasAttribute('disabled'), false, 'Model input re-enables for Auto subagents');
+        assert.equal(reEnabledModel.getAttribute('placeholder'), 'e.g. model ID');
+        assert.equal(reEnabledToggle.hasAttribute('disabled'), false, 'Model chevron re-enables for Auto subagents');
     });
 
     it('sorts and filters model suggestions alphanumerically and renders Source file popover content cleanly', () => {

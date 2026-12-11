@@ -1459,15 +1459,24 @@ export function collectWorkflowPreferences(ctx) {
  * freeform text input when no model suggestions are available, or opens a filterable listbox
  * on typing (debounced 150ms) or clicking the dropdown toggle.
  */
-function modelCombobox(ctx, draft, models) {
+function modelCombobox(ctx, draft, models, { disabled = false, patchDraft } = {}) {
     const comboState = ctx.ui.modelCombo ?? { open: false, query: draft.model ?? '', activeIndex: -1 };
-    const initialOpen = Boolean(comboState.open && models.length > 0);
+    const initialOpen = !disabled && Boolean(comboState.open && models.length > 0);
     const initialFiltered = initialOpen ? filterModels(models, comboState.query ?? draft.model ?? '') : [];
     const hasModels = models.length > 0;
     let open = initialOpen && initialFiltered.length > 0;
     let filtered = open ? initialFiltered : [];
     let activeIndex = open ? Math.min(comboState.activeIndex ?? -1, filtered.length - 1) : -1;
     let debounceTimer = 0;
+
+    if (disabled && comboState.open) {
+        ctx.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+    }
+
+    const updateModel = (value) => {
+        if (patchDraft) patchDraft({ model: value }, false);
+        else ctx.act.setWorkflowPrefDraft?.({ ...draft, model: value }, false);
+    };
 
     const listEl = h('ul', {
         id: 'pref-model-list',
@@ -1477,6 +1486,7 @@ function modelCombobox(ctx, draft, models) {
         hidden: !open,
     });
 
+    const disabledTip = 'Model applies only when subagents are used';
     const inputEl = h('input', {
         type: 'text',
         id: 'pref-model',
@@ -1486,8 +1496,11 @@ function modelCombobox(ctx, draft, models) {
         'aria-expanded': String(open),
         'aria-controls': 'pref-model-list',
         autocomplete: 'off',
+        disabled: disabled || undefined,
+        'aria-disabled': disabled ? 'true' : undefined,
+        title: disabled ? disabledTip : undefined,
         value: draft.model ?? '',
-        placeholder: 'e.g. model ID',
+        placeholder: disabled ? 'Not used with No subagents' : 'e.g. model ID',
     });
 
     const toggleBtn = hasModels
@@ -1495,6 +1508,9 @@ function modelCombobox(ctx, draft, models) {
             type: 'button',
             class: 'model-combo-toggle',
             tabindex: '-1',
+            disabled: disabled || undefined,
+            'aria-disabled': disabled ? 'true' : undefined,
+            title: disabled ? disabledTip : undefined,
             'aria-label': 'Show available models',
             'aria-expanded': String(open),
             'aria-controls': 'pref-model-list',
@@ -1507,16 +1523,16 @@ function modelCombobox(ctx, draft, models) {
     };
 
     const selectModel = (model) => {
+        if (disabled) return;
         if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
         inputEl.value = model;
-        draft.model = model;
-        ctx.act.setWorkflowPrefDraft({ ...draft, model }, false);
+        updateModel(model);
         renderList([], false, -1);
     };
 
     const renderList = (items, nextOpen, nextIndex) => {
         filtered = items;
-        open = Boolean(nextOpen && items.length > 0);
+        open = Boolean(!disabled && nextOpen && items.length > 0);
         activeIndex = open && nextIndex >= 0 && nextIndex < items.length ? nextIndex : -1;
         listEl.hidden = !open;
         inputEl.setAttribute('aria-expanded', String(open));
@@ -1547,9 +1563,9 @@ function modelCombobox(ctx, draft, models) {
     if (open) renderList(filtered, true, activeIndex);
 
     inputEl.addEventListener('input', (event) => {
+        if (disabled) return;
         const value = event.target.value;
-        draft.model = value;
-        ctx.act.setWorkflowPrefDraft({ ...draft, model: value }, false);
+        updateModel(value);
         if (!hasModels) return;
         if (typeof window !== 'undefined') {
             window.clearTimeout(debounceTimer);
@@ -1564,7 +1580,7 @@ function modelCombobox(ctx, draft, models) {
     });
 
     inputEl.addEventListener('keydown', (event) => {
-        if (!hasModels) return;
+        if (disabled || !hasModels) return;
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             if (!open) {
@@ -1595,6 +1611,7 @@ function modelCombobox(ctx, draft, models) {
     if (toggleBtn) {
         toggleBtn.addEventListener('mousedown', (event) => event.preventDefault());
         toggleBtn.addEventListener('click', () => {
+            if (disabled) return;
             if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
             if (open) {
                 renderList([], false, -1);
@@ -1609,8 +1626,8 @@ function modelCombobox(ctx, draft, models) {
     }
 
     const wrap = h('div', {
-        class: ['model-combo', hasModels ? 'has-models' : null],
-        dataset: { hasModels: String(hasModels) },
+        class: ['model-combo', hasModels ? 'has-models' : null, disabled ? 'is-disabled' : null],
+        dataset: { hasModels: String(hasModels), disabled: String(disabled) },
         onfocusout: (event) => {
             const next = event.relatedTarget;
             if (open && (!next || !wrap.contains(next))) renderList([], false, -1);
@@ -1652,7 +1669,18 @@ export function workflowPreferencesPanel(ctx) {
             ? chip(`${summaryData.activeCount} active`, 'teal')
             : null;
 
-    const patchDraft = (patch) => ctx.act.setWorkflowPrefDraft({ ...draft, ...patch });
+    const currentDraft = () => (ctx.ui.prefDraft?.selected === selectedKey ? ctx.ui.prefDraft : draft);
+    const patchDraft = (patch, rerender = true) => {
+        const next = { ...currentDraft(), ...patch };
+        if (ctx.act.patchWorkflowPrefDraft) {
+            ctx.act.patchWorkflowPrefDraft(patch, rerender);
+        } else {
+            ctx.ui.prefDraft = next;
+            ctx.act.setWorkflowPrefDraft?.(next, rerender);
+        }
+    };
+    const modelDisabled = draft.subagents === 'none';
+    const hasQueuedPref = view?.pendingWorkflowPrefs?.[execPhase]?.state === 'queued';
 
     const phaseStrip = h('div', { class: 'pref-phase-picker' },
         PREF_PHASE_GROUPS.map((group) => h('div', { class: 'pref-phase-group' },
@@ -1737,7 +1765,20 @@ export function workflowPreferencesPanel(ctx) {
             class: 'workflow-prefs-form',
             onsubmit: (event) => {
                 event.preventDefault();
-                ctx.act.queueWorkflowPref(draft);
+                const form = event.currentTarget ?? event.target;
+                const live = currentDraft();
+                const readField = (id, fallback) => {
+                    const el = form?.querySelector?.(`#${id}`);
+                    return el && typeof el.value === 'string' ? el.value : fallback;
+                };
+                const subagents = readField('pref-subagents', live.subagents);
+                ctx.act.queueWorkflowPref({
+                    ...live,
+                    target: readField('pref-target', live.target),
+                    subagents,
+                    model: subagents === 'none' ? '' : readField('pref-model', live.model ?? ''),
+                    note: readField('pref-note', live.note ?? ''),
+                });
             },
         },
         h('fieldset', { class: 'pref-editor' },
@@ -1753,7 +1794,7 @@ export function workflowPreferencesPanel(ctx) {
                         id: 'pref-target',
                         class: 'pref-select',
                         dataset: { key: 'pref-target' },
-                        onchange: (event) => patchDraft({ target: event.target.value }),
+                        onchange: (event) => patchDraft({ target: event.target.value }, true),
                     }, [
                         ['current-session', 'This session'],
                         ['new-session', 'New session'],
@@ -1765,15 +1806,15 @@ export function workflowPreferencesPanel(ctx) {
                         id: 'pref-subagents',
                         class: 'pref-select',
                         dataset: { key: 'pref-subagents' },
-                        onchange: (event) => patchDraft({ subagents: event.target.value }),
+                        onchange: (event) => patchDraft({ subagents: event.target.value }, true),
                     }, [
                         ['auto', 'Auto subagents'],
                         ['use', 'Always subagents'],
                         ['none', 'No subagents'],
                     ].map(([value, label]) => h('option', { value, selected: value === draft.subagents, text: label }))))),
-            h('div', { class: 'pref-field' },
+            h('div', { class: ['pref-field', modelDisabled ? 'is-disabled' : null] },
                 h('label', { class: 'pref-label', for: 'pref-model', text: 'Model (optional)' }),
-                modelCombobox(ctx, draft, models)),
+                modelCombobox(ctx, draft, models, { disabled: modelDisabled, patchDraft })),
             h('label', { class: 'pref-field' },
                 h('span', { class: 'pref-label', text: 'Phase instruction (optional)' }),
                 h('textarea', {
@@ -1781,10 +1822,12 @@ export function workflowPreferencesPanel(ctx) {
                     class: 'note pref-note',
                     rows: '2',
                     placeholder: 'Special instruction for this phase…',
-                    oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, note: event.target.value }, false),
+                    oninput: (event) => patchDraft({ note: event.target.value }, false),
                 }, draft.note ?? '')),
             h('div', { class: 'btn-row pref-actions' },
-                h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: `Queue ${execPhaseLabel} preference` }))))),
+                h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } },
+                    icon(hasQueuedPref ? 'check' : 'plus'),
+                    h('span', { text: `${hasQueuedPref ? 'Update' : 'Queue'} ${execPhaseLabel} preference` }))))),
         activeCards,
         h('div', { class: 'workflow-prefs-save' },
             h('p', { class: 'pref-save-title', text: 'Make permanent (optional)' }),
