@@ -408,10 +408,11 @@ export function assembleSession(input) {
         }
     }
     const findings = (research?.findings ?? []).map((finding, index) => {
+        const title = finding.title.replace(/^F\d+\s*[:—–-]\s*/i, '').trim() || finding.title;
         const state = evidenceStateOf(finding.evidenceState);
-        if (!state && finding.evidenceState) warnings.push(`Research: finding "${truncate(finding.title, 60)}" has an unrecognized evidence state.`);
-        addSection(`finding-f${findingOffset + index + 1}`, 'research', finding.title, finding.body, 'research');
-        return { id: `F${findingOffset + index + 1}`, title: finding.title, state: state ?? 'unresolved', confidence: confidenceOf(finding.confidence), questions: finding.questions, evidence: finding.evidence };
+        if (!state && finding.evidenceState) warnings.push(`Research: finding "${truncate(title, 60)}" has an unrecognized evidence state.`);
+        addSection(`finding-f${findingOffset + index + 1}`, 'research', title, finding.body, 'research');
+        return { id: `F${findingOffset + index + 1}`, title, state: state ?? 'unresolved', confidence: confidenceOf(finding.confidence), questions: finding.questions, evidence: finding.evidence };
     });
     const researchProvided = lower(stateDecision(state, 'Research disposition')?.status) === 'provided';
     const planProvided = lower(stateDecision(state, 'Plan disposition')?.status) === 'provided';

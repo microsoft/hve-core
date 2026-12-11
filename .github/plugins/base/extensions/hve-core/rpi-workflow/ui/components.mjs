@@ -1096,15 +1096,45 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
             }));
         }
     }
-    if (entry.status === 'completed') {
-        if (skillKey === 'research' && ctx.ui.phase !== 'research') {
-            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase' }, onClick: () => ctx.act.setPhase('research') }));
-        } else if (skillKey === 'plan_critique' && ctx.ui.phase !== 'plan') {
-            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Critique' }, onClick: () => ctx.act.navigate('critique', 'plan') }));
-        } else if (skillKey === 'refine' && ctx.ui.phase !== 'review') {
-            actions.push(button('View', { iconName: 'go-to', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Refine in Review' }, onClick: () => ctx.act.setPhase('review') }));
-        } else if (isRpi && skillKey === 'challenger' && artifacts.challenge) {
-            actions.push(button('Open', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'Open Challenge artifact' }, onClick: () => ctx.act.openSource(artifacts.challenge, null) }));
+    if (!sending) {
+        if (skillKey === 'challenger' && artifacts.challenge) {
+            actions.push(button('View', {
+                iconName: 'file',
+                className: 'skill-btn',
+                title: `View ${artifacts.challenge}`,
+                attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Challenge artifact' },
+                onClick: () => ctx.act.openSource(artifacts.challenge, null),
+            }));
+        } else if (skillKey === 'research' && entry.status === 'completed' && ctx.ui.phase !== 'research') {
+            actions.push(button('View', {
+                iconName: 'go-to',
+                className: 'skill-btn',
+                attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Research phase' },
+                onClick: () => ctx.act.setPhase('research'),
+            }));
+        } else if (skillKey === 'plan_critique' && entry.status === 'completed' && ctx.ui.phase !== 'plan') {
+            actions.push(button('View', {
+                iconName: 'go-to',
+                className: 'skill-btn',
+                attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': 'View Critique' },
+                onClick: () => ctx.act.navigate('critique', 'plan'),
+            }));
+        } else if (skillKey === 'refine') {
+            const hasRefinementSection = Boolean(ctx.data.session.sections?.['refinement-summary']);
+            const hasRefinementPass = Boolean(ctx.data.session.review?.passes?.refinement);
+            const hasRefineArtifact = Boolean(artifacts.refinement) || (entry.status === 'completed' && (hasRefinementSection || hasRefinementPass));
+            if (hasRefineArtifact) {
+                const openFile = !hasRefinementSection && Boolean(artifacts.refinement) && (isRpi || !hasRefinementPass);
+                actions.push(button('View', {
+                    iconName: openFile ? 'file' : 'go-to',
+                    className: 'skill-btn',
+                    title: openFile ? `View ${artifacts.refinement}` : 'View Refinement assessment',
+                    attrs: { 'data-key': `${prefix}skill-view-${skillKey}`, 'aria-label': openFile ? 'View Refine artifact' : 'View Refine in Review' },
+                    onClick: () => (openFile
+                        ? ctx.act.openSource(artifacts.refinement, null)
+                        : ctx.act.navigate(hasRefinementSection ? 'refinement-summary' : 'review-summary', 'review')),
+                }));
+            }
         }
     }
 
@@ -1180,12 +1210,10 @@ export function collectWorkflowPreferences(ctx) {
             const label = `${meta.label}: ${verb}`;
             items.push({ kind: 'skill-control', id: pending.id, key, label, status: pending.state === 'queued' ? 'pending' : 'sent', undoable: pending.state === 'queued' && !isSending(ctx, pending) });
             lines.push(`${meta.label}: ${pending.desiredStatus}${pending.text ? ` (${pending.text})` : ''}`);
-        } else if (entry && entry.status !== 'completed' && (entry.status !== 'skipped' || entry.decidedBy !== 'default')) {
+        } else if (entry && (entry.decidedBy === 'user' || entry.decidedBy === 'canvas')) {
             const statusLabel = optionalSkillStatusMeta(entry).label;
             items.push({ kind: 'optional-active', key, label: `${meta.label}: ${statusLabel}`, status: 'active', undoable: false });
-            if (entry.status === 'requested' || entry.status === 'disabled' || entry.status === 'included') {
-                lines.push(`${meta.label}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ''}`);
-            }
+            lines.push(`${meta.label}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ''}`);
         }
     }
 
@@ -1301,7 +1329,7 @@ export function workflowPreferencesPanel(ctx) {
                     id: 'pref-model',
                     class: 'pref-input',
                     value: draft.model ?? '',
-                    placeholder: 'e.g. gemini-4-hydrogen',
+                    placeholder: 'e.g. model ID',
                     oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, model: event.target.value }, false),
                 }))),
         h('label', { class: 'pref-field' },
@@ -1335,7 +1363,12 @@ export function workflowPreferencesPanel(ctx) {
         class: 'workflow-prefs',
         id: 'workflowPrefs',
         open,
-        ontoggle: (event) => ctx.act.setDetailsOpen('workflow-prefs', event.target.open),
+        dataset: { taskId: ctx.data.session.id, renderedOpen: String(open) },
+        ontoggle: (event) => {
+            if (!event.target.isConnected) return;
+            event.target.dataset.renderedOpen = String(event.target.open);
+            ctx.act.setDetailsOpen('workflow-prefs', event.target.open);
+        },
     },
     h('summary', { class: 'workflow-prefs-summary', dataset: { key: 'summary-workflow-prefs' } },
         icon('sliders', { className: 'workflow-prefs-icon' }),
