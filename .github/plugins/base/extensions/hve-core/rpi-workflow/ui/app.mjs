@@ -1183,13 +1183,21 @@ const act = {
         state.ui.modelCombo = { open: false, query: plan.model ?? '', activeIndex: -1 };
         render();
     },
-    /** Opens the right steering panel with Workflow preferences expanded and focused on a specific phase or optional phase. */
-    openWorkflowPrefPhase(key) {
+    /** Opens the right steering panel with Workflow preferences expanded, focused on a phase and optional control (`target`, `subagents`, `model`, `note`). */
+    openWorkflowPrefPhase(key, focusField = null) {
         if (!state.data) return;
         state.ui.openDetails.add('workflow-prefs');
         openSteer();
         act.selectWorkflowPrefPhase(key);
-        window.requestAnimationFrame(() => document.querySelector(`[data-pref-phase="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
+        const fieldIds = { target: 'pref-target', subagents: 'pref-subagents', model: 'pref-model', note: 'pref-note' };
+        window.requestAnimationFrame(() => {
+            const target = (focusField && fieldIds[focusField] ? $(fieldIds[focusField]) : null)
+                ?? document.querySelector(`[data-pref-phase="${CSS.escape(key)}"]`);
+            if (target) {
+                target.scrollIntoView?.({ block: 'nearest' });
+                target.focus({ preventScroll: true });
+            }
+        });
     },
     /** Queues an ephemeral per-phase execution preference for this session / coordinator. */
     async queueWorkflowPref(draft) {
@@ -1789,13 +1797,9 @@ function renderRail() {
         needs ? h('span', { class: 'rail-count', text: String(needs) }) : null);
 
         const subSkills = phase === 'plan' ? ['challenger', 'plan_critique'] : phase === 'review' ? ['refine'] : null;
-        if (subSkills) {
-            rail.append(h('div', { class: ['rail-group', selected ? 'is-selected' : null] },
-                tabBtn,
-                h('div', { class: 'rail-subrow' }, subSkills.map(subSkillButton))));
-        } else {
-            rail.append(tabBtn);
-        }
+        rail.append(h('div', { class: ['rail-group', selected ? 'is-selected' : null] },
+            tabBtn,
+            subSkills ? h('div', { class: 'rail-subrow' }, subSkills.map(subSkillButton)) : null));
     });
     if (focused) rail.querySelector(`[data-phase="${focused}"]`)?.focus();
 }
@@ -1848,13 +1852,22 @@ function toggleSourcePopover(open) {
 }
 
 function renderContextBar() {
-    const { session } = state.data;
+    const { session, view } = state.data;
     const phase = state.ui.phase;
     // The file and time are the shown document's, which may be an earlier one.
     const record = viewContext(phase).data.session.phases[phase];
-    const meta = PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming;
+    const repeating = partialRepeatPhases(session, view);
+    const updating = repeating.has(phase);
+    const optional = Boolean(PHASE_META[phase]?.optional);
+    const researchEntry = optional ? (session.optionalSkills?.research ?? { status: record.status === 'done' || record.status === 'provided' ? 'completed' : record.status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
+    const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
+    const statusMeta = optional
+        ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
+        : updating
+            ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
+            : (PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming);
     const nextAction = session.session.activePhase === phase && session.session.nextAction ? session.session.nextAction : null;
-    const statusTip = [meta.tip, nextAction ? `Next: ${nextAction}` : null].filter(Boolean).join(' · ');
+    const statusTip = [statusMeta.label, statusMeta.tip, nextAction ? `Next: ${nextAction}` : null].filter(Boolean).join(' · ');
     const { back, forward } = places.peek();
     const phaseLabel = (key) => PHASE_META[key]?.label ?? key;
     const travelButton = (direction, place) => {
@@ -1883,12 +1896,19 @@ function renderContextBar() {
         }, icon('file'), h('span', { text: 'Source file' }), icon('chevron', { className: 'source-btn-chev' }))
         : null;
     if (!sourceTrigger && popoverOpen) toggleSourcePopover(false);
+    const statusIcon = h('span', {
+        class: ['context-status-icon', `tone-${statusMeta.tone}-fg`],
+        tabindex: '0',
+        role: 'img',
+        'aria-label': statusMeta.label,
+        title: statusTip,
+        dataset: { key: 'context-status' },
+    }, icon(statusMeta.icon));
     clear($('contextBar')).append(
         h('div', { class: 'context-main' },
             h('span', { class: 'history-nav', role: 'group', 'aria-label': 'Back and forward' }, travelButton('back', back), travelButton('forward', forward)),
             h('h2', { class: 'context-title' }, icon(PHASE_META[phase].icon), PHASE_META[phase].label),
-            badge(meta, { title: statusTip, focusable: Boolean(nextAction) }),
-            nextAction ? badge({ icon: 'arrow-right', label: 'Next', tone: 'accent' }, { title: `Next: ${nextAction}`, focusable: true, dataset: { key: 'context-next' } }) : null,
+            statusIcon,
             ...executionPlanBadges(ctx, phase),
             presentationControl(ctx),
             documentSwitcher(phase),
