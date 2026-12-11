@@ -523,6 +523,35 @@ describe('UI rendering for 4-slot optional phases bar, execution badges, Workflo
         const steerText = textOf(html(components.steerPanel(expandedCtx)));
         assert.match(steerText, /Review: New session, No subagents/);
         assert.match(steerText, /Save to AGENTS\.md/);
+        assert.match(expandedHtml, /placeholder="e\.g\. model ID"/, 'short non-truncating model placeholder');
+        assert.equal(expanded.dataset.renderedOpen, 'true', 'tracks rendered open state for outline navigation persistence');
+        assert.equal(expanded.dataset.taskId, session.id);
+    });
+
+    it('renders Skipped for user/canvas skip, View buttons for Challenge/Refine artifacts, and stable preference counts', () => {
+        let session = buildScenario('review', Date.parse(NOW));
+        // Add agent-decided running challenge + challenge artifact
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'running', decidedBy: 'agent', reason: 'Started by AGENTS.md' }, NOW).session;
+        session.source = { kind: 'rpi', artifacts: { challenge: '.copilot-tracking/challenges/2026-12-10/trail-maps-challenge.md', refinement: '.copilot-tracking/reviews/logs/2026-12-10/trail-maps-refinement.md' } };
+
+        // While agent-decided Challenge is running, count excludes agent-decided optional skills (counts only the 3 non-default executionPlan entries)
+        const basePrefs = components.collectWorkflowPreferences(makeContext(session, 'review'));
+        assert.equal(basePrefs.activeCount, 3, 'counts only non-default executionPlan entries without agent-decided skills');
+
+        // Both Challenge (running with artifact) and Refine (completed with refinement assessment) show View buttons
+        const runningBar = html(components.optionalSkillsBar(makeContext(session, 'review')));
+        assert.match(runningBar, /data-key="skill-view-challenger"[^>]*aria-label="View Challenge artifact"/);
+        assert.match(runningBar, /data-key="skill-view-refine"[^>]*aria-label="View Refine in Review"/);
+
+        // When user/canvas skips Challenge, badge reads "Skipped" (not "Optional"), View remains available, and Active & pending shows "Challenge: Skipped"
+        const skipped = setOptionalSkill(session, { skill: 'challenger', status: 'skipped', decidedBy: 'canvas', reason: 'Skipped by user' }, NOW).session;
+        const skippedCtx = makeContext(skipped, 'review');
+        const skippedBar = html(components.optionalSkillsBar(skippedCtx));
+        assert.match(textOf(skippedBar), /Challenge\s+Skipped/);
+        assert.match(skippedBar, /data-key="skill-view-challenger"/, 'View stays available on skipped Challenge with artifact');
+        const skippedPrefs = components.collectWorkflowPreferences(skippedCtx);
+        assert.equal(skippedPrefs.activeCount, 4, 'user/canvas optional override increments active preference count predictably');
+        assert.ok(skippedPrefs.items.some((entry) => entry.label === 'Challenge: Skipped'));
     });
 
     it('renders contextual Plan and Review optional-skill cards and non-duplicated fresh-context badges', () => {

@@ -105,6 +105,39 @@ describe('assembled document', () => {
         assert.ok(session.records.plan.some((record) => record.heading === 'Risks and Open Questions'));
     });
 
+    it('strips redundant leading F# prefixes from research finding titles', () => {
+        const md = [
+            '# Research: Prefix strip',
+            '## Executive Summary',
+            'Summary.',
+            '## Findings',
+            '### F1: Storage quota behavior',
+            'Body one.',
+            '### F2 - Retry jitter',
+            'Body two.',
+            '### F3 — Eviction policy',
+            'Body three.',
+            '### Plain heading without prefix',
+            'Body four.',
+        ].join('\n\n');
+        const { session } = assembleSession({
+            id: 'prefix-test',
+            state: parseState(ROOT_STATE),
+            artifacts: { research: parseResearch(md) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.deepEqual(
+            session.research.findings.map((f) => [f.id, f.title]),
+            [
+                ['F1', 'Storage quota behavior'],
+                ['F2', 'Retry jitter'],
+                ['F3', 'Eviction policy'],
+                ['F4', 'Plain heading without prefix'],
+            ],
+        );
+    });
+
     it('keeps decision IDs distinct per artifact and shows their own IDs', () => {
         const { session } = rootSession();
         assert.deepEqual(session.decisions.map((d) => [d.id, d.ref, d.status, d.owner]), [
