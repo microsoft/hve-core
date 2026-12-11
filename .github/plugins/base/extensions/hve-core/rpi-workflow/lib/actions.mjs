@@ -37,6 +37,8 @@ const PHASE = { type: 'string', enum: [...PHASES], description: 'research, plan,
 
 /** What the agent does with a canvas that shows no RPI session. */
 export const NOT_CONNECTED_NEXT_STEP = 'Connect the canvas with show_task, giving { "state": "<this conversation\'s RPI state file>" } or { "task": "current" }.';
+/** Status guidance when a canvas is actively watching for an RPI session to write its first state file. */
+export const WAITING_NEXT_STEP = 'Waiting for the RPI session to write its initial .copilot-tracking/rpi-sessions state file; the canvas will connect automatically once it appears, or call show_task to switch sessions.';
 /** Actions that work on a canvas that shows no session: they read it, connect it, list its picker, or change its look. */
 const WITHOUT_SESSION = new Set(['get_state', 'show_task', 'load_scenario', 'set_sessions', 'set_appearance']);
 
@@ -428,13 +430,14 @@ export function createActionHandlers(deps) {
         get_state: (ctx) => guard(async () => {
             const instance = instanceOf(ctx);
             const input = inputOf(ctx);
-            if (instance.source?.kind === 'rpi' && typeof instance.source.follower?.refreshIfChanged === 'function') {
+            if (typeof instance.source?.follower?.refreshIfChanged === 'function') {
                 await instance.source.follower.refreshIfChanged();
                 await instance.moving;
             }
             const common = { url: instance.server.address ?? null, editor: instance.server.editor ?? null, canvas: { handle: instance.handle ?? null, instanceId: instance.instanceId ?? ctx.instanceId }, preferences: await store.loadPreferences(), clientInfo: instance.server.clientInfo, pageConnected: instance.server.streamClients > 0, chatEvents: deps.chatEvents?.() ?? null };
             if (instance.source?.kind === 'none') {
-                return { ...common, connected: false, source: sourceSummary(instance, null), nextStep: NOT_CONNECTED_NEXT_STEP };
+                const waiting = instance.source.reason === 'waiting-for-rpi';
+                return { ...common, connected: false, ...(waiting ? { waiting: true } : {}), source: sourceSummary(instance, null), nextStep: waiting ? WAITING_NEXT_STEP : NOT_CONNECTED_NEXT_STEP };
             }
             const session = await store.load(instance.sessionId);
             if (!session) {
@@ -497,6 +500,15 @@ export function createActionHandlers(deps) {
                 request = input.state !== undefined ? { state: input.state } : input.task === 'sample' ? { task: 'sample', stage: input.stage } : input.task === undefined ? { stage: input.stage } : { task: input.task };
             }
             const prepared = await deps.switchSource(instance, request, { workingDirectory: ctx?.session?.workingDirectory });
+            if (prepared.source?.kind === 'none' || !prepared.session) {
+                const where = instance.source?.boundSession ? ` in Copilot session ${instance.source.boundSession}` : '';
+                return {
+                    connected: false,
+                    waiting: instance.source?.reason === 'waiting-for-rpi',
+                    source: sourceSummary(instance, null),
+                    status: `Waiting for RPI session${where} — will connect automatically once .copilot-tracking state is written`,
+                };
+            }
             return { ...summarize(prepared.session), source: sourceSummary(instance, prepared.session) };
         }),
 

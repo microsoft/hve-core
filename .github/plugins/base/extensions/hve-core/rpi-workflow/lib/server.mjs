@@ -380,7 +380,13 @@ export function createCanvasServer(deps) {
                 canvas: getCanvas(),
                 preferences: await store.loadPreferences(),
                 editor: getEditor() ? { name: getEditor().name } : null,
-                notConnected: { reason: source?.reason ?? 'no-input', detail: source?.detail ?? null, request: connectRequestText(getCanvas()?.handle), canAsk: Boolean(deps.deliver) },
+                notConnected: {
+                    reason: source?.reason ?? 'no-input',
+                    detail: source?.detail ?? null,
+                    ...(source?.boundSession ? { boundSession: source.boundSession } : {}),
+                    request: connectRequestText(getCanvas()?.handle),
+                    canAsk: Boolean(deps.deliver),
+                },
             };
         }
         const session = await shownSession();

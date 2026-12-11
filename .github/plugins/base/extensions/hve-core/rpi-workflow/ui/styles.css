@@ -5353,6 +5353,22 @@ button.source-chip:hover {
   text-decoration: line-through dashed;
 }
 
+.source-item.is-external .source-file {
+  color: var(--rw-fg);
+}
+
+.source-repo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--rw-border);
+  border-radius: 999px;
+  background: var(--rw-bg-subtle);
+  color: var(--rw-fg-muted);
+  font: 500 11px/17px var(--rw-mono);
+  overflow-wrap: anywhere;
+}
+
 .source-note {
   color: var(--rw-fg-muted);
   font: var(--rw-t-meta);
@@ -6443,6 +6459,11 @@ tr.is-anchor-target > td {
   border-radius: 50%;
   background: color-mix(in srgb, var(--rw-attention) 14%, var(--rw-bg));
   color: var(--rw-attention);
+}
+
+.connect-icon.is-waiting {
+  background: color-mix(in srgb, var(--rw-accent) 14%, var(--rw-bg));
+  color: var(--rw-accent);
 }
 
 .connect-icon .icon {

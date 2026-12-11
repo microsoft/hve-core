@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
+import path from 'node:path';
+
 import { isCopilotSessionId, ModelError } from './model.mjs';
 import { buildScenario, SCENARIO_ID, STAGES } from './scenario.mjs';
-import { resolveSessionStateRoot, resolveSessionWorkspace } from './source/sessions.mjs';
+import { inspectSessionWorkspace, resolveSessionStateRoot, resolveSessionWorkspace } from './source/sessions.mjs';
 import { agentTask, nextFollowTarget } from './source/tree.mjs';
-import { createFollower, listSessions, loadState, resolveState, resolveTask, resolveWorkspace, scanStates, sessionOf, sessionTreeOf } from './source/workspace.mjs';
+import { createFollower, inspectWorkspace, listSessions, loadState, resolveState, resolveTask, resolveWorkspace, scanStates, sessionOf, SESSIONS_DIR, sessionTreeOf, SourceError } from './source/workspace.mjs';
 import { lineageStatusOf } from './source/assemble.mjs';
 
 export const DEFAULT_STAGE = 'implement';
@@ -131,11 +133,12 @@ function validStatePath(value) {
     return typeof value === 'string' && value.trim() !== '' && value.length <= STATE_PATH_MAX && !/[\u0000-\u001f]/.test(value) && /-state\.json$/.test(value.trim());
 }
 
-/** Why a canvas shows no session: it opened without one, or the session or state it showed cannot be read. */
-export const NOT_CONNECTED_REASONS = Object.freeze(['no-input', 'missing-session', 'session-not-found', 'session-no-workspace', 'session-no-tracking']);
+/** Why a canvas shows no session: it opened without one, is waiting for RPI state, or the session or state it showed cannot be read. */
+export const NOT_CONNECTED_REASONS = Object.freeze(['no-input', 'waiting-for-rpi', 'missing-session', 'session-not-found', 'session-no-workspace', 'session-no-tracking']);
 
 /** What the agent reads after "Not connected to an RPI session" for each reason that names one. */
 export const NOT_CONNECTED_WHY = Object.freeze({
+    'waiting-for-rpi': '; waiting for .copilot-tracking state to be written',
     'missing-session': '; the session it showed was not found',
     'session-not-found': "; its Copilot session is not in this machine's session data",
     'session-no-workspace': '; its Copilot session records no workspace',
@@ -192,6 +195,87 @@ export function createSourceController(deps) {
     const sessionRoot = () => (deps.sessionRoot ? deps.sessionRoot() : resolveSessionStateRoot().root);
     /** The workspace of a Copilot session that a request names. */
     const resolveSession = (sessionId) => resolveSessionWorkspace(sessionId, { root: sessionRoot() });
+    const inspectSession = (sessionId) => inspectSessionWorkspace(sessionId, { root: sessionRoot() });
+
+    /**
+     * Polls a workspace (or Copilot session's workspace) waiting for a real `.copilot-tracking`
+     * folder and its first `*-state.json`, attaching seamlessly the moment both appear.
+     *
+     * @param {any} source
+     */
+    function createWaitingFollower(source) {
+        const intervalMs = deps.intervalMs ?? 1500;
+        let timer = null;
+        let busy = null;
+
+        const probe = () => {
+            const run = async () => {
+                const record = source.record;
+                if (!record || record.source !== source) return false;
+                const target = source.waitingTarget;
+                if (!target) return false;
+                const workspace = target.session
+                    ? await resolveSession(target.session).catch(() => null)
+                    : await resolveWorkspace(target.candidates?.length ? target.candidates : target.workspaceRoot ? [target.workspaceRoot] : []).catch(() => null);
+                if (!workspace) return false;
+                const resolved = await resolveTask(workspace, 'current').catch(() => null);
+                if (!resolved) return false;
+                let prepared;
+                try {
+                    prepared = await prepareTask({ state: resolved.statePath }, workspace, undefined, { paused: false, session: source.boundSession ?? null });
+                } catch {
+                    return false;
+                }
+                if (!source.record || source.record.source !== source) return false;
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+                attach(source.record, prepared);
+                void followRunning(source.record);
+                return true;
+            };
+            const next = (busy ?? Promise.resolve()).then(run, run);
+            busy = next.catch(() => {});
+            return next;
+        };
+
+        return {
+            start() {
+                if (timer) return;
+                timer = setInterval(() => {
+                    void probe();
+                }, intervalMs);
+                timer.unref?.();
+            },
+            stop() {
+                if (!timer) return;
+                clearInterval(timer);
+                timer = null;
+            },
+            refreshIfChanged() {
+                return probe();
+            },
+        };
+    }
+
+    /**
+     * Builds a calm `waiting-for-rpi` prepared source that watches for `.copilot-tracking`
+     * and the first `*-state.json` to appear and auto-connects.
+     */
+    function prepareWaiting({ boundSession = null, detail = null, waitingTarget }) {
+        const source = {
+            kind: 'none',
+            reason: 'waiting-for-rpi',
+            detail: typeof detail === 'string' ? detail : null,
+            boundSession,
+            waitingTarget,
+            follower: /** @type {any} */ (null),
+            record: /** @type {any} */ (null),
+        };
+        source.follower = createWaitingFollower(source);
+        return { sessionId: '', source, session: null, note: '' };
+    }
 
     async function prepareSample(stage, replace) {
         const existing = await store.load(SCENARIO_ID);
@@ -301,7 +385,7 @@ export function createSourceController(deps) {
         const previous = record.source;
         record.sessionId = prepared.sessionId;
         record.source = prepared.source;
-        if (prepared.source.kind === 'rpi') prepared.source.record = record;
+        if (prepared.source.kind === 'rpi' || prepared.source.reason === 'waiting-for-rpi') prepared.source.record = record;
         if (previous?.follower && previous.follower !== prepared.source.follower) previous.follower.stop();
         record.server?.rebind?.(detail);
         remember(record);
@@ -357,6 +441,38 @@ export function createSourceController(deps) {
             : prepareTask({ task: request.task ?? 'current' }, workspace, candidates, options);
     }
 
+    /**
+     * Prepares `task: 'current'` (or session-only) while falling back to a calm `waiting-for-rpi`
+     * source whenever the target workspace exists on disk without `.copilot-tracking/` or without
+     * any `*-state.json` under `.copilot-tracking/rpi-sessions` yet.
+     */
+    async function prepareCurrentOrWait(request, workspace, candidates, session) {
+        const boundSession = session ?? null;
+        if (workspace) {
+            try {
+                return await prepareRpi(request, workspace, candidates, boundSession);
+            } catch (error) {
+                if (error instanceof SourceError && error.code === 'source_not_found') {
+                    return prepareWaiting({
+                        boundSession,
+                        detail: path.join(workspace.tracking, SESSIONS_DIR),
+                        waitingTarget: { session: boundSession, candidates: boundSession ? null : (candidates ?? [workspace.root]), workspaceRoot: workspace.root },
+                    });
+                }
+                throw error;
+            }
+        }
+        const inspected = await inspectWorkspace(candidates ?? []);
+        if (inspected.kind === 'waiting') {
+            return prepareWaiting({
+                boundSession,
+                detail: inspected.detail,
+                waitingTarget: { session: boundSession, candidates: candidates ?? [inspected.workspaceRoot], workspaceRoot: inspected.workspaceRoot },
+            });
+        }
+        return prepareCurrentOrWait(request, inspected.workspace, candidates, boundSession);
+    }
+
     return {
         /**
          * Prepares a source without attaching it. `session` reads the task from that local Copilot
@@ -369,14 +485,33 @@ export function createSourceController(deps) {
          * @param {{ workspace?: { root: string, tracking: string } | null, session?: string | null, candidates?: (string | null | undefined)[] }} [context]
          */
         async prepare(request, context = {}) {
+            const asksCurrent = request.state === undefined && (request.task === undefined || request.task === 'current');
             if (request.session !== undefined) {
                 // The conversation's own session resolves from the candidates, as it does without `session`.
-                if (sameSession(request.session, deps.ownSessionId?.())) return prepareRpi(request, null, context.candidates, null);
+                if (sameSession(request.session, deps.ownSessionId?.())) {
+                    return asksCurrent
+                        ? prepareCurrentOrWait(request, null, context.candidates, null)
+                        : prepareRpi(request, null, context.candidates, null);
+                }
+                if (asksCurrent) {
+                    const id = request.session.toLowerCase();
+                    const inspected = await inspectSession(request.session);
+                    if (inspected.kind === 'waiting') {
+                        return prepareWaiting({
+                            boundSession: id,
+                            detail: inspected.detail,
+                            waitingTarget: { session: id, candidates: null, workspaceRoot: inspected.workspaceRoot },
+                        });
+                    }
+                    return prepareCurrentOrWait(request, inspected.workspace, undefined, id);
+                }
                 const workspace = await resolveSession(request.session);
                 return prepareRpi(request, workspace, undefined, request.session.toLowerCase());
             }
             if (request.state !== undefined || (request.task !== undefined && request.task !== 'sample')) {
-                return prepareRpi(request, context.workspace ?? null, context.candidates, context.session ?? null);
+                return asksCurrent
+                    ? prepareCurrentOrWait(request, context.workspace ?? null, context.candidates, context.session ?? null)
+                    : prepareRpi(request, context.workspace ?? null, context.candidates, context.session ?? null);
             }
             // Only a request that names the sample, or one of its stages, shows the sample.
             if (request.task === 'sample' || request.stage !== undefined || request.scenario !== undefined) return prepareSample(request.stage, request.replace);
@@ -424,13 +559,15 @@ export function createSourceController(deps) {
          * @param {{ workspace?: any, candidates?: (string | null | undefined)[] }} [context]
          */
         async show(record, request, context = {}) {
-            const keeps = request.session === undefined && record.source?.kind === 'rpi' && (request.task !== undefined || request.state !== undefined);
-            const prepared = await this.prepare(request, {
+            const keepsRpi = request.session === undefined && record.source?.kind === 'rpi' && (request.task !== undefined || request.state !== undefined);
+            const keepsWaitingBound = request.session === undefined && record.source?.reason === 'waiting-for-rpi' && Boolean(record.source?.boundSession) && (request.task !== undefined || request.state !== undefined);
+            const effectiveRequest = keepsWaitingBound ? { ...request, session: record.source.boundSession } : request;
+            const prepared = await this.prepare(effectiveRequest, {
                 candidates: context.candidates,
-                workspace: keeps ? record.source.workspace : context.workspace ?? null,
-                session: keeps ? record.source.boundSession ?? null : null,
+                workspace: keepsRpi ? record.source.workspace : context.workspace ?? null,
+                session: keepsRpi ? record.source.boundSession ?? null : null,
             });
-            const asksCurrent = request.task === 'current' || (request.session !== undefined && request.state === undefined && request.task === undefined);
+            const asksCurrent = effectiveRequest.task === 'current' || (effectiveRequest.session !== undefined && effectiveRequest.state === undefined && effectiveRequest.task === undefined);
             if (prepared.source.kind === 'rpi' && !asksCurrent) {
                 const shown = prepared.source.tasks.find((task) => task.statePath === prepared.source.statePath);
                 if (shown?.status !== 'running') prepared.source.follow.paused = true;
@@ -566,6 +703,14 @@ export function sourceSummary(record, session) {
             polling: Boolean(record.server?.streamClients > 0),
         };
     }
-    if (record.source?.kind === 'none') return { kind: 'none', reason: record.source.reason, detail: record.source.detail ?? null };
+    if (record.source?.kind === 'none') {
+        return {
+            kind: 'none',
+            reason: record.source.reason,
+            detail: record.source.detail ?? null,
+            ...(record.source.boundSession ? { boundSession: record.source.boundSession } : {}),
+            ...(record.source.reason === 'waiting-for-rpi' ? { polling: Boolean(record.server?.streamClients > 0) } : {}),
+        };
+    }
     return { kind: 'sample', stage: session.scenario?.stage ?? null };
 }
