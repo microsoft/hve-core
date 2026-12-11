@@ -1269,9 +1269,10 @@ details > summary:hover {
 }
 
 .rail-seg {
-  align-self: center;
+  align-self: flex-start;
   width: 8px;
   height: 2px;
+  margin-top: 16px;
   flex: none;
   border-radius: 1px;
   background: var(--rw-border);
@@ -1282,10 +1283,10 @@ details > summary:hover {
 }
 
 .rail-divider {
-  align-self: center;
+  align-self: flex-start;
   width: 1px;
-  height: 24px;
-  margin: 0 6px;
+  height: 20px;
+  margin: 7px 6px 0;
   flex: none;
   background: var(--rw-border);
 }
@@ -1294,9 +1295,10 @@ details > summary:hover {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  min-height: 46px;
+  padding-top: 5px;
   border-bottom: 2px solid transparent;
-  padding: 2px 0;
 }
 
 .rail-group.is-selected {
@@ -1304,6 +1306,7 @@ details > summary:hover {
 }
 
 .rail-group > .rail-tab {
+  height: 24px;
   min-height: 24px;
   border-top: 0;
   border-bottom: 0;
@@ -1314,7 +1317,7 @@ details > summary:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 6px 1px 10px;
+  padding: 0 6px 2px 22px;
 }
 
 .rail-sub-btn {
@@ -1350,11 +1353,10 @@ details > summary:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+  height: 24px;
+  min-height: 24px;
   padding: 0 6px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-top: 2px solid transparent;
   background: transparent;
   color: var(--rw-fg-muted);
   font: 500 13px/20px var(--rw-font);
@@ -2040,11 +2042,38 @@ details > summary:hover {
   width: 100%;
 }
 
-.context-bar .badge[tabindex="0"] {
+.context-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   cursor: help;
 }
 
-.context-bar .badge[tabindex="0"]:focus-visible {
+.context-status-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.context-status-icon:focus-visible {
+  outline: 2px solid var(--rw-accent);
+  outline-offset: 2px;
+}
+
+button.badge-btn {
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--rw-border)) 30%, transparent);
+  transition: background-color var(--rw-fast) var(--rw-ease), border-color var(--rw-fast) var(--rw-ease);
+}
+
+button.badge-btn:hover {
+  border-color: color-mix(in srgb, var(--tone, var(--rw-accent)) 65%, var(--rw-border));
+  background: color-mix(in srgb, var(--tone, var(--rw-accent)) 22%, var(--rw-bg));
+}
+
+button.badge-btn:focus-visible {
   outline: 2px solid var(--rw-accent);
   outline-offset: 2px;
 }
