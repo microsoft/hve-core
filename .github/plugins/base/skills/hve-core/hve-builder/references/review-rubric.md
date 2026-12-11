@@ -20,14 +20,14 @@ Applied by a fresh-context read-only review subagent (default) or the parent fal
 Assess each applicable dimension and mark non-applicable dimensions `N/A`.
 
 1. **Architecture & Delegation Fit:** Artifact type matches responsibility and activation; existing artifacts are reused before creating new ones; dedicated `.agent.md` subagent files are authored rarely (only for consistent instructions, explicit `tools:` scoping, or preloading hidden `disable-model-invocation: true` skills via `skills:`); delegation pays off via parallelism, cost routing, or fresh context with bounded return contracts.
-2. **Outcome, Signal & Stop Rules:** Desired outcome, checkable success criteria, and missing-evidence stop rules are explicit; guidance focuses on non-obvious invariants rather than basic syntax or textbook filler; user-facing responses lead with the result.
+2. **Outcome, Signal & Stop Rules:** Leads with desired outcome (`## Goal`) before procedural steps (`## Flow`), with explicit checkable `## Success Criteria` (directly after `## Goal` or after `## Flow`/`## Inputs` per the standard skill template) and missing-evidence stop rules; guidance focuses on non-obvious invariants rather than basic syntax or textbook filler; user-facing responses lead with the result.
 3. **Context & Load-Timing Discipline:** Always-loaded instructions stay short and non-inferable; path-scoped rules use narrow `applyTo` globs; skills keep bodies compact with one-level references and scripts for deterministic subtasks; canonical files are linked rather than copied.
 4. **Subagent Model, Reasoning & Context Routing:** Subagent dispatches explicitly pick `model`, `reasoning_effort`, and `context_tier` (defaulting to latest same-family models matched to task complexity, overridable by user/repo instructions). Any static frontmatter `model` is a valid scalar ID or catalog name.
 5. **Frontmatter & Portability:** Current schema-valid fields only (no unsupported `handoffs`, `agents`, or `argument-hint` on agents; no `tools`/`model`/`applyTo` on skills); skill-root-relative internal paths; no `#file:` directives or hard-coded consumer workspace repository paths for runtime navigation.
 6. **Workflow Contract & Evidence Fidelity:** Modes, write boundaries, fresh-context review, parent-owned corrections, and terminal outcomes (`Pass`/`Revise`/`Deferred`/`Blocked`) are internally consistent; verification claims match actual runnable evidence.
 7. **Safety & Enforced Boundaries:** Hard constraints are backed by tools, hooks, schemas, or CI rather than prose alone; untrusted input is treated as data; secrets stay out; security/RAI ceremony is proportionate to actual risk.
 8. **Maintenance & Regression Preservation:** Required behaviors and non-tool capability-bearing frontmatter survive cleanup unless approved changes say otherwise; relocated guidance remains reachable by its consumers.
-9. **Convention Conformance:** Matches `hve-builder.instructions.md` and applicable repository writing/Markdown conventions.
+9. **Convention Conformance:** Matches [hve-builder.instructions.md](../../../../instructions/hve-core/hve-builder.instructions.md) and applicable repository writing/Markdown conventions.
 
 ## Severity Scale
 

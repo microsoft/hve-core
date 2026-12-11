@@ -1,9 +1,9 @@
 ---
 title: Hve Core/Hve Builder
-description: "Core authoring conventions for prompts, agents, subagents, instructions, and skills"
+description: "Core authoring conventions for instructions, agents, subagents, and skills"
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - instruction
@@ -23,15 +23,15 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Core authoring conventions for prompts, agents, subagents, instructions, and skills
+Core authoring conventions for instructions, agents, subagents, and skills
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Apply these standards whenever prompts, agents, subagents, instruction files,
-or skills are created or revised. Use them to choose the right artifact type,
-load timing, delegation boundary, and validation evidence; route reusable
-workflow behavior through `hve-builder` rather than duplicating it in wrappers.
+Apply these standards whenever agents, subagents, instruction files, or skills
+are created or revised. Use them to choose the right artifact type, load
+timing, delegation boundary, and validation evidence; route reusable workflow
+behavior through `hve-builder` rather than duplicating it in wrappers.
 
 ## Example usage
 

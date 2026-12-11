@@ -103,7 +103,7 @@ Subagents receive no parent custom instructions. Give every task a self-containe
 
 ### Dispatch preferences
 
-Review depth determines what to check. Omit `model`, `reasoning_effort`, and `context_tier` unless the current request or applicable persistent user instructions explicitly require that value for the subagent. If an explicit setting is unsupported, report the limitation rather than substituting another value.
+Review depth determines what to check. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset (which inherits the calling model). Match those parameters to the subtask's complexity and context size, defaulting to the latest models in the calling model's family unless user or repository instructions override that choice. If an explicit setting is unsupported, report the limitation rather than substituting another value.
 
 ### Project coordinator integration
 

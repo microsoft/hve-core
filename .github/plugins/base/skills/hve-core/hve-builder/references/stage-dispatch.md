@@ -18,7 +18,7 @@ Pass a concise brief with topic, purpose, scope, non-goals, criteria, constraint
 
 ## Fresh-Context Review Dispatch (Default Review Pass)
 
-Dispatch a standard read-only fresh-context subagent directly once the complete, mechanically valid candidate exists on disk (fall back to inline self-review only when subagent dispatch is unavailable or the change is a trivial single-line edit). No dedicated `.agent.md` reviewer file is needed because the running parent supplies the review instructions and file paths directly.
+Dispatch a standard read-only fresh-context subagent directly once the complete, mechanically valid candidate exists on disk (fall back to inline self-review only when subagent dispatch is unavailable). No dedicated `.agent.md` reviewer file is needed because the running parent supplies the review instructions and file paths directly.
 
 Provide in the dispatch prompt:
 

@@ -8,7 +8,7 @@ Use this reference during intake to choose artifact types by responsibility, pla
 
 ## Choose by Responsibility and Load Timing
 
-Use the responsibility table in `hve-builder.instructions.md` as the canonical mapping. Reuse an existing artifact before creating a new one; split responsibilities only when activation, authority, or load timing differs materially. Selecting an agent's `tools:` list stays outside HVE Builder scope under the Tool-configuration boundary in [requirements-catalog.md](requirements-catalog.md).
+Use the responsibility table in [hve-builder.instructions.md](../../../../instructions/hve-core/hve-builder.instructions.md) as the canonical mapping. Reuse an existing artifact before creating a new one; split responsibilities only when activation, authority, or load timing differs materially. Selecting an agent's `tools:` list stays outside HVE Builder scope under the Tool-configuration boundary in [requirements-catalog.md](requirements-catalog.md).
 
 | Load timing   | Placement                                                | Content                                                        |
 |---------------|----------------------------------------------------------|----------------------------------------------------------------|

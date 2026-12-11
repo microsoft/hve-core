@@ -1,5 +1,5 @@
 ---
-description: "Core authoring conventions for prompts, agents, subagents, instructions, and skills"
+description: "Core authoring conventions for instructions, agents, subagents, and skills"
 applyTo: '**/*.prompt.md, **/*.agent.md, **/*.instructions.md, **/SKILL.md'
 ---
 
@@ -9,7 +9,7 @@ Apply these conventions whenever creating or updating Copilot customization arti
 
 ## Outcome and Structure
 
-* Lead with the desired outcome and checkable success criteria before procedural steps.
+* Lead with the desired outcome (`## Goal`) before procedural steps (`## Flow`); define checkable `## Success Criteria`, which may follow `## Goal` directly or follow `## Flow`/`## Inputs` per the standard skill template.
 * Keep instructions concise and high-signal. Encode non-obvious invariants, real failure modes, and project-specific conventions; omit basic language syntax, stdlib trivia, or generic engineering advice frontier models already follow.
 * Explain non-obvious constraints once at their narrowest useful scope. Reserve forceful wording for safety or enforced boundaries.
 * Use Markdown headings consistently. Add templates, schemas, or examples only when they prevent observed drift or define a stable contract.
@@ -50,7 +50,7 @@ The Copilot harness does not load `.prompt.md` files; build repeatable user entr
 * Treat `description` on skills, instructions, and subagents the same as agent instructions: write concise capability and trigger metadata stating what the artifact does and when it applies, with no marketing language or unnecessary qualifiers.
 * Use stable `name` values for skills and agents. Only instruction files declare `applyTo`.
 * Keep skill frontmatter portable; do not put `tools`, `model`, `skills`, or `applyTo` in a `SKILL.md`.
-* Agent frontmatter supports `name`, `description`, `tools`, `skills`, `model` (single scalar model ID or display name), `reasoning-effort`, `context-tier`, `hooks`, `user-invocable`, and `disable-model-invocation`. Omit `model` in shared subagent definitions so callers can route by family at dispatch time, unless the role requires a fixed model. Do not use unsupported `handoffs`, `agents`, or `argument-hint` fields on agents.
+* Agent frontmatter supports `name`, `description`, `tools`, `skills`, `model` (single scalar model ID or display name), `reasoning-effort`, `context-tier`, `target`, `mcp-servers`, `hooks`, `user-invocable`, and `disable-model-invocation`. Omit `model` in shared subagent definitions so callers can route by family at dispatch time, unless the role requires a fixed model. Do not use unsupported `handoffs`, `agents`, or `argument-hint` fields on agents.
 * Treat agent and subagent `tools` configuration as user-managed and opaque; reproduce caller-supplied configurations without assessing them.
 * Copilot recognizes `read`, `edit`, `search`, `execute`, `web`, `agent`, `todo`, `skill`, `ask_user`, and MCP names (`server/tool` or `server/*`). An agent needs `skill` to activate skills dynamically; subagents never receive `ask_user`; an empty list grants all tools.
 * Use paths relative to the skill root inside skills, and reference other artifacts by stable name. Do not use `#file:` directives or consumer workspace `.github/` paths for runtime navigation in distributable artifacts.
