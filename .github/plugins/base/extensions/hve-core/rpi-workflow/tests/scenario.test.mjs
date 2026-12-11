@@ -90,14 +90,19 @@ describe('scenario stages', () => {
         assert.deepEqual(Object.keys(diagram.phaseNodes), ['P01', 'P02', 'P03', 'P04']);
     });
 
-    it('showcases optionalSkills states and fresh-context executionMetadata across stages', () => {
+    it('showcases 4 selectable optionalSkills, executionPlan, and fresh-context executionMetadata across stages', () => {
         const implement = buildScenario('implement', NOW);
+        assert.deepEqual(Object.keys(implement.optionalSkills), ['challenger', 'research', 'plan_critique', 'refine']);
         assert.equal(implement.optionalSkills.research.status, 'completed');
         assert.equal(implement.optionalSkills.plan_critique.status, 'completed');
         assert.equal(implement.optionalSkills.refine.status, 'included');
         assert.equal(implement.optionalSkills.refine.decidedBy, 'agent');
         assert.equal(implement.optionalSkills.challenger.status, 'skipped');
-        assert.equal(implement.optionalSkills.walkthrough.status, 'skipped');
+        assert.equal(implement.executionPlan.implement.target, 'new-session');
+        assert.equal(implement.executionPlan.implement.subagents, 'use');
+        assert.equal(implement.executionPlan.implement.model, 'gemini-4-hydrogen');
+        assert.equal(implement.executionPlan.review.target, 'new-session');
+        assert.equal(implement.executionPlan.followup.target, 'coordinator');
         assert.equal(implement.executionMetadata.critiqueIsolation, 'fresh-subagent');
         assert.equal(implement.executionMetadata.subagentRuns.length, 1);
 

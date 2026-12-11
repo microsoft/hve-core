@@ -17,6 +17,7 @@ import {
     markDelivered,
     ModelError,
     OPTIONAL_SKILLS,
+    setExecutionPlan,
     setOptionalSkill,
     transitionFeedback,
     upgradeSession,
@@ -87,7 +88,12 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
                 research: { status: 'skipped', decided_by: 'default', reason: null },
                 plan_critique: { status: 'included', decided_by: 'agent', reason: 'Multi-phase plan' },
                 refine: { status: 'disabled', decided_by: 'canvas', reason: 'Small targeted fix' },
-                walkthrough: { status: 'completed', decided_by: 'canvas', reason: 'Walked through tile cache' },
+                // Legacy walkthrough key in optional_skills is ignored without warning
+                walkthrough: { status: 'completed', decided_by: 'canvas', reason: 'Legacy state' },
+            },
+            execution_plan: {
+                implement: { target: 'new-session', subagents: 'use', model: 'gemini-4-hydrogen', note: 'Test each task' },
+                'follow-up': { target: 'coordinator', subagents: 'none', model: null, note: null },
             },
             execution_metadata: {
                 review_isolation: 'fresh-subagent',
@@ -123,7 +129,14 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
         assert.equal(session.optionalSkills.plan_critique.decidedBy, 'agent');
         assert.equal(session.optionalSkills.refine.status, 'disabled');
         assert.equal(session.optionalSkills.refine.decidedBy, 'canvas');
-        assert.equal(session.optionalSkills.walkthrough.status, 'completed');
+        assert.equal(session.optionalSkills.walkthrough, undefined, 'walkthrough is no longer a selectable optional phase');
+        assert.equal(session.executionPlan.implement.target, 'new-session');
+        assert.equal(session.executionPlan.implement.subagents, 'use');
+        assert.equal(session.executionPlan.implement.model, 'gemini-4-hydrogen');
+        assert.equal(session.executionPlan.implement.note, 'Test each task');
+        assert.equal(session.executionPlan.followup.target, 'coordinator');
+        assert.equal(session.executionPlan.followup.subagents, 'none');
+        assert.equal(session.executionPlan.plan.target, 'current-session');
         assert.equal(session.executionMetadata.reviewIsolation, 'fresh-subagent');
         assert.equal(session.executionMetadata.critiqueIsolation, 'fresh-session');
         assert.equal(session.executionMetadata.refineIsolation, 'inline');
@@ -157,30 +170,37 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
         assert.equal(session.optionalSkills.plan_critique.status, 'included');
         assert.equal(session.optionalSkills.refine.status, 'included');
         assert.equal(session.optionalSkills.challenger.status, 'skipped');
-        assert.equal(session.optionalSkills.walkthrough.status, 'skipped');
+        assert.equal(session.optionalSkills.walkthrough, undefined);
+        assert.equal(session.executionPlan.plan.target, 'current-session');
+        assert.equal(session.executionPlan.implement.subagents, 'auto');
         assert.deepEqual(session.executionMetadata, { reviewIsolation: null, critiqueIsolation: null, refineIsolation: null, subagentRuns: [] });
     });
 
-    it('warns on malformed optional_skills and execution_metadata without crashing', () => {
+    it('warns on malformed optional_skills, execution_plan, and execution_metadata without crashing', () => {
         const bad = parseState({
             task_id: 'bad',
             optional_skills: { refine: { status: 'mystery', decided_by: 'robot' } },
+            execution_plan: { implement: { target: 'mars', subagents: 'always' } },
             execution_metadata: { review_isolation: 'quantum', subagent_runs: 'nope' },
         });
         assert.ok(bad.warnings.some((w) => /optional_skills\.refine.*status/.test(w)));
         assert.ok(bad.warnings.some((w) => /optional_skills\.refine.*decided_by/.test(w)));
+        assert.ok(bad.warnings.some((w) => /execution_plan\.implement.*target/.test(w)));
+        assert.ok(bad.warnings.some((w) => /execution_plan\.implement.*subagents/.test(w)));
         assert.ok(bad.warnings.some((w) => /review_isolation/.test(w)));
         assert.ok(bad.warnings.some((w) => /subagent_runs is not a list/.test(w)));
     });
 
-    it('upgrades partial stored optionalSkills and rejects invalid decidedBy or isolation modes', () => {
+    it('upgrades partial stored optionalSkills/executionPlan and rejects invalid decidedBy, executionPlan, or isolation modes', () => {
         const doc = buildScenario('plan', Date.parse(NOW));
         doc.optionalSkills = { refine: { status: 'included', decidedBy: 'agent', reason: 'Keep' } };
+        delete doc.executionPlan;
         delete doc.executionMetadata;
         const upgraded = upgradeSession(doc);
         assert.deepEqual(Object.keys(upgraded.optionalSkills), [...OPTIONAL_SKILLS]);
         assert.equal(upgraded.optionalSkills.refine.reason, 'Keep');
         assert.equal(upgraded.optionalSkills.challenger.status, 'skipped');
+        assert.equal(upgraded.executionPlan.implement.target, 'current-session');
         assert.deepEqual(upgraded.executionMetadata.subagentRuns, []);
         assert.doesNotThrow(() => validateSession(upgraded));
 
@@ -188,14 +208,18 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
         badDecided.optionalSkills.refine.decidedBy = 'robot';
         assert.throws(() => validateSession(badDecided), (error) => error instanceof ModelError && error.code === 'storage_corrupt');
 
+        const badPlan = structuredClone(upgraded);
+        badPlan.executionPlan.implement.target = 'elsewhere';
+        assert.throws(() => validateSession(badPlan), (error) => error instanceof ModelError && error.code === 'storage_corrupt');
+
         const badIso = structuredClone(upgraded);
         badIso.executionMetadata.reviewIsolation = 'quantum';
         assert.throws(() => validateSession(badIso), (error) => error instanceof ModelError && error.code === 'storage_corrupt');
     });
 });
 
-describe('skill-control feedback lifecycle, delivery, and actions', () => {
-    it('creates, edits, supersedes, undoes, formats, and delivers skill-control directives', () => {
+describe('skill-control, workflow-pref, and save-instructions feedback lifecycle, delivery, and actions', () => {
+    it('creates, edits, supersedes, undoes, formats, and delivers skill-control directives including skip', () => {
         let session = buildScenario('implement', Date.parse(NOW));
         // Disable agent-included refine
         const disabled = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'disable', text: 'Keep review fast.' }, NOW);
@@ -212,18 +236,19 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
         session = editFeedback(session, fbId, '', NOW).session;
         assert.equal(session.feedback.find((item) => item.id === fbId).text, '');
 
-        // Request challenger too
-        const requested = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'request', text: 'Check assumptions on retries.' }, NOW);
-        session = requested.session;
+        // Skip active challenger too
+        const skipped = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'skip', text: 'Already scoped.' }, NOW);
+        session = skipped.session;
+        assert.equal(skipped.result.desiredStatus, 'skipped');
 
-        // Composed delivery unambiguously names optional_skills.<key> -> requested|disabled (decided_by: "canvas")
-        const delivery = composeDelivery(session, [fbId, requested.result.id], NOW, { canvas: { handle: 'K7QF', instanceId: 'i1' } });
-        assert.match(delivery.prompt, /Optional skill directive: Disable Refine \(rpi-refine\)/);
+        // Composed delivery unambiguously names optional_skills.<key> -> skipped|disabled (decided_by: "canvas")
+        const delivery = composeDelivery(session, [fbId, skipped.result.id], NOW, { canvas: { handle: 'K7QF', instanceId: 'i1' } });
+        assert.match(delivery.prompt, /Optional phase directive: Refine: Disable/);
         assert.match(delivery.prompt, /Directive: set optional_skills\.refine -> "disabled" \(decided_by: "canvas"\)/);
-        assert.match(delivery.prompt, /Optional skill directive: Request Challenge \(rpi-challenger\)/);
-        assert.match(delivery.prompt, /Directive: set optional_skills\.challenger -> "requested" \(decided_by: "canvas"\)/);
-        assert.match(delivery.prompt, /Note: Check assumptions on retries\./);
-        assert.match(delivery.displayPrompt, /2 optional skill directives/);
+        assert.match(delivery.prompt, /Optional phase directive: Challenge: Skip/);
+        assert.match(delivery.prompt, /Directive: set optional_skills\.challenger -> "skipped" \(decided_by: "canvas"\)/);
+        assert.match(delivery.prompt, /Note: Already scoped\./);
+        assert.match(delivery.displayPrompt, /2 optional phase directives/);
 
         // Superseding an unsent directive for the same skill dismisses the prior one
         const flipped = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'request' }, NOW);
@@ -236,7 +261,58 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
         assert.equal(deriveView(session).pendingSkillControls.refine, undefined);
     });
 
-    it('protects user/canvas optional_skills overrides from being overwritten by agent updates', () => {
+    it('creates, supersedes, formats, and delivers workflow-pref and save-instructions directives', () => {
+        let session = buildScenario('plan', Date.parse(NOW));
+        const pref = createFeedback(session, {
+            kind: 'workflow-pref',
+            phase: 'implement',
+            target: 'new-session',
+            subagents: 'none',
+            model: 'gemini-4-hydrogen',
+            note: 'Keep commits small',
+        }, NOW);
+        session = pref.session;
+        assert.equal(pref.result.phase, 'implement');
+        assert.equal(pref.result.executionTarget, 'new-session');
+        assert.equal(pref.result.subagents, 'none');
+        assert.equal(deriveView(session).pendingWorkflowPrefs.implement.target, 'new-session');
+
+        // Supersede same-phase workflow-pref cleanly
+        const pref2 = createFeedback(session, { kind: 'workflow-pref', phase: 'implement', target: 'coordinator', subagents: 'use' }, NOW);
+        session = pref2.session;
+        assert.equal(session.feedback.find((item) => item.id === pref.result.id).state, 'dismissed');
+
+        const saveAgents = createFeedback(session, {
+            kind: 'save-instructions',
+            destination: 'agents-md',
+            summary: 'Save 2 RPI workflow preferences to AGENTS.md',
+            items: ['Challenge: requested', 'Implement: Coordinator, Subagents'],
+        }, NOW);
+        session = saveAgents.session;
+        const saveSkill = createFeedback(session, {
+            kind: 'save-instructions',
+            destination: 'rpi-skill',
+            summary: 'Save preferences to repo RPI skill',
+            items: ['Critique: disabled'],
+        }, NOW);
+        session = saveSkill.session;
+
+        const delivery = composeDelivery(session, [pref2.result.id, saveAgents.result.id, saveSkill.result.id], NOW, { canvas: { handle: 'K7QF', instanceId: 'i1' } });
+        assert.match(delivery.prompt, /Workflow preference: Implement: Coordinator, Subagents/);
+        assert.match(delivery.prompt, /Directive: update execution_plan\.implement for this session\/coordinator only/);
+        assert.match(delivery.prompt, /Save to AGENTS\.md/);
+        assert.match(delivery.prompt, /destination="agents-md"/);
+        assert.match(delivery.prompt, /Save to RPI skill/);
+        assert.match(delivery.prompt, /destination="rpi-skill"/);
+
+        // Sent workflow-pref clears once executionPlan satisfies it
+        const sent = markDelivered(session, [pref2.result.id], 'send', NOW).session;
+        assert.equal(deriveView(sent).pendingWorkflowPrefs.implement.state, 'sent');
+        const applied = setExecutionPlan(sent, { phase: 'implement', target: 'coordinator', subagents: 'use' }, NOW).session;
+        assert.equal(deriveView(applied).pendingWorkflowPrefs.implement, undefined);
+    });
+
+    it('protects user/canvas optional_skills overrides (including skipped) from being overwritten by agent updates', () => {
         let session = buildScenario('implement', Date.parse(NOW));
         session = setOptionalSkill(session, { skill: 'refine', status: 'disabled', decidedBy: 'canvas', reason: 'User opted out' }, NOW).session;
         assert.equal(session.optionalSkills.refine.status, 'disabled');
@@ -244,43 +320,49 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
             () => setOptionalSkill(session, { skill: 'refine', status: 'included', decidedBy: 'agent', reason: 'Trying to re-enable' }, NOW),
             (error) => error instanceof ModelError && error.code === 'invalid_state',
         );
-        // Canvas/user can re-enable it, and agent may progress a requested skill to running/completed
-        session = setOptionalSkill(session, { skill: 'walkthrough', status: 'requested', decidedBy: 'canvas', reason: 'User asked' }, NOW).session;
+        // Canvas skip lock on challenger
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'skipped', decidedBy: 'canvas', reason: 'User skipped' }, NOW).session;
         assert.throws(
-            () => setOptionalSkill(session, { skill: 'walkthrough', status: 'skipped', decidedBy: 'agent' }, NOW),
+            () => setOptionalSkill(session, { skill: 'challenger', status: 'running', decidedBy: 'agent' }, NOW),
             (error) => error instanceof ModelError && error.code === 'invalid_state',
         );
-        session = setOptionalSkill(session, { skill: 'walkthrough', status: 'running', decidedBy: 'agent' }, NOW).session;
-        assert.equal(session.optionalSkills.walkthrough.status, 'running');
-        assert.equal(session.optionalSkills.walkthrough.reason, 'User asked', 'omitting reason preserves existing rationale');
-        session = setOptionalSkill(session, { skill: 'walkthrough', status: 'completed', decidedBy: 'agent', reason: null }, NOW).session;
-        assert.equal(session.optionalSkills.walkthrough.reason, null, 'explicit null clears rationale');
+        // Canvas/user can re-enable it, and agent may progress a requested phase to running/completed
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'requested', decidedBy: 'canvas', reason: 'User asked' }, NOW).session;
+        assert.throws(
+            () => setOptionalSkill(session, { skill: 'challenger', status: 'skipped', decidedBy: 'agent' }, NOW),
+            (error) => error instanceof ModelError && error.code === 'invalid_state',
+        );
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'running', decidedBy: 'agent' }, NOW).session;
+        assert.equal(session.optionalSkills.challenger.status, 'running');
+        assert.equal(session.optionalSkills.challenger.reason, 'User asked', 'omitting reason preserves existing rationale');
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'completed', decidedBy: 'agent', reason: null }, NOW).session;
+        assert.equal(session.optionalSkills.challenger.reason, null, 'explicit null clears rationale');
     });
 
     it('clears sent pendingSkillControls once optionalSkills satisfies the directive and hides Undo while sending', () => {
         let session = buildScenario('implement', Date.parse(NOW));
-        const made = createFeedback(session, { kind: 'skill-control', skill: 'walkthrough', action: 'request' }, NOW);
+        const made = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'request' }, NOW);
         session = made.session;
         const id = made.result.id;
 
         // While claimed for delivery, UI shows Sending and hides Undo so user cannot trigger a 409
         const claimed = claimDelivery(session, [id], NOW).session;
-        const claimedHtml = html(components.optionalSkillControl(makeContext(claimed, 'implement'), 'walkthrough', { variant: 'chip' }));
+        const claimedHtml = html(components.optionalSkillControl(makeContext(claimed, 'implement'), 'challenger', { variant: 'chip' }));
         assert.match(textOf(claimedHtml), /Sending/);
-        assert.doesNotMatch(claimedHtml, /skill-undo-walkthrough/);
+        assert.doesNotMatch(claimedHtml, /skill-undo-challenger/);
 
         // Once sent, pending overlay shows Sent: Request until state reflects the directive
         const sent = markDelivered(session, [id], 'send', NOW).session;
-        assert.equal(deriveView(sent).pendingSkillControls.walkthrough.state, 'sent');
+        assert.equal(deriveView(sent).pendingSkillControls.challenger.state, 'sent');
 
         // When state.json updates to requested, running, or completed without record_interpretation, overlay clears
         for (const status of ['requested', 'running', 'completed']) {
-            const progressed = { ...sent, optionalSkills: { ...sent.optionalSkills, walkthrough: { status, decidedBy: 'canvas', reason: null } } };
-            assert.equal(deriveView(progressed).pendingSkillControls.walkthrough, undefined, `clears Sent overlay when status is ${status}`);
+            const progressed = { ...sent, optionalSkills: { ...sent.optionalSkills, challenger: { status, decidedBy: 'canvas', reason: null } } };
+            assert.equal(deriveView(progressed).pendingSkillControls.challenger, undefined, `clears Sent overlay when status is ${status}`);
         }
     });
 
-    it('exposes optionalSkills in get_state, structured skill-control fields in take_feedback, and set_optional_skill on sample', async () => {
+    it('exposes optionalSkills/executionPlan in get_state, all 3 directive shapes in take_feedback, and set_execution_plan on sample', async () => {
         const store = createStore({ root: path.join(tmp, 'actions') });
         await store.create(buildScenario('implement', Date.parse(NOW)));
         const server = { url: 'http://127.0.0.1:1/?k=t', address: 'http://127.0.0.1:1/', editor: null, clientInfo: null, streamClients: 1, focus: () => ({ delivered: true }), notifyReload: () => {} };
@@ -289,18 +371,31 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
 
         const state = await call('get_state', {});
         assert.equal(state.optionalSkills.refine.status, 'included');
+        assert.equal(state.executionPlan.implement.target, 'new-session');
         assert.equal(state.executionMetadata.critiqueIsolation, 'fresh-subagent');
 
         await store.update(SCENARIO_ID, (s) => createFeedback(s, { kind: 'skill-control', skill: 'refine', action: 'disable' }, NOW), { by: 'user' });
+        await store.update(SCENARIO_ID, (s) => createFeedback(s, { kind: 'workflow-pref', phase: 'review', target: 'coordinator', subagents: 'none', model: 'gemini-4-neon', note: 'Focus on API diff' }, NOW), { by: 'user' });
+        await store.update(SCENARIO_ID, (s) => createFeedback(s, { kind: 'save-instructions', destination: 'agents-md', summary: 'Save preferences', items: ['Refine: disabled'] }, NOW), { by: 'user' });
         const taken = await call('take_feedback', {});
         const directive = taken.items.find((item) => item.kind === 'skill-control');
         assert.equal(directive.skill, 'refine');
         assert.equal(directive.action, 'disable');
         assert.equal(directive.desiredStatus, 'disabled');
 
+        const prefItem = taken.items.find((item) => item.kind === 'workflow-pref');
+        assert.deepEqual([prefItem.phase, prefItem.target, prefItem.subagents, prefItem.model, prefItem.note], ['review', 'coordinator', 'none', 'gemini-4-neon', 'Focus on API diff']);
+
+        const saveItem = taken.items.find((item) => item.kind === 'save-instructions');
+        assert.deepEqual([saveItem.destination, saveItem.summary, saveItem.items], ['agents-md', 'Save preferences', ['Refine: disabled']]);
+
         const updated = await call('set_optional_skill', { skill: 'refine', status: 'disabled', decidedBy: 'canvas', reason: 'Disabled via canvas' });
         assert.equal(updated.optionalSkills.refine.status, 'disabled');
         assert.equal(updated.optionalSkills.refine.decidedBy, 'canvas');
+
+        const updatedPlan = await call('set_execution_plan', { phase: 'review', target: 'coordinator', subagents: 'none', model: 'gemini-4-neon', note: 'Focus on API diff' });
+        assert.equal(updatedPlan.executionPlan.review.target, 'coordinator');
+        assert.equal(updatedPlan.executionPlan.review.subagents, 'none');
 
         await call('record_interpretation', { feedbackId: directive.id, text: 'Disabled optional_skills.refine.', effect: 'Refinement will be skipped' });
         const afterState = await store.load(SCENARIO_ID);
@@ -309,7 +404,7 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
         store.close();
     });
 
-    it('rejects set_optional_skill with source_managed on RPI file-backed canvases', async () => {
+    it('rejects set_optional_skill and set_execution_plan with source_managed on RPI file-backed canvases', async () => {
         const store = createStore({ root: path.join(tmp, 'managed') });
         const { session } = assembleSession({
             id: 'rpi-managed',
@@ -329,41 +424,105 @@ describe('skill-control feedback lifecycle, delivery, and actions', () => {
             handlers.set_optional_skill({ instanceId: 'i1', input: { skill: 'refine', status: 'disabled', decidedBy: 'canvas' } }),
             (error) => error.code === 'source_managed' && error.message.includes(PATHS.rootState),
         );
+        await assert.rejects(
+            handlers.set_execution_plan({ instanceId: 'i1', input: { phase: 'implement', target: 'new-session' } }),
+            (error) => error.code === 'source_managed' && error.message.includes(PATHS.rootState),
+        );
         store.close();
     });
 });
 
-describe('UI rendering for optional phases, skills bar, contextual controls, and fresh-context badges', () => {
-    it('renders all 5 optional skills with Request, Enable, Disable, and Pending+Undo buttons', () => {
+describe('UI rendering for 4-slot optional phases bar, execution badges, Workflow preferences, and fresh-context badges', () => {
+    it('renders 4 selectable optional phases (no Walkthrough, Critique label, Skip when running, clean feedback labels)', () => {
         let session = buildScenario('implement', Date.parse(NOW));
-        session = setOptionalSkill(session, { skill: 'walkthrough', status: 'disabled', decidedBy: 'canvas', reason: 'Not needed yet' }, NOW).session;
+        session = setOptionalSkill(session, { skill: 'challenger', status: 'running', decidedBy: 'agent', reason: 'Active challenge from AGENTS.md' }, NOW).session;
         const bar = components.optionalSkillsBar(makeContext(session, 'implement'));
         const out = html(bar);
         const text = textOf(out);
-        assert.match(text, /Optional phases &amp; skills/);
-        for (const label of ['Challenge', 'Research', 'Plan critique', 'Refine', 'Walkthrough']) {
+        assert.match(text, /Optional phases/);
+        for (const label of ['Challenge', 'Research', 'Critique', 'Refine']) {
             assert.ok(text.includes(label), `includes ${label}`);
         }
-        // challenger (skipped) -> Request
-        assert.match(out, /data-key="skill-request-challenger"[^>]*aria-label="Request Challenge \(rpi-challenger\)"/);
+        assert.doesNotMatch(text, /Walkthrough|Plan critique/, 'Walkthrough removed and Plan critique renamed to Critique');
+        // running challenger -> Skip button
+        assert.match(out, /data-key="skill-skip-challenger"[^>]*aria-label="Skip Challenge"/);
         // refine (included by agent) -> Included by agent badge + Disable button
         assert.match(text, /Included by agent/);
-        assert.match(out, /data-key="skill-disable-refine"[^>]*aria-label="Disable Refine \(rpi-refine\)"/);
-        // walkthrough (disabled) -> Enable button
-        assert.match(out, /data-key="skill-request-walkthrough"[^>]*aria-label="Enable Walkthrough \(rpi-walkthrough\)"/);
+        assert.match(out, /data-key="skill-disable-refine"[^>]*aria-label="Disable Refine"/);
 
-        // Queue a pending disable on refine and verify Pending: Disable + Undo + Review and send item
+        // Disabled research -> Enable button
+        const disabledResearch = setOptionalSkill(session, { skill: 'research', status: 'disabled', decidedBy: 'canvas', reason: 'Local only' }, NOW).session;
+        assert.match(html(components.optionalSkillsBar(makeContext(disabledResearch, 'implement'))), /data-key="skill-request-research"[^>]*aria-label="Enable Research"/);
+
+        // Queue a pending disable on refine + skip on challenger and verify Pending + Undo + clean non-wrapping feedback labels
         session = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'disable' }, NOW).session;
+        session = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'skip' }, NOW).session;
         const pendingCtx = makeContext(session, 'implement');
         const pendingOut = html(components.optionalSkillsBar(pendingCtx));
-        assert.match(textOf(pendingOut), /1 change pending/);
         assert.match(textOf(pendingOut), /Pending: Disable/);
+        assert.match(textOf(pendingOut), /Pending: Skip/);
         assert.match(pendingOut, /data-key="skill-undo-refine"/);
-        assert.ok(components.waitingCount(pendingCtx) >= 1, 'increments Review and send waiting count');
+        assert.match(pendingOut, /data-key="skill-undo-challenger"/);
+        assert.ok(components.waitingCount(pendingCtx) >= 2, 'increments Review and send waiting count');
 
-        // Review and send sheet shows the optional skill directive clearly
+        // Both steering panel and Review & send show clean non-wrapping labels without (rpi-*) parentheticals
+        const steerOut = textOf(html(components.steerPanel(pendingCtx)));
+        assert.match(steerOut, /Refine: Disable/);
+        assert.match(steerOut, /Challenge: Skip/);
+        assert.doesNotMatch(steerOut, /\(rpi-(?:challenger|refine|plan-critique|research)\)/);
+
         const sheetOut = textOf(html(components.reviewSheet(pendingCtx)));
-        assert.match(sheetOut, /Optional skill\s*:\s*Disable Refine\s*\(\s*rpi-refine\s*\)/);
+        assert.match(sheetOut, /Refine: Disable/);
+        assert.match(sheetOut, /Challenge: Skip/);
+        assert.doesNotMatch(sheetOut, /\(rpi-(?:challenger|refine|plan-critique|research)\)/);
+    });
+
+    it('renders executionPlanBadges and collapsible Workflow preferences panel above Steer', () => {
+        let session = buildScenario('implement', Date.parse(NOW));
+        const ctx = makeContext(session, 'implement');
+        const implBadges = textOf(html(components.executionPlanBadges(ctx, 'implement')));
+        assert.match(implBadges, /New session/);
+        assert.match(implBadges, /Subagents/);
+        assert.match(implBadges, /Model: gemini-4-hydrogen/);
+        assert.match(implBadges, /Custom instruction/);
+
+        const followupBadges = textOf(html(components.executionPlanBadges(ctx, 'followup')));
+        assert.match(followupBadges, /Coordinator/);
+
+        // Collapsed by default with active count badge
+        const collapsed = components.workflowPreferencesPanel(ctx);
+        assert.equal(collapsed.getAttribute('open'), null, 'collapsed by default');
+        const collapsedText = textOf(html(collapsed));
+        assert.match(collapsedText, /Workflow preferences/);
+        assert.match(collapsedText, /\d+ active/);
+
+        // Expanded with pending workflow-pref and save-instructions buttons
+        session = createFeedback(session, { kind: 'workflow-pref', phase: 'review', target: 'new-session', subagents: 'none', model: 'gemini-4-neon', note: 'Strict contract check' }, NOW).session;
+        session = createFeedback(session, { kind: 'save-instructions', destination: 'agents-md', summary: 'Save preferences', items: ['Review: New session, No subagents'] }, NOW).session;
+        const expandedCtx = makeContext(session, 'review');
+        expandedCtx.ui.openDetails.add('workflow-prefs');
+        const expanded = components.workflowPreferencesPanel(expandedCtx);
+        const expandedHtml = html(expanded);
+        const expandedText = textOf(expandedHtml);
+        assert.match(expandedText, /2 changes/);
+        assert.match(expandedText, /Changes apply to this session \/ coordinator unless saved below\./);
+        assert.match(expandedText, /Queue phase preference/);
+        assert.match(expandedText, /Save to AGENTS\.md/);
+        assert.match(expandedText, /Save to RPI skill/);
+        assert.match(expandedHtml, /data-key="save-agents-md"/);
+        assert.match(expandedHtml, /data-key="save-rpi-skill"/);
+
+        // Pending workflow-pref updates executionPlanBadges immediately
+        const revBadges = textOf(html(components.executionPlanBadges(expandedCtx, 'review')));
+        assert.match(revBadges, /New session/);
+        assert.match(revBadges, /No subagents/);
+        assert.match(revBadges, /Model: gemini-4-neon/);
+        assert.match(revBadges, /Custom instruction/);
+
+        // Steering panel shows clean labels for workflow-pref and save-instructions
+        const steerText = textOf(html(components.steerPanel(expandedCtx)));
+        assert.match(steerText, /Review: New session, No subagents/);
+        assert.match(steerText, /Save to AGENTS\.md/);
     });
 
     it('renders contextual Plan and Review optional-skill cards and non-duplicated fresh-context badges', () => {
@@ -371,7 +530,7 @@ describe('UI rendering for optional phases, skills bar, contextual controls, and
         const planNodes = planView.renderView(makeContext(planSession, 'plan'));
         const planHtml = html(planNodes);
         const planText = textOf(planHtml);
-        assert.match(planText, /Optional planning skills/);
+        assert.match(planText, /Optional planning phases/);
         assert.match(planText, /Fresh subagent/);
         assert.match(planText, /claude-sonnet-5 · high/);
         assert.equal((planHtml.match(/Fresh subagent/g) ?? []).length, 1, 'Critique isolation badge appears once on the Critique header');
@@ -534,7 +693,7 @@ describe('HTTP round-trip for optional-skill directives', () => {
             assert.equal(sent.status, 200);
             assert.deepEqual(sent.json.delivered, [id]);
             assert.equal(delivered.length, 1);
-            assert.match(delivered[0].prompt, /Optional skill directive: Disable Refine \(rpi-refine\)/);
+            assert.match(delivered[0].prompt, /Optional phase directive: Refine: Disable/);
 
             const unfocused = server.focus({ phase: 'plan', itemId: 'P01-T01' });
             assert.equal(unfocused.delivered, false);
