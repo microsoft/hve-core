@@ -3,7 +3,7 @@ title: Using RPI Together
 description: Complete walkthrough of an evidence-led RPI lifecycle from research readiness through Follow-up
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-10
+ms.date: 2026-12-11
 ms.topic: tutorial
 keywords:
   - rpi workflow
@@ -448,6 +448,7 @@ In automatic mode, the agent moves through the phases without routine approval p
 On the session's initial pass, Planning optionally runs fresh-context Critique (`rpi-plan-critique`) for complex plans, and Review runs fresh-context `/rpi-review` plus optional Refine (`/rpi-refine`) when work scope warrants it.
 You can enable, disable, or skip the four optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
 Any phase can run in the current session, via subagents, or in a dedicated child session managed by a Project coordinator handing off through `.copilot-tracking/`.
+Coordinated child sessions notify their coordinator with their `*-state.json` canvas details as soon as task state is written, and opening `hve-core-rpi-workflow` before `.copilot-tracking/` exists enters a waiting state that connects automatically once state appears.
 
 After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into `rpi-plan` as new `Pxx` planning phases on the active plan and runs `rpi-implement`; broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.
 
