@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Understanding the RPI Workflow"
 pagination_label: Understanding the RPI Workflow
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: concept
 keywords:
   - rpi workflow
@@ -28,17 +28,20 @@ The RPI lifecycle organizes AI-assisted engineering around a simple core flow ba
 
 > **Core flow:** Plan (`rpi-plan`) → Implement (`rpi-implement`) → Review (`rpi-review`, fresh context by default) → Follow-up
 >
-> **Optional skills (on demand via chat or the RPI Workflow canvas):** `rpi-challenger` · `rpi-research` · `rpi-plan-critique` · `rpi-refine` · `rpi-walkthrough`
+> **Selectable optional phases (chat or RPI Workflow canvas):** Challenge (`rpi-challenger`) · Research (`rpi-research`) · Critique (`rpi-plan-critique`) · Refine (`rpi-refine`)
+>
+> **Standalone on demand:** Walkthrough (`rpi-walkthrough`)
 
 ## Why Use RPI
 
-AI coding assistants can complete isolated edits quickly, but complex changes benefit from separating planning, execution, and independent review. Keeping canonical artifacts under `.copilot-tracking/` gives each phase a clean on-disk handoff so an isolated subagent or fresh session can critique a plan or review delivered code without inheriting the author's reasoning trail.
+AI coding assistants can complete isolated edits quickly, but complex changes benefit from separating planning, execution, and independent review. Keeping canonical artifacts under `.copilot-tracking/` gives each phase a clean on-disk handoff so an isolated subagent or a separate agent session can critique a plan, implement changes, or review delivered code without inheriting earlier reasoning.
 
 ### Key benefits
 
 * Starts directly in **Plan** (`rpi-plan`), inspecting local context first and invoking `rpi-research` only when genuine unknowns appear.
-* Isolates **Review** (`rpi-review`) and optional **Plan Critique** (`rpi-plan-critique`) in fresh context by default so an agent does not review its own work.
-* Preserves plans, changes, validation, optional-skill toggles, and review routing in durable `.copilot-tracking/` artifacts.
+* Isolates **Review** (`rpi-review`) and optional **Critique** (`rpi-plan-critique`) in fresh context by default so an agent does not review its own work.
+* Supports running any phase in the current session, via subagents, or in dedicated child sessions coordinated by a Project coordinator (`execution_plan` in session state).
+* Lets you adjust optional phases and per-phase preferences for the current session or explicitly save them to `AGENTS.md` or a repo-level RPI skill.
 
 > [!TIP]
 > See [Why the RPI Workflow Works](why-rpi) for the rationale and principles behind phase separation.
@@ -83,35 +86,36 @@ After a session's initial Review, repeated loops in the same session skip extra 
 
 Follow-up feeds accepted `RV-xxx` and `RF-xxx` findings back into `rpi-plan` as new `Pxx` phases, routes evidence gaps to `rpi-research`, hands broader redesigns off to a separate RPI session, or closes out cleanly once acceptance criteria hold.
 
-## Optional Skills
+## Optional Phases and Standalone Skills
 
-Enable, request, or disable optional skills anytime via slash commands, chat, or the RPI Workflow canvas (`optional_skills` in session state):
+Enable, request, skip, or disable the four optional phases anytime via slash commands, chat, or the RPI Workflow canvas (`optional_skills` in session state):
 
-* `/rpi-challenger`: grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting (`.copilot-tracking/challenges/`).
-* `/rpi-research`: gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from `rpi-plan` (`.copilot-tracking/research/`).
-* `/rpi-plan-critique`: fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
-* `/rpi-refine`: subtractive simplification and redesign (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
-* `/rpi-walkthrough`: guided, conversational explanation of code, UI flows, or `.copilot-tracking/` artifacts one segment at a time, with a lazy decisions ledger only if you request changes (`.copilot-tracking/walkthroughs/`).
+* Challenge (`/rpi-challenger`): grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting; skippable anytime once started (`.copilot-tracking/challenges/`).
+* Research (`/rpi-research`): gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from `rpi-plan` (`.copilot-tracking/research/`).
+* Critique (`/rpi-plan-critique`): fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
+* Refine (`/rpi-refine`): subtractive simplification and redesign (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
+
+You can also invoke **Walkthrough** (`/rpi-walkthrough`) directly as a standalone on-demand skill whenever you want a guided explanation of code, UI flows, or `.copilot-tracking/` artifacts (`.copilot-tracking/walkthroughs/` when a decisions ledger is created).
 
 ## RPI Entry Surfaces
 
 Choose the entry surface that fits your work:
 
-| Entry surface        | Tier         | Use it when                                                          |
-|----------------------|--------------|----------------------------------------------------------------------|
-| `/rpi`               | Core wrapper | You want multi-phase session state, optional-skill controls & canvas |
-| `RPI Agent`          | Core wrapper | You want the agent-picker entry point preloading `/rpi`              |
-| `/rpi-plan`          | Core         | Default start: create or revise a task-centered plan                 |
-| `/rpi-implement`     | Core         | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes          |
-| `/rpi-review`        | Core         | Run fresh-context acceptance reconciliation (`RV-xxx`)               |
-| `/rpi-challenger`    | Optional     | Pressure-test assumptions and framing before acting                  |
-| `/rpi-research`      | Optional     | Investigate unknowns directly or on demand from `rpi-plan`           |
-| `/rpi-plan-critique` | Optional     | Independently critique a complex plan before Implementation          |
-| `/rpi-refine`        | Optional     | Subtractive simplification and redesign as part of Review (`RF-xxx`) |
-| `/rpi-walkthrough`   | Optional     | Understand existing code, UI, or tracking artifacts step by step     |
+| Entry surface        | Tier             | Use it when                                                          |
+|----------------------|------------------|----------------------------------------------------------------------|
+| `/rpi`               | Core wrapper     | You want multi-phase session state, multi-session handoffs & canvas  |
+| `RPI Agent`          | Core wrapper     | You want the agent-picker entry point preloading `/rpi`              |
+| `/rpi-plan`          | Core             | Default start: create or revise a task-centered plan                 |
+| `/rpi-implement`     | Core             | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes          |
+| `/rpi-review`        | Core             | Run fresh-context acceptance reconciliation (`RV-xxx`)               |
+| `/rpi-challenger`    | Optional phase   | Pressure-test assumptions and framing before acting                  |
+| `/rpi-research`      | Optional phase   | Investigate unknowns directly or on demand from `rpi-plan`           |
+| `/rpi-plan-critique` | Optional phase   | Independently critique a complex plan before Implementation          |
+| `/rpi-refine`        | Optional phase   | Subtractive simplification and redesign as part of Review (`RF-xxx`) |
+| `/rpi-walkthrough`   | Standalone skill | Understand existing code, UI, or tracking artifacts step by step     |
 
 > [!TIP]
-> When your host shows canvases, `/rpi` opens the [RPI Workflow canvas](rpi-workflow-canvas) beside the chat so you can follow phases, answer decisions, and toggle optional skills.
+> When your host shows canvases, `/rpi` opens the [RPI Workflow canvas](rpi-workflow-canvas) beside the chat so you can follow phases across single or coordinated sessions, answer decisions, adjust optional phases and per-phase preferences for the current session, or save those preferences to `AGENTS.md` or a repo-level RPI skill.
 
 ## Managing Context Between Phases
 

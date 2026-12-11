@@ -1,6 +1,6 @@
 ---
 title: rpi
-description: "Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough) with durable state under .copilot-tracking/rpi-sessions/ and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination."
+description: "Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and selectable optional phases (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine) with durable state under .copilot-tracking/rpi-sessions/, multi-session handoffs, and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination."
 sidebar_position: 9
 author: Microsoft
 ms.date: 2026-12-10
@@ -22,18 +22,18 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough) with durable state under .copilot-tracking/rpi-sessions/ and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination.
+Coordinate a resumable RPI session across core phases (rpi-plan, rpi-implement, rpi-review) and selectable optional phases (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine) with durable state under .copilot-tracking/rpi-sessions/, multi-session handoffs, and the hve-core-rpi-workflow canvas. Use when a task needs multi-phase RPI coordination.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `rpi` (invoked directly as `/rpi`, discovered by the model when a task needs multi-phase RPI coordination, or preloaded by [RPI Agent](../../agents/hve-core/rpi-agent)) when one task should move through the core lifecycle (**Plan → Implement → Review → Follow-up**) with durable `.copilot-tracking/` state and optional skills toggled on demand.
-The skill activates the core phase skills ([rpi-plan](rpi-plan), [rpi-implement](rpi-implement), [rpi-review](rpi-review)) and optional skills ([rpi-challenger](rpi-challenger), [rpi-research](rpi-research), [rpi-plan-critique](rpi-plan-critique), [rpi-refine](rpi-refine), [rpi-walkthrough](rpi-walkthrough)) rather than duplicating their protocols.
+Use `rpi` (invoked directly as `/rpi`, discovered by the model when a task needs multi-phase RPI coordination, or preloaded by [RPI Agent](../../agents/hve-core/rpi-agent)) when one task should move through the core lifecycle (**Plan → Implement → Review → Follow-up**) with durable `.copilot-tracking/` state, selectable optional phases, and optional multi-session coordination.
+The skill activates the core phase skills ([rpi-plan](rpi-plan), [rpi-implement](rpi-implement), [rpi-review](rpi-review)) and selectable optional phases ([rpi-challenger](rpi-challenger), [rpi-research](rpi-research), [rpi-plan-critique](rpi-plan-critique), [rpi-refine](rpi-refine)) rather than duplicating their protocols; [rpi-walkthrough](rpi-walkthrough) stays available standalone on demand.
 
-It persists mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles (`included`, `requested`, `disabled`, `skipped`, `running`, `completed`), decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`.
-Phase artifacts stay in their own dated folders on disk so fresh sessions and isolated subagents can hand off cleanly.
+It persists mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles for the four selectable optional phases (`challenger`, `research`, `plan_critique`, `refine`), optional `execution_plan` phase preferences (`target`, `subagents`, `model`, `note`), decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`.
+Phase artifacts stay in their own dated folders on disk so separate agent sessions, Project coordinators, and isolated subagents can hand off cleanly.
 
-When the host offers the RPI Workflow canvas (`hve-core-rpi-workflow`), the skill opens it once per conversation to show the session, the canvas follows each loop in the same panel, and optional skills can be requested or disabled directly from chat or the canvas. The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
+When the host offers the RPI Workflow canvas (`hve-core-rpi-workflow`), the skill opens it once per conversation to show the session. You can enable, skip, or disable optional phases (`skill-control`), adjust per-phase session or subagent preferences for this session (`workflow-pref`), or explicitly save recurring preferences into `AGENTS.md` or a repo-level RPI skill (`save-instructions`). The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
 
 It offers two modes:
 
