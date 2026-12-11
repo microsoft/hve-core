@@ -320,6 +320,8 @@ export function parseState(raw) {
     })).filter((item) => item.task);
     if (!str(doc.task_id)) warnings.push('The state file has no task_id.');
     const artifacts = Object.fromEntries(ARTIFACT_KINDS.map((key) => [key, str(paths[key])]));
+    const rawDocs = isObject(doc.documents) ? doc.documents : null;
+    const declaredDocuments = ARTIFACT_KINDS.filter((key) => Boolean(artifacts[key]) || (rawDocs !== null && Object.prototype.hasOwnProperty.call(rawDocs, key)));
     const documents = documentsOf(doc.documents, artifacts, warnings);
     const optionalSkills = parseOptionalSkills(doc.optional_skills, warnings);
     const executionMetadata = parseExecutionMetadata(doc.execution_metadata, warnings);
@@ -335,6 +337,7 @@ export function parseState(raw) {
         sessionStatus: str(doc.session_status),
         artifacts,
         documents,
+        declaredDocuments,
         optionalSkills,
         executionMetadata,
         decisions: objects(doc.confirmed_decisions).map((item) => ({ decision: str(item.decision) ?? '', status: str(item.status) ?? '', evidence: str(item.evidence) ?? '' })),

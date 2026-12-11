@@ -533,7 +533,11 @@ const NAME_SUFFIX = Object.freeze({
     changes: /-changes$/,
     review: /-review(?:-\d+)?$/,
     refinement: /-refinement(?:-review)?(?:-\d+)?$/,
+    challenge: /-challenge(?:-\d+)?$/,
+    walkthrough: /-walkthrough(?:-\d+)?$/,
 });
+
+const OPTIONAL_DOC_KEYS = Object.freeze(['challenge', 'walkthrough']);
 
 const REVIEW_PASS_SUFFIX = Object.freeze({
     review: /-review(?:-(\d+))?$/,
@@ -589,6 +593,40 @@ function repeatedIdWarnings(session) {
         warnings.push(`${key === 'research' ? 'Research' : 'Plan'}: ${repeated.length === 1 ? 'an ID appears' : `${repeated.length} IDs appear`} in more than one ${noun}: ${shown.join('; ')}${more}. Inside a ${noun}, links go to its own IDs first; elsewhere, to the current ${noun} when it holds the ID, else to the newer one.`);
     }
     return warnings;
+}
+
+/**
+ * Reads optional skill documents (`challenge` and `walkthrough`) declared in state.json so
+ * `session.documents` surfaces them alongside core phase documents without affecting core snapshots.
+ *
+ * @param {{ root: string, tracking: string }} workspace
+ * @param {ReturnType<typeof parseState>} state
+ * @param {string[]} warnings
+ */
+async function readOptionalDocuments(workspace, state, warnings) {
+    const out = {};
+    const declared = new Set(state.declaredDocuments ?? []);
+    const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+    for (const key of OPTIONAL_DOC_KEYS) {
+        const list = state.documents[key] ?? [];
+        if (!list.length && !declared.has(key)) continue;
+        const entries = [];
+        for (const [index, target] of list.entries()) {
+            const n = index + 1;
+            const current = target === state.artifacts[key];
+            try {
+                const file = await readContained(workspace, target);
+                const rawTitle = titleOf(parseDocument(file.text.slice(0, 4096))).replace(/^[^:]*:\s*/, '').trim();
+                entries.push({ n, path: file.path, name: documentName(file.path, key), title: rawTitle || null, updatedAt: iso(file.mtimeMs), current });
+            } catch (error) {
+                const message = error instanceof Error ? error.message : 'could not be read.';
+                warnings.push(message.includes(target) ? message : `${target}: ${message}`);
+                entries.push({ n, path: target, name: documentName(target, key), title: null, updatedAt: null, current, missing: true });
+            }
+        }
+        out[key] = entries;
+    }
+    return out;
 }
 
 /**
@@ -653,7 +691,8 @@ export async function loadTask(workspace, statePath, now) {
         now,
     };
     const assembled = assembleSession({ ...input, findingOffset });
-    assembled.session.documents = earlierDocuments({ state: self.state, artifacts, files, earlier, input, findingOffset, findingsBefore });
+    const optionalDocs = await readOptionalDocuments(workspace, self.state, warnings);
+    assembled.session.documents = { ...earlierDocuments({ state: self.state, artifacts, files, earlier, input, findingOffset, findingsBefore }), ...optionalDocs };
     const sourceProblems = await checkSourceLocations(workspace, assembled.session);
     assembled.session.source.warnings = [...warnings, ...assembled.session.source.warnings, ...repeatedIdWarnings(assembled.session), ...sourceProblems, ...tree.warnings, ...skippedWarning(scan.skipped)];
     const watched = watchedFiles(self.path, self.state);
@@ -890,6 +929,30 @@ export function createFollower(options) {
                 const self = await loadState(workspace, statePath);
                 watched = watchedFiles(self.path, self.state);
                 return load(await sourceSignature(workspace, watched, sessionKey));
+            });
+        },
+
+        /**
+         * Re-checks watched files and immediately re-imports if anything changed on disk,
+         * so callers like get_state never see stale snapshots when polling is inactive.
+         */
+        refreshIfChanged() {
+            return serial(async () => {
+                const signature = await sourceSignature(workspace, watched, sessionKey);
+                if (signature === imported) return false;
+                try {
+                    const self = await loadState(workspace, statePath);
+                    watched = watchedFiles(self.path, self.state);
+                    const freshSignature = await sourceSignature(workspace, watched, sessionKey);
+                    await load(freshSignature);
+                    pending = null;
+                    return true;
+                } catch (error) {
+                    pending = signature;
+                    await recordFailure(error);
+                    pending = null;
+                    return false;
+                }
             });
         },
 
