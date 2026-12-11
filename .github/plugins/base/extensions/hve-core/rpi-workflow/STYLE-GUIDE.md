@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas Style Guide
 description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
 author: Microsoft
-ms.date: 2026-12-10
+ms.date: 2026-12-11
 ms.topic: reference
 keywords:
   - canvas
@@ -164,7 +164,7 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
   The sample shows its "Sample session" badge instead.
   When space runs out, the repository and branch shorten first, then the task ID down to 9 characters, and the parent link keeps at least 14 characters. The line clips rather than run under the phase rail.
   Each shortened part keeps its full text in a tooltip, and the header height never changes.
-* The steering panel docks at 1360px canvas width and wider; the navigator docks at 720px and wider. Below those widths each opens as a modal drawer from its edge over a scrim, with the rest of the page inert.
+* The steering panel docks at 1360px canvas width and wider; the navigator starts minimized by default and docks at 720px and wider when opened from the top-left toggle (or `b` / `/`). Below those widths each opens as a modal drawer from its edge over a scrim, with the rest of the page inert.
 * Document rows show their margin column (272px, `--rw-margin-w`) when the document column is at least 800px wide (a container query on the document, not the window), so a 1440px canvas with both panels docked keeps its margins. Narrower, the margin's annotations follow the row text in reading order.
 * Only the navigator, the document, and the steering panel scroll; the page itself never scrolls. The sticky header and context bar reserve scroll padding so a focused element is never hidden beneath them.
 * Below 1400px the phase rail moves to its own full-width header row. Below 720px the Needs you, Review and send, Live, and follow state labels become icon-only with their names kept for assistive technology; below 560px the source label hides, the session button narrows to 24 characters, and the rail shows icons plus the viewed phase's label. Content reflows at 320px without horizontal scrolling of text.

@@ -70,7 +70,7 @@ The canvas has four regions, numbered here on the example's Research phase:
    The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** separated as an **Optional** tab beside it, marking the phase the agent works in with **Agent** while letting you read any other phase.
    Directly below the header, the fixed-grid **Optional phases** bar exposes one-click **Request**, **Enable**, **Skip**, **Disable**, and **Undo** controls for all four optional phases (**Challenge**, **Research**, **Critique**, and **Refine**).
    **Needs you** counts the decisions waiting for you and goes to the next one; **Review and send** opens everything you have not sent; **Live** shows whether the canvas follows the agent.
-2. The navigator outlines the phase you are reading and filters it.
+2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide; select the top-left panel toggle (or press `b` or `/`) to open it.
 3. The document shows the phase's file as rows. Its context bar names the phase, its status, any execution indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model`), and its file, with Copy and **Open in VS Code**, and shows the agent's next action. The margin beside each row holds decision cards, research lanes, and your comments.
 4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
 

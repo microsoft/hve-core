@@ -89,7 +89,7 @@ The canvas follows those files while it is open and never changes them. What you
   Under the title, the session button names the session and counts its loops; it opens the session menu, which lists the session's loops as a tree,
   then the [session picker](#session-picker), and, for a real session, the workspace's other sessions.
   Next comes the canvas badge with the handle that starts this canvas's messages; it never shrinks. For a real session, the line continues with the task ID, the repository and branch, and, for a child loop, a link to its parent task. In a narrow header the session name shortens first, then the task details give way.
-* The navigator on the left outlines the viewed phase and filters it.
+* The navigator on the left outlines the viewed phase and filters it. It starts minimized by default; select the top-left panel toggle (or press `b` or `/`) to open it.
 * The document fills the middle. Its context bar starts with Back and Forward, then names the phase, its status, the artifact path with Copy and, when the canvas runs in VS Code, Open in VS Code, when the file last changed, and, in the phase the agent works in, its next action. Sections of a real artifact that no other row shows appear, collapsed, in the phase's record row.
 * The steering panel on the right always lists, in order: Needs your input, Recorded decisions, Your feedback, and Add input. A decision with no row to sit beside appears there as a full card. Recorded decisions shows two counts, the decisions the agent recorded and the ones you made, each going to the first of them, in the phase you view when it has one.
 * Times read in your language, such as "5 minutes ago", and hovering one shows the full date and time in your time zone.
