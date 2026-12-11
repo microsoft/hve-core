@@ -2110,7 +2110,12 @@ function showNotConnected(next) {
     // The picker fetches when the screen appears; later renders of the same screen keep its list.
     if (entering) loadCopilotSessions();
     render();
-    if (entering) announce('This canvas is not connected to an RPI session. Ask the agent to connect it.');
+    if (entering) {
+        const waiting = next.notConnected?.reason === 'waiting-for-rpi';
+        announce(waiting
+            ? 'Waiting for an RPI session to start. This canvas connects automatically once state is written.'
+            : 'This canvas is not connected to an RPI session. Ask the agent to connect it.');
+    }
 }
 
 /** Leaves the screen once the agent connects the canvas; the next render shows the workspace. */
@@ -2177,13 +2182,16 @@ function renderNotConnected() {
     $('workspace').hidden = true;
     // A page may have only one main element without the hidden attribute.
     $('document').hidden = true;
+    const waiting = answer.notConnected?.reason === 'waiting-for-rpi';
     $('taskTitle').textContent = 'RPI Workflow';
-    document.title = 'RPI Workflow: not connected';
+    document.title = waiting ? 'RPI Workflow: waiting for RPI session' : 'RPI Workflow: not connected';
     const handle = answer.canvas?.handle ?? null;
     const slot = $('canvasBadge');
     slot.hidden = !handle;
     clear(slot).append(...(handle ? [h('span', { class: 'canvas-chip', title: `Messages this canvas sends to the agent start with “RPI canvas ${handle}”.` }, 'Canvas ', h('code', { class: 'canvas-handle', text: handle }))] : []));
-    clear($('taskMeta')).append(h('span', { class: 'badge tone-attention' }, icon('plug'), 'Not connected'));
+    clear($('taskMeta')).append(waiting
+        ? h('span', { class: 'badge tone-accent' }, icon('clock'), 'Waiting for RPI session')
+        : h('span', { class: 'badge tone-attention' }, icon('plug'), 'Not connected'));
     $('sessionBtn').hidden = true;
     const view = $('connectView');
     view.hidden = false;

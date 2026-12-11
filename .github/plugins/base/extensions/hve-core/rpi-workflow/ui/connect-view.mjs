@@ -18,6 +18,7 @@ const keyedLink = (url, label, key) => {
 /** Why the canvas shows no session, in words. */
 const REASONS = Object.freeze({
     'no-input': 'The canvas opened without an RPI session to show.',
+    'waiting-for-rpi': 'No .copilot-tracking state exists yet for the watched workspace or session.',
     'missing-session': 'The session this canvas showed before could not be found.',
     'session-not-found': 'The Copilot session this canvas showed before is not in this machine\'s session data.',
     'session-no-workspace': 'The Copilot session this canvas showed before records no workspace folder.',
@@ -70,6 +71,22 @@ export function bugReportUrl(details) {
  * @param {{ ask: () => void, copyRequest: () => void, copyDetails: (text: string) => void, showSample: () => void, toggleHelp: (open: boolean) => void, picker?: { onShow: (entry: any) => void, onOpen: (ref: { session: string, title: string }) => void, onRefresh: () => void } }} act
  */
 export function notConnectedView(model, act) {
+    if (model.reason === 'waiting-for-rpi') {
+        return h('section', { class: 'connect-card is-waiting', 'aria-labelledby': 'connectTitle' },
+            h('div', { class: 'connect-icon is-waiting' }, icon('clock')),
+            h('h2', { id: 'connectTitle', class: 'connect-title', text: 'Waiting for RPI session to start' }),
+            h('p', { class: 'connect-lead' },
+                'No ', h('code', { class: 'connect-path', text: '.copilot-tracking/' }), ' state exists yet for ',
+                model.boundSession ? ['Copilot session ', h('code', { class: 'connect-path', text: model.boundSession })] : 'this workspace',
+                '. This canvas connects automatically as soon as the session writes its first RPI state file.'),
+            model.detail ? h('p', { class: 'connect-note' }, 'Watching ', h('code', { class: 'connect-path', text: model.detail }), '.') : null,
+            model.picker && act.picker
+                ? h('div', { class: 'connect-step connect-sessions' }, copilotSessionsPicker(model.picker, { idPrefix: 'connect', title: 'Show a session\'s RPI work', headingClass: 'connect-step-title', ...act.picker }))
+                : null,
+            h('div', { class: 'connect-sample' },
+                h('p', { text: 'Want to look around while waiting? The sample session shows what the canvas does, with made-up data.' }),
+                button('Show the sample session', { iconName: 'eye', onClick: act.showSample, attrs: { 'data-key': 'connect-sample' } })));
+    }
     const asked = model.ui.askedAt > 0 && model.now - model.ui.askedAt < model.ui.retryAfterMs;
     const details = connectDetails(model, new Date(model.now).toISOString());
     const askLabel = asked ? 'Asked the agent' : model.ui.asking ? 'Asking the agent' : 'Ask the agent';

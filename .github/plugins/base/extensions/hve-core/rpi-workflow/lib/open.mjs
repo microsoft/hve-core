@@ -16,6 +16,10 @@ import { NOT_CONNECTED_WHY, openPlan, splitOpenInput, validateOpenInput } from '
  */
 function openResult(instance, source, session, note) {
     if (source.kind === 'none') {
+        if (source.reason === 'waiting-for-rpi') {
+            const where = source.boundSession ? ` in Copilot session ${source.boundSession}` : '';
+            return { url: instance.server.url, title: 'RPI Workflow', status: `Waiting for RPI session${where} — will connect automatically once .copilot-tracking state is written · canvas ${instance.handle}` };
+        }
         const why = NOT_CONNECTED_WHY[source.reason] ?? '';
         return { url: instance.server.url, title: 'RPI Workflow', status: `Not connected to an RPI session${why}. The user can pick a session in its session picker, or connect it with show_task, giving this conversation's RPI state file, task "current", or another session's ID · canvas ${instance.handle}` };
     }
