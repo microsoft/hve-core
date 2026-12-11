@@ -16,18 +16,19 @@ Explain a target (code, UI/UX wiring, feature flow, customization artifact, or `
 
 ## Flow
 
-1. **Resolve target and depth:** infer from `target=`, open/attached files, or conversation context (`chat`). Default `detail` to `normal` (`brief` = main flow, `normal` = flow + key details, `deep` = full dependencies and rationale). If ambiguous or missing, ask the user before starting.
+1. **Resolve target and depth:** infer from `target=`, `detail=`, `subagents=`, `chat` (optional invocation hints that users may supply in natural language or `key=value` form), open/attached files, or conversation context. Default `detail` to `normal` (`brief` = main flow, `normal` = flow + key details, `deep` = full dependencies and rationale). If ambiguous or missing, ask the user before starting.
 2. **Inspect before explaining:** trace entry points, call paths, data flow, and referenced artifacts directly.
    * For large multi-file traces when `subagents` permits it, dispatch a read-only subagent to gather leads, explicitly specifying `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool (matched to trace complexity and context size, defaulting to the latest models in the calling model's family; user and repository instructions override). Verify leads in the actual files before explaining.
    * Invoke `rpi-research` only if an accurate explanation requires verifying external libraries, frameworks, or standards.
 3. **Plan segments in conversation:** break the target into logical segments (entry-to-exit for code/UI, section order for artifacts). Do not write progress files.
-4. **Explain one segment per turn:**
-   * Write the full segment visibly **before** calling the host question tool (`ask_user` / `vscode_askQuestions`):
+4. **Explain one segment per turn (with batch opt-out):**
+   * By default, write one full segment visibly **before** calling the host question tool (`ask_user` / `vscode_askQuestions`):
      * Start with `### Segment N: <Title>`.
      * Include an overview Mermaid diagram before Segment 1 (and a compact focus diagram later) only when structure or relationships genuinely benefit beyond prose.
      * Explain what it does, how it connects, and why in concise, natural prose with inline workspace-relative Markdown links (`[path/to/file.ext](path/to/file.ext#L10-L24)`). Avoid large code dumps and filler.
      * End with a compact two-column reference table (`Reference` | `What to look at`).
-   * Call the question tool with 1–2 concise options: go deeper on this segment or continue to the next (plus immediate reconciliation if the user requested a change).
+   * Call the question tool with 1–2 concise options: go deeper on this segment or continue to the next (plus immediate reconciliation if the user requested a change). While running inside an active RPI session with `hve-core-rpi-workflow` open, also offer `Answered in the canvas` and collect canvas answers via `take_feedback` when chosen.
+   * **Batch / non-interactive opt-out:** if the user explicitly asks for all segments at once, or when running non-interactively / in autopilot where per-segment pauses are unavailable or unwanted, deliver the planned segments sequentially in one structured response with each segment's header and reference table, omitting per-segment pauses.
 5. **Adapt or record decisions:**
    * If the user asks why or wants more depth, inspect deeper and re-explain before moving on.
    * If the user makes a material decision or requests a change, lazily create `.copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md` from [templates/walkthrough.md](templates/walkthrough.md) and log the entry. Apply a source edit only if the user explicitly asks to make a safely scoped change now.
