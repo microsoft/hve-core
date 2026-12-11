@@ -2361,9 +2361,11 @@ const offsets = typeof ResizeObserver === 'function' ? new ResizeObserver(() => 
 
 function syncOffsets() {
     const doc = $('document');
+    const bar = $('contextBar');
     const dock = doc.querySelector('.board-dock');
     const pinned = dock && window.getComputedStyle(dock).position === 'sticky';
-    doc.style.setProperty('--rw-context-h', `${$('contextBar').offsetHeight}px`);
+    const barTop = Math.min(0, Number.parseFloat(window.getComputedStyle(bar).top) || 0);
+    doc.style.setProperty('--rw-context-h', `${Math.max(0, bar.offsetHeight + barTop)}px`);
     doc.style.setProperty('--rw-dock-h', `${pinned ? dock.offsetHeight : 0}px`);
 }
 

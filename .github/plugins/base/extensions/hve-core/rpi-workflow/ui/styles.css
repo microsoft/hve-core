@@ -1937,13 +1937,24 @@ details > summary:hover {
 
 .nav-filter {
   position: sticky;
-  top: 0;
+  top: -1px;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 10px 8px 12px;
+  margin-top: -1px;
+  padding: 11px 10px 8px 12px;
   background: var(--rw-bg-subtle);
+  box-shadow: 0 -4px 0 var(--rw-bg-subtle);
+}
+
+.nav-filter::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 8px;
+  background: var(--rw-bg-subtle);
+  pointer-events: none;
 }
 
 .nav-filter > .icon {
@@ -2023,14 +2034,25 @@ details > summary:hover {
 
 .context-bar {
   position: sticky;
-  top: 0;
+  top: -1px;
   z-index: 10;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 6px 24px;
+  min-height: 45px;
+  margin-top: -1px;
+  padding: 7px 24px 6px;
   border-bottom: 1px solid var(--rw-border-muted);
   background: var(--rw-bg);
+  box-shadow: 0 -4px 0 var(--rw-bg);
+}
+
+.context-bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 8px;
+  background: var(--rw-bg);
+  pointer-events: none;
 }
 
 .context-main {
@@ -2279,6 +2301,7 @@ button.badge-btn:focus-visible {
 
 .doc-body > .notice {
   margin-top: 20px;
+  margin-bottom: 12px;
 }
 
 /* Rows and margins */
@@ -3140,7 +3163,7 @@ button.badge-btn:focus-visible {
 
 .steer-head {
   position: sticky;
-  top: 0;
+  top: -1px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -3149,6 +3172,16 @@ button.badge-btn:focus-visible {
   padding: 8px 8px 8px 16px;
   border-bottom: 1px solid var(--rw-border-muted);
   background: var(--rw-bg-subtle);
+  box-shadow: 0 -4px 0 var(--rw-bg-subtle);
+}
+
+.steer-head::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 8px;
+  background: var(--rw-bg-subtle);
+  pointer-events: none;
 }
 
 .steer-head h2 {
@@ -4318,12 +4351,26 @@ circle.diagram-mark-glyph {
 /* Implement: the task board pinned under the context bar. It does not scroll; a lane's dropdown does. */
 .board-dock {
   position: sticky;
-  top: var(--rw-context-h, 52px);
+  top: calc(var(--rw-context-h, 44px) - 1px);
   z-index: 9;
   margin: 0 calc(-1 * var(--rw-gutter, 32px));
-  padding: 10px var(--rw-gutter, 32px);
+  padding: 11px var(--rw-gutter, 32px) 10px;
   border-bottom: 1px solid var(--rw-border);
   background: var(--rw-bg);
+  box-shadow: 0 -4px 0 var(--rw-bg);
+}
+
+.board-dock::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 6px;
+  background: var(--rw-bg);
+  pointer-events: none;
+}
+
+.doc-body > .board-dock:first-child {
+  margin-top: -4px;
 }
 
 .board-dock:focus-visible {
@@ -4385,6 +4432,11 @@ circle.diagram-mark-glyph {
 @media (max-height: 560px) {
   .board-dock {
     position: static;
+    box-shadow: none;
+  }
+
+  .board-dock::before {
+    display: none;
   }
 }
 
@@ -5874,7 +5926,7 @@ kbd {
   }
 
   .context-bar {
-    padding: 8px 16px;
+    padding: 9px 16px 8px;
   }
 
   .doc-body {
@@ -6925,6 +6977,8 @@ tr.is-anchor-target > td {
 /* Collapsible Workflow preferences above Steer */
 
 .steer-prefs {
+  position: relative;
+  z-index: 2;
   border-bottom: 1px solid var(--rw-border);
   background: var(--rw-bg-subtle);
 }
