@@ -14,7 +14,7 @@ Produce one dated, human-readable primary research artifact at `.copilot-trackin
 
 Lead with plain-language synthesis (`## Executive Summary`, `## What You May Not Know`, `## Findings`, `## Recommendation and Alternatives`, `## Scope and Questions`, `## Decisions and Feedback`, `## Risks and Open Questions`, `## Planning Readiness and Next Step`), keeping detailed method provenance, waves, and the `C#`/`W#` Evidence Log under `## Research Record`.
 
-Read [references/research.md](references/research.md) for postures, three-wave cycles, parallel helper routing, evidence states, and continuation rules. Follow [copilot-tracking.instructions.md](../../../instructions/hve-core/copilot-tracking.instructions.md).
+Read [references/research.md](references/research.md) (artifact contract, postures, conversation protocol, decision walkthrough, and continuation rules) and [references/evidence-and-waves.md](references/evidence-and-waves.md) (three-wave cycles, parallel helper subagent routing, `C#`/`W#` evidence traceability, and tool categories). Follow [copilot-tracking.instructions.md](../../../instructions/hve-core/copilot-tracking.instructions.md).
 
 ## Flow
 
