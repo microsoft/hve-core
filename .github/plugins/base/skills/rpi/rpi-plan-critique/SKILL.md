@@ -1,6 +1,6 @@
 ---
 name: rpi-plan-critique
-description: "Independently assess an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings."
+description: "Perform a read-only independent credibility critique of an RPI plan in fresh context without editing it and write a PC-xxx critique record. Use optionally on complex or multi-phase plans, when requested by the user or canvas, or to reconcile earlier critique findings."
 argument-hint: "[plan=...] [evidence=...] [output=...] [depth={standard|deep}] [effort={auto|low|medium|high|xhigh|max}] [subagents={auto|none}] [prior=...]"
 license: MIT
 user-invocable: true
@@ -26,6 +26,8 @@ Read [references/lens-assessment.md](references/lens-assessment.md) for lens sco
    * **Inline fallback:** only when dispatch is unavailable or `subagents=none`, assess each lens sequentially yourself.
 4. **Verify candidates and merge into one finding set:**
    * As each lens returns, verify every candidate quote at its cited plan location and evidence before assigning a `PC-xxx` ID and final severity (`Critical`, `High`, `Medium`, `Low`). Deduplicate across lenses, reject candidates contradicted by evidence or already resolved by confirmed user direction, update each lens row status, and save the record progressively.
+   * Assess coverage globally across the supplied plan and evidence: do not raise restatement-only findings asking tasks to repeat requirements already stated elsewhere, but do report explicit omissions (such as excluded required tests) and direct contradictions between a task and plan requirements.
+   * Treat missing detail in an abbreviated task or excerpt as an **evidence limitation**, never as confirmed missing implementation.
    * In `standard`, cover the complete material boundary concisely (blockers, contradictions, missing dependencies/coverage, unsupported scope, material risks); omit cosmetics, restatement, and low-impact suggestions.
    * In `deep`, broaden cross-evidence tracing and stress-test alternatives within the same supplied boundary (still one pass, no open-ended research).
    * For a follow-up critique, continue `PC-xxx` numbering and reconcile each prior finding (`resolved`, `still open`, or `superseded`) rather than repeating it.

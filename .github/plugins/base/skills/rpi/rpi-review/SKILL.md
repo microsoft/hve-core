@@ -61,7 +61,8 @@ Read [references/review.md](references/review.md) for the review document contra
 
 ## Stop Rules
 
-* Stop as `Blocked` (`Not accepted`) if artifacts are missing or stale enough to prevent a credible review; resume an interrupted `started` record from disk rather than marking it `Blocked`.
+* **Interrupted review recovery:** A review record with `Review execution: started` from a prior ended session is NOT `Blocked` or `Not accepted`—on resume, continue that review from its saved record on disk.
+* Stop as `Blocked` (`Not accepted`) only when artifacts are missing or stale enough to prevent a credible review boundary.
 * Never report `Conformant` while material skipped, deferred, or unresolved findings remain.
 
 ## Handoff & Final Response
