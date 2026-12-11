@@ -72,7 +72,7 @@ const state = {
         navFilter: '',
         feedbackEdit: null,
         confirm: null,
-        taskFilter: 'active',
+        taskFilter: null,
         boardCollapsed: false,
         boardLane: null,
         mapPhase: undefined,
@@ -207,7 +207,7 @@ function setShownDocument(phase, n) {
     const next = n ?? null;
     if ((state.ui.docs[phase] ?? null) === next) return;
     state.ui.docs[phase] = next;
-    if (phase === 'implement') state.ui.taskFilter = next ? 'all' : 'active';
+    if (phase === 'implement') state.ui.taskFilter = next ? 'all' : null;
 }
 
 /** The shown earlier document of a phase as a lookup scope, or null while the current work's shows. */
@@ -540,8 +540,8 @@ const taskUi = () => ({
     navFilter: '',
     feedbackEdit: null,
     confirm: null,
-    // Implement: which tasks Phases and tasks shows, whether the board is collapsed, its open lane, and the map's phase (undefined: the one in progress).
-    taskFilter: 'active',
+    // Implement: which tasks Phases and tasks shows (null auto-picks Done when all tasks are done), whether the board is collapsed, its open lane, and the map's phase (undefined: the one in progress).
+    taskFilter: null,
     boardCollapsed: false,
     boardLane: null,
     mapPhase: undefined,
@@ -1764,6 +1764,10 @@ function renderContextBar() {
     };
     // Native append writes null as text, so the side panel is added only when there is one.
     const ctx = context();
+    const execPlan = effectiveExecutionPlan(ctx, phase);
+    const contextNote = execPlan.note
+        ? h('p', { class: 'context-note', title: execPlan.note }, icon('pencil'), h('strong', { text: 'Phase instruction:' }), ' ', h('span', { text: execPlan.note }))
+        : null;
     clear($('contextBar')).append(...[
         h('div', { class: 'context-main' },
             h('span', { class: 'history-nav', role: 'group', 'aria-label': 'Back and forward' }, travelButton('back', back), travelButton('forward', forward)),
@@ -1774,7 +1778,7 @@ function renderContextBar() {
             documentSwitcher(phase),
             artifact && state.ui.presentation === 'focused' ? disclosure(ctx, `source-${phase}`, 'context-source', 'Source file', artifact) : artifact,
             record.updatedAt ? h('span', { class: 'meta', title: session.source?.kind === 'rpi' ? `The file last changed ${fullTime(record.updatedAt)}. The canvas reads it again whenever it changes.` : fullTime(record.updatedAt) }, 'Updated ', relTime(record.updatedAt, ctx.now)) : null),
-        side ? h('div', { class: 'context-side' }, side) : null,
+        side || contextNote ? h('div', { class: 'context-side' }, side, contextNote) : null,
     ].filter(Boolean));
 }
 
@@ -1877,7 +1881,13 @@ function documentSwitcher(phase) {
 function renderSteer() {
     const ctx = context();
     const prefsSlot = $('steerPrefs');
-    if (prefsSlot) clear(prefsSlot).append(workflowPreferencesPanel(ctx));
+    if (prefsSlot) {
+        const existing = $('workflowPrefs');
+        if (existing && existing.dataset.taskId === ctx.data.session.id && String(existing.open) !== existing.dataset.renderedOpen) {
+            act.setDetailsOpen('workflow-prefs', existing.open);
+        }
+        clear(prefsSlot).append(workflowPreferencesPanel(ctx));
+    }
     clear($('steerBody')).append(...steerPanel(ctx));
 }
 

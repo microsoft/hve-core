@@ -1072,7 +1072,7 @@ details > summary:hover {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas: "toggle identity rail actions";
   align-items: center;
-  column-gap: 12px;
+  column-gap: 8px;
   min-height: var(--rw-header-h);
   padding: 0 8px 0 8px;
   border-bottom: 1px solid var(--rw-border);
@@ -1086,6 +1086,7 @@ details > summary:hover {
 .identity {
   grid-area: identity;
   min-width: 0;
+  overflow: hidden;
   padding: 4px 0;
 }
 
@@ -1210,7 +1211,7 @@ details > summary:hover {
 .session-btn {
   display: inline-flex;
   flex: 0 1 auto;
-  min-width: min(12ch, 100%);
+  min-width: min(9ch, 100%);
   align-items: center;
   gap: 4px;
   max-width: min(30ch, 100%);
@@ -1269,7 +1270,7 @@ details > summary:hover {
 
 .rail-seg {
   align-self: center;
-  width: 10px;
+  width: 8px;
   height: 2px;
   flex: none;
   border-radius: 1px;
@@ -1284,7 +1285,7 @@ details > summary:hover {
   align-self: center;
   width: 1px;
   height: 20px;
-  margin: 0 6px;
+  margin: 0 4px;
   flex: none;
   background: var(--rw-border);
 }
@@ -1305,9 +1306,9 @@ details > summary:hover {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 40px;
-  padding: 0 6px;
+  padding: 0 5px;
   border: 0;
   border-bottom: 2px solid transparent;
   border-top: 2px solid transparent;
@@ -1967,7 +1968,27 @@ details > summary:hover {
 }
 
 .context-side {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+.context-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 60ch;
+  color: var(--rw-fg-muted);
+  font: var(--rw-t-meta);
+}
+
+.context-note .icon {
+  margin-top: 2px;
+  color: var(--rw-attention);
+  flex: none;
+}
+
+.context-note strong {
+  color: var(--rw-fg);
+  font-weight: 600;
 }
 
 .context-title {
@@ -6577,8 +6598,8 @@ tr.is-anchor-target > td {
 /* Optional phases deterministic 4-column bar, execution indicators, and Workflow preferences */
 
 .rail-exec {
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
 }
 
 .skills-bar {
@@ -6596,9 +6617,9 @@ tr.is-anchor-target > td {
 
 .skills-bar-inner {
   display: grid;
-  grid-template-columns: 156px minmax(0, 1fr);
+  grid-template-columns: 142px minmax(0, 1fr);
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 8px;
   min-width: 0;
 }
 
@@ -6634,7 +6655,7 @@ tr.is-anchor-target > td {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -6650,11 +6671,11 @@ tr.is-anchor-target > td {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
   height: 32px;
   min-width: 0;
-  padding: 0 5px 0 8px;
+  padding: 0 4px 0 7px;
   border: 1px solid var(--rw-border);
   border-radius: var(--rw-radius);
   background: var(--rw-bg);
@@ -6674,7 +6695,7 @@ tr.is-anchor-target > td {
 .skill-chip-lead {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
 }
@@ -6682,7 +6703,7 @@ tr.is-anchor-target > td {
 .skill-chip-trail {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   flex: none;
 }
 
@@ -6704,22 +6725,28 @@ tr.is-anchor-target > td {
 .skill-chip .badge,
 .skill-row-top .badge {
   height: 18px;
-  padding: 0 6px;
+  padding: 0 5px;
   font-size: 11px;
 }
 
 .skill-chip-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex: none;
 }
 
 .skill-btn {
   min-height: 22px;
-  padding: 0 7px;
-  font-size: 12px;
+  padding: 0 6px;
+  font-size: 11.5px;
   line-height: 18px;
+}
+
+.skill-chip .skill-btn {
+  gap: 3px;
+  padding: 0 5px;
+  font-size: 11px;
 }
 
 .skill-btn .icon {
@@ -6908,8 +6935,6 @@ tr.is-anchor-target > td {
 .pref-summary-list {
   display: grid;
   gap: 4px;
-  max-height: 196px;
-  overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -6917,9 +6942,9 @@ tr.is-anchor-target > td {
 
 .pref-summary-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  padding: 4px 6px;
+  padding: 5px 6px;
   border: 1px solid var(--rw-border-muted);
   border-radius: var(--rw-radius);
   background: var(--rw-bg);
@@ -6934,6 +6959,8 @@ tr.is-anchor-target > td {
   flex: 1 1 auto;
   min-width: 0;
   color: var(--rw-fg);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .workflow-prefs-save {
