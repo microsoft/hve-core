@@ -73,7 +73,7 @@
 <symbol id="i-live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="6.25" opacity=".45"/></symbol><symbol id="i-live-off" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.25"/></symbol></svg>
 <a class="skip-link" href="#document">Skip to the document</a>
 <header class="topbar">
-  <button type="button" class="icon-btn" id="navToggle" aria-controls="navigator" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg><span class="visually-hidden">Hide navigator</span></button>
+  <button type="button" class="icon-btn" id="navToggle" aria-controls="navigator" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg><span class="visually-hidden">Show navigator</span></button>
   <div class="identity">
     <h1 id="taskTitle" class="task-title">RPI Workflow</h1>
     <div class="task-meta-line">
@@ -106,8 +106,8 @@
   <div class="menu session-menu" id="sessionMenu" role="dialog" aria-labelledby="sessionMenuTitle" hidden></div>
 </header>
 <section class="skills-bar" id="skillsBar" aria-label="Optional phases" hidden></section>
-<div class="workspace" id="workspace">
-  <nav class="navigator" id="navigator" aria-label="Navigator">
+<div class="workspace nav-hidden" id="workspace">
+  <nav class="navigator" id="navigator" aria-label="Navigator" inert>
     <div class="nav-filter"><label class="visually-hidden" for="navFilter">Filter this phase</label><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="navFilter" placeholder="Filter this phase" aria-keyshortcuts="/"><button type="button" class="icon-btn drawer-close" id="navClose" hidden><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span class="visually-hidden">Close navigator</span></button></div>
     <div class="nav-body" id="navBody"></div>
   </nav>

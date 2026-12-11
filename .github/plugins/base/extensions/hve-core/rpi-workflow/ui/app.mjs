@@ -79,7 +79,7 @@ const state = {
         /** The waiting item Needs you last moved to. */
         lastNeeds: null,
         shortcuts: true,
-        navOpen: true,
+        navOpen: false,
         steerOpen: true,
         drawer: null,
         /** The Not connected screen: Ask the agent's progress and whether its help is open. */
