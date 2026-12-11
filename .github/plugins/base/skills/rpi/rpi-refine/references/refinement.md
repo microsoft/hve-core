@@ -55,7 +55,7 @@ Each `RF-xxx` finding sets `* Dimension:` to one concise label: `Logic and branc
 
 `rpi-refine` is an optional part of the Review phase: the agent decides whether to include it based on scope, refactor breadth, architectural complexity, or domain/doc churn, and always honors explicit user or canvas overrides (`requested` or `disabled`).
 
-When invoked as part of an active session's Review phase after implementation, run the refinement assessment in fresh isolated context by default—either in a dedicated fresh session managed by a coordinating Project or via an isolated subagent reading canonical `.copilot-tracking/` artifacts and `git diff` without the author's reasoning trail—so refinement evaluates the delivered code objectively. Fall back to inline main-agent execution when dispatch is unavailable, `subagents=none`, or when invoked standalone in a clean session.
+When invoked as part of an active session's Review phase after implementation, run the refinement assessment in fresh isolated context by default—either in a dedicated fresh session managed by a coordinating Project or via an isolated subagent reading canonical `.copilot-tracking/` artifacts, `git diff`, and `git status` / untracked new files without the author's reasoning trail—so refinement evaluates the delivered code objectively. Fall back to inline main-agent execution when dispatch is unavailable, `subagents=none`, or when invoked standalone in a clean session.
 
 Subagents are also useful for narrow, parallel read-only lookups that feed refinement synthesis:
 
