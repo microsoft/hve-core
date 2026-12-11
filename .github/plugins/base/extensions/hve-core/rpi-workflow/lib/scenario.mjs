@@ -213,7 +213,14 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
             : reached('plan')
                 ? { status: 'included', decidedBy: 'agent', reason: 'Cross-cutting offline sync refactor across form, outbox, and API modules' }
                 : { status: 'skipped', decidedBy: 'default', reason: null },
-        walkthrough: { status: 'skipped', decidedBy: 'default', reason: null },
+    };
+
+    const executionPlan = {
+        plan: { target: 'current-session', subagents: 'auto', model: null, note: null },
+        implement: { target: 'new-session', subagents: 'use', model: 'gemini-4-hydrogen', note: 'Run unit tests after each task' },
+        review: { target: 'new-session', subagents: 'auto', model: null, note: null },
+        followup: { target: 'coordinator', subagents: 'auto', model: null, note: null },
+        research: { target: 'current-session', subagents: 'auto', model: null, note: null },
     };
 
     const executionMetadata = {
@@ -248,6 +255,7 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
         },
         phases,
         optionalSkills,
+        executionPlan,
         executionMetadata,
         sections,
         research: {

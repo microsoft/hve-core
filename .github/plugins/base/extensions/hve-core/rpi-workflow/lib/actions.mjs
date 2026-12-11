@@ -5,6 +5,8 @@ import {
     agentEditSection,
     artifactFor,
     deriveView,
+    EXECUTION_SUBAGENTS,
+    EXECUTION_TARGETS,
     isCopilotSessionId,
     ModelError,
     OPTIONAL_SKILL_DECIDED_BY,
@@ -16,6 +18,7 @@ import {
     recordDiscovery,
     recordInterpretation,
     requireSection,
+    setExecutionPlan,
     setOptionalSkill,
     takeFeedback,
     trackResearchLane,
@@ -93,16 +96,32 @@ export const ACTION_DEFINITIONS = Object.freeze([
     },
     {
         name: 'set_optional_skill',
-        description: 'Update one optional RPI skill state (challenger, research, plan_critique, refine, or walkthrough) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update optional_skills in the state file instead.',
+        description: 'Update one selectable optional RPI phase state (challenger, research, plan_critique, or refine) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update optional_skills in the state file instead.',
         inputSchema: {
             type: 'object',
             properties: {
-                skill: { type: 'string', enum: [...OPTIONAL_SKILLS], description: 'Optional skill key: challenger, research, plan_critique, refine, or walkthrough' },
+                skill: { type: 'string', enum: [...OPTIONAL_SKILLS], description: 'Optional phase key: challenger, research, plan_critique, or refine' },
                 status: { type: 'string', enum: [...OPTIONAL_SKILL_STATUSES], description: 'included, requested, disabled, skipped, running, or completed' },
                 decidedBy: { type: 'string', enum: [...OPTIONAL_SKILL_DECIDED_BY], description: 'agent, user, canvas, or default' },
                 reason: { type: ['string', 'null'], description: 'Concise rationale or null' },
             },
             required: ['skill', 'status'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'set_execution_plan',
+        description: 'Update per-phase execution preferences (target session/coordinator, subagent mode, model, or short note) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update execution_plan in the state file instead.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                phase: PHASE,
+                target: { type: 'string', enum: [...EXECUTION_TARGETS], description: 'current-session, new-session, or coordinator' },
+                subagents: { type: 'string', enum: [...EXECUTION_SUBAGENTS], description: 'auto, use, or none' },
+                model: { type: ['string', 'null'], description: 'Optional model ID or null to clear' },
+                note: { type: ['string', 'null'], description: 'Optional short phase instruction or null to clear' },
+            },
+            required: ['phase'],
             additionalProperties: false,
         },
     },
@@ -131,7 +150,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
     },
     {
         name: 'take_feedback',
-        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections, optional skill directives), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). An optional skill directive has kind "skill-control" with skill ("challenger", "research", "plan_critique", "refine", or "walkthrough"), action ("request" or "disable"), desiredStatus ("requested" or "disabled"), and optional text; persist it to optional_skills.<skill> (decided_by: "canvas") or call set_optional_skill on the sample. Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
+        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections, optional phase directives, workflow preferences, save-instructions requests), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). Three workflow directive shapes may appear: (1) kind "skill-control" with skill ("challenger", "research", "plan_critique", or "refine"), action ("request", "disable", or "skip"), desiredStatus ("requested", "disabled", or "skipped"), and optional text — persist to optional_skills.<skill> (decided_by: "canvas") or call set_optional_skill on the sample; (2) kind "workflow-pref" with phase, target ("current-session", "new-session", or "coordinator"), subagents ("auto", "use", or "none"), model, note, and optional text — ephemeral to this session/coordinator, persist to execution_plan.<phase> or call set_execution_plan on the sample; (3) kind "save-instructions" with destination ("agents-md" or "rpi-skill"), summary, items, and optional text — explicitly asks the agent/coordinator (optionally via a parallel subagent) to save plain-language RPI preferences into AGENTS.md or a repo-level skill loaded with RPI. Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
         inputSchema: { type: 'object', properties: { checkpoint: { type: 'boolean', description: 'True at your checkpoints, to take only the items the user queued for you. Omit when the user asks you to check the canvas.' } }, additionalProperties: false },
     },
     {
@@ -227,7 +246,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
 export const ACTION_GROUPS = Object.freeze({
     state: ['get_state', 'load_scenario', 'show_task'],
     sessions: ['set_sessions'],
-    session: ['update_session', 'set_optional_skill'],
+    session: ['update_session', 'set_optional_skill', 'set_execution_plan'],
     decisionsAndFeedback: ['upsert_decision', 'take_feedback', 'record_interpretation'],
     implementation: ['update_task', 'record_change', 'record_discovery', 'record_activity'],
     reviewAndDocuments: ['update_finding', 'update_section', 'track_research_lane'],
@@ -241,7 +260,15 @@ export const ACTION_GROUPS = Object.freeze({
  */
 export function summarize(session) {
     const view = deriveView(session);
-    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({ id: item.id, kind: item.kind, target: item.target?.id ?? null, ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action } : {}), ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}) }));
+    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        target: item.target?.id ?? null,
+        ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action } : {}),
+        ...(item.kind === 'workflow-pref' ? { phase: item.phase, executionTarget: item.executionTarget ?? null, subagents: item.subagents ?? null } : {}),
+        ...(item.kind === 'save-instructions' ? { destination: item.destination } : {}),
+        ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}),
+    }));
     return {
         scenario: session.scenario,
         revision: session.revision,
@@ -253,6 +280,7 @@ export function summarize(session) {
         nextAction: session.session.nextAction,
         phases: Object.fromEntries(PHASES.map((phase) => [phase, session.phases[phase].status])),
         optionalSkills: session.optionalSkills ?? null,
+        executionPlan: session.executionPlan ?? null,
         executionMetadata: session.executionMetadata ?? null,
         needsUserInput: view.needsYou,
         decidedByAgent: view.decidedByAgent,
@@ -361,7 +389,8 @@ export function createActionHandlers(deps) {
         const artifacts = source.artifacts ?? {};
         switch (action) {
             case 'update_session':
-            case 'set_optional_skill': return source.statePath;
+            case 'set_optional_skill':
+            case 'set_execution_plan': return source.statePath;
             case 'update_task': return artifacts.plan;
             case 'record_change':
             case 'record_discovery': return artifacts.changes;
@@ -483,6 +512,7 @@ export function createActionHandlers(deps) {
 
         update_session: managed('update_session', mutation((s, input, now) => updateSession(s, input, now), (_r, s) => summarize(s))),
         set_optional_skill: managed('set_optional_skill', mutation((s, input, now) => setOptionalSkill(s, input, now), (entry, s) => ({ revision: s.revision, optionalSkills: s.optionalSkills, entry }))),
+        set_execution_plan: managed('set_execution_plan', mutation((s, input, now) => setExecutionPlan(s, input, now), (entry, s) => ({ revision: s.revision, executionPlan: s.executionPlan, entry }))),
         upsert_decision: managed('upsert_decision', mutation((s, input, now) => upsertDecision(s, input, now), (decision, s) => ({ revision: s.revision, decision }))),
 
         take_feedback: (ctx) => guard(async () => {
@@ -504,7 +534,22 @@ export function createActionHandlers(deps) {
                 }, { by: 'agent' });
                 if (doc.id === instance.sessionId) revision = session.revision;
                 const followUp = session.session?.status === 'completed' && docs.length > 1;
-                const shape = (item, extra = {}) => ({ taskId: doc.taskId, id: item.id, kind: item.kind, target: item.target, optionId: item.optionId ?? null, optionLabel: item.optionLabel ?? null, text: item.text, correctionOf: item.correctionOf ?? null, ...(followUp ? { followUp: true } : {}), ...(item.kind === 'edit' && item.section ? { section: item.section } : {}), ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action, desiredStatus: item.desiredStatus ?? (item.action === 'request' ? 'requested' : 'disabled') } : {}), ...extra });
+                const shape = (item, extra = {}) => ({
+                    taskId: doc.taskId,
+                    id: item.id,
+                    kind: item.kind,
+                    target: item.target,
+                    optionId: item.optionId ?? null,
+                    optionLabel: item.optionLabel ?? null,
+                    text: item.text,
+                    correctionOf: item.correctionOf ?? null,
+                    ...(followUp ? { followUp: true } : {}),
+                    ...(item.kind === 'edit' && item.section ? { section: item.section } : {}),
+                    ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action, desiredStatus: item.desiredStatus ?? (item.action === 'request' ? 'requested' : item.action === 'skip' ? 'skipped' : 'disabled') } : {}),
+                    ...(item.kind === 'workflow-pref' ? { phase: item.phase, target: item.executionTarget ?? null, subagents: item.subagents ?? null, model: item.model ?? null, note: item.note ?? null } : {}),
+                    ...(item.kind === 'save-instructions' ? { destination: item.destination, summary: item.summary ?? '', items: item.items ?? [] } : {}),
+                    ...extra,
+                });
                 items.push(...result.map((item) => shape(item)), ...unread.map((item) => shape(item, { alreadySent: true, sentAt: item.sentAt ?? null })));
             }
             const tasks = new Set(items.map((item) => item.taskId));

@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 import {
+    EXECUTION_SUBAGENTS,
+    EXECUTION_TARGETS,
     ISOLATION_MODES,
     OPTIONAL_SKILL_DECIDED_BY,
     OPTIONAL_SKILL_STATUSES,
     OPTIONAL_SKILLS,
+    PHASES,
 } from '../model.mjs';
 import {
     bodyOf,
@@ -229,6 +232,39 @@ function parseOptionalSkills(raw, warnings) {
     return parsed;
 }
 
+function parseExecutionPlan(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('execution_plan is not an object.');
+        return null;
+    }
+    const parsed = {};
+    for (const [rawKey, entry] of Object.entries(raw)) {
+        const key = labelKey(rawKey) === 'follow-up' ? 'followup' : labelKey(rawKey);
+        if (!PHASES.includes(key)) continue;
+        if (entry === undefined || entry === null) continue;
+        if (!isObject(entry)) {
+            warnings.push(`execution_plan.${rawKey} is not an object.`);
+            continue;
+        }
+        const targetRaw = str(entry.target)?.toLowerCase() ?? null;
+        if (targetRaw && !EXECUTION_TARGETS.includes(targetRaw)) {
+            warnings.push(`execution_plan.${key} has unrecognized target "${entry.target}".`);
+        }
+        const subagentsRaw = str(entry.subagents)?.toLowerCase() ?? null;
+        if (subagentsRaw && !EXECUTION_SUBAGENTS.includes(subagentsRaw)) {
+            warnings.push(`execution_plan.${key} has unrecognized subagents "${entry.subagents}".`);
+        }
+        parsed[key] = {
+            target: targetRaw && EXECUTION_TARGETS.includes(targetRaw) ? targetRaw : 'current-session',
+            subagents: subagentsRaw && EXECUTION_SUBAGENTS.includes(subagentsRaw) ? subagentsRaw : 'auto',
+            model: str(entry.model),
+            note: str(entry.note),
+        };
+    }
+    return parsed;
+}
+
 function parseExecutionMetadata(raw, warnings) {
     if (raw === undefined || raw === null) return null;
     if (!isObject(raw)) {
@@ -324,6 +360,7 @@ export function parseState(raw) {
     const declaredDocuments = ARTIFACT_KINDS.filter((key) => Boolean(artifacts[key]) || (rawDocs !== null && Object.prototype.hasOwnProperty.call(rawDocs, key)));
     const documents = documentsOf(doc.documents, artifacts, warnings);
     const optionalSkills = parseOptionalSkills(doc.optional_skills, warnings);
+    const executionPlan = parseExecutionPlan(doc.execution_plan, warnings);
     const executionMetadata = parseExecutionMetadata(doc.execution_metadata, warnings);
     return {
         taskId: str(doc.task_id),
@@ -339,6 +376,7 @@ export function parseState(raw) {
         documents,
         declaredDocuments,
         optionalSkills,
+        executionPlan,
         executionMetadata,
         decisions: objects(doc.confirmed_decisions).map((item) => ({ decision: str(item.decision) ?? '', status: str(item.status) ?? '', evidence: str(item.evidence) ?? '' })),
         blockers: objects(doc.blockers).map((item, index) => ({ id: str(item.id) ?? `B${index + 1}`, summary: str(item.summary) ?? '', resolution: str(item.resolution) ?? '' })),

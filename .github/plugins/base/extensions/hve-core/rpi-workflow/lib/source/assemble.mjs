@@ -7,6 +7,7 @@ import { parseFlowchart } from '../../ui/flowchart.mjs';
 import {
     defaultOptionalSkills,
     normalizeExecutionMetadata,
+    normalizeExecutionPlan,
     OPTIONAL_SKILLS,
     PHASES,
     SESSION_FORMAT,
@@ -640,9 +641,6 @@ export function assembleSession(input) {
     } else if (reviewDecision && /^(rpi-review|skip)$/.test(reviewDecision)) {
         optionalSkills.refine = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || null };
     }
-    if (state.artifacts.walkthrough) {
-        optionalSkills.walkthrough = { status: 'completed', decidedBy: 'agent', reason: null };
-    }
     if (state.optionalSkills) {
         for (const key of OPTIONAL_SKILLS) {
             const explicit = state.optionalSkills[key];
@@ -654,6 +652,7 @@ export function assembleSession(input) {
             };
         }
     }
+    const executionPlan = normalizeExecutionPlan(state.executionPlan);
     const executionMetadata = normalizeExecutionMetadata(state.executionMetadata);
 
     // Phases
@@ -752,6 +751,7 @@ export function assembleSession(input) {
         },
         phases,
         optionalSkills,
+        executionPlan,
         executionMetadata,
         sections,
         research: {

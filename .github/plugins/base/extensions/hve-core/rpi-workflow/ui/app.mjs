@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, clear, CORE_PHASES, decisionAlias, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_UI, PHASE_META, PHASE_STATUS, phaseTabText, plural, RAIL_PHASES, relTime, sr } from './dom.mjs';
-import { confirmPress, deliveryNotices, deliveryRequest, disclosure, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount } from './components.mjs';
+import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_UI, PHASE_META, PHASE_STATUS, phaseTabText, plural, RAIL_PHASES, relTime, sr } from './dom.mjs';
+import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
 import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
@@ -59,6 +59,7 @@ const state = {
         /** Delivery notices the person dismissed, by their signature; a notice returns when its items change. */
         dismissedNotices: new Set(),
         composer: { text: '', anchor: null, part: null, quote: null, title: null },
+        prefDraft: null,
         decisionDrafts: new Map(),
         corrections: new Map(),
         overrides: new Set(),
@@ -524,6 +525,7 @@ const taskUi = () => ({
     openEvidence: new Set(),
     send: freshSend(),
     composer: { text: '', anchor: null, part: null, quote: null, title: null },
+    prefDraft: null,
     decisionDrafts: new Map(),
     corrections: new Map(),
     overrides: new Set(),
@@ -1107,21 +1109,86 @@ const act = {
             reportFailure(`Request not added: ${error.message}`);
         }
     },
-    /** Requests or disables one optional phase or skill; waits in Review and send until sent or undone. */
+    /** Requests, skips, or disables one optional phase; waits in Review and send until sent or undone. */
     async toggleOptionalSkill(skill, action, note = '') {
         const meta = OPTIONAL_SKILL_UI[skill];
+        const verb = action === 'request' ? 'Requested' : action === 'skip' ? 'Skipped' : 'Disabled';
         try {
             await api('/api/feedback', { kind: 'skill-control', skill, action, ...(note.trim() ? { text: note.trim() } : {}) });
-            announce(`${action === 'request' ? 'Requested' : 'Disabled'} ${meta?.label ?? skill}${meta ? ` (${meta.skill})` : ''}. It waits in Review and send.`);
+            announce(`${verb} ${meta?.label ?? skill}. It waits in Review and send.`);
             await refresh();
         } catch (error) {
-            reportFailure(`Optional skill change not saved: ${error.message}`);
+            reportFailure(`Optional phase change not saved: ${error.message}`);
         }
     },
-    /** Undoes an unsent optional-skill request or disable directive. */
+    /** Undoes an unsent optional-phase request, skip, or disable directive. */
     async undoSkillControl(skill, feedbackId) {
         const meta = OPTIONAL_SKILL_UI[skill];
-        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid pending optional skill change for ${meta?.label ?? skill}.` });
+        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid pending change for ${meta?.label ?? skill}.` });
+    },
+    /** Updates the in-progress Workflow preferences draft without sending yet. */
+    setWorkflowPrefDraft(draft, rerender = true) {
+        state.ui.prefDraft = draft;
+        if (rerender) render();
+    },
+    /** Switches the phase edited in Workflow preferences, prefilling from that phase's effective plan. */
+    selectWorkflowPrefPhase(phase) {
+        if (!state.data || !RAIL_PHASES.includes(phase)) return;
+        const plan = effectiveExecutionPlan(context(), phase);
+        state.ui.prefDraft = { phase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+        render();
+    },
+    /** Queues an ephemeral per-phase execution preference for this session / coordinator. */
+    async queueWorkflowPref(draft) {
+        const phaseLabel = PHASE_META[draft.phase]?.label ?? draft.phase;
+        try {
+            await api('/api/feedback', {
+                kind: 'workflow-pref',
+                phase: draft.phase,
+                target: draft.target,
+                subagents: draft.subagents,
+                model: draft.model?.trim() ? draft.model.trim() : null,
+                note: draft.note?.trim() ? draft.note.trim() : null,
+            });
+            state.ui.prefDraft = null;
+            announce(`Queued workflow preference for ${phaseLabel}. It waits in Review and send.`);
+            await refresh();
+        } catch (error) {
+            reportFailure(`Workflow preference not saved: ${error.message}`);
+        }
+    },
+    /** Queues a save-instructions directive to persist RPI preferences to AGENTS.md or a repo RPI skill. */
+    async saveWorkflowInstructions(destination) {
+        const destLabel = destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill';
+        const ctx = context();
+        const collected = collectWorkflowPreferences(ctx);
+        const items = [...collected.lines];
+        const draft = state.ui.prefDraft;
+        if (draft) {
+            const parts = [];
+            if (draft.target && draft.target !== 'current-session') parts.push(EXECUTION_TARGET_META[draft.target]?.label ?? draft.target);
+            if (draft.subagents && draft.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[draft.subagents]?.label ?? draft.subagents);
+            if (draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
+            if (draft.note?.trim()) parts.push(draft.note.trim());
+            if (parts.length) {
+                const line = `${PHASE_META[draft.phase]?.label ?? draft.phase}: ${parts.join(', ')}`;
+                if (!items.includes(line)) items.push(line);
+            }
+        }
+        const summary = items.length
+            ? `Save ${plural(items.length, 'RPI workflow preference')} to ${destLabel}`
+            : `Save current RPI workflow preferences to ${destLabel}`;
+        try {
+            await api('/api/feedback', { kind: 'save-instructions', destination, summary, items });
+            announce(`Queued request to save instructions to ${destLabel}. It waits in Review and send.`);
+            await refresh();
+        } catch (error) {
+            reportFailure(`Save request not added: ${error.message}`);
+        }
+    },
+    /** Undoes an unsent workflow preference or save-instructions item from the preferences list. */
+    async undoWorkflowItem(feedbackId, label) {
+        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid ${label}.` });
     },
     /** Hides a delivery notice until its items change, keeping focus in the status area when it had it. */
     dismissDeliveryNotice(signature) {
@@ -1582,6 +1649,7 @@ function renderSessionList() {
 
 function renderRail() {
     const { session, view } = state.data;
+    const ctx = context();
     const rail = $('phaseRail');
     const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.phase : null;
     clear(rail);
@@ -1592,7 +1660,14 @@ function renderRail() {
         const selected = state.ui.phase === phase;
         const needs = view.needsYouByPhase[phase] ?? 0;
         const optional = Boolean(PHASE_META[phase]?.optional);
+        const execPlan = effectiveExecutionPlan(ctx, phase);
+        const execHints = [
+            execPlan.target !== 'current-session' ? EXECUTION_TARGET_META[execPlan.target]?.label : null,
+            execPlan.subagents !== 'auto' ? EXECUTION_SUBAGENT_META[execPlan.subagents]?.label : null,
+            execPlan.model ? `Model: ${execPlan.model}` : null,
+        ].filter(Boolean);
         const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null, optional });
+        const tooltip = execHints.length ? `${text.tooltip} · ${execHints.join(', ')}` : text.tooltip;
         if (optional) {
             rail.append(h('span', { class: 'rail-divider', 'aria-hidden': 'true' }));
         } else if (index > 0) {
@@ -1601,7 +1676,7 @@ function renderRail() {
         rail.append(h('button', {
             type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
             'aria-label': text.name, 'aria-description': text.description, 'aria-controls': 'document', 'aria-keyshortcuts': state.ui.shortcuts ? PHASE_META[phase].key : undefined, dataset: { phase },
-            title: text.tooltip,
+            title: tooltip,
             onclick: () => setPhase(phase),
             onkeydown: (event) => {
                 const moves = { ArrowRight: 1, ArrowLeft: -1, Home: -99, End: 99 };
@@ -1616,6 +1691,7 @@ function renderRail() {
         icon(meta.icon, { className: `rail-status tone-${meta.tone}-fg` }),
         h('span', { class: 'rail-label', text: PHASE_META[phase].label }),
         optional ? h('span', { class: 'rail-opt-tag', text: 'Optional' }) : null,
+        execPlan.target !== 'current-session' ? icon('nodes', { className: 'rail-exec tone-teal-fg', label: EXECUTION_TARGET_META[execPlan.target]?.label }) : null,
         active ? h('span', { class: 'rail-agent' }, icon('sparkle'), h('span', { class: 'rail-agent-text', text: 'Agent' })) : null,
         needs ? h('span', { class: 'rail-count', text: String(needs) }) : null));
     });
@@ -1687,15 +1763,17 @@ function renderContextBar() {
         });
     };
     // Native append writes null as text, so the side panel is added only when there is one.
+    const ctx = context();
     clear($('contextBar')).append(...[
         h('div', { class: 'context-main' },
             h('span', { class: 'history-nav', role: 'group', 'aria-label': 'Back and forward' }, travelButton('back', back), travelButton('forward', forward)),
             h('h2', { class: 'context-title' }, icon(PHASE_META[phase].icon), PHASE_META[phase].label),
             badge(meta, { title: meta.tip }),
-            presentationControl(context()),
+            ...executionPlanBadges(ctx, phase),
+            presentationControl(ctx),
             documentSwitcher(phase),
-            artifact && state.ui.presentation === 'focused' ? disclosure(context(), `source-${phase}`, 'context-source', 'Source file', artifact) : artifact,
-            record.updatedAt ? h('span', { class: 'meta', title: session.source?.kind === 'rpi' ? `The file last changed ${fullTime(record.updatedAt)}. The canvas reads it again whenever it changes.` : fullTime(record.updatedAt) }, 'Updated ', relTime(record.updatedAt, context().now)) : null),
+            artifact && state.ui.presentation === 'focused' ? disclosure(ctx, `source-${phase}`, 'context-source', 'Source file', artifact) : artifact,
+            record.updatedAt ? h('span', { class: 'meta', title: session.source?.kind === 'rpi' ? `The file last changed ${fullTime(record.updatedAt)}. The canvas reads it again whenever it changes.` : fullTime(record.updatedAt) }, 'Updated ', relTime(record.updatedAt, ctx.now)) : null),
         side ? h('div', { class: 'context-side' }, side) : null,
     ].filter(Boolean));
 }
@@ -1798,6 +1876,8 @@ function documentSwitcher(phase) {
 
 function renderSteer() {
     const ctx = context();
+    const prefsSlot = $('steerPrefs');
+    if (prefsSlot) clear(prefsSlot).append(workflowPreferencesPanel(ctx));
     clear($('steerBody')).append(...steerPanel(ctx));
 }
 
