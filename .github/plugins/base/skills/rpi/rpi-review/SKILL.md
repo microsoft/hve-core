@@ -67,6 +67,6 @@ Read [references/review.md](references/review.md) for the review document contra
 
 ## Handoff & Final Response
 
-* Standalone: remain read-only and advise the exact `/rpi-implement`, `/rpi-plan`, or `/rpi-research` command only for accepted routes (or note why no handoff applies).
-* Active automatic `rpi` session: return the saved review record and `RD-xxx` decisions to the orchestrator for reconciliation with optional `rpi-refine` and Follow-up routing.
+* Standalone (or when `execution_plan.followup.target == "new-session"`): remain read-only and advise the exact `/rpi-implement`, `/rpi-plan`, or `/rpi-research` command only for accepted routes (or note why no handoff applies).
+* Active automatic `rpi` session or Project-coordinated session: return the saved review record and `RD-xxx` decisions (via `send_session_message` with `purpose: "handoff"` when coordinated by a Project) so the orchestrator or coordinator can reconcile with optional `rpi-refine`, route Follow-up into dedicated sessions, or close out.
 * Lead with plain-language review outcome (keeping execution status separate from outcome), severity summary, material findings and routes, validation coverage, blockers, and any accepted stakeholder note. Render the two-column artifact table (`| [workspace/relative/path](workspace/relative/path) | Description |`) immediately before `## Next Steps`.
