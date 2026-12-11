@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_UI, PHASE_META, PHASE_STATUS, phaseTabText, plural, RAIL_PHASES, relTime, sr } from './dom.mjs';
-import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
+import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
 import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
@@ -327,6 +327,7 @@ function setPhase(phase, options = {}) {
     state.ui.boardLane = null;
     state.ui.navFilter = '';
     $('navFilter').value = '';
+    toggleSourcePopover(false);
     setHash();
     render();
     $('document').scrollTop = 0;
@@ -1136,6 +1137,7 @@ const act = {
         if (!state.data || !RAIL_PHASES.includes(phase)) return;
         const plan = effectiveExecutionPlan(context(), phase);
         state.ui.prefDraft = { phase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+        state.ui.modelCombo = { open: false, query: plan.model ?? '', activeIndex: -1 };
         render();
     },
     /** Queues an ephemeral per-phase execution preference for this session / coordinator. */
@@ -1735,20 +1737,36 @@ function phaseReached(phase) {
     return phase === 'research' && Boolean(state.data.session.sections['research-summary']);
 }
 
+function toggleSourcePopover(open) {
+    const popover = $('sourcePopover');
+    const trigger = $('sourceFileBtn');
+    if (!popover || !trigger) return;
+    const next = open ?? popover.hidden;
+    if (!next) {
+        popover.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    const phase = state.ui.phase;
+    const record = viewContext(phase).data.session.phases[phase];
+    popover.replaceChildren(...sourcePopoverContent(context(), record));
+    popover.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    const rect = trigger.getBoundingClientRect();
+    const width = popover.offsetWidth || 360;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    popover.style.top = `${Math.round(rect.bottom + 6)}px`;
+    popover.style.left = `${Math.round(left)}px`;
+}
+
 function renderContextBar() {
     const { session } = state.data;
     const phase = state.ui.phase;
     // The file and time are the shown document's, which may be an earlier one.
     const record = viewContext(phase).data.session.phases[phase];
     const meta = PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming;
-    const artifact = record.artifact ? h('span', { class: 'context-artifact' },
-        h('code', { class: 'context-path', title: record.artifact, text: record.artifact }),
-        button('Copy artifact path', { iconName: 'copy', hideLabel: true, onClick: () => act.copy(record.artifact) }),
-        editorButton(context(), record.artifact, null, 'open-artifact')) : null;
-    // The agent's next step shows where it works; the Live control follows it from anywhere.
-    const side = session.session.activePhase === phase && session.session.nextAction
-        ? h('p', { class: 'next-action' }, icon('arrow-right'), h('span', { text: session.session.nextAction }))
-        : null;
+    const nextAction = session.session.activePhase === phase && session.session.nextAction ? session.session.nextAction : null;
+    const statusTip = [meta.tip, nextAction ? `Next: ${nextAction}` : null].filter(Boolean).join(' · ');
     const { back, forward } = places.peek();
     const phaseLabel = (key) => PHASE_META[key]?.label ?? key;
     const travelButton = (direction, place) => {
@@ -1762,24 +1780,33 @@ function renderContextBar() {
             onClick: () => travel(direction),
         });
     };
-    // Native append writes null as text, so the side panel is added only when there is one.
     const ctx = context();
-    const execPlan = effectiveExecutionPlan(ctx, phase);
-    const contextNote = execPlan.note
-        ? h('p', { class: 'context-note', title: execPlan.note }, icon('pencil'), h('strong', { text: 'Phase instruction:' }), ' ', h('span', { text: execPlan.note }))
+    const popoverOpen = Boolean($('sourcePopover') && !$('sourcePopover').hidden);
+    const sourceTrigger = record.artifact || record.updatedAt
+        ? h('button', {
+            type: 'button',
+            id: 'sourceFileBtn',
+            class: 'btn btn-neutral context-source-btn',
+            'aria-haspopup': 'dialog',
+            'aria-expanded': String(popoverOpen),
+            'aria-controls': 'sourcePopover',
+            dataset: { key: 'source-file-btn' },
+            onclick: () => toggleSourcePopover(),
+        }, icon('file'), h('span', { text: 'Source file' }), icon('chevron', { className: 'source-btn-chev' }))
         : null;
-    clear($('contextBar')).append(...[
+    if (!sourceTrigger && popoverOpen) toggleSourcePopover(false);
+    clear($('contextBar')).append(
         h('div', { class: 'context-main' },
             h('span', { class: 'history-nav', role: 'group', 'aria-label': 'Back and forward' }, travelButton('back', back), travelButton('forward', forward)),
             h('h2', { class: 'context-title' }, icon(PHASE_META[phase].icon), PHASE_META[phase].label),
-            badge(meta, { title: meta.tip }),
+            badge(meta, { title: statusTip, focusable: Boolean(nextAction) }),
+            nextAction ? badge({ icon: 'arrow-right', label: 'Next', tone: 'accent' }, { title: `Next: ${nextAction}`, focusable: true, dataset: { key: 'context-next' } }) : null,
             ...executionPlanBadges(ctx, phase),
             presentationControl(ctx),
             documentSwitcher(phase),
-            artifact && state.ui.presentation === 'focused' ? disclosure(ctx, `source-${phase}`, 'context-source', 'Source file', artifact) : artifact,
-            record.updatedAt ? h('span', { class: 'meta', title: session.source?.kind === 'rpi' ? `The file last changed ${fullTime(record.updatedAt)}. The canvas reads it again whenever it changes.` : fullTime(record.updatedAt) }, 'Updated ', relTime(record.updatedAt, ctx.now)) : null),
-        side || contextNote ? h('div', { class: 'context-side' }, side, contextNote) : null,
-    ].filter(Boolean));
+            sourceTrigger),
+    );
+    if (popoverOpen && sourceTrigger) toggleSourcePopover(true);
 }
 
 function renderDocument() {
@@ -2448,6 +2475,9 @@ function onKeydown(event) {
         } else if (!$('sessionMenu').hidden) {
             toggleSessionMenu(false);
             $('sessionBtn').focus();
+        } else if ($('sourcePopover') && !$('sourcePopover').hidden) {
+            toggleSourcePopover(false);
+            $('sourceFileBtn')?.focus();
         } else if (state.ui.boardLane) {
             const active = document.activeElement;
             closeLane(!active || active === document.body || Boolean(active.closest('[data-lane]')));
@@ -2647,6 +2677,7 @@ function wire() {
     document.addEventListener('click', (event) => {
         if (!$('appearanceMenu').hidden && !event.target.closest('#appearanceMenu, #appearanceBtn')) toggleAppearance(false);
         if (!$('sessionMenu').hidden && event.target.isConnected && !event.target.closest('#sessionMenu, #sessionBtn')) toggleSessionMenu(false);
+        if ($('sourcePopover') && !$('sourcePopover').hidden && event.target.isConnected && !event.target.closest('#sourcePopover, #sourceFileBtn')) toggleSourcePopover(false);
         if (state.ui.boardLane && event.target.isConnected && !event.target.closest(`${laneSelector(state.ui.boardLane)}, .preview`)) closeLane(false);
     });
     // Focus leaving the open lane for anything but a card's preview closes it, once focus has landed.
@@ -2700,6 +2731,12 @@ function wire() {
     window.matchMedia('(min-width: 1360px)').addEventListener('change', () => {
         state.ui.drawer = null;
         applyPanels();
+    });
+    $('document').addEventListener('scroll', () => {
+        if ($('sourcePopover') && !$('sourcePopover').hidden) toggleSourcePopover(false);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+        if ($('sourcePopover') && !$('sourcePopover').hidden) toggleSourcePopover(false);
     });
     applyPreferences({ theme: document.documentElement.dataset.theme, contrast: document.documentElement.dataset.contrast });
 }

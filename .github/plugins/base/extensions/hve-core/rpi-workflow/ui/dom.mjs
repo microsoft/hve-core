@@ -330,9 +330,9 @@ export const EXECUTION_TARGET_META = vocab([
 ]);
 
 export const EXECUTION_SUBAGENT_META = vocab([
-    ['auto', 'sparkle', 'Auto', 'muted', 'Agent decides subagent usage'],
-    ['use', 'sparkle', 'Subagents', 'accent', 'Uses subagents for parallel or isolated work in this phase'],
-    ['none', 'slash-circle', 'No subagents', 'muted', 'Runs without subagents in this phase'],
+    ['auto', 'sparkle', 'Auto subagents', 'muted', 'Auto use subagents'],
+    ['use', 'sparkle', 'Always subagents', 'accent', 'Always use subagents'],
+    ['none', 'slash-circle', 'No subagents', 'muted', 'No subagents — work runs inline in this phase'],
 ]);
 
 /**
@@ -415,13 +415,18 @@ export function known(vocabulary, key) {
  * adds a colored border and a deeper tint, for levels and kinds such as priority.
  *
  * @param {{ icon: string, label: string, tone: string } | undefined | null} meta
- * @param {{ prefix?: string, title?: string, strong?: boolean }} [options]
+ * @param {{ prefix?: string, title?: string, strong?: boolean, focusable?: boolean, className?: string, dataset?: Record<string, string> }} [options]
  */
 export function badge(meta, options = {}) {
     if (!meta) {
         return null;
     }
-    return h('span', { class: ['badge', `tone-${meta.tone}`, options.strong ? 'is-strong' : null], title: options.title }, icon(meta.icon), options.prefix ? `${options.prefix} ${meta.label.toLowerCase()}` : meta.label);
+    return h('span', {
+        class: ['badge', `tone-${meta.tone}`, options.strong ? 'is-strong' : null, options.className ?? null],
+        title: options.title,
+        tabindex: options.focusable ? '0' : undefined,
+        dataset: options.dataset,
+    }, icon(meta.icon), options.prefix ? `${options.prefix} ${meta.label.toLowerCase()}` : meta.label);
 }
 
 /** Plain chip for counts or labels. */

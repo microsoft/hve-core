@@ -1349,7 +1349,7 @@ const KIND_LABELS = Object.freeze({
 });
 
 const TARGET_LABELS = Object.freeze({ 'current-session': 'This session', 'new-session': 'New session', coordinator: 'Coordinator' });
-const SUBAGENT_LABELS = Object.freeze({ auto: 'Auto subagents', use: 'Subagents', none: 'No subagents' });
+const SUBAGENT_LABELS = Object.freeze({ auto: 'Auto subagents', use: 'Always subagents', none: 'No subagents' });
 const SKILL_ACTION_VERB = Object.freeze({ request: 'Request', disable: 'Disable', skip: 'Skip' });
 
 /** Compact summary of a workflow-pref item's settings for messages and labels. */

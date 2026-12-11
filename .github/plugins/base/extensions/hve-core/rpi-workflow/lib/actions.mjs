@@ -29,7 +29,7 @@ import {
 } from './model.mjs';
 import { buildScenario, SCENARIO_ID, STAGES } from './scenario.mjs';
 import { loadSessionDocs } from './session-docs.mjs';
-import { sessionListOf, sourceSummary } from './sources.mjs';
+import { MAX_MODELS, modelListOf, sessionListOf, sourceSummary } from './sources.mjs';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
 const ids = (description) => ({ type: 'array', items: { type: 'string' }, description });
@@ -39,8 +39,8 @@ const PHASE = { type: 'string', enum: [...PHASES], description: 'research, plan,
 export const NOT_CONNECTED_NEXT_STEP = 'Connect the canvas with show_task, giving { "state": "<this conversation\'s RPI state file>" } or { "task": "current" }.';
 /** Status guidance when a canvas is actively watching for an RPI session to write its first state file. */
 export const WAITING_NEXT_STEP = 'Waiting for the RPI session to write its initial .copilot-tracking/rpi-sessions state file; the canvas will connect automatically once it appears, or call show_task to switch sessions.';
-/** Actions that work on a canvas that shows no session: they read it, connect it, list its picker, or change its look. */
-const WITHOUT_SESSION = new Set(['get_state', 'show_task', 'load_scenario', 'set_sessions', 'set_appearance']);
+/** Actions that work on a canvas that shows no session: they read it, connect it, list its picker/models, or change its look. */
+const WITHOUT_SESSION = new Set(['get_state', 'show_task', 'load_scenario', 'set_sessions', 'set_models', 'set_appearance']);
 
 /** Agent-facing action declarations. Handlers live in createActionHandlers. */
 export const ACTION_DEFINITIONS = Object.freeze([
@@ -77,6 +77,18 @@ export const ACTION_DEFINITIONS = Object.freeze([
                 sessions: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'Copilot session IDs (UUIDs) of the sessions this conversation started, in the order to list them; an empty list clears them' },
             },
             required: ['sessions'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'set_models',
+        description: 'Set optional model ID suggestions for the Workflow preferences Model combobox, sorted alphanumerically. Replaces the instance list; an empty list clears it. Never required—the user can always type any model ID freely.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                models: { type: 'array', items: { type: 'string' }, maxItems: MAX_MODELS, description: 'Optional model IDs available from the agent/subagent tool; an empty list clears instance overrides' },
+            },
+            required: ['models'],
             additionalProperties: false,
         },
     },
@@ -248,6 +260,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
 export const ACTION_GROUPS = Object.freeze({
     state: ['get_state', 'load_scenario', 'show_task'],
     sessions: ['set_sessions'],
+    models: ['set_models'],
     session: ['update_session', 'set_optional_skill', 'set_execution_plan'],
     decisionsAndFeedback: ['upsert_decision', 'take_feedback', 'record_interpretation'],
     implementation: ['update_task', 'record_change', 'record_discovery', 'record_activity'],
@@ -520,6 +533,16 @@ export function createActionHandlers(deps) {
             instance.sessions = sessions;
             instance.server.notifyReload?.({ sessions: true });
             return { sessions: sessions.length };
+        }),
+
+        // Replaces optional model suggestions for the Workflow preferences Model combobox.
+        set_models: (ctx) => guard(async () => {
+            const instance = instanceOf(ctx);
+            const input = inputOf(ctx);
+            const models = modelListOf(input.models, makeError);
+            instance.models = models;
+            instance.server.notifyReload?.({ models: true });
+            return { models: models.length };
         }),
 
         update_session: managed('update_session', mutation((s, input, now) => updateSession(s, input, now), (_r, s) => summarize(s))),

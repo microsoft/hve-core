@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, chip, confidenceMeta, DECISION_STATUS, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, FEEDBACK_KIND, FEEDBACK_STATE, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, RAIL_PHASES, sr, timeEl } from './dom.mjs';
+import { badge, button, chip, confidenceMeta, DECISION_STATUS, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, FEEDBACK_KIND, FEEDBACK_STATE, fullTime, h, icon, idChip, idTag, ISOLATION_META, known, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalSkillStatusMeta, PHASE_META, plural, RAIL_PHASES, relTime, sr, timeEl } from './dom.mjs';
 import { renderInline, renderMarkdown } from './markdown.mjs';
 import { evidenceSource } from './source-view.mjs';
 
@@ -971,7 +971,10 @@ export function effectiveExecutionPlan(ctx, phase) {
 }
 
 /**
- * Consistent compact execution-plan badges for a phase (New session, Coordinator, Subagents, No subagents, Model, Custom instruction).
+ * Consistent compact execution-plan badges for a phase's context bar:
+ * - Target badge (`New session` / `Coordinator`) when non-default
+ * - Subagents posture badge (`Auto subagents` / `Always subagents` / `No subagents`) carrying any preferred model in its tooltip
+ * - `Custom instruction` badge carrying the full phase instruction in its tooltip
  *
  * @param {any} ctx
  * @param {string} phase
@@ -985,32 +988,56 @@ export function executionPlanBadges(ctx, phase) {
         if (meta) {
             badges.push(badge(
                 pending && plan.pending.target ? { ...meta, tone: 'user' } : meta,
-                { title: pending && plan.pending.target ? `${meta.label} (pending)` : meta.tip },
+                { title: pending && plan.pending.target ? `${meta.label} (pending)` : meta.tip, focusable: true, dataset: { key: 'context-target' } },
             ));
         }
     }
-    if (plan.subagents && plan.subagents !== 'auto') {
-        const meta = EXECUTION_SUBAGENT_META[plan.subagents];
-        if (meta) {
-            badges.push(badge(
-                pending && plan.pending.subagents ? { ...meta, tone: 'user' } : meta,
-                { title: pending && plan.pending.subagents ? `${meta.label} (pending)` : meta.tip },
-            ));
-        }
-    }
-    if (plan.model) {
-        badges.push(badge(
-            { icon: 'sliders', label: `Model: ${plan.model}`, tone: pending && plan.pending.model !== undefined ? 'user' : 'muted' },
-            { title: `Preferred model for ${PHASE_META[phase]?.label ?? phase}: ${plan.model}` },
-        ));
-    }
+    const subKey = plan.subagents && EXECUTION_SUBAGENT_META[plan.subagents] ? plan.subagents : 'auto';
+    const subMeta = EXECUTION_SUBAGENT_META[subKey];
+    const subPending = pending && (plan.pending.subagents || plan.pending.model !== undefined);
+    const subTip = [
+        subMeta.tip,
+        plan.model ? `Preferred model: ${plan.model}` : null,
+        subPending ? '(pending)' : null,
+    ].filter(Boolean).join(' · ');
+    badges.push(badge(
+        subPending ? { ...subMeta, tone: 'user' } : subMeta,
+        { title: subTip, focusable: true, dataset: { key: 'context-subagents' } },
+    ));
     if (plan.note) {
+        const notePending = pending && plan.pending.note !== undefined;
         badges.push(badge(
-            { icon: 'pencil', label: 'Custom instruction', tone: pending && plan.pending.note !== undefined ? 'user' : 'attention' },
-            { title: plan.note },
+            { icon: 'pencil', label: 'Custom instruction', tone: notePending ? 'user' : 'attention' },
+            { title: `Phase instruction: ${plan.note}${notePending ? ' (pending)' : ''}`, focusable: true, dataset: { key: 'context-instruction' } },
         ));
     }
     return badges;
+}
+
+/**
+ * Anchored Source file popover content: full unwrapped artifact path, Updated timestamp,
+ * Copy path button, and optional Open in editor button.
+ *
+ * @param {any} ctx
+ * @param {{ artifact?: string | null, updatedAt?: string | null }} record
+ */
+export function sourcePopoverContent(ctx, record) {
+    const editor = ctx.data.editor ?? null;
+    const isRpi = ctx.data.session.source?.kind === 'rpi';
+    const full = record.updatedAt ? fullTime(record.updatedAt) : null;
+    return [
+        h('h3', { class: 'menu-title', id: 'sourcePopoverTitle', text: 'Source file' }),
+        record.artifact ? h('code', { class: 'source-popover-path', text: record.artifact }) : h('p', { class: 'meta', text: 'No artifact file recorded for this phase yet.' }),
+        record.updatedAt
+            ? h('p', { class: 'meta source-popover-updated', title: isRpi ? `The file last changed ${full}. The canvas reads it again whenever it changes.` : full },
+                'Updated ', relTime(record.updatedAt, ctx.now), full ? ` · ${full}` : null)
+            : null,
+        record.artifact
+            ? h('div', { class: 'btn-row source-popover-actions' },
+                button('Copy path', { iconName: 'copy', attrs: { 'data-key': 'source-copy-path' }, onClick: () => ctx.act.copy(record.artifact) }),
+                editor && isRpi ? button(`Open in ${editor.name}`, { iconName: 'file-code', attrs: { 'data-key': 'source-open-editor' }, onClick: () => ctx.act.openInEditor(record.artifact, null) }) : null)
+            : null,
+    ].filter(Boolean);
 }
 
 /**
@@ -1187,9 +1214,54 @@ export function optionalSkillsBar(ctx) {
             OPTIONAL_SKILL_ORDER.map((skillKey) => h('li', { class: 'skills-list-item' }, optionalSkillControl(ctx, skillKey, { variant: 'chip' })))));
 }
 
+/** Debounce delay in milliseconds for filtering the Workflow preferences Model combobox. */
+export const MODEL_FILTER_DEBOUNCE_MS = 150;
+
+const compareModels = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
 /**
- * Summarizes active and pending workflow & optional-phase preferences for the collapsible
- * Workflow preferences drawer and for Save to AGENTS.md / Save to RPI skill directives.
+ * Returns the deduplicated, alphanumerically sorted optional model suggestions available to
+ * the canvas (from `open_canvas` / `set_models`, `state.json`, workspace catalog, or seen runs).
+ *
+ * @param {any} ctx
+ * @returns {string[]}
+ */
+export function availableModelsOf(ctx) {
+    const session = ctx.data?.session;
+    const raw = [
+        ...(ctx.data?.availableModels ?? []),
+        ...(session?.availableModels ?? []),
+        ...Object.values(session?.executionPlan ?? {}).map((entry) => entry?.model),
+        ...(session?.executionMetadata?.subagentRuns ?? []).map((run) => run?.model),
+    ];
+    return [...new Set(raw.filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))].sort(compareModels);
+}
+
+/**
+ * Filters a sorted model list by case-insensitive substring match while preserving alphanumeric order.
+ *
+ * @param {string[]} models
+ * @param {string} query
+ * @returns {string[]}
+ */
+export function filterModels(models, query) {
+    const sorted = [...new Set(models.filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))].sort(compareModels);
+    const needle = String(query ?? '').trim().toLowerCase();
+    if (!needle) return sorted;
+    return sorted.filter((model) => model.toLowerCase().includes(needle));
+}
+
+const PHASE_CARD_TONE = Object.freeze({
+    plan: 'accent',
+    implement: 'teal',
+    review: 'agent',
+    followup: 'attention',
+    research: 'user',
+});
+
+/**
+ * Summarizes active and pending workflow & optional-phase preferences as structured cards
+ * for the collapsible Workflow preferences drawer and as plain lines for Save directives.
  *
  * @param {any} ctx
  */
@@ -1200,6 +1272,7 @@ export function collectWorkflowPreferences(ctx) {
     const pendingSaves = view?.pendingSaveInstructions ?? {};
     const items = [];
     const lines = [];
+    const phasesWithOverrides = new Set();
 
     for (const key of OPTIONAL_SKILL_ORDER) {
         const meta = OPTIONAL_SKILL_UI[key];
@@ -1208,37 +1281,89 @@ export function collectWorkflowPreferences(ctx) {
         if (pending) {
             const verb = SKILL_VERB[pending.action] ?? 'Disable';
             const label = `${meta.label}: ${verb}`;
-            items.push({ kind: 'skill-control', id: pending.id, key, label, status: pending.state === 'queued' ? 'pending' : 'sent', undoable: pending.state === 'queued' && !isSending(ctx, pending) });
+            items.push({
+                kind: 'skill-control',
+                id: pending.id,
+                key,
+                label,
+                badgeLabel: meta.label,
+                icon: meta.icon,
+                tone: 'user',
+                chips: [verb],
+                note: pending.text || null,
+                status: pending.state === 'queued' ? 'pending' : 'sent',
+                undoable: pending.state === 'queued' && !isSending(ctx, pending),
+            });
             lines.push(`${meta.label}: ${pending.desiredStatus}${pending.text ? ` (${pending.text})` : ''}`);
         } else if (entry && (entry.decidedBy === 'user' || entry.decidedBy === 'canvas')) {
             const statusLabel = optionalSkillStatusMeta(entry).label;
-            items.push({ kind: 'optional-active', key, label: `${meta.label}: ${statusLabel}`, status: 'active', undoable: false });
+            items.push({
+                kind: 'optional-active',
+                key,
+                label: `${meta.label}: ${statusLabel}`,
+                badgeLabel: meta.label,
+                icon: meta.icon,
+                tone: 'muted',
+                chips: [statusLabel],
+                note: entry.reason || null,
+                status: 'active',
+                undoable: false,
+            });
             lines.push(`${meta.label}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ''}`);
         }
     }
 
     for (const phase of RAIL_PHASES) {
-        const phaseLabel = PHASE_META[phase]?.label ?? phase;
+        const phaseMeta = PHASE_META[phase];
+        const phaseLabel = phaseMeta?.label ?? phase;
         const pending = pendingPrefs[phase];
         const current = session.executionPlan?.[phase];
-        const format = (entry) => {
-            const parts = [];
-            if (entry.target && entry.target !== 'current-session') parts.push(EXECUTION_TARGET_META[entry.target]?.label ?? entry.target);
-            if (entry.subagents && entry.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[entry.subagents]?.label ?? entry.subagents);
-            if (entry.model) parts.push(`Model: ${entry.model}`);
-            if (entry.note) parts.push(entry.note);
-            return parts;
+        const chipsOf = (entry) => {
+            const chips = [];
+            if (entry.target && entry.target !== 'current-session') chips.push(EXECUTION_TARGET_META[entry.target]?.label ?? entry.target);
+            if (entry.subagents && entry.subagents !== 'auto') chips.push(EXECUTION_SUBAGENT_META[entry.subagents]?.label ?? entry.subagents);
+            if (entry.model) chips.push(`Model: ${entry.model}`);
+            return chips;
         };
         if (pending) {
-            const parts = format(pending);
-            const label = `${phaseLabel}: ${parts.join(', ') || 'Updated'}`;
-            items.push({ kind: 'workflow-pref', id: pending.id, phase, label, status: pending.state === 'queued' ? 'pending' : 'sent', undoable: pending.state === 'queued' && !isSending(ctx, pending) });
+            phasesWithOverrides.add(phase);
+            const chips = chipsOf(pending);
+            const note = pending.note || null;
+            const summaryParts = [...chips, ...(note ? [note] : [])];
+            const label = `${phaseLabel}: ${summaryParts.join(', ') || 'Updated'}`;
+            items.push({
+                kind: 'workflow-pref',
+                id: pending.id,
+                phase,
+                label,
+                badgeLabel: phaseLabel,
+                icon: phaseMeta?.icon ?? 'sliders',
+                tone: PHASE_CARD_TONE[phase] ?? 'accent',
+                chips: chips.length ? chips : ['Updated'],
+                note,
+                status: pending.state === 'queued' ? 'pending' : 'sent',
+                undoable: pending.state === 'queued' && !isSending(ctx, pending),
+            });
             lines.push(label);
         } else if (current) {
-            const parts = format(current);
-            if (parts.length) {
-                const label = `${phaseLabel}: ${parts.join(', ')}`;
-                items.push({ kind: 'plan-active', phase, label, status: 'active', undoable: false });
+            const chips = chipsOf(current);
+            const note = current.note || null;
+            if (chips.length || note) {
+                phasesWithOverrides.add(phase);
+                const summaryParts = [...chips, ...(note ? [note] : [])];
+                const label = `${phaseLabel}: ${summaryParts.join(', ')}`;
+                items.push({
+                    kind: 'plan-active',
+                    phase,
+                    label,
+                    badgeLabel: phaseLabel,
+                    icon: phaseMeta?.icon ?? 'sliders',
+                    tone: PHASE_CARD_TONE[phase] ?? 'accent',
+                    chips,
+                    note,
+                    status: 'active',
+                    undoable: false,
+                });
                 lines.push(label);
             }
         }
@@ -1248,18 +1373,199 @@ export function collectWorkflowPreferences(ctx) {
         const save = pendingSaves[dest];
         if (!save) continue;
         const label = `Save to ${dest === 'agents-md' ? 'AGENTS.md' : 'RPI skill'}`;
-        items.push({ kind: 'save-instructions', id: save.id, destination: dest, label, status: save.state === 'queued' ? 'pending' : 'sent', undoable: save.state === 'queued' && !isSending(ctx, save) });
+        items.push({
+            kind: 'save-instructions',
+            id: save.id,
+            destination: dest,
+            label,
+            badgeLabel: label,
+            icon: dest === 'agents-md' ? 'file' : 'sparkle',
+            tone: 'accent',
+            chips: [],
+            note: save.summary || null,
+            status: save.state === 'queued' ? 'pending' : 'sent',
+            undoable: save.state === 'queued' && !isSending(ctx, save),
+        });
     }
 
     const pendingCount = items.filter((entry) => entry.status === 'pending').length;
     const activeCount = items.filter((entry) => entry.status === 'active').length;
-    return { items, lines, pendingCount, activeCount };
+    return { items, lines, pendingCount, activeCount, phasesWithOverrides };
+}
+
+/**
+ * Editable, debounced, alphanumerically sorted Model combobox. Works seamlessly as a plain
+ * freeform text input when no model suggestions are available, or opens a filterable listbox
+ * on typing (debounced 150ms) or clicking the dropdown toggle.
+ */
+function modelCombobox(ctx, draft, models) {
+    const comboState = ctx.ui.modelCombo ?? { open: false, query: draft.model ?? '', activeIndex: -1 };
+    const initialOpen = Boolean(comboState.open && models.length > 0);
+    const initialFiltered = initialOpen ? filterModels(models, comboState.query ?? draft.model ?? '') : [];
+    const hasModels = models.length > 0;
+    let open = initialOpen && initialFiltered.length > 0;
+    let filtered = open ? initialFiltered : [];
+    let activeIndex = open ? Math.min(comboState.activeIndex ?? -1, filtered.length - 1) : -1;
+    let debounceTimer = 0;
+
+    const listEl = h('ul', {
+        id: 'pref-model-list',
+        class: 'model-combo-list',
+        role: 'listbox',
+        'aria-label': 'Available models',
+        hidden: !open,
+    });
+
+    const inputEl = h('input', {
+        type: 'text',
+        id: 'pref-model',
+        class: 'pref-input model-combo-input',
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': String(open),
+        'aria-controls': 'pref-model-list',
+        autocomplete: 'off',
+        value: draft.model ?? '',
+        placeholder: 'e.g. model ID',
+    });
+
+    const toggleBtn = hasModels
+        ? h('button', {
+            type: 'button',
+            class: 'model-combo-toggle',
+            tabindex: '-1',
+            'aria-label': 'Show available models',
+            'aria-expanded': String(open),
+            'aria-controls': 'pref-model-list',
+            dataset: { key: 'pref-model-toggle' },
+        }, icon('chevron', { className: 'model-combo-chev' }))
+        : null;
+
+    const syncUiState = () => {
+        ctx.ui.modelCombo = { open, query: inputEl.value ?? '', activeIndex };
+    };
+
+    const selectModel = (model) => {
+        if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
+        inputEl.value = model;
+        draft.model = model;
+        ctx.act.setWorkflowPrefDraft({ ...draft, model }, false);
+        renderList([], false, -1);
+    };
+
+    const renderList = (items, nextOpen, nextIndex) => {
+        filtered = items;
+        open = Boolean(nextOpen && items.length > 0);
+        activeIndex = open && nextIndex >= 0 && nextIndex < items.length ? nextIndex : -1;
+        listEl.hidden = !open;
+        inputEl.setAttribute('aria-expanded', String(open));
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(open));
+        if (activeIndex >= 0) inputEl.setAttribute('aria-activedescendant', `pref-model-opt-${activeIndex}`);
+        else inputEl.removeAttribute('aria-activedescendant');
+        while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+        if (open) {
+            items.forEach((model, index) => {
+                const selected = (inputEl.value ?? '').trim().toLowerCase() === model.toLowerCase();
+                const option = h('li', {
+                    id: `pref-model-opt-${index}`,
+                    class: ['model-combo-option', index === activeIndex ? 'is-active' : null, selected ? 'is-selected' : null],
+                    role: 'option',
+                    'aria-selected': String(selected),
+                    dataset: { model },
+                    onmousedown: (event) => {
+                        event.preventDefault();
+                    },
+                    onclick: () => selectModel(model),
+                }, h('span', { class: 'model-combo-name', text: model }), selected ? icon('check', { className: 'model-combo-check' }) : null);
+                listEl.appendChild(option);
+            });
+        }
+        syncUiState();
+    };
+
+    if (open) renderList(filtered, true, activeIndex);
+
+    inputEl.addEventListener('input', (event) => {
+        const value = event.target.value;
+        draft.model = value;
+        ctx.act.setWorkflowPrefDraft({ ...draft, model: value }, false);
+        if (!hasModels) return;
+        if (typeof window !== 'undefined') {
+            window.clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(() => {
+                const matches = filterModels(models, inputEl.value);
+                renderList(matches, matches.length > 0, matches.length > 0 ? 0 : -1);
+            }, MODEL_FILTER_DEBOUNCE_MS);
+        } else {
+            const matches = filterModels(models, value);
+            renderList(matches, matches.length > 0, matches.length > 0 ? 0 : -1);
+        }
+    });
+
+    inputEl.addEventListener('keydown', (event) => {
+        if (!hasModels) return;
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!open) {
+                const matches = filterModels(models, inputEl.value);
+                renderList(matches.length ? matches : models, true, 0);
+            } else if (filtered.length) {
+                renderList(filtered, true, (activeIndex + 1) % filtered.length);
+            }
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!open) {
+                const matches = filterModels(models, inputEl.value);
+                const list = matches.length ? matches : models;
+                renderList(list, true, list.length - 1);
+            } else if (filtered.length) {
+                renderList(filtered, true, (activeIndex - 1 + filtered.length) % filtered.length);
+            }
+        } else if (event.key === 'Enter' && open && activeIndex >= 0 && filtered[activeIndex]) {
+            event.preventDefault();
+            selectModel(filtered[activeIndex]);
+        } else if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            renderList([], false, -1);
+        }
+    });
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('mousedown', (event) => event.preventDefault());
+        toggleBtn.addEventListener('click', () => {
+            if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
+            if (open) {
+                renderList([], false, -1);
+            } else {
+                const matches = filterModels(models, inputEl.value);
+                const exactMatch = models.some((model) => model.toLowerCase() === (inputEl.value ?? '').trim().toLowerCase());
+                const shown = !exactMatch && matches.length ? matches : models;
+                renderList(shown, true, shown.indexOf((inputEl.value ?? '').trim()));
+                inputEl.focus?.();
+            }
+        });
+    }
+
+    const wrap = h('div', {
+        class: ['model-combo', hasModels ? 'has-models' : null],
+        dataset: { hasModels: String(hasModels) },
+        onfocusout: (event) => {
+            const next = event.relatedTarget;
+            if (open && (!next || !wrap.contains(next))) renderList([], false, -1);
+        },
+    },
+    h('div', { class: 'model-combo-control' }, inputEl, toggleBtn),
+    listEl);
+
+    return wrap;
 }
 
 /**
  * Collapsible Workflow preferences section rendered directly above Steer in the right panel.
- * Collapsed by default; tracks session/coordinator-only per-phase execution preferences and
- * offers explicit Save to AGENTS.md / Save to RPI skill buttons.
+ * Collapsed by default; separates the target Phase selector from the per-phase settings,
+ * includes an editable debounced Model combobox, structured Active & pending phase cards,
+ * and clearly styled Save to AGENTS.md / Save to RPI skill action buttons.
  *
  * @param {any} ctx
  */
@@ -1271,6 +1577,8 @@ export function workflowPreferencesPanel(ctx) {
     const draft = ctx.ui.prefDraft?.phase === draftPhase
         ? ctx.ui.prefDraft
         : { phase: draftPhase, target: effective.target, subagents: effective.subagents, model: effective.model ?? '', note: effective.note ?? '' };
+    const phaseLabel = PHASE_META[draft.phase]?.label ?? draft.phase;
+    const models = availableModelsOf(ctx);
 
     const countBadge = summaryData.pendingCount > 0
         ? chip(plural(summaryData.pendingCount, 'change'), 'user')
@@ -1280,8 +1588,70 @@ export function workflowPreferencesPanel(ctx) {
 
     const patchDraft = (patch) => ctx.act.setWorkflowPrefDraft({ ...draft, ...patch });
 
+    const phaseStrip = h('div', { class: 'pref-phase-picker' },
+        h('span', { class: 'pref-section-label', id: 'prefPhaseLabel', text: 'Edit phase preferences' }),
+        h('div', { class: 'pref-phase-tabs', role: 'group', 'aria-labelledby': 'prefPhaseLabel' },
+            RAIL_PHASES.map((phase) => {
+                const selected = phase === draft.phase;
+                const hasOverride = summaryData.phasesWithOverrides.has(phase);
+                return h('button', {
+                    type: 'button',
+                    class: ['pref-phase-tab', selected ? 'is-selected' : null, hasOverride ? 'has-override' : null],
+                    'aria-pressed': String(selected),
+                    dataset: { key: `pref-phase-${phase}`, prefPhase: phase },
+                    title: `Edit preferences for ${PHASE_META[phase].label}${hasOverride ? ' (customized)' : ''}`,
+                    onclick: () => ctx.act.selectWorkflowPrefPhase(phase),
+                },
+                icon(PHASE_META[phase].icon, { className: 'pref-phase-tab-icon' }),
+                h('span', { text: PHASE_META[phase].label }),
+                hasOverride ? h('span', { class: 'pref-phase-dot', 'aria-hidden': 'true' }) : null);
+            })));
+
+    const activeCards = summaryData.items.length
+        ? h('div', { class: 'workflow-prefs-active' },
+            h('h4', { class: 'group-title', text: 'Active & pending' }),
+            h('ul', { class: 'pref-summary-list', 'aria-label': 'Active and pending workflow preferences' },
+                summaryData.items.map((item) => {
+                    const phaseTag = item.phase
+                        ? h('button', {
+                            type: 'button',
+                            class: ['pref-phase-pill', `tone-${item.tone}`],
+                            dataset: { key: `pref-edit-${item.phase}`, prefPhase: item.phase },
+                            title: `Load ${item.badgeLabel} settings into the editor above`,
+                            onclick: () => ctx.act.selectWorkflowPrefPhase(item.phase),
+                        }, icon(item.icon), h('span', { text: item.badgeLabel }))
+                        : h('span', { class: ['pref-phase-pill', `tone-${item.tone}`] }, icon(item.icon), h('span', { text: item.badgeLabel }));
+                    const statusPill = item.status === 'pending'
+                        ? chip('Pending', 'user')
+                        : item.status === 'sent'
+                            ? chip('Sent', 'accent')
+                            : chip('Active', 'teal');
+                    return h('li', {
+                        class: ['pref-card', `is-${item.status}`, item.phase ? 'is-phase-card' : null],
+                        dataset: item.phase ? { prefCardPhase: item.phase } : undefined,
+                    },
+                    h('div', { class: 'pref-card-head' },
+                        phaseTag,
+                        h('span', { class: 'pref-card-head-trail' },
+                            statusPill,
+                            item.undoable ? button('Undo', {
+                                iconName: 'undo',
+                                className: 'skill-btn',
+                                attrs: { 'data-key': `pref-undo-${item.id}` },
+                                onClick: () => ctx.act.undoWorkflowItem(item.id, item.label),
+                            }) : null)),
+                    item.chips?.length
+                        ? h('div', { class: 'pref-card-chips' }, item.chips.map((text) => h('span', { class: 'pref-setting-chip', text })))
+                        : null,
+                    item.note
+                        ? h('p', { class: 'pref-card-note', text: item.note })
+                        : null);
+                })))
+        : null;
+
     const body = h('div', { class: 'workflow-prefs-body' },
         h('p', { class: 'meta workflow-prefs-scope', text: 'Changes apply to this session / coordinator unless saved below.' }),
+        phaseStrip,
         h('form', {
             class: 'workflow-prefs-form',
             onsubmit: (event) => {
@@ -1289,75 +1659,54 @@ export function workflowPreferencesPanel(ctx) {
                 ctx.act.queueWorkflowPref(draft);
             },
         },
-        h('div', { class: 'pref-grid' },
+        h('fieldset', { class: 'pref-editor' },
+            h('legend', { class: 'pref-editor-legend', text: `Settings for ${phaseLabel}` }),
+            h('div', { class: 'pref-grid' },
+                h('label', { class: 'pref-field' },
+                    h('span', { class: 'pref-label', text: 'Execution' }),
+                    h('select', {
+                        id: 'pref-target',
+                        class: 'pref-select',
+                        dataset: { key: 'pref-target' },
+                        onchange: (event) => patchDraft({ target: event.target.value }),
+                    }, [
+                        ['current-session', 'This session'],
+                        ['new-session', 'New session'],
+                        ['coordinator', 'Coordinator'],
+                    ].map(([value, label]) => h('option', { value, selected: value === draft.target, text: label })))),
+                h('label', { class: 'pref-field' },
+                    h('span', { class: 'pref-label', text: 'Subagents' }),
+                    h('select', {
+                        id: 'pref-subagents',
+                        class: 'pref-select',
+                        dataset: { key: 'pref-subagents' },
+                        onchange: (event) => patchDraft({ subagents: event.target.value }),
+                    }, [
+                        ['auto', 'Auto subagents'],
+                        ['use', 'Always subagents'],
+                        ['none', 'No subagents'],
+                    ].map(([value, label]) => h('option', { value, selected: value === draft.subagents, text: label }))))),
+            h('div', { class: 'pref-field' },
+                h('label', { class: 'pref-label', for: 'pref-model', text: 'Model (optional)' }),
+                modelCombobox(ctx, draft, models)),
             h('label', { class: 'pref-field' },
-                h('span', { class: 'pref-label', text: 'Phase' }),
-                h('select', {
-                    id: 'pref-phase',
-                    class: 'pref-select',
-                    dataset: { key: 'pref-phase' },
-                    onchange: (event) => ctx.act.selectWorkflowPrefPhase(event.target.value),
-                }, RAIL_PHASES.map((phase) => h('option', { value: phase, selected: phase === draft.phase, text: PHASE_META[phase].label })))),
-            h('label', { class: 'pref-field' },
-                h('span', { class: 'pref-label', text: 'Execution' }),
-                h('select', {
-                    id: 'pref-target',
-                    class: 'pref-select',
-                    dataset: { key: 'pref-target' },
-                    onchange: (event) => patchDraft({ target: event.target.value }),
-                }, [
-                    ['current-session', 'This session'],
-                    ['new-session', 'New session'],
-                    ['coordinator', 'Coordinator'],
-                ].map(([value, label]) => h('option', { value, selected: value === draft.target, text: label })))),
-            h('label', { class: 'pref-field' },
-                h('span', { class: 'pref-label', text: 'Subagents' }),
-                h('select', {
-                    id: 'pref-subagents',
-                    class: 'pref-select',
-                    dataset: { key: 'pref-subagents' },
-                    onchange: (event) => patchDraft({ subagents: event.target.value }),
-                }, [
-                    ['auto', 'Auto'],
-                    ['use', 'Use subagents'],
-                    ['none', 'No subagents'],
-                ].map(([value, label]) => h('option', { value, selected: value === draft.subagents, text: label })))),
-            h('label', { class: 'pref-field' },
-                h('span', { class: 'pref-label', text: 'Model (optional)' }),
-                h('input', {
-                    type: 'text',
-                    id: 'pref-model',
-                    class: 'pref-input',
-                    value: draft.model ?? '',
-                    placeholder: 'e.g. model ID',
-                    oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, model: event.target.value }, false),
-                }))),
-        h('label', { class: 'pref-field' },
-            h('span', { class: 'pref-label', text: 'Phase instruction (optional)' }),
-            h('textarea', {
-                id: 'pref-note',
-                class: 'note pref-note',
-                rows: '2',
-                placeholder: 'Special instruction for this phase…',
-                oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, note: event.target.value }, false),
-            }, draft.note ?? '')),
-        h('div', { class: 'btn-row pref-actions' },
-            h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: 'Queue phase preference' })))),
-        summaryData.items.length
-            ? h('div', { class: 'workflow-prefs-active' },
-                h('h4', { class: 'group-title', text: 'Active & pending' }),
-                h('ul', { class: 'pref-summary-list', 'aria-label': 'Active and pending workflow preferences' },
-                    summaryData.items.map((item) => h('li', { class: ['pref-summary-item', `is-${item.status}`] },
-                        h('span', { class: 'pref-summary-text', text: item.label }),
-                        item.status === 'pending' ? chip('Pending', 'user') : item.status === 'sent' ? chip('Sent', 'accent') : null,
-                        item.undoable ? button('Undo', { iconName: 'undo', className: 'skill-btn', attrs: { 'data-key': `pref-undo-${item.id}` }, onClick: () => ctx.act.undoWorkflowItem(item.id, item.label) }) : null))))
-            : null,
+                h('span', { class: 'pref-label', text: 'Phase instruction (optional)' }),
+                h('textarea', {
+                    id: 'pref-note',
+                    class: 'note pref-note',
+                    rows: '2',
+                    placeholder: 'Special instruction for this phase…',
+                    oninput: (event) => ctx.act.setWorkflowPrefDraft({ ...draft, note: event.target.value }, false),
+                }, draft.note ?? '')),
+            h('div', { class: 'btn-row pref-actions' },
+                h('button', { type: 'submit', class: 'btn btn-primary skill-btn', dataset: { key: 'pref-queue' } }, icon('plus'), h('span', { text: `Queue ${phaseLabel} preference` }))))),
+        activeCards,
         h('div', { class: 'workflow-prefs-save' },
             h('p', { class: 'pref-save-title', text: 'Make permanent (optional)' }),
             h('p', { class: 'meta', text: 'Queues an agent instruction to save these preferences without modifying files directly.' }),
             h('div', { class: 'btn-row pref-save-actions' },
-                button('Save to AGENTS.md', { iconName: 'file', className: 'skill-btn', attrs: { 'data-key': 'save-agents-md' }, onClick: () => ctx.act.saveWorkflowInstructions('agents-md') }),
-                button('Save to RPI skill', { iconName: 'sparkle', className: 'skill-btn', attrs: { 'data-key': 'save-rpi-skill' }, onClick: () => ctx.act.saveWorkflowInstructions('rpi-skill') }))));
+                button('Save to AGENTS.md', { iconName: 'file', className: 'btn-action', attrs: { 'data-key': 'save-agents-md' }, onClick: () => ctx.act.saveWorkflowInstructions('agents-md') }),
+                button('Save to RPI skill', { iconName: 'sparkle', className: 'btn-action', attrs: { 'data-key': 'save-rpi-skill' }, onClick: () => ctx.act.saveWorkflowInstructions('rpi-skill') }))));
 
     return h('details', {
         class: 'workflow-prefs',
