@@ -38,9 +38,9 @@ This procedure carries out Flow step 2. A wave may pursue several independent qu
 
 ## Optional Helpers
 
-Research runs in the calling context, dispatching standard read-only subagents (such as `explore` or read-only `general-purpose` tasks) when breadth or context isolation pays off and `Subagent use` permits them. Dispatch each independent question as its own narrow lane in one parallel batch rather than combining unrelated questions into a broad search.
+Research runs in the calling context, dispatching `general-purpose` subagents with a complete, self-contained prompt—or a custom subagent explicitly designated for `rpi-research` (via its `description`, `AGENTS.md`, or loaded skill instructions)—when breadth or context isolation pays off and `Subagent use` permits them. Dispatch each independent question as its own narrow lane in one parallel batch rather than combining unrelated questions into a broad search.
 
-Give each lane its bounded question, what the answer will decide, what is already established or ruled out, scope/exclusions, requested return kind (source pointers, exact excerpts, or both), explicit read-only and no-nested-dispatch constraints, and any explicit limit—without stating an expected conclusion.
+Give each lane a self-contained brief: its bounded question, what the answer will decide, what is already established or ruled out, target files or external sources, scope/exclusions, applicable `rpi-research` evidence rules, requested return kind (source pointers, exact excerpts, or both), explicit read-only and no-nested-dispatch constraints, and any explicit limit—without stating an expected conclusion.
 
 Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset. Match those parameters to the lane's complexity and context size, defaulting to the latest models in the calling model's family. User, repository, and `effort=` overrides always take precedence.
 
@@ -65,11 +65,11 @@ Complete the Artifact Self-Check in [../templates/research.md](../templates/rese
 
 Use the available host tool in each category and record gaps or fallbacks in the primary artifact. No tool category changes the research-only or evidence-root boundary.
 
-| Category               | Use for                                                                              | Typical Copilot capability                                                                     |
-|------------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| Code search            | Unknown concepts, known symbols, paths, and usages                                   | Semantic search, exact search, file discovery, file reads, and symbol usages                   |
-| External research      | Current facts and specific pages                                                     | Web search and fetch                                                                           |
-| Repository research    | Patterns from authoritative repositories                                             | Repository and repository text search                                                          |
-| Documentation research | Version-aware official documentation                                                 | Documentation MCP or approved documentation tools                                              |
-| Optional participation | Decision-relevant caller checkpoints                                                 | The host's question tool, such as `ask_user` or `vscode_askQuestions`                          |
-| Optional helper        | Bounded source gathering that returns locations, excerpts, and brief notes to verify | A standard read-only subagent (`explore` or `general-purpose`), at the researcher's discretion |
+| Category               | Use for                                                                              | Typical Copilot capability                                                                                                         |
+|------------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| Code search            | Unknown concepts, known symbols, paths, and usages                                   | Semantic search, exact search, file discovery, file reads, and symbol usages                                                       |
+| External research      | Current facts and specific pages                                                     | Web search and fetch                                                                                                               |
+| Repository research    | Patterns from authoritative repositories                                             | Repository and repository text search                                                                                              |
+| Documentation research | Version-aware official documentation                                                 | Documentation MCP or approved documentation tools                                                                                  |
+| Optional participation | Decision-relevant caller checkpoints                                                 | The host's question tool, such as `ask_user` or `vscode_askQuestions`                                                              |
+| Optional helper        | Bounded source gathering that returns locations, excerpts, and brief notes to verify | A `general-purpose` subagent with a self-contained read-only prompt, or a custom subagent explicitly designated for `rpi-research` |
