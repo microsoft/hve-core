@@ -25,16 +25,17 @@ Honor narrower intent: `refactor only` preserves behavior; `review only`, `valid
 2. **Research only when needed:** Keep bounded reads of known targets and supplied references inline. Invoke `rpi-research` via [stage-dispatch.md](stage-dispatch.md) only for open-ended workspace exploration or decision-critical gaps (`Deferred` if required `rpi-research` is unavailable).
 3. **Author:** Apply complete, coherent edits directly within the approved boundary.
 4. **Validate:** Run fast, targeted non-mutating local checks covering changed files (never heavy full-repo suites by habit). Close in-scope mechanical findings before review.
-5. **Fresh-context review (default):** Dispatch a standard read-only fresh-context subagent via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` for the calling model family. Self-review inline only when subagent dispatch is unavailable or the change is a trivial single-line edit.
+5. **Fresh-context review (default):** Dispatch a standard read-only fresh-context subagent via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` for the calling model family. Self-review inline only when subagent dispatch is unavailable.
 6. **Parent-owned verification & convergence:** The parent reads every cited location, verifies each finding on its own reasoning, applies accepted required corrections in one batch, and runs targeted closure plus affected checks.
 
 ## Parent-Owned Convergence
 
 * Gather the full finding set before editing and apply compatible in-scope corrections as one coherent batch.
-* Verify the complete current candidate delta (not just the last small typo edit) when a task changed a decision rule, authority boundary, or safety behavior.
+* Always review the complete current candidate delta rather than skipping review as minor when the final repair is only a typo, especially when the task changed a decision rule, authority boundary, or safety behavior.
 * Prefer targeted re-review of corrected finding IDs over repeating a full review; refresh broader review only when architecture, capability, or scope boundaries changed.
-* Continue only while required findings remain and evidence shows a concrete path to progress. Stop immediately on no-progress signals (repeated same-cause defects or oscillating edits) with unresolved findings and the smallest next action.
-* Advisory suggestions never prevent `Pass`. A read-only review always returns findings without editing source.
+* Continue only while required findings remain and evidence shows a concrete path to progress. Stop immediately with unresolved findings and the smallest next action on no-progress signals (repeated same-cause defects with no new evidence-backed approach, or oscillating edits); never retry unchanged.
+* When a required check or stage is unavailable and its prerequisite is still missing, resolve to `Deferred` rather than editing source or claiming a pass.
+* Advisory or optional wording suggestions never block `Pass` or trigger another cycle. A read-only review always returns findings without editing source, even when it demonstrates a required source correction.
 
 ## Outcome Precedence
 
