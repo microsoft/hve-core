@@ -143,7 +143,7 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 +------------------------------------------------------------------------------------------------------+
 | [=] Task title   Plan (Challenge Critique) - Implement - Review (Refine) - Follow-up | Research  Send  Live |
 +--------------+-------------------------------------------------------------------------+-------------+
-| Navigator    | Context bar: phase, Next, execution badges, View, Source file           | Preferences |
+| Navigator    | Context bar: phase icon, clickable preference badges, View, Source file | Preferences |
 |  (collapsed  |-------------------------------------------------------------------------| Steer       |
 |   by default)| Row text (70ch)                    | Margin: decisions,                 |  Needs your |
 |              |                                    | notes, comments                    |  input      |
