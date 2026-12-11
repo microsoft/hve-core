@@ -141,21 +141,19 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 
 ```text
 +------------------------------------------------------------------------------------------------------+
-| [=] Task title  Plan - Implement - Review - Follow-up | Research (Optional)  Needs you 3  Send 2  Live |
-+------------------------------------------------------------------------------------------------------+
-| Optional phases | [Challenge]         [Research]           [Critique]          [Refine]               |
+| [=] Task title   Plan (Challenge Critique) - Implement - Review (Refine) - Follow-up | Research  Send  Live |
 +--------------+-------------------------------------------------------------------------+-------------+
-| Navigator    | Context bar: phase, artifact, execution badges, updated, actions        | Preferences |
-|  filter      |-------------------------------------------------------------------------| Steer       |
-|  outline     | Row text (70ch)                    | Margin: decisions,                 |  Needs your |
-|  items       |                                    | notes, comments                    |  input      |
+| Navigator    | Context bar: phase, Next, execution badges, View, Source file           | Preferences |
+|  (collapsed  |-------------------------------------------------------------------------| Steer       |
+|   by default)| Row text (70ch)                    | Margin: decisions,                 |  Needs your |
+|              |                                    | notes, comments                    |  input      |
 |              | Row text                           | Margin                             |  Decided    |
 |              | ...                                                                     |  Feedback   |
 |              |                                                                         |  Add input  |
 +--------------+-------------------------------------------------------------------------+-------------+
 ```
 
-* Regions: header (48px), fixed-grid optional phases strip (4 equal slots on desktop, 2x2 below 1200px, 1 column below 640px; 32px cell height so switching phases or toggling pending directives never causes layout bounce), navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The header, optional phases strip, navigator, and steering panel use `--rw-bg-subtle`.
+* Regions: header (48px-52px, single-row topbar with subtext optional phases beneath Plan and Review, overloaded Live / Needs you / Follow agent button, and Keyboard shortcuts tucked inside Appearance & settings), navigator (264px, `--rw-nav-w`, minimized by default), document (fluid, single-line 44px context bar with anchored Source file popover), steering panel (336px, `--rw-steer-w`, with collapsible Workflow preferences above Steer). The header, navigator, and steering panel use `--rw-bg-subtle`.
 * Session line: the line under the task title starts with the session button, a 20px bordered chip with the nodes icon, the session name, the loop count ("Offline trail maps · 2 loops"), and a chevron that turns when its menu is open. It keeps its natural width up to 30 characters and never shrinks below it while the line has room.
   For a real session, the follow state comes next: the active icon and "Following" in the accent hue, or the pause icon and "Paused" in the attention hue followed by a Resume following link button. Assistive technology hears "Following the running loop" or "Paused: following the running loop is paused".
 * Source label: the session line continues with where the content comes from.

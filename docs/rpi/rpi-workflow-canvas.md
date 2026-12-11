@@ -67,9 +67,8 @@ The canvas has four regions, numbered here on the example's Research phase:
 ![Screenshot of the canvas in Research, with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
 
 1. The header holds the task and its session, then the canvas badge with its handle (`XWK0` here), which also starts every message this canvas sends to the chat.
-   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** separated as an **Optional** tab beside it, marking the phase the agent works in with **Agent** while letting you read any other phase.
-   Directly below the header, the fixed-grid **Optional phases** bar exposes one-click **Request**, **Enable**, **Skip**, **Disable**, and **Undo** controls for all four optional phases (**Challenge**, **Research**, **Critique**, and **Refine**).
-   **Needs you** counts the decisions waiting for you and goes to the next one; **Review and send** opens everything you have not sent; **Live** shows whether the canvas follows the agent.
+   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using circle-checkmark icons: dotted = optional, solid = scheduled, green check = completed, green circle with slash = updating with new information, slash = disabled), **Challenge** and **Critique** as interactive subtext beneath **Plan**, and **Refine** beneath **Review**.
+   **Review and send** opens everything you have not sent; the **Live** / **Follow agent** button doubles as the **Needs you** indicator (clicking when items wait pauses following and jumps to them; clicking again resumes following); and **Appearance & settings** holds theme, contrast, and keyboard shortcuts.
 2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide; select the top-left panel toggle (or press `b` or `/`) to open it.
 3. The document shows the phase's file as rows. Its context bar names the phase, its status, any execution indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model`), and its file, with Copy and **Open in VS Code**, and shows the agent's next action. The margin beside each row holds decision cards, research lanes, and your comments.
 4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
@@ -98,22 +97,20 @@ A comment can be about a whole row or one part of it: hover a paragraph, list it
 
 ### Request, Skip, or Disable Optional Phases and Set Workflow Preferences
 
-Use the **Optional phases** bar directly below the header from any phase to request an optional phase the agent skipped, skip a running Challenge, or disable an optional phase the agent decided to include:
+Expand **Workflow preferences** above **Steer** in the right steering panel (or click **Challenge**, **Critique**, or **Refine** under **Plan** / **Review** on the top rail) to request, skip, or disable optional phases and tune per-phase execution for the current session or project coordinator:
 
 | Optional phase | Role                     | Typical canvas action                                                                             |
 |----------------|--------------------------|---------------------------------------------------------------------------------------------------|
 | **Challenge**  | Grill assumptions        | Select **Request** before or during planning, or **Skip** if a Challenge started from `AGENTS.md` |
-| **Research**   | Deep investigation       | Select **Request** on demand (or **Disable** if you want Plan to stay strictly local)             |
+| **Research**   | Deep investigation       | Use **Request research** / **Request more research** in the Research tab from any active phase    |
 | **Critique**   | Fresh-context plan check | Select **Request** on smaller plans or **Disable** when the agent included it                     |
 | **Refine**     | Subtractive review pass  | Select **Request** (even after `rpi-review`) or **Disable** when the agent included it            |
 
-Each fixed-width slot displays the phase's current state and origin (`Included by agent`, `Requested`, `Disabled`, `Optional`, `Skipped by agent`, `Running`, or `Completed`) alongside the agent's rationale.
+Circle icons on the phase rail reflect each phase's state at a glance (dotted circle = optional, solid circle = scheduled/will run, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled).
 Selecting **Request**, **Enable**, **Skip**, or **Disable** queues a pending change (`Pending: Request`, `Pending: Disable`, or `Pending: Skip`) with an **Undo** button and increments **Review and send**.
-Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**) and **Review** (for **Refine**).
+Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
 
-Expand **Workflow preferences** above **Steer** in the right steering panel to configure per-phase execution for the current session or project coordinator:
-
-* Choose a phase from **Edit phase preferences** (**Plan**, **Implement**, **Review**, **Follow-up**, or **Research**), select where it runs (**This session**, **New session**, or **Coordinator**), set subagent posture (**Auto subagents**, **Always subagents**, or **No subagents**), and optionally choose or type a model ID or phase instruction.
+* Choose any core or optional phase in **Workflow preferences**, select where it runs (**This session**, **New session**, or **Coordinator**), set subagent posture (**Auto subagents**, **Always subagents**, or **No subagents**), and optionally choose or type a model ID or phase instruction.
 * Active and queued preferences appear as structured phase cards under **Active & pending** and as compact badges with tooltips (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents`, `Custom instruction`, and `Next`) in the single-line context bar beside the anchored **Source file** popover.
 * Changes stay scoped to the active session or coordinator unless you select **Save to AGENTS.md** or **Save to RPI skill**, which queues a directive asking the agent or coordinator (optionally via a parallel subagent) to write those plain-language preferences into `AGENTS.md` or a repository-level skill loaded automatically with RPI.
 

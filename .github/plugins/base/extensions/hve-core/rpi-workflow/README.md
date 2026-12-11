@@ -18,7 +18,7 @@ keywords:
 
 The RPI Workflow canvas (`hve-core-rpi-workflow`) is a shared surface for an RPI session. You read, decide, edit, and steer here, and the agent reports its work, asks for decisions, and reads back how it understood you. For a step-by-step guide with screenshots from a real session, see [RPI Workflow Canvas](https://github.com/microsoft/hve-core/blob/main/docs/rpi/rpi-workflow-canvas.md).
 
-The canvas reflects the Plan-first core lifecycle (**Plan -> Implement -> Review -> Follow-up**) with **Research** marked as an optional tab beside the core rail, plus a fixed-grid **Optional phases** bar right below the header for one-click control over all four selectable optional phases (**Challenge**, **Research**, **Critique**, and **Refine**).
+The canvas reflects the Plan-first core lifecycle (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it on the top phase rail (indicated by circle-checkmark icons rather than a bulky badge), **Challenge** and **Critique** as compact subtext items under **Plan**, and **Refine** as a subtext item under **Review**. All optional-phase and per-phase execution controls live inside the collapsible **Workflow preferences** drawer above **Steer**.
 
 The canvas adapts to the phase you view:
 
@@ -40,19 +40,15 @@ The canvas adapts to the phase you view:
 
 ### Optional Phases and Workflow Preferences
 
-The **Optional phases** bar directly below the header uses a fixed four-column grid so buttons and labels never shift between phases or pending states:
+Optional phases (**Challenge**, **Critique**, **Refine**, and **Research**) appear compactly on the top phase rail using circle-checkmark icons (dotted circle = optional, solid circle = scheduled/requested, filled dot = running, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled) without consuming a separate toolbar strip:
 
-* **Challenge** (`rpi-challenger`): Grill assumptions
-* **Research** (`rpi-research`): Deep investigation
-* **Critique** (`rpi-plan-critique`): Fresh-context plan check
-* **Refine** (`rpi-refine`): Subtractive review pass
+* **Challenge** (`rpi-challenger`) and **Critique** (`rpi-plan-critique`) sit as clickable subtext beneath **Plan**.
+* **Refine** (`rpi-refine`) sits as clickable subtext beneath **Review**.
+* **Research** (`rpi-research`) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green circle-slash indicator while updating).
 
-Each slot shows its status and origin (`Included by agent`, `Requested`, `Disabled`, `Optional`, `Skipped by agent`, `Running`, or `Completed`) and the agent's rationale when present. Select **Request** (or **Enable**) on any skipped or disabled phase, **Skip** on a running Challenge (for example when `AGENTS.md` always starts one), or **Disable** on an agent-included or requested phase.
-Pending toggles appear as `Pending: Request`, `Pending: Disable`, or `Pending: Skip` with an **Undo** button and collect in **Review and send** (`skill-control` feedback items carrying `optional_skills.<key> -> requested|disabled|skipped (decided_by: "canvas")`). Contextual inline cards also appear inside **Plan** (`research` and `plan_critique`) and **Review** (`refine`).
+Above **Steer** in the right steering panel, a collapsible **Workflow preferences** drawer (collapsed by default, with a live count badge) unifies optional-phase toggles and per-phase execution settings for this session or coordinator:
 
-Above **Steer** in the right steering panel, a collapsible **Workflow preferences** drawer (collapsed by default, with a live count badge) lets you tune per-phase execution for this session or coordinator:
-
-* Choose a phase from the **Edit phase preferences** tab strip (**Plan**, **Implement**, **Review**, **Follow-up**, or **Research**), then set execution target (**This session**, **New session**, or **Coordinator**), subagent policy (**Auto subagents**, **Always subagents**, or **No subagents**), an optional model ID (via the editable, debounced combobox populated from `models` / `set_models` / workspace `model-catalog.json` or freeform text), and an optional phase instruction (`kind: "workflow-pref"`).
+* Choose any core phase (**Plan**, **Implement**, **Review**, **Follow-up**) or optional phase (**Challenge**, **Critique**, **Refine**, **Research**). Optional phases expose one-click **Request**, **Enable**, **Skip** (when running), **Disable**, and **Undo** controls right above the execution settings (**This session** / **New session** / **Coordinator**, **Auto subagents** / **Always subagents** / **No subagents**, editable debounced Model combobox, and optional phase instruction).
 * Active and pending preferences surface as structured phase cards under **Active & pending** and as compact badges with tooltips (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents` with preferred model in its tooltip, `Custom instruction`, and `Next`) inside the single-line phase context bar alongside the anchored **Source file** popover.
 * Use the filled **Save to AGENTS.md** or **Save to RPI skill** action buttons (`kind: "save-instructions"`) when you want the agent or coordinator (optionally via a parallel subagent) to write those preferences into `AGENTS.md` or a repo-level skill loaded automatically with RPI, without requiring the canvas to parse those files.
 
