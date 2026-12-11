@@ -5,14 +5,21 @@ import {
     agentEditSection,
     artifactFor,
     deriveView,
+    EXECUTION_SUBAGENTS,
+    EXECUTION_TARGETS,
     isCopilotSessionId,
     ModelError,
+    OPTIONAL_SKILL_DECIDED_BY,
+    OPTIONAL_SKILL_STATUSES,
+    OPTIONAL_SKILLS,
     PHASES,
     recordActivity,
     recordChange,
     recordDiscovery,
     recordInterpretation,
     requireSection,
+    setExecutionPlan,
+    setOptionalSkill,
     takeFeedback,
     trackResearchLane,
     updateFinding,
@@ -22,7 +29,7 @@ import {
 } from './model.mjs';
 import { buildScenario, SCENARIO_ID, STAGES } from './scenario.mjs';
 import { loadSessionDocs } from './session-docs.mjs';
-import { sessionListOf, sourceSummary } from './sources.mjs';
+import { MAX_MODELS, modelListOf, sessionListOf, sourceSummary } from './sources.mjs';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
 const ids = (description) => ({ type: 'array', items: { type: 'string' }, description });
@@ -30,8 +37,10 @@ const PHASE = { type: 'string', enum: [...PHASES], description: 'research, plan,
 
 /** What the agent does with a canvas that shows no RPI session. */
 export const NOT_CONNECTED_NEXT_STEP = 'Connect the canvas with show_task, giving { "state": "<this conversation\'s RPI state file>" } or { "task": "current" }.';
-/** Actions that work on a canvas that shows no session: they read it, connect it, list its picker, or change its look. */
-const WITHOUT_SESSION = new Set(['get_state', 'show_task', 'load_scenario', 'set_sessions', 'set_appearance']);
+/** Status guidance when a canvas is actively watching for an RPI session to write its first state file. */
+export const WAITING_NEXT_STEP = 'Waiting for the RPI session to write its initial .copilot-tracking/rpi-sessions state file; the canvas will connect automatically once it appears, or call show_task to switch sessions.';
+/** Actions that work on a canvas that shows no session: they read it, connect it, list its picker/models, or change its look. */
+const WITHOUT_SESSION = new Set(['get_state', 'show_task', 'load_scenario', 'set_sessions', 'set_models', 'set_appearance']);
 
 /** Agent-facing action declarations. Handlers live in createActionHandlers. */
 export const ACTION_DEFINITIONS = Object.freeze([
@@ -72,6 +81,18 @@ export const ACTION_DEFINITIONS = Object.freeze([
         },
     },
     {
+        name: 'set_models',
+        description: 'Set optional model ID suggestions for the Workflow preferences Model combobox, sorted alphanumerically. Replaces the instance list; an empty list clears it. Never required—the user can always type any model ID freely.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                models: { type: 'array', items: { type: 'string' }, maxItems: MAX_MODELS, description: 'Optional model IDs available from the agent/subagent tool; an empty list clears instance overrides' },
+            },
+            required: ['models'],
+            additionalProperties: false,
+        },
+    },
+    {
         name: 'update_session',
         description: 'Update session-level state: the phase the agent is working in, task and session status, mode, next action, or individual phase statuses. On a canvas that follows RPI files (show_task), this is refused with source_managed; update the file instead.',
         inputSchema: {
@@ -84,6 +105,37 @@ export const ACTION_DEFINITIONS = Object.freeze([
                 nextAction: str('Plain-language next action'),
                 phaseStatus: { type: 'object', additionalProperties: { type: 'string', enum: ['done', 'active', 'upcoming', 'paused', 'blocked', 'skipped', 'provided'] } },
             },
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'set_optional_skill',
+        description: 'Update one selectable optional RPI phase state (challenger, research, plan_critique, or refine) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update optional_skills in the state file instead.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                skill: { type: 'string', enum: [...OPTIONAL_SKILLS], description: 'Optional phase key: challenger, research, plan_critique, or refine' },
+                status: { type: 'string', enum: [...OPTIONAL_SKILL_STATUSES], description: 'included, requested, disabled, skipped, running, or completed' },
+                decidedBy: { type: 'string', enum: [...OPTIONAL_SKILL_DECIDED_BY], description: 'agent, user, canvas, or default' },
+                reason: { type: ['string', 'null'], description: 'Concise rationale or null' },
+            },
+            required: ['skill', 'status'],
+            additionalProperties: false,
+        },
+    },
+    {
+        name: 'set_execution_plan',
+        description: 'Update per-phase execution preferences (target session/coordinator, subagent mode, model, or short note) on the sample session. On a canvas that follows RPI files (show_task), this is refused with source_managed; update execution_plan in the state file instead.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                phase: PHASE,
+                target: { type: 'string', enum: [...EXECUTION_TARGETS], description: 'current-session, new-session, or coordinator' },
+                subagents: { type: 'string', enum: [...EXECUTION_SUBAGENTS], description: 'auto, use, or none' },
+                model: { type: ['string', 'null'], description: 'Optional model ID or null to clear' },
+                note: { type: ['string', 'null'], description: 'Optional short phase instruction or null to clear' },
+            },
+            required: ['phase'],
             additionalProperties: false,
         },
     },
@@ -112,7 +164,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
     },
     {
         name: 'take_feedback',
-        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
+        description: 'Collect what the user has for you in every task of the shown session (answers, overrides, comments, suggested edits, corrections, optional phase directives, workflow preferences, save-instructions requests), and mark it sent. At your checkpoints, which are when you change phase, after each task, before you ask the user a question, and before you end your turn, pass checkpoint true: you get only the items the user queued for you with Review and send. When the user asks you to check the canvas, or answers a question with "Answered in the canvas", omit checkpoint: you get every item they have not sent. Both forms also return items already sent to you that you have not read back, marked alreadySent and left unchanged; those reached you as a chat message too, so handle each once, by its ID. Each item names its taskId; feedback IDs repeat across tasks. Items being sent right now are skipped. A suggested edit includes section.markdown (the full suggested text) and section.diff (its line changes against section.revision). Three workflow directive shapes may appear: (1) kind "skill-control" with skill ("challenger", "research", "plan_critique", or "refine"), action ("request", "disable", or "skip"), desiredStatus ("requested", "disabled", or "skipped"), and optional text — persist to optional_skills.<skill> (decided_by: "canvas") or call set_optional_skill on the sample; (2) kind "workflow-pref" with phase, target ("current-session", "new-session", or "coordinator"), subagents ("auto", "use", or "none"), model, note, and optional text — ephemeral to this session/coordinator, persist to execution_plan.<phase> or call set_execution_plan on the sample; (3) kind "save-instructions" with destination ("agents-md" or "rpi-skill"), summary, items, and optional text — explicitly asks the agent/coordinator (optionally via a parallel subagent) to save plain-language RPI preferences into AGENTS.md or a repo-level skill loaded with RPI. Make each change in that task\'s files, or with canvas actions on the sample, then read it back with record_interpretation. Items for a completed task are follow-up work for the session.',
         inputSchema: { type: 'object', properties: { checkpoint: { type: 'boolean', description: 'True at your checkpoints, to take only the items the user queued for you. Omit when the user asks you to check the canvas.' } }, additionalProperties: false },
     },
     {
@@ -190,7 +242,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
     {
         name: 'track_research_lane',
         description: 'Show a research subagent lane in the Research view: queued, running, done, or cancelled, with its question, origin feedback item, and summary.',
-        inputSchema: { type: 'object', properties: { id: str('Lane ID such as L3; omit to create'), question: str('The lane question'), status: { type: 'string', enum: ['queued', 'running', 'done', 'cancelled'] }, summary: str('What the lane found'), origin: str('Feedback ID that requested it'), findingId: str('Finding it informs'), effort: { type: 'string', enum: ['low', 'medium', 'high', 'max'] } }, required: ['status'], additionalProperties: false },
+        inputSchema: { type: 'object', properties: { id: str('Lane ID such as L3; omit to create'), question: str('The lane question'), status: { type: 'string', enum: ['queued', 'running', 'done', 'cancelled'] }, summary: str('What the lane found'), origin: str('Feedback ID that requested it'), findingId: str('Finding it informs'), effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh', 'max'] } }, required: ['status'], additionalProperties: false },
     },
     {
         name: 'focus_item',
@@ -208,7 +260,8 @@ export const ACTION_DEFINITIONS = Object.freeze([
 export const ACTION_GROUPS = Object.freeze({
     state: ['get_state', 'load_scenario', 'show_task'],
     sessions: ['set_sessions'],
-    session: ['update_session'],
+    models: ['set_models'],
+    session: ['update_session', 'set_optional_skill', 'set_execution_plan'],
     decisionsAndFeedback: ['upsert_decision', 'take_feedback', 'record_interpretation'],
     implementation: ['update_task', 'record_change', 'record_discovery', 'record_activity'],
     reviewAndDocuments: ['update_finding', 'update_section', 'track_research_lane'],
@@ -222,7 +275,15 @@ export const ACTION_GROUPS = Object.freeze({
  */
 export function summarize(session) {
     const view = deriveView(session);
-    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({ id: item.id, kind: item.kind, target: item.target?.id ?? null, ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}) }));
+    const byState = (state) => session.feedback.filter((item) => item.state === state).map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        target: item.target?.id ?? null,
+        ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action } : {}),
+        ...(item.kind === 'workflow-pref' ? { phase: item.phase, executionTarget: item.executionTarget ?? null, subagents: item.subagents ?? null } : {}),
+        ...(item.kind === 'save-instructions' ? { destination: item.destination } : {}),
+        ...(item.state === 'queued' && item.queuedForAgentAt ? { queuedForAgent: true } : {}),
+    }));
     return {
         scenario: session.scenario,
         revision: session.revision,
@@ -233,6 +294,9 @@ export function summarize(session) {
         sessionStatus: session.session.sessionStatus,
         nextAction: session.session.nextAction,
         phases: Object.fromEntries(PHASES.map((phase) => [phase, session.phases[phase].status])),
+        optionalSkills: session.optionalSkills ?? null,
+        executionPlan: session.executionPlan ?? null,
+        executionMetadata: session.executionMetadata ?? null,
         needsUserInput: view.needsYou,
         decidedByAgent: view.decidedByAgent,
         pendingFeedback: byState('queued'),
@@ -339,7 +403,9 @@ export function createActionHandlers(deps) {
         const source = session?.source ?? {};
         const artifacts = source.artifacts ?? {};
         switch (action) {
-            case 'update_session': return source.statePath;
+            case 'update_session':
+            case 'set_optional_skill':
+            case 'set_execution_plan': return source.statePath;
             case 'update_task': return artifacts.plan;
             case 'record_change':
             case 'record_discovery': return artifacts.changes;
@@ -377,9 +443,14 @@ export function createActionHandlers(deps) {
         get_state: (ctx) => guard(async () => {
             const instance = instanceOf(ctx);
             const input = inputOf(ctx);
+            if (typeof instance.source?.follower?.refreshIfChanged === 'function') {
+                await instance.source.follower.refreshIfChanged();
+                await instance.moving;
+            }
             const common = { url: instance.server.address ?? null, editor: instance.server.editor ?? null, canvas: { handle: instance.handle ?? null, instanceId: instance.instanceId ?? ctx.instanceId }, preferences: await store.loadPreferences(), clientInfo: instance.server.clientInfo, pageConnected: instance.server.streamClients > 0, chatEvents: deps.chatEvents?.() ?? null };
             if (instance.source?.kind === 'none') {
-                return { ...common, connected: false, source: sourceSummary(instance, null), nextStep: NOT_CONNECTED_NEXT_STEP };
+                const waiting = instance.source.reason === 'waiting-for-rpi';
+                return { ...common, connected: false, ...(waiting ? { waiting: true } : {}), source: sourceSummary(instance, null), nextStep: waiting ? WAITING_NEXT_STEP : NOT_CONNECTED_NEXT_STEP };
             }
             const session = await store.load(instance.sessionId);
             if (!session) {
@@ -442,6 +513,15 @@ export function createActionHandlers(deps) {
                 request = input.state !== undefined ? { state: input.state } : input.task === 'sample' ? { task: 'sample', stage: input.stage } : input.task === undefined ? { stage: input.stage } : { task: input.task };
             }
             const prepared = await deps.switchSource(instance, request, { workingDirectory: ctx?.session?.workingDirectory });
+            if (prepared.source?.kind === 'none' || !prepared.session) {
+                const where = instance.source?.boundSession ? ` in Copilot session ${instance.source.boundSession}` : '';
+                return {
+                    connected: false,
+                    waiting: instance.source?.reason === 'waiting-for-rpi',
+                    source: sourceSummary(instance, null),
+                    status: `Waiting for RPI session${where} — will connect automatically once .copilot-tracking state is written`,
+                };
+            }
             return { ...summarize(prepared.session), source: sourceSummary(instance, prepared.session) };
         }),
 
@@ -455,7 +535,19 @@ export function createActionHandlers(deps) {
             return { sessions: sessions.length };
         }),
 
+        // Replaces optional model suggestions for the Workflow preferences Model combobox.
+        set_models: (ctx) => guard(async () => {
+            const instance = instanceOf(ctx);
+            const input = inputOf(ctx);
+            const models = modelListOf(input.models, makeError);
+            instance.models = models;
+            instance.server.notifyReload?.({ models: true });
+            return { models: models.length };
+        }),
+
         update_session: managed('update_session', mutation((s, input, now) => updateSession(s, input, now), (_r, s) => summarize(s))),
+        set_optional_skill: managed('set_optional_skill', mutation((s, input, now) => setOptionalSkill(s, input, now), (entry, s) => ({ revision: s.revision, optionalSkills: s.optionalSkills, entry }))),
+        set_execution_plan: managed('set_execution_plan', mutation((s, input, now) => setExecutionPlan(s, input, now), (entry, s) => ({ revision: s.revision, executionPlan: s.executionPlan, entry }))),
         upsert_decision: managed('upsert_decision', mutation((s, input, now) => upsertDecision(s, input, now), (decision, s) => ({ revision: s.revision, decision }))),
 
         take_feedback: (ctx) => guard(async () => {
@@ -477,7 +569,22 @@ export function createActionHandlers(deps) {
                 }, { by: 'agent' });
                 if (doc.id === instance.sessionId) revision = session.revision;
                 const followUp = session.session?.status === 'completed' && docs.length > 1;
-                const shape = (item, extra = {}) => ({ taskId: doc.taskId, id: item.id, kind: item.kind, target: item.target, optionId: item.optionId ?? null, optionLabel: item.optionLabel ?? null, text: item.text, correctionOf: item.correctionOf ?? null, ...(followUp ? { followUp: true } : {}), ...(item.kind === 'edit' && item.section ? { section: item.section } : {}), ...extra });
+                const shape = (item, extra = {}) => ({
+                    taskId: doc.taskId,
+                    id: item.id,
+                    kind: item.kind,
+                    target: item.target,
+                    optionId: item.optionId ?? null,
+                    optionLabel: item.optionLabel ?? null,
+                    text: item.text,
+                    correctionOf: item.correctionOf ?? null,
+                    ...(followUp ? { followUp: true } : {}),
+                    ...(item.kind === 'edit' && item.section ? { section: item.section } : {}),
+                    ...(item.kind === 'skill-control' ? { skill: item.skill, action: item.action, desiredStatus: item.desiredStatus ?? (item.action === 'request' ? 'requested' : item.action === 'skip' ? 'skipped' : 'disabled') } : {}),
+                    ...(item.kind === 'workflow-pref' ? { phase: item.phase, target: item.executionTarget ?? null, subagents: item.subagents ?? null, model: item.model ?? null, note: item.note ?? null } : {}),
+                    ...(item.kind === 'save-instructions' ? { destination: item.destination, summary: item.summary ?? '', items: item.items ?? [] } : {}),
+                    ...extra,
+                });
                 items.push(...result.map((item) => shape(item)), ...unread.map((item) => shape(item, { alreadySent: true, sentAt: item.sentAt ?? null })));
             }
             const tasks = new Set(items.map((item) => item.taskId));

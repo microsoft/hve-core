@@ -151,7 +151,11 @@ describe('handlers', () => {
         assert.equal((await call('update_finding', { id: 'RV-010', severity: 'low', title: 'Typo', decision: 'accepted', rationale: 'Trivial' })).finding.decision, 'accepted');
         assert.equal((await call('update_section', { sectionId: 'changes-summary', markdown: 'Updated by the agent' })).section.revision, 2);
         assert.equal(await code(call('update_section', { sectionId: 'nope', markdown: 'x' })), 'not_found');
-        assert.equal((await call('track_research_lane', { question: 'More?', status: 'running' })).lane.id, 'L3');
+        assert.equal((await call('track_research_lane', { question: 'More?', status: 'running', effort: 'xhigh' })).lane.id, 'L3');
+        assert.ok(ACTION_DEFINITIONS.find((d) => d.name === 'track_research_lane').inputSchema.properties.effort.enum.includes('xhigh'));
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /skill-control/);
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /workflow-pref/);
+        assert.match(ACTION_DEFINITIONS.find((d) => d.name === 'take_feedback').description, /save-instructions/);
         await call('focus_item', { itemId: 'D6', phase: 'implement' });
         assert.deepEqual(focusCalls[0], { phase: 'implement', itemId: 'D6' });
         assert.equal(await code(call('focus_item', { phase: 'ship' })), 'invalid_input');
@@ -331,6 +335,21 @@ describe('the picker\'s sessions', () => {
     it('needs an open instance', async () => {
         const { store, handlers } = await pickerSetup('picker-missing');
         assert.equal(await code(handlers.set_sessions({ instanceId: 'missing', input: { sessions: [] } })), 'instance_not_found');
+        store.close();
+    });
+
+    it('accepts set_models without a connected session, deduplicates and sorts alphanumerically', async () => {
+        const { store, instance, reloads, call } = await pickerSetup('models-replace');
+        assert.deepEqual(
+            await call('set_models', { models: ['gemini-4-neon', 'claude-sonnet-5.5', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'] }),
+            { models: 4 },
+        );
+        assert.deepEqual(instance.models, ['claude-sonnet-5.5', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.deepEqual(reloads, [{ models: true }]);
+        assert.deepEqual(await call('set_models', { models: [] }), { models: 0 });
+        assert.deepEqual(instance.models, []);
+        const bad = await call('set_models', { models: [''] }).then(() => null, (err) => err);
+        assert.equal(bad?.code, 'invalid_input');
         store.close();
     });
 });

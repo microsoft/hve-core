@@ -4,7 +4,16 @@
 import { createHash } from 'node:crypto';
 
 import { parseFlowchart } from '../../ui/flowchart.mjs';
-import { PHASES, SESSION_FORMAT, SESSION_VERSION, validateSession } from '../model.mjs';
+import {
+    defaultOptionalSkills,
+    normalizeExecutionMetadata,
+    normalizeExecutionPlan,
+    OPTIONAL_SKILLS,
+    PHASES,
+    SESSION_FORMAT,
+    SESSION_VERSION,
+    validateSession,
+} from '../model.mjs';
 import { idsIn, inlineMarkdown, labelKey, linksIn, listItems, plainText } from './markdown.mjs';
 import { sourceLocations } from './locations.mjs';
 import { stateDecision } from './parse.mjs';
@@ -399,10 +408,11 @@ export function assembleSession(input) {
         }
     }
     const findings = (research?.findings ?? []).map((finding, index) => {
+        const title = finding.title.replace(/^F\d+\s*[:—–-]\s*/i, '').trim() || finding.title;
         const state = evidenceStateOf(finding.evidenceState);
-        if (!state && finding.evidenceState) warnings.push(`Research: finding "${truncate(finding.title, 60)}" has an unrecognized evidence state.`);
-        addSection(`finding-f${findingOffset + index + 1}`, 'research', finding.title, finding.body, 'research');
-        return { id: `F${findingOffset + index + 1}`, title: finding.title, state: state ?? 'unresolved', confidence: confidenceOf(finding.confidence), questions: finding.questions, evidence: finding.evidence };
+        if (!state && finding.evidenceState) warnings.push(`Research: finding "${truncate(title, 60)}" has an unrecognized evidence state.`);
+        addSection(`finding-f${findingOffset + index + 1}`, 'research', title, finding.body, 'research');
+        return { id: `F${findingOffset + index + 1}`, title, state: state ?? 'unresolved', confidence: confidenceOf(finding.confidence), questions: finding.questions, evidence: finding.evidence };
     });
     const researchProvided = lower(stateDecision(state, 'Research disposition')?.status) === 'provided';
     const planProvided = lower(stateDecision(state, 'Plan disposition')?.status) === 'provided';
@@ -421,7 +431,7 @@ export function assembleSession(input) {
     if (researchProvided) addSection('research-source', 'research', 'Source', providedSource('Research', stateDecision(state, 'Research disposition'), true), 'state');
 
     // Plan
-    const active = phaseKey(state.activePhase) ?? (review || refinement ? 'review' : changes ? 'implement' : plan ? 'plan' : 'research');
+    const active = phaseKey(state.activePhase) ?? (review || refinement ? 'review' : changes ? 'implement' : plan ? 'plan' : research ? 'research' : 'plan');
     const running = lower(state.sessionStatus) === 'running';
     const allTasks = (plan?.phases ?? []).flatMap((phase) => phase.tasks);
     const currentTask = active === 'implement' && running ? allTasks.find((task) => !task.checked)?.id ?? null : null;
@@ -488,7 +498,9 @@ export function assembleSession(input) {
     }));
     const discoveries = [
         ...(changes?.planUpdates ?? []).map((update) => ({ kind: 'plan-change', title: update.title, detail: plainText(update.markdown), taskId: idsIn(`${update.title} ${update.area} ${update.markdown}`, TASK_ID)[0] ?? null })),
-        ...(changes?.followUps ?? []).map((item) => ({ kind: 'follow-up', title: truncate(plainText(item), 120), detail: plainText(item).length > 120 ? plainText(item) : '', taskId: idsIn(item, TASK_ID)[0] ?? null })),
+        ...(changes?.followUps ?? [])
+            .filter((item) => !/^canonical plan list:/i.test(plainText(item)))
+            .map((item) => ({ kind: 'follow-up', title: truncate(plainText(item), 120), detail: plainText(item).length > 120 ? plainText(item) : '', taskId: idsIn(item, TASK_ID)[0] ?? null })),
     ].map((item, index) => ({ id: `DS-${pad(index + 1)}`, decisionId: null, planUpdate: null, at: null, ...item }));
     const validationRows = (rows, source) => rows.map((row) => {
         const status = validationOf(row.status);
@@ -595,6 +607,55 @@ export function assembleSession(input) {
         ...(plan?.decisions ?? []).map((row) => toDecision(row, 'plan', 'plan.')),
     ];
 
+    // Optional skills: infer backward-compatible defaults from legacy decisions/artifacts, then overlay explicit state.optionalSkills.
+    const optionalSkills = defaultOptionalSkills();
+    if (state.artifacts.challenge) {
+        optionalSkills.challenger = { status: 'completed', decidedBy: 'agent', reason: null };
+    }
+    if (research) {
+        const researchRunning = active === 'research' && running && (!research.readiness || readinessOf(research.readiness) !== 'ready');
+        optionalSkills.research = { status: researchRunning ? 'running' : 'completed', decidedBy: 'agent', reason: null };
+    } else if (active === 'research') {
+        optionalSkills.research = { status: running ? 'running' : 'included', decidedBy: 'agent', reason: null };
+    } else if (researchReused) {
+        optionalSkills.research = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Research disposition')?.evidence || 'Reused existing evidence' };
+    } else if (researchProvided) {
+        optionalSkills.research = { status: 'completed', decidedBy: 'user', reason: 'Provided research' };
+    } else if (state.artifacts.research) {
+        optionalSkills.research = { status: 'completed', decidedBy: 'agent', reason: null };
+    }
+    const critiqueDecision = lower(stateDecision(state, 'Planning critique')?.status);
+    if (critiqueStarted) {
+        optionalSkills.plan_critique = { status: 'running', decidedBy: 'agent', reason: null };
+    } else if (critique) {
+        optionalSkills.plan_critique = { status: 'completed', decidedBy: 'agent', reason: null };
+    } else if (critiqueSkipped || (critiqueDecision && /^skip/.test(critiqueDecision))) {
+        optionalSkills.plan_critique = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Planning critique')?.evidence || null };
+    } else if (critiqueDecision && /^(standard|deep)$/.test(critiqueDecision)) {
+        optionalSkills.plan_critique = { status: 'included', decidedBy: 'agent', reason: `Setting: ${critiqueDecision}` };
+    }
+    const reviewDecision = lower(stateDecision(state, 'Review step')?.status);
+    if (refinement) {
+        optionalSkills.refine = { status: /^started$/i.test(refinement.execution ?? '') ? 'running' : 'completed', decidedBy: 'agent', reason: null };
+    } else if (reviewDecision && /rpi-refine/.test(reviewDecision)) {
+        optionalSkills.refine = { status: 'included', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || `Review step: ${reviewDecision}` };
+    } else if (reviewDecision && /^(rpi-review|skip)$/.test(reviewDecision)) {
+        optionalSkills.refine = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || null };
+    }
+    if (state.optionalSkills) {
+        for (const key of OPTIONAL_SKILLS) {
+            const explicit = state.optionalSkills[key];
+            if (!explicit) continue;
+            optionalSkills[key] = {
+                status: explicit.status ?? optionalSkills[key].status,
+                decidedBy: explicit.decidedBy ?? optionalSkills[key].decidedBy,
+                reason: explicit.reason ?? optionalSkills[key].reason,
+            };
+        }
+    }
+    const executionPlan = normalizeExecutionPlan(state.executionPlan);
+    const executionMetadata = normalizeExecutionMetadata(state.executionMetadata);
+
     // Phases
     const activeIndex = PHASES.indexOf(active);
     const completed = lower(state.status) === 'completed';
@@ -620,7 +681,7 @@ export function assembleSession(input) {
                 if (!execution) return index < activeIndex ? 'done' : 'active';
                 return /^started$/i.test(execution) ? 'active' : /^blocked/i.test(execution) ? 'blocked' : 'done';
             }
-            case 'followup': return review || refinement || completed || (reviewSkipped && changesComplete) ? 'done' : null;
+            case 'followup': return completed || ((review || refinement || (reviewSkipped && changesComplete)) && state.followUps.length > 0) ? 'done' : null;
             default: return null;
         }
     };
@@ -634,7 +695,14 @@ export function assembleSession(input) {
             return 'active';
         }
         if (providedPhase(phase)) return 'provided';
-        if (phase === 'research' && researchReused) return 'skipped';
+        if (phase === 'research') {
+            if (researchReused) return 'skipped';
+            if (!research) {
+                const opt = optionalSkills.research.status;
+                if (opt === 'requested' || opt === 'included') return 'upcoming';
+                if (opt === 'skipped' || opt === 'disabled' || !state.artifacts.research) return 'skipped';
+            }
+        }
         if (phase === 'review' && reviewSkipped) return 'skipped';
         return documentStatus(phase, index) ?? (index < activeIndex ? 'done' : 'upcoming');
     };
@@ -683,6 +751,10 @@ export function assembleSession(input) {
             boundary: stateDecision(state, 'Automatic progression boundary')?.status ?? null,
         },
         phases,
+        optionalSkills,
+        executionPlan,
+        executionMetadata,
+        ...(state.availableModels?.length ? { availableModels: [...state.availableModels] } : {}),
         sections,
         research: {
             questions: (research?.questions ?? []).map((question) => ({ id: question.id, text: inlineMarkdown(question.text), status: questionStatusOf(question.status), findings: findings.filter((finding) => finding.questions.includes(question.id)).map((finding) => finding.id) })),

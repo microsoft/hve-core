@@ -29,6 +29,7 @@ import {
 } from './model.mjs';
 import { loadSessionDocs } from './session-docs.mjs';
 import { resolveSessionWorkspace } from './source/sessions.mjs';
+import { readWorkspaceModels } from './source/workspace.mjs';
 import { agentTask } from './source/tree.mjs';
 import { CLAIM_WINDOW_MS, commitHandOff, hasLiveProcess, recordSent } from './inbox.mjs';
 import { CANVAS_ID, panelInstanceId } from './panels.mjs';
@@ -380,7 +381,13 @@ export function createCanvasServer(deps) {
                 canvas: getCanvas(),
                 preferences: await store.loadPreferences(),
                 editor: getEditor() ? { name: getEditor().name } : null,
-                notConnected: { reason: source?.reason ?? 'no-input', detail: source?.detail ?? null, request: connectRequestText(getCanvas()?.handle), canAsk: Boolean(deps.deliver) },
+                notConnected: {
+                    reason: source?.reason ?? 'no-input',
+                    detail: source?.detail ?? null,
+                    ...(source?.boundSession ? { boundSession: source.boundSession } : {}),
+                    request: connectRequestText(getCanvas()?.handle),
+                    canAsk: Boolean(deps.deliver),
+                },
             };
         }
         const session = await shownSession();
@@ -389,6 +396,15 @@ export function createCanvasServer(deps) {
         syncWatches(new Set(docs.map((doc) => doc.id)));
         const source = deps.getSource?.();
         const at = now();
+        const workspaceModels = source?.kind === 'rpi' && source.workspace?.root ? await readWorkspaceModels(source.workspace.root) : [];
+        const availableModels = [...new Set([
+            ...(deps.getModels?.() ?? []),
+            ...(session.availableModels ?? []),
+            ...Object.values(session.executionPlan ?? {}).map((entry) => entry?.model),
+            ...(session.executionMetadata?.subagentRuns ?? []).map((run) => run?.model),
+            ...workspaceModels,
+        ].filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))]
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
         return {
             revision: session.revision,
             session,
@@ -401,6 +417,7 @@ export function createCanvasServer(deps) {
             delivery: deliveryTargetOf(session),
             ownSessionId: ownSessionId(),
             shownSession: shownSessionOf(),
+            availableModels,
         };
     }
 
@@ -1214,10 +1231,10 @@ export function createCanvasServer(deps) {
             const data = { phase: request.phase ?? null, itemId: request.itemId ?? null, at: now() };
             if (clients.size === 0) {
                 pendingFocus = data;
-            } else {
-                broadcast('focus', data);
+                return { delivered: false, reason: 'No canvas page is connected; focus request queued until a page connects.' };
             }
-            return { delivered: clients.size > 0 };
+            broadcast('focus', data);
+            return { delivered: true };
         },
 
         /** Tells the page that the selected session changed. `detail.sessions` says the picker's sessions changed, so an open picker fetches them again. */

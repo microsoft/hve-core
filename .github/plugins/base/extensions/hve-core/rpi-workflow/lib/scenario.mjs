@@ -200,6 +200,42 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
         ? copy(review.followUps)
         : { items: [], tree: { ...copy(review.followUps.tree), tasks: copy(review.followUps.tree.tasks.slice(0, 1)).map((task) => ({ ...task, status: 'running' })) } };
 
+    const optionalSkills = {
+        challenger: { status: 'skipped', decidedBy: 'default', reason: null },
+        research: stage === 'research'
+            ? { status: 'running', decidedBy: 'user', reason: 'Investigating offline storage quotas and photo chunking' }
+            : { status: 'completed', decidedBy: 'agent', reason: 'Pulled in on demand during Plan for offline storage quotas and ETag semantics' },
+        plan_critique: reached('plan')
+            ? { status: 'completed', decidedBy: 'agent', reason: 'Multi-phase offline architecture plan' }
+            : { status: 'skipped', decidedBy: 'default', reason: null },
+        refine: reached('review')
+            ? { status: 'completed', decidedBy: 'agent', reason: 'Cross-cutting offline sync refactor across form, outbox, and API modules' }
+            : reached('plan')
+                ? { status: 'included', decidedBy: 'agent', reason: 'Cross-cutting offline sync refactor across form, outbox, and API modules' }
+                : { status: 'skipped', decidedBy: 'default', reason: null },
+    };
+
+    const executionPlan = {
+        plan: { target: 'current-session', subagents: 'auto', model: null, note: null },
+        implement: { target: 'new-session', subagents: 'use', model: 'gemini-4-hydrogen', note: 'Run unit tests after each task' },
+        review: { target: 'new-session', subagents: 'auto', model: null, note: null },
+        followup: { target: 'coordinator', subagents: 'auto', model: null, note: null },
+        research: { target: 'current-session', subagents: 'auto', model: null, note: null },
+    };
+
+    const executionMetadata = {
+        critiqueIsolation: reached('plan') ? 'fresh-subagent' : null,
+        reviewIsolation: reached('review') ? 'fresh-subagent' : null,
+        refineIsolation: reached('review') ? 'fresh-subagent' : null,
+        subagentRuns: [
+            ...(reached('plan') ? [{ phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true }] : []),
+            ...(reached('review') ? [
+                { phase: 'Review', skill: 'rpi-review', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+                { phase: 'Review', skill: 'rpi-refine', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'medium', contextTier: 'default', isolated: true },
+            ] : []),
+        ],
+    };
+
     const session = {
         format: SESSION_FORMAT,
         version: SESSION_VERSION,
@@ -218,6 +254,20 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
             boundary: 'through-review',
         },
         phases,
+        optionalSkills,
+        executionPlan,
+        executionMetadata,
+        availableModels: [
+            'claude-haiku-5.5',
+            'claude-opus-5.5',
+            'claude-sonnet-5.5',
+            'gemini-4-carbon',
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+            'gpt-6-luna',
+            'gpt-6.2-astra',
+            'gpt-6.2-sol',
+        ],
         sections,
         research: {
             questions,

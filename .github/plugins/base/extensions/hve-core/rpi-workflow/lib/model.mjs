@@ -18,12 +18,28 @@ export const PHASE_LABELS = Object.freeze({ research: 'Research', plan: 'Plan', 
 export const PHASE_STATUSES = Object.freeze(['done', 'active', 'upcoming', 'paused', 'blocked', 'skipped', 'provided']);
 export const TASK_STATUSES = Object.freeze(['todo', 'in-progress', 'paused', 'done', 'blocked']);
 export const DECISION_STATUSES = Object.freeze(['needs-input', 'answered', 'decided', 'override-pending', 'resolved']);
-export const FEEDBACK_KINDS = Object.freeze(['answer', 'override', 'comment', 'edit', 'correction', 'task-request']);
+export const FEEDBACK_KINDS = Object.freeze(['answer', 'override', 'comment', 'edit', 'correction', 'task-request', 'skill-control', 'workflow-pref', 'save-instructions']);
 export const FEEDBACK_STATES = Object.freeze(['draft', 'queued', 'sent', 'interpreted', 'applied', 'corrected', 'dismissed']);
 export const DELIVERY_MODES = Object.freeze(['queue', 'attach', 'send']);
 export const DISCOVERY_KINDS = Object.freeze(['local', 'annotation', 'follow-up', 'plan-change']);
 export const VALIDATION_STATUSES = Object.freeze(['passed', 'failed', 'skipped', 'unavailable']);
 export const SEVERITIES = Object.freeze(['critical', 'high', 'medium', 'low']);
+export const OPTIONAL_SKILLS = Object.freeze(['challenger', 'research', 'plan_critique', 'refine']);
+export const OPTIONAL_SKILL_STATUSES = Object.freeze(['included', 'requested', 'disabled', 'skipped', 'running', 'completed']);
+export const OPTIONAL_SKILL_DECIDED_BY = Object.freeze(['agent', 'user', 'canvas', 'default']);
+export const OPTIONAL_SKILL_ACTIONS = Object.freeze(['request', 'disable', 'skip']);
+export const EXECUTION_TARGETS = Object.freeze(['current-session', 'new-session', 'coordinator']);
+export const EXECUTION_SUBAGENTS = Object.freeze(['auto', 'use', 'none']);
+export const SAVE_DESTINATIONS = Object.freeze(['agents-md', 'rpi-skill']);
+export const LOCATION_STATUSES = Object.freeze(['file', 'folder', 'missing', 'outside', 'hidden', 'external']);
+export const ISOLATION_MODES = Object.freeze(['fresh-subagent', 'fresh-session', 'inline']);
+
+export const OPTIONAL_SKILL_META = Object.freeze({
+    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', phase: 'plan' }),
+    research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', phase: 'research' }),
+    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', phase: 'plan' }),
+    refine: Object.freeze({ label: 'Refine', skill: 'rpi-refine', summary: 'Subtractive review pass', phase: 'review' }),
+});
 
 /** Allowed feedback transitions; anything else is rejected with `invalid_transition`. */
 export const FEEDBACK_TRANSITIONS = Object.freeze({
@@ -138,6 +154,96 @@ export function oneOf(value, allowed, field) {
 
 const clone = (value) => structuredClone(value);
 
+/** Default optional-skill map when no overrides or agent decisions exist yet. */
+export function defaultOptionalSkills() {
+    return Object.fromEntries(OPTIONAL_SKILLS.map((key) => [key, { status: 'skipped', decidedBy: 'default', reason: null }]));
+}
+
+/** Default execution metadata when isolation and subagent runs are unrecorded. */
+export function defaultExecutionMetadata() {
+    return { reviewIsolation: null, critiqueIsolation: null, refineIsolation: null, subagentRuns: [] };
+}
+
+/** Default execution plan for one phase. */
+export function defaultExecutionPlanEntry() {
+    return { target: 'current-session', subagents: 'auto', model: null, note: null };
+}
+
+/** Default per-phase execution plan when no overrides are recorded. */
+export function defaultExecutionPlan() {
+    return Object.fromEntries(PHASES.map((phase) => [phase, defaultExecutionPlanEntry()]));
+}
+
+/**
+ * Normalizes a per-phase execution plan from snake_case or camelCase state objects.
+ *
+ * @param {unknown} raw
+ */
+export function normalizeExecutionPlan(raw) {
+    const base = defaultExecutionPlan();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    for (const [rawKey, entry] of Object.entries(raw)) {
+        const key = String(rawKey).trim().toLowerCase() === 'follow-up' ? 'followup' : String(rawKey).trim().toLowerCase();
+        if (!PHASES.includes(key) || !entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const targetRaw = typeof entry.target === 'string' ? entry.target.trim().toLowerCase() : null;
+        const subagentsRaw = typeof entry.subagents === 'string' ? entry.subagents.trim().toLowerCase() : null;
+        base[key] = {
+            target: targetRaw && EXECUTION_TARGETS.includes(targetRaw) ? targetRaw : base[key].target,
+            subagents: subagentsRaw && EXECUTION_SUBAGENTS.includes(subagentsRaw) ? subagentsRaw : base[key].subagents,
+            model: typeof entry.model === 'string' && entry.model.trim() ? entry.model.trim() : null,
+            note: typeof entry.note === 'string' && entry.note.trim() ? entry.note.trim() : null,
+        };
+    }
+    return base;
+}
+
+/**
+ * Normalizes an optional-skills map from camelCase or snake_case into canonical entries.
+ *
+ * @param {unknown} raw
+ */
+export function normalizeOptionalSkills(raw) {
+    const base = defaultOptionalSkills();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    for (const key of OPTIONAL_SKILLS) {
+        const entry = raw[key];
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const status = typeof entry.status === 'string' && OPTIONAL_SKILL_STATUSES.includes(entry.status.toLowerCase()) ? entry.status.toLowerCase() : base[key].status;
+        const decidedRaw = entry.decidedBy ?? entry.decided_by;
+        const decidedBy = typeof decidedRaw === 'string' && OPTIONAL_SKILL_DECIDED_BY.includes(decidedRaw.toLowerCase()) ? decidedRaw.toLowerCase() : base[key].decidedBy;
+        const reason = typeof entry.reason === 'string' && entry.reason.trim() ? entry.reason.trim() : null;
+        base[key] = { status, decidedBy, reason };
+    }
+    return base;
+}
+
+/**
+ * Normalizes execution metadata from camelCase or snake_case into canonical fields.
+ *
+ * @param {unknown} raw
+ */
+export function normalizeExecutionMetadata(raw) {
+    const base = defaultExecutionMetadata();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    const mode = (value) => (typeof value === 'string' && ISOLATION_MODES.includes(value.toLowerCase()) ? value.toLowerCase() : null);
+    base.reviewIsolation = mode(raw.reviewIsolation ?? raw.review_isolation);
+    base.critiqueIsolation = mode(raw.critiqueIsolation ?? raw.critique_isolation);
+    base.refineIsolation = mode(raw.refineIsolation ?? raw.refine_isolation);
+    const runs = Array.isArray(raw.subagentRuns) ? raw.subagentRuns : Array.isArray(raw.subagent_runs) ? raw.subagent_runs : [];
+    base.subagentRuns = runs
+        .filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry))
+        .map((entry) => ({
+            phase: typeof entry.phase === 'string' && entry.phase.trim() ? entry.phase.trim() : null,
+            skill: typeof entry.skill === 'string' && entry.skill.trim() ? entry.skill.trim() : null,
+            agent: typeof entry.agent === 'string' && entry.agent.trim() ? entry.agent.trim() : null,
+            model: typeof entry.model === 'string' && entry.model.trim() ? entry.model.trim() : null,
+            reasoningEffort: typeof (entry.reasoningEffort ?? entry.reasoning_effort) === 'string' && (entry.reasoningEffort ?? entry.reasoning_effort).trim() ? (entry.reasoningEffort ?? entry.reasoning_effort).trim() : null,
+            contextTier: typeof (entry.contextTier ?? entry.context_tier) === 'string' && (entry.contextTier ?? entry.context_tier).trim() ? (entry.contextTier ?? entry.context_tier).trim() : null,
+            isolated: typeof entry.isolated === 'boolean' ? entry.isolated : null,
+        }));
+    return base;
+}
+
 /**
  * Brings a stored document from an earlier canvas version up to the current shape, for
  * fields that changed without a version change. A session tree replaced `followUps.lineage`,
@@ -156,6 +262,11 @@ export function upgradeSession(doc) {
         const title = typeof task.title === 'string' && task.title ? task.title : id;
         followUps.tree = { key: null, date: null, name: title, tasks: [{ id, title, status, depth: 0, statePath: null, parent: null, shown: true, continues: null }] };
         delete followUps.lineage;
+    }
+    if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+        doc.optionalSkills = normalizeOptionalSkills(doc.optionalSkills);
+        doc.executionPlan = normalizeExecutionPlan(doc.executionPlan);
+        doc.executionMetadata = normalizeExecutionMetadata(doc.executionMetadata);
     }
     return doc;
 }
@@ -193,6 +304,64 @@ export function validateSession(doc) {
     for (const phase of PHASES) {
         if (!own(doc.phases, phase)) {
             fail('storage_corrupt', `Session data is missing the ${phase} phase.`);
+        }
+    }
+    if (doc.optionalSkills !== undefined) {
+        if (!doc.optionalSkills || typeof doc.optionalSkills !== 'object' || Array.isArray(doc.optionalSkills)) {
+            fail('storage_corrupt', 'Session data optionalSkills must be an object.');
+        }
+        for (const key of OPTIONAL_SKILLS) {
+            if (own(doc.optionalSkills, key)) {
+                const entry = doc.optionalSkills[key];
+                const invalidDecidedBy = entry?.decidedBy !== undefined && !OPTIONAL_SKILL_DECIDED_BY.includes(entry.decidedBy);
+                if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !OPTIONAL_SKILL_STATUSES.includes(entry.status) || invalidDecidedBy) {
+                    fail('storage_corrupt', `Session data optionalSkills.${key} has an invalid shape.`);
+                }
+            }
+        }
+    }
+    if (doc.executionPlan !== undefined) {
+        if (!doc.executionPlan || typeof doc.executionPlan !== 'object' || Array.isArray(doc.executionPlan)) {
+            fail('storage_corrupt', 'Session data executionPlan must be an object.');
+        }
+        for (const phase of PHASES) {
+            if (own(doc.executionPlan, phase)) {
+                const entry = doc.executionPlan[phase];
+                const badTarget = entry?.target !== undefined && !EXECUTION_TARGETS.includes(entry.target);
+                const badSubagents = entry?.subagents !== undefined && !EXECUTION_SUBAGENTS.includes(entry.subagents);
+                if (!entry || typeof entry !== 'object' || Array.isArray(entry) || badTarget || badSubagents) {
+                    fail('storage_corrupt', `Session data executionPlan.${phase} has an invalid shape.`);
+                }
+            }
+        }
+    }
+    if (doc.executionMetadata !== undefined) {
+        if (!doc.executionMetadata || typeof doc.executionMetadata !== 'object' || Array.isArray(doc.executionMetadata)) {
+            fail('storage_corrupt', 'Session data executionMetadata must be an object.');
+        }
+        for (const field of ['reviewIsolation', 'critiqueIsolation', 'refineIsolation']) {
+            const value = doc.executionMetadata[field];
+            if (value !== undefined && value !== null && !ISOLATION_MODES.includes(value)) {
+                fail('storage_corrupt', `Session data executionMetadata.${field} has an invalid value.`);
+            }
+        }
+        if (doc.executionMetadata.subagentRuns !== undefined && !Array.isArray(doc.executionMetadata.subagentRuns)) {
+            fail('storage_corrupt', 'Session data executionMetadata.subagentRuns must be a list.');
+        }
+    }
+    if (Array.isArray(doc.research?.evidence)) {
+        for (const item of doc.research.evidence) {
+            if (item?.locations === undefined) continue;
+            if (!Array.isArray(item.locations)) {
+                fail('storage_corrupt', 'Session data research evidence locations must be a list.');
+            }
+            for (const loc of item.locations) {
+                const badStatus = loc?.status !== undefined && !LOCATION_STATUSES.includes(loc.status);
+                const badRepo = loc?.repo !== undefined && loc.repo !== null && typeof loc.repo !== 'string';
+                if (!loc || typeof loc !== 'object' || typeof loc.path !== 'string' || badStatus || badRepo) {
+                    fail('storage_corrupt', 'Session data research evidence location has an invalid shape.');
+                }
+            }
         }
     }
     return doc;
@@ -403,7 +572,7 @@ function capFeedback(draft) {
  * Creates a feedback item from the page or an action.
  *
  * @param {any} session
- * @param {{ kind: string, text?: string, target?: { id: string }, optionId?: string, state?: string, correctionOf?: string }} input
+ * @param {{ kind: string, text?: string, target?: { id: string } | string, optionId?: string, state?: string, correctionOf?: string, skill?: string, action?: string, phase?: string, subagents?: string, model?: string | null, note?: string | null, destination?: string, summary?: string, items?: string[] }} input
  * @param {string} now
  */
 export function createFeedback(session, input, now) {
@@ -412,12 +581,79 @@ export function createFeedback(session, input, now) {
     }
     const kind = oneOf(input.kind, FEEDBACK_KINDS, 'kind');
     const state = input.state === undefined ? 'queued' : oneOf(input.state, ['draft', 'queued'], 'state');
-    const target = targetFor(session, input.target);
-    const needsText = !['answer', 'override'].includes(kind);
+    const target = kind === 'workflow-pref' ? null : targetFor(session, input.target);
+    const needsText = !['answer', 'override', 'skill-control', 'workflow-pref', 'save-instructions'].includes(kind);
     const body = text(input.text, 'text', { optional: !needsText });
+    const skill = kind === 'skill-control' ? oneOf(input.skill, OPTIONAL_SKILLS, 'skill') : undefined;
+    const action = kind === 'skill-control' ? oneOf(input.action, OPTIONAL_SKILL_ACTIONS, 'action') : undefined;
+    let pref = null;
+    if (kind === 'workflow-pref') {
+        const phase = oneOf(input.phase, PHASES, 'phase');
+        const executionTarget = input.target === undefined || input.target === null ? undefined : oneOf(input.target, EXECUTION_TARGETS, 'target');
+        const subagents = input.subagents === undefined || input.subagents === null ? undefined : oneOf(input.subagents, EXECUTION_SUBAGENTS, 'subagents');
+        const model = input.model === undefined ? undefined : input.model === null ? null : text(input.model, 'model', { max: 120, optional: true }) ?? null;
+        const note = input.note === undefined ? undefined : input.note === null ? null : text(input.note, 'note', { max: LIMITS.title * 2, optional: true }) ?? null;
+        if (executionTarget === undefined && subagents === undefined && model === undefined && note === undefined && !body) {
+            fail('invalid_input', 'A workflow preference must specify target, subagents, model, note, or text.');
+        }
+        pref = { phase, executionTarget, subagents, model, note };
+    }
+    let save = null;
+    if (kind === 'save-instructions') {
+        const destination = oneOf(input.destination, SAVE_DESTINATIONS, 'destination');
+        const summary = text(input.summary, 'summary', { max: LIMITS.text });
+        let items = [];
+        if (input.items !== undefined) {
+            if (!Array.isArray(input.items) || input.items.length > 40) {
+                fail('invalid_input', 'items must be a list of up to 40 preference strings.');
+            }
+            items = input.items.map((entry, idx) => text(entry, `items[${idx}]`, { max: LIMITS.title * 2 }));
+        }
+        save = { destination, summary, items };
+    }
     return mutate(session, now, (draft) => {
         capFeedback(draft);
         const item = { id: nextId(draft.feedback, 'FB'), kind, state, target, text: body ?? '', createdAt: now, updatedAt: now, history: [] };
+        if (kind === 'skill-control') {
+            // Supersede any unsent, unclaimed directive for the same skill so contradictory toggles never queue together.
+            for (const prior of draft.feedback) {
+                if (prior.kind === 'skill-control' && prior.skill === skill && prior.state === 'queued' && !isClaimed(prior, now) && !isDeliveryUncertain(prior)) {
+                    prior.state = 'dismissed';
+                    prior.updatedAt = now;
+                    pushHistory(prior, 'dismissed', 'user', now);
+                }
+            }
+            item.skill = skill;
+            item.action = action;
+            item.desiredStatus = action === 'request' ? 'requested' : action === 'skip' ? 'skipped' : 'disabled';
+            item.phase = OPTIONAL_SKILL_META[skill].phase;
+        }
+        if (kind === 'workflow-pref' && pref) {
+            for (const prior of draft.feedback) {
+                if (prior.kind === 'workflow-pref' && prior.phase === pref.phase && prior.state === 'queued' && !isClaimed(prior, now) && !isDeliveryUncertain(prior)) {
+                    prior.state = 'dismissed';
+                    prior.updatedAt = now;
+                    pushHistory(prior, 'dismissed', 'user', now);
+                }
+            }
+            item.phase = pref.phase;
+            if (pref.executionTarget !== undefined) item.executionTarget = pref.executionTarget;
+            if (pref.subagents !== undefined) item.subagents = pref.subagents;
+            if (pref.model !== undefined) item.model = pref.model;
+            if (pref.note !== undefined) item.note = pref.note;
+        }
+        if (kind === 'save-instructions' && save) {
+            for (const prior of draft.feedback) {
+                if (prior.kind === 'save-instructions' && prior.destination === save.destination && prior.state === 'queued' && !isClaimed(prior, now) && !isDeliveryUncertain(prior)) {
+                    prior.state = 'dismissed';
+                    prior.updatedAt = now;
+                    pushHistory(prior, 'dismissed', 'user', now);
+                }
+            }
+            item.destination = save.destination;
+            item.summary = save.summary;
+            item.items = save.items;
+        }
         if (kind === 'answer' || kind === 'override') {
             if (!target || target.type !== 'decision') {
                 fail('invalid_input', `${kind} feedback must target a decision.`);
@@ -538,14 +774,14 @@ export function transitionFeedback(session, feedbackId, to, extra = {}, now = ne
 }
 
 /** Kinds whose words can change before they are sent; suggested edits change where they were made. */
-export const EDITABLE_KINDS = Object.freeze(['comment', 'task-request', 'correction', 'answer', 'override']);
+export const EDITABLE_KINDS = Object.freeze(['comment', 'task-request', 'correction', 'answer', 'override', 'skill-control', 'workflow-pref', 'save-instructions']);
 
 /** Unsent and not held by a delivery. */
 const unsent = (item, now) => (item.state === 'queued' || item.state === 'draft') && !isClaimed(item, now);
 
 /**
  * Changes the words of an item that has not been sent and is not being sent. An answer or
- * override with an option may have no words; every other item needs them.
+ * override with an option, or a workflow directive, may have no words; every other item needs them.
  *
  * @param {any} session
  * @param {string} feedbackId
@@ -567,7 +803,7 @@ export function editFeedback(session, feedbackId, value, now) {
     if (!unsent(existing, now)) {
         fail('invalid_state', isClaimed(existing, now) ? `Feedback ${id} is being sent.` : `Feedback ${id} was already sent.`);
     }
-    const optional = (existing.kind === 'answer' || existing.kind === 'override') && Boolean(existing.optionId);
+    const optional = existing.kind === 'skill-control' || existing.kind === 'workflow-pref' || existing.kind === 'save-instructions' || ((existing.kind === 'answer' || existing.kind === 'override') && Boolean(existing.optionId));
     const body = text(value, 'text', { optional });
     return mutate(session, now, (draft) => {
         const item = byId(draft.feedback, id);
@@ -1107,13 +1343,30 @@ const KIND_LABELS = Object.freeze({
     edit: ['Suggested edit to', 'suggested edit', 'suggested edits'],
     correction: ['Correction about', 'correction', 'corrections'],
     'task-request': ['Task request for', 'task request', 'task requests'],
+    'skill-control': ['Optional phase directive for', 'optional phase directive', 'optional phase directives'],
+    'workflow-pref': ['Workflow preference for', 'workflow preference', 'workflow preferences'],
+    'save-instructions': ['Save instructions to', 'save instructions request', 'save instructions requests'],
 });
+
+const TARGET_LABELS = Object.freeze({ 'current-session': 'This session', 'new-session': 'New session', coordinator: 'Coordinator' });
+const SUBAGENT_LABELS = Object.freeze({ auto: 'Auto subagents', use: 'Always subagents', none: 'No subagents' });
+const SKILL_ACTION_VERB = Object.freeze({ request: 'Request', disable: 'Disable', skip: 'Skip' });
+
+/** Compact summary of a workflow-pref item's settings for messages and labels. */
+function workflowPrefSummary(item) {
+    const parts = [];
+    if (item.executionTarget) parts.push(TARGET_LABELS[item.executionTarget] ?? item.executionTarget);
+    if (item.subagents) parts.push(SUBAGENT_LABELS[item.subagents] ?? item.subagents);
+    if (item.model) parts.push(`Model: ${item.model}`);
+    if (item.note) parts.push(`Note: ${item.note}`);
+    return parts.join(', ') || 'Updated preference';
+}
 
 /** The kind whose words an item takes: a saved item of a kind the canvas no longer creates reads as a comment. */
 const wordsKind = (kind) => (Object.prototype.hasOwnProperty.call(KIND_LABELS, kind) ? kind : 'comment');
 
 const ARTIFACT_OF_PHASE = Object.freeze({ research: 'research', plan: 'plan', implement: 'changes', review: 'review' });
-const FILE_LABELS = Object.freeze([['statePath', 'State'], ['research', 'Research'], ['plan', 'Plan'], ['critique', 'Plan critique'], ['changes', 'Changes'], ['review', 'Review'], ['refinement', 'Refinement review']]);
+const FILE_LABELS = Object.freeze([['statePath', 'State'], ['challenge', 'Challenge'], ['research', 'Research'], ['plan', 'Plan'], ['critique', 'Critique'], ['changes', 'Changes'], ['review', 'Review'], ['refinement', 'Refinement review'], ['walkthrough', 'Walkthrough']]);
 
 /**
  * The workspace-relative file that holds a phase's content in a session read from RPI
@@ -1192,6 +1445,47 @@ function itemLines(session, items, start) {
     const rpi = session.source?.kind === 'rpi';
     const lines = [];
     items.forEach((item, index) => {
+        if (item.kind === 'skill-control' && item.skill) {
+            const meta = OPTIONAL_SKILL_META[item.skill];
+            const desired = item.desiredStatus ?? (item.action === 'request' ? 'requested' : item.action === 'skip' ? 'skipped' : 'disabled');
+            const verb = SKILL_ACTION_VERB[item.action] ?? 'Disable';
+            lines.push(`${start + index}. ${item.id}: Optional phase directive: ${meta?.label ?? item.skill}: ${verb}`);
+            if (rpi && session.source?.statePath) lines.push(`   File: ${session.source.statePath}`);
+            lines.push(`   Directive: set optional_skills.${item.skill} -> "${desired}" (decided_by: "canvas")`);
+            if (item.text) {
+                item.text.split('\n').forEach((line, at) => lines.push(`   ${at === 0 ? 'Note: ' : ''}${line}`));
+            }
+            if (item.correctionOf) lines.push(`   Corrects ${item.correctionOf}.`);
+            return;
+        }
+        if (item.kind === 'workflow-pref' && item.phase) {
+            const phaseLabel = PHASE_LABELS[item.phase] ?? item.phase;
+            const patch = {};
+            if (item.executionTarget !== undefined) patch.target = item.executionTarget;
+            if (item.subagents !== undefined) patch.subagents = item.subagents;
+            if (item.model !== undefined) patch.model = item.model;
+            if (item.note !== undefined) patch.note = item.note;
+            lines.push(`${start + index}. ${item.id}: Workflow preference: ${phaseLabel}: ${workflowPrefSummary(item)}`);
+            if (rpi && session.source?.statePath) lines.push(`   File: ${session.source.statePath}`);
+            lines.push(`   Directive: update execution_plan.${item.phase} for this session/coordinator only: ${JSON.stringify(patch)}`);
+            if (item.text) {
+                item.text.split('\n').forEach((line, at) => lines.push(`   ${at === 0 ? 'Note: ' : ''}${line}`));
+            }
+            if (item.correctionOf) lines.push(`   Corrects ${item.correctionOf}.`);
+            return;
+        }
+        if (item.kind === 'save-instructions' && item.destination) {
+            const destLabel = item.destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill (.github/skills/rpi-preferences/SKILL.md)';
+            lines.push(`${start + index}. ${item.id}: Save to ${destLabel}`);
+            lines.push(`   Directive: destination="${item.destination}" (optionally use a parallel subagent to write concise plain-language RPI preferences)`);
+            if (item.summary) lines.push(`   Summary: ${item.summary}`);
+            for (const entry of item.items ?? []) lines.push(`   - ${entry}`);
+            if (item.text) {
+                item.text.split('\n').forEach((line, at) => lines.push(`   ${at === 0 ? 'Note: ' : ''}${line}`));
+            }
+            if (item.correctionOf) lines.push(`   Corrects ${item.correctionOf}.`);
+            return;
+        }
         const [lead] = KIND_LABELS[wordsKind(item.kind)];
         const subject = `${lead} ${item.target ? describeTarget(session, item.target) : 'the session'}`;
         lines.push(`${start + index}. ${item.id}: ${subject}`);
@@ -1276,7 +1570,7 @@ export function composeSessionDelivery(parts, now = new Date().toISOString(), op
             ? "- The canvas does not change the tasks' files. Make each change yourself in the file named for it; the canvas shows the change once the file is saved."
             : "- The canvas does not change the task's files. Make each change yourself in the file named for it; the canvas shows the change once the file is saved.");
     } else {
-        rest.push('- This canvas shows its sample session, which has no files. Make each change with canvas actions on this instance, such as update_section for a suggested edit or upsert_decision for a decision.');
+        rest.push('- This canvas shows its sample session, which has no files. Make each change with canvas actions on this instance, such as update_section for a suggested edit, upsert_decision for a decision, set_optional_skill for an optional phase, or set_execution_plan for a workflow preference.');
     }
     rest.push(multi
         ? '- Then call record_interpretation on this canvas for each item: taskId and feedbackId as listed (feedback IDs repeat across tasks), text saying how you understood it, and applied: true once the change is made.'
@@ -1401,14 +1695,31 @@ export function feedbackOverview(session, now, options = {}) {
     const pending = session.feedback
         .filter((item) => item.state === 'queued' && !isClaimed(item, now) && !isDeliveryUncertain(item))
         .map((item) => {
-            const about = item.target ? describeTarget(session, item.target) : 'the session';
+            const skillMeta = item.kind === 'skill-control' && item.skill ? OPTIONAL_SKILL_META[item.skill] : null;
+            let about = item.target ? describeTarget(session, item.target) : 'the session';
+            let label = `${KIND_LABELS[wordsKind(item.kind)][0]} ${about}`;
+            if (skillMeta) {
+                about = skillMeta.label;
+                label = `${skillMeta.label}: ${SKILL_ACTION_VERB[item.action] ?? 'Disable'}`;
+            } else if (item.kind === 'workflow-pref' && item.phase) {
+                const phaseLabel = PHASE_LABELS[item.phase] ?? item.phase;
+                about = `${phaseLabel}: ${workflowPrefSummary(item)}`;
+                label = about;
+            } else if (item.kind === 'save-instructions' && item.destination) {
+                const dest = item.destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill';
+                about = dest;
+                label = `Save to ${dest}`;
+            }
             return {
                 id: item.id,
                 kind: item.kind,
                 about,
-                label: `${KIND_LABELS[wordsKind(item.kind)][0]} ${about}`,
+                label,
                 text: item.kind === 'edit' ? '' : String(item.text ?? ''),
                 optionLabel: item.optionLabel ?? null,
+                ...(item.kind === 'skill-control' ? { skill: item.skill ?? null, action: item.action ?? null } : {}),
+                ...(item.kind === 'workflow-pref' ? { executionTarget: item.executionTarget ?? null, subagents: item.subagents ?? null, model: item.model ?? null, note: item.note ?? null } : {}),
+                ...(item.kind === 'save-instructions' ? { destination: item.destination ?? null, summary: item.summary ?? '' } : {}),
                 phase: item.target?.phase ?? item.phase ?? null,
                 target: item.target ? { id: item.target.id, ...(item.target.part ? { part: item.target.part } : {}) } : null,
                 editable: EDITABLE_KINDS.includes(item.kind),
@@ -1879,7 +2190,7 @@ export function trackResearchLane(session, input, now) {
     const summary = text(input?.summary, 'summary', { optional: true });
     const origin = input?.origin !== undefined ? identifier(input.origin, 'origin') : existing?.origin ?? null;
     const findingId = input?.findingId !== undefined ? identifier(input.findingId, 'findingId') : existing?.findingId ?? null;
-    const effort = input?.effort !== undefined ? oneOf(input.effort, ['low', 'medium', 'high', 'max'], 'effort') : existing?.effort ?? 'max';
+    const effort = input?.effort !== undefined ? oneOf(input.effort, ['low', 'medium', 'high', 'xhigh', 'max'], 'effort') : existing?.effort ?? 'max';
     return mutate(session, now, (draft) => {
         let lane = existing ? byId(draft.research.lanes, existing.id) : undefined;
         if (!lane) {
@@ -1895,8 +2206,70 @@ export function trackResearchLane(session, input, now) {
 }
 
 /**
+ * Updates one optional skill entry, honoring user/canvas overrides so agent updates cannot
+ * overwrite explicit user/canvas "requested" or "disabled" decisions.
+ *
+ * @param {any} session
+ * @param {{ skill: string, status: string, decidedBy?: string, reason?: string | null }} input
+ * @param {string} now
+ */
+export function setOptionalSkill(session, input, now) {
+    if (!input || typeof input !== 'object') {
+        fail('invalid_input', 'Optional skill input must be an object.');
+    }
+    const skill = oneOf(input.skill, OPTIONAL_SKILLS, 'skill');
+    const status = oneOf(input.status, OPTIONAL_SKILL_STATUSES, 'status');
+    const decidedBy = input.decidedBy === undefined ? 'agent' : oneOf(input.decidedBy, OPTIONAL_SKILL_DECIDED_BY, 'decidedBy');
+    const current = normalizeOptionalSkills(session.optionalSkills)[skill];
+    const reason = input.reason === undefined
+        ? current.reason
+        : input.reason === null ? null : text(input.reason, 'reason', { max: LIMITS.title * 2, optional: true }) ?? null;
+    const userLocked = (current.decidedBy === 'user' || current.decidedBy === 'canvas') && (current.status === 'requested' || current.status === 'disabled' || current.status === 'skipped');
+    if (decidedBy === 'agent' && userLocked) {
+        const progressesRequest = current.status === 'requested' && (status === 'running' || status === 'completed');
+        if (!progressesRequest) {
+            fail('invalid_state', `optional_skills.${skill} is ${current.status} by ${current.decidedBy} and cannot be overwritten by the agent.`);
+        }
+    }
+    return mutate(session, now, (draft) => {
+        draft.optionalSkills = normalizeOptionalSkills(draft.optionalSkills);
+        draft.optionalSkills[skill] = { status, decidedBy, reason };
+        return clone(draft.optionalSkills[skill]);
+    });
+}
+
+/**
+ * Updates one phase's execution plan (session/coordinator target, subagent mode, model, or note).
+ *
+ * @param {any} session
+ * @param {{ phase: string, target?: string, subagents?: string, model?: string | null, note?: string | null }} input
+ * @param {string} now
+ */
+export function setExecutionPlan(session, input, now) {
+    if (!input || typeof input !== 'object') {
+        fail('invalid_input', 'Execution plan input must be an object.');
+    }
+    const phase = oneOf(input.phase, PHASES, 'phase');
+    const current = normalizeExecutionPlan(session.executionPlan)[phase];
+    const target = input.target === undefined ? current.target : oneOf(input.target, EXECUTION_TARGETS, 'target');
+    const subagents = input.subagents === undefined ? current.subagents : oneOf(input.subagents, EXECUTION_SUBAGENTS, 'subagents');
+    const model = input.model === undefined
+        ? current.model
+        : input.model === null ? null : text(input.model, 'model', { max: 120, optional: true }) ?? null;
+    const note = input.note === undefined
+        ? current.note
+        : input.note === null ? null : text(input.note, 'note', { max: LIMITS.title * 2, optional: true }) ?? null;
+    return mutate(session, now, (draft) => {
+        draft.executionPlan = normalizeExecutionPlan(draft.executionPlan);
+        draft.executionPlan[phase] = { target, subagents, model, note };
+        return clone(draft.executionPlan[phase]);
+    });
+}
+
+/**
  * Derives what the UI renders beyond raw data: needs-you and agent-decided lists,
- * feedback grouped by state, per-phase counts, progress, and the trace index.
+ * feedback grouped by state, pending optional-skill controls, pending workflow preferences,
+ * per-phase counts, progress, and the trace index.
  *
  * @param {any} session
  */
@@ -1910,6 +2283,64 @@ export function deriveView(session) {
     // Read-backs need no confirmation; they are listed so the page can announce new ones.
     const readBacks = session.feedback.filter((item) => (item.state === 'interpreted' || item.state === 'applied') && item.interpretation).map((item) => item.id);
     const feedbackByState = Object.fromEntries(FEEDBACK_STATES.map((state) => [state, session.feedback.filter((item) => item.state === state).map((item) => item.id)]));
+    const pendingSkillControls = {};
+    const pendingWorkflowPrefs = {};
+    const pendingSaveInstructions = {};
+    const planNow = normalizeExecutionPlan(session.executionPlan);
+    for (const item of session.feedback) {
+        if (!['queued', 'sent', 'interpreted'].includes(item.state)) continue;
+        if (isDeliveryUncertain(item)) continue;
+        if (item.kind === 'skill-control' && item.skill && OPTIONAL_SKILLS.includes(item.skill)) {
+            const desiredStatus = item.desiredStatus ?? (item.action === 'request' ? 'requested' : item.action === 'skip' ? 'skipped' : 'disabled');
+            const currentStatus = session.optionalSkills?.[item.skill]?.status;
+            // Once the file/state already reflects a sent directive, clear the overlay so live status and controls show.
+            const satisfied = (item.state === 'sent' || item.state === 'interpreted')
+                && (currentStatus === desiredStatus || (item.action === 'request' && (currentStatus === 'running' || currentStatus === 'completed')));
+            if (satisfied) continue;
+            pendingSkillControls[item.skill] = {
+                id: item.id,
+                action: item.action,
+                desiredStatus,
+                state: item.state,
+                text: item.text ?? '',
+                queuedForAgent: Boolean(item.queuedForAgentAt),
+                deliveringSince: item.deliveringSince ?? null,
+                handoff: Boolean(item.handoff),
+            };
+        } else if (item.kind === 'workflow-pref' && item.phase && PHASES.includes(item.phase)) {
+            const current = planNow[item.phase];
+            const satisfied = (item.state === 'sent' || item.state === 'interpreted')
+                && (item.executionTarget === undefined || current.target === item.executionTarget)
+                && (item.subagents === undefined || current.subagents === item.subagents)
+                && (item.model === undefined || current.model === item.model)
+                && (item.note === undefined || current.note === item.note);
+            if (satisfied) continue;
+            pendingWorkflowPrefs[item.phase] = {
+                id: item.id,
+                phase: item.phase,
+                target: item.executionTarget,
+                subagents: item.subagents,
+                model: item.model,
+                note: item.note,
+                state: item.state,
+                text: item.text ?? '',
+                queuedForAgent: Boolean(item.queuedForAgentAt),
+                deliveringSince: item.deliveringSince ?? null,
+                handoff: Boolean(item.handoff),
+            };
+        } else if (item.kind === 'save-instructions' && item.destination && SAVE_DESTINATIONS.includes(item.destination)) {
+            pendingSaveInstructions[item.destination] = {
+                id: item.id,
+                destination: item.destination,
+                summary: item.summary ?? '',
+                items: item.items ?? [],
+                state: item.state,
+                queuedForAgent: Boolean(item.queuedForAgentAt),
+                deliveringSince: item.deliveringSince ?? null,
+                handoff: Boolean(item.handoff),
+            };
+        }
+    }
     const needsYouByPhase = Object.fromEntries(PHASES.map((phase) => [phase, 0]));
     for (const item of needsYou) {
         needsYouByPhase[item.phase] = (needsYouByPhase[item.phase] ?? 0) + 1;
@@ -1921,6 +2352,9 @@ export function deriveView(session) {
         decidedByAgent,
         readBacks,
         feedbackByState,
+        pendingSkillControls,
+        pendingWorkflowPrefs,
+        pendingSaveInstructions,
         needsYouByPhase,
         attentionCount: needsYou.length,
         progress,

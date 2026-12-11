@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, clear, decisionAlias, fullTime, h, icon, idTag, keepingFocus, PHASE_META, PHASE_STATUS, phaseTabText, plural, relTime, sr } from './dom.mjs';
-import { confirmPress, deliveryNotices, deliveryRequest, disclosure, failedPanel, filePreview, handAnnouncement, hasMarginHome, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount } from './components.mjs';
+import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalRailCircle, partialRepeatPhases, PHASE_META, PHASE_STATUS, phaseTabText, plural, PREF_EXECUTION_PHASE, RAIL_PHASES, relTime, sr } from './dom.mjs';
+import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, researchRequestBar, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
 import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
@@ -22,7 +22,6 @@ import * as reviewView from './view-review.mjs';
 
 /** RPI Workflow page: data sync, navigation, user actions, and shell rendering. */
 
-const PHASES = ['research', 'plan', 'implement', 'review', 'followup'];
 const VIEWS = { research: researchView, plan: planView, implement: implementView, review: reviewView, followup: followupView };
 const $ = (id) => document.getElementById(id);
 
@@ -60,6 +59,7 @@ const state = {
         /** Delivery notices the person dismissed, by their signature; a notice returns when its items change. */
         dismissedNotices: new Set(),
         composer: { text: '', anchor: null, part: null, quote: null, title: null },
+        prefDraft: null,
         decisionDrafts: new Map(),
         corrections: new Map(),
         overrides: new Set(),
@@ -72,14 +72,14 @@ const state = {
         navFilter: '',
         feedbackEdit: null,
         confirm: null,
-        taskFilter: 'active',
+        taskFilter: null,
         boardCollapsed: false,
         boardLane: null,
         mapPhase: undefined,
         /** The waiting item Needs you last moved to. */
         lastNeeds: null,
         shortcuts: true,
-        navOpen: true,
+        navOpen: false,
         steerOpen: true,
         drawer: null,
         /** The Not connected screen: Ask the agent's progress and whether its help is open. */
@@ -207,7 +207,7 @@ function setShownDocument(phase, n) {
     const next = n ?? null;
     if ((state.ui.docs[phase] ?? null) === next) return;
     state.ui.docs[phase] = next;
-    if (phase === 'implement') state.ui.taskFilter = next ? 'all' : 'active';
+    if (phase === 'implement') state.ui.taskFilter = next ? 'all' : null;
 }
 
 /** The shown earlier document of a phase as a lookup scope, or null while the current work's shows. */
@@ -300,7 +300,7 @@ function setHash() {
 
 function phaseFromHash() {
     const match = /phase=([a-z]+)/.exec(location.hash);
-    return match && PHASES.includes(match[1]) ? match[1] : null;
+    return match && RAIL_PHASES.includes(match[1]) ? match[1] : null;
 }
 
 /** The phase the agent works in, or null before the first load. */
@@ -314,7 +314,7 @@ const agentPhase = () => state.data?.session.session.activePhase ?? null;
  * @param {{ agent?: boolean }} [options]
  */
 function setPhase(phase, options = {}) {
-    if (!PHASES.includes(phase)) return;
+    if (!RAIL_PHASES.includes(phase)) return;
     if (!options.agent && phase !== agentPhase()) stopFollowing();
     previews?.closeAll();
     if (phase !== state.ui.phase) {
@@ -327,6 +327,7 @@ function setPhase(phase, options = {}) {
     state.ui.boardLane = null;
     state.ui.navFilter = '';
     $('navFilter').value = '';
+    toggleSourcePopover(false);
     setHash();
     render();
     $('document').scrollTop = 0;
@@ -343,7 +344,7 @@ const pendingSuggestionFor = (sectionId) => state.data?.session.feedback.find((i
 /** Shows and focuses the open editor, switching to its phase when needed. */
 function focusEditor(sectionId) {
     const section = state.data.session.sections[sectionId];
-    if (section?.doc && PHASES.includes(section.doc) && state.ui.phase !== section.doc) setPhase(section.doc);
+    if (section?.doc && RAIL_PHASES.includes(section.doc) && state.ui.phase !== section.doc) setPhase(section.doc);
     window.requestAnimationFrame(() => {
         const area = $(`edit-${sectionId}`);
         revealRow(area, act);
@@ -525,6 +526,7 @@ const taskUi = () => ({
     openEvidence: new Set(),
     send: freshSend(),
     composer: { text: '', anchor: null, part: null, quote: null, title: null },
+    prefDraft: null,
     decisionDrafts: new Map(),
     corrections: new Map(),
     overrides: new Set(),
@@ -539,8 +541,8 @@ const taskUi = () => ({
     navFilter: '',
     feedbackEdit: null,
     confirm: null,
-    // Implement: which tasks Phases and tasks shows, whether the board is collapsed, its open lane, and the map's phase (undefined: the one in progress).
-    taskFilter: 'active',
+    // Implement: which tasks Phases and tasks shows (null auto-picks Done when all tasks are done), whether the board is collapsed, its open lane, and the map's phase (undefined: the one in progress).
+    taskFilter: null,
     boardCollapsed: false,
     boardLane: null,
     mapPhase: undefined,
@@ -621,25 +623,67 @@ function setLive(live) {
 }
 
 /**
- * The Live control: Live while the canvas follows the agent, Follow agent otherwise, and the
- * connection state while the canvas is connecting or reconnecting.
+ * The overloaded Live / Needs you / Follow agent control:
+ * - Following + items need input: shows attention hand + "N need you"; clicking pauses following and opens them.
+ * - Not following: shows "Follow agent" (with attention badge if items remain); clicking resumes following.
+ * - Following + nothing waiting: shows "Live" (or connection state); clicking pauses following.
  */
 function renderLive() {
     const btn = $('liveBtn');
     const following = state.following !== false;
+    const needsCount = state.data?.view?.attentionCount ?? 0;
+    const mode = !following ? 'paused' : needsCount > 0 ? 'needs' : 'live';
     btn.dataset.state = state.live;
     btn.dataset.follow = following ? 'on' : 'off';
-    btn.querySelector('use')?.setAttribute('href', `#i-${following ? 'live' : 'live-off'}`);
-    $('liveLabel').textContent = state.live === 'reconnecting' ? 'Reconnecting' : state.live === 'connecting' ? 'Connecting' : following ? 'Live' : 'Follow agent';
+    btn.dataset.mode = mode;
+    btn.classList.toggle('has-needs', needsCount > 0);
+    const iconName = mode === 'needs' ? 'hand' : following ? 'live' : 'live-off';
+    btn.querySelector('use')?.setAttribute('href', `#i-${iconName}`);
+    const countEl = $('liveNeedsCount');
+    if (countEl) {
+        countEl.textContent = String(needsCount);
+        countEl.hidden = !(mode === 'paused' && needsCount > 0);
+    }
+    const label = mode === 'needs'
+        ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
+        : state.live === 'reconnecting'
+            ? 'Reconnecting'
+            : state.live === 'connecting'
+                ? 'Connecting'
+                : following
+                    ? 'Live'
+                    : 'Follow agent';
+    $('liveLabel').textContent = label;
     // Names the loop Follow agent goes to when it is not the one shown.
     const agent = state.data?.follow?.agent;
     const elsewhere = agent && agent.statePath !== state.data?.session.source?.statePath ? agent.title : null;
-    $('liveHint').textContent = following ? ': following the agent. Press to stop following.' : elsewhere ? `: not following. Press to go to ${elsewhere} and follow the agent.` : ": not following. Press to follow the agent's loop and phase.";
-    btn.setAttribute('data-tip', following
-        ? 'Following the agent: the canvas moves to the loop and phase the agent works in. Press to stop following.'
-        : elsewhere ? `Follow the agent: go to ${elsewhere} and move with it.` : 'Follow the agent: go to the loop and phase the agent works in, and move with it.');
+    if (mode === 'needs') {
+        const tip = `${plural(needsCount, 'item')} ${needsCount === 1 ? 'needs' : 'need'} your input. Click to open ${needsCount === 1 ? 'it' : 'them'} (pauses following).`;
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    } else if (!following) {
+        const base = elsewhere ? `Follow the agent: go to ${elsewhere} and move with it.` : 'Click to go back to following the agent live.';
+        const tip = needsCount > 0 ? `${base} (${plural(needsCount, 'item')} waiting for your input.)` : base;
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    } else {
+        const tip = 'Following the agent: the canvas moves to the loop and phase the agent works in. Press to stop following.';
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    }
     if (state.ui.shortcuts) btn.setAttribute('aria-keyshortcuts', 'f');
     else btn.removeAttribute('aria-keyshortcuts');
+}
+
+function handleLiveClick() {
+    const following = state.following !== false;
+    const needsCount = state.data?.view?.attentionCount ?? 0;
+    if (following && needsCount > 0) {
+        stopFollowing();
+        nextAttention();
+        return;
+    }
+    toggleFollowing();
 }
 
 /** A follow change the page asked the server for; until it settles, the page's own value stands. */
@@ -768,11 +812,12 @@ const act = {
             reportFailure(`Not saved: ${error.message}`);
         }
     },
-    async transition(id, to, extra = {}) {
+    async transition(id, to, extra = {}, options = {}) {
         try {
             await api('/api/feedback/transition', { id, to, ...extra });
             state.ui.corrections.delete(id);
-            announce(to === 'applied' ? 'Marked as understood.' : to === 'corrected' ? 'Correction saved. It waits in Review and send.' : to === 'dismissed' ? 'Removed. It will not be sent.' : 'Updated.');
+            const message = options.announcement ?? (to === 'applied' ? 'Marked as understood.' : to === 'corrected' ? 'Correction saved. It waits in Review and send.' : to === 'dismissed' ? 'Removed. It will not be sent.' : 'Updated.');
+            announce(message);
             await refresh();
             return true;
         } catch (error) {
@@ -1107,6 +1152,136 @@ const act = {
             reportFailure(`Request not added: ${error.message}`);
         }
     },
+    /** Requests, skips, or disables one optional phase; waits in Review and send until sent or undone. */
+    async toggleOptionalSkill(skill, action, note = '') {
+        const meta = OPTIONAL_SKILL_UI[skill];
+        const verb = action === 'request' ? 'Requested' : action === 'skip' ? 'Skipped' : 'Disabled';
+        try {
+            await api('/api/feedback', { kind: 'skill-control', skill, action, ...(note.trim() ? { text: note.trim() } : {}) });
+            announce(`${verb} ${meta?.label ?? skill}. It waits in Review and send.`);
+            await refresh();
+        } catch (error) {
+            reportFailure(`Optional phase change not saved: ${error.message}`);
+        }
+    },
+    /** Undoes an unsent optional-phase request, skip, or disable directive. */
+    async undoSkillControl(skill, feedbackId) {
+        const meta = OPTIONAL_SKILL_UI[skill];
+        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid pending change for ${meta?.label ?? skill}.` });
+    },
+    /** Updates the in-progress Workflow preferences draft without sending yet. */
+    setWorkflowPrefDraft(draft, rerender = true) {
+        if (draft?.subagents === 'none') state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+        state.ui.prefDraft = draft;
+        if (rerender) render();
+    },
+    /** Merges partial edits into the live Workflow preferences draft so non-rerendering inputs never clobber each other. */
+    patchWorkflowPrefDraft(patch, rerender = true) {
+        const current = state.ui.prefDraft;
+        const selectedKey = patch.selected ?? current?.selected ?? current?.phase ?? state.ui.phase ?? 'plan';
+        const execPhase = patch.phase ?? PREF_EXECUTION_PHASE[selectedKey] ?? 'plan';
+        let base = current && current.selected === selectedKey ? current : null;
+        if (!base && state.data) {
+            const plan = effectiveExecutionPlan(context(), execPhase);
+            base = { selected: selectedKey, phase: execPhase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+        }
+        const next = {
+            ...(base ?? { selected: selectedKey, phase: execPhase, target: 'current-session', subagents: 'auto', model: '', note: '' }),
+            ...patch,
+        };
+        if (next.subagents === 'none') {
+            state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+        }
+        state.ui.prefDraft = next;
+        if (rerender) render();
+    },
+    /** Switches the phase or optional phase edited in Workflow preferences, prefilling from its owning execution_plan. */
+    selectWorkflowPrefPhase(key) {
+        if (!state.data || (!RAIL_PHASES.includes(key) && !OPTIONAL_SKILL_ORDER.includes(key))) return;
+        const execPhase = PREF_EXECUTION_PHASE[key] ?? 'plan';
+        const plan = effectiveExecutionPlan(context(), execPhase);
+        state.ui.prefDraft = { selected: key, phase: execPhase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+        state.ui.modelCombo = { open: false, query: plan.model ?? '', activeIndex: -1 };
+        render();
+    },
+    /** Opens the right steering panel with Workflow preferences expanded, focused on a phase and optional control (`target`, `subagents`, `model`, `note`). */
+    openWorkflowPrefPhase(key, focusField = null) {
+        if (!state.data) return;
+        state.ui.openDetails.add('workflow-prefs');
+        openSteer();
+        act.selectWorkflowPrefPhase(key);
+        const fieldIds = { target: 'pref-target', subagents: 'pref-subagents', model: 'pref-model', note: 'pref-note' };
+        window.requestAnimationFrame(() => {
+            const requested = focusField && fieldIds[focusField] ? $(fieldIds[focusField]) : null;
+            const target = (requested && !requested.disabled ? requested : null)
+                ?? (focusField === 'model' ? $('pref-subagents') : null)
+                ?? document.querySelector(`[data-pref-phase="${CSS.escape(key)}"]`);
+            if (target) {
+                target.scrollIntoView?.({ block: 'nearest' });
+                target.focus({ preventScroll: true });
+            }
+        });
+    },
+    /** Queues or updates an ephemeral per-phase execution preference for this session / coordinator. */
+    async queueWorkflowPref(draft) {
+        const live = draft ?? state.ui.prefDraft;
+        if (!live) return;
+        const keepKey = live.selected ?? live.phase;
+        const phaseLabel = PHASE_META[live.phase]?.label ?? live.phase;
+        const model = live.subagents === 'none' ? null : (live.model?.trim() ? live.model.trim() : null);
+        const note = live.note?.trim() ? live.note.trim() : null;
+        try {
+            await api('/api/feedback', {
+                kind: 'workflow-pref',
+                phase: live.phase,
+                target: live.target,
+                subagents: live.subagents,
+                model,
+                note,
+            });
+            state.ui.prefDraft = null;
+            announce(`Queued workflow preference for ${phaseLabel}. It waits in Review and send.`);
+            await refresh();
+            if (keepKey && state.data && (RAIL_PHASES.includes(keepKey) || OPTIONAL_SKILL_ORDER.includes(keepKey))) {
+                act.selectWorkflowPrefPhase(keepKey);
+            }
+        } catch (error) {
+            reportFailure(`Workflow preference not saved: ${error.message}`);
+        }
+    },
+    /** Queues a save-instructions directive to persist RPI preferences to AGENTS.md or a repo RPI skill. */
+    async saveWorkflowInstructions(destination) {
+        const destLabel = destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill';
+        const ctx = context();
+        const collected = collectWorkflowPreferences(ctx);
+        const items = [...collected.lines];
+        const draft = state.ui.prefDraft;
+        if (draft) {
+            const parts = [];
+            if (draft.target && draft.target !== 'current-session') parts.push(EXECUTION_TARGET_META[draft.target]?.label ?? draft.target);
+            if (draft.subagents && draft.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[draft.subagents]?.label ?? draft.subagents);
+            if (draft.subagents !== 'none' && draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
+            if (draft.note?.trim()) parts.push(draft.note.trim());
+            if (parts.length) {
+                const line = `${PHASE_META[draft.phase]?.label ?? draft.phase}: ${parts.join(', ')}`;
+                if (!items.includes(line)) items.push(line);
+            }
+        }
+        const summary = items.length
+            ? `Save ${plural(items.length, 'RPI workflow preference')} to ${destLabel}`
+            : `Save current RPI workflow preferences to ${destLabel}`;
+        try {
+            await api('/api/feedback', { kind: 'save-instructions', destination, summary, items });
+            announce(`Queued request to save instructions to ${destLabel}. It waits in Review and send.`);
+            await refresh();
+        } catch (error) {
+            reportFailure(`Save request not added: ${error.message}`);
+        }
+    },
+    /** Undoes an unsent workflow preference or save-instructions item from the preferences list. */
+    async undoWorkflowItem(feedbackId, label) {
+        await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid ${label}.` });
+    },
     /** Hides a delivery notice until its items change, keeping focus in the status area when it had it. */
     dismissDeliveryNotice(signature) {
         const hadFocus = $('statusArea').contains(document.activeElement);
@@ -1424,12 +1599,7 @@ function renderHeader() {
         session.scenario?.sample ? h('span', { class: 'badge tone-muted sample-badge', title: 'Mock data for the canvas preview' }, icon('info'), 'Sample session') : null,
     ].filter(Boolean));
     renderSessionControls();
-    const count = view.attentionCount;
-    const needs = $('needsBtn');
-    needs.classList.toggle('has-items', count > 0);
-    $('needsCount').textContent = String(count);
-    $('needsLabel').textContent = count ? 'Needs you' : 'All clear';
-    needs.setAttribute('aria-label', count ? `${plural(count, 'item')} ${count === 1 ? 'needs' : 'need'} you` : 'Nothing needs you');
+    renderLive();
 }
 
 /** The session button: the session's name and how many loops it has. */
@@ -1566,36 +1736,101 @@ function renderSessionList() {
 
 function renderRail() {
     const { session, view } = state.data;
+    const ctx = context();
     const rail = $('phaseRail');
     const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.phase : null;
+    const repeating = partialRepeatPhases(session, view);
+    const artifacts = session.source?.artifacts ?? {};
     clear(rail);
-    PHASES.forEach((phase, index) => {
+
+    /** Interactive subtext pill rendered beneath Plan (Challenge, Critique) or Review (Refine). */
+    const subSkillButton = (skillKey) => {
+        const ui = OPTIONAL_SKILL_UI[skillKey];
+        const entry = session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
+        const pending = view.pendingSkillControls?.[skillKey] ?? null;
+        const circle = optionalRailCircle(entry, { pendingAction: pending?.action ?? null });
+        const tip = [
+            `${ui.label}: ${circle.label}`,
+            entry.reason || circle.tip,
+            'Click to inspect or configure in Workflow preferences',
+        ].join(' · ');
+        const onClick = () => {
+            if (skillKey === 'challenger' && artifacts.challenge) {
+                act.openSource(artifacts.challenge, null);
+                return;
+            }
+            if (skillKey === 'plan_critique' && (entry.status === 'completed' || session.plan?.critique?.findings?.length)) {
+                navigate('critique', 'plan');
+                return;
+            }
+            if (skillKey === 'refine' && (session.sections?.['refinement-summary'] || entry.status === 'completed')) {
+                navigate(session.sections?.['refinement-summary'] ? 'refinement-summary' : 'review-summary', 'review');
+                return;
+            }
+            act.openWorkflowPrefPhase(skillKey);
+        };
+        return h('button', {
+            type: 'button',
+            class: ['rail-sub-btn', `is-${entry.status}`, pending ? 'is-pending' : null],
+            dataset: { subSkill: skillKey, key: `rail-sub-${skillKey}` },
+            title: tip,
+            'aria-label': `${ui.label}: ${circle.label}`,
+            onclick: onClick,
+        }, icon(circle.icon, { className: `rail-sub-icon tone-${circle.tone}-fg` }), h('span', { text: ui.label }));
+    };
+
+    RAIL_PHASES.forEach((phase, index) => {
         const status = session.phases[phase].status;
-        const meta = PHASE_STATUS[status] ?? PHASE_STATUS.upcoming;
+        const optional = Boolean(PHASE_META[phase]?.optional);
+        const updating = repeating.has(phase);
+        const researchEntry = optional ? (session.optionalSkills?.research ?? { status: status === 'done' || status === 'provided' ? 'completed' : status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
+        const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
+        const meta = optional
+            ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
+            : updating
+                ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
+                : (PHASE_STATUS[status] ?? PHASE_STATUS.upcoming);
         const active = session.session.activePhase === phase;
         const selected = state.ui.phase === phase;
         const needs = view.needsYouByPhase[phase] ?? 0;
-        const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null });
-        if (index > 0) rail.append(h('span', { class: ['rail-seg', session.phases[PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
-        rail.append(h('button', {
-            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
+        const execPlan = effectiveExecutionPlan(ctx, phase);
+        const execHints = [
+            execPlan.target !== 'current-session' ? EXECUTION_TARGET_META[execPlan.target]?.label : null,
+            execPlan.subagents !== 'auto' ? EXECUTION_SUBAGENT_META[execPlan.subagents]?.label : null,
+            execPlan.model ? `Model: ${execPlan.model}` : null,
+        ].filter(Boolean);
+        const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null, optional });
+        const tooltip = execHints.length ? `${text.tooltip} · ${execHints.join(', ')}` : text.tooltip;
+        if (optional) {
+            rail.append(h('span', { class: 'rail-divider', 'aria-hidden': 'true' }));
+        } else if (index > 0) {
+            rail.append(h('span', { class: ['rail-seg', session.phases[RAIL_PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
+        }
+        const tabBtn = h('button', {
+            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null, updating ? 'is-updating' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
             'aria-label': text.name, 'aria-description': text.description, 'aria-controls': 'document', 'aria-keyshortcuts': state.ui.shortcuts ? PHASE_META[phase].key : undefined, dataset: { phase },
-            title: text.tooltip,
+            title: tooltip,
             onclick: () => setPhase(phase),
             onkeydown: (event) => {
                 const moves = { ArrowRight: 1, ArrowLeft: -1, Home: -99, End: 99 };
                 // Alt with an arrow is Back or Forward, handled by the page.
                 if (!(event.key in moves) || event.altKey || event.ctrlKey || event.metaKey) return;
                 event.preventDefault();
-                const next = PHASES[Math.max(0, Math.min(PHASES.length - 1, index + moves[event.key]))];
+                const next = RAIL_PHASES[Math.max(0, Math.min(RAIL_PHASES.length - 1, index + moves[event.key]))];
                 setPhase(next);
                 rail.querySelector(`[data-phase="${next}"]`)?.focus();
             },
         },
         icon(meta.icon, { className: `rail-status tone-${meta.tone}-fg` }),
         h('span', { class: 'rail-label', text: PHASE_META[phase].label }),
+        execPlan.target !== 'current-session' ? icon('nodes', { className: 'rail-exec tone-teal-fg', label: EXECUTION_TARGET_META[execPlan.target]?.label }) : null,
         active ? h('span', { class: 'rail-agent' }, icon('sparkle'), h('span', { class: 'rail-agent-text', text: 'Agent' })) : null,
-        needs ? h('span', { class: 'rail-count', text: String(needs) }) : null));
+        needs ? h('span', { class: 'rail-count', text: String(needs) }) : null);
+
+        const subSkills = phase === 'plan' ? ['challenger', 'plan_critique'] : phase === 'review' ? ['refine'] : null;
+        rail.append(h('div', { class: ['rail-group', selected ? 'is-selected' : null] },
+            tabBtn,
+            subSkills ? h('div', { class: 'rail-subrow' }, subSkills.map(subSkillButton)) : null));
     });
     if (focused) rail.querySelector(`[data-phase="${focused}"]`)?.focus();
 }
@@ -1621,23 +1856,49 @@ function renderNavigator() {
 
 function phaseReached(phase) {
     const status = state.data.session.phases[phase].status;
-    return status !== 'upcoming' && status !== 'skipped';
+    if (status !== 'upcoming' && status !== 'skipped') return true;
+    return phase === 'research' && Boolean(state.data.session.sections['research-summary']);
+}
+
+function toggleSourcePopover(open) {
+    const popover = $('sourcePopover');
+    const trigger = $('sourceFileBtn');
+    if (!popover || !trigger) return;
+    const next = open ?? popover.hidden;
+    if (!next) {
+        popover.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    const phase = state.ui.phase;
+    const record = viewContext(phase).data.session.phases[phase];
+    popover.replaceChildren(...sourcePopoverContent(context(), record));
+    popover.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    const rect = trigger.getBoundingClientRect();
+    const width = popover.offsetWidth || 360;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    popover.style.top = `${Math.round(rect.bottom + 6)}px`;
+    popover.style.left = `${Math.round(left)}px`;
 }
 
 function renderContextBar() {
-    const { session } = state.data;
+    const { session, view } = state.data;
     const phase = state.ui.phase;
     // The file and time are the shown document's, which may be an earlier one.
     const record = viewContext(phase).data.session.phases[phase];
-    const meta = PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming;
-    const artifact = record.artifact ? h('span', { class: 'context-artifact' },
-        h('code', { class: 'context-path', title: record.artifact, text: record.artifact }),
-        button('Copy artifact path', { iconName: 'copy', hideLabel: true, onClick: () => act.copy(record.artifact) }),
-        editorButton(context(), record.artifact, null, 'open-artifact')) : null;
-    // The agent's next step shows where it works; the Live control follows it from anywhere.
-    const side = session.session.activePhase === phase && session.session.nextAction
-        ? h('p', { class: 'next-action' }, icon('arrow-right'), h('span', { text: session.session.nextAction }))
-        : null;
+    const repeating = partialRepeatPhases(session, view);
+    const updating = repeating.has(phase);
+    const optional = Boolean(PHASE_META[phase]?.optional);
+    const researchEntry = optional ? (session.optionalSkills?.research ?? { status: record.status === 'done' || record.status === 'provided' ? 'completed' : record.status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
+    const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
+    const statusMeta = optional
+        ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
+        : updating
+            ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
+            : (PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming);
+    const nextAction = session.session.activePhase === phase && session.session.nextAction ? session.session.nextAction : null;
+    const statusTip = [statusMeta.label, statusMeta.tip, nextAction ? `Next: ${nextAction}` : null].filter(Boolean).join(' · ');
     const { back, forward } = places.peek();
     const phaseLabel = (key) => PHASE_META[key]?.label ?? key;
     const travelButton = (direction, place) => {
@@ -1651,18 +1912,40 @@ function renderContextBar() {
             onClick: () => travel(direction),
         });
     };
-    // Native append writes null as text, so the side panel is added only when there is one.
-    clear($('contextBar')).append(...[
+    const ctx = context();
+    const popoverOpen = Boolean($('sourcePopover') && !$('sourcePopover').hidden);
+    const sourceTrigger = record.artifact || record.updatedAt
+        ? h('button', {
+            type: 'button',
+            id: 'sourceFileBtn',
+            class: 'btn btn-neutral context-source-btn',
+            'aria-haspopup': 'dialog',
+            'aria-expanded': String(popoverOpen),
+            'aria-controls': 'sourcePopover',
+            dataset: { key: 'source-file-btn' },
+            onclick: () => toggleSourcePopover(),
+        }, icon('file'), h('span', { text: 'Source file' }), icon('chevron', { className: 'source-btn-chev' }))
+        : null;
+    if (!sourceTrigger && popoverOpen) toggleSourcePopover(false);
+    const statusIcon = h('span', {
+        class: ['context-status-icon', `tone-${statusMeta.tone}-fg`],
+        tabindex: '0',
+        role: 'img',
+        'aria-label': statusMeta.label,
+        title: statusTip,
+        dataset: { key: 'context-status' },
+    }, icon(statusMeta.icon));
+    clear($('contextBar')).append(
         h('div', { class: 'context-main' },
             h('span', { class: 'history-nav', role: 'group', 'aria-label': 'Back and forward' }, travelButton('back', back), travelButton('forward', forward)),
             h('h2', { class: 'context-title' }, icon(PHASE_META[phase].icon), PHASE_META[phase].label),
-            badge(meta, { title: meta.tip }),
-            presentationControl(context()),
+            statusIcon,
+            ...executionPlanBadges(ctx, phase),
+            presentationControl(ctx),
             documentSwitcher(phase),
-            artifact && state.ui.presentation === 'focused' ? disclosure(context(), `source-${phase}`, 'context-source', 'Source file', artifact) : artifact,
-            record.updatedAt ? h('span', { class: 'meta', title: session.source?.kind === 'rpi' ? `The file last changed ${fullTime(record.updatedAt)}. The canvas reads it again whenever it changes.` : fullTime(record.updatedAt) }, 'Updated ', relTime(record.updatedAt, context().now)) : null),
-        side ? h('div', { class: 'context-side' }, side) : null,
-    ].filter(Boolean));
+            sourceTrigger),
+    );
+    if (popoverOpen && sourceTrigger) toggleSourcePopover(true);
 }
 
 function renderDocument() {
@@ -1680,8 +1963,26 @@ function renderDocument() {
     const phase = state.ui.phase;
     const earlier = DOCUMENT_NOUNS[phase] ? shownEarlier(phase) : null;
     if (!phaseReached(phase) && !earlier) {
-        const previous = PHASES[PHASES.indexOf(phase) - 1];
         const others = DOCUMENT_NOUNS[phase] && documentsOf(phase).some((doc) => !doc.current && doc.snapshot);
+        if (phase === 'research') {
+            const researchEntry = state.data.session.optionalSkills?.research ?? { status: 'skipped', decidedBy: 'default', reason: null };
+            const heading = researchEntry.status === 'disabled'
+                ? 'Research is disabled'
+                : researchEntry.status === 'requested' || researchEntry.status === 'included'
+                    ? 'Research is queued to run'
+                    : 'Research is optional';
+            body.append(h('div', { class: 'empty-state' },
+                icon(PHASE_META.research.icon, { className: 'empty-icon' }),
+                h('h3', { text: heading }),
+                h('p', { text: 'Core RPI starts with Plan and pulls in rpi-research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
+                others ? h('p', { text: `Earlier ${DOCUMENT_NOUNS[phase]}s from this session are in the Document list above.` }) : null,
+                researchRequestBar(context()),
+                h('div', { class: 'btn-row' },
+                    button(`Go to ${PHASE_META[state.data.session.session.activePhase].label}`, { kind: 'primary', iconName: 'arrow-right', onClick: () => setPhase(state.data.session.session.activePhase) }))));
+            return;
+        }
+        const coreIndex = CORE_PHASES.indexOf(phase);
+        const previous = coreIndex > 0 ? CORE_PHASES[coreIndex - 1] : null;
         body.append(h('div', { class: 'empty-state' },
             icon(PHASE_META[phase].icon, { className: 'empty-icon' }),
             h('h3', { text: `${PHASE_META[phase].label} has not started` }),
@@ -1745,6 +2046,14 @@ function documentSwitcher(phase) {
 
 function renderSteer() {
     const ctx = context();
+    const prefsSlot = $('steerPrefs');
+    if (prefsSlot) {
+        const existing = $('workflowPrefs');
+        if (existing && existing.dataset.taskId === ctx.data.session.id && String(existing.open) !== existing.dataset.renderedOpen) {
+            act.setDetailsOpen('workflow-prefs', existing.open);
+        }
+        clear(prefsSlot).append(workflowPreferencesPanel(ctx));
+    }
     clear($('steerBody')).append(...steerPanel(ctx));
 }
 
@@ -1900,11 +2209,14 @@ function closeLane(returnFocus) {
 /** Describes the focused control so a re-render can find it, or a sensible neighbor when it is gone. */
 function focusKey() {
     const element = document.activeElement;
-    if (!element || element === document.body || !$('workspace').contains(element)) return null;
+    const inWorkspace = $('workspace')?.contains(element);
+    if (!element || element === document.body || !inWorkspace) return null;
     const selection = typeof element.selectionStart === 'number' ? [element.selectionStart, element.selectionEnd] : null;
     const holder = element.closest('[data-item], [data-row]');
+    const skillHolder = element.closest('[data-skill]');
     const fallback = {
         holder: holder ? (holder.dataset.item ? ['item', holder.dataset.item] : ['row', holder.dataset.row]) : null,
+        skill: skillHolder?.dataset.skill ?? null,
         heading: element.closest('.steer-section')?.getAttribute('aria-labelledby') ?? null,
         status: Boolean(element.closest('.status-area')),
     };
@@ -1936,6 +2248,12 @@ function restoreFocus(key) {
         if (key.selection && typeof element.setSelectionRange === 'function') element.setSelectionRange(key.selection[0], key.selection[1]);
         return;
     }
+    // When a skill toggle swaps between Request/Disable and Undo, keep focus on that skill's updated button.
+    if (key.skill) {
+        const root = $('workspace');
+        const replacement = root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"] button`) ?? root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"]`);
+        if (replacement && focusQuietly(replacement)) return;
+    }
     // The control went away: move to its card or row, then to its steering section heading, or to the status area.
     const holder = key.holder ? document.querySelector(`[data-${key.holder[0]}="${CSS.escape(key.holder[1])}"]`) : null;
     if (holder && focusQuietly(holder)) return;
@@ -1956,7 +2274,12 @@ function showNotConnected(next) {
     // The picker fetches when the screen appears; later renders of the same screen keep its list.
     if (entering) loadCopilotSessions();
     render();
-    if (entering) announce('This canvas is not connected to an RPI session. Ask the agent to connect it.');
+    if (entering) {
+        const waiting = next.notConnected?.reason === 'waiting-for-rpi';
+        announce(waiting
+            ? 'Waiting for an RPI session to start. This canvas connects automatically once state is written.'
+            : 'This canvas is not connected to an RPI session. Ask the agent to connect it.');
+    }
 }
 
 /** Leaves the screen once the agent connects the canvas; the next render shows the workspace. */
@@ -2021,13 +2344,16 @@ function renderNotConnected() {
     $('workspace').hidden = true;
     // A page may have only one main element without the hidden attribute.
     $('document').hidden = true;
+    const waiting = answer.notConnected?.reason === 'waiting-for-rpi';
     $('taskTitle').textContent = 'RPI Workflow';
-    document.title = 'RPI Workflow: not connected';
+    document.title = waiting ? 'RPI Workflow: waiting for RPI session' : 'RPI Workflow: not connected';
     const handle = answer.canvas?.handle ?? null;
     const slot = $('canvasBadge');
     slot.hidden = !handle;
     clear(slot).append(...(handle ? [h('span', { class: 'canvas-chip', title: `Messages this canvas sends to the agent start with “RPI canvas ${handle}”.` }, 'Canvas ', h('code', { class: 'canvas-handle', text: handle }))] : []));
-    clear($('taskMeta')).append(h('span', { class: 'badge tone-attention' }, icon('plug'), 'Not connected'));
+    clear($('taskMeta')).append(waiting
+        ? h('span', { class: 'badge tone-accent' }, icon('clock'), 'Waiting for RPI session')
+        : h('span', { class: 'badge tone-attention' }, icon('plug'), 'Not connected'));
     $('sessionBtn').hidden = true;
     const view = $('connectView');
     view.hidden = false;
@@ -2066,9 +2392,11 @@ const offsets = typeof ResizeObserver === 'function' ? new ResizeObserver(() => 
 
 function syncOffsets() {
     const doc = $('document');
+    const bar = $('contextBar');
     const dock = doc.querySelector('.board-dock');
     const pinned = dock && window.getComputedStyle(dock).position === 'sticky';
-    doc.style.setProperty('--rw-context-h', `${$('contextBar').offsetHeight}px`);
+    const barTop = Math.min(0, Number.parseFloat(window.getComputedStyle(bar).top) || 0);
+    doc.style.setProperty('--rw-context-h', `${Math.max(0, bar.offsetHeight + barTop)}px`);
     doc.style.setProperty('--rw-dock-h', `${pinned ? dock.offsetHeight : 0}px`);
 }
 
@@ -2226,7 +2554,7 @@ function toggleAppearance(open) {
 // Keyboard
 
 const SHORTCUTS = [
-    ['1 to 5', 'View Research, Plan, Implement, Review, or Follow-up'],
+    ['1 to 5', 'View Plan, Implement, Review, Follow-up, or Research (optional)'],
     ['n', 'Go to the first item that needs you, then the next'],
     ['f', 'Follow the agent, or stop following'],
     ['[ and ]', 'Previous and next row'],
@@ -2256,8 +2584,9 @@ function focusedRow() {
 
 /** Single-key shortcut hints follow the shortcut switch. */
 function applyShortcutHints() {
-    const hints = [[$('shortcutsBtn'), '?'], [$('legendBtn'), 'l'], [$('navFilter'), '/']];
+    const hints = [[$('openShortcutsBtn'), '?'], [$('legendBtn'), 'l'], [$('navFilter'), '/']];
     for (const [element, key] of hints) {
+        if (!element) continue;
         if (state.ui.shortcuts) element.setAttribute('aria-keyshortcuts', key);
         else element.removeAttribute('aria-keyshortcuts');
     }
@@ -2282,6 +2611,9 @@ function onKeydown(event) {
         } else if (!$('sessionMenu').hidden) {
             toggleSessionMenu(false);
             $('sessionBtn').focus();
+        } else if ($('sourcePopover') && !$('sourcePopover').hidden) {
+            toggleSourcePopover(false);
+            $('sourceFileBtn')?.focus();
         } else if (state.ui.boardLane) {
             const active = document.activeElement;
             closeLane(!active || active === document.body || Boolean(active.closest('[data-lane]')));
@@ -2303,7 +2635,7 @@ function onKeydown(event) {
     if (typing || event.metaKey || event.ctrlKey || event.altKey || !state.ui.shortcuts || !state.data || document.querySelector('dialog[open]')) return;
     const key = event.key;
     if (key >= '1' && key <= '5') {
-        setPhase(PHASES[Number(key) - 1]);
+        setPhase(RAIL_PHASES[Number(key) - 1]);
         $('phaseRail').querySelector('[aria-selected="true"]')?.focus();
     } else if (key === 'n') {
         nextAttention();
@@ -2349,7 +2681,7 @@ function onKeydown(event) {
 /** Decisions waiting for you in phase order, then in the files' order. */
 function attentionItems() {
     const { view } = state.data;
-    const order = (phase) => (PHASES.includes(phase) ? PHASES.indexOf(phase) : PHASES.length);
+    const order = (phase) => (RAIL_PHASES.includes(phase) ? RAIL_PHASES.indexOf(phase) : RAIL_PHASES.length);
     return view.needsYou.map((item, index) => ({ id: item.id, phase: item.phase, index }))
         .sort((a, b) => order(a.phase) - order(b.phase) || a.index - b.index).map((item) => item.id);
 }
@@ -2468,11 +2800,13 @@ function wire() {
     $('steerClose').addEventListener('click', () => closeDrawer(true));
     $('navClose').addEventListener('click', () => closeDrawer(true));
     $('scrim').addEventListener('click', () => closeDrawer(true));
-    $('shortcutsBtn').addEventListener('click', () => $('shortcutsDialog').showModal());
+    $('openShortcutsBtn').addEventListener('click', () => {
+        toggleAppearance(false);
+        $('shortcutsDialog').showModal();
+    });
     $('legendBtn').addEventListener('click', openLegend);
     $('sendBtn').addEventListener('click', () => act.openSend());
     $('sendSheet').addEventListener('close', onSendClose);
-    $('needsBtn').addEventListener('click', nextAttention);
     $('appearanceBtn').addEventListener('click', () => toggleAppearance());
     for (const input of document.querySelectorAll('input[name="theme"]')) {
         input.addEventListener('change', () => savePreferences({ theme: input.value }));
@@ -2481,6 +2815,7 @@ function wire() {
     document.addEventListener('click', (event) => {
         if (!$('appearanceMenu').hidden && !event.target.closest('#appearanceMenu, #appearanceBtn')) toggleAppearance(false);
         if (!$('sessionMenu').hidden && event.target.isConnected && !event.target.closest('#sessionMenu, #sessionBtn')) toggleSessionMenu(false);
+        if ($('sourcePopover') && !$('sourcePopover').hidden && event.target.isConnected && !event.target.closest('#sourcePopover, #sourceFileBtn')) toggleSourcePopover(false);
         if (state.ui.boardLane && event.target.isConnected && !event.target.closest(`${laneSelector(state.ui.boardLane)}, .preview`)) closeLane(false);
     });
     // Focus leaving the open lane for anything but a card's preview closes it, once focus has landed.
@@ -2499,7 +2834,7 @@ function wire() {
         const next = event.relatedTarget;
         if (next instanceof Node && !$('sessionMenu').contains(next) && next !== $('sessionBtn')) toggleSessionMenu(false);
     });
-    $('liveBtn').addEventListener('click', toggleFollowing);
+    $('liveBtn').addEventListener('click', handleLiveClick);
     // Starting to write or choose an answer stops following, so an agent move never takes the page away.
     $('workspace').addEventListener('focusin', (event) => {
         if (event.target.matches?.('textarea, .options input, .composer input')) pauseForInput();
@@ -2534,6 +2869,12 @@ function wire() {
     window.matchMedia('(min-width: 1360px)').addEventListener('change', () => {
         state.ui.drawer = null;
         applyPanels();
+    });
+    $('document').addEventListener('scroll', () => {
+        if ($('sourcePopover') && !$('sourcePopover').hidden) toggleSourcePopover(false);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+        if ($('sourcePopover') && !$('sourcePopover').hidden) toggleSourcePopover(false);
     });
     applyPreferences({ theme: document.documentElement.dataset.theme, contrast: document.documentElement.dataset.contrast });
 }

@@ -693,6 +693,67 @@ describe('server following and task switching', () => {
         await server.stop();
         store.close();
     });
+
+    it('refreshes changed RPI files from disk on get_state even when pageConnected is false and polling is off', async (t) => {
+        const dir = path.join(tmp, 'stale-get-state');
+        await writeFixtureWorkspace(dir);
+        await writeJson(dir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Plan',
+            status: 'active',
+            session_status: 'running',
+            optional_skills: {
+                challenger: { status: 'skipped', decided_by: 'default', reason: null },
+                research: { status: 'skipped', decided_by: 'default', reason: null },
+                plan_critique: { status: 'included', decided_by: 'agent', reason: 'Multi-phase plan' },
+                refine: { status: 'skipped', decided_by: 'default', reason: null },
+                walkthrough: { status: 'skipped', decided_by: 'default', reason: null },
+            },
+            execution_metadata: { review_isolation: null, critique_isolation: null, refine_isolation: null, subagent_runs: [] },
+        });
+        const store = createStore({ root: path.join(tmp, 'stale-get-state-store') });
+        t.after(() => store.close());
+        const sources = createSourceController({ store, intervalMs: 60000 });
+        const record = { instanceId: 'i-headless', sessionId: '', source: null, server: { address: 'http://127.0.0.1:1/', editor: null, clientInfo: null, streamClients: 0, rebind: () => {} } };
+        sources.attach(record, await sources.prepare({ state: PATHS.rootState }, { candidates: [dir] }));
+        await sources.settled(record);
+        t.after(() => sources.detach(record));
+
+        const handlers = createActionHandlers({ getInstance: (id) => (id === 'i-headless' ? record : undefined), store, makeError });
+        const before = await handlers.get_state({ instanceId: 'i-headless', input: {} });
+        assert.equal(before.pageConnected, false);
+        assert.equal(before.source.polling, false);
+        assert.equal(before.activePhase, 'plan');
+        assert.equal(before.optionalSkills.refine.status, 'skipped');
+
+        // Edit state.json and plan file on disk while pageConnected remains false and polling is off
+        const later = new Date(Date.now() + 5000);
+        await writeJson(dir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Review',
+            status: 'active',
+            session_status: 'running',
+            prioritized_follow_ups: [],
+            optional_skills: {
+                challenger: { status: 'skipped', decided_by: 'default', reason: null },
+                research: { status: 'skipped', decided_by: 'default', reason: null },
+                plan_critique: { status: 'completed', decided_by: 'agent', reason: 'Done' },
+                refine: { status: 'requested', decided_by: 'canvas', reason: 'User asked' },
+                walkthrough: { status: 'skipped', decided_by: 'default', reason: null },
+            },
+            execution_metadata: { review_isolation: 'fresh-subagent', critique_isolation: 'fresh-subagent', refine_isolation: null, subagent_runs: [] },
+        });
+        await fs.utimes(path.join(dir, PATHS.rootState), later, later);
+
+        // Calling get_state directly (without show_task) must reflect disk edits immediately
+        const after = await handlers.get_state({ instanceId: 'i-headless', input: {} });
+        assert.equal(after.pageConnected, false);
+        assert.equal(after.source.polling, false);
+        assert.equal(after.activePhase, 'review');
+        assert.equal(after.phases.followup, 'upcoming');
+        assert.equal(after.optionalSkills.refine.status, 'requested');
+        assert.equal(after.executionMetadata.reviewIsolation, 'fresh-subagent');
+    });
 });
 
 describe('binding a canvas to a Copilot session', () => {
@@ -765,7 +826,99 @@ describe('binding a canvas to a Copilot session', () => {
         await assert.rejects(sources.prepare({ session: BOUND, state: PATHS.plan }), { code: 'invalid_input' }, 'not a state file');
         await assert.rejects(sources.prepare({ session: UNKNOWN, task: 'current' }), { code: 'session_not_found' });
         await assert.rejects(sources.prepare({ session: NO_YAML, task: 'current' }), { code: 'session_no_workspace' });
-        await assert.rejects(sources.prepare({ session: NO_TRACKING, task: 'current' }), { code: 'session_no_tracking' });
+        await assert.rejects(sources.prepare({ session: NO_TRACKING, state: PATHS.rootState }), { code: 'session_no_tracking' }, 'explicit state path still rejects when tracking folder is absent');
+    });
+
+    it('enters waiting-for-rpi on task: current when .copilot-tracking or state is absent, and auto-connects via get_state and polling', async (t) => {
+        const store = createStore({ root: path.join(scratch, 'store-waiting') });
+        t.after(() => store.close());
+        const sources = createSourceController({ store, sessionRoot: () => stateRoot, ownSessionId: () => OWN, intervalMs: 25 });
+
+        // 1) Session with existing workspace dir but no .copilot-tracking yet -> waiting-for-rpi (not an error)
+        const waitDir = path.join(scratch, 'fresh-repo');
+        const WAIT_SESSION = 'aaaa1111-2222-4333-8444-555566667777';
+        await fs.mkdir(waitDir, { recursive: true });
+        await writeSession(WAIT_SESSION, [`cwd: ${waitDir}`]);
+
+        const prepared = await sources.prepare({ session: WAIT_SESSION, task: 'current' });
+        assert.deepEqual([prepared.source.kind, prepared.source.reason, prepared.source.boundSession], ['none', 'waiting-for-rpi', WAIT_SESSION]);
+
+        // Attach to an instance and verify show_task + get_state with empty .copilot-tracking (no rpi-sessions state yet)
+        let rebinds = 0;
+        const instance = {
+            instanceId: 'i-wait',
+            handle: 'WAIT',
+            server: { url: 'http://127.0.0.1:1/', address: 'http://127.0.0.1:1/', clientInfo: null, streamClients: 0, notifyReload: () => {}, rebind: () => { rebinds += 1; } },
+            sessionId: '',
+            source: null,
+        };
+        sources.attach(instance, prepared);
+        const handlers = createActionHandlers({
+            getInstance: (id) => (id === 'i-wait' ? instance : undefined),
+            store,
+            makeError,
+            async switchSource(target, request, context) {
+                return sources.show(target, request, { candidates: [context.workingDirectory, waitDir] });
+            },
+        });
+
+        // Create real .copilot-tracking without any rpi-sessions/*-state.json yet; show_task must stay in waiting-for-rpi
+        await fs.mkdir(path.join(waitDir, '.copilot-tracking', 'rpi-sessions'), { recursive: true });
+        const shownWaiting = await handlers.show_task({ instanceId: 'i-wait', input: { session: WAIT_SESSION, task: 'current' } });
+        assert.equal(shownWaiting.connected, false);
+        assert.equal(shownWaiting.waiting, true);
+        assert.equal(shownWaiting.source.reason, 'waiting-for-rpi');
+        assert.equal(shownWaiting.source.boundSession, WAIT_SESSION);
+
+        const stateWaiting = await handlers.get_state({ instanceId: 'i-wait', input: {} });
+        assert.equal(stateWaiting.connected, false);
+        assert.equal(stateWaiting.waiting, true);
+        assert.equal(stateWaiting.source.reason, 'waiting-for-rpi');
+
+        // Now write the first state file; get_state (with pageConnected: false) auto-connects immediately!
+        await writeFixtureWorkspace(waitDir);
+        const stateConnected = await handlers.get_state({ instanceId: 'i-wait', input: {} });
+        assert.equal(stateConnected.source.kind, 'rpi');
+        assert.equal(stateConnected.source.taskId, ROOT_TASK);
+        assert.equal(stateConnected.source.boundSession, WAIT_SESSION);
+        assert.ok(rebinds >= 2, 'rebind fired on transition into connected RPI session');
+        sources.detach(instance);
+
+        // 2) Live polling auto-connect when a page is connected, while refusing a symlinked .copilot-tracking
+        const pollDir = path.join(scratch, 'poll-repo');
+        const POLL_SESSION = 'bbbb1111-2222-4333-8444-555566667777';
+        await fs.mkdir(pollDir, { recursive: true });
+        await writeSession(POLL_SESSION, [`cwd: ${pollDir}`]);
+        let pollRebinds = 0;
+        const pollRecord = {
+            instanceId: 'i-poll',
+            sessionId: '',
+            source: null,
+            server: { streamClients: 1, rebind: () => { pollRebinds += 1; } },
+        };
+        sources.attach(pollRecord, await sources.prepare({ session: POLL_SESSION, task: 'current' }));
+        pollRecord.source.follower.start();
+        await writeFixtureWorkspace(pollDir);
+        for (let attempt = 0; attempt < 40 && pollRecord.source.kind !== 'rpi'; attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(pollRecord.source.kind, 'rpi', 'waiting poller auto-connects once state appears');
+        assert.equal(pollRecord.source.taskId, ROOT_TASK);
+        assert.ok(pollRebinds >= 2, 'rebind broadcasts SSE reload on auto-connect');
+        sources.detach(pollRecord);
+
+        // 3) Creating a symlinked .copilot-tracking while waiting must NEVER auto-connect
+        const symWaitDir = path.join(scratch, 'sym-wait-repo');
+        const SYM_SESSION = 'cccc1111-2222-4333-8444-555566667777';
+        await fs.mkdir(symWaitDir, { recursive: true });
+        await writeSession(SYM_SESSION, [`cwd: ${symWaitDir}`]);
+        const symRecord = { instanceId: 'i-sym', sessionId: '', source: null, server: { streamClients: 0, rebind: () => {} } };
+        sources.attach(symRecord, await sources.prepare({ session: SYM_SESSION, task: 'current' }));
+        if (await symlinkOrSkip(t, path.join(boundRoot, '.copilot-tracking'), path.join(symWaitDir, '.copilot-tracking'), 'dir')) {
+            await symRecord.source.follower.refreshIfChanged();
+            assert.equal(symRecord.source.kind, 'none', 'symlinked .copilot-tracking is never auto-connected');
+        }
+        sources.detach(symRecord);
     });
 
     it('refuses a bound workspace whose tracking folder is a symbolic link', async (t) => {

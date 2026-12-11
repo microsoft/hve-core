@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas Style Guide
 description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-11
 ms.topic: reference
 keywords:
   - canvas
@@ -102,6 +102,8 @@ Every status pairs an icon and a word with its hue. These are the only vocabular
 | Priority           | High (double chevron up, danger); Medium (equals, attention); Low (chevron down, accent)                                                                                                                                                                                                                                                                                                                     |
 | Risk type          | Risk (alert, severe); Open question (question, accent); Further research (magnifier, teal); Assumption (light bulb, attention); Dependency (branch, muted); Issue or blocker (x circle, danger); other words (info, muted)                                                                                                                                                                                   |
 | Validation         | Passed (check, success); Failed (x circle, danger); Skipped (dash, muted); Unavailable (slashed circle, muted)                                                                                                                                                                                                                                                                                               |
+| Optional skill     | Included by agent (sparkle, agent); Included (check, accent); Requested (person, user); Disabled (slashed circle, muted); Optional (hollow circle, muted); Skipped by agent (dashed circle, muted); Running (filled dot, accent); Completed (check circle, success); Pending: Request (person, user); Pending: Disable (slashed circle, attention); Sent (send, accent)                                      |
+| Isolation mode     | Fresh subagent (shield check, teal); Fresh session (shield check, teal); Inline (info, muted)                                                                                                                                                                                                                                                                                                                |
 | Voice              | You (person, user); Agent (sparkle, agent)                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Typography
@@ -138,19 +140,20 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 ## Layout
 
 ```text
-+------------------------------------------------------------------------------------------+
-| [=] Task title  Research - Plan - Implement - Review - Follow-up  Needs you 3  Send 2  Live |
-+--------------+-------------------------------------------------------------+-------------+
-| Navigator    | Context bar: phase, artifact, updated, readiness, actions    | Steer       |
-|  filter      |-------------------------------------------------------------|  Needs your |
-|  outline     | Row text (70ch)                    | Margin: decisions,      |  input      |
-|  items       |                                    | notes, comments         |  Decided    |
-|              | Row text                           | Margin                  |  Feedback   |
-|              | ...                                                          |  Add input  |
-+--------------+-------------------------------------------------------------+-------------+
++------------------------------------------------------------------------------------------------------+
+| [=] Task title   Plan (Challenge Critique) - Implement - Review (Refine) - Follow-up | Research  Send  Live |
++--------------+-------------------------------------------------------------------------+-------------+
+| Navigator    | Context bar: phase icon, clickable preference badges, View, Source file | Preferences |
+|  (collapsed  |-------------------------------------------------------------------------| Steer       |
+|   by default)| Row text (70ch)                    | Margin: decisions,                 |  Needs your |
+|              |                                    | notes, comments                    |  input      |
+|              | Row text                           | Margin                             |  Decided    |
+|              | ...                                                                     |  Feedback   |
+|              |                                                                         |  Add input  |
++--------------+-------------------------------------------------------------------------+-------------+
 ```
 
-* Regions: header (48px), navigator (264px, `--rw-nav-w`), document (fluid), steering panel (336px, `--rw-steer-w`). The navigator and steering panel use `--rw-bg-subtle`.
+* Regions: header (48px-52px, single-row topbar with subtext optional phases beneath Plan and Review, overloaded Live / Needs you / Follow agent button, and Keyboard shortcuts tucked inside Appearance & settings), navigator (264px, `--rw-nav-w`, minimized by default), document (fluid, single-line 44px context bar with anchored Source file popover), steering panel (336px, `--rw-steer-w`, with collapsible Workflow preferences above Steer). The header, navigator, and steering panel use `--rw-bg-subtle`.
 * Session line: the line under the task title starts with the session button, a 20px bordered chip with the nodes icon, the session name, the loop count ("Offline trail maps · 2 loops"), and a chevron that turns when its menu is open. It keeps its natural width up to 30 characters and never shrinks below it while the line has room.
   For a real session, the follow state comes next: the active icon and "Following" in the accent hue, or the pause icon and "Paused" in the attention hue followed by a Resume following link button. Assistive technology hears "Following the running loop" or "Paused: following the running loop is paused".
 * Source label: the session line continues with where the content comes from.
@@ -159,7 +162,7 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
   The sample shows its "Sample session" badge instead.
   When space runs out, the repository and branch shorten first, then the task ID down to 9 characters, and the parent link keeps at least 14 characters. The line clips rather than run under the phase rail.
   Each shortened part keeps its full text in a tooltip, and the header height never changes.
-* The steering panel docks at 1360px canvas width and wider; the navigator docks at 720px and wider. Below those widths each opens as a modal drawer from its edge over a scrim, with the rest of the page inert.
+* The steering panel docks at 1360px canvas width and wider; the navigator starts minimized by default and docks at 720px and wider when opened from the top-left toggle (or `b` / `/`). Below those widths each opens as a modal drawer from its edge over a scrim, with the rest of the page inert.
 * Document rows show their margin column (272px, `--rw-margin-w`) when the document column is at least 800px wide (a container query on the document, not the window), so a 1440px canvas with both panels docked keeps its margins. Narrower, the margin's annotations follow the row text in reading order.
 * Only the navigator, the document, and the steering panel scroll; the page itself never scrolls. The sticky header and context bar reserve scroll padding so a focused element is never hidden beneath them.
 * Below 1400px the phase rail moves to its own full-width header row. Below 720px the Needs you, Review and send, Live, and follow state labels become icon-only with their names kept for assistive technology; below 560px the source label hides, the session button narrows to 24 characters, and the rail shows icons plus the viewed phase's label. Content reflows at 320px without horizontal scrolling of text.
@@ -251,7 +254,7 @@ Decision cards are the heart of the canvas. Each card states what is being decid
 
 ## Steering Panel
 
-The panel is the person's control center. Its sections always appear in this order, so help and actions are found in the same place across phases:
+The panel starts with a collapsible **Workflow preferences** drawer (collapsed by default, with a count badge for active or pending session/coordinator preferences, per-phase execution controls, and **Save to AGENTS.md** / **Save to RPI skill** actions) directly above **Steer**. Below **Steer**, sections always appear in this order, so help and actions are found in the same place across phases:
 
 1. Needs your input: every decision awaiting the person, across phases, each a link to its card that names its phase. Read-backs do not wait on the person and are not listed here.
 2. Recorded decisions: two counts, "8 decisions the agent recorded" in the agent tone and "3 decisions you made" in the user tone, each a link to the first such decision, in the viewed phase when it has one, with its ID's go-to chip.

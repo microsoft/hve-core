@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { badge, button, chip, h, icon, idChip, idTag, known, plural, SEVERITY, TASK_STATUS } from './dom.mjs';
-import { artifactDir, decisionCard, decisionsRow, marginNote, md, mdInline, recordRow, row, rowActions, sectionBody, table, traceStrip, updatedMark } from './components.mjs';
+import { artifactDir, decisionCard, decisionsRow, freshContextBadges, marginNote, md, mdInline, optionalSkillControl, recordRow, row, rowActions, sectionBody, table, traceStrip, updatedMark } from './components.mjs';
 import { markLegend, renderDiagram } from './diagram.mjs';
 import { anchoredDecisions, decisionsOutline, notesFor } from './view-research.mjs';
 
@@ -141,11 +141,18 @@ export function renderView(ctx) {
         actions: rowActions(ctx, { sectionId: 'plan-summary', rowId: 'plan-summary' }),
         body: [sectionBody(ctx, 'plan-summary'), readiness ? h('p', { class: 'readiness-line' }, icon(readiness.status === 'ready' ? 'check' : 'hand'), h('span', null, mdInline(ctx, readiness.text, { doc: 'plan' }))) : null,
             ctx.data.session.sections['plan-unknowns'] ? h('div', { class: 'callout' }, icon('bulb', { className: 'callout-icon' }), h('div', { class: 'callout-body' }, updatedMark(ctx, 'plan-unknowns'), sectionBody(ctx, 'plan-unknowns'))) : null],
-        margin: [critique ? h('article', { class: ['card', 'critique-card', critique.run ? `is-${critique.run}` : null] },
-            h('header', { class: 'card-head' }, icon('shield-check', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Plan critique' }), runBadge(critique) ?? verdictBadge(critique.verdict)),
-            ...critiqueProgress(critique),
-            critique.run ? null : h('p', { class: 'meta', text: `${plural(critique.findings.length, 'finding')}.${critique.setting ? ` Setting: ${critique.setting}.` : ''}` }),
-            h('div', { class: 'btn-row' }, button(critique.run ? 'Go to the critique' : 'Review findings', { iconName: 'arrow-down', onClick: () => ctx.act.navigate('critique') }))) : null],
+        margin: [
+            critique ? h('article', { class: ['card', 'critique-card', critique.run ? `is-${critique.run}` : null] },
+                h('header', { class: 'card-head' }, icon('shield-check', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Critique' }), runBadge(critique) ?? verdictBadge(critique.verdict)),
+                ...critiqueProgress(critique),
+                critique.run ? null : h('p', { class: 'meta', text: `${plural(critique.findings.length, 'finding')}.${critique.setting ? ` Setting: ${critique.setting}.` : ''}` }),
+                h('div', { class: 'btn-row' }, button(critique.run ? 'Go to the critique' : 'Review findings', { iconName: 'arrow-down', onClick: () => ctx.act.navigate('critique') }))) : null,
+            ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'plan' } },
+                h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional planning phases' })),
+                h('div', { class: 'skill-inline-list' },
+                    optionalSkillControl(ctx, 'research', { prefix: 'plan-', variant: 'row' }),
+                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-', variant: 'row' }))),
+        ].filter(Boolean),
     }));
 
     // A plan without a Before draws only its After, whatever view was last chosen.
@@ -208,7 +215,10 @@ export function renderView(ctx) {
     rows.push(row(ctx, {
         id: 'critique', idLabel: null, title: 'Critique', level: 2,
         secondary: !critique || (!critique.run && critique.findings.length === 0),
-        badges: runBadge(critique, true) ? [runBadge(critique, true)] : critique?.verdict ? [badge({ icon: critique.verdict === 'Pass' ? 'check' : 'pencil', label: `Verdict: ${critique.verdict}`, tone: critique.verdict === 'Pass' ? 'success' : 'attention' })] : [],
+        badges: [
+            ...(runBadge(critique, true) ? [runBadge(critique, true)] : critique?.verdict ? [badge({ icon: critique.verdict === 'Pass' ? 'check' : 'pencil', label: `Verdict: ${critique.verdict}`, tone: critique.verdict === 'Pass' ? 'success' : 'attention' })] : []),
+            ...freshContextBadges(ctx, 'critique'),
+        ],
         body: critique ? [
             critique.lenses?.length ? h('ol', { class: 'lens-list', 'aria-label': 'Critique lenses' }, critique.lenses.map((lens) => h('li', { class: ['lens-item', `is-${lens.status.replace(' ', '-')}`] }, badge(LENS_STATUS[lens.status] ?? LENS_STATUS.complete), h('span', { class: 'lens-name', text: lens.lens })))) : null,
             ...critiqueProgress(critique),

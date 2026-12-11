@@ -1,8 +1,8 @@
 ---
 title: RPI Workflow Canvas
-description: Canvas extension for following and steering RPI sessions through research, planning, implementation, review, and follow-up
+description: Canvas extension for following and steering RPI sessions through planning, implementation, review, follow-up, and optional skills
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-11
 ms.topic: reference
 keywords:
   - canvas
@@ -18,22 +18,43 @@ keywords:
 
 The RPI Workflow canvas (`hve-core-rpi-workflow`) is a shared surface for an RPI session. You read, decide, edit, and steer here, and the agent reports its work, asks for decisions, and reads back how it understood you. For a step-by-step guide with screenshots from a real session, see [RPI Workflow Canvas](https://github.com/microsoft/hve-core/blob/main/docs/rpi/rpi-workflow-canvas.md).
 
+The canvas reflects the Plan-first core lifecycle (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it on the top phase rail (indicated by circle-checkmark icons rather than a bulky badge), **Challenge** and **Critique** as compact subtext items under **Plan**, and **Refine** as a subtext item under **Review**. All optional-phase and per-phase execution controls live inside the collapsible **Workflow preferences** drawer above **Steer**.
+
 The canvas adapts to the phase you view:
 
-* Research: a summary with readiness, what you may not know, a questions tracker, findings with evidence state and confidence, alternatives, risks, research lanes, and the evidence log
-* Plan: a summary with the critique verdict, a change map, phases and tasks that expand in place, requirement coverage, and critique findings
+* Plan (core step 1): a summary with the critique verdict, fresh-context isolation and subagent model/effort badges, execution indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model`), contextual **Optional planning phases** controls for **Research** and **Critique**, a change map, phases and tasks that expand in place, requirement coverage, and critique findings
   * The change map draws the plan's After, with a Before and After switch only when the plan has a Before. It groups parts in boxes where changes land and marks each change with a border and a tag naming its phases.
   * You can highlight a phase, select a part to list the tasks that change it, and read the plan's walk-through of the map under it.
   * While the critique runs, the view shows the lens in progress and the findings so far, and while the plan is revised, how many findings are addressed. Plan text the agent changed in the last ten minutes is marked Updated.
-* Implement: the task board, pinned under the phase title with its progress beside its title
+* Implement (core step 2): the task board, pinned under the phase title with its progress beside its title
   * Its three lanes, Backlog, In progress, and Done, each show one card: the next task ready to start, the agent's task, and the task finished last. A lane with more cards opens as a dropdown that lists them all.
   * A card shows its task's ID, title, and markers for work paused for you or blocked, and the agent's card shows its latest activity. Hovering a card previews the task, and clicking it goes to the task in Phases and tasks, which shows All when its filter would hide it.
   * Live sessions mark a task paused when a decision waiting on you names it in its impact, and blocked when a blocker names it.
   * Below the board, Phases and tasks from the plan show what is in progress by default, with Backlog, Done, and All. An expanded task also shows its changes, discoveries, and trace, and asks the agent to do it next or skip it.
   * The change map marks each change done, in progress, or still needed, puts a status on each phase's tab, and lists a changed part's tasks when you select it.
   * Then come changes grouped by task with files and validation, discoveries grouped by kind with their plan updates, business alignment, and blockers.
-* Review: acceptance (`rpi-review`) and subtractive refinement (`rpi-refine`) assessments together with severity and per-review counts, `RV-xxx` (`Expected` and `Observed`) and `RF-xxx` (`Current state` and `Remove or rework` with dimension tags) findings, the agent's `RD-xxx` and `FD-xxx` decisions with Question this decision, and the unified decision history
-* Follow-up: ranked follow-ups with Select and Skip, and the loops in this session as a tree, parent first
+* Review (core step 3): acceptance (`rpi-review`) and optional subtractive refinement (`rpi-refine`) assessments with fresh-context isolation (`Fresh subagent`, `Fresh session`, or `Inline`), subagent model/effort badges, and contextual **Optional refinement** Request/Disable controls.
+  Shows severity and per-review counts, `RV-xxx` (`Expected` and `Observed`) and `RF-xxx` (`Current state` and `Remove or rework` with dimension tags) findings, the agent's `RD-xxx` and `FD-xxx` decisions with Question this decision, and the unified decision history.
+* Follow-up (core step 4): ranked follow-ups with Select and Skip, and the loops in this session as a tree, parent first
+* Research (optional): a summary with readiness, what you may not know, a questions tracker, findings with evidence state and confidence, alternatives, risks, research lanes, and the evidence log; when Research has not run on a Plan-first task, the view explains that Research is optional and offers a direct **Request** button
+
+### Optional Phases and Workflow Preferences
+
+Optional phases (**Challenge**, **Critique**, **Refine**, and **Research**) appear compactly on the top phase rail using circle-checkmark icons (dotted circle = optional, solid circle = scheduled/requested, filled dot = running, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled) without consuming a separate toolbar strip:
+
+* **Challenge** (`rpi-challenger`) and **Critique** (`rpi-plan-critique`) sit as clickable subtext beneath **Plan**.
+* **Refine** (`rpi-refine`) sits as clickable subtext beneath **Review**.
+* **Research** (`rpi-research`) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green circle-slash indicator while updating).
+
+Above **Steer** in the right steering panel, a collapsible **Workflow preferences** drawer (collapsed by default, with a live count badge) unifies optional-phase toggles and per-phase execution settings for this session or coordinator:
+
+* Choose any core phase (**Plan**, **Implement**, **Review**, **Follow-up**) or optional phase (**Challenge**, **Critique**, **Refine**, **Research**). Optional phases expose one-click **Request**, **Enable**, **Skip** (when running), **Disable**, and **Undo** controls right above the execution settings (**This session** / **New session** / **Coordinator**, **Auto subagents** / **Always subagents** / **No subagents**, editable debounced Model combobox, and optional phase instruction).
+* Active and pending preferences surface as structured phase cards under **Active & pending** and as clickable jump-to-edit badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents` with preferred model in its tooltip, and `Custom instruction`) beside the phase status icon and anchored **Source file** popover inside the single-line context bar.
+* Use the filled **Save to AGENTS.md** or **Save to RPI skill** action buttons (`kind: "save-instructions"`) when you want the agent or coordinator (optionally via a parallel subagent) to write those preferences into `AGENTS.md` or a repo-level skill loaded automatically with RPI, without requiring the canvas to parse those files.
+
+In a multi-session Project Coordinator workflow, update the canvas with `show_task` or `open_canvas({ session: "<active-session-id>" })` as phases hand off so user canvas feedback routes to whichever session is actively running the current phase.
+
+State files without `optional_skills`, `execution_plan`, or `execution_metadata` remain backward compatible: the canvas infers initial optional-phase states from `confirmed_decisions` (`Planning critique`, `Review step`, `Research disposition`) and existing artifacts, defaults `execution_plan` entries to `current-session` and `auto` subagents, and tolerates optional `challenge` and `walkthrough` pointers in `artifact_paths` and `documents`.
 
 ### Information Detail
 
@@ -64,7 +85,7 @@ The canvas follows those files while it is open and never changes them. What you
   Under the title, the session button names the session and counts its loops; it opens the session menu, which lists the session's loops as a tree,
   then the [session picker](#session-picker), and, for a real session, the workspace's other sessions.
   Next comes the canvas badge with the handle that starts this canvas's messages; it never shrinks. For a real session, the line continues with the task ID, the repository and branch, and, for a child loop, a link to its parent task. In a narrow header the session name shortens first, then the task details give way.
-* The navigator on the left outlines the viewed phase and filters it.
+* The navigator on the left outlines the viewed phase and filters it. It starts minimized by default; select the top-left panel toggle (or press `b` or `/`) to open it.
 * The document fills the middle. Its context bar starts with Back and Forward, then names the phase, its status, the artifact path with Copy and, when the canvas runs in VS Code, Open in VS Code, when the file last changed, and, in the phase the agent works in, its next action. Sections of a real artifact that no other row shows appear, collapsed, in the phase's record row.
 * The steering panel on the right always lists, in order: Needs your input, Recorded decisions, Your feedback, and Add input. A decision with no row to sit beside appears there as a full card. Recorded decisions shows two counts, the decisions the agent recorded and the ones you made, each going to the first of them, in the phase you view when it has one.
 * Times read in your language, such as "5 minutes ago", and hovering one shows the full date and time in your time zone.
@@ -195,7 +216,9 @@ A website source reads as the research file wrote it, with its link labeled by i
 
 Relative links in research, plans, changes records, and reviews, such as a task's References, open the same way. A code span after the link's colon, as in `` [path](path): `symbol` ``, sets the place. The file sheet for a change offers Show the file and Open in VS Code.
 
-A cited path that is not a file in the workspace appears in the problems list, and the RPI Agent fixes it. The research template asks for each code location as a workspace-relative path followed by its heading or symbol in backticks, with several locations separated by semicolons.
+Cross-repo and external code citations (such as `repo@ref:path/to/file.ts`, `owner/repo@ref:path`, or `../other-repo/file.ts`) render cleanly with an external repository badge without warning.
+A plain workspace-relative path that is not a file in this workspace appears in the problems list so the RPI Agent can fix it.
+The research template asks for each code location as a workspace-relative path (or repo-prefixed external reference) followed by its heading or symbol in backticks, with several locations separated by semicolons.
 
 ## Requirements
 
@@ -234,7 +257,10 @@ To show a task in another local Copilot session, pass that session's ID with a `
 ```
 
 `session` alone shows that session's current task, and `session` with `task` shows a task of that session by its ID or as `current`. The canvas reads the session's workspace from `workspace.yaml` in the session's folder under `~/.copilot/session-state/`, or under `COPILOT_HOME` when that is set.
-An open that cannot read the session fails with the reason, such as a session that is not on this machine or a workspace with no `.copilot-tracking` folder. A reopen of such a canvas shows Not connected with the same reason. Cloud sessions have no local workspace, so this input does not reach them. The canvas refuses a session ID that is not a UUID, a state path outside that workspace's `.copilot-tracking` folder, and a tracking folder that is a symbolic link.
+When `open_canvas` or `show_task` targets `task: "current"` (or `session` alone) on an existing workspace before `.copilot-tracking/` or its first `*-state.json` exists, the canvas enters a calm waiting state (`waiting-for-rpi`) and connects automatically as soon as state is written (via live polling while open and on `get_state`).
+An open that cannot read the session fails with the reason, such as a session that is not on this machine, a missing workspace directory, or a tracking folder that is a symbolic link.
+A reopen of a remembered canvas whose session is gone shows Not connected with the reason. Cloud sessions have no local workspace, so this input does not reach them.
+The canvas refuses a session ID that is not a UUID, a state path outside that workspace's `.copilot-tracking` folder, and a tracking folder that is a symbolic link.
 
 Opening a canvas without input keeps what it shows. When the host reopens a canvas, it repeats an input the canvas was opened with: after an extension reload, its latest open's input, and after a restart of the chat session, its first open's input. The canvas cannot tell that input from a new request, so any open of a canvas that is not open yet, in a conversation that has shown it, returns it to what it showed last.
 An open of a canvas that is already showing works as usual. When a reopen overrides an open's input, the open result says so; use `show_task` to show another task.
@@ -340,9 +366,12 @@ When the page cannot render a task, it says why and offers Retry, and `get_state
 | State                     | `load_scenario`         | Loads the sample at a stage; refuses to overwrite user changes unless `replace` is true, then backs them up                                                                                                                                                                                                                                                                                                                                                                                |
 | State                     | `show_task`             | Shows an RPI task from the workspace (`state`, `current`, or a task ID), or from another local session when `session` is given, with `state` relative to that session's workspace; or the sample (`sample` with an optional stage). A task that is not running pauses following                                                                                                                                                                                                            |
 | State                     | `set_sessions`          | Sets the Copilot sessions this chat started, which the picker lists first, in the order given. Replaces the list, up to 50 session IDs; an empty list clears it. Kept until the canvas closes                                                                                                                                                                                                                                                                                              |
+| Models                    | `set_models`            | Sets optional model ID suggestions (alphanumerically sorted, up to 200) for the Workflow preferences Model combobox; never required, and freeform entry is always supported                                                                                                                                                                                                                                                                                                                |
 | Session                   | `update_session`        | Sets the agent's phase, task and session status, mode, next action, or a phase status (done, active, upcoming, paused, blocked, skipped, or provided)                                                                                                                                                                                                                                                                                                                                      |
+| Session                   | `set_optional_skill`    | Updates one optional phase entry (`challenger`, `research`, `plan_critique`, or `refine`) on the sample session while preserving user/canvas overrides; refused with `source_managed` on file-backed sessions                                                                                                                                                                                                                                                                              |
+| Session                   | `set_execution_plan`    | Updates one phase's execution plan (`target`, `subagents`, `model`, `note`) on the sample session; refused with `source_managed` on file-backed sessions                                                                                                                                                                                                                                                                                                                                   |
 | Decisions and feedback    | `upsert_decision`       | Asks the user for a decision (owner `user`) or records an agent decision the user can override (owner `agent`)                                                                                                                                                                                                                                                                                                                                                                             |
-| Decisions and feedback    | `take_feedback`         | Collects what the user has for the agent in every loop of the session and marks it sent: with `checkpoint: true`, only the items the user queued; otherwise every unsent item. Also returns sent items without a read-back, marked `alreadySent` and unchanged. Each item has its `taskId`, and each suggested edit its full text and line changes; skips items being sent                                                                                                                 |
+| Decisions and feedback    | `take_feedback`         | Collects user items across every loop and marks them sent (with `checkpoint: true`, queued only; also returns unacknowledged `alreadySent` items). Supports `skill-control` (`skill`, `action`: `request`/`disable`/`skip`, `desiredStatus`), `workflow-pref` (`phase`, `target`, `subagents`, `model`, `note`), and `save-instructions` (`destination`: `agents-md`/`rpi-skill`, `summary`, `items`); skips items being sent                                                              |
 | Decisions and feedback    | `record_interpretation` | Reads back how the agent understood an item and what it changes, and applies it unless `applied` is false; takes `taskId`, which is required when the item went out with items from other tasks                                                                                                                                                                                                                                                                                            |
 | Implementation            | `update_task`           | Changes a task's status, adds guidance, or links the decision that paused it                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Implementation            | `record_change`         | Records completed work with its behavior, files, and validation                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -354,7 +383,7 @@ When the page cannot render a task, it says why and offers Retry, and `get_state
 | Navigation and appearance | `focus_item`            | Switches to an item's phase, scrolls to it, and highlights it once                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Navigation and appearance | `set_appearance`        | Sets the theme (`system`, `light`, or `dark`) and contrast (`standard` or `more`)                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-On a canvas that shows a real session, `update_session`, `update_task`, `record_change`, `record_discovery`, `update_finding`, `update_section`, and `upsert_decision` for a decision from the files return `source_managed`; change the file instead, and the canvas follows. Questions for the user, read-backs, activity, research lanes, focus, and appearance work on both kinds of canvas.
+On a canvas that shows a real session, `update_session`, `set_optional_skill`, `set_execution_plan`, `update_task`, `record_change`, `record_discovery`, `update_finding`, `update_section`, and `upsert_decision` for a decision from the files return `source_managed`; change the file instead, and the canvas follows. Questions for the user, read-backs, activity, research lanes, focus, and appearance work on both kinds of canvas.
 
 On a canvas that is not connected, `get_state` reports `connected: false`, the reason, and the next step, and every other action except `show_task`, `load_scenario`, `set_sessions`, and `set_appearance` returns `not_connected`. Connect it with `show_task` and the session's state file, or `task: "current"`.
 
@@ -364,7 +393,7 @@ Feedback text, notes, and section Markdown come from the user, so agents treat t
 
 | Key                              | Action                                                                           |
 |----------------------------------|----------------------------------------------------------------------------------|
-| `1` to `5`                       | View Research, Plan, Implement, Review, or Follow-up                             |
+| `1` to `5`                       | View Plan, Implement, Review, Follow-up, or Research (optional)                  |
 | `n`                              | Go to the first item that needs you, then the next                               |
 | `f`                              | Follow the agent, or stop following                                              |
 | `[` and `]`                      | Previous and next row                                                            |

@@ -1,6 +1,6 @@
 ---
 title: RPI Workflow Canvas
-description: Follow an RPI session phase by phase in a canvas beside the chat, answer the agent's decisions, send it your input, and show other local sessions' RPI work from the session picker
+description: Follow an RPI session phase by phase in a canvas beside the chat, steer optional phases and skills, answer the agent's decisions, send it your input, and show other local sessions' RPI work from the session picker
 sidebar_position: 6
 author: Microsoft
 ms.date: 2026-12-11
@@ -66,10 +66,12 @@ The canvas has four regions, numbered here on the example's Research phase:
 
 ![Screenshot of the canvas in Research, with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
 
-1. The header holds the task and its session, then the canvas badge with its handle (`XWK0` here), which also starts every message this canvas sends to the chat. The phase rail marks the phase the agent works in with **Agent**, and you can read any other phase meanwhile. **Needs you** counts the decisions waiting for you and goes to the next one; **Review and send** opens everything you have not sent; **Live** shows whether the canvas follows the agent.
-2. The navigator outlines the phase you are reading and filters it.
-3. The document shows the phase's file as rows. Its context bar names the phase, its status, and its file, with Copy and **Open in VS Code**, and shows the agent's next action. The margin beside each row holds decision cards, research lanes, and your comments.
-4. The steering panel lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
+1. The header holds the task and its session, then the canvas badge with its handle (`XWK0` here), which also starts every message this canvas sends to the chat.
+   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using circle-checkmark icons: dotted = optional, solid = scheduled, green check = completed, green circle with slash = updating with new information, slash = disabled), **Challenge** and **Critique** as interactive subtext beneath **Plan**, and **Refine** beneath **Review**.
+   **Review and send** opens everything you have not sent; the **Live** / **Follow agent** button doubles as the **Needs you** indicator (clicking when items wait pauses following and jumps to them; clicking again resumes following); and **Appearance & settings** holds theme, contrast, and keyboard shortcuts.
+2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide; select the top-left panel toggle (or press `b` or `/`) to open it.
+3. The document shows the phase's file as rows. Its context bar names the phase, its status, any execution indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model`), and its file, with Copy and **Open in VS Code**, and shows the agent's next action. The margin beside each row holds decision cards, research lanes, and your comments.
+4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
 
 IDs such as `F2`, `D1`, or `P02-T01` are links. Hover over one to preview the whole item, or select it to go there; **Back** and **Forward** retrace your steps.
 
@@ -92,6 +94,25 @@ To answer, choose an option, add a note if you like, and select **Answer**. **Yo
 Rows show **Comment**, and rows that hold a section of the file also show **Suggest an edit**. Both appear when you hover over the row or move focus into it.
 A comment can be about a whole row or one part of it: hover a paragraph, list item, or table row and choose its speech bubble, or right-click it. The comment opens in **Add input**, anchored to that part. Say in your own words whether it is a question, context, or something to research.
 **Suggest an edit** opens a Markdown editor, and your suggestion shows beside the section until the agent applies it.
+
+### Request, Skip, or Disable Optional Phases and Set Workflow Preferences
+
+Expand **Workflow preferences** above **Steer** in the right steering panel (or click **Challenge**, **Critique**, or **Refine** under **Plan** / **Review** on the top rail) to request, skip, or disable optional phases and tune per-phase execution for the current session or project coordinator:
+
+| Optional phase | Role                     | Typical canvas action                                                                             |
+|----------------|--------------------------|---------------------------------------------------------------------------------------------------|
+| **Challenge**  | Grill assumptions        | Select **Request** before or during planning, or **Skip** if a Challenge started from `AGENTS.md` |
+| **Research**   | Deep investigation       | Use **Request research** / **Request more research** in the Research tab from any active phase    |
+| **Critique**   | Fresh-context plan check | Select **Request** on smaller plans or **Disable** when the agent included it                     |
+| **Refine**     | Subtractive review pass  | Select **Request** (even after `rpi-review`) or **Disable** when the agent included it            |
+
+Circle icons on the phase rail reflect each phase's state at a glance (dotted circle = optional, solid circle = scheduled/will run, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled).
+Selecting **Request**, **Enable**, **Skip**, or **Disable** queues a pending change (`Pending: Request`, `Pending: Disable`, or `Pending: Skip`) with an **Undo** button and increments **Review and send**.
+Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
+
+* Choose any core or optional phase in **Workflow preferences**, select where it runs (**This session**, **New session**, or **Coordinator**), set subagent posture (**Auto subagents**, **Always subagents**, or **No subagents**), and optionally choose or type a model ID or phase instruction.
+* Active and queued preferences appear as structured phase cards under **Active & pending** and as clickable jump-to-edit badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents`, and `Custom instruction`) beside the phase status icon and anchored **Source file** popover in the single-line context bar.
+* Changes stay scoped to the active session or coordinator unless you select **Save to AGENTS.md** or **Save to RPI skill**, which queues a directive asking the agent or coordinator (optionally via a parallel subagent) to write those plain-language preferences into `AGENTS.md` or a repository-level skill loaded automatically with RPI.
 
 ### Send It to the Agent
 
@@ -132,13 +153,16 @@ Each item shows its stage and since when. A host that does not report pickups le
 
 Each phase shows what its file holds, wherever the agent is, so you can read a finished phase while the agent works on a later one.
 
-### Research
+### Research (Optional)
 
-Research shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence. Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place. When the agent runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.
+Research is optional in the Plan-first workflow: `rpi-plan` pulls in `rpi-research` on demand when genuine unknowns arise, or you can request it directly from the **Optional phases** bar or the Research tab.
+Once Research runs, the view shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence.
+Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place.
+When the agent runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.
 
 ### Plan
 
-The Plan view shows a summary with the critique's verdict, the change map, the phases and tasks, the requirements, and the critique's findings. The change map shows what the plan adds and changes and how those parts connect:
+The Plan view shows a summary with the critique's verdict, fresh-context execution badges (`Fresh subagent`, `Fresh session`, or `Inline`, plus model and reasoning effort when recorded), contextual **Optional planning phases** controls for **Research** and **Critique**, the change map, the phases and tasks, the requirements, and the critique's findings. The change map shows what the plan adds and changes and how those parts connect:
 
 ![Screenshot of the Plan view's change map, with new parts in dashed borders, changed parts in thick borders, and phase tags.](../docusaurus/static/img/rpi-workflow-canvas/plan-change-map.webp)
 
@@ -154,7 +178,8 @@ Below the board, **Phases and tasks** shows the work in progress by default, wit
 
 ### Review
 
-Review represents both acceptance review (`rpi-review`) and subtractive refinement review (`rpi-refine`) together in one view, whether one ran alone or both ran together. It opens with their assessment summaries, depths (`surface`, `standard`, or `deep`), and severity counts, then lists `RV-xxx` acceptance findings (`Expected` and `Observed` side by side) alongside `RF-xxx` refinement findings (`Current state` and `Remove or rework` side by side, tagged by subtractive dimension):
+Review represents both acceptance review (`rpi-review`) and optional subtractive refinement review (`rpi-refine`) together in one view, whether one ran alone or both ran together.
+It opens with their assessment summaries, fresh-context isolation badges (`Fresh subagent`, `Fresh session`, or `Inline`, plus subagent model and reasoning effort), contextual **Optional refinement** Request/Disable controls, depths (`surface`, `standard`, or `deep`), and severity counts, then lists `RV-xxx` acceptance findings (`Expected` and `Observed` side by side) alongside `RF-xxx` refinement findings (`Current state` and `Remove or rework` side by side, tagged by subtractive dimension):
 
 ![Screenshot of a review finding with Expected and Observed side by side and the agent's decision with Question this decision.](../docusaurus/static/img/rpi-workflow-canvas/review-findings.webp)
 
@@ -237,20 +262,20 @@ Everything works from the keyboard. The [style guide](https://github.com/microso
 <details>
 <summary>Keyboard shortcuts</summary>
 
-| Key                        | Action                                               |
-|----------------------------|------------------------------------------------------|
-| `1` to `5`                 | View Research, Plan, Implement, Review, or Follow-up |
-| `n`                        | Go to the next item that needs you                   |
-| `f`                        | Follow the agent, or stop following                  |
-| `[` and `]`                | Previous and next row                                |
-| `e`                        | Suggest an edit to the focused row                   |
-| `c`                        | Comment on the focused row                           |
-| `/`                        | Filter the navigator                                 |
-| `b` and `s`                | Show or hide the navigator and the steering panel    |
-| `l`                        | Show what the IDs and icons mean                     |
-| `?`                        | Show the shortcut list                               |
-| `Alt+Left` and `Alt+Right` | Go back and forward                                  |
-| `Shift+F10` or `Menu`      | Open the canvas menu for the focused item            |
+| Key                        | Action                                                          |
+|----------------------------|-----------------------------------------------------------------|
+| `1` to `5`                 | View Plan, Implement, Review, Follow-up, or Research (optional) |
+| `n`                        | Go to the next item that needs you                              |
+| `f`                        | Follow the agent, or stop following                             |
+| `[` and `]`                | Previous and next row                                           |
+| `e`                        | Suggest an edit to the focused row                              |
+| `c`                        | Comment on the focused row                                      |
+| `/`                        | Filter the navigator                                            |
+| `b` and `s`                | Show or hide the navigator and the steering panel               |
+| `l`                        | Show what the IDs and icons mean                                |
+| `?`                        | Show the shortcut list                                          |
+| `Alt+Left` and `Alt+Right` | Go back and forward                                             |
+| `Shift+F10` or `Menu`      | Open the canvas menu for the focused item                       |
 
 Single-key shortcuts pause while you type, and the shortcut list has a switch that turns them off.
 
