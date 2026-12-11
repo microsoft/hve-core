@@ -3,7 +3,7 @@ title: Why the RPI Workflow Works
 description: The psychology and principles behind the evidence-led RPI lifecycle and its entry surfaces
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: concept
 keywords:
   - rpi workflow
@@ -40,13 +40,14 @@ AI writes first and thinks never. Not because it's broken, but because that's th
 
 The solution isn't teaching AI to be smarter. It's preventing AI from doing certain things at certain times.
 
-RPI keeps **Plan → Implement → Review → Follow-up** as the core flow and treats deeper research, assumption grilling, plan critique, subtractive refinement, and walkthroughs as optional skills pulled in when needed:
+RPI keeps **Plan → Implement → Review → Follow-up** as the core flow, offers four selectable optional phases (Challenge, Research, Critique, Refine) in chat or the RPI Workflow canvas, and keeps `/rpi-walkthrough` available standalone on demand:
 
-* `/rpi-plan` is the default entry point: it inspects local context directly, invokes optional `/rpi-research` on demand when genuine unknowns appear, and optionally runs fresh-context `/rpi-plan-critique` for complex plans.
+* `/rpi-plan` is the default entry point: it inspects local context directly, invokes optional Research (`/rpi-research`) on demand when genuine unknowns appear, and optionally runs fresh-context Critique (`/rpi-plan-critique`) for complex plans.
 * `/rpi-implement` executes approved work, records behavioral changes and validation on disk, and returns material discoveries for plan reconciliation.
-* `/rpi-review` runs in a fresh isolated subagent or fresh session by default reading `.copilot-tracking/` and `git diff` so an agent does not self-review its own work, recording `RV-xxx` findings and routes.
-* Optional `/rpi-refine` evaluates completed work for subtractive simplification and redesign (`RF-xxx`) as part of Review when scope warrants it or the user requests it via chat or canvas.
-* Optional `/rpi-challenger` and `/rpi-walkthrough` pressure-test assumptions or explain existing code and artifacts on demand.
+* `/rpi-review` runs in a fresh isolated subagent or separate session by default reading `.copilot-tracking/` and `git diff` so an agent does not self-review its own work, recording `RV-xxx` findings and routes.
+* Optional Refine (`/rpi-refine`) evaluates completed work for subtractive simplification and redesign (`RF-xxx`) as part of Review when scope warrants it or the user requests it via chat or canvas.
+* Optional Challenge (`/rpi-challenger`) pressure-tests assumptions before acting (and can be skipped anytime once started), while standalone `/rpi-walkthrough` explains existing code and artifacts on demand.
+* Any phase can also run in a dedicated separate session orchestrated by a Project coordinator through `.copilot-tracking/` handoffs.
 
 When a long lifecycle needs a fresh context, durable artifacts preserve the task identity, evidence, decisions, and next action. A reset can reduce accumulated context, but it does not require a new research stage or a fresh run of every lifecycle concept.
 

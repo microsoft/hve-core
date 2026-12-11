@@ -3,7 +3,7 @@ title: RPI Walkthrough
 description: Explore code, features, interfaces, or RPI artifacts through a guided, evidence-linked explanation
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords:
   - rpi walkthrough
@@ -14,7 +14,7 @@ keywords:
 estimated_reading_time: 5
 ---
 
-Use optional `/rpi-walkthrough` whenever you want to understand code, UI flows, or `.copilot-tracking/` artifacts before deciding what to change. You can invoke it directly in chat or request it from the RPI Workflow canvas. The walkthrough inspects the target first, splits it into coherent segments, and explains one segment at a time with navigable links.
+Use standalone `/rpi-walkthrough` whenever you want to understand code, UI flows, or `.copilot-tracking/` artifacts before deciding what to change. Invoke it directly in chat anytime; it inspects the target first, splits it into coherent segments, and explains one segment at a time with navigable links (or delivers all segments at once when requested or running non-interactively).
 
 The skill is read-only by default. It records a decisions-and-changes ledger
 only when you make a material decision or request a change during the

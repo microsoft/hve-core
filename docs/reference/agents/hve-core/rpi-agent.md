@@ -1,9 +1,9 @@
 ---
 title: RPI Agent
-description: "Coordinate an RPI session through Plan, Implement, Review, and Follow-up with on-demand optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), fresh-context review, and the RPI Workflow canvas. Use when one task needs multi-phase RPI coordination."
+description: "Coordinate an RPI session through Plan, Implement, Review, and Follow-up with selectable optional phases (Challenge, Research, Critique, Refine), multi-session handoffs, fresh-context review, and the RPI Workflow canvas. Use when one task needs multi-phase RPI coordination."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - agent
@@ -23,17 +23,18 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Coordinate an RPI session through Plan, Implement, Review, and Follow-up with on-demand optional skills (rpi-challenger, rpi-research, rpi-plan-critique, rpi-refine, rpi-walkthrough), fresh-context review, and the RPI Workflow canvas. Use when one task needs multi-phase RPI coordination.
+Coordinate an RPI session through Plan, Implement, Review, and Follow-up with selectable optional phases (Challenge, Research, Critique, Refine), multi-session handoffs, fresh-context review, and the RPI Workflow canvas. Use when one task needs multi-phase RPI coordination.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Select `RPI Agent` from the chat agent picker when you want a dedicated agent entry point that preloads the [rpi](../../skills/rpi/rpi.md) skill to coordinate the core lifecycle (**Plan → Implement → Review → Follow-up**) with optional skills toggled on demand (`rpi-challenger`, `rpi-research`, `rpi-plan-critique`, `rpi-refine`, `rpi-walkthrough`).
+Select `RPI Agent` from the chat agent picker when you want a dedicated agent entry point that preloads the [rpi](../../skills/rpi/rpi.md) skill to coordinate the core lifecycle (**Plan → Implement → Review → Follow-up**) with four selectable optional phases (`rpi-challenger`, `rpi-research`, `rpi-plan-critique`, `rpi-refine`) and multi-session handoffs; [rpi-walkthrough](../../skills/rpi/rpi-walkthrough) remains available standalone on demand.
 You can also invoke the [rpi](../../skills/rpi/rpi.md) skill directly as `/rpi` or let the model load it on demand without switching agents.
 
-It persists mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles, decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`. Phase artifacts stay in their own dated folders on disk so fresh sessions and isolated subagents can hand off cleanly.
+It persists mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles, optional `execution_plan` preferences, decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`.
+Phase artifacts stay in their own dated folders on disk so separate sessions, Project coordinators, and isolated subagents can hand off cleanly.
 
-When the host offers the RPI Workflow canvas, the agent opens it once per conversation to show the session, the canvas follows each loop in the same panel, and optional skills can be requested or disabled directly from chat or the canvas. The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
+When the host offers the RPI Workflow canvas, the agent opens it once per conversation to show the session. You can enable, skip, or disable optional phases, adjust per-phase preferences for the current session, or save recurring preferences into `AGENTS.md` or a repo-level RPI skill. The [RPI Workflow Canvas](../../../rpi/rpi-workflow-canvas) guide shows how to use it.
 
 It offers two modes:
 

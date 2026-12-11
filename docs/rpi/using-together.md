@@ -445,8 +445,9 @@ In manual mode, the agent stays in the active phase until you ask for the next p
 
 In automatic mode, the agent moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
 
-On the session's initial pass, Planning optionally runs fresh-context `rpi-plan-critique` for complex plans, and Review runs fresh-context `/rpi-review` plus optional `/rpi-refine` when work scope warrants it, with every optional skill easy to enable or disable via chat or the RPI Workflow canvas (`optional_skills` in session state).
-When a Project coordinates the session and changes are significant enough to benefit from dedicated review sessions, the session sends a `handoff` report so the coordinator can run or delegate reviews across its sessions.
+On the session's initial pass, Planning optionally runs fresh-context Critique (`rpi-plan-critique`) for complex plans, and Review runs fresh-context `/rpi-review` plus optional Refine (`/rpi-refine`) when work scope warrants it.
+You can enable, disable, or skip the four optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
+Any phase can run in the current session, via subagents, or in a dedicated child session managed by a Project coordinator handing off through `.copilot-tracking/`.
 
 After Review, an automatic session reconciles `RV-xxx` and `RF-xxx` findings. Accepted work that continues in the same session feeds into `rpi-plan` as new `Pxx` planning phases on the active plan and runs `rpi-implement`; broader redesigns can start a separate RPI session with standard RPI rules. When you retain follow-up selection, the session shows the ranked choices alongside **Stop automatic session** and **Switch to manual mode**.
 
