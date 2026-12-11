@@ -56,6 +56,8 @@ Above **Steer** in the right steering panel, a collapsible **Workflow preference
 * Active and pending preferences surface as consistent indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model: <id>`, `Custom instruction`) in the phase context bar and rail tooltips.
 * Use **Save to AGENTS.md** or **Save to RPI skill** (`kind: "save-instructions"`) when you want the agent or coordinator (optionally via a parallel subagent) to write those preferences into `AGENTS.md` or a repo-level skill loaded automatically with RPI, without requiring the canvas to parse those files.
 
+In a multi-session Project Coordinator workflow, update the canvas with `show_task` or `open_canvas({ session: "<active-session-id>" })` as phases hand off so user canvas feedback routes to whichever session is actively running the current phase.
+
 State files without `optional_skills`, `execution_plan`, or `execution_metadata` remain backward compatible: the canvas infers initial optional-phase states from `confirmed_decisions` (`Planning critique`, `Review step`, `Research disposition`) and existing artifacts, defaults `execution_plan` entries to `current-session` and `auto` subagents, and tolerates optional `challenge` and `walkthrough` pointers in `artifact_paths` and `documents`.
 
 ### Information Detail
