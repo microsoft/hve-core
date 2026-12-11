@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_UI, PHASE_META, PHASE_STATUS, phaseTabText, plural, RAIL_PHASES, relTime, sr } from './dom.mjs';
-import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, optionalSkillsBar, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
+import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalRailCircle, partialRepeatPhases, PHASE_META, PHASE_STATUS, phaseTabText, plural, PREF_EXECUTION_PHASE, RAIL_PHASES, relTime, sr } from './dom.mjs';
+import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, researchRequestBar, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
 import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
@@ -623,25 +623,67 @@ function setLive(live) {
 }
 
 /**
- * The Live control: Live while the canvas follows the agent, Follow agent otherwise, and the
- * connection state while the canvas is connecting or reconnecting.
+ * The overloaded Live / Needs you / Follow agent control:
+ * - Following + items need input: shows attention hand + "N need you"; clicking pauses following and opens them.
+ * - Not following: shows "Follow agent" (with attention badge if items remain); clicking resumes following.
+ * - Following + nothing waiting: shows "Live" (or connection state); clicking pauses following.
  */
 function renderLive() {
     const btn = $('liveBtn');
     const following = state.following !== false;
+    const needsCount = state.data?.view?.attentionCount ?? 0;
+    const mode = !following ? 'paused' : needsCount > 0 ? 'needs' : 'live';
     btn.dataset.state = state.live;
     btn.dataset.follow = following ? 'on' : 'off';
-    btn.querySelector('use')?.setAttribute('href', `#i-${following ? 'live' : 'live-off'}`);
-    $('liveLabel').textContent = state.live === 'reconnecting' ? 'Reconnecting' : state.live === 'connecting' ? 'Connecting' : following ? 'Live' : 'Follow agent';
+    btn.dataset.mode = mode;
+    btn.classList.toggle('has-needs', needsCount > 0);
+    const iconName = mode === 'needs' ? 'hand' : following ? 'live' : 'live-off';
+    btn.querySelector('use')?.setAttribute('href', `#i-${iconName}`);
+    const countEl = $('liveNeedsCount');
+    if (countEl) {
+        countEl.textContent = String(needsCount);
+        countEl.hidden = !(mode === 'paused' && needsCount > 0);
+    }
+    const label = mode === 'needs'
+        ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
+        : state.live === 'reconnecting'
+            ? 'Reconnecting'
+            : state.live === 'connecting'
+                ? 'Connecting'
+                : following
+                    ? 'Live'
+                    : 'Follow agent';
+    $('liveLabel').textContent = label;
     // Names the loop Follow agent goes to when it is not the one shown.
     const agent = state.data?.follow?.agent;
     const elsewhere = agent && agent.statePath !== state.data?.session.source?.statePath ? agent.title : null;
-    $('liveHint').textContent = following ? ': following the agent. Press to stop following.' : elsewhere ? `: not following. Press to go to ${elsewhere} and follow the agent.` : ": not following. Press to follow the agent's loop and phase.";
-    btn.setAttribute('data-tip', following
-        ? 'Following the agent: the canvas moves to the loop and phase the agent works in. Press to stop following.'
-        : elsewhere ? `Follow the agent: go to ${elsewhere} and move with it.` : 'Follow the agent: go to the loop and phase the agent works in, and move with it.');
+    if (mode === 'needs') {
+        const tip = `${plural(needsCount, 'item')} ${needsCount === 1 ? 'needs' : 'need'} your input. Click to open ${needsCount === 1 ? 'it' : 'them'} (pauses following).`;
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    } else if (!following) {
+        const base = elsewhere ? `Follow the agent: go to ${elsewhere} and move with it.` : 'Click to go back to following the agent live.';
+        const tip = needsCount > 0 ? `${base} (${plural(needsCount, 'item')} waiting for your input.)` : base;
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    } else {
+        const tip = 'Following the agent: the canvas moves to the loop and phase the agent works in. Press to stop following.';
+        $('liveHint').textContent = `: ${tip}`;
+        btn.setAttribute('data-tip', tip);
+    }
     if (state.ui.shortcuts) btn.setAttribute('aria-keyshortcuts', 'f');
     else btn.removeAttribute('aria-keyshortcuts');
+}
+
+function handleLiveClick() {
+    const following = state.following !== false;
+    const needsCount = state.data?.view?.attentionCount ?? 0;
+    if (following && needsCount > 0) {
+        stopFollowing();
+        nextAttention();
+        return;
+    }
+    toggleFollowing();
 }
 
 /** A follow change the page asked the server for; until it settles, the page's own value stands. */
@@ -1132,13 +1174,22 @@ const act = {
         state.ui.prefDraft = draft;
         if (rerender) render();
     },
-    /** Switches the phase edited in Workflow preferences, prefilling from that phase's effective plan. */
-    selectWorkflowPrefPhase(phase) {
-        if (!state.data || !RAIL_PHASES.includes(phase)) return;
-        const plan = effectiveExecutionPlan(context(), phase);
-        state.ui.prefDraft = { phase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
+    /** Switches the phase or optional phase edited in Workflow preferences, prefilling from its owning execution_plan. */
+    selectWorkflowPrefPhase(key) {
+        if (!state.data || (!RAIL_PHASES.includes(key) && !OPTIONAL_SKILL_ORDER.includes(key))) return;
+        const execPhase = PREF_EXECUTION_PHASE[key] ?? 'plan';
+        const plan = effectiveExecutionPlan(context(), execPhase);
+        state.ui.prefDraft = { selected: key, phase: execPhase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
         state.ui.modelCombo = { open: false, query: plan.model ?? '', activeIndex: -1 };
         render();
+    },
+    /** Opens the right steering panel with Workflow preferences expanded and focused on a specific phase or optional phase. */
+    openWorkflowPrefPhase(key) {
+        if (!state.data) return;
+        state.ui.openDetails.add('workflow-prefs');
+        openSteer();
+        act.selectWorkflowPrefPhase(key);
+        window.requestAnimationFrame(() => document.querySelector(`[data-pref-phase="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
     },
     /** Queues an ephemeral per-phase execution preference for this session / coordinator. */
     async queueWorkflowPref(draft) {
@@ -1509,12 +1560,7 @@ function renderHeader() {
         session.scenario?.sample ? h('span', { class: 'badge tone-muted sample-badge', title: 'Mock data for the canvas preview' }, icon('info'), 'Sample session') : null,
     ].filter(Boolean));
     renderSessionControls();
-    const count = view.attentionCount;
-    const needs = $('needsBtn');
-    needs.classList.toggle('has-items', count > 0);
-    $('needsCount').textContent = String(count);
-    $('needsLabel').textContent = count ? 'Needs you' : 'All clear';
-    needs.setAttribute('aria-label', count ? `${plural(count, 'item')} ${count === 1 ? 'needs' : 'need'} you` : 'Nothing needs you');
+    renderLive();
 }
 
 /** The session button: the session's name and how many loops it has. */
@@ -1654,14 +1700,60 @@ function renderRail() {
     const ctx = context();
     const rail = $('phaseRail');
     const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.phase : null;
+    const repeating = partialRepeatPhases(session, view);
+    const artifacts = session.source?.artifacts ?? {};
     clear(rail);
+
+    /** Interactive subtext pill rendered beneath Plan (Challenge, Critique) or Review (Refine). */
+    const subSkillButton = (skillKey) => {
+        const ui = OPTIONAL_SKILL_UI[skillKey];
+        const entry = session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
+        const pending = view.pendingSkillControls?.[skillKey] ?? null;
+        const circle = optionalRailCircle(entry, { pendingAction: pending?.action ?? null });
+        const tip = [
+            `${ui.label}: ${circle.label}`,
+            entry.reason || circle.tip,
+            'Click to inspect or configure in Workflow preferences',
+        ].join(' · ');
+        const onClick = () => {
+            if (skillKey === 'challenger' && artifacts.challenge) {
+                act.openSource(artifacts.challenge, null);
+                return;
+            }
+            if (skillKey === 'plan_critique' && (entry.status === 'completed' || session.plan?.critique?.findings?.length)) {
+                navigate('critique', 'plan');
+                return;
+            }
+            if (skillKey === 'refine' && (session.sections?.['refinement-summary'] || entry.status === 'completed')) {
+                navigate(session.sections?.['refinement-summary'] ? 'refinement-summary' : 'review-summary', 'review');
+                return;
+            }
+            act.openWorkflowPrefPhase(skillKey);
+        };
+        return h('button', {
+            type: 'button',
+            class: ['rail-sub-btn', `is-${entry.status}`, pending ? 'is-pending' : null],
+            dataset: { subSkill: skillKey, key: `rail-sub-${skillKey}` },
+            title: tip,
+            'aria-label': `${ui.label}: ${circle.label}`,
+            onclick: onClick,
+        }, icon(circle.icon, { className: `rail-sub-icon tone-${circle.tone}-fg` }), h('span', { text: ui.label }));
+    };
+
     RAIL_PHASES.forEach((phase, index) => {
         const status = session.phases[phase].status;
-        const meta = PHASE_STATUS[status] ?? PHASE_STATUS.upcoming;
+        const optional = Boolean(PHASE_META[phase]?.optional);
+        const updating = repeating.has(phase);
+        const researchEntry = optional ? (session.optionalSkills?.research ?? { status: status === 'done' || status === 'provided' ? 'completed' : status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
+        const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
+        const meta = optional
+            ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
+            : updating
+                ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
+                : (PHASE_STATUS[status] ?? PHASE_STATUS.upcoming);
         const active = session.session.activePhase === phase;
         const selected = state.ui.phase === phase;
         const needs = view.needsYouByPhase[phase] ?? 0;
-        const optional = Boolean(PHASE_META[phase]?.optional);
         const execPlan = effectiveExecutionPlan(ctx, phase);
         const execHints = [
             execPlan.target !== 'current-session' ? EXECUTION_TARGET_META[execPlan.target]?.label : null,
@@ -1675,8 +1767,8 @@ function renderRail() {
         } else if (index > 0) {
             rail.append(h('span', { class: ['rail-seg', session.phases[RAIL_PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
         }
-        rail.append(h('button', {
-            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
+        const tabBtn = h('button', {
+            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null, updating ? 'is-updating' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
             'aria-label': text.name, 'aria-description': text.description, 'aria-controls': 'document', 'aria-keyshortcuts': state.ui.shortcuts ? PHASE_META[phase].key : undefined, dataset: { phase },
             title: tooltip,
             onclick: () => setPhase(phase),
@@ -1692,24 +1784,20 @@ function renderRail() {
         },
         icon(meta.icon, { className: `rail-status tone-${meta.tone}-fg` }),
         h('span', { class: 'rail-label', text: PHASE_META[phase].label }),
-        optional ? h('span', { class: 'rail-opt-tag', text: 'Optional' }) : null,
         execPlan.target !== 'current-session' ? icon('nodes', { className: 'rail-exec tone-teal-fg', label: EXECUTION_TARGET_META[execPlan.target]?.label }) : null,
         active ? h('span', { class: 'rail-agent' }, icon('sparkle'), h('span', { class: 'rail-agent-text', text: 'Agent' })) : null,
-        needs ? h('span', { class: 'rail-count', text: String(needs) }) : null));
+        needs ? h('span', { class: 'rail-count', text: String(needs) }) : null);
+
+        const subSkills = phase === 'plan' ? ['challenger', 'plan_critique'] : phase === 'review' ? ['refine'] : null;
+        if (subSkills) {
+            rail.append(h('div', { class: ['rail-group', selected ? 'is-selected' : null] },
+                tabBtn,
+                h('div', { class: 'rail-subrow' }, subSkills.map(subSkillButton))));
+        } else {
+            rail.append(tabBtn);
+        }
     });
     if (focused) rail.querySelector(`[data-phase="${focused}"]`)?.focus();
-}
-
-function renderSkillsBar() {
-    const bar = $('skillsBar');
-    if (!bar) return;
-    if (!state.data || state.notConnected) {
-        bar.hidden = true;
-        clear(bar);
-        return;
-    }
-    bar.hidden = false;
-    clear(bar).append(optionalSkillsBar(context()));
 }
 
 function renderNavigator() {
@@ -1837,7 +1925,7 @@ function renderDocument() {
                 h('h3', { text: heading }),
                 h('p', { text: 'Core RPI starts with Plan and pulls in rpi-research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
                 others ? h('p', { text: `Earlier ${DOCUMENT_NOUNS[phase]}s from this session are in the Document list above.` }) : null,
-                optionalSkillControl(context(), 'research', { prefix: 'empty-', variant: 'row' }),
+                researchRequestBar(context()),
                 h('div', { class: 'btn-row' },
                     button(`Go to ${PHASE_META[state.data.session.session.activePhase].label}`, { kind: 'primary', iconName: 'arrow-right', onClick: () => setPhase(state.data.session.session.activePhase) }))));
             return;
@@ -2071,15 +2159,13 @@ function closeLane(returnFocus) {
 function focusKey() {
     const element = document.activeElement;
     const inWorkspace = $('workspace')?.contains(element);
-    const inSkillsBar = $('skillsBar')?.contains(element);
-    if (!element || element === document.body || (!inWorkspace && !inSkillsBar)) return null;
+    if (!element || element === document.body || !inWorkspace) return null;
     const selection = typeof element.selectionStart === 'number' ? [element.selectionStart, element.selectionEnd] : null;
     const holder = element.closest('[data-item], [data-row]');
     const skillHolder = element.closest('[data-skill]');
     const fallback = {
         holder: holder ? (holder.dataset.item ? ['item', holder.dataset.item] : ['row', holder.dataset.row]) : null,
         skill: skillHolder?.dataset.skill ?? null,
-        inSkillsBar: Boolean(inSkillsBar),
         heading: element.closest('.steer-section')?.getAttribute('aria-labelledby') ?? null,
         status: Boolean(element.closest('.status-area')),
     };
@@ -2113,7 +2199,7 @@ function restoreFocus(key) {
     }
     // When a skill toggle swaps between Request/Disable and Undo, keep focus on that skill's updated button.
     if (key.skill) {
-        const root = key.inSkillsBar ? $('skillsBar') : $('workspace');
+        const root = $('workspace');
         const replacement = root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"] button`) ?? root?.querySelector(`[data-skill="${CSS.escape(key.skill)}"]`);
         if (replacement && focusQuietly(replacement)) return;
     }
@@ -2204,8 +2290,6 @@ const connectScreen = {
 function renderNotConnected() {
     const answer = state.notConnected;
     document.body.classList.add('is-not-connected');
-    $('skillsBar').hidden = true;
-    clear($('skillsBar'));
     $('workspace').hidden = true;
     // A page may have only one main element without the hidden attribute.
     $('document').hidden = true;
@@ -2292,7 +2376,6 @@ function renderPage() {
     renderHeader();
     renderSendButton();
     renderRail();
-    renderSkillsBar();
     renderNavigator();
     renderContextBar();
     renderDocument();
@@ -2336,7 +2419,6 @@ function applyPanels() {
     const modal = state.ui.drawer !== null;
     $('scrim').hidden = !modal;
     $('document').inert = modal;
-    $('skillsBar').inert = modal;
     document.querySelector('.topbar').inert = modal;
     if (modal) {
         (state.ui.drawer === 'nav' ? $('steer') : $('navigator')).inert = true;
@@ -2449,8 +2531,9 @@ function focusedRow() {
 
 /** Single-key shortcut hints follow the shortcut switch. */
 function applyShortcutHints() {
-    const hints = [[$('shortcutsBtn'), '?'], [$('legendBtn'), 'l'], [$('navFilter'), '/']];
+    const hints = [[$('openShortcutsBtn'), '?'], [$('legendBtn'), 'l'], [$('navFilter'), '/']];
     for (const [element, key] of hints) {
+        if (!element) continue;
         if (state.ui.shortcuts) element.setAttribute('aria-keyshortcuts', key);
         else element.removeAttribute('aria-keyshortcuts');
     }
@@ -2664,11 +2747,13 @@ function wire() {
     $('steerClose').addEventListener('click', () => closeDrawer(true));
     $('navClose').addEventListener('click', () => closeDrawer(true));
     $('scrim').addEventListener('click', () => closeDrawer(true));
-    $('shortcutsBtn').addEventListener('click', () => $('shortcutsDialog').showModal());
+    $('openShortcutsBtn').addEventListener('click', () => {
+        toggleAppearance(false);
+        $('shortcutsDialog').showModal();
+    });
     $('legendBtn').addEventListener('click', openLegend);
     $('sendBtn').addEventListener('click', () => act.openSend());
     $('sendSheet').addEventListener('close', onSendClose);
-    $('needsBtn').addEventListener('click', nextAttention);
     $('appearanceBtn').addEventListener('click', () => toggleAppearance());
     for (const input of document.querySelectorAll('input[name="theme"]')) {
         input.addEventListener('change', () => savePreferences({ theme: input.value }));
@@ -2696,7 +2781,7 @@ function wire() {
         const next = event.relatedTarget;
         if (next instanceof Node && !$('sessionMenu').contains(next) && next !== $('sessionBtn')) toggleSessionMenu(false);
     });
-    $('liveBtn').addEventListener('click', toggleFollowing);
+    $('liveBtn').addEventListener('click', handleLiveClick);
     // Starting to write or choose an answer stops following, so an agent move never takes the page away.
     $('workspace').addEventListener('focusin', (event) => {
         if (event.target.matches?.('textarea, .options input, .composer input')) pauseForInput();

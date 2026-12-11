@@ -17,6 +17,7 @@
   <symbol id="i-loop" viewBox="0 0 16 16"><path d="M12.75 6.25A5 5 0 0 0 3.4 5.1M3.25 9.75a5 5 0 0 0 9.35 1.15"/><path d="M13 2.75v3.5H9.5M3 13.25v-3.5h3.5"/></symbol>
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
   <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l1.9 1.9 3.6-3.9"/></symbol>
+  <symbol id="i-check-slash" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M3.8 12.2l8.4-8.4"/></symbol>
   <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-active" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><circle cx="8" cy="8" r="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/></symbol>
@@ -84,16 +85,14 @@
   </div>
   <nav class="rail" aria-label="RPI phases"><div role="tablist" id="phaseRail" class="rail-list" aria-label="View phase"></div></nav>
   <div class="top-actions">
-    <button type="button" class="needs-btn" id="needsBtn"><svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg><span id="needsLabel">Needs you</span><span class="count" id="needsCount">0</span></button>
     <button type="button" class="send-btn" id="sendBtn" aria-haspopup="dialog" aria-label="Review and send, nothing waiting"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span id="sendLabel">Review and send</span><span class="count" id="sendCount" aria-hidden="true">0</span></button>
-    <button type="button" class="live-btn" id="liveBtn" data-state="connecting" data-follow="on"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><span id="liveLabel">Connecting</span><span class="visually-hidden" id="liveHint"></span></button>
-    <button type="button" class="icon-btn" id="appearanceBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="appearanceMenu"><svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg><span class="visually-hidden">Appearance</span></button>
+    <button type="button" class="live-btn" id="liveBtn" data-state="connecting" data-follow="on" data-mode="live"><svg class="icon" aria-hidden="true"><use href="#i-live"/></svg><span id="liveLabel">Connecting</span><span class="count live-needs-count" id="liveNeedsCount" hidden>0</span><span class="visually-hidden" id="liveHint"></span></button>
+    <button type="button" class="icon-btn" id="appearanceBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="appearanceMenu" title="Appearance and settings"><svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg><span class="visually-hidden">Appearance and settings</span></button>
     <button type="button" class="icon-btn" id="legendBtn" aria-haspopup="dialog" aria-keyshortcuts="l"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg><span class="visually-hidden">What the IDs and icons mean</span></button>
-    <button type="button" class="icon-btn" id="shortcutsBtn" aria-keyshortcuts="?"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span class="visually-hidden">Keyboard shortcuts</span></button>
     <button type="button" class="icon-btn" id="steerToggle" aria-controls="steer" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-panel-right"/></svg><span class="visually-hidden">Hide steering panel</span></button>
   </div>
   <div class="menu appearance-menu" id="appearanceMenu" role="dialog" aria-labelledby="appearanceTitle" hidden>
-    <h2 class="menu-title" id="appearanceTitle">Appearance</h2>
+    <h2 class="menu-title" id="appearanceTitle">Appearance &amp; settings</h2>
     <fieldset class="segmented" id="themeGroup">
       <legend>Theme</legend>
       <label><input type="radio" name="theme" value="system"><svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg><span>System</span></label>
@@ -102,10 +101,13 @@
     </fieldset>
     <label class="switch-row"><input type="checkbox" role="switch" id="contrastSwitch"><span>More contrast</span></label>
     <p class="menu-note" id="appearanceNote">System follows your editor or operating system.</p>
+    <div class="menu-sep" aria-hidden="true"></div>
+    <h3 class="menu-subtitle">Keyboard shortcuts</h3>
+    <label class="switch-row"><input type="checkbox" role="switch" id="shortcutSwitch" checked><span>Single-key shortcuts</span></label>
+    <button type="button" class="btn btn-neutral menu-action-btn" id="openShortcutsBtn" data-key="open-shortcuts"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>View keyboard shortcuts (?)</span></button>
   </div>
   <div class="menu session-menu" id="sessionMenu" role="dialog" aria-labelledby="sessionMenuTitle" hidden></div>
 </header>
-<section class="skills-bar" id="skillsBar" aria-label="Optional phases" hidden></section>
 <div class="workspace nav-hidden" id="workspace">
   <nav class="navigator" id="navigator" aria-label="Navigator" inert>
     <div class="nav-filter"><label class="visually-hidden" for="navFilter">Filter this phase</label><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="navFilter" placeholder="Filter this phase" aria-keyshortcuts="/"><button type="button" class="icon-btn drawer-close" id="navClose" hidden><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span class="visually-hidden">Close navigator</span></button></div>
@@ -128,7 +130,6 @@
 <dialog class="dialog" id="shortcutsDialog" aria-labelledby="shortcutsTitle">
   <div class="dialog-head"><h2 id="shortcutsTitle">Keyboard shortcuts</h2><button type="button" class="icon-btn" data-close><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span class="visually-hidden">Close</span></button></div>
   <dl class="shortcut-list" id="shortcutList"></dl>
-  <label class="switch-row"><input type="checkbox" role="switch" id="shortcutSwitch" checked><span>Single-key shortcuts</span></label>
 </dialog>
 <dialog class="dialog legend-sheet" id="legendDialog" aria-labelledby="legendTitle"></dialog>
 <dialog class="dialog sheet" id="fileSheet" aria-labelledby="fileSheetTitle"></dialog>
