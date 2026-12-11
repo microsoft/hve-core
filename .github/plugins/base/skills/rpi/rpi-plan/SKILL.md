@@ -12,7 +12,7 @@ user-invocable: true
 
 Produce one implementation-ready, human-readable Markdown plan at `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md` using [templates/implementation-plan.md](templates/implementation-plan.md). Lead with `## Executive Summary` and `## Phase Checklist` (including the change map) so readers immediately see what changes and in what order; keep decisions, readiness, requirements, risks, sources, and critique disposition below. Keep implementation context inside the task that consumes it.
 
-Read [references/planning.md](references/planning.md) for section order, formatting, change-map rules, business-source citations, decision walkthrough, and critique disposition.
+Read [references/planning.md](references/planning.md) (section order, formatting, change-map rules), [references/phase-blocks-and-sources.md](references/phase-blocks-and-sources.md) (task blocks and BRD/PRD/ADR citations), and [references/decisions-and-critique.md](references/decisions-and-critique.md) (decision walkthrough, openings, on-demand research, and critique disposition).
 
 ## Flow
 
@@ -25,8 +25,8 @@ Read [references/planning.md](references/planning.md) for section order, formatt
    * Activate `rpi-research` (autonomously or with the user) only when planning hits genuine unknowns: missing contracts/evidence for requirements or dependencies, speculative architectural trade-offs, or external specs/APIs that local inspection cannot settle.
    * If `optional_skills.research` is `disabled` by user/canvas override, do not invoke `rpi-research`; record the evidence gap as a blocker or open risk instead.
 3. **Draft the task-centered plan:**
-   * Persist initial planning state in the plan sections, then send the concise `RPI Plan` opening from [references/planning.md](references/planning.md).
-   * Structure phases and tasks with `<!-- rpi:phase id=Pxx -->` and `<!-- rpi:task id=Pxx-Txx -->` markers. Give every phase `Goals:`, `Dependencies:`, and `Changes in the map:`. Give every task `Goals:`, `Requirements:` (citing `FR-nnn`, `NFR-nnn`, `Research F#/D#`, and BRD/PRD/ADR sources as defined in [references/planning.md](references/planning.md)), `Details:`, `References:`, and `Dependencies:`. Leave verification mechanics and local judgment to implementation; do not add per-task status/acceptance blocks.
+   * Persist initial planning state in the plan sections, then send the concise `RPI Plan` opening from [references/decisions-and-critique.md](references/decisions-and-critique.md).
+   * Structure phases and tasks with `<!-- rpi:phase id=Pxx -->` and `<!-- rpi:task id=Pxx-Txx -->` markers. Give every phase `Goals:`, `Dependencies:`, and `Changes in the map:`. Give every task `Goals:`, `Requirements:` (citing `FR-nnn`, `NFR-nnn`, `Research F#/D#`, and BRD/PRD/ADR sources as defined in [references/phase-blocks-and-sources.md](references/phase-blocks-and-sources.md)), `Details:`, `References:`, and `Dependencies:`. Leave verification mechanics and local judgment to implementation; do not add per-task status/acceptance blocks.
    * Initialize `## Follow-Up Items` for out-of-scope discoveries.
    * When planning extensions (skills/subagents whose descriptions apply to planning) or parallel workspace lookups help and `subagents` allows them, dispatch independent tasks in parallel with explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to subtask complexity and context size and defaulting to the latest models in the calling model's family; user and repository instructions always override these defaults. The primary planner authors the complete plan.
 4. **Resolve material decisions:**
