@@ -161,6 +161,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect())
+# build_opener installs a ProxyHandler that reads HTTP_PROXY/HTTPS_PROXY, and
+# urllib exempts only no_proxy hosts, not loopback. An empty ProxyHandler keeps
+# a loopback request, and its Authorization header, on the host.
+_LOOPBACK_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), _NoRedirect()
+)
 
 
 class ScriptError(Exception):
@@ -438,7 +444,9 @@ def _validate_base_url(base_url: str) -> str:
 
 
 def _open_url(request: urllib.request.Request, *, timeout: int) -> Any:
-    """Open a URL with the configured opener."""
+    """Open a URL directly for a loopback host, otherwise through the proxy."""
+    if _is_loopback_host(urllib.parse.urlsplit(request.full_url).hostname):
+        return _LOOPBACK_OPENER.open(request, timeout=timeout)
     return _OPENER.open(request, timeout=timeout)
 
 

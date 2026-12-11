@@ -2,7 +2,7 @@
 title: Jira Skill Security Model
 description: STRIDE threat model for the Jira skill covering API egress, Cloud and Data Center credentials, structured output, audit logging, and caller-process boundaries
 author: microsoft/hve-core
-ms.date: 2026-11-24
+ms.date: 2026-12-11
 ms.topic: reference
 estimated_reading_time: 10
 keywords:
@@ -57,7 +57,7 @@ auth mode and is operationally sensitive.
 ### Components
 
 1. `scripts/jira.py` — a single-file CLI: parses arguments, resolves credentials from the environment, issues REST calls through a hardened opener, and prints JSON.
-2. Hardened opener (`_OPENER` / `_NoRedirect`) — enforces TLS, refuses 30x redirects, and caps response bodies.
+2. Hardened opener (`_OPENER` / `_NoRedirect`) — enforces TLS, refuses 30x redirects, and caps response bodies. A loopback origin is opened through `_LOOPBACK_OPENER`, the same opener without a proxy handler.
 
 ### Data Flow
 
@@ -182,7 +182,7 @@ target validated `JIRA_BASE_URL`.
 
 ### TLS posture
 
-The skill performs every Jira call through the stdlib opener with no custom `SSLContext`, CA-bundle flag, or certificate pinning. Operators inherit Python's default HTTPS behavior: validation uses the system trust store; custom internal CAs require `SSL_CERT_FILE`/`SSL_CERT_DIR`; there is no pinning or mTLS (recorded as G-TLS-1). HTTPS is required for non-loopback hosts; plaintext `http://` is refused even when `JIRA_ALLOW_INSECURE=1` is set. The bypass is limited to loopback hosts only. Write operations such as `create`, `update`, `transition`, and `comment` require explicit confirmation via `--confirm`/`--yes` or inherited `JIRA_CONFIRM_WRITES=1` before the credential file is read or a request is dispatched.
+The skill performs every Jira call through the stdlib opener with no custom `SSLContext`, CA-bundle flag, or certificate pinning. Operators inherit Python's default HTTPS behavior: validation uses the system trust store; custom internal CAs require `SSL_CERT_FILE`/`SSL_CERT_DIR`; there is no pinning or mTLS (recorded as G-TLS-1). HTTPS is required for non-loopback hosts; plaintext `http://` is refused even when `JIRA_ALLOW_INSECURE=1` is set. The bypass is limited to loopback hosts only. A loopback request never goes through a proxy: `_open_url` sends it through `_LOOPBACK_OPENER`, whose empty `ProxyHandler` ignores `HTTP_PROXY`/`HTTPS_PROXY`, so the `Authorization` header stays on the host even when `no_proxy` does not list `localhost`. Requests to any other host keep the environment proxy, which corporate Jira over HTTPS often needs; TLS still terminates at Jira. Write operations such as `create`, `update`, `transition`, and `comment` require explicit confirmation via `--confirm`/`--yes` or inherited `JIRA_CONFIRM_WRITES=1` before the credential file is read or a request is dispatched.
 
 ### Risk Rating
 
@@ -190,6 +190,7 @@ The skill performs every Jira call through the stdlib opener with no custom `SSL
 |-----------------------------------------|------------|--------|---------------|---------------------------------|
 | TLS MITM / hostile redirect retargeting | Low        | High   | Low           | Mitigated (TLS + `_NoRedirect`) |
 | Plaintext HTTP to a non-loopback host   | Low        | High   | Low           | Mitigated (refused)             |
+| Loopback credential sent to a proxy     | Low        | High   | Low           | Mitigated (no loopback proxy)   |
 | Unconfirmed write operation             | Low        | Med    | Low           | Mitigated (confirm gate)        |
 | Oversized-response memory exhaustion    | Low        | Low    | Low           | Mitigated (body cap + timeout)  |
 

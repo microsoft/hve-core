@@ -223,6 +223,108 @@ def test_open_url_uses_opener_directly(mocker: MockerFixture) -> None:
     opener.assert_called_once_with(request, timeout=7)
 
 
+def test_loopback_opener_has_no_proxy_and_keeps_redirect_guard() -> None:
+    # An empty ProxyHandler has no proxy_open methods, so the opener keeps no
+    # proxy handler at all, whatever HTTP_PROXY says.
+    assert not any(
+        isinstance(handler, urllib.request.ProxyHandler)
+        for handler in jira._LOOPBACK_OPENER.handlers
+    )
+    assert any(
+        isinstance(handler, jira._NoRedirect)
+        for handler in jira._LOOPBACK_OPENER.handlers
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:8080/rest/api/2/myself",
+        "http://127.0.0.1:8080/rest/api/2/myself",
+        "http://127.0.0.2:8080/rest/api/2/myself",
+        "http://[::1]:8080/rest/api/2/myself",
+        "https://LOCALHOST/rest/api/2/myself",
+    ],
+)
+def test_open_url_sends_loopback_requests_around_the_proxy(
+    mocker: MockerFixture, url: str
+) -> None:
+    request = urllib.request.Request(url)
+    loopback = mocker.patch("jira._LOOPBACK_OPENER.open", return_value=object())
+    proxied = mocker.patch("jira._OPENER.open")
+
+    assert jira._open_url(request, timeout=7) is loopback.return_value
+    loopback.assert_called_once_with(request, timeout=7)
+    proxied.assert_not_called()
+
+
+def test_open_url_keeps_the_proxy_for_a_remote_host(mocker: MockerFixture) -> None:
+    request = urllib.request.Request("https://jira.example.com/rest/api/2/myself")
+    loopback = mocker.patch("jira._LOOPBACK_OPENER.open")
+    mocker.patch("jira._OPENER.open", return_value=object())
+
+    jira._open_url(request, timeout=7)
+
+    loopback.assert_not_called()
+
+
+def test_loopback_request_with_http_proxy_set_reaches_the_local_server(
+    configured_server_environment: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import http.server
+    import threading
+
+    seen: dict[str, list[str | None]] = {"jira": [], "proxy": []}
+
+    def _handler(name: str, status: int) -> type[http.server.BaseHTTPRequestHandler]:
+        class _Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                seen[name].append(self.headers.get("Authorization"))
+                body = b'{"name": "local"}'
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args: object) -> None:
+                pass
+
+        return _Handler
+
+    jira_server = http.server.HTTPServer(("127.0.0.1", 0), _handler("jira", 200))
+    proxy_server = http.server.HTTPServer(("127.0.0.1", 0), _handler("proxy", 502))
+    servers = (jira_server, proxy_server)
+    for server in servers:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        proxy_url = f"http://127.0.0.1:{proxy_server.server_address[1]}"
+        monkeypatch.setenv(
+            "JIRA_BASE_URL", f"http://127.0.0.1:{jira_server.server_address[1]}"
+        )
+        monkeypatch.setenv("JIRA_ALLOW_INSECURE", "1")
+        monkeypatch.setenv("HTTP_PROXY", proxy_url)
+        monkeypatch.setenv("http_proxy", proxy_url)
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
+        # The module-level opener reads the proxy variables when it is built,
+        # so build it again as it would be in a shell that has HTTP_PROXY set.
+        monkeypatch.setattr(
+            jira, "_OPENER", urllib.request.build_opener(jira._NoRedirect())
+        )
+
+        client = jira.JiraClient.from_environment()
+        result = client.request("GET", "/myself")
+    finally:
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+
+    assert result == {"name": "local"}
+    assert seen == {"jira": [f"Bearer {TEST_PAT}"], "proxy": []}
+
+
 def test_request_returns_parsed_json(
     configured_client: jira.JiraClient,
     response_factory: ResponseFactory,
