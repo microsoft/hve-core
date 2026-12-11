@@ -148,6 +148,53 @@ export function sessionFolderReader(options = {}) {
 }
 
 /**
+ * Checks a session's candidate workspace directories, distinguishing an absent `.copilot-tracking`
+ * folder in an existing real workspace (`kind: 'waiting'`) from a symlinked/non-directory tracking
+ * path or missing workspace directory (which throws `SessionError('session_no_tracking', ...)`).
+ *
+ * @param {{ id: string, yamlPath: string, meta: Record<string, string | boolean | null> }} session what a `sessionFolderReader` read
+ * @param {{ fs?: Partial<typeof fs> }} [options]
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ */
+export async function inspectWorkspaceOfSession(session, options = {}) {
+    const api = { ...fs, ...options.fs };
+    const { id, yamlPath, meta } = session;
+    const candidates = [...new Set([meta.git_root, meta.cwd].filter((value) => typeof value === 'string' && path.isAbsolute(value)))];
+    if (candidates.length === 0) {
+        throw new SessionError('session_no_workspace', `Copilot session ${id} records no workspace folder in ${yamlPath}.`, yamlPath);
+    }
+    let hasInvalidTracking = false;
+    let waiting = null;
+    for (const candidate of candidates) {
+        const tracking = path.join(candidate, TRACKING_DIR);
+        let stat = null;
+        let enoent = false;
+        try {
+            stat = await api.lstat(tracking);
+        } catch (error) {
+            enoent = error?.code === 'ENOENT';
+        }
+        if (stat?.isDirectory()) {
+            return { kind: 'ready', workspace: { root: await api.realpath(candidate), tracking: await api.realpath(tracking) } };
+        }
+        if (stat) {
+            hasInvalidTracking = true;
+            continue;
+        }
+        if (enoent && !waiting) {
+            const dirStat = await api.stat(candidate).catch(() => null);
+            if (dirStat?.isDirectory()) {
+                const realRoot = await api.realpath(candidate).catch(() => null);
+                if (realRoot) waiting = { kind: 'waiting', workspaceRoot: realRoot, detail: tracking };
+            }
+        }
+    }
+    const named = candidates.map((candidate) => path.join(candidate, TRACKING_DIR));
+    if (!hasInvalidTracking && waiting) return waiting;
+    throw new SessionError('session_no_tracking', `Copilot session ${id} has no real ${TRACKING_DIR} folder in ${named.join(' or ')}.`, named[0]);
+}
+
+/**
  * The workspace a session's `workspace.yaml` names: the first absolute path among `git_root` and
  * `cwd` that directly contains a real `.copilot-tracking` folder, the same rule `resolveWorkspace`
  * applies to candidates.
@@ -157,21 +204,26 @@ export function sessionFolderReader(options = {}) {
  * @returns {Promise<{ root: string, tracking: string }>}
  */
 export async function workspaceOfSession(session, options = {}) {
-    const api = { ...fs, ...options.fs };
-    const { id, yamlPath, meta } = session;
+    const result = await inspectWorkspaceOfSession(session, options);
+    if (result.kind === 'ready') return result.workspace;
+    const { id, meta } = session;
     const candidates = [...new Set([meta.git_root, meta.cwd].filter((value) => typeof value === 'string' && path.isAbsolute(value)))];
-    if (candidates.length === 0) {
-        throw new SessionError('session_no_workspace', `Copilot session ${id} records no workspace folder in ${yamlPath}.`, yamlPath);
-    }
-    for (const candidate of candidates) {
-        const tracking = path.join(candidate, TRACKING_DIR);
-        const stat = await api.lstat(tracking).catch(() => null);
-        if (stat?.isDirectory()) {
-            return { root: await api.realpath(candidate), tracking: await api.realpath(tracking) };
-        }
-    }
     const named = candidates.map((candidate) => path.join(candidate, TRACKING_DIR));
     throw new SessionError('session_no_tracking', `Copilot session ${id} has no real ${TRACKING_DIR} folder in ${named.join(' or ')}.`, named[0]);
+}
+
+/**
+ * Inspects a local Copilot session's workspace, returning either a ready real `.copilot-tracking`
+ * workspace or a waiting descriptor when the workspace exists without `.copilot-tracking` yet.
+ * Still strictly rejects invalid IDs, unknown sessions, missing `workspace.yaml`, missing workspace
+ * directories, and symlinked/non-directory `.copilot-tracking` paths.
+ *
+ * @param {string} sessionId A Copilot session ID; upper-case letters are accepted.
+ * @param {{ root?: string, fs?: Partial<typeof fs> }} [options]
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ */
+export async function inspectSessionWorkspace(sessionId, options = {}) {
+    return inspectWorkspaceOfSession(await sessionFolderReader(options).read(sessionId), options);
 }
 
 /**

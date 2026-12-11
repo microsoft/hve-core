@@ -39,6 +39,49 @@ const inside = (base, target) => {
 };
 
 /**
+ * Inspects candidate workspace roots, distinguishing an absent `.copilot-tracking` folder in an
+ * existing real workspace directory (`kind: 'waiting'`) from symlinked/non-directory tracking paths
+ * or non-existent candidates (which throw `SourceError('source_unavailable', ...)`).
+ *
+ * @param {(string | null | undefined)[]} candidates Usually the open request's working directory, then the process working directory.
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ */
+export async function inspectWorkspace(candidates) {
+    const tried = [];
+    let hasInvalidTracking = false;
+    let waiting = null;
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || !path.isAbsolute(candidate) || tried.includes(candidate)) continue;
+        tried.push(candidate);
+        const tracking = path.join(candidate, TRACKING_DIR);
+        let stat = null;
+        let enoent = false;
+        try {
+            stat = await fs.lstat(tracking);
+        } catch (error) {
+            enoent = error?.code === 'ENOENT';
+        }
+        if (stat?.isDirectory()) {
+            const root = await fs.realpath(candidate);
+            return { kind: 'ready', workspace: { root, tracking: await fs.realpath(path.join(root, TRACKING_DIR)) } };
+        }
+        if (stat) {
+            hasInvalidTracking = true;
+            continue;
+        }
+        if (enoent && !waiting) {
+            const dirStat = await fs.stat(candidate).catch(() => null);
+            if (dirStat?.isDirectory()) {
+                const realRoot = await fs.realpath(candidate).catch(() => null);
+                if (realRoot) waiting = { kind: 'waiting', workspaceRoot: realRoot, detail: tracking };
+            }
+        }
+    }
+    if (!hasInvalidTracking && waiting) return waiting;
+    throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${tried.length ? tried.join(' or ') : 'the session working directory'}.`);
+}
+
+/**
  * Resolves the workspace root: the first candidate that contains a real (not linked)
  * `.copilot-tracking` folder.
  *
@@ -46,16 +89,9 @@ const inside = (base, target) => {
  * @returns {Promise<{ root: string, tracking: string }>}
  */
 export async function resolveWorkspace(candidates) {
-    const tried = [];
-    for (const candidate of candidates) {
-        if (typeof candidate !== 'string' || !path.isAbsolute(candidate) || tried.includes(candidate)) continue;
-        tried.push(candidate);
-        const stat = await fs.lstat(path.join(candidate, TRACKING_DIR)).catch(() => null);
-        if (stat?.isDirectory()) {
-            const root = await fs.realpath(candidate);
-            return { root, tracking: await fs.realpath(path.join(root, TRACKING_DIR)) };
-        }
-    }
+    const result = await inspectWorkspace(candidates);
+    if (result.kind === 'ready') return result.workspace;
+    const tried = [...new Set(candidates.filter((candidate) => typeof candidate === 'string' && path.isAbsolute(candidate)))];
     throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${tried.length ? tried.join(' or ') : 'the session working directory'}.`);
 }
 
@@ -444,6 +480,10 @@ const MAX_SOURCE_CHECKS = 200;
 
 /** Whether a cited location is a readable file, a folder, missing, outside the workspace, or hidden. */
 async function locationStatus(root, target) {
+    const normalized = typeof target === 'string' ? target.trim().replace(/\\/g, '/') : '';
+    if (normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized)) {
+        return 'outside';
+    }
     try {
         checkWorkspacePath(target);
     } catch (error) {
@@ -464,7 +504,9 @@ async function locationStatus(root, target) {
 
 /**
  * Marks each code evidence location with its status and returns one problem per evidence ID
- * that cites a path missing from the workspace, checking at most 200 locations.
+ * that cites a plain local path missing from the workspace, checking at most 200 locations.
+ * Cross-repo (`repo`-prefixed) and external (`outside`) citations are marked `external` without warnings;
+ * missing local-looking paths inside an evidence item that already cites an external repo inherit that repo.
  *
  * @param {{ root: string }} workspace
  * @param {any} session assembled canvas document
@@ -473,12 +515,26 @@ export async function checkSourceLocations(workspace, session) {
     const problems = [];
     let checks = 0;
     for (const item of session.research?.evidence ?? []) {
+        const locations = item.locations ?? [];
+        const itemRepo = locations.find((location) => typeof location.repo === 'string' && location.repo.trim())?.repo.trim() ?? null;
         const missing = [];
-        for (const location of item.locations ?? []) {
+        for (const location of locations) {
             if (checks >= MAX_SOURCE_CHECKS) return problems;
+            if (typeof location.repo === 'string' && location.repo.trim()) {
+                location.status = 'external';
+                continue;
+            }
             checks += 1;
-            location.status = await locationStatus(workspace.root, location.path);
-            if (location.status === 'missing' || location.status === 'outside') missing.push(location.path);
+            const status = await locationStatus(workspace.root, location.path);
+            if (status === 'outside') {
+                location.status = 'external';
+            } else if (status === 'missing' && itemRepo) {
+                location.repo = itemRepo;
+                location.status = 'external';
+            } else {
+                location.status = status;
+                if (status === 'missing') missing.push(location.path);
+            }
         }
         if (missing.length) {
             const named = missing.length > 2 ? `${missing.slice(0, -1).join(', ')}, and ${missing.at(-1)}` : missing.join(' and ');
@@ -619,6 +675,9 @@ async function readOptionalDocuments(workspace, state, warnings) {
                 const rawTitle = titleOf(parseDocument(file.text.slice(0, 4096))).replace(/^[^:]*:\s*/, '').trim();
                 entries.push({ n, path: file.path, name: documentName(file.path, key), title: rawTitle || null, updatedAt: iso(file.mtimeMs), current });
             } catch (error) {
+                if (current && error instanceof SourceError && error.code === 'source_not_found' && String(state.status ?? '').trim().toLowerCase() !== 'completed') {
+                    continue;
+                }
                 const message = error instanceof Error ? error.message : 'could not be read.';
                 warnings.push(message.includes(target) ? message : `${target}: ${message}`);
                 entries.push({ n, path: target, name: documentName(target, key), title: null, updatedAt: null, current, missing: true });
@@ -627,6 +686,20 @@ async function readOptionalDocuments(workspace, state, warnings) {
         out[key] = entries;
     }
     return out;
+}
+
+const ARTIFACT_PHASE_RANK = Object.freeze({ research: 0, plan: 1, critique: 1, changes: 2, review: 3, refinement: 3 });
+const ACTIVE_PHASE_RANK = Object.freeze({ research: 0, plan: 1, implement: 2, review: 3, followup: 4, 'follow-up': 4 });
+
+/** True when a not-yet-written pre-recorded `artifact_paths.<key>` belongs to the current or an upcoming phase on a non-completed task. */
+function isPendingArtifact(state, key) {
+    if (String(state.status ?? '').trim().toLowerCase() === 'completed') return false;
+    const artifactRank = ARTIFACT_PHASE_RANK[key];
+    if (artifactRank === undefined) return true;
+    const activeKey = String(state.activePhase ?? '').trim().toLowerCase();
+    const activeRank = ACTIVE_PHASE_RANK[activeKey] ?? 0;
+    if (key === 'research' && activeRank <= 1) return true;
+    return artifactRank >= activeRank;
 }
 
 /**
@@ -652,6 +725,9 @@ export async function loadTask(workspace, statePath, now) {
         try {
             file = await readContained(workspace, target);
         } catch (error) {
+            if (error instanceof SourceError && error.code === 'source_not_found' && isPendingArtifact(self.state, key)) {
+                continue;
+            }
             const message = error instanceof Error ? error.message : 'could not be read.';
             warnings.push(message.includes(target) ? message : `${target}: ${message}`);
             continue;

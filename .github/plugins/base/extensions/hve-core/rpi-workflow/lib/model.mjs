@@ -31,6 +31,7 @@ export const OPTIONAL_SKILL_ACTIONS = Object.freeze(['request', 'disable', 'skip
 export const EXECUTION_TARGETS = Object.freeze(['current-session', 'new-session', 'coordinator']);
 export const EXECUTION_SUBAGENTS = Object.freeze(['auto', 'use', 'none']);
 export const SAVE_DESTINATIONS = Object.freeze(['agents-md', 'rpi-skill']);
+export const LOCATION_STATUSES = Object.freeze(['file', 'folder', 'missing', 'outside', 'hidden', 'external']);
 export const ISOLATION_MODES = Object.freeze(['fresh-subagent', 'fresh-session', 'inline']);
 
 export const OPTIONAL_SKILL_META = Object.freeze({
@@ -346,6 +347,21 @@ export function validateSession(doc) {
         }
         if (doc.executionMetadata.subagentRuns !== undefined && !Array.isArray(doc.executionMetadata.subagentRuns)) {
             fail('storage_corrupt', 'Session data executionMetadata.subagentRuns must be a list.');
+        }
+    }
+    if (Array.isArray(doc.research?.evidence)) {
+        for (const item of doc.research.evidence) {
+            if (item?.locations === undefined) continue;
+            if (!Array.isArray(item.locations)) {
+                fail('storage_corrupt', 'Session data research evidence locations must be a list.');
+            }
+            for (const loc of item.locations) {
+                const badStatus = loc?.status !== undefined && !LOCATION_STATUSES.includes(loc.status);
+                const badRepo = loc?.repo !== undefined && loc.repo !== null && typeof loc.repo !== 'string';
+                if (!loc || typeof loc !== 'object' || typeof loc.path !== 'string' || badStatus || badRepo) {
+                    fail('storage_corrupt', 'Session data research evidence location has an invalid shape.');
+                }
+            }
         }
     }
     return doc;
