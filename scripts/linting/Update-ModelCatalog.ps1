@@ -104,10 +104,12 @@ function Get-ModelProvider {
     # Provider prefix patterns — add new providers here as they become available.
     # Order matters: first match wins.
     $providerPatterns = @(
-        @{ Pattern = '^Claude';    Provider = 'Anthropic' }
-        @{ Pattern = '^GPT-|^o\d'; Provider = 'OpenAI' }
-        @{ Pattern = '^Gemini';    Provider = 'Google' }
-        @{ Pattern = '^Grok';      Provider = 'xAI' }
+        @{ Pattern = '^Claude';     Provider = 'Anthropic' }
+        @{ Pattern = '^GPT-|^o\d';  Provider = 'OpenAI' }
+        @{ Pattern = '^Gemini';     Provider = 'Google' }
+        @{ Pattern = '^MAI[\s-]';   Provider = 'Microsoft' }
+        @{ Pattern = '^Kimi';       Provider = 'Moonshot AI' }
+        @{ Pattern = '^Grok';       Provider = 'xAI' }
     )
 
     foreach ($entry in $providerPatterns) {
@@ -168,12 +170,19 @@ function Merge-ModelData {
         elseif ($multiplier -le 5) { 'premium' }
         else { 'ultra' }
 
+        $provider = if ($model.provider -and -not [string]::IsNullOrWhiteSpace([string]$model.provider)) {
+            [string]$model.provider
+        }
+        else {
+            Get-ModelProvider -ModelName $name
+        }
+
         $models += @{
             name       = "$name (copilot)"
             tier       = $tier
             multiplier = $multiplier
             status     = $status
-            provider   = Get-ModelProvider -ModelName $name
+            provider   = $provider
         }
     }
 
@@ -207,7 +216,7 @@ function Compare-Catalogs {
     $discoveredNames = @($Discovered | ForEach-Object { $_.name })
 
     $added = @($Discovered | Where-Object { $_.name -notin $currentNames })
-    $removed = @($Current | Where-Object { $_.name -notin $discoveredNames })
+    $removed = @($Current | Where-Object { $_.name -notin $discoveredNames -and $_.status -ne 'retiring' })
 
     $changed = @()
     foreach ($disc in $Discovered) {
@@ -295,10 +304,6 @@ function Invoke-ModelCatalogUpdate {
 
         if ($diff.added.Count -eq 0 -and $diff.removed.Count -eq 0 -and $diff.changed.Count -eq 0) {
             Write-Host "`n  No changes detected. Catalog is current." -ForegroundColor Green
-            if (-not $DryRun) {
-                $currentCatalog.lastUpdated = (Get-Date -Format 'yyyy-MM-dd')
-                $currentCatalog | ConvertTo-Json -Depth 5 | Set-Content -Path $CatalogPath -Encoding utf8
-            }
             return @{ status = 'unchanged'; diff = $diff; finalModels = $currentModels }
         }
 
@@ -306,20 +311,33 @@ function Invoke-ModelCatalogUpdate {
         $finalModels = @()
         foreach ($curr in $currentModels) {
             if ($curr.name -in @($diff.removed | ForEach-Object { $_.name })) {
-                $retiring = [PSCustomObject]@{
+                $retiringProps = [ordered]@{
                     name        = $curr.name
                     tier        = $curr.tier
                     multiplier  = $curr.multiplier
                     status      = 'retiring'
                     retiredDate = (Get-Date).AddDays(60).ToString('yyyy-MM-dd')
                 }
-                $finalModels += $retiring
+                if ($curr.PSObject.Properties['provider'] -and -not [string]::IsNullOrWhiteSpace([string]$curr.provider)) {
+                    $retiringProps['provider'] = $curr.provider
+                }
+                foreach ($optionalProp in @('id', 'family', 'supportsLongContext', 'reasoningEfforts')) {
+                    if ($curr.PSObject.Properties[$optionalProp] -and $null -ne $curr.$optionalProp) {
+                        $retiringProps[$optionalProp] = $curr.$optionalProp
+                    }
+                }
+                $finalModels += [PSCustomObject]$retiringProps
             }
             else {
-                # Update multiplier if changed
+                # Update multiplier and tier if changed
                 $change = $diff.changed | Where-Object { $_.name -eq $curr.name }
                 if ($change) {
                     $curr.multiplier = $change.newMultiplier
+                    $curr.tier = if ($change.newMultiplier -eq 0) { 'free' }
+                    elseif ($change.newMultiplier -le 0.33) { 'fast' }
+                    elseif ($change.newMultiplier -le 1) { 'standard' }
+                    elseif ($change.newMultiplier -le 5) { 'premium' }
+                    else { 'ultra' }
                 }
                 $finalModels += $curr
             }

@@ -34,7 +34,3 @@ State the desired outcome before the process.
 ## Response Format
 
 Describe the required return shape.
-
----
-
-*🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*

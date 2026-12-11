@@ -28,8 +28,6 @@
     "instructions/coding-standards/csharp/csharp.instructions.md",
     "instructions/coding-standards/powershell/pester.instructions.md",
     "instructions/coding-standards/powershell/powershell.instructions.md",
-    "instructions/coding-standards/python-script.instructions.md",
-    "instructions/coding-standards/python-tests.instructions.md",
     "instructions/coding-standards/rust/rust-tests.instructions.md",
     "instructions/coding-standards/rust/rust.instructions.md",
     "instructions/coding-standards/terraform/terraform.instructions.md",

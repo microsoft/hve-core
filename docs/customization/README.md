@@ -2,7 +2,7 @@
 title: Customizing HVE Core
 description: Overview of customization approaches from lightweight settings to full fork-and-extend, with role-based entry points
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-09
 ms.topic: overview
 sidebar_position: 1
 sidebar_label: Overview
@@ -90,10 +90,10 @@ graph LR
 Use the `hve-builder` skill to create, improve, refactor, replace, review, or
 validate instructions, agents, subagents, and skills. It resolves the
 write boundary, completes known edits and local validation, then runs a review
-pass against its requirements catalog and rubric. The main agent reviews the
-candidate itself or dispatches the read-only `HVE Builder Reviewer` subagent for
-a fresh-context review, verifies each finding, batches the required fixes,
-reruns affected checks, and records the review against the reviewed revision.
+pass against its requirements catalog and rubric. By default, the main agent
+dispatches a standard read-only fresh-context subagent for review, verifies
+each finding, batches the required fixes, reruns affected checks, and records
+the review against the reviewed revision.
 It uses as few cycles as needed, stopping rather than repeating unchanged
 failures or chasing advisory polish. Known target files and caller-supplied
 canonical references remain bounded lifecycle reads; open-ended exploration and

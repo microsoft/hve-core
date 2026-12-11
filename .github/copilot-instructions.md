@@ -138,6 +138,14 @@ RPI and HVE Builder records follow `copilot-tracking.instructions.md`; ADO, Jira
 Group agents by package, with subagents in the package's `subagents/` directory beneath its agents.
 Parent agents name subagents by their `name` value, such as Codebase Profiler. The Copilot subagent tool dispatches by name, so nesting depth does not matter.
 
+Keep dedicated `.agent.md` subagent files rare. Author one only when you need consistent specific agent instructions across callers, explicit tool scoping (`tools:`) to grant or restrict tools, or shared instructions and templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) so those skills stay out of the ambient model catalog and do not pollute context.
+
+Otherwise, let the running parent agent dispatch a standard subagent directly with tailored instructions and explicitly name any skills it should use.
+
+When dispatching subagents for parallel speedup, fresh-context isolation, or token efficiency, explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset (which inherits the calling model).
+
+Match those parameters to the subtask's complexity and context size, defaulting to the latest models in the **same model family** as the calling model unless user or repository instructions override that choice.
+
 ### Plugin and Extension Packaging
 
 Each installable plugin has a manifest and one matching catalog entry. The entry's repository-relative `source` points to the manifest directory. The manifest, not the catalog, lists components using paths inside that directory. When plugins share an artifact, their manifests reference the same tracked source.
@@ -267,13 +275,11 @@ After the command completes, read `logs/pester-summary.json` to confirm overall 
 Python skills include a `pyproject.toml` validated by `validate:skills` via `Test-PythonSkillConfig`. Required and recommended sections:
 
 * `[tool.ruff]` - Required. Enables `lint:py` compatibility across all Python skills.
-* `[tool.ruff.lint]` - Recommended. Configures rule selection (e.g., `select = ["E", "F", "I", "W"]`).
+* `[tool.ruff.lint]` - Recommended. Configures rule selection (e.g., `select = ["E", "F", "I", "W"]`; include `"I"` when `tests/` exists).
 * `[tool.pytest.ini_options]` - Required when the skill contains a `tests/` directory.
-* `tests/fuzz_harness.py` - Required when the skill contains a `tests/` directory. Polyglot Atheris fuzz harness for OSSF Scorecard compliance.
-* `fuzz` dependency group with `atheris>=3.0` - Required alongside `fuzz_harness.py`. Kept separate from `dev` (no macOS wheels).
-* `python_files = ["test_*.py", "fuzz_harness.py"]` in `[tool.pytest.ini_options]` - Required alongside `fuzz_harness.py`. Enables pytest discovery.
+* `tests/fuzz_harness.py` - Optional. When present for OSSF Scorecard fuzzing, pair it with a `fuzz` dependency group (`atheris>=3.0`, kept separate from `dev`) and `python_files = ["test_*.py", "fuzz_harness.py"]`.
 * `ruff` in dev dependencies - Recommended. Ensures the linter is available in the skill's virtual environment.
-* `uv.lock` - Required at the skill root when Python dependencies exist. Skills must commit both `pyproject.toml` and `uv.lock` so Dependabot can resolve and patch vulnerable dependencies via the `.github/skills/**` uv glob.
+* `uv.lock` - Recommended at the skill root when Python dependencies exist so Dependabot can resolve and patch vulnerable dependencies via `.github/skills/**`.
 
 ### PowerShell Module Installation in Workflows
 

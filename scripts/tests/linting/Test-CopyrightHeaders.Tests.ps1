@@ -114,7 +114,6 @@ Describe 'Test-CopyrightHeaders Guidance Alignment' -Tag 'Unit' {
             (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/bash/bash.instructions.md')
             (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/powershell.instructions.md')
             (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/pester.instructions.md')
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/python-script.instructions.md')
             (Join-Path $repoRoot 'docs/contributing/copyright-headers.md')
         )
         $script:CanonicalHeaderLines = Get-CanonicalHeaderLines -CommentPrefix '#'

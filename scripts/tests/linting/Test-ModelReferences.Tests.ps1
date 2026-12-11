@@ -524,6 +524,58 @@ model: []
         }
     }
 
+    Context 'when agent references a Copilot App model ID' {
+        BeforeAll {
+            $script:ModelIdDir = Join-Path $script:ValidationDir 'model-ids'
+            New-Item -ItemType Directory -Path $script:ModelIdDir -Force | Out-Null
+
+            $idCatalog = @{
+                lastUpdated       = '2026-12-09'
+                source            = 'https://example.com'
+                providerAllowlist = @('Google', 'Anthropic')
+                models            = @(
+                    @{ id = 'gemini-4-neon'; name = 'Gemini 4 Neon (copilot)'; family = 'gemini'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'Google' }
+                    @{ id = 'gemini-4-hydrogen'; name = 'Gemini 4 Hydrogen (copilot)'; family = 'gemini'; tier = 'fast'; multiplier = 0.33; status = 'ga'; provider = 'Google' }
+                    @{ id = 'grok-4.7'; name = 'Grok 4.7 (copilot)'; family = 'grok'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'xAI' }
+                )
+            }
+            $script:IdCatalogPath = Join-Path $script:CatalogDir 'id-catalog.json'
+            $idCatalog | ConvertTo-Json -Depth 5 | Set-Content -Path $script:IdCatalogPath -Encoding utf8
+
+            @"
+---
+name: Fast Subagent
+model: gemini-4-hydrogen
+---
+
+# Agent
+"@ | Set-Content -Path (Join-Path $script:ModelIdDir 'fast.agent.md') -Encoding utf8
+
+            @"
+---
+name: Disallowed Provider Agent
+model: grok-4.7
+---
+
+# Agent
+"@ | Set-Content -Path (Join-Path $script:ModelIdDir 'disallowed.agent.md') -Encoding utf8
+
+            $script:ModelIdResult = Invoke-ModelReferenceValidation -CatalogPath $script:IdCatalogPath -ScanPath $script:ModelIdDir
+        }
+
+        It 'Accepts an allowlisted Copilot App model ID' {
+            $fastResult = $script:ModelIdResult.results | Where-Object { $_.file -like '*fast.agent.md' }
+            $fastResult.status | Should -Be 'valid'
+        }
+
+        It 'Rejects a Copilot App model ID whose provider is outside providerAllowlist' {
+            $disallowedResult = $script:ModelIdResult.results | Where-Object { $_.file -like '*disallowed.agent.md' }
+            $disallowedResult.status | Should -Be 'invalid'
+            $script:ModelIdResult.invalidReferences | Should -Be 1
+            $script:ModelIdResult.errors[0].message | Should -Match "Provider 'xAI' is not in the allowed providers list"
+        }
+    }
+
     Context 'when files have no model property' {
         BeforeAll {
             $script:NoModelDir = Join-Path $script:ValidationDir 'no-model'

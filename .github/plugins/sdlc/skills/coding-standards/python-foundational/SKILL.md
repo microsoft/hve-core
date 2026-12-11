@@ -1,110 +1,69 @@
 ---
 name: python-foundational
-description: "Foundational Python best practices, idioms, and code quality fundamentals"
+description: "Python coding standards covering StrEnum closed sets, typed models, Protocol dependency injection, Pydantic boundaries vs frozen dataclasses, uv/Ruff/type-checker tooling, and Protocol-fake testing"
 license: MIT
 user-invocable: false
 metadata:
   authors: "microsoft/hve-core"
-  spec_version: "1.0"
-  last_updated: "2026-03-23"
+  spec_version: "2.0"
+  last_updated: "2026-12-09"
 ---
 
-# Python Foundational Coding Standards Skill
+# Python Foundational Coding Standards
 
-## Overview
-
-Foundational Python excellence that every diff must satisfy. This skill is loaded first for any .py change. All higher-order skills build on it.
-
-This content is a skill rather than an instructions file for three reasons: skills are distributed through the CLI plugin and VS Code extension without requiring consumers to copy files into their repo; new language skills can be added without modifying the review agent itself; and skills are loaded on demand, keeping the context window small when the diff contains no Python.
+High-signal Python engineering standards focused on recurring defects that static tooling and careful architecture prevent. Apply these rules when authoring or reviewing `.py` changes.
 
 ## Core Checklist
 
-#### 1. Readability & Style
+### 1. Closed Sets & Enum Identity
 
-* Use Python naming: `PascalCase` classes, `snake_case` functions/variables, `UPPER_SNAKE_CASE` constants, `_` private members.
-* Group imports: stdlib → third-party → local (blank line between groups, no trailing whitespace).
+* Model every fixed set of options as a `StrEnum` instead of bare `str` literals so invalid values fail at the boundary and renames are type-checked.
+* Convert raw external strings into `StrEnum` members at the boundary, then compare enum members with `is` rather than `==` (Ruff `F632` catches `is "literal"`).
 
-#### 2. Pythonic Idioms
+### 2. Typed Models & Data Flow
 
-* Prefer comprehensions for simple transforms; use explicit loops for complex logic/side-effects.
-* Always use `with` for files, locks, DB connections.
-* Prefer `dataclass` / `NamedTuple` / `Enum` for data holders.
-* Use `pathlib` over `os.path`; timezone-aware `datetime` when relevant.
-* Use `*` keyword-only arguments for multi-optional functions.
-* Never use mutable defaults or `global`/`nonlocal` unless strictly required.
+* Pass typed models through internal functions instead of `dict[str, Any]` payloads so callers and type checkers know the exact shape.
+* Read record fields through attributes rather than string keys so mistyped names fail during static checking rather than at runtime.
+* When mapping keys are genuinely dynamic, type the values explicitly (`dict[str, Response]` or `dict[str, str]`), never `Any`.
 
-#### 3. Function & Class Design
+### 3. Seams, Dependency Injection & Dispatch Registries
 
-* Keep functions small and single-responsibility.
-* Add docstrings to all public APIs (follow repo style).
-* Document unavoidable side-effects.
-* Follow codebase’s class-member ordering (if defined).
+* Inject collaborators through narrow `Protocol` seams rather than branching on backend names to construct concrete implementations inside business logic.
+* Use an explicit typed dispatch registry (for example, `dict[ExportFormat, ExportFn]`) only when runtime data selects behavior so variant mappings stay in one place.
+* Avoid speculative wrapper layers when a single concrete function suffices; introduce a `Protocol` seam where tests or callers need a substitutable boundary.
 
-#### 4. Type Safety Foundations
+### 4. Validation Boundaries & Internal Data
 
-* Add type hints to all public APIs, module vars, and class attributes.
-* Use PEP 695 (3.12+) or `TypeVar` for generics.
-* Avoid `Any` except in thin wrappers.
+* Validate untrusted external or cross-process payloads once at the boundary using Pydantic `BaseModel`, then pass that validated typed model inward.
+* Do not create mirror dataclasses and field-copying `to_domain()` shims solely to re-wrap an already-validated Pydantic model.
+* Use `@dataclass(frozen=True)` for internal domain data models and enforce invariants directly in `__post_init__`.
 
-#### 5. Error Handling
+### 5. Tooling & Mechanical Enforcement
 
-* Raise specific exceptions; never bare `except:` (broad `except Exception:` only at app boundaries with logging).
-* No silent failures or generic error messages.
-* Provide context, expected state, and guidance in every exception.
+* Manage dependencies and run Python exclusively through `uv` (`uv add`, `uv run`) rather than bare `pip` or global `python`.
+* Enforce formatting, lint rules, and types mechanically with `uv run ruff check`, `uv run ruff format`, and the project's type checker (`ty`, `pyright`, or `mypy`).
 
-#### 6. Anti-Patterns to Avoid
+### 6. Boundary-Focused Testing
 
-* Never use `eval`, `exec`, or `pickle` on untrusted data.
-* Never hard-code secrets.
+* Prefer small in-memory fakes implementing `Protocol` seams over `mocker.patch` or `unittest.mock.patch`, which couple tests to internal module layout.
+* Assert observable outputs and state transitions at public boundaries rather than internal mock call counts.
 
-#### 7. Maintainability
+### 7. Change Scope & Proportionality
 
-* Prefer self-documenting code; comments only for "why".
-* Use structured logging instead of `print`.
-* Flag overly long/complex functions that resist testing.
-
-#### 8. Architectural Fit
-
-* Align with existing patterns; do not re-implement shared functionality or bypass established layers.
-* Place code in the correct module/package.
-
-#### 9. Design Principles
-
-* Eliminate duplication: extract repeated logic into a shared helper so fixes propagate automatically.
-* Prefer the simplest implementation that satisfies current requirements. Introduce abstractions only when a second concrete use case appears.
-* Limit change breadth: every modified line should trace to the stated purpose of the change.
-* Before flagging seemingly unused code, verify it is not a protocol implementation, framework hook, public API, or entry point invoked externally.
-* Match solution complexity to problem complexity. A duplicated function warrants a shared helper, not an event-driven architecture.
+* Keep diffs tightly scoped to the stated task; extract duplicated logic into a shared helper rather than introducing unnecessary indirection.
+* Verify whether seemingly unused symbols are `Protocol` implementations, framework hooks, public APIs, or external entry points before flagging removal.
 
 ## References
 
-| File                                                        | Covers       | Purpose                                                                                 |
-|-------------------------------------------------------------|--------------|-----------------------------------------------------------------------------------------|
-| [design-principles.md](references/design-principles.md)     | Section 9    | Rationale and examples for the design principles                                        |
-| [code-style-patterns.md](references/code-style-patterns.md) | Sections 1–5 | Concrete code examples for style, idioms, type safety, class design, and error handling |
+| File                                                        | Covers       | Purpose                                                                                      |
+|-------------------------------------------------------------|--------------|----------------------------------------------------------------------------------------------|
+| [code-style-patterns.md](references/code-style-patterns.md) | Sections 1–6 | Concrete before/after examples for StrEnum, typed models, Protocol DI, boundaries, and fakes |
+| [design-principles.md](references/design-principles.md)     | Sections 3,7 | Guidance on avoiding premature indirection, mirror models, and disproportionate changes      |
 
 ## Severity Rubric
 
-| Severity | Definition                                                                                               |
-|----------|----------------------------------------------------------------------------------------------------------|
-| High     | Causes incorrect behavior, data loss, or security exposure at runtime                                    |
-| Medium   | Degrades maintainability, readability, or violates a project convention with no immediate runtime impact |
-| Low      | Cosmetic, stylistic, or minor improvement opportunity                                                    |
-
-## Troubleshooting
-
-| Symptom                      | Check                                                                                                                                                                  |
-|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Skill not loaded             | Confirm the diff contains `.py` files. The agent selects skills by matching file types in the changed files against skill descriptions.                                |
-| No findings generated        | Check that the standards perspective's criteria provenance names `python-foundational`. If it does and no findings appear, the diff may already satisfy the checklist. |
-| Severity seems miscalibrated | Compare against the Severity Rubric above. High requires runtime impact; medium is maintainability-only.                                                               |
-
-## Contributing
-
-Follow these conventions when extending this skill:
-
-* Checklist items belong in SKILL.md. Each bullet is a single, actionable check an agent or reviewer can apply to a diff. Keep bullets concise: one sentence, no code.
-* Reference files live in `references/` and provide examples or rationale for the covered checklist items. Each reference file covers a contiguous range of sections. Update the References table when adding a new file.
-* Before adding a new checklist item, confirm it does not duplicate an existing bullet in any section. Place it in the section that matches its primary concern. If it spans concerns, prefer the more specific section.
-* Name new reference files after the topic they cover (e.g., `async-patterns.md`). Include a frontmatter `description` that states which sections the file supports. Add a row to the References table in SKILL.md.
-* Checklist items and examples must be portable across codebases. Use generic module names and describe anti-patterns by their behavior, not by specific directory or file names.
+| Severity | Definition                                                                                                |
+|----------|-----------------------------------------------------------------------------------------------------------|
+| High     | Introduces runtime correctness risk, untrusted boundary bypass, silent state corruption, or security flaw |
+| Medium   | Weakens type safety, couples tests to internals, or creates architectural drift                           |
+| Low      | Minor readability or simplification improvement                                                           |
