@@ -752,9 +752,15 @@ exit 1
                             $exitCodes.Add($LASTEXITCODE)
                             if ($LASTEXITCODE -ne 0) { break }
                         }
+                        $releaseBody = Get-Content -LiteralPath './release-body.md' -Raw -Encoding utf8
+                        # Windows Python writes text-mode files with CRLF; the step runs on Linux,
+                        # where line endings pass through unchanged.
+                        if ($IsWindows -and $null -ne $releaseBody) {
+                            $releaseBody = $releaseBody -replace "`r`n", "`n"
+                        }
                         return [pscustomobject]@{
                             ExitCode  = [int[]]$exitCodes
-                            Body      = Get-Content -LiteralPath './release-body.md' -Raw -Encoding utf8
+                            Body      = $releaseBody
                             EditCount = [int](Get-Content -LiteralPath './edit-count.txt' -Raw -Encoding utf8)
                         }
                     } finally {
