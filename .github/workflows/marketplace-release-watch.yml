@@ -76,7 +76,7 @@ jobs:
           key: marketplace-release-watch-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload mismatch report
-        if: ${{ steps.outcome.outputs.status == 'mismatch' }}
+        if: ${{ !cancelled() && steps.outcome.outputs.status == 'mismatch' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: marketplace-release-watch-report-${{ github.run_attempt }}
@@ -89,7 +89,7 @@ jobs:
   open-mismatch-issue:
     name: Open or Update Mismatch Issue
     needs: verify-marketplace
-    if: ${{ always() && needs.verify-marketplace.outputs.status == 'mismatch' }}
+    if: ${{ !cancelled() && needs.verify-marketplace.outputs.status == 'mismatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

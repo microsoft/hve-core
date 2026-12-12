@@ -111,8 +111,8 @@ $script:VersionPattern = '^\d+\.\d+\.\d+$'
 $script:Sha256Pattern = '^[0-9a-f]{64}$'
 $script:CommitPattern = '^[0-9a-f]{40}$'
 $script:SignerWorkflowPattern = '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$'
-# gh output that marks a failed lookup rather than a failed verification.
-$script:LookupErrorPattern = 'HTTP (5\d\d|403|429)|rate limit|timed? ?out|connection|no such host|dial tcp|TLS|EOF|temporar'
+$script:MissingAttestationPattern = 'HTTP 404|No attestations? (?:found|processing results)|no attestations? were verified'
+$script:AttestationMismatchPattern = 'verifying with issuer|Sigstore verification failed|Policy verification failed|expected (?:SourceRepositoryOwnerURI|SourceRepositoryURI|Issuer|BuildSignerDigest|SourceRepositoryDigest|SourceRepositoryRef) to be .+ got .+'
 $script:IssueTitle = 'Marketplace verification mismatch'
 $script:CheckLabels = @{
     'release-match'    = 'Matching GitHub release'
@@ -636,9 +636,9 @@ function Test-PackageAttestation {
     .SYNOPSIS
         Verifies a package attestation against each accepted signer digest with the gh CLI.
     .DESCRIPTION
-        Stops at the first accepted digest that verifies. A verification failure, including a
-        missing attestation, returns Passed = false. A failed lookup, such as an HTTP 503 or a
-        network error, throws, so the run fails without reporting a mismatch.
+        Stops at the first accepted digest that verifies. An explicit missing-attestation or
+        verification-policy failure returns Passed = false. Every other non-zero result throws,
+        including a result with no output, so the run fails without reporting a mismatch.
     .OUTPUTS
         [pscustomobject] with Passed, SignerWorkflow, SignerDigest and Detail.
     #>
@@ -660,7 +660,8 @@ function Test-PackageAttestation {
         [string]$SourceRef
     )
 
-    $lookupError = ''
+    $verificationError = $false
+    $verificationErrorDetail = ''
     $detail = 'no accepted signer digest verified the attestation'
     foreach ($signer in $AcceptedSigners) {
         foreach ($digest in $signer.Digests) {
@@ -676,19 +677,27 @@ function Test-PackageAttestation {
                 }
             }
             $text = ($output | Out-String).Trim()
-            if ($text -match $script:LookupErrorPattern) {
-                $lookupError = $text
-            }
-            elseif ($text -match 'HTTP 404') {
+            if ($text -match $script:MissingAttestationPattern) {
                 $detail = 'no attestation exists for this package digest'
             }
-            else {
+            elseif ($text -match $script:AttestationMismatchPattern) {
                 $detail = 'attestation does not verify against the accepted signer'
+            }
+            else {
+                $verificationError = $true
+                if (-not $verificationErrorDetail) {
+                    $verificationErrorDetail = if ([string]::IsNullOrWhiteSpace($text)) {
+                        'gh attestation verify produced no output.'
+                    }
+                    else {
+                        $text
+                    }
+                }
             }
         }
     }
-    if ($lookupError) {
-        throw "Attestation lookup failed: $lookupError"
+    if ($verificationError) {
+        throw "Attestation verification could not be completed: $verificationErrorDetail"
     }
     return [pscustomobject]@{
         Passed         = $false

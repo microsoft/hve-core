@@ -300,16 +300,6 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         $script:AttemptedDigests.Count | Should -Be 2
     }
 
-    It 'reports a verification failure without throwing' {
-        Mock gh {
-            $global:LASTEXITCODE = 1
-            return 'Error: verifying with issuer "sigstore.dev"'
-        }
-        $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0'
-        $result.Passed | Should -BeFalse
-        $result.Detail | Should -Match 'does not verify'
-    }
-
     It 'reports a missing attestation as not passed' {
         Mock gh {
             $global:LASTEXITCODE = 1
@@ -320,13 +310,109 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         $result.Detail | Should -Match 'no attestation exists'
     }
 
-    It 'throws when the attestation lookup fails' {
+    It 'throws when attestation verification cannot be completed' {
         Mock gh {
             $global:LASTEXITCODE = 1
             return 'Error: HTTP 503: Service Unavailable'
         }
         { Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0' } |
-            Should -Throw '*Attestation lookup failed*'
+            Should -Throw '*Attestation verification could not be completed*'
+    }
+
+    It 'throws for operational or unclassified output: <Name>' -ForEach @(
+        @{ Name = 'blank output'; Output = '' }
+        @{ Name = 'HTTP 401'; Output = 'Error: HTTP 401: Bad credentials' }
+        @{ Name = 'context deadline'; Output = 'Error: context deadline exceeded' }
+        @{ Name = 'TUF verifier initialization'; Output = 'Error: failed to initialize GitHub verifier: failed to get TUF root' }
+        @{ Name = 'unknown command failure'; Output = 'Error: an unrecognized command failure occurred' }
+    ) {
+        $script:AttestationMockOutput = $Output
+        Mock gh {
+            $global:LASTEXITCODE = 1
+            return $script:AttestationMockOutput
+        }
+
+        { Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0' } |
+            Should -Throw '*Attestation verification could not be completed*'
+    }
+
+    It 'returns a mismatch for explicit output: <Name>' -ForEach @(
+        @{ Name = 'missing attestation'; Output = 'Error: No attestations found for subject'; Detail = 'no attestation exists' }
+        @{ Name = 'Sigstore verification'; Output = 'Error: verifying with issuer "sigstore.dev"'; Detail = 'does not verify' }
+        @{ Name = 'policy verification'; Output = "Error: Policy verification failed`nError: expected BuildSignerDigest to be abc, got def"; Detail = 'does not verify' }
+    ) {
+        $script:AttestationMockOutput = $Output
+        Mock gh {
+            $global:LASTEXITCODE = 1
+            return $script:AttestationMockOutput
+        }
+
+        $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0'
+
+        $result.Passed | Should -BeFalse
+        $result.Detail | Should -Match ([regex]::Escape($Detail))
+    }
+
+    It 'preserves mixed accepted-signer outcomes: <Name>' -ForEach @(
+        @{ Name = 'operational error followed by success'; SecondExitCode = 0; SecondOutput = 'Verification succeeded!'; Throws = $false }
+        @{ Name = 'operational error followed by mismatch'; SecondExitCode = 1; SecondOutput = 'Error: verifying with issuer "sigstore.dev"'; Throws = $true }
+    ) {
+        $script:AttestationMixedSecondExitCode = $SecondExitCode
+        $script:AttestationMixedSecondOutput = $SecondOutput
+        Mock gh {
+            $digest = $args[$args.IndexOf('--signer-digest') + 1]
+            if ($digest -eq ('c' * 40)) {
+                $global:LASTEXITCODE = 1
+                return 'Error: HTTP 401: Bad credentials'
+            }
+            $global:LASTEXITCODE = $script:AttestationMixedSecondExitCode
+            return $script:AttestationMixedSecondOutput
+        }
+
+        if ($Throws) {
+            { Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0' } |
+                Should -Throw '*Attestation verification could not be completed*'
+        }
+        else {
+            $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0'
+            $result.Passed | Should -BeTrue
+            $result.SignerDigest | Should -Be $script:SignerDigest
+        }
+    }
+}
+
+Describe 'Marketplace release watch workflow' -Tag 'Unit' {
+    BeforeAll {
+        $script:WatchWorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/marketplace-release-watch.yml'
+        $script:WatchWorkflow = Get-Content -Raw -LiteralPath $script:WatchWorkflowPath | ConvertFrom-Yaml
+        $script:VerifyJob = $script:WatchWorkflow['jobs']['verify-marketplace']
+        $script:IssueJob = $script:WatchWorkflow['jobs']['open-mismatch-issue']
+    }
+
+    It 'uploads and consumes a mismatch report after failure without running on cancellation' {
+        $uploadStep = @($script:VerifyJob['steps']) |
+            Where-Object { [string]$_['name'] -eq 'Upload mismatch report' } |
+            Select-Object -First 1
+        $downloadStep = @($script:IssueJob['steps']) |
+            Where-Object { [string]$_['name'] -eq 'Download mismatch report' } |
+            Select-Object -First 1
+
+        $uploadCondition = [string]$uploadStep['if']
+        $uploadCondition | Should -Match ([regex]::Escape('!cancelled()'))
+        $uploadCondition | Should -Match ([regex]::Escape("steps.outcome.outputs.status == 'mismatch'"))
+        $uploadCondition | Should -Not -Match 'success\(\)'
+
+        $issueCondition = [string]$script:IssueJob['if']
+        $issueCondition | Should -Match ([regex]::Escape('!cancelled()'))
+        $issueCondition | Should -Match ([regex]::Escape("needs.verify-marketplace.outputs.status == 'mismatch'"))
+        $issueCondition | Should -Not -Match 'success\(\)'
+        [string]$downloadStep['uses'] | Should -Match '^actions/download-artifact@'
+        [string]$downloadStep['with']['name'] | Should -Be ([string]$uploadStep['with']['name'])
+        @(([string]$uploadStep['with']['path'] -split "`n") | Where-Object { $_ }) |
+            Should -Contain 'logs/marketplace-release-watch/report.json'
+        @(([string]$uploadStep['with']['path'] -split "`n") | Where-Object { $_ }) |
+            Should -Contain 'logs/marketplace-release-watch/issue-body.md'
+        [string]$uploadStep['with']['if-no-files-found'] | Should -Be 'error'
     }
 }
 
