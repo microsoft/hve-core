@@ -2645,6 +2645,146 @@ function Test-SpecOutputModeration {
     }
 }
 
+function Write-VallyPendingOutputModeration {
+    <#
+    .SYNOPSIS
+    Persists the eval execution state that deferred output moderation resumes from.
+
+    .DESCRIPTION
+    Writes the per-spec results, failure counter, and queued output-moderation runs
+    as JSON so a later invocation can moderate the same run directories and finish
+    the summary. The file is a local working file and is never uploaded.
+
+    .PARAMETER Path
+    Destination JSON file. Its parent directory is created when missing.
+
+    .PARAMETER PlanRunKey
+    Every run key in the execution plan. The resume phase rejects a different plan.
+
+    .PARAMETER SpecResults
+    Per-spec result table keyed by run key, as built by the execution loop.
+
+    .PARAMETER FailedSpecs
+    Failure count accumulated by the execution loop.
+
+    .PARAMETER PromotedRunKey
+    Run keys already promoted to a CI failure.
+
+    .PARAMETER OutputModerationRun
+    Run descriptors with runKey, runDir, and threshold entries awaiting output moderation.
+
+    .PARAMETER PhaseTiming
+    Phase timing records accumulated by the execution loop.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$PlanRunKey,
+
+        [Parameter(Mandatory = $true)]
+        [AllowNull()]
+        [hashtable]$SpecResults,
+
+        [Parameter(Mandatory = $true)]
+        [int]$FailedSpecs,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$PromotedRunKey,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [hashtable[]]$OutputModerationRun,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$PhaseTiming
+    )
+
+    $state = [ordered]@{
+        schemaVersion        = '1.0.0'
+        planRunKeys          = @($PlanRunKey | Sort-Object -Unique -CaseSensitive)
+        specResults          = $SpecResults
+        failedSpecs          = $FailedSpecs
+        promotedRunKeys      = @($PromotedRunKey | Sort-Object -Unique -CaseSensitive)
+        outputModerationRuns = @($OutputModerationRun)
+        phaseTimings         = @($PhaseTiming)
+    }
+
+    $parent = Split-Path -Parent $Path
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $state | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $Path -Encoding utf8NoBOM
+}
+
+function Read-VallyPendingOutputModeration {
+    <#
+    .SYNOPSIS
+    Restores the eval execution state written by Write-VallyPendingOutputModeration.
+
+    .DESCRIPTION
+    Rejects a missing file, an unsupported schema major version, or a run-key set
+    that differs from the current plan, so a resume cannot finish a summary for an
+    execution other than the one that produced the state.
+
+    .PARAMETER Path
+    State file written by the execution phase.
+
+    .PARAMETER PlanRunKey
+    Run keys of the current execution plan.
+
+    .OUTPUTS
+    [hashtable] @{ SpecResults; FailedSpecs; PromotedRunKeys; OutputModerationRuns; PhaseTimings }
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$PlanRunKey
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "Pending output-moderation state not found: $Path. Run the execution phase with -DeferOutputModeration first."
+    }
+
+    $state = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable -Depth 100
+    if ([string]$state['schemaVersion'] -notmatch '^1\.') {
+        throw "Unsupported pending output-moderation schemaVersion '$($state['schemaVersion'])'."
+    }
+
+    $expectedKeys = (@($PlanRunKey | Sort-Object -Unique -CaseSensitive)) -join "`n"
+    $recordedKeys = (@($state['planRunKeys']) | Sort-Object -Unique -CaseSensitive) -join "`n"
+    if ($expectedKeys -cne $recordedKeys) {
+        throw 'Pending output-moderation state was written for a different execution plan.'
+    }
+
+    $runs = [System.Collections.Generic.List[hashtable]]::new()
+    foreach ($run in @($state['outputModerationRuns'])) { $runs.Add([hashtable]$run) }
+
+    $timings = [System.Collections.Generic.List[object]]::new()
+    foreach ($timing in @($state['phaseTimings'])) { $timings.Add($timing) }
+
+    $promoted = @{}
+    foreach ($runKey in @($state['promotedRunKeys'])) { $promoted[[string]$runKey] = $true }
+
+    return @{
+        SpecResults          = [hashtable]$state['specResults']
+        FailedSpecs          = [int]$state['failedSpecs']
+        PromotedRunKeys      = $promoted
+        OutputModerationRuns = $runs
+        PhaseTimings         = $timings
+    }
+}
+
 function Get-VallySpecBacklinkCount {
     <#
     .SYNOPSIS
@@ -2954,6 +3094,8 @@ Export-ModuleMember -Function @(
     'Test-SpecInputModeration',
     'Test-SpecOutputModerationBatch',
     'Test-SpecOutputModeration',
+    'Write-VallyPendingOutputModeration',
+    'Read-VallyPendingOutputModeration',
     'Get-VallySpecBacklinkCount',
     'Get-VallySpecRunPlan',
     'Get-AgentEvalOwnershipComponent',

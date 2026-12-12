@@ -1,0 +1,129 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: Marketplace Release Watch
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly, offset from the top of the hour
+  workflow_dispatch:
+    inputs:
+      simulate-unknown-version:
+        description: "Adds a simulated Marketplace version with no GitHub release to exercise the failure path. It only adds an entry and cannot remove or hide a real version. Format MAJOR.MINOR.PATCH."
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-marketplace:
+    name: Verify Marketplace Versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      attestations: read # verify build-provenance attestations of Marketplace packages
+    outputs:
+      status: ${{ steps.outcome.outputs.status }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore verification state
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: logs/marketplace-release-watch-state.json
+          key: marketplace-release-watch-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: marketplace-release-watch-state-
+
+      - name: Compare Marketplace versions with releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SIMULATE_UNKNOWN_VERSION: ${{ inputs.simulate-unknown-version }}
+        run: |
+          ./scripts/security/Test-MarketplaceReleaseProvenance.ps1 `
+            -Repository $env:REPOSITORY `
+            -RunUrl $env:RUN_URL `
+            -SimulateUnknownVersion $env:SIMULATE_UNKNOWN_VERSION
+
+      - name: Record outcome
+        id: outcome
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $status = 'error'
+          $reportPath = 'logs/marketplace-release-watch/report.json'
+          if (Test-Path -LiteralPath $reportPath -PathType Leaf) {
+            $status = [string](Get-Content -Raw -LiteralPath $reportPath | ConvertFrom-Json).status
+          }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "status=$status"
+
+      - name: Save verification state
+        if: ${{ always() && hashFiles('logs/marketplace-release-watch-state.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: logs/marketplace-release-watch-state.json
+          key: marketplace-release-watch-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload mismatch report
+        if: ${{ !cancelled() && steps.outcome.outputs.status == 'mismatch' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marketplace-release-watch-report-${{ github.run_attempt }}
+          path: |
+            logs/marketplace-release-watch/report.json
+            logs/marketplace-release-watch/issue-body.md
+          if-no-files-found: error
+          retention-days: 30
+
+  open-mismatch-issue:
+    name: Open or Update Mismatch Issue
+    needs: verify-marketplace
+    if: ${{ !cancelled() && needs.verify-marketplace.outputs.status == 'mismatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # open or update the single Marketplace verification mismatch issue
+    steps:
+      - name: Download mismatch report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marketplace-release-watch-report-${{ github.run_attempt }}
+          path: marketplace-release-watch
+
+      - name: Open or update the mismatch issue
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $report = Get-Content -Raw -LiteralPath 'marketplace-release-watch/report.json' | ConvertFrom-Json
+          $title = [string]$report.issueTitle
+          $bodyPath = 'marketplace-release-watch/issue-body.md'
+
+          $listing = gh issue list --repo $env:REPOSITORY --state open --search "`"$title`" in:title" --json number,title
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Listing open issues failed.'
+          }
+          $existing = @(($listing -join "`n") | ConvertFrom-Json | Where-Object { $_.title -ceq $title }) | Select-Object -First 1
+
+          if ($existing) {
+            gh issue edit $existing.number --repo $env:REPOSITORY --body-file $bodyPath
+          }
+          else {
+            gh issue create --repo $env:REPOSITORY --title $title --body-file $bodyPath --label security --label automated
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Writing the mismatch issue failed.'
+          }

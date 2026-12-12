@@ -10,7 +10,8 @@ Adapt this template to the subject domain, approved operation mode, and schema c
 
 ```python
 # Cell 1: Package Installation (Python)
-%pip install pandas numpy matplotlib seaborn scipy
+# Pinned to the latest PyPI releases that support Python 3.12.
+%pip install pandas==3.1.1 numpy==2.5.5 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1
 
 # Cell 2: Library Imports (Python)
 import pandas as pd

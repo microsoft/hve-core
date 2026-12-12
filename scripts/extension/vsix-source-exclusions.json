@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "extension/package.json",
+      "rule": "prepared",
+      "source": "package.json",
+      "reason": "Prepare-Extension.ps1 writes the manifest from the package template, plugin.json, and component contributions."
+    },
+    {
+      "path": "extension/readme.md",
+      "rule": "rendered",
+      "origin": "prepared",
+      "source": "README.md",
+      "reason": "vsce renders the prepared README and rewrites its relative links and issue references against the repository."
+    },
+    {
+      "path": "extension/changelog.md",
+      "rule": "rendered",
+      "origin": "tracked",
+      "source": "CHANGELOG.md",
+      "reason": "Package-Extension.ps1 supplies the tracked changelog, which vsce renders with the same rewriting."
+    },
+    {
+      "path": "extension/LICENSE.txt",
+      "rule": "copied",
+      "source": "extension/LICENSE",
+      "reason": "vsce ships the extension-root license under its canonical name."
+    },
+    {
+      "path": "extension/icon.png",
+      "rule": "copied",
+      "source": "extension/icon.png",
+      "reason": "vsce ships the icon that package.json names, taken from the extension root."
+    },
+    {
+      "path": "extension.vsixmanifest",
+      "rule": "manifest",
+      "reason": "vsce generates the VSIX manifest. Its identity, engine, and asset paths must describe the packaged manifest and payload."
+    },
+    {
+      "path": "[Content_Types].xml",
+      "rule": "content-types",
+      "reason": "vsce generates the content-type map. It must declare exactly the extensions of the packaged files."
+    }
+  ]
+}

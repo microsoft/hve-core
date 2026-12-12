@@ -274,11 +274,20 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts=false
+      # Packaging needs one npm package, pinned to the same version as the root devDependency.
+      # The publisher toolchain already pins that version, so packaging reuses it. Lifecycle
+      # scripts stay off, and npm reads only the committed lockfile.
+      - name: Install packaging toolchain
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+
+      - name: Verify packaging toolchain digest
+        shell: bash
+        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256
 
       - name: Setup PowerShell modules
         uses: $/.github/actions/setup-ps-modules
+        with:
+          enable-cache: 'false'
 
       - name: Prepare extension resources
         shell: pwsh
@@ -290,6 +299,8 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
+          # Package-Extension.ps1 finds vsce on PATH because the root has no node_modules.
+          $env:PATH = (Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin') + [IO.Path]::PathSeparator + $env:PATH
           $Arguments = @{
             Version = $env:INPUT_VERSION
           }
@@ -316,6 +327,16 @@ jobs:
           New-Item -Path './attestation-input' -ItemType Directory -Force | Out-Null
           "file=$VsixPath" >> $env:GITHUB_OUTPUT
           "name=$VsixName" >> $env:GITHUB_OUTPUT
+
+      - name: Verify packaged files match source
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          VSIX_FILE: ${{ steps.vsix.outputs.file }}
+        run: |
+          # The check renders Markdown with vsce, so it resolves vsce from the packaging toolchain on PATH.
+          $env:PATH = (Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin') + [IO.Path]::PathSeparator + $env:PATH
+          ./scripts/extension/Test-VsixMatchesSource.ps1 -VsixPath $env:VSIX_FILE -SourceCommit $env:SOURCE_SHA
 
       - name: Generate per-VSIX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4

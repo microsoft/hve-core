@@ -110,13 +110,15 @@ def test_given_raw_results_when_normalize_results_then_returns_stable_shape(
     assert normalized["violations"][0]["nodes"] == 1
 
 
+@pytest.mark.usefixtures("installed_scanner")
 def test_given_scanner_unavailable_when_run_scan_then_raises_actionable_error() -> None:
-    with patch("scan.subprocess.run", side_effect=FileNotFoundError("npx")):
+    with patch("scan.subprocess.run", side_effect=FileNotFoundError("node")):
         with pytest.raises(scan.ScriptError, match="Node-based axe scanner"):
             scan.run_scan("http://127.0.0.1:3000")
 
 
-def test_given_target_when_run_scan_then_invokes_scanner_with_list_arguments() -> None:
+@pytest.mark.usefixtures("installed_scanner")
+def test_given_target_when_run_scan_then_invokes_locked_local_bin() -> None:
     with patch("scan.subprocess.run") as mock_run:
         mock_run.return_value = SimpleNamespace(
             returncode=0,
@@ -128,16 +130,40 @@ def test_given_target_when_run_scan_then_invokes_scanner_with_list_arguments() -
 
     assert result["summary"]["violations"] == 0
     command = mock_run.call_args.args[0]
-    assert command[0] == "npx"
-    assert command[1:4] == [
-        "--yes",
-        "--registry=https://registry.npmjs.org/",
-        "@axe-core/cli@4.12.1",
-    ]
-    assert command[-2:] == ["--", "https://example.com"]
+    assert command[:2] == ["node", str(scan.AXE_CLI_BIN)]
+    assert command[2].startswith("--chromedriver-path=")
+    assert command[3:] == ["--stdout", "--", "https://example.com"]
     assert mock_run.call_args.kwargs["cwd"] == scan.SCANNER_NPM_ROOT
 
 
+def test_given_scanner_not_installed_when_run_scan_then_fails_before_spawning(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("scan.AXE_CLI_BIN", tmp_path / "missing" / "cli.js")
+
+    with patch("scan.subprocess.run") as mock_run:
+        with pytest.raises(scan.ScriptError, match="npm ci --ignore-scripts") as exc:
+            scan.run_scan("https://example.com", allow_external=True)
+
+    assert exc.value.exit_code == scan.EXIT_USAGE
+    mock_run.assert_not_called()
+
+
+@pytest.mark.usefixtures("installed_scanner")
+def test_given_chromedriver_missing_when_run_scan_then_fails_before_spawning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("scan.shutil.which", lambda name: None)
+
+    with patch("scan.subprocess.run") as mock_run:
+        with pytest.raises(scan.ScriptError, match="ChromeDriver is not on PATH"):
+            scan.run_scan("https://example.com", allow_external=True)
+
+    mock_run.assert_not_called()
+
+
+@pytest.mark.usefixtures("installed_scanner")
 def test_given_axe_stdout_array_when_run_scan_then_returns_normalized_json() -> None:
     with patch("scan.subprocess.run") as mock_run:
         mock_run.return_value = SimpleNamespace(
@@ -149,7 +175,7 @@ def test_given_axe_stdout_array_when_run_scan_then_returns_normalized_json() -> 
         result = scan.run_scan("https://example.com", allow_hosts=["example.com"])
 
     command = mock_run.call_args.args[0]
-    assert command[4:] == ["--stdout", "--", "https://example.com"]
+    assert command[3:] == ["--stdout", "--", "https://example.com"]
     assert result == {
         "target": "https://example.com",
         "summary": {

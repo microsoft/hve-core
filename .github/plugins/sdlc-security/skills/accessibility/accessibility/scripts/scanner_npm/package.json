@@ -2,6 +2,9 @@
   "name": "@hve-core/accessibility-scanner-runtime",
   "version": "0.0.0",
   "private": true,
-  "description": "npm configuration boundary for the accessibility scanner runtime.",
-  "license": "MIT"
+  "description": "Locked npm install boundary for the accessibility scanner's axe CLI.",
+  "license": "MIT",
+  "dependencies": {
+    "@axe-core/cli": "4.12.1"
+  }
 }

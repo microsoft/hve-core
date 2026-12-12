@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-12-07
+ms.date: 2026-12-10
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -220,10 +220,17 @@ fixed-name VSIX and dependency SBOM through digest-checked transfers. It never
 installs dependencies or packages the extension. No job both packages and
 signs.
 
-`release-vsix-publish.yml` sets `cache-mode: none`, so the post-tag producer
-and every workflow it calls, including the pinned signer, run without GitHub
-Actions cache access. Each release installs its dependencies fresh, and no
-cache written by another workflow can influence the signed VSIX.
+`setup-ps-modules` gates its module cache by event, as `setup-uv` does. With the default
+`enable-cache: auto`, it skips the cache for tag pushes and for `release`, `workflow_run`,
+and `pull_request_target` events, restores without saving on `merge_group`, and accepts
+`enable-cache: 'false'` to turn the cache off. Each pinned module version is checked against its
+recorded SHA-256 whether it was installed or restored from the cache.
+
+`release-vsix-publish.yml` passes `enable-cache: 'false'` to its module install, so
+the producer neither restores nor saves a module cache. The signer's `package` job
+installs npm dependencies without a cache. It runs `setup-ps-modules` at the signer's
+pinned revision, so the event gate reaches that job only after the signer revision is
+updated, as described below. The signed package is built from a minimal locked toolchain with install scripts disabled and checked against the source tree, effective once the pinned signer revision is updated in a follow-up change.
 
 The signer revision is pinned, and Dependabot ignores it. Update the caller in
 `release-vsix-publish.yml`, the expected signer revisions in the release and
@@ -245,17 +252,18 @@ and does not rebuild the extension.
 ### Required Tag Governance
 
 Tag governance is a mandatory activation prerequisite for post-tag production.
-Both tag rulesets were created on 2026-10-04 (Pacific time), are active,
-and target `refs/tags/v*` and `refs/tags/prerelease-v*`:
+Both tag rulesets are active and target `refs/tags/v*` and
+`refs/tags/prerelease-v*`. Their intended controls are:
 
-* `release-tags-creation-by-release-app` restricts creation only and grants a
-    bypass to the Release App
+* `release-tags-creation-by-release-app` restricts creation and grants a bypass
+    only to the Release App.
 * `release-tags-immutable` restricts updates, deletion, and force pushes with
-    no bypass
+    no bypass.
 
 No release has run under these rulesets yet. The provenance signer checks
-both rulesets before packaging, but its token cannot see bypass lists, so it
-cannot detect another actor added as a bypass. Before each release, a
+both rulesets before packaging, but the current maintainer role cannot read
+their bypass lists, so the API response does not verify which actors they hold.
+Before each release, a
 repository administrator completes this audit:
 
 1. Open **Settings → Rules → Rulesets** for `microsoft/hve-core`.
@@ -539,6 +547,48 @@ publisher, which resolves the attesting workflow to the one constant both
 channels sign from. The publisher downloads the release asset, verifies its
 attestation against that signer, and publishes through Azure OIDC
 authentication.
+
+### Marketplace Approvals
+
+The publish workflow uses the `marketplace` environment. A current live read confirms an approval
+gate with four required reviewers and the intended `main`, `v*`, and `prerelease-v*` deployment
+refs. It also shows that the independent-review target is not yet fully enforced:
+
+* The release-owner reviewer set is incomplete.
+* Self-review remains allowed.
+* Repository administrators can bypass the approval gate.
+
+A repository administrator must complete the approved P01-T02 settings update and read the
+environment back before this page can state that each publish needs approval from someone other
+than the person who started it or that administrators cannot bypass. A solo emergency publish
+must follow the actual environment policy until that update is verified.
+
+### Publish Identity and Toolchain
+
+The publish job is implemented to sign in to Azure without selecting a subscription
+(`allow-no-subscriptions: true`), and the workflow passes only the client and tenant credentials.
+The next publish must verify the working hypothesis that Marketplace membership supplies the
+required access without a subscription-scoped role. Until that run succeeds, keep the existing
+Reader assignment and the `marketplace` environment's `AZURE_SUBSCRIPTION_ID` secret, then remove
+them after the separately confirmed P01-T03 verification.
+
+The publisher toolchain installs with lifecycle scripts disabled. Before `azure/login`, the publish job recomputes the tree digest of the extracted toolchain and compares it with `scripts/extension/marketplace-publisher/toolchain.sha256` on protected `main`. A pull request that changes the publisher lockfile fails until the digest is recomputed on Linux x64, as the [validation guide](validation.md#dependency-audit-coverage) describes.
+
+### Release Key Governance
+
+`RELEASE_APP_PRIVATE_KEY` is verified to exist only as a `release-governance` environment secret;
+the repository-level secret list does not contain it. Every job that mints a release App token
+declares that environment. Key rotation and revocation of older App keys remain a separately owned
+operation; follow the [supply chain response runbook](../security/security-model.md#supply-chain-response-runbook).
+
+### Marketplace Release Watch
+
+`marketplace-release-watch.yml` runs hourly, at 17 minutes past the hour, and on manual dispatch. It lists
+the extension's Marketplace versions, matches each one with a published release, and verifies each new
+package's attestation against the accepted signers. A version that predates attestations is pinned by digest
+in an allowlist, with its reason recorded. On a mismatch, the run fails, and one neutral issue titled
+"Marketplace verification mismatch" is opened or updated. Maintainers decide privately whether the mismatch is
+real, and escalate through the [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md) process.
 
 ### Manual Fallback
 

@@ -3,7 +3,7 @@ title: Installing HVE Core
 description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
 estimated_reading_time: 7
@@ -31,7 +31,7 @@ VS Code shows a session's harness at the start of its chat title. To switch, sta
 
 ## Install the Plugin
 
-The `hve-core` plugin carries the complete set, including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas). Choose [a focused topic](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. The marketplace registration follows `main`.
+The `hve-core` plugin carries the complete set, including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas). Choose [a focused topic](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. The marketplace registration follows `main`. The plugin has no release attestation, and the installer cannot pin a version. For security-sensitive use, install the [VS Code extension](#use-the-vs-code-extension) instead. [Copilot Plugin](methods/cli-plugins#limitations) lists the limits.
 
 To install it in VS Code:
 

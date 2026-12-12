@@ -6,7 +6,7 @@ compatibility: 'VS Code screenshots require its CLI. Scripted capture requires u
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-10-03"
+  last_updated: "2026-11-24"
 ---
 
 # VS Code and Browser Capture Skill
@@ -25,9 +25,9 @@ Two paths share the same constraints. Prefer the scripted path for any repeatabl
 `scripts/capture_vscode.py` runs a YAML capture plan headless: it starts `serve-web`, applies capture settings, opens each file in Monaco, measures the rendered font, and writes one screenshot per capture. It drives Playwright directly, so it needs no MCP server and runs on a CI runner.
 
 ```bash
-uv sync
-uv run playwright install --with-deps chromium
-uv run python scripts/capture_vscode.py --plan capture-plan.yml --workspace /path/to/repo
+uv sync --locked
+uv run --locked playwright install --with-deps chromium
+uv run --locked python scripts/capture_vscode.py --plan capture-plan.yml --workspace /path/to/repo
 ```
 
 A plan names each capture's `id`, a workspace-relative `file`, and an `output` path relative to the plan directory, or to `--output-root` when given. An `id` is one filename-safe token of letters, digits, `.`, `_`, or `-`. An `output` is a relative `.png` path with `/` separators and no `..`, and the script refuses to write outside the output root or through a symlink:
@@ -60,7 +60,7 @@ caller-approved shared asset directory containing the scene. Do not grant the
 workspace or home directory as an asset root.
 
 ```bash
-uv run python scripts/record_browser_video.py \
+uv run --locked python scripts/record_browser_video.py \
   --scene animation/scene-001/index.html \
   --output clips/scene-001.webm \
   --duration 8 \

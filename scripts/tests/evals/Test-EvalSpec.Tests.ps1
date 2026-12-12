@@ -12,7 +12,7 @@ BeforeAll {
     Import-Module $script:ModulePath -Force
 
     if (-not (Get-Module -ListAvailable -Name 'powershell-yaml')) {
-        throw "Pester suite requires 'powershell-yaml' module. Install via Install-Module powershell-yaml -Scope CurrentUser."
+        throw "Pester suite requires 'powershell-yaml' module. Install via Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Scope CurrentUser."
     }
     Import-Module powershell-yaml -ErrorAction Stop
 }

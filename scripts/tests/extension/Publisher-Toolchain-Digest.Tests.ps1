@@ -1,0 +1,292 @@
+#Requires -Modules Pester
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+# Digest cases run the bash implementations, which need Git Bash or Linux bash.
+$script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1).Source
+$script:SkipShellTests = -not $script:BashCommand
+
+BeforeAll {
+    Import-Module PowerShell-Yaml -ErrorAction Stop
+
+    $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1).Source
+    $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+    $script:DigestScript = Join-Path $script:RepositoryRoot 'scripts/extension/publisher-toolchain-digest.sh'
+    $script:CommittedDigestPath = Join-Path $script:RepositoryRoot 'scripts/extension/marketplace-publisher/toolchain.sha256'
+    $script:PublishWorkflowPath = Join-Path $script:RepositoryRoot '.github/workflows/extension-marketplace-publish.yml'
+    $script:DigestWorkflowPath = Join-Path $script:RepositoryRoot '.github/workflows/publisher-toolchain-digest.yml'
+
+    function ConvertTo-BashPath {
+        <#
+        .SYNOPSIS
+        Converts a Windows path to the forward-slash form that bash accepts.
+        .PARAMETER Path
+        Path to convert.
+        .OUTPUTS
+        [string] Forward-slash path.
+        #>
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Path
+        )
+
+        return $Path -replace '\\', '/'
+    }
+
+    function Invoke-DigestScript {
+        <#
+        .SYNOPSIS
+        Runs the committed digest script against a toolchain root.
+        .PARAMETER Root
+        Toolchain root holding package.json and node_modules.
+        .PARAMETER ExpectedFile
+        Optional committed digest file to compare with.
+        .OUTPUTS
+        [pscustomobject] Exit code and combined output.
+        #>
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Root,
+
+            [Parameter(Mandatory = $false)]
+            [string]$ExpectedFile
+        )
+
+        $arguments = @((ConvertTo-BashPath -Path $script:DigestScript), (ConvertTo-BashPath -Path $Root))
+        if ($ExpectedFile) {
+            $arguments += @('--expected', (ConvertTo-BashPath -Path $ExpectedFile))
+        }
+        $output = & $script:BashCommand @arguments 2>&1
+        return [pscustomobject]@{
+            ExitCode = $LASTEXITCODE
+            Output   = [string]::Join("`n", [string[]]@($output))
+        }
+    }
+
+    function New-ToolchainFixture {
+        <#
+        .SYNOPSIS
+        Writes a small toolchain tree with a package, a nested package, and npm's hidden lockfile.
+        .PARAMETER Root
+        Directory to populate.
+        .PARAMETER ReverseOrder
+        Creates the same files in reverse order.
+        .OUTPUTS
+        None.
+        #>
+        [CmdletBinding()]
+        [OutputType([void])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Root,
+
+            [Parameter(Mandatory = $false)]
+            [switch]$ReverseOrder
+        )
+
+        $files = [ordered]@{
+            'package.json'                    = '{"name":"fixture"}'
+            'node_modules/alpha/package.json' = '{"name":"alpha","main":"index.js"}'
+            'node_modules/alpha/index.js'     = 'module.exports = 1;'
+            'node_modules/beta/index.js'      = 'module.exports = 2;'
+            'node_modules/.package-lock.json' = '{"lockfileVersion":3}'
+        }
+        $names = @($files.Keys)
+        if ($ReverseOrder) {
+            [array]::Reverse($names)
+        }
+        foreach ($name in $names) {
+            $path = Join-Path $Root $name
+            New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+            [IO.File]::WriteAllText($path, $files[$name], [Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    function Invoke-StepBody {
+        <#
+        .SYNOPSIS
+        Runs a workflow step body under bash with the given environment.
+        .PARAMETER Body
+        Step run text.
+        .PARAMETER WorkingDirectory
+        Directory the step runs in.
+        .PARAMETER Environment
+        Environment variables the step reads.
+        .OUTPUTS
+        [pscustomobject] Exit code and combined output.
+        #>
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Body,
+
+            [Parameter(Mandatory = $true)]
+            [string]$WorkingDirectory,
+
+            [Parameter(Mandatory = $true)]
+            [hashtable]$Environment
+        )
+
+        $stepPath = Join-Path $WorkingDirectory 'step.sh'
+        [IO.File]::WriteAllText($stepPath, ($Body -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
+        foreach ($name in $Environment.Keys) {
+            Set-Item -Path "Env:$name" -Value ([string]$Environment[$name])
+        }
+        try {
+            Push-Location -LiteralPath $WorkingDirectory
+            try {
+                $output = & $script:BashCommand ./step.sh 2>&1
+                return [pscustomobject]@{
+                    ExitCode = $LASTEXITCODE
+                    Output   = [string]::Join("`n", [string[]]@($output))
+                }
+            } finally {
+                Pop-Location
+            }
+        } finally {
+            foreach ($name in $Environment.Keys) {
+                Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+            }
+        }
+    }
+}
+
+Describe 'Publisher toolchain digest script' -Tag 'Unit' {
+    BeforeEach {
+        $script:Tree = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-ToolchainFixture -Root $script:Tree
+    }
+
+    It 'Prints one SHA-256 digest that is the same on every run' -Skip:$script:SkipShellTests {
+        $first = Invoke-DigestScript -Root $script:Tree
+        $second = Invoke-DigestScript -Root $script:Tree
+        $first.ExitCode | Should -Be 0
+        $first.Output | Should -Match '^[0-9a-f]{64}$'
+        $second.Output | Should -BeExactly $first.Output
+    }
+
+    It 'Gives the same digest for trees built in reverse creation order' -Skip:$script:SkipShellTests {
+        $reversed = Join-Path $TestDrive 'reversed'
+        New-ToolchainFixture -Root $reversed -ReverseOrder
+        (Invoke-DigestScript -Root $reversed).Output |
+            Should -BeExactly (Invoke-DigestScript -Root $script:Tree).Output
+    }
+
+    It 'Changes when file content changes' -Skip:$script:SkipShellTests {
+        $before = (Invoke-DigestScript -Root $script:Tree).Output
+        Add-Content -LiteralPath (Join-Path $script:Tree 'node_modules/alpha/index.js') -Value '// changed'
+        (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
+    }
+
+    It 'Changes when a file is renamed' -Skip:$script:SkipShellTests {
+        $before = (Invoke-DigestScript -Root $script:Tree).Output
+        Rename-Item -LiteralPath (Join-Path $script:Tree 'node_modules/beta/index.js') -NewName 'main.js'
+        (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
+    }
+
+    It 'Ignores npm''s hidden lockfile' -Skip:$script:SkipShellTests {
+        $before = (Invoke-DigestScript -Root $script:Tree).Output
+        Set-Content -LiteralPath (Join-Path $script:Tree 'node_modules/.package-lock.json') -Value '{"lockfileVersion":3,"packages":{}}' -NoNewline
+        (Invoke-DigestScript -Root $script:Tree).Output | Should -BeExactly $before
+    }
+
+    It 'Covers symbolic link targets' -Skip:($script:SkipShellTests -or $IsWindows) {
+        $bin = Join-Path $script:Tree 'node_modules/.bin'
+        New-Item -ItemType Directory -Path $bin -Force | Out-Null
+        New-Item -ItemType SymbolicLink -Path (Join-Path $bin 'tool') -Target '../alpha/index.js' | Out-Null
+        $before = (Invoke-DigestScript -Root $script:Tree).Output
+        Remove-Item -LiteralPath (Join-Path $bin 'tool')
+        New-Item -ItemType SymbolicLink -Path (Join-Path $bin 'tool') -Target '../beta/index.js' | Out-Null
+        (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
+    }
+
+    It 'Fails closed when node_modules is absent' -Skip:$script:SkipShellTests {
+        Remove-Item -LiteralPath (Join-Path $script:Tree 'node_modules') -Recurse -Force
+        $result = Invoke-DigestScript -Root $script:Tree
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'node_modules is missing'
+    }
+}
+
+Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
+    BeforeEach {
+        $script:Tree = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-ToolchainFixture -Root $script:Tree
+        $script:Digest = (Invoke-DigestScript -Root $script:Tree).Output
+        $script:Committed = Join-Path $TestDrive ([guid]::NewGuid().ToString('n') + '.sha256')
+    }
+
+    It 'Passes when the committed digest matches the tree' -Skip:$script:SkipShellTests {
+        Set-Content -LiteralPath $script:Committed -Value $script:Digest
+        (Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed).ExitCode | Should -Be 0
+    }
+
+    It 'Fails and reports both digests when the committed digest differs' -Skip:$script:SkipShellTests {
+        Set-Content -LiteralPath $script:Committed -Value ('0' * 64)
+        $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'does not match'
+        $result.Output | Should -Match $script:Digest
+    }
+
+    It 'Rejects a committed value that is not a SHA-256 digest' -Skip:$script:SkipShellTests {
+        Set-Content -LiteralPath $script:Committed -Value 'not-a-digest'
+        $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'does not hold a SHA-256 digest'
+    }
+}
+
+Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
+    It 'Commits one SHA-256 digest beside the publisher lockfile' {
+        Test-Path -LiteralPath $script:CommittedDigestPath | Should -BeTrue
+        (Get-Content -Raw -LiteralPath $script:CommittedDigestPath).Trim() | Should -Match '^[0-9a-f]{64}$'
+    }
+
+    It 'Recomputes the committed digest in a path-filtered pull request check' {
+        $document = Get-Content -Raw -LiteralPath $script:DigestWorkflowPath | ConvertFrom-Yaml
+        [string[]]@($document['on']['pull_request']['paths']) |
+            Should -Contain 'scripts/extension/marketplace-publisher/**'
+        [string[]]@($document['permissions'].Keys) | Should -Be @('contents')
+        [string]$document['permissions']['contents'] | Should -BeExactly 'read'
+
+        $job = $document['jobs']['verify-digest']
+        [string[]]@($job['permissions'].Keys) | Should -Be @('contents')
+        $steps = @($job['steps'])
+        $checkout = @($steps | Where-Object { ([string]$_['uses']) -like 'actions/checkout@*' })
+        $checkout | Should -HaveCount 1
+        $checkout[0]['with']['persist-credentials'] | Should -BeFalse
+        @($steps | Where-Object { [string]$_['run'] -eq 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts' }) |
+            Should -HaveCount 1
+        @($steps | Where-Object {
+                [string]$_['run'] -match 'publisher-toolchain-digest\.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain\.sha256$'
+            }) | Should -HaveCount 1
+    }
+
+    It 'Accepts the extracted toolchain only when it matches the committed digest' -Skip:$script:SkipShellTests {
+        $publish = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
+        $step = @($publish['jobs']['publish']['steps'] | Where-Object { $_['name'] -eq 'Verify publisher toolchain digest' })[0]
+        $body = [string]$step['run']
+
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-ToolchainFixture -Root (Join-Path $root 'reference')
+        $expected = (Invoke-DigestScript -Root (Join-Path $root 'reference')).Output
+        New-ToolchainFixture -Root (Join-Path $root 'publisher')
+        $environment = @{ PUBLISHER_ROOT = 'publisher'; EXPECTED_DIGEST = $expected }
+
+        $accepted = Invoke-StepBody -Body $body -WorkingDirectory $root -Environment $environment
+        $accepted.ExitCode | Should -Be 0
+
+        Add-Content -LiteralPath (Join-Path $root 'publisher/node_modules/alpha/index.js') -Value 'tampered'
+        $rejected = Invoke-StepBody -Body $body -WorkingDirectory $root -Environment $environment
+        $rejected.ExitCode | Should -Not -Be 0
+        $rejected.Output | Should -Match 'does not match the committed digest'
+    }
+}

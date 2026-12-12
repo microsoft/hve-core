@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "extensions": [
+        {
+          "extensionName": "hve-core",
+          "publisher": {
+            "publisherName": "ise-hve-essentials"
+          },
+          "versionsTruncated": false,
+          "versions": [
+            {
+              "version": "3.5.1",
+              "lastUpdated": "2026-11-20T10:00:00Z",
+              "flags": "validated",
+              "properties": [
+                {
+                  "key": "Microsoft.VisualStudio.Code.PreRelease",
+                  "value": "true"
+                },
+                {
+                  "key": "Microsoft.VisualStudio.Services.VsixSha256",
+                  "value": "1111111111111111111111111111111111111111111111111111111111111111"
+                }
+              ]
+            },
+            {
+              "version": "3.4.0",
+              "lastUpdated": "2026-11-10T10:00:00Z",
+              "flags": "validated",
+              "properties": [
+                {
+                  "key": "Microsoft.VisualStudio.Services.VsixSha256",
+                  "value": "2222222222222222222222222222222222222222222222222222222222222222"
+                }
+              ]
+            },
+            {
+              "version": "3.3.2",
+              "lastUpdated": "2026-04-02T10:00:00Z",
+              "properties": [
+                {
+                  "key": "Microsoft.VisualStudio.Services.VsixSha256",
+                  "value": "3333333333333333333333333333333333333333333333333333333333333333"
+                }
+              ]
+            },
+            {
+              "version": "3.3.1",
+              "lastUpdated": "2026-03-01T10:00:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

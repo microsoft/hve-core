@@ -289,7 +289,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         [string]$script:Signer['jobs']['package']['permissions']['contents'] | Should -BeExactly 'read'
         $PackageText = Get-SignerStepText -JobName 'package'
         $PackageText | Should -Match 'actions/checkout@'
-        $PackageText | Should -Match 'npm ci --ignore-scripts=false'
+        $PackageText | Should -Match 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts'
+        $PackageText | Should -Not -Match 'npm ci --ignore-scripts=false'
         $PackageText | Should -Match 'Package-Extension\.ps1'
         $PackageText | Should -Match 'Generate dependency SBOM|anchore/sbom-action@'
 
@@ -297,6 +298,36 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             (Get-SignerStepText -JobName $Job) |
                 Should -Not -Match 'actions/checkout@|npm ci|Package-Extension\.ps1|Prepare-Extension\.ps1|\.\/\.github\/actions\/'
         }
+    }
+
+    It 'Installs only the packaging toolchain with lifecycle scripts disabled' {
+        $PackageSteps = @($script:Signer['jobs']['package']['steps'])
+        $Installs = @($PackageSteps | Where-Object { ([string]$_['run']) -match '(^|\s)npm ci(\s|$)' })
+        $Installs | Should -HaveCount 1
+        [string]$Installs[0]['run'] | Should -BeExactly 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts'
+        Test-Path -LiteralPath (Join-Path $script:RepositoryRoot 'scripts/extension/marketplace-publisher/package-lock.json') |
+            Should -BeTrue
+    }
+
+    It 'Disables the PowerShell module cache in the package job' {
+        $Setup = @($script:Signer['jobs']['package']['steps'] | Where-Object { [string]$_['name'] -eq 'Setup PowerShell modules' })
+        $Setup | Should -HaveCount 1
+        [string]$Setup[0]['uses'] | Should -BeExactly '$/.github/actions/setup-ps-modules'
+        [string]$Setup[0]['with']['enable-cache'] | Should -BeExactly 'false'
+    }
+
+    It 'Checks the toolchain digest before packaging and the VSIX against source before attestation input' {
+        $Steps = @($script:Signer['jobs']['package']['steps'])
+        $Names = [string[]]@($Steps | ForEach-Object { [string]$_['name'] })
+        $Digest = $Names.IndexOf('Verify packaging toolchain digest')
+        $Verify = $Names.IndexOf('Verify packaged files match source')
+        $Digest | Should -BeGreaterOrEqual 0
+        $Digest | Should -BeLessThan $Names.IndexOf('Package extension')
+        $Names.IndexOf('Resolve packaged VSIX') | Should -BeLessThan $Verify
+        $Verify | Should -BeLessThan $Names.IndexOf('Generate per-VSIX SBOM')
+        [string]$Steps[$Digest]['run'] | Should -Match 'publisher-toolchain-digest\.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain\.sha256'
+        [string]$Steps[$Verify]['run'] | Should -Match '\./scripts/extension/Test-VsixMatchesSource\.ps1 -VsixPath \$env:VSIX_FILE -SourceCommit \$env:SOURCE_SHA'
+        [string]$Steps[$Verify]['env']['SOURCE_SHA'] | Should -BeExactly '${{ github.sha }}'
     }
 
     It 'Binds the event-default checkout to the authorized source before execution' {

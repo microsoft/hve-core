@@ -111,7 +111,7 @@ function Import-YamlModule {
 
     if (Get-Module -Name 'powershell-yaml') { return }
     if (-not (Get-Module -ListAvailable -Name 'powershell-yaml')) {
-        throw "Required module 'powershell-yaml' is not installed. Run 'Install-Module powershell-yaml -Scope CurrentUser' before invoking this script."
+        throw "Required module 'powershell-yaml' is not installed. Run 'Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Scope CurrentUser' before invoking this script."
     }
     Import-Module powershell-yaml -ErrorAction Stop | Out-Null
 }

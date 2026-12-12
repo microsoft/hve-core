@@ -3,7 +3,7 @@ title: Dependency Pinning
 description: How HVE Core enforces dependency pinning across GitHub Actions, npm, pip, and shell downloads with automated CI validation
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-10-03
+ms.date: 2026-11-24
 ms.topic: concept
 keywords:
   - dependency pinning
@@ -25,6 +25,7 @@ HVE Core enforces dependency pinning to mitigate supply chain attacks. Every dep
 | pip                   | Exact version with `==`      | `requests==2.31.0`                                          |
 | Workflow npm commands | `npm ci` enforcement         | `npm ci` instead of `npm install`                           |
 | Shell downloads       | Checksum verification        | `sha256sum --check` after download                          |
+| PowerShell modules    | Exact version plus hash      | `Pester` 6.2.0 with a recorded SHA-256 content hash         |
 
 ## npm: Exact-Version Enforcement
 
@@ -217,6 +218,18 @@ tar xzf tool-v1.0.tar.gz
 
 The scanner processes files matching `.devcontainer/scripts/*.sh` and `scripts/*.sh`, excluding fixture directories used in tests.
 
+## Dependabot Cooldown
+
+Every update entry in `.github/dependabot.yml` sets `cooldown.default-days: 7`, so Dependabot waits seven days after a version is published before it proposes that version. The 28 entries cover npm, GitHub Actions, devcontainer features, Docker and Docker Compose images, and each uv project. Security updates bypass the cooldown, so a fix for a known vulnerability still arrives at once. `DependabotCooldown.Tests.ps1` fails when an entry lacks the cooldown.
+
+The cooldown delays routine updates. It does not replace review. Manual upgrades are not age-gated: a `uv lock --upgrade` that a maintainer runs resolves the newest versions at once, so an urgent fix is never blocked. For the same reason, no `exclude-newer` setting appears in project files. Review a manual upgrade's lockfile diff as you would a Dependabot pull request, and let the OSV lockfile gate in `PR Validation Success` scan it before merge.
+
+## PowerShell Modules: Content Hashes
+
+`scripts/security/ps-module-versions.json` pins each PowerShell module to one version and records its SHA-256 content hash. `Install-PSModules.ps1` checks the hash of every copy it uses, whether the copy was just installed or restored from the Actions cache. It stops before importing a module whose hash differs or is missing.
+
+The content hash covers every file in the module version directory except `PSGetModuleInfo.xml`, which PowerShellGet writes at install time. Each file contributes its relative path and SHA-256, sorted by path, and the hash is the SHA-256 of those lines. After you review a version change, run `scripts/security/Get-PSModuleHash.ps1 -Generate` and copy the reported hash into the manifest. Regenerate the hashes on every pin bump.
+
 ## CI Integration
 
 The dependency pinning scanner runs in CI as part of the security validation workflow. It produces SARIF 2.1.0 output that integrates with GitHub code scanning.
@@ -251,7 +264,7 @@ flowchart LR
 
 ## Related Resources
 
-* [Security Model](security-model.md): Supply chain threats S-1, S-2, SC-1, SC-4, and SC-6
+* [Security Model](security-model.md): Supply chain threats S-1, S-2, and T-5, and controls SC-1, SC-4, SC-6, and SC-10
 * [Branch Protection](../contributing/branch-protection.md): The `main` ruleset, its required status checks, and how CI gates merges
 
 ---

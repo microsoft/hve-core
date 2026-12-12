@@ -6,7 +6,7 @@ compatibility: 'Requires Python 3.11+ and uv'
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-10-27"
+  last_updated: "2026-11-24"
 ---
 
 # Customer Card Render Skill
@@ -121,8 +121,8 @@ Canonical artifacts are produced by the DT coach and live under `.copilot-tracki
 
 ```bash
 cd "<customer-card-render-skill-root>"
-uv sync --group dev
-uv run pytest tests/
+uv sync --locked --group dev
+uv run --locked pytest tests/
 ```
 
 Tests cover parsing, template selection, YAML emission, and regressions. The `tests/fuzz_harness.py` file is an Atheris polyglot fuzz harness for OSSF Scorecard compliance.

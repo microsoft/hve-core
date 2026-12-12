@@ -3,7 +3,7 @@ title: Evals in CI
 description: Auth contract, fork-PR policy, and how to add a new eval spec for the hve-core vally pipeline
 sidebar_position: 11
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-10
 ms.topic: how-to
 keywords:
   - evals
@@ -18,7 +18,7 @@ This guide describes how the vally eval pipeline authenticates in CI, how forked
 
 ## Required Secret
 
-The `eval-execute` job in `.github/workflows/pr-validation.yml` runs the `vally eval` command for each changed AI artifact. The `vally` CLI delegates to the `@github/copilot` CLI, which requires a GitHub credential exported as `COPILOT_GITHUB_TOKEN`.
+The `eval-execute` job in `.github/workflows/eval-validation.yml`, which `pr-validation.yml` calls, runs the `vally eval` command for each changed AI artifact. The `vally` CLI delegates to the `@github/copilot` CLI, which requires a GitHub credential in `COPILOT_GITHUB_TOKEN`. The workflows set that variable only on the steps that call the CLI or check for the token, never at job level, so install, sync, and moderation steps do not receive it.
 
 Configure the secret at the repository (or organization) level:
 
@@ -42,6 +42,8 @@ A GitHub App that mints an installation token in CI is the preferred target stat
 
 hve-core has not adopted that pattern for this credential. `COPILOT_GITHUB_TOKEN` is currently a fine-grained personal access token held as a repository secret, which the table above rates as acceptable where a GitHub App is not feasible. Adopting a GitHub App here requires first confirming that an App can carry the Copilot SDK scopes the CLI needs.
 
+In hve-core's configuration, the token must be a fine-grained personal access token limited to Copilot Requests, with no repository permissions. Its owner confirms that scope when creating or rotating the token.
+
 ### Probe Behavior
 
 `scripts/evals/Test-CopilotToken.ps1` runs before any `vally eval` invocation and exits non-zero with a `::error::` annotation when:
@@ -56,12 +58,18 @@ The pass-path `Reason` includes `(source: COPILOT_GITHUB_TOKEN)` or `(source: gh
 
 The `@github/copilot` CLI persists state (logged-in users, caches) under the directory named by `COPILOT_HOME`, defaulting to `~/.copilot`. CI jobs share runner home directories across steps and can pollute each other when this state leaks.
 
-Export `COPILOT_HOME` to a job-local path in every workflow job that invokes `vally`:
+Export `COPILOT_HOME` to a job-local path in every workflow job that invokes `vally`, and set the token only on the step that runs the CLI:
 
 ```yaml
-env:
-  COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-  COPILOT_HOME: ${{ runner.temp }}/copilot-home
+jobs:
+  eval-execute:
+    env:
+      COPILOT_HOME: ${{ runner.temp }}/copilot-home
+    steps:
+      - name: Run vally eval
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: npx vally eval --suite <suite>
 ```
 
 This pattern keeps each eval job hermetic, prevents credential bleed-through between matrix legs, and avoids the deprecated `--config-dir` CLI flag.
@@ -300,7 +308,7 @@ Merge groups run relevance, lint, and content moderation unprivileged. A full-mo
 
 ## Published Artifacts and the Transcript Boundary
 
-Workflow artifacts on a public repository are readable by anyone, and an agent transcript records whatever the agent printed. An agent asked to inspect the workspace can print the job environment, and the eval jobs export `COPILOT_GITHUB_TOKEN` into that environment. Nothing in the pipeline redacts transcripts.
+Workflow artifacts on a public repository are readable by anyone, and an agent transcript records whatever the agent printed. An agent asked to inspect the workspace can print the environment of the step it runs in, and the CLI steps hold `COPILOT_GITHUB_TOKEN` in that environment. Nothing in the pipeline redacts transcripts.
 
 Eval artifacts therefore publish aggregate results only. These paths are deliberately withheld:
 
@@ -310,6 +318,12 @@ Eval artifacts therefore publish aggregate results only. These paths are deliber
 | `logs/vally-compare-*.log`       | Raw judge-run output                               |
 
 What is still published covers the summaries that drive the gate and the per-artifact debugging payloads: `logs/eval-summary.json`, `logs/eval-results-*.json`, `logs/baseline-equivalence-*.json`, and the changed-artifact and stimulus-presence manifests. None of these embed model output.
+
+Output moderation runs in its own step, which never receives the token. The execute step runs with
+`-DeferOutputModeration`, which queues each run's output for moderation instead of moderating it inline. The
+following step runs with `-ResumeOutputModeration` over the same run directories, and it reaches the same
+verdicts. Transcripts stay in the job workspace and are never uploaded. A step that follows the token step
+still runs on the same runner, so the token's exposure depends on its scope, which is limited to Copilot Requests.
 
 To narrow a failed program grader without a transcript, read its bounded `failureCodes` under `perSpec[].diagnostics.attempts[].trials[].graders[]` in `eval-summary.json`. Only codes from a fixed per-grader vocabulary are published; the [agent-behavior suite guide](https://github.com/microsoft/hve-core/blob/main/evals/agent-behavior/README.md#program-grader-failure-codes) lists the outcome grader's field codes.
 

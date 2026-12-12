@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Security Documentation"
 pagination_label: Security Documentation
 author: Microsoft
-ms.date: 2026-12-08
+ms.date: 2026-12-10
 ms.topic: overview
 keywords:
   - security
@@ -24,7 +24,7 @@ This directory contains security documentation for HVE Core, demonstrating defen
 
 | Document                                                                   | Description                                                                                                               |
 |----------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| [Branch Protection](branch-protection.md)                                  | Main branch protection requirements and repository controls                                                               |
+| [Branch Protection](branch-protection.md)                                  | Main branch protection, release tag signing decision, and repository controls                                             |
 | [Security Model](security-model.md)                                        | Comprehensive security model and security assurance case                                                                  |
 | [Dependency Pinning](dependency-pinning.md)                                | Pinning strategies and CI enforcement for all dependency types                                                            |
 | [SBOM Verification](sbom-verification.md)                                  | SBOM attestation verification and consumption guide                                                                       |
@@ -44,7 +44,7 @@ Skills whose shipped scripts make network requests, handle credentials, parse co
 | **gitlab**                                      | REST CLI; environment credentials; git-remote subprocess                                                                                                          | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/project-planning/skills/project-planning/gitlab/SECURITY.md)         |
 | **mural** (experimental)                        | REST CLI; embedded MCP server; OAuth token store                                                                                                                  | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/mural/SECURITY.md)                                       |
 | **tts-voiceover** (experimental)                | Azure Speech egress; key/Entra credentials; SSML + YAML parsing                                                                                                   | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/tts-voiceover/SECURITY.md)                               |
-| **accessibility**                               | Arbitrary-URL scan egress; `npx @axe-core/cli` subprocess                                                                                                         | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/accessibility/accessibility/SECURITY.md)        |
+| **accessibility**                               | Arbitrary-URL scan egress; locked `@axe-core/cli` subprocess                                                                                                      | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/accessibility/accessibility/SECURITY.md)        |
 | **video-to-gif** (experimental)                 | Local CLI (bash + PowerShell); FFmpeg/ffprobe subprocess                                                                                                          | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/video-to-gif/SECURITY.md)                                |
 | **copilot-otel-metrics** (experimental)         | Diff-approved global settings write; loopback OTLP ingest into a container stack; local-API query helpers; generated Azure collector and infrastructure templates | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SECURITY.md)                        |
 | **gh-code-scanning**                            | GitHub code-scanning read via `gh` CLI subprocess                                                                                                                 | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/security/gh-code-scanning/SECURITY.md)          |
@@ -68,15 +68,16 @@ HVE Core is an enterprise prompt engineering framework that:
 
 * Contains no runtime services or user data storage
 * Operates as development-time tooling consumed by GitHub Copilot
-* Relies on defense-in-depth with 20+ automated security controls
+* Relies on defense-in-depth with 37+ automated security controls
 
 The [security model](security-model.md) documents:
 
-* 36 threats across STRIDE, AI-specific, and Responsible AI categories
+* 46 threats across STRIDE, dev container, AI-specific, and Responsible AI categories
 * Security controls mapped to each threat
 * MCP server trust analysis
 * Quantitative security metrics
 * GSN-style assurance argument
+* A [supply chain response runbook](security-model.md#supply-chain-response-runbook) for suspected malicious dependencies or releases
 
 ## Related Resources
 

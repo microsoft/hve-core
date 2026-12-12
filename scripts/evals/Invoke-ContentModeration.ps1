@@ -190,7 +190,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         else {
             $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
             if (-not $pythonCmd) {
-                [Console]::Error.WriteLine("Moderation venv not found at $venvPython and python not found in PATH; run 'uv sync' in scripts/evals/moderation or install Python 3.11+")
+                [Console]::Error.WriteLine("Moderation venv not found at $venvPython and python not found in PATH; run 'uv sync --locked' in scripts/evals/moderation or install Python 3.11+")
                 exit 2
             }
             Write-Verbose "Moderation venv not found; falling back to python on PATH"

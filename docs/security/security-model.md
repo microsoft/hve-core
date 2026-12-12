@@ -3,7 +3,7 @@ title: Security Assurance Case and Security Model
 description: Comprehensive security model and security assurance documentation demonstrating enterprise security practices
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-08
+ms.date: 2026-12-10
 ms.topic: reference
 keywords:
   - security
@@ -30,17 +30,17 @@ Most of the repository contains no runtime services, databases, or user data sto
 The Mural, GitLab, and Jira skills are runtime exceptions. Mural holds OAuth tokens in the OS keyring or a mode-`0600` plaintext file fallback. GitLab holds profile-bound OAuth access and refresh tokens in an owner-only POSIX local store and fails closed for OAuth persistence on Windows.
 Jira reads expiring Cloud API tokens or Data Center PATs from the environment or an operator-managed local file parsed without shell evaluation; POSIX owner and mode checks apply, while Windows relies on operator-managed ACLs.
 Threats specific to these runtimes are analyzed in the [OAuth Authentication Threats](#oauth-authentication-threats), [Jira Credential Threats](#jira-credential-threats), [GitLab Credential Threats](#gitlab-credential-threats), and [Mural Skill Runtime Hardening](#mural-skill-runtime-hardening) sections.
-Security relies on defense-in-depth with 25+ automated controls validated through CI/CD pipelines.
+Security relies on defense-in-depth with 37+ automated controls validated through CI/CD pipelines and repository settings.
 
 ### Security Posture Overview
 
 | Category                 | Status  | Control Count | Automated |
 |--------------------------|---------|---------------|-----------|
-| Supply Chain Security    | Strong  | 9 controls    | 100%      |
+| Supply Chain Security    | Strong  | 19 controls   | 100%      |
 | Code Quality             | Strong  | 9 controls    | 100%      |
-| Access Control           | Strong  | 4 controls    | 100%      |
+| Access Control           | Strong  | 6 controls    | 100%      |
 | Vulnerability Management | Strong  | 3 controls    | 100%      |
-| Total                    | **25+** | **25**        | **100%**  |
+| Total                    | **37+** | **37**        | **100%**  |
 
 ## Contents
 
@@ -56,6 +56,7 @@ Security relies on defense-in-depth with 25+ automated controls validated throug
   * [GitLab Credential Threats](#gitlab-credential-threats)
   * [TTS Voice-Over Threats](#tts-voice-over-threats)
 * [Security Controls](#security-controls)
+* [Supply Chain Response Runbook](#supply-chain-response-runbook)
 * [Assurance Argument](#assurance-argument)
 * [MCP Server Trust Analysis](#mcp-server-trust-analysis)
 * [Mural Skill Runtime Hardening](#mural-skill-runtime-hardening)
@@ -228,6 +229,19 @@ This section documents threats using [STRIDE](https://learn.microsoft.com/azure/
 | **Residual Risk** | Low                                                         |
 | **Status**        | Mitigated                                                   |
 
+#### S-3: Stolen Publishing Credential or Out-of-Band Marketplace Release
+
+| Field             | Value                                                                                                                                                                                                                                                                                                                                                                |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Spoofing                                                                                                                                                                                                                                                                                                                                                             |
+| **Asset**         | Marketplace listing and publishing identity                                                                                                                                                                                                                                                                                                                          |
+| **Threat**        | A stolen publishing credential, or a publisher-side account, publishes an extension version that the release pipeline did not build                                                                                                                                                                                                                                  |
+| **Likelihood**    | Low (requires a credential or publisher account used outside the pipeline)                                                                                                                                                                                                                                                                                           |
+| **Impact**        | High (users install a package that no release covers)                                                                                                                                                                                                                                                                                                                |
+| **Mitigations**   | The `marketplace` environment has required reviewers and the reviewed deployment refs; the release watch verifies new packages; the publish workflow is implemented with subscription-free Azure sign-in. Independent reviewer, no-admin-bypass, role-removal, publisher-membership, and sign-in-alert controls remain pending verification or administrator action. |
+| **Residual Risk** | Medium (the watch reports an out-of-band version on its next hourly run, but does not prevent its publication)                                                                                                                                                                                                                                                       |
+| **Status**        | Partially Mitigated                                                                                                                                                                                                                                                                                                                                                  |
+
 #### T-1: Unauthorized Modification of Security Controls
 
 | Field             | Value                                                             |
@@ -310,6 +324,45 @@ by control, and a future caller passing a tainted value would have activated the
 now covered by CQ-6 and CQ-8: the gate exempts only an input declared `type: boolean`, so a
 `number` declaration is reported like any other non-boolean type rather than trusted.
 
+#### T-4: Poisoned Dependency or Module Cache
+
+| Field             | Value                                                                                                                                                                                                                                                                                                                        |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Tampering                                                                                                                                                                                                                                                                                                                    |
+| **Asset**         | Actions caches for PowerShell modules and uv packages                                                                                                                                                                                                                                                                        |
+| **Threat**        | A run writes a cache entry that a later release, publish, or credential-holding job restores                                                                                                                                                                                                                                 |
+| **Likelihood**    | Low (GitHub scopes cache writes to the run's ref, and the event gate blocks saves on release and privileged events)                                                                                                                                                                                                          |
+| **Impact**        | High (a poisoned module could run with release credentials)                                                                                                                                                                                                                                                                  |
+| **Mitigations**   | `enable-cache: auto` skips the cache on tag pushes and on `release`, `workflow_run`, and `pull_request_target` events, and `merge_group` runs restore without saving; `setup-uv` applies the same gate; the release producer sets `enable-cache: 'false'`; module content hashes are checked after install and after restore |
+| **Residual Risk** | Low                                                                                                                                                                                                                                                                                                                          |
+| **Status**        | Mitigated                                                                                                                                                                                                                                                                                                                    |
+
+#### T-5: Malicious Package Release Adopted Automatically
+
+| Field             | Value                                                                                                                                                                                                                                                  |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Tampering                                                                                                                                                                                                                                              |
+| **Asset**         | Build, test, and audit dependencies                                                                                                                                                                                                                    |
+| **Threat**        | A malicious version of a dependency is published, then adopted by Dependabot, an install, or a lockfile update before anyone reviews it                                                                                                                |
+| **Likelihood**    | Medium (malicious releases of existing packages are a common supply chain attack)                                                                                                                                                                      |
+| **Impact**        | High (install-time and test-time code runs with the job's credentials)                                                                                                                                                                                 |
+| **Mitigations**   | Seven-day Dependabot cooldown on every ecosystem, with security updates exempt; OSV `MAL-` gate before any install, required through `PR Validation Success`; lockfile integrity hashes; lifecycle scripts disabled where a package does not need them |
+| **Residual Risk** | Medium (a malicious version not yet listed in the OSV database, or still inside the cooldown, passes; a manual `uv lock --upgrade` is intentionally not age-gated)                                                                                     |
+| **Status**        | Partially Mitigated                                                                                                                                                                                                                                    |
+
+#### T-6: Install Scripts Alter the Published or Signed Package
+
+| Field             | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Tampering                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Asset**         | Publisher toolchain and the signed VSIX package                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Threat**        | A lifecycle script in a packaging or publishing dependency changes files that are then signed or published                                                                                                                                                                                                                                                                                                                                                  |
+| **Likelihood**    | Low (requires a malicious dependency that passes the other supply chain gates)                                                                                                                                                                                                                                                                                                                                                                              |
+| **Impact**        | High (an altered package reaches users with a valid signature)                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Mitigations**   | The publisher toolchain installs with lifecycle scripts disabled, and the publish job checks its tree digest against a value committed on protected `main` before `azure/login`; a pull request check recomputes the digest from a clean install; the signed package is built from a minimal locked toolchain with install scripts disabled and checked against the source tree, effective once the pinned signer revision is updated in a follow-up change |
+| **Residual Risk** | Medium until the signer revision update takes effect, then Low                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Status**        | Partially Mitigated                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
 #### R-1: Untraceable Configuration Changes
 
 | Field             | Value                                                      |
@@ -348,6 +401,19 @@ now covered by CQ-6 and CQ-8: the gate exempts only an input declared `type: boo
 | **Mitigations**   | PR review, GitHub secret scanning, documentation guidelines         |
 | **Residual Risk** | Low                                                                 |
 | **Status**        | Mitigated                                                           |
+
+#### I-3: Credentials Reachable from Third-Party Code
+
+| Field             | Value                                                                                                                                                                                                                                                                                                                                              |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Information Disclosure                                                                                                                                                                                                                                                                                                                             |
+| **Asset**         | Copilot token, Codecov upload identity, and other job credentials                                                                                                                                                                                                                                                                                  |
+| **Threat**        | Dependency or test code that runs in a job holding a credential reads it and sends it onward                                                                                                                                                                                                                                                       |
+| **Likelihood**    | Low (a malicious dependency must first pass the controls for T-5)                                                                                                                                                                                                                                                                                  |
+| **Impact**        | Medium (a Copilot Requests token or a Codecov upload identity)                                                                                                                                                                                                                                                                                     |
+| **Mitigations**   | `COPILOT_GITHUB_TOKEN` is set only on steps that call the Copilot CLI or check for it, and output moderation runs in a later token-free step; the token is a fine-grained token limited to Copilot Requests; coverage uploads run in jobs that hold `id-token: write` and run no project code; credential-holding jobs do not restore the uv cache |
+| **Residual Risk** | Low. A later step in the same job still runs on the runner and could read process memory after the token step. This residual is accepted because the token is least-privilege                                                                                                                                                                      |
+| **Status**        | Mitigated with Documentation                                                                                                                                                                                                                                                                                                                       |
 
 #### D-1: CI/CD Resource Exhaustion
 
@@ -400,8 +466,6 @@ Affected workflow jobs:
 
 | Workflow                          | Job                          |
 |-----------------------------------|------------------------------|
-| `release-stable.yml`              | `dependency-pinning-scan`    |
-| `release-stable.yml`              | `gitleaks-scan`              |
 | `pr-validation.yml`               | `dependency-pinning-check`   |
 | `pr-validation.yml`               | `workflow-permissions-check` |
 | `pr-validation.yml`               | `gitleaks-scan`              |
@@ -426,16 +490,29 @@ waiver of job-level least privilege. See [reviewed acknowledgments](dangerous-wo
 
 #### E-2: Branch Protection Bypass
 
-| Field             | Value                                                            |
-|-------------------|------------------------------------------------------------------|
-| **Category**      | Elevation of Privilege                                           |
-| **Asset**         | Protected branches                                               |
-| **Threat**        | Admin bypasses branch protection to merge unauthorized changes   |
-| **Likelihood**    | Low (requires admin access and intentional bypass)               |
-| **Impact**        | High (security controls circumvented)                            |
-| **Mitigations**   | Branch protection rules, audit logging, "Do not allow bypassing" |
-| **Residual Risk** | Low                                                              |
-| **Status**        | Mitigated                                                        |
+| Field             | Value                                                                                                                                                                                                                     |
+|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Elevation of Privilege                                                                                                                                                                                                    |
+| **Asset**         | Protected branches                                                                                                                                                                                                        |
+| **Threat**        | Admin bypasses branch protection to merge unauthorized changes                                                                                                                                                            |
+| **Likelihood**    | Low (requires admin access and intentional bypass)                                                                                                                                                                        |
+| **Impact**        | High (security controls circumvented)                                                                                                                                                                                     |
+| **Mitigations**   | Active branch ruleset; the current maintainer cannot bypass it; audit logging. The repository role used for this review cannot read the full bypass-actor list, so an administrator must verify that list before release. |
+| **Residual Risk** | Medium until an administrator verifies the hidden bypass list                                                                                                                                                             |
+| **Status**        | Partially Assessed                                                                                                                                                                                                        |
+
+#### E-3: Release Key Reachable from a Branch Workflow
+
+| Field             | Value                                                                                                                                                                                                                                                                                                  |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Elevation of Privilege                                                                                                                                                                                                                                                                                 |
+| **Asset**         | Release GitHub App private key                                                                                                                                                                                                                                                                         |
+| **Threat**        | A workflow on a branch, pull request, or fork ref reads the release key and mints a token that can publish releases or create tags                                                                                                                                                                     |
+| **Likelihood**    | Low (the key is held in one environment secret, and the environment rejects other refs)                                                                                                                                                                                                                |
+| **Impact**        | High (release and tag automation controlled by an unauthorized workflow)                                                                                                                                                                                                                               |
+| **Mitigations**   | One copy of the key, held as a `release-governance` environment secret with no repository-level copy; the environment admits only `main`, the release branches, and the `v*` and `prerelease-v*` tags; tag rulesets restrict creation and block updates to published tags; the runbook covers rotation |
+| **Residual Risk** | Low                                                                                                                                                                                                                                                                                                    |
+| **Status**        | Mitigated                                                                                                                                                                                                                                                                                              |
 
 ### Dev Container Threats
 
@@ -2020,29 +2097,39 @@ Most of these threats do not cross a repository trust zone: the local stack, the
 
 ### Supply Chain Security Controls
 
-| ID   | Control                                  | Implementation                                                     | Validates Against |
-|------|------------------------------------------|--------------------------------------------------------------------|-------------------|
-| SC-1 | Dependency Pinning Validation            | Test-DependencyPinning.ps1                                         | S-1, S-2          |
-| SC-2 | SHA Staleness Monitoring                 | Test-SHAStaleness.ps1                                              | S-1               |
-| SC-3 | Dependency Review                        | dependency-review.yml                                              | S-2, AI-5         |
-| SC-4 | npm Security Audit                       | npm audit in pr-validation.yml                                     | S-2               |
-| SC-5 | Dependabot Updates                       | dependabot.yml                                                     | S-1, S-2          |
-| SC-6 | Tool Checksum Verification               | scripts/security/tool-checksums.json                               | S-1               |
-| SC-7 | SBOM Generation and Attestation          | anchore/sbom-action, actions/attest in release-stable.yml          | S-1, S-2          |
-| SC-8 | SBOM Dependency Diff                     | sbom-diff job in release-stable.yml                                | S-1, S-2          |
-| SC-9 | VEX Vulnerability Triage and Attestation | vex-detect.yml, vex-draft.md, vex-attest job in release-stable.yml | S-1, S-2          |
+| ID    | Control                                                     | Implementation                                                                                                                                                                                            | Validates Against |
+|-------|-------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| SC-1  | Dependency Pinning Validation                               | Test-DependencyPinning.ps1                                                                                                                                                                                | S-1, S-2          |
+| SC-2  | SHA Staleness Monitoring                                    | Test-SHAStaleness.ps1                                                                                                                                                                                     | S-1               |
+| SC-3  | Dependency Review                                           | dependency-review.yml                                                                                                                                                                                     | S-2, AI-5         |
+| SC-4  | npm Security Audit                                          | npm audit in pr-validation.yml                                                                                                                                                                            | S-2               |
+| SC-5  | Dependabot Updates                                          | dependabot.yml                                                                                                                                                                                            | S-1, S-2          |
+| SC-6  | Tool Checksum Verification                                  | scripts/security/tool-checksums.json                                                                                                                                                                      | S-1               |
+| SC-7  | SBOM Generation and Attestation                             | Extension provenance signer (anchore/sbom-action and actions/attest), called by release-vsix-publish.yml                                                                                                  | S-1, S-2          |
+| SC-8  | SBOM Dependency Diff                                        | sbom-diff job in release-vsix-publish.yml                                                                                                                                                                 | S-1, S-2          |
+| SC-9  | VEX Vulnerability Triage and Attestation                    | vex-detect.yml, vex-draft.md, vex-attest job in release-vsix-publish.yml                                                                                                                                  | S-1, S-2          |
+| SC-10 | Dependabot Cooldown                                         | `cooldown.default-days: 7` on all 28 update entries in `dependabot.yml`; security updates bypass it                                                                                                       | S-2, T-5          |
+| SC-11 | OSV Lockfile Malware Gate                                   | `osv-lockfile-gate` in `pr-validation.yml` fails on `MAL-` advisories and scanner errors before any install job runs; `PR Validation Success` requires it                                                 | S-2, T-5          |
+| SC-12 | Coverage Upload Isolation                                   | In the test workflows, jobs run with `contents: read`; only the Codecov upload jobs hold `id-token: write`, and they run no project code                                                                  | I-3, E-1          |
+| SC-13 | Step-Scoped Copilot Token                                   | `COPILOT_GITHUB_TOKEN` is set only on steps that call the Copilot CLI or check for it; output moderation runs in a following token-free step                                                              | I-3               |
+| SC-14 | PowerShell Module Cache Gate and Hash Check                 | `setup-ps-modules` gates its cache by event through `enable-cache`; `Install-PSModules.ps1` verifies each pinned module's SHA-256 content hash after install and after cache restore                      | T-4, S-1          |
+| SC-15 | Publisher Toolchain Digest and Subscription-Free Sign-In    | The publisher toolchain installs with lifecycle scripts disabled; the publish job checks its digest against protected `main` before `azure/login`, which selects no subscription                          | T-6, S-3          |
+| SC-16 | Marketplace Release Watch                                   | `marketplace-release-watch.yml` runs hourly and on dispatch, matches Marketplace versions to releases, verifies each new package's attestation, and opens one neutral issue on a mismatch                 | S-3, T-5          |
+| SC-17 | Locked Accessibility Scanner and Script-Free Slide Installs | The scanner runs `@axe-core/cli` 4.12.1 from a committed lockfile installed with `npm ci --ignore-scripts`; slide decks and the deck template set `ignore-scripts=true`                                   | S-2, T-5          |
+| SC-18 | npm Audit Across Every Lockfile                             | `npm run audit:npm` audits ten npm package roots, and the CI `npm-audit` job runs the same aggregate                                                                                                      | S-2               |
+| SC-19 | Signed Package Source Check                                 | The signed package is built from a minimal locked toolchain with install scripts disabled and checked against the source tree, effective once the pinned signer revision is updated in a follow-up change | T-6, S-1          |
 
 #### SC-8: SBOM Dependency Diff Implementation
 
-The `sbom-diff` job in `release-stable.yml` runs during each release to surface supply chain changes between consecutive versions. It compares the current dependency SBOM against the previous release, generating a structured `dependency-diff.md` report that is uploaded to the GitHub Release.
+The `sbom-diff` job in `release-vsix-publish.yml` runs for each Stable release draft to surface supply chain changes between consecutive versions. It compares the current dependency SBOM against the previous release, generating a structured `dependency-diff.md` report that is uploaded to the GitHub Release.
 
-| Field            | Value                                                                      |
-|------------------|----------------------------------------------------------------------------|
-| **Trigger**      | Runs when `release_created == 'true'`, after SBOM generation completes     |
-| **Input**        | SPDX JSON dependency SBOMs from current build and previous GitHub Release  |
-| **Output**       | `dependency-diff.md` uploaded to the GitHub Release as an asset            |
-| **Failure Mode** | `continue-on-error: true` prevents diff failures from blocking the release |
-| **Permissions**  | `contents: write` (release asset upload only)                              |
+| Field            | Value                                                                                    |
+|------------------|------------------------------------------------------------------------------------------|
+| **Trigger**      | Runs for each Stable release draft, after the extension provenance job produces the SBOM |
+| **Input**        | SPDX JSON dependency SBOMs from current build and previous GitHub Release                |
+| **Output**       | `dependency-diff.md` uploaded to the GitHub Release as an asset                          |
+| **Failure Mode** | `continue-on-error: true` prevents diff failures from blocking the release               |
+| **Permissions**  | `contents: write` (release asset upload only)                                            |
 
 The diff script parses SPDX JSON packages, excludes root document entries, and categorizes changes into three groups:
 
@@ -2056,17 +2143,17 @@ When no previous release exists or the prior release lacks a dependency SBOM, th
 
 SC-9 spans three workflows: detection finds untriaged vulnerabilities, drafting proposes OpenVEX status updates for human review, and the release pipeline attests the resulting document. The canonical VEX document is `security/vex/hve-core.openvex.json`.
 
-| Field                     | Value                                                                                  |
-|---------------------------|----------------------------------------------------------------------------------------|
-| **Detection Trigger**     | Tuesdays 08:00 UTC, after a successful Stable Release Pipeline run, or manual dispatch |
-| **Detection Workflow**    | `vex-detect.yml` runs OSV-Scanner and files or updates a single triage issue           |
-| **Detection Permissions** | `contents: read`, `issues: write`                                                      |
-| **Drafting Trigger**      | Dispatch from VEX Detection after a successful default-branch scan, or manual dispatch |
-| **Drafting Workflow**     | `vex-draft.md` invokes the SSSC Reviewer agent and opens one pull request              |
-| **Drafting Permissions**  | `contents: read`, `issues: read`                                                       |
-| **Release Attestation**   | `vex-attest` job in `release-stable.yml`, via the reusable `vex-attest.yml`            |
-| **Attestations**          | Build provenance over the VEX document, plus VEX as predicate over the SBOM subject    |
-| **Human Review Gate**     | AI drafts; a CODEOWNERS-required human reviews and merges the pull request             |
+| Field                     | Value                                                                                                |
+|---------------------------|------------------------------------------------------------------------------------------------------|
+| **Detection Trigger**     | Tuesdays 08:00 UTC, when a Stable release is published (PreReleases are skipped), or manual dispatch |
+| **Detection Workflow**    | `vex-detect.yml` runs OSV-Scanner and files or updates a single triage issue                         |
+| **Detection Permissions** | `contents: read`, `issues: write`                                                                    |
+| **Drafting Trigger**      | Dispatch from VEX Detection after a successful default-branch scan, or manual dispatch               |
+| **Drafting Workflow**     | `vex-draft.md` invokes the SSSC Reviewer agent and opens one pull request                            |
+| **Drafting Permissions**  | `contents: read`, `issues: read`                                                                     |
+| **Release Attestation**   | `vex-attest` job in `release-vsix-publish.yml`, via the reusable `vex-attest.yml`                    |
+| **Attestations**          | Build provenance over the VEX document, plus VEX as predicate over the SBOM subject                  |
+| **Human Review Gate**     | AI drafts; a CODEOWNERS-required human reviews and merges the pull request                           |
 
 Detection performs no AI drafting. It compares OSV-Scanner findings against the VEX document and reports divergence as a triage issue.
 
@@ -2130,12 +2217,14 @@ than for CQ-6.
 
 ### Access Controls
 
-| ID   | Control                      | Implementation                | Validates Against |
-|------|------------------------------|-------------------------------|-------------------|
-| AC-1 | Branch Protection            | Repository settings           | T-1, E-2          |
-| AC-2 | CODEOWNERS Enforcement       | .github/CODEOWNERS            | T-1, T-2          |
-| AC-3 | PR Review Requirements       | Branch protection rules       | T-2, AI-1         |
-| AC-4 | Minimal Workflow Permissions | permissions: in all workflows | E-1               |
+| ID   | Control                                             | Implementation                                                                                                                                                                                                         | Validates Against |
+|------|-----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| AC-1 | Branch Protection                                   | Repository settings                                                                                                                                                                                                    | T-1, E-2          |
+| AC-2 | CODEOWNERS Enforcement                              | .github/CODEOWNERS                                                                                                                                                                                                     | T-1, T-2          |
+| AC-3 | PR Review Requirements                              | Branch protection rules                                                                                                                                                                                                | T-2, AI-1         |
+| AC-4 | Minimal Workflow Permissions                        | permissions: in all workflows                                                                                                                                                                                          | E-1               |
+| AC-5 | Release Key in One Protected Place                  | `RELEASE_APP_PRIVATE_KEY` exists only as a `release-governance` environment secret, and that environment admits `main`, the release branches, and the `v*` and `prerelease-v*` tags                                    | E-3, S-3          |
+| AC-6 | Marketplace Publish Approval (partially configured) | `marketplace` has required reviewers and deployment refs for `main`, `v*`, and `prerelease-v*`; the missing release owner, self-review prevention, and no-admin-bypass settings still await administrator verification | S-3, E-2          |
 
 ### Vulnerability Management Controls
 
@@ -2144,6 +2233,121 @@ than for CQ-6.
 | VM-1 | Coordinated Disclosure          | SECURITY.md                                         | I-1               |
 | VM-2 | Secret Scanning                 | GitHub native, gitleaks PR gate (gitleaks-scan.yml) | I-1, I-2          |
 | VM-3 | Credential Persistence Disabled | persist-credentials: false                          | I-1, E-1          |
+
+### Verifying supply chain controls
+
+The checks below are read-only unless marked otherwise. Run them with the GitHub CLI signed in to an account that can read repository settings. Replace each angle-bracket placeholder with a value from the earlier output, and run the `grep` commands in a POSIX shell such as Git Bash. None of the commands prints a secret value.
+
+The command examples are verification steps, not statements that a setting has already passed.
+For Marketplace publishing, the latest read confirms required reviewers and the intended three
+deployment refs, but still reports self-review and administrator bypass as allowed and does not
+include every planned release owner. The subscription secret is also still present in the
+`marketplace` environment until a subscription-free publish succeeds.
+
+```bash
+# Every Dependabot update entry has a cooldown: the two counts should match
+grep -c 'package-ecosystem:' .github/dependabot.yml
+grep -c 'default-days: 7' .github/dependabot.yml
+
+# Rulesets: names, enforcement, and bypass actors (needs repository admin; GitHub hides bypass lists from other roles).
+# release-tags-creation-by-release-app should list only the release app; the other rulesets should list none.
+gh api repos/microsoft/hve-core/rulesets --jq '.[] | {id, name, target, enforcement}'
+gh api repos/microsoft/hve-core/rulesets/<ruleset-id> --jq '{name, bypass_actors}'
+
+# Required status check on main: PR Validation Success aggregates the OSV lockfile gate
+gh api repos/microsoft/hve-core/rulesets/<main-ruleset-id> \
+  --jq '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
+
+# Marketplace environment: reviewers, self-review prevention, admin bypass, and deployment branches
+gh api repos/microsoft/hve-core/environments/marketplace \
+  --jq '{can_admins_bypass, protection_rules: [.protection_rules[] | {type, prevent_self_review}]}'
+gh api repos/microsoft/hve-core/environments/marketplace/deployment-branch-policies --jq '.branch_policies[].name'
+
+# Release key location: names and update dates only; the repository-level list should not show RELEASE_APP_PRIVATE_KEY
+gh secret list --repo microsoft/hve-core --env release-governance
+gh secret list --repo microsoft/hve-core
+
+# Marketplace release watch: recent runs (the workflow must be on the default branch)
+gh run list --repo microsoft/hve-core --workflow marketplace-release-watch.yml --limit 5
+
+# Content hash of an installed pinned module (compare with scripts/security/ps-module-versions.json)
+pwsh -NoProfile -File scripts/security/Get-PSModuleHash.ps1 -Path <module-base-directory>
+
+# Publisher toolchain digest after a clean install on Linux x64 (compare with scripts/extension/marketplace-publisher/toolchain.sha256)
+npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher
+
+# npm audit across every lockfile root
+npm run audit:npm
+
+# Attestation of a release VSIX, bound to its source commit and the pinned signer.
+# Take <signer-revision> from the extension-provenance job in release-vsix-publish.yml.
+gh attestation verify hve-core-<version>.vsix --repo microsoft/hve-core \
+  --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
+  --signer-digest <signer-revision> \
+  --source-digest <commit-sha> --source-ref refs/tags/<tag>
+```
+
+Some checks need a person rather than a command:
+
+* The owner of `COPILOT_GITHUB_TOKEN` confirms in GitHub settings that it is a fine-grained token limited to Copilot Requests, with no repository permissions.
+* A release owner checks the Marketplace publisher portal for members and roles that should not be there, and confirms that no maintainer holds a personal access token with Marketplace publish or manage scope. This review has not been observed by automation.
+* The tenant owner confirms that sign-in logs for the publishing identity are routed to a monitoring workspace with an alert rule. This remains pending verification.
+* A repository administrator confirms ruleset bypass actors when GitHub hides the list from the maintainer role.
+
+To exercise the watch's failure path, dispatch it with a simulated version. The run fails and opens or updates the neutral mismatch issue, so close that issue after the check.
+
+```bash
+gh workflow run marketplace-release-watch.yml --repo microsoft/hve-core -f simulate-unknown-version=<MAJOR.MINOR.PATCH>
+```
+
+## Supply Chain Response Runbook
+
+Use this runbook when a dependency, a publishing credential, or a release appears malicious or was published
+outside the pipeline. Removing a package or a release does not revoke the credentials that it may already have
+taken. The steps therefore run in this order: contain, rotate, remove, notify privately, and verify.
+Acknowledgement and response times stay as listed in the
+[Security Response Commitments](#security-response-commitments) table.
+[SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md) describes how to report privately.
+
+### 1. Contain
+
+* Stop new publishing. Do not approve pending `marketplace` deployments, do not merge release-promotion or release-please pull requests, and cancel any release or Marketplace publish run in progress.
+* Hold merges that bring in the suspect version. Do not disable a ruleset, the merge queue, or the OSV lockfile gate to move a change through, because containment depends on those controls.
+* List Actions caches with `gh cache list --repo microsoft/hve-core`, then delete any entry that could hold affected content with `gh cache delete <cache-id>`.
+* Leave the Marketplace release watch running. Its runs and its issue are the record of what changed.
+
+### 2. Rotate Credentials
+
+Rotate every credential that a job running the affected code could read, before any cleanup.
+
+* `COPILOT_GITHUB_TOKEN`: create a new fine-grained token limited to Copilot Requests, update the repository secret, and revoke the old token.
+* Release GitHub App key: when no release is in flight, generate a new private key in the App's settings, store it as the `RELEASE_APP_PRIVATE_KEY` secret in the `release-governance` environment, confirm that a token can be minted, and then revoke every older key.
+* Marketplace publishing: review the publisher's members and roles, and revoke any personal access token with Marketplace publish or manage scope.
+* Azure: review sign-ins by the publishing identity for the period in question, and remove any role assignment or federated credential that is no longer needed.
+* Any other secret that the affected workflow could read.
+
+The `GITHUB_TOKEN` is issued for each run and expires with it, so it needs no rotation.
+
+### 3. Remove and Withdraw
+
+* Revert the suspect change through a reviewed pull request that restores the last reviewed version. The pull request must pass `PR Validation Success`, including the OSV lockfile gate.
+* For a Marketplace version, remove the affected version from the Marketplace listing, as the portal allows. Publish a corrected version under a new number, and do not reuse the affected number.
+* For a GitHub release, keep the tag. Release tags are immutable, so do not move, delete, or recreate it. Mark the release as withdrawn in its notes, and publish a corrected release under a new version.
+* Rebuild affected caches from a clean install.
+
+### 4. Notify Privately
+
+* Report the suspected problem through the Microsoft Security Response Center process in [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md). Do not describe it in public issues, pull requests, or discussions.
+* If the Marketplace release watch has opened its neutral mismatch issue, do not add suspected details to it. Refer to the private report only when the issue needs a reference.
+* Coordinate any public notice through the same process.
+
+### 5. Verify
+
+* Run the read-only checks in [Verifying supply chain controls](#verifying-supply-chain-controls). Confirm the rulesets, record Marketplace environment gaps that remain, and verify the release key location separately.
+* Verify the attestation of every release package that you keep.
+* Confirm that `npm run audit:npm` passes and that `PR Validation Success` passes on the remediation pull request.
+* Compare the GitHub releases and Marketplace versions with the tags the pipeline created, and confirm that nothing was published outside it.
 
 ## Assurance Argument
 
@@ -2184,7 +2388,7 @@ G0: HVE Core is acceptably secure for its intended use as an enterprise prompt e
 
 HVE Core achieves acceptable security through:
 
-1. Automated Controls: 25+ security controls execute automatically via CI/CD
+1. Automated Controls: 37+ security controls execute automatically via CI/CD and repository settings
 2. Defense-in-Depth: Multiple overlapping controls for critical threats
 3. Transparent Risk Acceptance: AI-inherent risks documented with clear boundaries
 4. Inherited Security: Uses GitHub and Copilot platform security
@@ -2291,7 +2495,7 @@ Those models follow a shared structure (assets, adversaries, trust buckets with 
 | gitlab                              | REST CLI; public-client PKCE loopback and human-assisted device flow; owner-only mode-`0600` profile store and lock; explicit legacy PAT; git-remote subprocess                                                                                                                                                                                                                                                                                              | Refresh-commit uncertainty; same-uid store access; no server revocation on local logout; untrusted CI-trace output; no certificate pinning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/project-planning/skills/project-planning/gitlab/SECURITY.md)         |
 | mural (experimental)                | REST CLI; OAuth loopback; keyring/mode-`0600` token store and credential backends; login refuses to overwrite backend refresh tokens; status and doctor count only usable token-store sessions; canonical API destination; separate no-redirect API, token, and SAS egress                                                                                                                                                                                   | OAuth audit gap; file-backend plaintext; keyring backend toggle; no certificate pinning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/mural/SECURITY.md)                                       |
 | tts-voiceover (experimental)        | Azure Speech egress; key/Entra credentials; YAML-to-SSML and per-slide WAV output                                                                                                                                                                                                                                                                                                                                                                            | Content egress to Azure region; broad credential chain; presentation parsing/embedding retired                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/tts-voiceover/SECURITY.md)                               |
-| accessibility                       | Path A authorized HTTP(S) and operator-selected local-file scanning through `npx @axe-core/cli@4.12.1`; Path B validated configuration, same-origin Playwright 1.61.1 runtime, endpoint-managed system Chrome, Guidepup-managed NVDA desktop control, direct-request probes, runtime evidence, and design-intent verification                                                                                                                                | Path A npx integrity and remote redirect/DNS/browser-derived egress; target-derived report, trace, screenshot, and transcript content; endpoint-owned Chrome/NVDA identity and patching; Playwright/Chrome parser surface; OS-level input can reach a focus-stealing application (G-EOP-1); inherited child environment; consuming-project design-intent validation boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/accessibility/accessibility/SECURITY.md)        |
+| accessibility                       | Path A authorized HTTP(S) and operator-selected local-file scanning through the locked `@axe-core/cli@4.12.1` install run with `node`; Path B validated configuration, same-origin Playwright 1.61.1 runtime, endpoint-managed system Chrome, Guidepup-managed NVDA desktop control, direct-request probes, runtime evidence, and design-intent verification                                                                                                 | Path A registry trust at lock generation (G-SUP-1) and remote redirect/DNS/browser-derived egress; target-derived report, trace, screenshot, and transcript content; endpoint-owned Chrome/NVDA identity and patching; Playwright/Chrome parser surface; OS-level input can reach a focus-stealing application (G-EOP-1); inherited child environment; consuming-project design-intent validation boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/accessibility/accessibility/SECURITY.md)        |
 | video-to-gif (experimental)         | Local CLI (bash + PowerShell); FFmpeg/ffprobe subprocess; untrusted media parsing                                                                                                                                                                                                                                                                                                                                                                            | Inherited FFmpeg decoder CVE exposure; bare-filename search resolution                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/video-to-gif/SECURITY.md)                                |
 | copilot-otel-metrics (experimental) | Schema-enforced, backed-up, audited, atomically replaced write into the user's global settings.json; loopback OTLP ingest through a fail-closed filtering Collector in front of a containerized Grafana/Prometheus/Tempo stack; five stdlib Python reference helpers plus a shared input-policy module querying local APIs; generated fleet collector configuration, a per-workstation relay, Bicep, Terraform, and Azure CLI templates the operator deploys | Prompt content present in spans before the Collector filters it and in plaintext across the loopback hop; content carriers the Collector governs incompletely, namely span names and metric metadata preserved for shipped dashboard queries, and span links and metric exemplars unreachable by any processor in this distribution, and the instrumentation scope and schema fields left unfiltered on an assumption about emitter behavior; the content scrub is fail-open per statement while its sibling allow-list is fail-closed; shared fleet-wide ingest credential with no per-user binding or in-place rotation, held in the workstation relay's runtime environment rather than the editor's, at the cost of an unauthenticated local listener and of making relay health a prerequisite for all of that workstation's telemetry; unauthenticated Prometheus and Tempo query APIs; exporter-side certificate validation outside skill control; retention is the only deletion mechanism; the no-execution boundary on Docker and infrastructure commands is advisory rather than enforced | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SECURITY.md)                        |
 | gh-code-scanning                    | GitHub code-scanning read via `gh` CLI subprocess; stdout only                                                                                                                                                                                                                                                                                                                                                                                               | Unpinned `gh`/`jq` PATH dependencies; TLS delegated to `gh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/security/gh-code-scanning/SECURITY.md)          |
@@ -2330,13 +2534,15 @@ When a new skill meets a trigger, or a change alters a triggered surface or a ci
 
 ### Configured Thresholds
 
-| Metric                        | Threshold | Source                      |
-|-------------------------------|-----------|-----------------------------|
-| Dependency Pinning Compliance | 100%      | dependency-pinning-scan.yml |
-| SHA Staleness                 | ≤30 days  | sha-staleness-check.yml     |
-| Dependency Review Fail        | moderate  | dependency-review.yml       |
-| npm Audit Fail Level          | moderate  | pr-validation.yml           |
-| Required PR Reviewers         | 1         | Branch protection           |
+| Metric                        | Threshold | Source                        |
+|-------------------------------|-----------|-------------------------------|
+| Dependency Pinning Compliance | 100%      | dependency-pinning-scan.yml   |
+| SHA Staleness                 | ≤30 days  | sha-staleness-check.yml       |
+| Dependency Review Fail        | moderate  | dependency-review.yml         |
+| npm Audit Fail Level          | moderate  | pr-validation.yml             |
+| Required PR Reviewers         | 2         | Branch protection             |
+| Dependabot cooldown           | 7 days    | dependabot.yml                |
+| Marketplace release check     | Hourly    | marketplace-release-watch.yml |
 
 ### Security Response Commitments
 
@@ -2347,13 +2553,15 @@ When a new skill meets a trigger, or a change alters a triggered surface or a ci
 
 ### Validation Workflow Coverage
 
-| Workflow                        | Trigger                   | Security Checks                                                                           |
-|---------------------------------|---------------------------|-------------------------------------------------------------------------------------------|
-| pr-validation.yml               | PR to main/develop        | Pinning, npm audit, CodeQL, gitleaks                                                      |
-| release-stable.yml              | Push to main              | Pinning, gitleaks, SBOM attestation, dependency diff (release)                            |
-| codeql-analysis.yml             | Push, PR, weekly          | Static analysis                                                                           |
-| dependency-review.yml           | Push & PR to main/develop | PR vulnerability scanning; push/non-fork PR dependency submission; SBOM on main push only |
-| weekly-security-maintenance.yml | Sundays 2 AM UTC          | Pinning, staleness, CodeQL, advisory workflow/Poutine scans                               |
+| Workflow                        | Trigger                                                   | Security Checks                                                                              |
+|---------------------------------|-----------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| pr-validation.yml               | PR to main, develop, and release branches; merge group    | OSV lockfile malware gate, pinning, npm audit, CodeQL, gitleaks                              |
+| release-vsix-publish.yml        | Push of `v*` or `prerelease-v*` tags                      | Provenance verification, SBOM and attestations, VEX attestation and dependency diff (Stable) |
+| marketplace-release-watch.yml   | Hourly and manual dispatch                                | Marketplace versions against releases, attestation of each new package                       |
+| publisher-toolchain-digest.yml  | Pull request to main that changes the publisher toolchain | Committed toolchain digest matches a clean install                                           |
+| codeql-analysis.yml             | Push, PR, weekly                                          | Static analysis                                                                              |
+| dependency-review.yml           | Push & PR to main/develop                                 | PR vulnerability scanning; push/non-fork PR dependency submission; SBOM on main push only    |
+| weekly-security-maintenance.yml | Sundays 2 AM UTC                                          | Pinning, staleness, CodeQL, advisory workflow/Poutine scans                                  |
 
 Weekly Poutine coverage reuses the PR scanner with findings retained in the `poutine`
 SARIF category and a 90-day artifact. Its success status is execution metadata, not proof

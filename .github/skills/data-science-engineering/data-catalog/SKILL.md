@@ -6,7 +6,7 @@ user-invocable: false
 metadata:
   authors: "Microsoft (planning synthesis)"
   spec_version: "1.0"
-  last_updated: "2026-08-03"
+  last_updated: "2026-11-24"
   content_based_on: "https://www.w3.org/TR/vocab-dcat-3/; https://www.w3.org/TR/prov-o/; https://www.dublincore.org/specifications/dublin-core/dcmi-terms/; https://datapackage.org/standard/table-schema/"
 ---
 
@@ -62,15 +62,15 @@ Produce a customer-readable Markdown catalog whose YAML frontmatter is a valid `
 
 ## Package resources
 
-| Resource                                              | Use                                                                                         |
-|-------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| [catalog-contract.md](references/catalog-contract.md) | Read for the authoritative field, identity, multiplicity, and body-generation rules         |
-| [dcat-crosswalk.md](references/dcat-crosswalk.md)     | Read when planning a DCAT, DCAT-AP, or catalog-platform export                              |
-| [provenance.md](references/provenance.md)             | Read for standards selection, licensing, and non-conformance boundaries                     |
-| [ds-catalog-v1.md](templates/ds-catalog-v1.md)        | Copy when starting a new catalog                                                            |
-| [northwind-catalog.md](examples/northwind-catalog.md) | Read as a complete valid example with scalar and composite join keys                        |
-| `assets/ds-catalog-v1.schema.json`                    | Use as the structural JSON Schema for parsed frontmatter                                    |
-| `scripts/validate_catalog.py`                         | Execute with `uv run python scripts/validate_catalog.py <catalog.md>` to validate a catalog |
+| Resource                                              | Use                                                                                                  |
+|-------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| [catalog-contract.md](references/catalog-contract.md) | Read for the authoritative field, identity, multiplicity, and body-generation rules                  |
+| [dcat-crosswalk.md](references/dcat-crosswalk.md)     | Read when planning a DCAT, DCAT-AP, or catalog-platform export                                       |
+| [provenance.md](references/provenance.md)             | Read for standards selection, licensing, and non-conformance boundaries                              |
+| [ds-catalog-v1.md](templates/ds-catalog-v1.md)        | Copy when starting a new catalog                                                                     |
+| [northwind-catalog.md](examples/northwind-catalog.md) | Read as a complete valid example with scalar and composite join keys                                 |
+| `assets/ds-catalog-v1.schema.json`                    | Use as the structural JSON Schema for parsed frontmatter                                             |
+| `scripts/validate_catalog.py`                         | Execute with `uv run --locked python scripts/validate_catalog.py <catalog.md>` to validate a catalog |
 
 ## Attribution
 

@@ -261,6 +261,9 @@ jobs:
       - name: Setup PowerShell modules for published verification
         if: ${{ steps.release.outputs.release-state == 'published' }}
         uses: $/.github/actions/setup-ps-modules
+        with:
+          # This job holds the Release App key, so modules are installed fresh, never restored from a cache.
+          enable-cache: 'false'
 
       - name: Verify published release assets
         if: ${{ steps.release.outputs.release-state == 'published' }}

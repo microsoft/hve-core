@@ -1,0 +1,1112 @@
+#!/usr/bin/env pwsh
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+#
+# Test-MarketplaceReleaseProvenance.ps1
+#
+# Purpose: Compare the Marketplace versions of the hve-core extension with published
+#          GitHub releases, and verify the attestation of each new package.
+# Author: HVE Core Team
+
+#Requires -Version 7.4
+
+<#
+.SYNOPSIS
+    Checks each Marketplace version of the hve-core extension against releases and attestations.
+
+.DESCRIPTION
+    Lists the versions that the public VS Code Marketplace gallery reports for the extension.
+    A version on the historical allowlist is pinned to its Marketplace-recorded VSIX SHA-256 and is
+    not verified again. Every other version must pass these checks, in order:
+
+      release-match     a published canonical release exists (v<version> for Stable, or
+                        prerelease-v<version> for PreRelease) with the hve-core-<version>.vsix asset
+                        and the matching channel
+      package-digest    the downloaded package hashes to the value the Marketplace records
+      content-match     when the package bytes differ from the release asset, both packages hold the
+                        same entries with the same names, sizes and SHA-256 values
+      attestation       the release asset has a build-provenance attestation from an accepted signer
+                        digest, bound to the release tag
+
+    The Marketplace re-packages uploads, so package bytes rarely equal the release asset. The
+    attestation is then verified on the release asset, and the Marketplace package must match it
+    entry by entry. Verified versions go into a state file, so each package is checked once.
+
+    Writes report.json to the report directory. On a mismatch it also writes issue-body.md.
+    Exit codes: 0 when every version is accounted for, 2 on a mismatch, 1 on an error. A failed
+    query or lookup is an error and never reports a mismatch.
+
+.PARAMETER Repository
+    Repository that publishes the releases, in owner/name form.
+
+.PARAMETER ExtensionId
+    Marketplace identifier in publisher.name form.
+
+.PARAMETER AllowlistPath
+    Historical version allowlist with pinned package digests and reasons.
+
+.PARAMETER AcceptedSignersPath
+    Accepted signer workflow paths and digests for attestation checks.
+
+.PARAMETER StatePath
+    JSON file of verified versions, restored and saved by the workflow cache.
+
+.PARAMETER ReportDirectory
+    Directory for report.json, issue-body.md and temporary package downloads.
+
+.PARAMETER RunUrl
+    Link to the workflow run, included in the issue body.
+
+.PARAMETER SimulateUnknownVersion
+    Optional MAJOR.MINOR.PATCH version added to the listing with no release, to exercise the
+    failure path. It only adds an entry, so it cannot hide a real version.
+
+.EXAMPLE
+    ./scripts/security/Test-MarketplaceReleaseProvenance.ps1
+
+.EXAMPLE
+    ./scripts/security/Test-MarketplaceReleaseProvenance.ps1 -SimulateUnknownVersion 99.0.0
+
+.NOTES
+    Requires the gh CLI with GH_TOKEN for read access to releases and attestations.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $false)]
+    [ValidatePattern('^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')]
+    [string]$Repository = 'microsoft/hve-core',
+
+    [Parameter(Mandatory = $false)]
+    [ValidatePattern('^[a-z0-9-]+\.[a-z0-9-]+$')]
+    [string]$ExtensionId = 'ise-hve-essentials.hve-core',
+
+    [Parameter(Mandatory = $false)]
+    [string]$AllowlistPath = (Join-Path $PSScriptRoot 'marketplace-version-allowlist.json'),
+
+    [Parameter(Mandatory = $false)]
+    [string]$AcceptedSignersPath = (Join-Path $PSScriptRoot 'accepted-signers.json'),
+
+    [Parameter(Mandatory = $false)]
+    [string]$StatePath = (Join-Path $PSScriptRoot '../../logs/marketplace-release-watch-state.json'),
+
+    [Parameter(Mandatory = $false)]
+    [string]$ReportDirectory = (Join-Path $PSScriptRoot '../../logs/marketplace-release-watch'),
+
+    [Parameter(Mandatory = $false)]
+    [string]$RunUrl = '',
+
+    [Parameter(Mandatory = $false)]
+    [string]$SimulateUnknownVersion = ''
+)
+
+$ErrorActionPreference = 'Stop'
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$script:GalleryEndpoint = 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery'
+$script:GalleryPackageUrlFormat = 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/{0}/vsextensions/{1}/{2}/vspackage'
+# IncludeVersions (1), IncludeFiles (2), IncludeVersionProperties (16) and IncludeAssetUri (128).
+$script:GalleryFlags = 147
+$script:VersionPattern = '^\d+\.\d+\.\d+$'
+$script:Sha256Pattern = '^[0-9a-f]{64}$'
+$script:CommitPattern = '^[0-9a-f]{40}$'
+$script:SignerWorkflowPattern = '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$'
+$script:MissingAttestationPattern = 'HTTP 404|No attestations? (?:found|processing results)|no attestations? were verified'
+$script:AttestationMismatchPattern = 'verifying with issuer|Sigstore verification failed|Policy verification failed|expected (?:SourceRepositoryOwnerURI|SourceRepositoryURI|Issuer|BuildSignerDigest|SourceRepositoryDigest|SourceRepositoryRef) to be .+ got .+'
+$script:IssueTitle = 'Marketplace verification mismatch'
+$script:CheckLabels = @{
+    'release-match'    = 'Matching GitHub release'
+    'package-digest'   = 'Marketplace digest record'
+    'content-match'    = 'Contents match the attested release'
+    'attestation'      = 'Attestation verification'
+    'allowlist-digest' = 'Allowlisted package digest'
+    'verified-digest'  = 'Verified package digest'
+}
+
+#region Functions
+
+function Get-PackageSha256 {
+    <#
+    .SYNOPSIS
+        Returns the lowercase SHA-256 digest of a file.
+    .OUTPUTS
+        [string]
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Read-VersionAllowlist {
+    <#
+    .SYNOPSIS
+        Reads the historical version allowlist and validates each pinned entry.
+    .OUTPUTS
+        [hashtable] Entries keyed by version, each with VsixSha256 and Reason.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $document = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json
+    $allowlist = @{}
+    foreach ($entry in @($document.versions)) {
+        $version = [string]$entry.version
+        if ($version -cnotmatch $script:VersionPattern) {
+            throw "Allowlist version '$version' must be MAJOR.MINOR.PATCH."
+        }
+        if ([string]$entry.vsixSha256 -cnotmatch $script:Sha256Pattern) {
+            throw "Allowlist version $version must pin a lowercase 64-character vsixSha256."
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$entry.reason)) {
+            throw "Allowlist version $version must state a reason."
+        }
+        if ($allowlist.ContainsKey($version)) {
+            throw "Allowlist version $version is listed more than once."
+        }
+        $allowlist[$version] = [pscustomobject]@{
+            Version    = $version
+            VsixSha256 = [string]$entry.vsixSha256
+            Reason     = [string]$entry.reason
+        }
+    }
+    return $allowlist
+}
+
+function Read-AcceptedSigner {
+    <#
+    .SYNOPSIS
+        Reads the accepted signer list and validates each signer workflow and digest.
+    .OUTPUTS
+        [pscustomobject[]] Entries with SignerWorkflow and Digests.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $document = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json
+    $signers = [System.Collections.Generic.List[object]]::new()
+    foreach ($signer in @($document.signers)) {
+        $workflow = [string]$signer.signerWorkflow
+        if ($workflow -cnotmatch $script:SignerWorkflowPattern) {
+            throw "Accepted signer '$workflow' must be OWNER/REPO/.github/workflows/<file>.yml."
+        }
+        $digests = @($signer.digests | ForEach-Object { [string]$_ })
+        if ($digests.Count -eq 0) {
+            throw "Accepted signer $workflow lists no digests."
+        }
+        foreach ($digest in $digests) {
+            if ($digest -cnotmatch $script:CommitPattern) {
+                throw "Accepted signer $workflow has a digest that is not a lowercase 40-character commit."
+            }
+        }
+        $signers.Add([pscustomobject]@{ SignerWorkflow = $workflow; Digests = $digests })
+    }
+    if ($signers.Count -eq 0) {
+        throw 'Accepted signer list is empty.'
+    }
+    return , $signers.ToArray()
+}
+
+function Read-WatchState {
+    <#
+    .SYNOPSIS
+        Reads the verified-version state. An unreadable or unknown state is ignored, so its packages are checked again.
+    .OUTPUTS
+        [hashtable] Verified records keyed by version.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return @{}
+    }
+    try {
+        $document = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -AsHashtable
+    }
+    catch {
+        Write-Warning "Ignoring unreadable verification state: $($_.Exception.Message)"
+        return @{}
+    }
+    if ($document['schemaVersion'] -ne 1 -or $document['verified'] -isnot [System.Collections.IDictionary]) {
+        return @{}
+    }
+    return [hashtable]$document['verified']
+}
+
+function Write-WatchState {
+    <#
+    .SYNOPSIS
+        Writes the verified-version state file.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [hashtable]$Verified
+    )
+
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    [ordered]@{ schemaVersion = 1; verified = $Verified } |
+        ConvertTo-Json -Depth 6 |
+        Set-Content -LiteralPath $Path -Encoding utf8
+}
+
+function ConvertFrom-MarketplaceGalleryResponse {
+    <#
+    .SYNOPSIS
+        Extracts the extension identity and version records from an extensionquery response.
+    .DESCRIPTION
+        Tolerates extra fields and missing optional properties. Fails when the response does not
+        identify the expected extension, reports a truncated version list, or lists no valid versions.
+    .OUTPUTS
+        [pscustomobject] with Publisher, Name and Versions.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowNull()]
+        [object]$Response,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[a-z0-9-]+\.[a-z0-9-]+$')]
+        [string]$ExtensionId
+    )
+
+    $expectedPublisher, $expectedName = $ExtensionId -split '\.', 2
+    $result = @($Response.results) | Select-Object -First 1
+    $extension = @($result.extensions) | Select-Object -First 1
+    if ($null -eq $extension) {
+        throw 'Marketplace response contains no extension record.'
+    }
+
+    $publisherName = [string]$extension.publisher.publisherName
+    $extensionName = [string]$extension.extensionName
+    if (-not $publisherName -and -not $extensionName) {
+        throw 'Marketplace response does not identify the extension.'
+    }
+    if ($extensionName -and $extensionName -ine $expectedName) {
+        throw "Marketplace response is for '$extensionName', not '$expectedName'."
+    }
+    if ($publisherName -and $publisherName -ine $expectedPublisher) {
+        throw "Marketplace response is published by '$publisherName', not '$expectedPublisher'."
+    }
+    if ($extension.versionsTruncated -eq $true) {
+        throw 'Marketplace version list is truncated; refusing a partial comparison.'
+    }
+
+    $records = [System.Collections.Generic.List[object]]::new()
+    $seen = @{}
+    foreach ($item in @($extension.versions)) {
+        $version = [string]$item.version
+        if ($version -cnotmatch $script:VersionPattern) {
+            throw "Marketplace version '$version' must be MAJOR.MINOR.PATCH."
+        }
+        if ($seen.ContainsKey($version)) {
+            throw "Marketplace lists version $version more than once."
+        }
+        $seen[$version] = $true
+
+        $properties = @{}
+        foreach ($property in @($item.properties)) {
+            if ($property.key) {
+                $properties[[string]$property.key] = [string]$property.value
+            }
+        }
+        $digest = [string]$properties['Microsoft.VisualStudio.Services.VsixSha256']
+        $records.Add([pscustomobject]@{
+                Version      = $version
+                IsPreRelease = ($properties['Microsoft.VisualStudio.Code.PreRelease'] -eq 'true')
+                LastUpdated  = [string]$item.lastUpdated
+                VsixSha256   = $digest.ToLowerInvariant()
+                Simulated    = $false
+            })
+    }
+    if ($records.Count -eq 0) {
+        throw 'Marketplace lists no versions for the extension.'
+    }
+
+    return [pscustomobject]@{
+        Publisher = $expectedPublisher
+        Name      = $expectedName
+        Versions  = $records.ToArray()
+    }
+}
+
+function Invoke-MarketplaceGalleryQuery {
+    <#
+    .SYNOPSIS
+        Queries the public Marketplace gallery for an extension's versions.
+    .DESCRIPTION
+        The gallery is public and needs no credentials. Transient HTTP failures are retried.
+    .OUTPUTS
+        [object] Parsed extensionquery response.
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[a-z0-9-]+\.[a-z0-9-]+$')]
+        [string]$ExtensionId
+    )
+
+    $body = @{
+        filters    = @(
+            @{
+                criteria   = @(@{ filterType = 7; value = $ExtensionId })
+                pageNumber = 1
+                pageSize   = 100
+                sortBy     = 0
+                sortOrder  = 0
+            }
+        )
+        assetTypes = @()
+        flags      = $script:GalleryFlags
+    } | ConvertTo-Json -Depth 10
+
+    return Invoke-RestMethod -Method Post -Uri $script:GalleryEndpoint `
+        -Headers @{ Accept = 'application/json;api-version=3.0-preview.1' } `
+        -ContentType 'application/json' -Body $body `
+        -MaximumRetryCount 3 -RetryIntervalSec 5
+}
+
+function Get-GitHubReleaseIndex {
+    <#
+    .SYNOPSIS
+        Lists the repository's releases with gh and indexes them by tag name.
+    .OUTPUTS
+        [hashtable] Release summaries keyed by tag name.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')]
+        [string]$Repository
+    )
+
+    $output = & gh api --paginate --slurp "repos/$Repository/releases?per_page=100" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Release listing failed: $($output | Out-String)"
+    }
+    $json = (@($output) | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }) -join "`n"
+    # --slurp returns one array per page; flattening keeps the release list whatever the page count.
+    $releases = @(ConvertFrom-Json -InputObject $json | ForEach-Object { $_ })
+
+    $index = @{}
+    foreach ($release in $releases) {
+        $tag = [string]$release.tag_name
+        if (-not $tag) {
+            throw 'A GitHub release has no tag name.'
+        }
+        if ($index.ContainsKey($tag)) {
+            throw "Tag $tag belongs to more than one release."
+        }
+        $index[$tag] = [pscustomobject]@{
+            TagName    = $tag
+            Draft      = [bool]$release.draft
+            Prerelease = [bool]$release.prerelease
+            AssetNames = @($release.assets | ForEach-Object { [string]$_.name })
+        }
+    }
+    return $index
+}
+
+function Resolve-ReleaseForVersion {
+    <#
+    .SYNOPSIS
+        Finds the canonical published release for a Marketplace version.
+    .DESCRIPTION
+        Stable versions map to v<version> and PreRelease versions to prerelease-v<version>. Legacy
+        hve-core-v tags are not matched here; their versions belong on the allowlist instead.
+    .OUTPUTS
+        [pscustomobject] with Matched, Tag, AssetName and Reason.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Version,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable]$ReleaseIndex
+    )
+
+    $tag = if ($Version.IsPreRelease) { "prerelease-v$($Version.Version)" } else { "v$($Version.Version)" }
+    $assetName = "hve-core-$($Version.Version).vsix"
+    $result = [pscustomobject]@{ Matched = $false; Tag = $tag; AssetName = $assetName; Reason = '' }
+
+    if (-not $ReleaseIndex.ContainsKey($tag)) {
+        $legacyTag = "hve-core-v$($Version.Version)"
+        $result.Reason = "no GitHub release named $tag"
+        if ($ReleaseIndex.ContainsKey($legacyTag)) {
+            $result.Reason = "no GitHub release named $tag; only the legacy tag $legacyTag exists"
+        }
+        return $result
+    }
+    $release = $ReleaseIndex[$tag]
+    if ($release.Draft) {
+        $result.Reason = "release $tag is still a draft"
+        return $result
+    }
+    if ($release.Prerelease -ne $Version.IsPreRelease) {
+        $result.Reason = "release $tag channel differs from the Marketplace channel"
+        return $result
+    }
+    if ($release.AssetNames -notcontains $assetName) {
+        $result.Reason = "release $tag has no $assetName asset"
+        return $result
+    }
+
+    $result.Matched = $true
+    return $result
+}
+
+function Save-MarketplacePackage {
+    <#
+    .SYNOPSIS
+        Downloads the VSIX package that the Marketplace serves for one version.
+    .OUTPUTS
+        [string] Path of the downloaded package.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[a-z0-9-]+\.[a-z0-9-]+$')]
+        [string]$ExtensionId,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^\d+\.\d+\.\d+$')]
+        [string]$Version,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $publisher, $name = $ExtensionId -split '\.', 2
+    $url = $script:GalleryPackageUrlFormat -f $publisher, $name, $Version
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    Invoke-WebRequest -Uri $url -OutFile $Path -MaximumRetryCount 3 -RetryIntervalSec 5 | Out-Null
+    return $Path
+}
+
+function Save-ReleaseAsset {
+    <#
+    .SYNOPSIS
+        Downloads one VSIX asset from a GitHub release with gh.
+    .OUTPUTS
+        [string] Path of the downloaded asset.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Tag,
+
+        [Parameter(Mandatory = $true)]
+        [string]$AssetName,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Directory
+    )
+
+    New-Item -ItemType Directory -Force -Path $Directory | Out-Null
+    $output = & gh release download $Tag --repo $Repository --pattern $AssetName --dir $Directory --clobber 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Downloading $AssetName from $Tag failed: $($output | Out-String)"
+    }
+    $path = Join-Path $Directory $AssetName
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Release asset $AssetName was not downloaded."
+    }
+    return $path
+}
+
+function Get-PackageEntryIndex {
+    <#
+    .SYNOPSIS
+        Maps each entry of a VSIX (zip) package to its size and SHA-256 value.
+    .OUTPUTS
+        [hashtable] Entry names mapped to 'length:sha256' strings.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $index = @{}
+    $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Path).ProviderPath)
+    try {
+        foreach ($entry in $zip.Entries) {
+            $stream = $entry.Open()
+            try {
+                $memory = [System.IO.MemoryStream]::new()
+                $stream.CopyTo($memory)
+                $hash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($memory.ToArray())).ToLowerInvariant()
+            }
+            finally {
+                $stream.Dispose()
+            }
+            $value = "$($entry.Length):$hash"
+            # A duplicate entry name cannot be matched to the reference, so it is recorded as a difference.
+            if ($index.ContainsKey($entry.FullName)) {
+                $value = "$($index[$entry.FullName])|duplicate"
+            }
+            $index[$entry.FullName] = $value
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+    return $index
+}
+
+function Compare-PackageContent {
+    <#
+    .SYNOPSIS
+        Lists the entries whose names, sizes or SHA-256 values differ between two VSIX packages.
+    .DESCRIPTION
+        Container metadata such as entry timestamps and compression is ignored.
+    .OUTPUTS
+        [string[]] Difference descriptions; empty when the entries match.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$ReferencePath,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$CandidatePath
+    )
+
+    $reference = Get-PackageEntryIndex -Path $ReferencePath
+    $candidate = Get-PackageEntryIndex -Path $CandidatePath
+    $differences = [System.Collections.Generic.List[string]]::new()
+    foreach ($name in @($reference.Keys + $candidate.Keys | Sort-Object -Unique)) {
+        if (-not $candidate.ContainsKey($name)) {
+            $differences.Add("only in attested release: $name")
+        }
+        elseif (-not $reference.ContainsKey($name)) {
+            $differences.Add("only in Marketplace package: $name")
+        }
+        elseif ($reference[$name] -cne $candidate[$name]) {
+            $differences.Add("content differs: $name")
+        }
+    }
+    return $differences.ToArray()
+}
+
+function Test-PackageAttestation {
+    <#
+    .SYNOPSIS
+        Verifies a package attestation against each accepted signer digest with the gh CLI.
+    .DESCRIPTION
+        Stops at the first accepted digest that verifies. An explicit missing-attestation or
+        verification-policy failure returns Passed = false. Every other non-zero result throws,
+        including a result with no output, so the run fails without reporting a mismatch.
+    .OUTPUTS
+        [pscustomobject] with Passed, SignerWorkflow, SignerDigest and Detail.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$FilePath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$AcceptedSigners,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SourceRef
+    )
+
+    $verificationError = $false
+    $verificationErrorDetail = ''
+    $detail = 'no accepted signer digest verified the attestation'
+    foreach ($signer in $AcceptedSigners) {
+        foreach ($digest in $signer.Digests) {
+            $output = & gh attestation verify $FilePath --repo $Repository `
+                --signer-workflow $signer.SignerWorkflow --signer-digest $digest `
+                --source-ref $SourceRef --deny-self-hosted-runners 2>&1
+            if ($LASTEXITCODE -eq 0) {
+                return [pscustomobject]@{
+                    Passed         = $true
+                    SignerWorkflow = $signer.SignerWorkflow
+                    SignerDigest   = $digest
+                    Detail         = ''
+                }
+            }
+            $text = ($output | Out-String).Trim()
+            if ($text -match $script:MissingAttestationPattern) {
+                $detail = 'no attestation exists for this package digest'
+            }
+            elseif ($text -match $script:AttestationMismatchPattern) {
+                $detail = 'attestation does not verify against the accepted signer'
+            }
+            else {
+                $verificationError = $true
+                if (-not $verificationErrorDetail) {
+                    $verificationErrorDetail = if ([string]::IsNullOrWhiteSpace($text)) {
+                        'gh attestation verify produced no output.'
+                    }
+                    else {
+                        $text
+                    }
+                }
+            }
+        }
+    }
+    if ($verificationError) {
+        throw "Attestation verification could not be completed: $verificationErrorDetail"
+    }
+    return [pscustomobject]@{
+        Passed         = $false
+        SignerWorkflow = ''
+        SignerDigest   = ''
+        Detail         = $detail
+    }
+}
+
+function Set-VersionMismatch {
+    <#
+    .SYNOPSIS
+        Marks a version outcome as a mismatch on its first failed check.
+    .OUTPUTS
+        [pscustomobject] The updated outcome.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Outcome,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateSet('release-match', 'package-digest', 'content-match', 'attestation', 'allowlist-digest', 'verified-digest')]
+        [string]$Check,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Detail
+    )
+
+    $Outcome.Outcome = 'mismatch'
+    $Outcome.FailedCheck = $Check
+    $Outcome.Detail = $Detail
+    $Outcome.Record = $null
+    return $Outcome
+}
+
+function Invoke-MarketplaceVersionCheck {
+    <#
+    .SYNOPSIS
+        Checks one Marketplace version and returns its outcome.
+    .DESCRIPTION
+        A version is allowlisted when its pinned digest matches, previously-verified when the state
+        records it with the same digest, verified when every check passes now, and a mismatch on the
+        first failed check otherwise.
+    .OUTPUTS
+        [pscustomobject] with Version, Channel, Outcome, FailedCheck, Detail, Method, ReleaseTag,
+        Simulated and Record.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Version,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Allowlist,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable]$State,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable]$ReleaseIndex,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$AcceptedSigners,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExtensionId,
+
+        [Parameter(Mandatory = $true)]
+        [string]$WorkDirectory
+    )
+
+    $channel = if ($Version.IsPreRelease) { 'PreRelease' } else { 'Stable' }
+    $outcome = [pscustomobject]@{
+        Version     = [string]$Version.Version
+        Channel     = $channel
+        Outcome     = 'verified'
+        FailedCheck = ''
+        Detail      = ''
+        Method      = ''
+        ReleaseTag  = ''
+        Simulated   = [bool]$Version.Simulated
+        Record      = $null
+    }
+    $versionNumber = [string]$Version.Version
+    $marketplaceDigest = [string]$Version.VsixSha256
+
+    if ($Version.Simulated) {
+        return Set-VersionMismatch -Outcome $outcome -Check 'release-match' -Detail 'simulated version with no GitHub release (test input)'
+    }
+
+    if ($Allowlist.ContainsKey($versionNumber)) {
+        $pinned = [string]$Allowlist[$versionNumber].VsixSha256
+        if ($marketplaceDigest -cne $pinned) {
+            return Set-VersionMismatch -Outcome $outcome -Check 'allowlist-digest' -Detail "Marketplace records '$marketplaceDigest' but the allowlist pins '$pinned'"
+        }
+        $outcome.Outcome = 'allowlisted'
+        $outcome.Method = 'pinned'
+        return $outcome
+    }
+
+    if ($State.ContainsKey($versionNumber)) {
+        $record = $State[$versionNumber]
+        $recorded = [string]$record['marketplaceSha256']
+        if ($marketplaceDigest -cne $recorded) {
+            return Set-VersionMismatch -Outcome $outcome -Check 'verified-digest' -Detail "Marketplace records '$marketplaceDigest' but verification recorded '$recorded'"
+        }
+        $outcome.Outcome = 'previously-verified'
+        $outcome.Method = [string]$record['method']
+        $outcome.ReleaseTag = [string]$record['releaseTag']
+        return $outcome
+    }
+
+    $resolution = Resolve-ReleaseForVersion -Version $Version -ReleaseIndex $ReleaseIndex
+    $outcome.ReleaseTag = $resolution.Tag
+    if (-not $resolution.Matched) {
+        return Set-VersionMismatch -Outcome $outcome -Check 'release-match' -Detail $resolution.Reason
+    }
+
+    $packageDirectory = Join-Path $WorkDirectory $versionNumber
+    try {
+        $marketplacePath = Join-Path $packageDirectory 'marketplace.vsix'
+        $marketplaceSha = ''
+        # One retry separates a damaged transfer from a package that differs from its record.
+        for ($attempt = 1; $attempt -le 2; $attempt++) {
+            $marketplaceSha = Get-PackageSha256 -Path (Save-MarketplacePackage -ExtensionId $ExtensionId -Version $versionNumber -Path $marketplacePath)
+            if (-not $marketplaceDigest -or $marketplaceSha -ceq $marketplaceDigest) {
+                break
+            }
+        }
+        if ($marketplaceDigest -and $marketplaceSha -cne $marketplaceDigest) {
+            return Set-VersionMismatch -Outcome $outcome -Check 'package-digest' -Detail "downloaded bytes hash to '$marketplaceSha' but the Marketplace records '$marketplaceDigest'"
+        }
+
+        $releasePath = Save-ReleaseAsset -Repository $Repository -Tag $resolution.Tag -AssetName $resolution.AssetName -Directory $packageDirectory
+        $releaseSha = Get-PackageSha256 -Path $releasePath
+        if ($releaseSha -ceq $marketplaceSha) {
+            $outcome.Method = 'direct'
+            $subjectPath = $marketplacePath
+        }
+        else {
+            $outcome.Method = 'content-equivalent'
+            $subjectPath = $releasePath
+            $differences = @(Compare-PackageContent -ReferencePath $releasePath -CandidatePath $marketplacePath)
+            if ($differences.Count -gt 0) {
+                $sample = ($differences | Select-Object -First 3) -join '; '
+                return Set-VersionMismatch -Outcome $outcome -Check 'content-match' -Detail "$($differences.Count) entries differ from the attested release, for example: $sample"
+            }
+        }
+
+        $attestation = Test-PackageAttestation -FilePath $subjectPath -Repository $Repository -AcceptedSigners $AcceptedSigners -SourceRef "refs/tags/$($resolution.Tag)"
+        if (-not $attestation.Passed) {
+            return Set-VersionMismatch -Outcome $outcome -Check 'attestation' -Detail $attestation.Detail
+        }
+
+        $outcome.Outcome = 'verified'
+        $outcome.Record = [ordered]@{
+            channel              = $channel
+            releaseTag           = $resolution.Tag
+            marketplaceSha256    = $marketplaceSha
+            releaseAssetSha256   = $releaseSha
+            method               = $outcome.Method
+            signerWorkflow       = $attestation.SignerWorkflow
+            signerDigest         = $attestation.SignerDigest
+            verifiedAt           = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        }
+        return $outcome
+    }
+    finally {
+        Remove-Item -LiteralPath $packageDirectory -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Invoke-MarketplaceReleaseWatch {
+    <#
+    .SYNOPSIS
+        Checks every listed Marketplace version and returns the comparison result.
+    .DESCRIPTION
+        A simulated version is added to the listing only when it is absent from it, so the test input
+        can add a failing version but never replace or hide a listed one.
+    .OUTPUTS
+        [pscustomobject] with Status, Outcomes, Mismatches and State, where State holds the verified
+        records to persist.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExtensionId,
+
+        [Parameter(Mandatory = $true)]
+        [string]$AllowlistPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$AcceptedSignersPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$StatePath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$WorkDirectory,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$SimulateUnknownVersion = ''
+    )
+
+    $allowlist = Read-VersionAllowlist -Path $AllowlistPath
+    $acceptedSigners = Read-AcceptedSigner -Path $AcceptedSignersPath
+    $state = Read-WatchState -Path $StatePath
+
+    $response = Invoke-MarketplaceGalleryQuery -ExtensionId $ExtensionId
+    $gallery = ConvertFrom-MarketplaceGalleryResponse -Response $response -ExtensionId $ExtensionId
+    $versions = [System.Collections.Generic.List[object]]::new()
+    $versions.AddRange([object[]]@($gallery.Versions))
+
+    if ($SimulateUnknownVersion) {
+        if ($SimulateUnknownVersion -cnotmatch $script:VersionPattern) {
+            throw "Simulated version '$SimulateUnknownVersion' must be MAJOR.MINOR.PATCH."
+        }
+        $listed = @($versions | ForEach-Object { [string]$_.Version })
+        if ($listed -contains $SimulateUnknownVersion) {
+            throw "Simulated version $SimulateUnknownVersion is already listed; choose a version that is not on the Marketplace."
+        }
+        $versions.Add([pscustomobject]@{
+                Version      = $SimulateUnknownVersion
+                IsPreRelease = $false
+                LastUpdated  = ''
+                VsixSha256   = ''
+                Simulated    = $true
+            })
+    }
+
+    $releaseIndex = Get-GitHubReleaseIndex -Repository $Repository
+    $outcomes = @(foreach ($version in $versions) {
+            Invoke-MarketplaceVersionCheck -Version $version -Allowlist $allowlist -State $state `
+                -ReleaseIndex $releaseIndex -AcceptedSigners $acceptedSigners `
+                -Repository $Repository -ExtensionId $ExtensionId -WorkDirectory $WorkDirectory
+        })
+
+    $mismatches = @($outcomes | Where-Object { $_.Outcome -eq 'mismatch' })
+    $listedVersions = @($versions | ForEach-Object { [string]$_.Version })
+    $nextState = @{}
+    foreach ($key in $state.Keys) {
+        if ($listedVersions -contains $key) {
+            $nextState[$key] = $state[$key]
+        }
+    }
+    foreach ($outcome in @($outcomes | Where-Object { $null -ne $_.Record })) {
+        $nextState[$outcome.Version] = $outcome.Record
+    }
+
+    $status = 'ok'
+    if ($mismatches.Count -gt 0) {
+        $status = 'mismatch'
+    }
+    return [pscustomobject]@{
+        Status     = $status
+        Outcomes   = $outcomes
+        Mismatches = $mismatches
+        State      = $nextState
+    }
+}
+
+function ConvertTo-WatchReport {
+    <#
+    .SYNOPSIS
+        Builds the JSON report model from a comparison result.
+    .OUTPUTS
+        [pscustomobject] Report with status, per-version outcomes and mismatches.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Result,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExtensionId,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$RunUrl = ''
+    )
+
+    return [pscustomobject]@{
+        schemaVersion = 1
+        status        = $Result.Status
+        checkedAt     = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        repository    = $Repository
+        extension     = $ExtensionId
+        issueTitle    = $script:IssueTitle
+        runUrl        = $RunUrl
+        versions      = @($Result.Outcomes | ForEach-Object {
+                [pscustomobject]@{
+                    version     = $_.Version
+                    channel     = $_.Channel
+                    outcome     = $_.Outcome
+                    method      = $_.Method
+                    releaseTag  = $_.ReleaseTag
+                    failedCheck = $_.FailedCheck
+                    detail      = $_.Detail
+                }
+            })
+        mismatches    = @($Result.Mismatches | ForEach-Object {
+                [pscustomobject]@{
+                    version   = $_.Version
+                    check     = $_.FailedCheck
+                    label     = $script:CheckLabels[$_.FailedCheck]
+                    simulated = [bool]$_.Simulated
+                    detail    = $_.Detail
+                }
+            })
+    }
+}
+
+function New-MismatchIssueBody {
+    <#
+    .SYNOPSIS
+        Renders the tracking issue body with only the version, the failed check and the run link.
+    .OUTPUTS
+        [string] Markdown body.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Mismatches,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$RunUrl
+    )
+
+    $rows = @(foreach ($mismatch in $Mismatches) {
+            $version = [string]$mismatch.version
+            if ($mismatch.simulated) {
+                $version = "$version (simulated)"
+            }
+            "| $version | $($mismatch.label) |"
+        })
+    $lines = @('| Version | Failed check |', '| --- | --- |') + $rows + @('', "Run: $RunUrl")
+    return (($lines -join "`n") + "`n")
+}
+
+#endregion Functions
+
+#region Main Execution
+
+if ($MyInvocation.InvocationName -ne '.') {
+    Import-Module (Join-Path $PSScriptRoot '../lib/Modules/CIHelpers.psm1') -Force
+
+    $StatePath = [System.IO.Path]::GetFullPath($StatePath)
+    $ReportDirectory = [System.IO.Path]::GetFullPath($ReportDirectory)
+    $AllowlistPath = [System.IO.Path]::GetFullPath($AllowlistPath)
+    $AcceptedSignersPath = [System.IO.Path]::GetFullPath($AcceptedSignersPath)
+    $reportPath = Join-Path $ReportDirectory 'report.json'
+    $issueBodyPath = Join-Path $ReportDirectory 'issue-body.md'
+    $workDirectory = Join-Path $ReportDirectory 'work'
+
+    New-Item -ItemType Directory -Force -Path $ReportDirectory | Out-Null
+    # A report from an earlier run must never be read as this run's result.
+    Remove-Item -LiteralPath $reportPath, $issueBodyPath -Force -ErrorAction SilentlyContinue
+
+    $exitCode = 1
+    try {
+        $result = Invoke-MarketplaceReleaseWatch -Repository $Repository -ExtensionId $ExtensionId `
+            -AllowlistPath $AllowlistPath -AcceptedSignersPath $AcceptedSignersPath `
+            -StatePath $StatePath -WorkDirectory $workDirectory -SimulateUnknownVersion $SimulateUnknownVersion
+
+        Write-WatchState -Path $StatePath -Verified $result.State
+        $report = ConvertTo-WatchReport -Result $result -Repository $Repository -ExtensionId $ExtensionId -RunUrl $RunUrl
+        $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+
+        $rows = @($result.Outcomes | ForEach-Object { "| $($_.Version) | $($_.Channel) | $($_.Outcome) | $($_.FailedCheck) |" })
+        Write-CIStepSummary -Content ((@('| Version | Channel | Outcome | Failed check |', '| --- | --- | --- | --- |') + $rows) -join "`n")
+
+        if ($result.Status -eq 'mismatch') {
+            Set-Content -LiteralPath $issueBodyPath -Value (New-MismatchIssueBody -Mismatches $report.mismatches -RunUrl $RunUrl) -Encoding utf8
+            Write-CIAnnotation -Level 'Error' -Message "$($script:IssueTitle): $($result.Mismatches.Count) version(s) failed a check. See $reportPath"
+            $exitCode = 2
+        }
+        else {
+            Write-Host "All $($result.Outcomes.Count) Marketplace versions are accounted for." -ForegroundColor Green
+            $exitCode = 0
+        }
+    }
+    catch {
+        Write-CIAnnotation -Level 'Error' -Message "Marketplace release watch failed: $($_.Exception.Message)"
+        Write-Error -ErrorAction Continue "Test-MarketplaceReleaseProvenance failed: $($_.Exception.Message)"
+        $exitCode = 1
+    }
+    finally {
+        Remove-Item -LiteralPath $workDirectory -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    exit $exitCode
+}
+
+#endregion Main Execution

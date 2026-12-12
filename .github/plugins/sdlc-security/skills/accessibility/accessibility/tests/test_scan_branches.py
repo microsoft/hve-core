@@ -11,6 +11,8 @@ from unittest.mock import patch
 import pytest
 import scan
 
+pytestmark = pytest.mark.usefixtures("installed_scanner")
+
 
 def test_normalize_results_non_dict_returns_empty_summary() -> None:
     result = scan.normalize_results("not-a-dict", target="https://example.com")

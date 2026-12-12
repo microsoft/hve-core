@@ -10,7 +10,7 @@ Copy these shapes when emitting an evaluation dataset. Produce both forms from t
 Validate the completed pair with:
 
 ```bash
-uv run python scripts/validate_evaluation_dataset.py --json <dataset.json> --csv <dataset.csv>
+uv run --locked python scripts/validate_evaluation_dataset.py --json <dataset.json> --csv <dataset.csv>
 ```
 
 The command exits `0` when both artifacts satisfy the contract, `1` for contract failures, and `2` for invocation, read, parse, schema-configuration, or path-containment errors. Diagnostics identify stable fields and categories without reproducing pair content.
