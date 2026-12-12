@@ -211,7 +211,7 @@ function Merge-ModelSummaries {
     $orderedEnvelopes = @($Envelope | Sort-Object { if ($_.selectedModel -eq 'gpt-6-luna') { 0 } else { 1 } })
     return Merge-BaselineModelSummary `
         -Summary @($orderedEnvelopes | ForEach-Object { $_.summary }) `
-        -DriverRunId @($orderedEnvelopes.driverRunId)
+        -DriverRunId @($orderedEnvelopes | ForEach-Object { [string]$_.driverRunId })
 }
 
 function New-EvalSummaryFragment {
@@ -370,7 +370,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                     -ExpectedPlanDigest $expectedPlanDigest
             }
         )
-        $models = @($envelopes.selectedModel | Sort-Object -Unique)
+        $models = @($envelopes | ForEach-Object { [string]$_.selectedModel } | Sort-Object -Unique)
         if ($models.Count -ne 2 -or $models[0] -ne 'claude-sonnet-5' -or $models[1] -ne 'gpt-6-luna') {
             throw "Expected exactly one envelope for each fixed model; found '$($models -join ',')'."
         }

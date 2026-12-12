@@ -1,9 +1,9 @@
 ---
 title: pull-request
-description: "Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval. Route Azure DevOps to backlog-management."
+description: "Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval."
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-10-20
+ms.date: 2026-11-18
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                          |
 |-------------|--------------------------------------------------------------------------------|
 | Kind        | skill                                                                          |
-| Source      | `.github/skills/hve-core/pull-request`                                         |
+| Source      | `.github/plugins/sdlc-git/skills/hve-core/pull-request`                        |
 | Invocation  | Invoked directly as `/pull-request`, or loaded on demand by referencing agents |
 | Interactive | No                                                                             |
 <!-- END AUTO-GENERATED: metadata -->
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval. Route Azure DevOps to backlog-management.
+Prepare, create, or update a GitHub pull request with targeted preflight, repair commits, scoped push consent, and separate PR-write approval.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
@@ -34,11 +34,8 @@ needs correctness, security, or standards assessment instead of authoring. When 
 repair a local preflight failure, it reruns the affected checks and commits only that repair under the
 repository's commit-message rules. Existing working-tree changes remain unstaged.
 
-When the push remote is on Azure DevOps, the skill follows the `backlog-management` pull request
-protocol and maps `base` and `draft` to that protocol's `baseBranch` and `isDraft` inputs.
-`action=prepare` writes only the local description, `action=create` runs the full protocol with its
-destination and approval gates, and `action=update` stops because updating an existing Azure DevOps
-pull request is not supported.
+This skill supports GitHub pull requests only and stops if the destination is not GitHub. For
+Azure Repos pull requests, use `/ado-pull-request` instead.
 
 ## Example usage
 

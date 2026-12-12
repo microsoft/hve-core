@@ -3,7 +3,7 @@ title: Git-Ignored Folder Installation
 description: Install HVE Core in a git-ignored folder for devcontainer environments
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-10
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - git-ignored
@@ -98,9 +98,11 @@ Use one route at a time: pick one of the two options below, and don't also insta
 > [!NOTE]
 > If you set `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations` for HVE Core in `.vscode/settings.json` or your devcontainer settings, remove those entries. Copilot doesn't need them. Switch to the Copilot harness and confirm HVE Core loads there before you remove them, as [Use One Route at a Time](../install#use-one-route-at-a-time) describes.
 
-#### Option A: Install the Folder as a Plugin
+#### Option A: Live Directory Marketplace or Plugin from Source
 
-A plugin installed from the `.hve-core` folder carries the full set: agents, skills, and path-specific instructions. HVE Core keeps `plugin.json` at its repository root, so `.hve-core` is the plugin folder.
+To load All (`hve-core`) or individual focused plugins live from `.hve-core` without copying files into `~/.copilot/installed-plugins/`, register `.hve-core` as a live directory marketplace (`copilot plugin marketplace add ./.hve-core`, or configure `extraKnownMarketplaces` with `"source": "directory"` and `"path": "./.hve-core"` in gitignored `.github/copilot/settings.local.json`). See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for options and host caveats.
+
+Alternatively, install the `.hve-core` folder (which holds `plugin.json` for All) as a plugin from source in VS Code (note that this copies files into `~/.copilot/installed-plugins/_direct/` instead of loading edits live):
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User** or **Workspace**.
@@ -114,11 +116,13 @@ Create `.github/copilot/settings.json` at your project root:
 
 ```json
 {
-  "agentDirectories": [".hve-core/.github/agents"],
-  "skillDirectories": [".hve-core/.github/skills"],
-  "instructionDirectories": [".hve-core/.github/instructions"]
+  "agentDirectories": [".hve-core/.github/plugins/base/agents"],
+  "skillDirectories": [".hve-core/.github/plugins/base/skills"],
+  "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
 }
 ```
+
+This example selects RPI and HVE Builder. For all topics, load the root plugin instead of listing the conventional directories: those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
 These limits apply:
 

@@ -205,12 +205,12 @@ jobs:
           # .github/extensions containing extension.mjs), or the workflow
           # validator that ships at least one *.test.* / *.spec.* (mjs/cjs/js).
           # The project root is the node --test working dir.
-          $candidates = @(Get-ChildItem -Path .github/skills -Recurse -Force -Filter SKILL.md -ErrorAction SilentlyContinue |
+          $candidates = @(Get-Item -Path .github/skills, .github/plugins/*/skills | Get-ChildItem -Recurse -Force -Filter SKILL.md -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             ForEach-Object { $_.DirectoryName }) +
             @(Get-ChildItem -Path slides -Directory -Force -ErrorAction SilentlyContinue |
             ForEach-Object { $_.FullName }) +
-            @(Get-ChildItem -Path .github/extensions -Recurse -Force -Filter extension.mjs -ErrorAction SilentlyContinue |
+            @(Get-Item -Path .github/extensions, .github/plugins/*/extensions | Get-ChildItem -Recurse -Force -Filter extension.mjs -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             ForEach-Object { $_.DirectoryName }) +
             @(Get-Item -Path scripts/linting/workflow-validator -Force -ErrorAction SilentlyContinue |
@@ -352,7 +352,7 @@ jobs:
       # tests its schema baseline against the canvas indexer, so it runs on
       # changes in its directory or under .github/extensions/. Other projects
       # receive '' and keep node-tests.yml's JS-family default.
-      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory) || startsWith(matrix.directory, '.github/extensions/') && '^\.github/extensions/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions)/' || '' }}
+      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory) || (startsWith(matrix.directory, '.github/extensions/') || contains(matrix.directory, '/extensions/')) && '^\.github/(extensions|plugins/[^/]+/extensions)/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions|plugins/[^/]+/extensions)/' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -371,7 +371,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -390,14 +390,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - name: Install accessibility skill Node dependencies
         shell: bash
         env:
-          SEARCH_ROOT: .github/skills/accessibility/accessibility
+          SEARCH_ROOT: .github/plugins/sdlc-security/skills/accessibility/accessibility
         run: ./scripts/ci/install-skill-node-deps.sh
 
       - name: Verify system Chrome
@@ -702,7 +702,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: "npm"
@@ -802,9 +802,40 @@ jobs:
           CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
             "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
             | jq -r '.packages["."]["release-as"] // ""')
-          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
-            "/repos/$REPOSITORY/contents/.release-please-prerelease-manifest.json?ref=$BASELINE_SHA" \
-            | jq -r '.["."] // ""')
+
+          # A branch still on its bootstrap seed predates the PreRelease
+          # manifest. Only an explicit not-found at the exact config anchor
+          # falls back to the seed catalog; every other failure fails closed.
+          PROBE_ERR="$RUNNER_TEMP/prerelease-manifest-probe.err"
+          set +e
+          MANIFEST_JSON=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-prerelease-manifest.json?ref=$BASELINE_SHA" 2>"$PROBE_ERR")
+          MANIFEST_EXIT=$?
+          set -e
+          if [ "$MANIFEST_EXIT" -eq 0 ]; then
+            BASELINE=$(printf '%s' "$MANIFEST_JSON" | jq -r '.["."] // ""')
+          elif grep -Eq '\(HTTP 404\)' "$PROBE_ERR"; then
+            BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
+              | jq -r '.packages["."]["bootstrap-sha"] // ""')
+            if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+              echo "::error::release/prerelease carries no PreRelease manifest and its tip $BASELINE_SHA is not the bootstrap-sha anchor"
+              exit 1
+            fi
+            BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/.github/plugin/marketplace.json?ref=$BASELINE_SHA" \
+              | jq -r '
+                (.metadata.version // "") as $version
+                | [.plugins[] | (.version // "")] as $versions
+                | if ($versions | length) > 0 and ($versions | all(. == $version))
+                    then $version
+                    else ""
+                    end
+              ')
+          else
+            echo "::error::PreRelease manifest lookup at $BASELINE_SHA failed without an explicit not-found result"
+            exit 1
+          fi
           for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
             value=${entry#*:}
             if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -816,6 +847,12 @@ jobs:
           CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
           if (( 10#$CANDIDATE_MINOR % 2 == 0 )); then
             echo "::error::PreRelease candidate $CANDIDATE has an even minor"
+            exit 1
+          fi
+          BASELINE_MINOR=${BASELINE#*.}
+          BASELINE_MINOR=${BASELINE_MINOR%%.*}
+          if (( 10#$BASELINE_MINOR % 2 == 0 )); then
+            echo "::error::PreRelease baseline $BASELINE has an even minor"
             exit 1
           fi
           if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
@@ -944,6 +981,88 @@ jobs:
             exit 1
           fi
           echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE using $SOURCE_TAG"
+
+      # One-time bootstrap: the first Stable release may promote a main commit
+      # directly, only while release/stable sits at its seed and no Stable tag
+      # exists.
+      - name: Validate Stable bootstrap promotion from main
+        if: >
+          github.event_name == 'pull_request'
+          && github.event.pull_request.base.ref == 'release/stable'
+          && github.head_ref == 'release-promotion--main--to--release-stable--bootstrap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable bootstrap event carries an invalid head SHA"
+            exit 1
+          fi
+          CURRENT_HEAD=$(gh api "/repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$CURRENT_HEAD" != "$HEAD_SHA" ]; then
+            echo "::error::Stable bootstrap head moved from $HEAD_SHA to $CURRENT_HEAD"
+            exit 1
+          fi
+
+          BASELINE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+          SOURCE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          for resolved in "release/stable:$BASELINE_SHA" "main:$SOURCE_SHA"; do
+            if [[ ! "${resolved#*:}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::${resolved%%:*} did not resolve to a commit SHA"
+              exit 1
+            fi
+          done
+
+          # The seed anchor comes from main, never from the promotion head.
+          BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$SOURCE_SHA" \
+            | jq -r '.packages["."]["bootstrap-sha"] // ""')
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::release/stable has moved past its bootstrap-sha; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+          STABLE_TAGS=$(gh api --paginate "/repos/$REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          if [ -n "$STABLE_TAGS" ]; then
+            echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+
+          # The head must carry main history beyond the seed.
+          MERGE_BASE=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+          if [ "$MERGE_BASE" = "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$HEAD_BRANCH carries no main commit beyond the bootstrap seed"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$HEAD_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$BASELINE_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable bootstrap candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::$HEAD_BRANCH proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
+          echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE from main"
 
   pr-validation-success:
     name: PR Validation Success

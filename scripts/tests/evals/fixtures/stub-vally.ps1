@@ -399,6 +399,15 @@ $records = switch ($mode) {
                     $record['trajectory'] = $null
                     $record.Remove('gradeResult')
                 }
+                # Models a persistent executor fault that also fails during recovery rounds so
+                # the remaining errored trial reaches the integrity gate.
+                if ($env:STUB_VALLY_DIAGNOSTIC_CASE -eq 'persistent-error' -and
+                    ($specBase -like '.recovery-*' -or ($stimulus.name -eq $configuredSpec.stimuli[0].name -and $trialIndex -eq ($configuredRuns - 1)))) {
+                    $record['status'] = 'error'
+                    $record['error'] = 'Persistent executor failure'
+                    $record['trajectory'] = $null
+                    $record.Remove('gradeResult')
+                }
                 if ($env:STUB_VALLY_DIAGNOSTIC_CASE -eq 'duplicate' -and $trialIndex -eq 1) {
                     $record.trialIndex = 0
                     $record.itemId = "synthetic::$($stimulus.name)::0"

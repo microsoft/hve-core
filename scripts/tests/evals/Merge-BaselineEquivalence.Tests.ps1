@@ -112,6 +112,33 @@ Describe 'Merge-BaselineEquivalence.ps1' -Tag 'Unit' {
         $fragment.equivalence[0].trials | Should -Be 210
     }
 
+    It 'merges model envelopes with empty failedDivergenceGuards, dataQualityDiagnostics, and compareLogs arrays' {
+        $gptSummary = New-TestSummary -Model 'gpt-6-luna' -DivergenceGuardFailures 0
+        $gptSummary.failedDivergenceGuards = @()
+        $gptSummary.dataQualityDiagnostics = @()
+        $gptSummary.compareLogs = @()
+        $claudeSummary = New-TestSummary -Model 'claude-sonnet-5' -DivergenceGuardFailures 0
+        $claudeSummary.failedDivergenceGuards = @()
+        $claudeSummary.dataQualityDiagnostics = @()
+        $claudeSummary.compareLogs = @()
+        Write-TestEnvelope -Path $script:GptPath -Model 'gpt-6-luna' -DriverRunId 'gpt-run' -Summary $gptSummary
+        Write-TestEnvelope -Path $script:ClaudePath -Model 'claude-sonnet-5' -DriverRunId 'claude-run' -Summary $claudeSummary
+
+        & $script:ScriptPath `
+            -EnvelopePath $script:GptPath, $script:ClaudePath `
+            -ExpectedWorkflowRunId '12345' -ExpectedWorkflowRunAttempt 1 `
+            -ExpectedHeadSha '0123456789abcdef0123456789abcdef01234567' `
+            -OutputPath $script:OutputPath -EvalSummaryPath $script:EvalSummaryPath
+
+        $LASTEXITCODE | Should -Be 0
+        $combined = Get-Content -LiteralPath $script:OutputPath -Raw | ConvertFrom-Json
+        $combined.verdict | Should -Be 'pass'
+        $combined.divergenceGuardFailures | Should -Be 0
+        @($combined.failedDivergenceGuards) | Should -HaveCount 0
+        @($combined.dataQualityDiagnostics) | Should -HaveCount 0
+        @($combined.compareLogs) | Should -HaveCount 0
+    }
+
     It 'weights model means and win rates by contributed trials' {
         Write-TestEnvelope -Path $script:GptPath -Model 'gpt-6-luna' -DriverRunId 'gpt-run' `
             -Summary (New-TestSummary -Model 'gpt-6-luna' -Runs 100 -MeanScore 0.2 -WinRate 0.2)
@@ -440,11 +467,11 @@ Describe 'Eval validation workflow contract' -Tag 'Unit' {
     }
 
     It 'defines reversible target shard controls and derives target rows from the canonical plan' {
-        $script:Workflow | Should -Match '(?s)instruction-shard-count:.*?default: 2.*?skill-shard-count:.*?default: 2'
+        $script:Workflow | Should -Match '(?s)instruction-shard-count:.*?default: 2.*?skill-shard-count:.*?default: 4'
         $script:Workflow | Should -Match "INSTRUCTION_SHARD_COUNT -notin @\('1', '2'\)"
-        $script:Workflow | Should -Match "SKILL_SHARD_COUNT -notin @\('1', '2'\)"
+        $script:Workflow | Should -Match "SKILL_SHARD_COUNT -notin @\('1', '2', '4'\)"
         $script:Workflow | Should -Match ([regex]::Escape("instruction-shard-count must be 1 or 2; received '"))
-        $script:Workflow | Should -Match ([regex]::Escape("skill-shard-count must be 1 or 2; received '"))
+        $script:Workflow | Should -Match ([regex]::Escape("skill-shard-count must be 1, 2, or 4; received '"))
         $script:Workflow | Should -Match '-InstructionShardCount \(\[int\]\$env:INSTRUCTION_SHARD_COUNT\)'
         $script:Workflow | Should -Match '-SkillShardCount \(\[int\]\$env:SKILL_SHARD_COUNT\)'
         $script:Workflow | Should -Match ([regex]::Escape("`$include.Add([ordered]@{ kind = 'prompt'; producer = 'prompt'; shard = '' })"))

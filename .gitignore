@@ -497,6 +497,9 @@ dependency-pinning-artifacts/
 # Copilot tracking
 .copilot-tracking/
 
+# Personal repo-scoped Copilot local plugin overrides
+.github/copilot/settings.local.json
+
 # Survey corpus working copies - third-party and internal repositories
 # cloned for read-only assessment. Never commit their source.
 .survey-corpus/
