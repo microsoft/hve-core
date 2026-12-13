@@ -33,7 +33,7 @@ Read [references/review.md](references/review.md) for the review document contra
    * Write assessed execution status (`Complete`, `Partial`, or `Blocked`), assessed outcome (`Conformant`, `Conformant with justified divergence`, `Defects found`, `Residual work`, or `Not accepted`), validation coverage, limitations, and self-check, then move execution out of `started`.
 5. **Resolve `Parent Decision Record` (`RD-xxx`) and route:**
    * Append events in `### Decision History` without altering earlier rows or rewriting findings; refresh `### Current Disposition` from the latest events.
-   * `user-owned` / `user-retained`: walk through each actionable `RV-xxx` one at a time via the host question tool (offering `Answered in the canvas` while a canvas shows the session), persisting each `RD-xxx` event before the next.
+   * `user-owned` / `user-retained`: walk through actionable `RV-xxx` findings one at a time by default via the host's question tool—or batch closely related findings or summarize them upfront when the user prefers one-pass review—offering `Answered in the canvas` while a canvas shows the session and persisting each `RD-xxx` event as answered.
    * `agent-owned`: mark walkthrough `skipped-auto` and decide each route from evidence.
    * Route each accepted gap once: implementation defects -> `rpi-implement`, decision/multi-step planning gaps -> `rpi-plan` (new `Pxx` phases or separate session), evidence gaps -> `rpi-research`, non-blocking residual items -> distinct follow-up.
 

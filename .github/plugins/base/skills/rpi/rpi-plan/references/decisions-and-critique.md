@@ -30,7 +30,7 @@ For each `user-owned` or `user-retained` group:
 1. Persist the pending group and its evidence before conversation.
 2. Present the plan and supporting research, source, or code as Markdown links. Explain the decision, why it matters now, viable choices and consequences, evidence-backed recommendation when available, uncertainty, and readiness effect in plain language.
 3. Add a compact Mermaid diagram in conversation only when architecture, dependency, sequence, or a trade-off would otherwise be difficult to understand.
-4. Call the host question tool (`ask_user` / `vscode_askQuestions`) with one concise question per decision and fixed options plus freeform input. Offer `Answered in the canvas` while a canvas shows the session (see Flow step 4). When unavailable, ask in chat and wait.
+4. Call the host's question tool with one concise question per decision and fixed options plus freeform input. Offer `Answered in the canvas` while a canvas shows the session (see Flow step 4). When unavailable, ask in chat and wait.
 5. Persist the answer, provenance, affected requirements and phases, and readiness effect before presenting the next group.
 
 Skip the walkthrough when no unresolved material decision exists (never ask for bare acknowledgment). In `agent-owned` mode, select only evidence-supported options and persist each rationale; missing decision-critical evidence yields `Not ready` or `Blocked` with the smallest evidence needed.
