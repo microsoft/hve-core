@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas
 description: Canvas extension for following and steering RPI sessions through planning, implementation, review, follow-up, and optional skills
 author: Microsoft
-ms.date: 2026-12-11
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - canvas
@@ -40,11 +40,11 @@ The canvas adapts to the phase you view:
 
 ### Optional Phases and Workflow Preferences
 
-Optional phases (**Challenge**, **Critique**, **Refine**, and **Research**) appear compactly on the top phase rail using circle-checkmark icons (dotted circle = optional, solid circle = scheduled/requested, filled dot = running, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled) without consuming a separate toolbar strip:
+Optional phases (**Challenge**, **Critique**, **Refine**, and **Research**) appear compactly on the top phase rail using status icons (dotted circle = optional, solid circle = scheduled/requested, filled dot = running, green check = completed, green refresh-arc with checkmark = completed earlier and updating with new information, slash circle = disabled) without consuming a separate toolbar strip:
 
 * **Challenge** (`rpi-challenger`) and **Critique** (`rpi-plan-critique`) sit as clickable subtext beneath **Plan**.
 * **Refine** (`rpi-refine`) sits as clickable subtext beneath **Review**.
-* **Research** (`rpi-research`) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green circle-slash indicator while updating).
+* **Research** (`rpi-research`) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green refresh-arc checkmark indicator while updating).
 
 Above **Steer** in the right steering panel, a collapsible **Workflow preferences** drawer (collapsed by default, with a live count badge) unifies optional-phase toggles and per-phase execution settings for this session or coordinator:
 
@@ -64,7 +64,7 @@ Choose **Full detail** to expand those supporting rows for close reading or comp
 
 The choice lasts for the open page, including phase and loop changes; reloading starts Focused again. Individual row expansions survive view switches and re-renders. Following an ID opens its containing row before moving focus, and a row with a pending decision or open editor stays exposed.
 
-In Focused, **Source file** opens the artifact path and its copy/editor actions. Narrow headers retain the primary action labels. Panel toggles remain under your control in either view.
+In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy/editor actions. Narrow headers in Focused retain the primary action labels. Panel toggles remain under your control in either view.
 
 Every document is a sequence of rows. A row's margin holds its annotations: decision cards, research lanes, your comments, and the agent's notes. On narrow canvases the annotations follow the row text.
 IDs such as `C22` or `P01-T02` link wherever they appear, and each kind of ID has its own color. Hover over one to preview the whole item, and its icon says whether a click goes to the item or opens it in place.
@@ -79,14 +79,16 @@ The canvas follows those files while it is open and never changes them. What you
 
 ### Regions
 
-* The header holds the task title, the phase rail, Needs you, Review and send, the Live control, appearance, the ID legend, keyboard shortcuts, and the panel toggles. The rail marks the phase the agent works in, and you can read any other phase meanwhile.
+* The header holds the task title, the phase rail (with **Challenge**/**Critique** subtext beneath **Plan** and **Refine** beneath **Review**), **Review and send**, the overloaded **Live** / **Needs you** / **Follow agent** control, **Appearance & settings** (theme, contrast, and keyboard shortcuts), the ID legend, and the panel toggles. The rail marks the phase the agent works in, and you can read any other phase meanwhile.
   Each phase shows what its documents hold, with the status they record, wherever the agent is, so a phase the agent moved back from keeps its content; only a later phase with no document yet shows that it has not started. Research or a plan that the user or another session provided shows Provided, and its Source section names where the work came from.
   Research that arrived only with a provided plan also reads Provided, and its Source section says it came with the plan. While the agent works in that phase, it shows In progress; once the session stops there, it shows Provided.
   Under the title, the session button names the session and counts its loops; it opens the session menu, which lists the session's loops as a tree,
   then the [session picker](#session-picker), and, for a real session, the workspace's other sessions.
   Next comes the canvas badge with the handle that starts this canvas's messages; it never shrinks. For a real session, the line continues with the task ID, the repository and branch, and, for a child loop, a link to its parent task. In a narrow header the session name shortens first, then the task details give way.
 * The navigator on the left outlines the viewed phase and filters it. It starts minimized by default; select the top-left panel toggle (or press `b` or `/`) to open it.
-* The document fills the middle. Its context bar starts with Back and Forward, then names the phase, its status, the artifact path with Copy and, when the canvas runs in VS Code, Open in VS Code, when the file last changed, and, in the phase the agent works in, its next action. Sections of a real artifact that no other row shows appear, collapsed, in the phase's record row.
+* The document fills the middle.
+  Its single-line context bar starts with Back and Forward, then shows the phase title, its status icon (whose tooltip carries the status and active next action), clickable jump-to-edit preference badges, the **View** selector, any **Document** switcher, and the anchored **Source file** popover (holding the artifact path, last-changed time, **Copy path**, and, when the canvas runs in VS Code, **Open in VS Code**).
+  Sections of a real artifact that no other row shows appear, collapsed, in the phase's record row.
 * The steering panel on the right always lists, in order: Needs your input, Recorded decisions, Your feedback, and Add input. A decision with no row to sit beside appears there as a full card. Recorded decisions shows two counts, the decisions the agent recorded and the ones you made, each going to the first of them, in the phase you view when it has one.
 * Times read in your language, such as "5 minutes ago", and hovering one shows the full date and time in your time zone.
 
@@ -105,7 +107,7 @@ Below 1400px the phase rail takes its own row under the title. Below 1360px the 
 
 ### Decisions and Feedback
 
-Needs you, in the header, counts the decisions waiting for your answer. Pressing it goes to the first one, in phase order, and pressing it again while you are still there goes to the next. Answering an item removes it, so the next press finds the new first item. With nothing waiting, it opens the steering panel's list. `n` does the same.
+When decisions wait for your answer while following live, the header's **Live** control switches to **N need you** (with an attention hand icon). Pressing it pauses following and goes to the first waiting item in phase order; pressing **Follow agent** resumes live following, and pressing `n` steps to the next waiting item directly. Answering an item removes it, so the next press finds the new first item. With nothing waiting, `n` opens the steering panel's list.
 
 Decision cards state what is being decided, who owns it, and where it stands.
 A real session's Research and Plan show the decisions their files record in a Decisions row, labeled with each file's own IDs, so `D1` in the Plan view is the plan's D1.
@@ -129,7 +131,7 @@ Add input takes one kind, a comment: say in your words whether it is a question,
 
 ### Review and Send
 
-Everything you add waits in the canvas until you send or queue it. Review and send, in the header next to Needs you, is there in every phase and at every width. It counts the items that wait for you in every loop of the session and turns blue once there are any; items you queued for the agent are named in its label but not counted. It opens a review of everything not sent yet:
+Everything you add waits in the canvas until you send or queue it. Review and send, in the header beside the Live control, is there in every phase and at every width. It counts the items that wait for you in every loop of the session and turns blue once there are any; items you queued for the agent are named in its label but not counted. It opens a review of everything not sent yet:
 
 * the waiting items under a heading for each loop, with the loop's title, status, and ID, the shown loop first; a completed loop's group says its items go to the agent as follow-up work. Items you already queued come last in each group, marked Queued for the agent;
 * each item's ID, kind, what it is about, and its words, with Go to, Edit, and Discard. Go to closes the review and shows what the item is about, showing its loop first when it is another one. Edit changes the words in place; a suggested edit opens where you made it. An item saved before the canvas stopped creating its kind, such as a review checklist, shows as a comment and offers Go to and Discard only.
@@ -410,7 +412,7 @@ Feedback text, notes, and section Markdown come from the user, so agents treat t
 | `Escape`                         | Close the newest preview, a menu, drawer, or dialog, or leave the section editor |
 | Arrow keys, `Home`, `End`        | Move within the phase rail and radio groups                                      |
 
-`e` and `c` act on the row that has focus; move between rows with `[` and `]`. On a row without a section, `e` says so. Single-key shortcuts pause while focus is in a text field, and the shortcut list has a switch that turns them off. `Alt` with an arrow key works outside text fields and dialogs. Leaving the editor asks first when you have unsaved changes, and `Escape` never interrupts an input method.
+`e` and `c` act on the row that has focus; move between rows with `[` and `]`. On a row without a section, `e` says so. Single-key shortcuts pause while focus is in a text field, and **Appearance & settings** has a switch that turns them off. `Alt` with an arrow key works outside text fields and dialogs. Leaving the editor asks first when you have unsaved changes, and `Escape` never interrupts an input method.
 
 ## Appearance and Accessibility
 
