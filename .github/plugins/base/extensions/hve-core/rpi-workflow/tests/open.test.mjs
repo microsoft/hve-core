@@ -109,12 +109,16 @@ describe('opening a canvas with the picker\'s sessions', () => {
         const canvas = canvasOpener('already-open');
         t.after(() => canvas.done());
         await canvas.open({ instanceId: 'i1', input: { task: 'current' }, session: { workingDirectory: repo } });
+        const reloads = [];
         const record = canvas.registry.get('i1');
-        const kept = await canvas.open({ instanceId: 'i1', input: { sessions: [SECOND] } });
+        record.server.notifyReload = (detail) => reloads.push(detail);
+        const kept = await canvas.open({ instanceId: 'i1', input: { sessions: [SECOND], models: ['gemini-4-neon'] } });
         assert.match(kept.status, /^RPI session: /, 'the open keeps the task shown');
         assert.equal(canvas.registry.get('i1'), record, 'the same instance answers');
         assert.equal(record.source.taskId, ROOT_TASK);
         assert.deepEqual(record.sessions, [SECOND]);
+        assert.deepEqual(record.models, ['gemini-4-neon']);
+        assert.deepEqual(reloads, [{ models: true }], 'notifies open page to reload when kept open updates models');
         await canvas.open({ instanceId: 'i1', input: { task: CHILD_TASK, sessions: [FIRST] }, session: { workingDirectory: repo } });
         assert.deepEqual(record.sessions, [FIRST], 'an open with another input applies the list too');
     });
