@@ -24,7 +24,7 @@ const ui = {
     mapView: 'changes', mapPinned: null, mapText: false, reason: null, addScope: 'area',
     expandedFinding: null, groupOpen: new Map(), findingArea: false, findingVector: null, commentVector: null,
     shownFindings: new Set(), newlyShown: new Set(), heldIds: new Set(), discussionOpen: false,
-    prefsOpen: false, prefDraft: null, modelCombo: { open: false, query: '', activeIndex: -1 },
+    prefsOpen: false, prefDraft: null, modelCombo: { open: false, query: '', activeIndex: -1 }, modelComboTimer: 0,
     sourcePopoverOpen: false, sessionMenuOpen: false, sessionsData: null, sessionsLoading: false,
 };
 const MAP_VIEW_WORDS = { changes: 'Changes', before: 'Before', after: 'After' };
@@ -466,7 +466,8 @@ function setStage(stage, { focusTab = false } = {}) {
 function renderLive() {
     const button = $('liveBtn');
     const needsCount = view && !view.waiting ? needsYou(view).length : 0;
-    const mode = !ui.follow ? 'paused' : needsCount > 0 ? 'needs' : 'live';
+    const disconnected = ui.live === 'reconnecting' || ui.live === 'connecting';
+    const mode = !ui.follow ? 'paused' : !disconnected && needsCount > 0 ? 'needs' : 'live';
     button.dataset.state = ui.live;
     button.dataset.follow = ui.follow ? 'on' : 'off';
     button.dataset.mode = mode;
@@ -477,14 +478,14 @@ function renderLive() {
     const countEl = $('liveNeedsCount');
     if (countEl) {
         countEl.textContent = String(needsCount);
-        countEl.hidden = !(mode === 'paused' && needsCount > 0);
+        countEl.hidden = !(needsCount > 0 && (mode === 'paused' || mode === 'needs'));
     }
-    const label = mode === 'needs'
-        ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
+    const label = ui.live === 'reconnecting'
+        ? 'Reconnecting'
         : ui.live === 'connecting'
             ? 'Connecting'
-            : ui.live === 'reconnecting'
-                ? 'Reconnecting'
+            : mode === 'needs'
+                ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
                 : ui.follow
                     ? 'Live'
                     : 'Follow agent';
@@ -507,7 +508,8 @@ function renderLive() {
 
 function handleLiveClick() {
     const needsCount = view && !view.waiting ? needsYou(view).length : 0;
-    if (ui.follow && needsCount > 0) {
+    const disconnected = ui.live === 'reconnecting' || ui.live === 'connecting';
+    if (ui.follow && !disconnected && needsCount > 0) {
         ui.follow = false;
         renderLive();
         nextNeeds();
@@ -520,6 +522,13 @@ function toggleFollow() {
     ui.follow = !ui.follow;
     renderLive();
     announce(ui.follow ? 'Following the agent.' : 'Stopped following the agent. Updates continue.');
+}
+
+/** Pauses agent auto-following while the reader edits an input so SSE updates do not pull focus away. */
+function pauseForInput() {
+    if (!ui.follow) return;
+    ui.follow = false;
+    renderLive();
 }
 
 // Navigator
@@ -630,11 +639,15 @@ function renderSourcePopover() {
         popover.hidden = true;
         return;
     }
+    const active = document.activeElement;
+    const keepInside = popover.contains(active);
+    const activeKey = keepInside ? active?.dataset?.key ?? null : null;
+    const activeId = keepInside && !activeKey ? active?.id ?? null : null;
     const updated = view.updatedAt ? time(view.updatedAt) : null;
     popover.replaceChildren(
         h('div', { class: 'source-popover-head' },
-            h('h2', { class: 'menu-title', id: 'sourcePopoverTitle' }, 'Source file'),
-            h('button', { type: 'button', class: 'icon-btn', title: 'Close', on: { click: () => toggleSourcePopover(false, true) } },
+            h('h2', { class: 'menu-title', id: 'sourcePopoverTitle', tabIndex: -1 }, 'Source file'),
+            h('button', { type: 'button', class: 'icon-btn', title: 'Close', dataset: { key: 'close-source-popover' }, on: { click: () => toggleSourcePopover(false, true) } },
                 icon('x'), h('span', { class: 'visually-hidden' }, 'Close'))),
         h('code', { class: 'source-popover-path' }, view.statePath),
         updated ? h('p', { class: 'meta source-popover-updated' }, 'Updated ', updated) : null,
@@ -646,11 +659,18 @@ function renderSourcePopover() {
                     announce('Copied review state path.');
                 }) },
             }, icon('copy'), 'Copy path')));
+    if (keepInside) {
+        const restore = (activeKey ? popover.querySelector(`[data-key="${CSS.escape(activeKey)}"]`) : null)
+            ?? (activeId ? $(activeId) : null)
+            ?? $('sourcePopoverTitle');
+        restore?.focus({ preventScroll: true });
+    }
 }
 
 function toggleSourcePopover(open, returnFocus = false) {
     const popover = $('sourcePopover');
     const trigger = $('sourceFileBtn');
+    const wasHidden = popover.hidden;
     const show = open ?? popover.hidden;
     ui.sourcePopoverOpen = Boolean(show && trigger && view?.statePath);
     popover.hidden = !ui.sourcePopoverOpen;
@@ -658,7 +678,7 @@ function toggleSourcePopover(open, returnFocus = false) {
     if (ui.sourcePopoverOpen) {
         renderSourcePopover();
         positionSourcePopover(trigger);
-        popover.querySelector('button')?.focus({ preventScroll: true });
+        if (wasHidden) (popover.querySelector('button') ?? $('sourcePopoverTitle'))?.focus({ preventScroll: true });
     } else if (returnFocus) {
         trigger?.focus({ preventScroll: true });
     }
@@ -1689,12 +1709,20 @@ function currentPrefDraft(scope = null) {
     };
 }
 
+function clearModelComboTimer() {
+    if (ui.modelComboTimer) {
+        window.clearTimeout(ui.modelComboTimer);
+        ui.modelComboTimer = 0;
+    }
+}
+
 /** Merges partial edits into the live Review preferences draft so non-rerendering inputs never clobber each other. */
 function patchReviewPrefDraft(patch, rerender = true) {
     const scope = patch.scope ?? ui.prefDraft?.scope ?? 'functional';
     const base = currentPrefDraft(scope);
     const next = { ...base, ...patch, scope };
     if (next.subagents === 'none') {
+        clearModelComboTimer();
         ui.modelCombo = { open: false, query: '', activeIndex: -1 };
     }
     ui.prefDraft = next;
@@ -1704,6 +1732,7 @@ function patchReviewPrefDraft(patch, rerender = true) {
 /** Switches only the vector edited in Review preferences without moving the main document view. */
 function selectReviewPrefScope(scope) {
     if (!view || !REVIEWERS.some((entry) => entry.perspective === scope)) return;
+    clearModelComboTimer();
     const effective = effectiveReviewPref(view, scope);
     ui.prefDraft = {
         scope,
@@ -1751,9 +1780,10 @@ async function queueReviewPrefAction(draft) {
             note: noteText,
         },
     });
-    ui.prefDraft = null;
+    clearModelComboTimer();
+    ui.prefDraft = { scope: live.scope, target: live.target, subagents: live.subagents, model: model ?? '', note: noteText ?? '' };
+    ui.modelCombo = { open: false, query: model ?? '', activeIndex: -1 };
     await refresh();
-    selectReviewPrefScope(live.scope);
     announce(`Queued review preference for ${label}. It waits in Review and send.`);
 }
 
@@ -1801,7 +1831,7 @@ function modelCombobox(draft, models, { disabled = false } = {}) {
     let open = initialOpen && initialFiltered.length > 0;
     let filtered = open ? initialFiltered : [];
     let activeIndex = open ? Math.min(comboState.activeIndex ?? -1, filtered.length - 1) : -1;
-    let debounceTimer = 0;
+    clearModelComboTimer();
 
     if (disabled && comboState.open) {
         ui.modelCombo = { open: false, query: '', activeIndex: -1 };
@@ -1853,7 +1883,7 @@ function modelCombobox(draft, models, { disabled = false } = {}) {
 
     const selectModel = (model) => {
         if (disabled) return;
-        window.clearTimeout(debounceTimer);
+        clearModelComboTimer();
         inputEl.value = model;
         patchReviewPrefDraft({ model }, false);
         renderList([], false, -1);
@@ -1892,8 +1922,10 @@ function modelCombobox(draft, models, { disabled = false } = {}) {
         const value = event.target.value;
         patchReviewPrefDraft({ model: value }, false);
         if (!hasModels) return;
-        window.clearTimeout(debounceTimer);
-        debounceTimer = window.setTimeout(() => {
+        clearModelComboTimer();
+        ui.modelComboTimer = window.setTimeout(() => {
+            ui.modelComboTimer = 0;
+            if (!inputEl.isConnected || inputEl.disabled || ui.prefDraft?.subagents === 'none') return;
             const matchesList = filterModels(models, inputEl.value);
             renderList(matchesList, matchesList.length > 0, matchesList.length > 0 ? 0 : -1);
         }, MODEL_FILTER_DEBOUNCE_MS);
@@ -1932,7 +1964,7 @@ function modelCombobox(draft, models, { disabled = false } = {}) {
         toggleBtn.addEventListener('mousedown', (event) => event.preventDefault());
         toggleBtn.addEventListener('click', () => {
             if (disabled) return;
-            window.clearTimeout(debounceTimer);
+            clearModelComboTimer();
             if (open) {
                 renderList([], false, -1);
             } else {
@@ -2850,6 +2882,22 @@ function wire() {
     $('liveBtn').addEventListener('click', () => handleLiveClick());
     $('sessionBtn').addEventListener('click', () => toggleSessionMenu());
     $('appearanceBtn').addEventListener('click', () => toggleAppearance());
+    $('appearanceMenu').addEventListener('focusout', (event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && !$('appearanceMenu').contains(next) && next !== $('appearanceBtn')) toggleAppearance(false);
+    });
+    $('sessionMenu').addEventListener('focusout', (event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && !$('sessionMenu').contains(next) && next !== $('sessionBtn')) toggleSessionMenu(false);
+    });
+    $('sourcePopover').addEventListener('focusout', (event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && !$('sourcePopover').contains(next) && next !== $('sourceFileBtn')) toggleSourcePopover(false);
+    });
+    // Starting to write or adjust preferences stops following, so an agent focus never pulls the reader away.
+    $('workspace').addEventListener('focusin', (event) => {
+        if (event.target.matches?.('textarea, .review-prefs input, .review-prefs select, .compose input, .compose select')) pauseForInput();
+    });
     for (const input of document.querySelectorAll('input[name="theme"]')) input.addEventListener('change', () => savePreferences({ theme: input.value }));
     $('contrastSwitch').addEventListener('change', (event) => savePreferences({ contrast: event.target.checked ? 'more' : 'standard' }));
     document.addEventListener('click', (event) => {
