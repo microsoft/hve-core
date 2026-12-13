@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-import { badge, button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, fullTime, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalRailCircle, partialRepeatPhases, PHASE_META, PHASE_STATUS, phaseTabText, plural, PREF_EXECUTION_PHASE, RAIL_PHASES, relTime, sr } from './dom.mjs';
-import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, optionalSkillControl, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, researchRequestBar, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
-import { editorButton, sourceProblem, sourceSheet } from './source-view.mjs';
+import { button, clear, CORE_PHASES, decisionAlias, EXECUTION_SUBAGENT_META, EXECUTION_TARGET_META, h, icon, idTag, keepingFocus, OPTIONAL_SKILL_ORDER, OPTIONAL_SKILL_UI, optionalRailCircle, partialRepeatPhases, PHASE_META, PHASE_STATUS, phaseTabText, plural, PREF_EXECUTION_PHASE, RAIL_PHASES, relTime, sr } from './dom.mjs';
+import { collectWorkflowPreferences, confirmPress, deliveryNotices, deliveryRequest, disclosure, effectiveExecutionPlan, executionPlanBadges, failedPanel, filePreview, handAnnouncement, hasMarginHome, panelOutcome, pickerAnnouncement, presentationControl, relayAnnouncement, researchRequestBar, revealRow, reviewSheet, ROUTE_CHANGED_NOTE, routeBlock, sendItems, sendShape, sessionLabel, sessionMenuNodes, sourcePopoverContent, staleAnnouncement, steerPanel, uncertainAnnouncement, waitingCount, workflowPreferencesPanel } from './components.mjs';
+import { sourceProblem, sourceSheet } from './source-view.mjs';
 import { anchorAt, installAnchorHandle } from './anchors.mjs';
 import { notConnectedView } from './connect-view.mjs';
 import { composeDocument, DOCUMENT_NOUNS, documentChoices, documentLabel, documentsIn, earlierDocument, inEarlier, pairedPlanOf, scopedLookup } from './documents.mjs';
@@ -1575,7 +1575,7 @@ function context() {
 // Shell rendering
 
 function renderHeader() {
-    const { session, view } = state.data;
+    const { session } = state.data;
     const { task, source } = session;
     const rpi = source?.kind === 'rpi';
     $('taskTitle').textContent = task.title;
