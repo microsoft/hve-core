@@ -121,6 +121,31 @@ function Get-ModelProvider {
     return 'Unknown'
 }
 
+function Get-ModelTier {
+    <#
+    .SYNOPSIS
+    Maps a model request multiplier to its catalog cost tier.
+
+    .PARAMETER Multiplier
+    Premium-request multiplier value.
+
+    .OUTPUTS
+    [string] Cost tier name: free, fast, standard, premium, or ultra.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [double]$Multiplier
+    )
+
+    if ($Multiplier -eq 0) { return 'free' }
+    if ($Multiplier -le 0.33) { return 'fast' }
+    if ($Multiplier -le 1) { return 'standard' }
+    if ($Multiplier -le 5) { return 'premium' }
+    return 'ultra'
+}
+
 function Merge-ModelData {
     <#
     .SYNOPSIS
@@ -163,12 +188,7 @@ function Merge-ModelData {
             }
         }
 
-        # Determine tier from multiplier
-        $tier = if ($multiplier -eq 0) { 'free' }
-        elseif ($multiplier -le 0.33) { 'fast' }
-        elseif ($multiplier -le 1) { 'standard' }
-        elseif ($multiplier -le 5) { 'premium' }
-        else { 'ultra' }
+        $tier = Get-ModelTier -Multiplier $multiplier
 
         $provider = if ($model.provider -and -not [string]::IsNullOrWhiteSpace([string]$model.provider)) {
             [string]$model.provider
@@ -281,6 +301,7 @@ function Invoke-ModelCatalogUpdate {
 
     $diff = $null
     $finalModels = $null
+    $currentCatalog = $null
 
     # Load current catalog if it exists
     if (Test-Path -Path $CatalogPath) {
@@ -321,10 +342,8 @@ function Invoke-ModelCatalogUpdate {
                 if ($curr.PSObject.Properties['provider'] -and -not [string]::IsNullOrWhiteSpace([string]$curr.provider)) {
                     $retiringProps['provider'] = $curr.provider
                 }
-                foreach ($optionalProp in @('id', 'family', 'supportsLongContext', 'reasoningEfforts')) {
-                    if ($curr.PSObject.Properties[$optionalProp] -and $null -ne $curr.$optionalProp) {
-                        $retiringProps[$optionalProp] = $curr.$optionalProp
-                    }
+                if ($curr.PSObject.Properties['id'] -and -not [string]::IsNullOrWhiteSpace([string]$curr.id)) {
+                    $retiringProps['id'] = $curr.id
                 }
                 $finalModels += [PSCustomObject]$retiringProps
             }
@@ -333,11 +352,7 @@ function Invoke-ModelCatalogUpdate {
                 $change = $diff.changed | Where-Object { $_.name -eq $curr.name }
                 if ($change) {
                     $curr.multiplier = $change.newMultiplier
-                    $curr.tier = if ($change.newMultiplier -eq 0) { 'free' }
-                    elseif ($change.newMultiplier -le 0.33) { 'fast' }
-                    elseif ($change.newMultiplier -le 1) { 'standard' }
-                    elseif ($change.newMultiplier -le 5) { 'premium' }
-                    else { 'ultra' }
+                    $curr.tier = Get-ModelTier -Multiplier $change.newMultiplier
                 }
                 $finalModels += $curr
             }
@@ -359,11 +374,8 @@ function Invoke-ModelCatalogUpdate {
     # providerAllowlist controls which providers are permitted in agent/prompt model
     # references. To allow additional providers, add them to this array.
     $allowlist = @('Anthropic', 'OpenAI')
-    if (Test-Path -Path $CatalogPath) {
-        $existingCatalog = Get-Content -Path $CatalogPath -Raw | ConvertFrom-Json
-        if ($existingCatalog.providerAllowlist) {
-            $allowlist = @($existingCatalog.providerAllowlist)
-        }
+    if ($currentCatalog -and $currentCatalog.providerAllowlist) {
+        $allowlist = @($currentCatalog.providerAllowlist)
     }
 
     $newCatalog = @{

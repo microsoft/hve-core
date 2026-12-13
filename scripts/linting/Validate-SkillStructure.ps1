@@ -36,7 +36,7 @@ param(
     [string]$OutputPath = "logs/skill-validation-results.json",
 
     [Parameter(Mandatory = $false)]
-    [string]$SecurityClassificationPath = ''
+    [string]$SecurityClassificationPath = 'scripts/linting/skill-security-classification.json'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -721,12 +721,7 @@ function Test-SkillDirectory {
     # Check scripts/ subdirectory contains at least one recognized script file
     $scriptsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'scripts'
     if (Test-Path $scriptsDirPath -PathType Container) {
-        $recognizedScripts = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object {
-                $_.Extension -in $script:SkillScriptExtensions -and
-                $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js|ts)$' -and
-                $_.FullName -notmatch '[\\/](node_modules|\.venv|__pycache__)[\\/]'
-            })
+        $recognizedScripts = @(Get-SkillScriptFile -Directory (Get-Item -LiteralPath $scriptsDirPath))
 
         if ($recognizedScripts.Count -eq 0) {
             $errors.Add("'scripts/' subdirectory exists but contains no recognized script files ($($script:SkillScriptExtensions -join ', ')) in '$relativePath'")

@@ -534,9 +534,9 @@ model: []
                 source            = 'https://example.com'
                 providerAllowlist = @('Google', 'Anthropic')
                 models            = @(
-                    @{ id = 'gemini-4-neon'; name = 'Gemini 4 Neon (copilot)'; family = 'gemini'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'Google' }
-                    @{ id = 'gemini-4-hydrogen'; name = 'Gemini 4 Hydrogen (copilot)'; family = 'gemini'; tier = 'fast'; multiplier = 0.33; status = 'ga'; provider = 'Google' }
-                    @{ id = 'grok-4.7'; name = 'Grok 4.7 (copilot)'; family = 'grok'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'xAI' }
+                    @{ id = 'gemini-4-neon'; name = 'Gemini 4 Neon (copilot)'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'Google' }
+                    @{ id = 'gemini-4-hydrogen'; name = 'Gemini 4 Hydrogen (copilot)'; tier = 'fast'; multiplier = 0.33; status = 'ga'; provider = 'Google' }
+                    @{ id = 'grok-4.7'; name = 'Grok 4.7 (copilot)'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'xAI' }
                 )
             }
             $script:IdCatalogPath = Join-Path $script:CatalogDir 'id-catalog.json'
