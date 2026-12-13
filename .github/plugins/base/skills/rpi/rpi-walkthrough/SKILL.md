@@ -22,7 +22,7 @@ Explain a target (code, UI/UX wiring, feature flow, customization artifact, or `
    * Invoke `rpi-research` only if an accurate explanation requires verifying external libraries, frameworks, or standards.
 3. **Plan segments in conversation:** break the target into logical segments (entry-to-exit for code/UI, section order for artifacts). Do not write progress files.
 4. **Explain one segment per turn (with batch opt-out):**
-   * By default, write one full segment visibly **before** calling the host question tool (`ask_user` / `vscode_askQuestions`):
+   * By default, write one full segment visibly **before** calling the host's question tool:
      * Start with `### Segment N: <Title>`.
      * Include an overview Mermaid diagram before Segment 1 (and a compact focus diagram later) only when structure or relationships genuinely benefit beyond prose.
      * Explain what it does, how it connects, and why in concise, natural prose with inline workspace-relative Markdown links (`[path/to/file.ext](path/to/file.ext#L10-L24)`). Avoid large code dumps and filler.

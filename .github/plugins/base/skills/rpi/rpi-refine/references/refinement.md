@@ -115,7 +115,7 @@ For `user-owned` or `user-retained` participation, persist each pending `RF-xxx`
 * The proposed destination (`rpi-plan`, `rpi-implement`, `rpi-research`, or `follow-up`) and suggested action
 * Any trade-off or uncertainty, such as whether a broader redesign belongs in a new RPI session
 
-Call the host's question tool (`ask_user` or `vscode_askQuestions`) when available, one finding per turn, with freeform input enabled and these options:
+Call the host's question tool when available, walking through one finding per turn by default—or batching closely related findings or summarizing upfront when the user prefers a single-pass review—with freeform input enabled and these options:
 
 * `Use suggested action: [plain-language action]` (recommended)
 * `Route to new RPI session` (when the finding involves broader redesign, domain redefinition, or version upgrade)

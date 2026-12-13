@@ -34,7 +34,7 @@ Read [references/refinement.md](references/refinement.md) for the four subtracti
    * Write assessed execution status (`Complete`, `Partial`, or `Blocked`), assessed outcome (`Clean`, `Refinements identified`, `Redesign needed`, `Residual cleanup`, or `Not accepted`), validation coverage, lens coverage/kept-as-is summary, limitations, and self-check, then move execution out of `started`.
 5. **Resolve `Parent Decision Record` (`FD-xxx`) and route:**
    * Append `FD-xxx` events in `### Decision History` without altering earlier rows or rewriting findings; refresh `### Current Disposition`.
-   * `user-owned` / `user-retained`: walk through actionable `RF-xxx` findings one at a time via the host question tool (offering `Answered in the canvas` while a canvas shows the session), persisting each answer before continuing.
+   * `user-owned` / `user-retained`: walk through actionable `RF-xxx` findings one at a time by default via the host's question tool—or batch closely related findings or summarize them upfront when the user prefers one-pass review—offering `Answered in the canvas` while a canvas shows the session and persisting each answer as an `FD-xxx` event.
    * `agent-owned`: mark walkthrough `skipped-auto` and decide routes from evidence.
    * Route each accepted finding once: multi-step refactorings, architectural/assumption redesigns, or anything touching a security/trust boundary -> `rpi-plan` (new `Pxx` phases or a separate RPI session); isolated safe deletions/simplifications -> `rpi-implement`; compatibility/benchmark unknowns -> `rpi-research`; optional cleanups/upgrades -> `follow-up`.
 

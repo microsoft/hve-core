@@ -12,36 +12,7 @@ Coordinate a resumable software delivery lifecycle using durable `.copilot-track
 
 ## Lifecycle Overview
 
-Start with **Plan** unless you explicitly want to grill assumptions (`rpi-challenger`) or investigate broad unknowns (`rpi-research`) first. Every phase writes canonical state under `.copilot-tracking/`, so any phase—especially Critique and Review—can run in a fresh subagent or a separate agent session without inheriting the author's reasoning trail.
-
-```text
-  [Optional: Challenge (rpi-challenger)]
-              │
-              ▼
-  ┌─────────────────────────┐     on demand      ┌─────────────────────┐
-  │ 1. Plan (rpi-plan)      │ ◄────────────────► │ Optional: Research  │
-  │    Default entry point  │   when unknowns    │ (rpi-research)      │
-  │    Optional: Critique   │   need deep lookup │                     │
-  │    (rpi-plan-critique)  │                    └─────────────────────┘
-  └───────────┬─────────────┘
-              ▼
-  ┌─────────────────────────┐
-  │ 2. Implement            │  Records behavioral changes & validation
-  │    (rpi-implement)      │  in .copilot-tracking/changes/
-  └───────────┬─────────────┘
-              ▼
-  ┌─────────────────────────┐     optional part  ┌─────────────────────┐
-  │ 3. Review (rpi-review)  │ ◄────────────────► │ Optional: Refine    │
-  │    Fresh-context default│   of Review phase  │ (rpi-refine)        │
-  └───────────┬─────────────┘                    └─────────────────────┘
-              ▼
-  ┌─────────────────────────┐
-  │ 4. Follow-up            │  New Pxx phases in rpi-plan, separate
-  │                         │  session handoff, or clean closeout
-  └─────────────────────────┘
-
-  Standalone on demand: rpi-walkthrough (guided explanation of code, UI, or artifacts)
-```
+Core flow: **Plan (`rpi-plan`) -> Implement (`rpi-implement`) -> Review (`rpi-review`, fresh context by default) -> Follow-up**. Start with **Plan** unless you explicitly want to grill assumptions (`rpi-challenger`) or investigate broad unknowns (`rpi-research`) first. Every phase writes canonical state under `.copilot-tracking/`, so any phase—especially Critique and Review—can run in a fresh subagent or a separate agent session without inheriting the author's reasoning trail.
 
 ### Core vs. Optional Skills
 
@@ -73,7 +44,7 @@ Start with **Plan** unless you explicitly want to grill assumptions (`rpi-challe
 
 Treat explicit requests such as "use automatic mode", "full auto", or "run RPI end to end" as mode authorization without opening a questionnaire. A request to "make the decisions" without automatic-progression intent updates decision participation only. Preserve explicitly retained participation and progression limits on resume.
 
-When neither the request nor recovered state establishes progression intent, ask `"How would you like us to work on this?"` via the host question tool (`ask_user` or `vscode_askQuestions`, freeform enabled; offer `Answered in the canvas` while a canvas shows the session):
+When neither the request nor recovered state establishes progression intent, ask `"How would you like us to work on this?"` via the host's question tool (freeform enabled; offer `Answered in the canvas` while a canvas shows the session):
 
 1. **"Handle it end to end"** — Make decisions and work through Plan (with research/critique as needed), Implement, Review (including `rpi-refine` when warranted), and required follow-ups until complete. Sets `automatic` (`through-review`), `agent-owned` decisions.
 2. **"Keep going, but check with me"** — Work through all phases and required follow-ups automatically, pausing only when material decisions or direction are unclear. Sets `automatic` (`through-review`), `user-retained` decisions.
