@@ -93,7 +93,7 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Review depth and provenance: {{surface_standard_or_deep}}; {{default_significant_change_repeat_loop_or_explicit_user_request}}
 * Candidate identity: {{task_id_scope_and_artifact_revision}}
 * Review execution: {{started_Complete_Partial_or_Blocked}}
-* Helper use: {{none_or_each_helper_lane_with_its_question_and_what_was_verified_at_the_cited_evidence}}
+* Helper use: {{none_or_fresh_context_isolation_mode_and_each_helper_lane_with_model_routing_and_verified_evidence}}
 * Plan: .copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md
 * Plan critique: {{latest_plan_critique_path_or_skipped}}
 * Changes: .copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md
@@ -107,7 +107,7 @@ Append events in order. Never rewrite or delete an earlier row. The latest event
 * Acceptance basis: {{requirements_acceptance_criteria_critique_or_other_basis}}
 * First comparison boundary: {{initial_evidence_comparison_and_limit}}
 * Active read-only boundaries: {{review_record_and_evidence_only_authority}}
-* Authority: the review parent compares evidence and writes findings; final outcome, route dispositions, and continuation are recorded in Parent Decision Record
+* Authority: runs in fresh isolated context by default (an isolated subagent or fresh session reading canonical artifacts, git diff, and git status / untracked new files), falling back to inline execution when subagents=none or dispatch is unavailable; the review parent verifies any helper candidates and writes findings, while final outcome, route dispositions, and continuation are recorded in Parent Decision Record
 * Initial blockers: {{none_or_active_blocker_with_next_action}}
 
 ### Acceptance and Change Coverage

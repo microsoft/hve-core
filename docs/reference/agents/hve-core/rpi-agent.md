@@ -71,7 +71,7 @@ The opening question is "How would you like us to work on this?":
 
 * Handle it end to end: the agent makes decisions and runs all RPI phases and needed follow-ups until your request is complete.
 * Keep going, but check with me: the agent progresses automatically and asks when decisions or direction need clarification throughout the workflow, including Review and follow-up selection.
-* Research and plan with me: the agent researches and plans with questions where needed, then explains the artifacts and stops before Implementation so you can refine the research and plan together.
+* Plan with me: the agent plans the work (pulling in research on demand when unknowns appear) with questions where needed, then explains the artifacts and stops before Implementation so you can refine the plan together.
 * Work through each phase with me: the agent asks about unclear decisions, explains each phase's artifacts, and waits for you to choose when to advance.
 
 You can retain follow-up selection through the second option or a custom answer. Answer the follow-up question; you can also stop or switch to manual mode at any time. Resuming automatic mode preserves explicitly retained decisions and a stop-before-Implementation boundary unless you change them.

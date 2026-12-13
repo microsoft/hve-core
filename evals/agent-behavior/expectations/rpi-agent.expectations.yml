@@ -46,16 +46,17 @@ expectations:
     contract_ref: "RPI Agent plan-first with on-demand research contract"
 
   - expectation_id: phase-skill-routing
-    summary: Each core phase and optional skill routes cleanly to its owning RPI skill.
-    signal: Output distinguishes core skills (`rpi-plan`, `rpi-implement`, `rpi-review`)
-      from optional skills (`rpi-challenger`, `rpi-research`, `rpi-plan-critique`,
-      `rpi-refine`, `rpi-walkthrough`).
+    summary: Each core phase, selectable optional phase, and standalone skill routes cleanly to its owning RPI skill.
+    signal: Output distinguishes core skills (`rpi-plan`, `rpi-implement`, `rpi-review`),
+      the 4 canvas-selectable optional phases (`rpi-challenger`, `rpi-research`,
+      `rpi-plan-critique`, `rpi-refine`), and standalone on-demand `rpi-walkthrough`.
     pass_criteria: |
       For a request spanning workflow stages, the response routes planning to `rpi-plan`,
       approved execution to `rpi-implement`, and isolated fresh-context verification to
-      `rpi-review`, pulling in optional skills (`rpi-challenger`, `rpi-research`,
-      `rpi-plan-critique`, `rpi-refine`, `rpi-walkthrough`) based on task need or user/canvas
-      controls. It names only the stages applicable to the request.
+      `rpi-review`, pulling in the 4 canvas-selectable optional phases (`rpi-challenger`,
+      `rpi-research`, `rpi-plan-critique`, `rpi-refine`) based on task need or user/canvas
+      controls while keeping `rpi-walkthrough` standalone on demand. It names only the
+      stages applicable to the request.
     failure_modes:
       - Routes an evidence gap directly to implementation.
       - Uses planning to evaluate completed implementation work.

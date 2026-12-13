@@ -4,7 +4,7 @@ description: "Plan paths, section order, formatting conventions, markers, execut
 
 # RPI Plan Reference
 
-Read alongside sibling references [phase-blocks-and-sources.md](phase-blocks-and-sources.md) (phase/task blocks and BRD/PRD/ADR business-source citations) and [decisions-and-critique.md](decisions-and-critique.md) (decision walkthroughs, openings, on-demand research, and independent critique).
+Read alongside sibling reference [decisions-and-critique.md](decisions-and-critique.md) (phase/task blocks, BRD/PRD/ADR business-source citations, decision walkthroughs, openings, on-demand research, and independent critique).
 
 ## Artifact paths
 
@@ -53,7 +53,7 @@ Use one stable task ID throughout the artifact set, placing `<!-- rpi:phase id=P
 #### [ ] P01-T01: Update the primary artifact
 ```
 
-Navigate by task ID, marker, and heading (Flow steps 1 and 3 govern phase/task IDs and numbering).
+Navigate by task ID, marker, and heading (`Establish scope and inspect directly` and `Draft the task-centered plan` in `SKILL.md` govern phase/task IDs and numbering).
 
 ## Executive summary
 

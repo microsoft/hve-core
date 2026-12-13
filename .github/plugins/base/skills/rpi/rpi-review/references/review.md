@@ -29,7 +29,7 @@ Use `templates/review-log.md` for one record that a person can review and a late
 
 ## Review method
 
-The skill's Flow step 3 runs one comparison pass. The parent compares the portions it keeps itself and reconciles lane returns for the rest. The comparison pass:
+`Run isolated fresh-context comparison` in `SKILL.md` executes one comparison pass. The parent compares the portions it keeps itself and reconciles lane returns for the rest. The comparison pass:
 
 1. Compare plan requirements and each task's `Requirements:` block with completed `Pxx` and `Pxx-Txx` evidence.
 2. Reconcile implementation-time plan updates with current phase and task Goals, Requirements, Details, Guidance, References, triggering evidence, user decisions, and critique state.
@@ -45,7 +45,7 @@ Run the review comparison in a fresh-context `general-purpose` subagent with a c
 * For compact reviews, dispatch one fresh-context subagent over the full boundary. For larger reviews, split independent phases or requirement areas into narrow parallel lanes right after initializing the review record, before reading the full task bodies yourself.
 * Pass each reviewer subagent its bounded question or comparison, what acceptance decision depends on it, the canonical workspace-relative paths to read (plan, critique, changes, `git diff`, `git status` and any untracked new files, validation evidence), scope/exclusions, what to ignore, and read-only / no-nested-dispatch / no-`RV-xxx`-ID constraints—never pass an expected outcome or author rationale so the reviewer evaluates independently.
 * Expect candidate findings (expected vs. observed behavior, exact locations, impact, suggested severity and route), verified consistent requirements with exact locations, unassessed boundaries, and recorded validation seen.
-* Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the review scope's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
+* Dispatch with explicit tool-driven `model`, `reasoning_effort`, and `context_tier` per `SKILL.md`.
 
 ### Using Reviewer Returns
 
@@ -94,7 +94,7 @@ Record relevant validation as passed, failed, skipped, or unavailable. Failed ch
 
 ## Conversation protocol
 
-The opening state that the skill's Flow step 2 persists records the interpreted review goal, scope, depth and provenance, evidence readiness, acceptance basis, comparison boundary, decision authority, and initial blockers. After persisting it, send one opening message:
+The opening state persisted in `Initialize the review record` (`SKILL.md`) records the interpreted review goal, scope, depth and provenance, evidence readiness, acceptance basis, comparison boundary, decision authority, and initial blockers. After persisting it, send one opening message:
 
 ```markdown
 ## RPI Review: [Task] | [Full task, Pxx, or Pxx-Txx scope]

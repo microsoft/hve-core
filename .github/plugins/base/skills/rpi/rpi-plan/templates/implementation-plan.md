@@ -213,7 +213,7 @@ The planner synthesizes and maintains these current requirements from the user l
 
 Record the critique setting, status, verdict, finding dispositions, and any explicitly accepted residual risk. Keep this section outside user decisions and current planning synthesis.
 
-* Critique setting and provenance: {{standard_deep_or_skip}}; {{default_explicit_user_request_or_parent_session}}
+* Critique setting and provenance: {{auto_standard_deep_or_skip}}; {{default_explicit_user_request_canvas_or_parent_session}}
 * Critique status: {{not_run_started_skipped_or_Complete_Partial_Blocked_or_not_produced}}
 * Latest critique and verdict: {{critique_path_with_Pass_Revise_Blocked_or_unavailable_or_not_applicable_when_skipped}}
 * Earlier critiques: {{none_or_earlier_critique_paths}}
