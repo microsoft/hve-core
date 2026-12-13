@@ -31,9 +31,7 @@ Constraints: Read only the plan and supplied evidence (do not open unsupplied fi
 Return: Status (`Complete`, `Partial`, `Blocked`, or `Needs clarification`), candidate findings (plan location `Pxx`/`Pxx-Txx`/heading, short quote, checked basis, concern/impact, suggested severity, smallest useful change, confidence), Consistent areas, Not assessed boundaries, and blocking Outside-the-lens concerns.
 ```
 
-Leave out any list of suspected weaknesses and author observations so each subagent assesses independently rather than confirming author bias.
-
-Always specify explicit `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool rather than leaving them unset, matching them to the lens's complexity and context size and defaulting to the latest models in the calling model's family. User, repository, and explicit `effort=` overrides always take precedence.
+Leave out any list of suspected weaknesses and author observations so each subagent assesses independently rather than confirming author bias. Dispatch with explicit tool-driven `model`, `reasoning_effort`, and `context_tier` per `SKILL.md`.
 
 ## Severity scale
 

@@ -51,7 +51,7 @@ The critique considers requirements across the supplied plan. Tasks need not rep
 
 Reach for a different asset when:
 
-* The plan does not exist yet. Run [rpi-plan](rpi-plan), which runs the critique for you unless you skip it.
+* The plan does not exist yet. Run [rpi-plan](rpi-plan), which includes the critique under scope-based `auto` defaults for complex or multi-phase plans (and honors your chat or canvas override).
 * A critique already exists for the task. Revise the plan from its findings through [rpi-plan](rpi-plan), and ask for a follow-up critique only if you want the revision checked again.
 * You want to assess implementation rather than the plan. Run [rpi-review](rpi-review).
 

@@ -78,9 +78,9 @@ Next research effect: [the focused next question, wave, or revalidation]
 
 Use `⛔` only for blockers. Never present inferences or unresolved possibilities as fact.
 
-### Decision Walkthrough
+### Decision Walkthrough and Participation Checkpoints
 
-Resolve decision participation before presenting unresolved material decisions after synthesis:
+Use the host's question tool only for `user-owned` or `user-retained` answers that materially change research (intake ambiguity, a mid-cycle finding that redirects the brief, or post-synthesis decisions); never request secrets, and persist participation, provenance, answers, unanswered items, and resulting decisions in the primary artifact before continuing.
 
 | Mode                               | Decision owner | Behavior                                                                                                                                      |
 |------------------------------------|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
@@ -88,14 +88,14 @@ Resolve decision participation before presenting unresolved material decisions a
 | Automatic RPI Agent, default       | Agent          | Resolve ordinary research decisions from evidence and confirmed direction; stop on an unsupported material choice rather than guessing.       |
 | Automatic RPI Agent, user-retained | User           | Keep automatic mode, pause Research for focused decision groups, then resume automatic progression after answers and Research gates complete. |
 
-Order unresolved groups from `## Decisions and Feedback` by dependency, blocker status, and readiness impact (one decision per group by default). For `user-owned` / `user-retained`:
+Order unresolved groups from `## Decisions and Feedback` by dependency, blocker status, and readiness impact (one decision per group by default; batch only coupled choices). For `user-owned` / `user-retained`:
 
 1. Persist the pending group and evidence before conversation.
 2. Link the primary research artifact and relevant sources; explain choices, consequences, recommendation (if supported), uncertainty, and readiness effect in plain language (adding a compact Mermaid diagram only when essential).
-3. Ask via the host question tool with fixed options plus freeform input; offer `Answered in the canvas` while a canvas shows the session (Flow step 4).
+3. Ask via the host question tool with fixed options plus freeform input; offer `Answered in the canvas` while a canvas shows the session (`Resolve material decisions` in `SKILL.md`).
 4. Persist the answer, resulting decision, and readiness effect before presenting the next group.
 
-Agent-owned decisions, unavailable-tool fallback, and no-walkthrough handling follow Flow step 4.
+Agent-owned decisions, unavailable-tool fallback, and no-walkthrough handling follow `Resolve material decisions` in `SKILL.md`.
 
 ## Scope, Disposition, and Output Mode
 

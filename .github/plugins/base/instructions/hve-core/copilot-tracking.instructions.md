@@ -20,7 +20,7 @@ Apply these conventions whenever an RPI, HVE Builder, or compatibility workflow 
 
 ## Handoff Expectations
 
-* Treat `.copilot-tracking/` artifacts as the canonical on-disk handoff between phases, fresh sessions, and isolated subagents (such as fresh-context Review and Plan Critique).
+* Treat `.copilot-tracking/` artifacts as the canonical on-disk handoff between phases, fresh sessions, and isolated subagents (such as fresh-context Critique, Review, and Refine).
 * Keep parent chat responses compact and evidence-first; write full detail to the phase's tracking file and name the next phase and artifact path rather than inlining downstream procedures.
 
 ## RPI Research Evidence Ownership
@@ -33,7 +33,7 @@ Apply these conventions whenever an RPI, HVE Builder, or compatibility workflow 
 
 * Primary research notes stay under `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`. When the caller supplies a trusted alternate evidence root, they stay at `<root>/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`, with the date resolved as `rpi-research` defines.
 * Planning evidence stays under `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`.
-* Plan critique evidence stays under `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`. A follow-up critique of the same plan adds a numbered suffix, such as `{{task_slug}}-plan-critique-2.md`.
+* Critique evidence stays under `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`. A follow-up critique of the same plan adds a numbered suffix, such as `{{task_slug}}-plan-critique-2.md`.
 * Implementation evidence stays under `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`.
 * Acceptance review evidence stays under `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`. A new or `surface` review of the same work adds a numbered suffix, such as `{{task_slug}}-review-2.md`.
 * Subtractive refinement review evidence stays under `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`. A new or `surface` refinement review of the same work adds a numbered suffix, such as `{{task_slug}}-refinement-2.md`.
@@ -45,11 +45,11 @@ Apply these conventions whenever an RPI, HVE Builder, or compatibility workflow 
 * Proposal-response evidence stays under `.copilot-tracking/proposal-responses/{{response_slug}}/response-evidence.yml`. Analyze, contribute, and draft operations update this canonical artifact in place while preserving stable record IDs; requested renderings use stable sibling filenames.
 * Keep `.copilot-tracking/` paths and other internal planning, research, or implementation artifact references out of production code, code comments, documentation strings, and commit messages. Internal artifacts guide implementation logic; comments stay self-contained and may cite public materials such as RFCs, specifications, or official documentation.
 * For the research phase, keep writes inside `.copilot-tracking/research/`, or inside the caller's trusted alternate evidence root when one is supplied, except for workflow tracking files that the current execution explicitly requires.
-* When material gaps remain, re-enter the current phase and update the dated artifact rather than skipping ahead. A user-directed skip of an optional step, such as the plan critique or review, is not a material gap.
+* When material gaps remain, re-enter the current phase and update the dated artifact rather than skipping ahead. A user-directed skip of an optional phase (Challenge, Research, Critique, or Refine) or a user-skipped Review is not a material gap.
 
 ## RPI Identity and Marker Conventions
 
-* Use one stable task ID across the plan, critique, changes, and review records.
+* Use one stable task ID across the research, plan, critique, changes, review, and refinement records.
 * Use `Pxx` for phases and `Pxx-Txx` for tasks. Place `<!-- rpi:phase id=P01 -->` or `<!-- rpi:task id=P01-T01 -->` immediately before the matching heading.
 * Use descriptive headings and related plan or task markers for implementation evidence. Do not create a second per-entry identity scheme in the changes record.
 * Use `PC-xxx` only in the plan critique, `RV-xxx` (with `RD-xxx` decision events) only in the acceptance review record, and `RF-xxx` (`<!-- rpi:refinement id=RF-001 -->`, with `FD-xxx` decision events) only in the refinement review record.

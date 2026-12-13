@@ -3,7 +3,7 @@ title: Why the RPI Workflow Works
 description: The psychology and principles behind the evidence-led RPI lifecycle and its entry surfaces
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-10
+ms.date: 2026-12-13
 ms.topic: concept
 keywords:
   - rpi workflow
@@ -51,7 +51,7 @@ RPI keeps **Plan → Implement → Review → Follow-up** as the core flow, offe
 
 When a long lifecycle needs a fresh context, durable artifacts preserve the task identity, evidence, decisions, and next action. A reset can reduce accumulated context, but it does not require a new research stage or a fresh run of every lifecycle concept.
 
-Use `/rpi` (the `rpi` skill) or select `RPI Agent` (which preloads `rpi`) as a lifecycle wrapper that activates the applicable RPI skills. It is an entry surface for the phase skills, not an autonomous dispatcher of specialized task workers.
+Use `/rpi` (the `rpi` skill) or select `RPI Agent` (which preloads `rpi`) as a lifecycle wrapper that activates the applicable RPI skills, persists session state, and coordinates fresh-context subagents or dedicated sessions through `.copilot-tracking/`.
 
 ### The Difference in Practice
 
@@ -85,7 +85,7 @@ When evidence is adequate, Research is reused or satisfied-and-skipped instead o
 * Keeping requirements, details, and linked references under the task they inform, and leaving verification choices to the implementer.
 * Showing the overall change as a small change map in the Phase Checklist, grouped by where changes land, with each change tagged by the phases that make it and a Before view when the plan rewires how parts connect.
 * Using code as illustrative guidance unless a real interface or requirement makes it binding.
-* Running an independent `rpi-plan-critique` before implementation readiness by default, unless you skip it.
+* Optionally running an independent fresh-context `rpi-plan-critique` before implementation readiness under scope-based `auto` defaults for complex, multi-phase, or architectural plans (or whenever you request or skip it via chat or canvas).
 
 The plan becomes a contract. When implementation begins, the AI follows the plan rather than making decisions on the fly.
 
@@ -143,18 +143,18 @@ HVE Core provides alternative surfaces for the same RPI phase skills. Choose the
 
 ### RPI Agent
 
-Select `RPI Agent` when you want a user-selected lifecycle wrapper. It activates matching RPI skills, begins with research readiness, and preserves one task identity across any durable artifacts. It runs in manual mode by default and can switch to a confirmed automatic session that completes the remaining phases through Review and then offers ranked follow-up work.
+Select `RPI Agent` when you want a user-selected lifecycle wrapper. It activates matching RPI skills, starts in Plan by default (pulling in optional Research only when unknowns appear), and preserves one task identity across any durable artifacts. It runs in manual mode by default and can switch to a confirmed automatic session that completes the remaining phases through Review and then offers ranked follow-up work.
 
 ### Direct Phase Skills
 
-Use `/rpi-research`, `/rpi-plan`, `/rpi-implement`, `/rpi-review`, or `/rpi-refine` when the next responsible lifecycle action is known.
+Use `/rpi`, `/rpi-plan`, `/rpi-implement`, `/rpi-review`, `/rpi-challenger`, `/rpi-research`, `/rpi-plan-critique`, `/rpi-refine`, or `/rpi-walkthrough` when the next responsible lifecycle action is known.
 
 ### Matching the Entry Surface to the Task
 
-| Entry surface       | Use it when                                          | Lifecycle contract                                 |
-|---------------------|------------------------------------------------------|----------------------------------------------------|
-| `RPI Agent`         | You want a user-selected wrapper around phase skills | Research readiness and applicable phase activation |
-| Direct phase skills | The next responsible action is already known         | Bounded Research, Plan, Implement, or Review work  |
+| Entry surface       | Use it when                                          | Lifecycle contract                                                           |
+|---------------------|------------------------------------------------------|------------------------------------------------------------------------------|
+| `RPI Agent`         | You want a user-selected wrapper around phase skills | Plan-first core flow, on-demand Research, and selectable optional activation |
+| Direct phase skills | The next responsible action is already known         | Bounded Plan, Implement, Review, or optional skill work                      |
 
 ### Evidence-Driven Escalation
 

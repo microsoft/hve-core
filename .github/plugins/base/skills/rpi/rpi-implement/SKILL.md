@@ -24,14 +24,12 @@ Read [references/implementation.md](references/implementation.md) for the change
    * Create or resume `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md` named like the plan. Bring plan/changes state current, then send the concise `RPI Implement` opening from [references/implementation.md](references/implementation.md).
 3. **Execute dependency-ready tasks in plan order:**
    * Start with the first unchecked dependency-ready item in declared scope.
-   * **Parallel subagents for file-disjoint work:** when multiple dependency-ready tasks touch disjoint files and `subagents` permits it, dispatch them in one parallel batch and verify each result before checking its marker. Explicitly specify `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matched to each task's complexity and context size and defaulting to the latest models in the calling model's family; user and repository instructions always override these defaults. Keep dependent or same-file work sequential.
-   * After a task's `Requirements:` hold and its behavioral entry is recorded in the changes record, check `[x]` on `Pxx-Txx` immediately. Check `Pxx` only when in scope and every task inside it is checked. Never check markers outside declared scope.
+   * **Parallel subagents for file-disjoint work:** when multiple dependency-ready tasks touch disjoint files and `subagents` permits it, dispatch them in one parallel batch with explicit `model`, `reasoning_effort`, and `context_tier` from the live subagent tool matched to subtask complexity and context size, defaulting to the latest models in the calling model's family (user and repository instructions override). Verify each result before checking its marker; keep dependent or same-file work sequential.
+   * After a task's `Requirements:` hold and its behavioral entry is recorded in the changes record, check `[x]` on `Pxx-Txx` immediately. Check `Pxx` only when in scope and every task inside it is checked; never check markers outside declared scope.
 4. **Handle discoveries cleanly:**
-   * Classify new information using [references/implementation.md](references/implementation.md): local judgment, implementation-only annotation, follow-up-only item (logged in `## Follow-Up Items`), or plan update.
-   * When completed work introduces an API, utility, contract, fixture, or path a later task needs that the plan omitted, add a concise `Guidance:` block directly after that task's `Details:`.
-   * Reconcile the Change Map (`After`, `Before` if connections changed, and `Changes in the map:` lines) whenever a plan update adds, splits, merges, renumbers, or removes phases/tasks.
-   * Record `## Business Alignment` entries whenever a plan update changes or delivered behavior differs from a cited BRD/PRD/ADR requirement.
-   * Ask for the smallest decision-critical user input via the host question tool (offering `Answered in the canvas` while a canvas shows the session) only for unresolved significant or divergent choices, pausing only affected dependent work until recorded. Never trigger a critique from Implement. When coordinated by a Project (or when `execution_plan.<phase>.target == "new-session"`), report mid-implementation planning/research needs or review readiness to the coordinator via `send_session_message` (`purpose: "handoff"`) with canonical `.copilot-tracking/` paths so dedicated sessions can handle them.
+   * Classify new information using [references/implementation.md](references/implementation.md): local judgment, implementation-only annotation (including `Guidance:` blocks placed directly after a later task's `Details:`), follow-up-only item (`## Follow-Up Items`), or plan update (reconciling Change Map tags/lines and `## Business Alignment` when cited BRD/PRD/ADR requirements change or diverge).
+   * Ask for the smallest decision-critical user input via the host question tool (offering `Answered in the canvas` while a canvas shows the session) only for unresolved significant or divergent choices, pausing only affected dependent work until recorded. Never trigger a critique from Implement.
+   * **Cross-session handoffs:** when coordinated by a Project (or `execution_plan.<phase>.target == "coordinator"`), report mid-implementation planning/research needs or review readiness to the coordinator via `send_session_message` (`purpose: "handoff"`, preserving `assignment_id`) with canonical `.copilot-tracking/` paths. In a standalone session when `execution_plan.<phase>.target == "new-session"`, hand off canonical `.copilot-tracking/` paths and the exact `/rpi-*` command directly to the user.
 5. **Validate and reconcile for fresh-context Review:**
    * Run the checks named in `Requirements:` / `Details:` and record exact commands and results (`Passed`, `Failed`, `Skipped`, or `Unavailable` with reason) in the changes record.
    * Before handoff, reconcile plan markers, completed-work entries, Business Alignment entries, validation results, blockers, remaining active-plan markers (including out-of-scope phases), and follow-up items so an isolated reviewer gets complete truth from disk.
@@ -44,10 +42,9 @@ Read [references/implementation.md](references/implementation.md) for the change
 
 ## Success Criteria
 
-* Dependency-ready tasks execute in plan order; `Pxx-Txx` markers are checked only after changes-record entries exist, and bounded scopes never claim full-plan completion.
-* Changes entries describe behavioral/functional outcomes, affected files, and validation (not edit play-by-play) using descriptive headings tied to plan markers.
-* Discoveries are properly classified; later tasks receive `Guidance:` pointers when earlier work adds unnamed dependencies; cited business-source divergences carry `Business Alignment` entries.
-* Parallel subagent dispatches (when used) specify explicit tool-driven `model`, `reasoning_effort`, and `context_tier` and are verified before checking markers.
+* In-scope dependency-ready tasks are completed in plan order, verified before checking `[x]`, and paired with outcome-focused changes-record entries; bounded scopes never claim full-plan completion.
+* Discoveries are classified cleanly (`Guidance:` pointers added where earlier work introduced unnamed dependencies, out-of-scope items in `## Follow-Up Items`, cited BRD/PRD/ADR changes/divergences in `## Business Alignment`).
+* Validation commands and results are recorded honestly, and plan/changes state is fully reconciled for fresh-context Review.
 
 ## Constraints
 

@@ -1,9 +1,9 @@
 ---
 title: Using RPI Together
-description: Complete walkthrough of an evidence-led RPI lifecycle from research readiness through Follow-up
+description: Complete walkthrough of an evidence-led RPI lifecycle from planning and on-demand research through Follow-up
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-11
+ms.date: 2026-12-13
 ms.topic: tutorial
 keywords:
   - rpi workflow
@@ -19,7 +19,7 @@ keywords:
 estimated_reading_time: 8
 ---
 
-This guide walks through an evidence-led RPI lifecycle for a complex task. `RPI Agent` is a user-selected lifecycle wrapper. It activates the phase skills, uses one task identity, and does not require an autonomous pipeline of specialized task workers.
+This guide walks through an evidence-led RPI lifecycle for a complex task. `RPI Agent` is a user-selected lifecycle wrapper that coordinates the phase skills across one session, isolated subagents, or dedicated sessions under one task identity.
 
 ## The Complete Workflow
 
@@ -271,18 +271,18 @@ Ready for review.
 
 ### Review
 
-1. Open or reference the complete evidence set. Begin a fresh context only when it will help evidence reconciliation.
-2. Use `/rpi-review` and `/rpi-refine` to evaluate acceptance conformance and subtractive simplification:
+1. Run Review in a fresh isolated context (isolated subagent or dedicated session) by default using `.copilot-tracking/` artifacts, `git diff`, and `git status` as the handoff so an agent does not review its own work.
+2. Use `/rpi-review` and optional `/rpi-refine` to evaluate acceptance conformance and subtractive simplification:
 
    ```text
    /rpi-review task=blob-storage
    /rpi-refine task=blob-storage
    ```
 
-3. `/rpi-review` creates the acceptance record (`-review.md`), while `/rpi-refine` creates the subtractive refinement record (`-refinement.md`):
+3. `/rpi-review` creates the acceptance record (`-review.md`), while optional `/rpi-refine` creates the subtractive refinement record (`-refinement.md`):
 
-   * `/rpi-review` compares each `Pxx` and `Pxx-Txx` item against completion, business alignment, and validation evidence, recording severity-graded `RV-xxx` findings and `RD-xxx` parent decisions
-   * `/rpi-refine` has the main agent inspect touched code, tests, docs, domain language, SDKs, assumptions, error boundaries, performance, language versions, and configuration across four subtractive lenses (managing regular subagents only for narrow targeted lookups, or running in a dedicated fresh-context session created by a Project coordinator) to identify what can be removed, consolidated, or redesigned (`RF-xxx` findings and `FD-xxx` parent decisions)
+   * `/rpi-review` compares each `Pxx` and `Pxx-Txx` item against completion, business alignment, and validation evidence in fresh isolated context by default, recording severity-graded `RV-xxx` findings and `RD-xxx` parent decisions
+   * Optional `/rpi-refine` runs in a fresh isolated subagent or fresh session by default during Review (falling back to inline when dispatch is unavailable or `subagents=none`), inspecting touched code, tests, docs, domain language, SDKs, assumptions, error boundaries, performance, language versions, and configuration across four subtractive lenses (with optional targeted lookup helpers) to identify what can be removed, consolidated, or redesigned (`RF-xxx` findings and `FD-xxx` parent decisions)
    * Both records appear together in the RPI Workflow canvas Review view and route accepted work into `rpi-plan` (as new `Pxx` follow-up phases or a separate RPI session), `rpi-implement`, `rpi-research`, or follow-up
 
 4. Review the findings:
@@ -332,15 +332,17 @@ Review routes work rather than silently looping it through a generic chain:
 
 After completing RPI, you have:
 
-| Artifact               | Location                                                                        | Purpose                                                             |
-|------------------------|---------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| Research, when it runs | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`           | Evidence and recommendations                                        |
-| Plan                   | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`                  | Goals, task context, requirements, decisions, and status            |
-| Plan critique          | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` | Independent planning credibility assessment                         |
-| Changes                | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`             | Implementation, validation, and handoff evidence                    |
-| Acceptance review      | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`         | Requirement reconciliation, `RV-xxx` findings, outcome, and routing |
-| Refinement review      | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`     | Subtractive simplification, `RF-xxx` findings, outcome, and routing |
-| Code                   | Your source directories                                                         | Working implementation                                              |
+| Artifact                  | Location                                                                        | Purpose                                                             |
+|---------------------------|---------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| Challenge, when it runs   | `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`        | Assumption interrogation and scope framing before planning          |
+| Research, when it runs    | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`           | Evidence and recommendations for unknowns                           |
+| Plan                      | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`                  | Goals, task context, requirements, decisions, and status            |
+| Critique, when it runs    | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` | Independent fresh-context planning credibility assessment           |
+| Changes                   | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`             | Implementation, validation, and handoff evidence                    |
+| Acceptance review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`         | Requirement reconciliation, `RV-xxx` findings, outcome, and routing |
+| Refinement review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`     | Subtractive simplification, `RF-xxx` findings, outcome, and routing |
+| Walkthrough, when created | `.copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md`      | Optional standalone walkthrough decisions and change-request ledger |
+| Code                      | Your source directories                                                         | Working implementation                                              |
 
 ## Common Patterns
 
@@ -414,7 +416,7 @@ When `/rpi-review` or `/rpi-refine` identifies research or planning gaps:
 | Follow-up             | Routed from review              | New `Pxx` plan phases, a separate RPI session, or a distinct item     |
 
 > [!TIP]
-> `RPI Agent` is a lifecycle entry surface for the phase skills. It uses research readiness and does not require fresh research or every lifecycle concept in one conversation.
+> `RPI Agent` is a lifecycle entry surface for the phase skills. It starts in Plan by default, pulls in optional Research on demand for unknowns, and runs only the optional phases the task needs.
 
 For a long lifecycle, resume with the stable task ID, `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers in the durable artifacts.
 
@@ -422,11 +424,11 @@ For a long lifecycle, resume with the stable task ID, `Pxx`, `Pxx-Txx`, headings
 
 Choose the entry surface that best fits the task.
 
-| Entry surface       | Use it when                                              | Contract                                                                                             |
-|---------------------|----------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| `/rpi`              | You want multi-phase RPI session coordination            | User-invocable and model-discoverable skill that manages session state, phase skills, and the canvas |
-| `RPI Agent`         | You want a user-selected lifecycle wrapper in the picker | Preloads the `rpi` skill to coordinate applicable phase skills from research readiness               |
-| Direct phase skills | The next responsible action is already known             | Bounded Research, Plan, Implement, or Review work                                                    |
+| Entry surface       | Use it when                                              | Contract                                                                                               |
+|---------------------|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `/rpi`              | You want multi-phase RPI session coordination            | User-invocable and model-discoverable skill that manages session state, phase skills, and the canvas   |
+| `RPI Agent`         | You want a user-selected lifecycle wrapper in the picker | Preloads the `rpi` skill to coordinate Plan-first core phases, on-demand Research, and optional phases |
+| Direct phase skills | The next responsible action is already known             | Bounded Plan, Implement, Review, or optional skill work                                                |
 
 ### Manual and Automatic Mode in RPI Agent
 
