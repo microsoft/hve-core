@@ -2,7 +2,7 @@
 title: RPI Workflow Canvas Style Guide
 description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
 author: Microsoft
-ms.date: 2026-12-11
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - canvas
@@ -94,7 +94,7 @@ Every status pairs an icon and a word with its hue. These are the only vocabular
 
 | Vocabulary         | States (icon, hue)                                                                                                                                                                                                                                                                                                                                                                                           |
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Phase status       | Done (check, success); Active (filled dot, accent); Upcoming (hollow circle, muted); Paused for you (pause, attention); Blocked (alert, danger); Skipped (dashed circle, muted); Provided (nodes, teal)                                                                                                                                                                                                      |
+| Phase status       | Done (check, success); Updating (refresh arc with check, success); Active (filled dot, accent); Upcoming (hollow circle, muted); Paused for you (pause, attention); Blocked (alert, danger); Skipped (dashed circle, muted); Provided (nodes, teal)                                                                                                                                                          |
 | Feedback lifecycle | Needs your input (hand, attention); Draft (pencil, muted); Not sent (inbox, accent); Queued for the agent (clock, agent); Sending (send, accent); Not confirmed (alert, attention); Sent (send, accent); May have been sent (alert, attention); The agent has it (sparkle, agent); Read back before the change (sparkle, agent); Read back (check, success); Corrected (undo, attention); Removed (x, muted) |
 | Evidence state     | Evidence-backed (shield check, success); Partially supported (half circle, attention); Hypothesis (light bulb, muted); Weakened (trend down, danger); Unresolved (question, muted)                                                                                                                                                                                                                           |
 | Severity           | Critical (filled alert, danger); High (alert, danger); Medium (alert, severe); Low (info, muted)                                                                                                                                                                                                                                                                                                             |
@@ -165,7 +165,7 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 * The steering panel docks at 1360px canvas width and wider; the navigator starts minimized by default and docks at 720px and wider when opened from the top-left toggle (or `b` / `/`). Below those widths each opens as a modal drawer from its edge over a scrim, with the rest of the page inert.
 * Document rows show their margin column (272px, `--rw-margin-w`) when the document column is at least 800px wide (a container query on the document, not the window), so a 1440px canvas with both panels docked keeps its margins. Narrower, the margin's annotations follow the row text in reading order.
 * Only the navigator, the document, and the steering panel scroll; the page itself never scrolls. The sticky header and context bar reserve scroll padding so a focused element is never hidden beneath them.
-* Below 1400px the phase rail moves to its own full-width header row. Below 720px the Needs you, Review and send, Live, and follow state labels become icon-only with their names kept for assistive technology; below 560px the source label hides, the session button narrows to 24 characters, and the rail shows icons plus the viewed phase's label. Content reflows at 320px without horizontal scrolling of text.
+* Below 1400px the phase rail moves to its own full-width header row. Below 720px (outside Focused mode) the Review and send and Live labels become icon-only with their names kept for assistive technology while Live keeps its numeric attention badge when items need input; below 560px the source label hides, the session button narrows to 24 characters, and the rail shows icons plus the viewed phase's label. Content reflows at 320px without horizontal scrolling of text.
 * Session menu: the session button opens a non-modal menu below the title, 460px wide and scrolling within 72 percent of the viewport height.
   It holds an `h2` ("Session: Offline trail maps") that takes focus, a meta line with the session folder and follow state, "Loops in this session" as a session tree, then "Copilot sessions" with the session picker described under Session picker, and, for a real session, "Other sessions" as full-width rows naming each session, its date, loop count, and running loop.
   Choosing a loop, or a workspace session under "Other sessions", stops following. Choosing Show here in the picker closes the menu and leaves following on.
@@ -399,7 +399,7 @@ Every interactive control has default, hover, focus, active, disabled, and busy 
 
 * `e` and `c` act on the row that has focus. Without one they announce how to reach a row, and `e` on a row without a section says so.
 * `Escape` closes the innermost layer: the newest preview, then the appearance menu, then a drawer, then the editor when focus is inside it, which asks first when the draft changed. Open dialogs handle their own `Escape`, and `Escape` during input-method composition is left to the input method.
-* Single-key shortcuts are ignored while focus is in a text field. The shortcut list has a switch that turns letter, number, and symbol shortcuts off; their hints then leave tooltips and `aria-keyshortcuts`, while `Escape` and arrow keys keep working.
+* Single-key shortcuts are ignored while focus is in a text field. **Appearance & settings** holds the **Single-key shortcuts** switch that turns letter, number, and symbol shortcuts off (removing their hints from tooltips and `aria-keyshortcuts` while `Escape` and arrow keys keep working) and the **View keyboard shortcuts (?)** button.
 
 ## Accessibility
 

@@ -3,7 +3,7 @@ title: RPI Workflow Canvas
 description: Follow an RPI session phase by phase in a canvas beside the chat, steer optional phases and skills, answer the agent's decisions, send it your input, and show other local sessions' RPI work from the session picker
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-12-11
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - rpi workflow canvas
@@ -58,7 +58,7 @@ The **View** selector in the document's context bar starts on **Focused**. It ke
 
 Choose **Full detail** to expand the supporting rows for close reading or comparison. No information is removed. Task details, evidence chips, and record sections still have their own controls. Following an ID opens its containing row, and an open editor or pending decision form stays visible.
 
-Your choice follows you across phases and loops while the page remains open. Reloading starts Focused again. In Focused, **Source file** reveals the artifact path and its actions, and narrow headers keep the primary action labels visible.
+Your choice follows you across phases and loops while the page remains open. Reloading starts Focused again. In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy/editor actions, and narrow headers in Focused keep the primary action labels visible.
 
 The screenshots below show expanded content; use Full detail or expand individual headings to compare those views.
 
@@ -67,10 +67,12 @@ The canvas has four regions, numbered here on the example's Research phase:
 ![Screenshot of the canvas in Research, with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
 
 1. The header holds the task and its session, then the canvas badge with its handle (`XWK0` here), which also starts every message this canvas sends to the chat.
-   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using circle-checkmark icons: dotted = optional, solid = scheduled, green check = completed, green circle with slash = updating with new information, slash = disabled), **Challenge** and **Critique** as interactive subtext beneath **Plan**, and **Refine** beneath **Review**.
+   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using status icons: dotted circle = optional, solid circle = scheduled, green check = completed, green refresh-arc with checkmark = updating with new information, slash circle = disabled), **Challenge** and **Critique** as interactive subtext beneath **Plan**, and **Refine** beneath **Review**.
    **Review and send** opens everything you have not sent; the **Live** / **Follow agent** button doubles as the **Needs you** indicator (clicking when items wait pauses following and jumps to them; clicking again resumes following); and **Appearance & settings** holds theme, contrast, and keyboard shortcuts.
 2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide; select the top-left panel toggle (or press `b` or `/`) to open it.
-3. The document shows the phase's file as rows. Its context bar names the phase, its status, any execution indicators (`New session`, `Coordinator`, `Subagents`, `No subagents`, `Model`), and its file, with Copy and **Open in VS Code**, and shows the agent's next action. The margin beside each row holds decision cards, research lanes, and your comments.
+3. The document shows the phase's file as rows.
+   Its single-line context bar shows Back and Forward, the phase title and status icon (whose tooltip carries the status and active next action), clickable jump-to-edit execution preference badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents` with preferred model in its tooltip, and `Custom instruction`), the **View** selector, and the **Source file** popover (with **Copy path** and **Open in VS Code**).
+   The margin beside each row holds decision cards, research lanes, and your comments.
 4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
 
 IDs such as `F2`, `D1`, or `P02-T01` are links. Hover over one to preview the whole item, or select it to go there; **Back** and **Forward** retrace your steps.
@@ -106,7 +108,7 @@ Expand **Workflow preferences** above **Steer** in the right steering panel (or 
 | **Critique**   | Fresh-context plan check | Select **Request** on smaller plans or **Disable** when the agent included it                     |
 | **Refine**     | Subtractive review pass  | Select **Request** (even after `rpi-review`) or **Disable** when the agent included it            |
 
-Circle icons on the phase rail reflect each phase's state at a glance (dotted circle = optional, solid circle = scheduled/will run, green check = completed, green circle with slash = completed earlier and updating with new information, slash circle = disabled).
+Status icons on the phase rail reflect each phase's state at a glance (dotted circle = optional, solid circle = scheduled/will run, green check = completed, green refresh-arc with checkmark = completed earlier and updating with new information, slash circle = disabled).
 Selecting **Request**, **Enable**, **Skip**, or **Disable** queues a pending change (`Pending: Request`, `Pending: Disable`, or `Pending: Skip`) with an **Undo** button and increments **Review and send**.
 Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
 
@@ -155,7 +157,7 @@ Each phase shows what its file holds, wherever the agent is, so you can read a f
 
 ### Research (Optional)
 
-Research is optional in the Plan-first workflow: `rpi-plan` pulls in `rpi-research` on demand when genuine unknowns arise, or you can request it directly from the **Optional phases** bar or the Research tab.
+Research is optional in the Plan-first workflow: `rpi-plan` pulls in `rpi-research` on demand when genuine unknowns arise, or you can request it directly from the **Research** tab (using **Request research** / **Request more research**) or from **Workflow preferences**.
 Once Research runs, the view shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence.
 Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place.
 When the agent runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.
@@ -251,7 +253,7 @@ The [canvas README](https://github.com/microsoft/hve-core/blob/main/.github/plug
 
 ## Themes, Accessibility, and Keyboard
 
-The **Appearance** menu in the header offers **System**, **Light**, and **Dark**, plus **More contrast**. System follows your editor or operating system:
+The **Appearance & settings** menu in the header offers **System**, **Light**, and **Dark**, **More contrast**, the **Single-key shortcuts** switch, and **View keyboard shortcuts (?)**. System follows your editor or operating system:
 
 ![Screenshot of the canvas in the dark theme with the Appearance menu open, showing System, Light, Dark, and More contrast.](../docusaurus/static/img/rpi-workflow-canvas/appearance-dark.webp)
 
@@ -277,7 +279,7 @@ Everything works from the keyboard. The [style guide](https://github.com/microso
 | `Alt+Left` and `Alt+Right` | Go back and forward                                             |
 | `Shift+F10` or `Menu`      | Open the canvas menu for the focused item                       |
 
-Single-key shortcuts pause while you type, and the shortcut list has a switch that turns them off.
+Single-key shortcuts pause while you type, and **Appearance & settings** has a switch that turns them off.
 
 </details>
 
