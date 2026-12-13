@@ -251,5 +251,13 @@ describe('added reviewers through the helper', () => {
         assert.match(report, /Reviewer security: selected \(area-auth\)\. User requested \\<security\\> on \\\*Auth\\\*\./);
         const cleared = await updateContext(captured, (await loadReview(captured)).state.revision, { reviewers: null });
         assert.equal(Object.hasOwn(cleared, 'reviewers'), false);
+        const prefs = {
+            functional: { target: 'new-session', subagents: 'use', model: 'gemini-4-neon', note: 'Check retry paths.' },
+            security: { target: 'coordinator', subagents: 'none', model: null, note: null },
+        };
+        const withPrefs = await updateContext(captured, cleared.revision, { reviewPreferences: prefs });
+        assert.deepEqual(withPrefs.reviewPreferences, prefs);
+        const withoutPrefs = await updateContext(captured, withPrefs.revision, { reviewPreferences: null });
+        assert.equal(Object.hasOwn(withoutPrefs, 'reviewPreferences'), false);
     });
 });

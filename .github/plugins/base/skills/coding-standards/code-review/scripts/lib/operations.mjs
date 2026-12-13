@@ -124,7 +124,7 @@ export async function assessFindings(location, revision, request) {
 }
 
 export async function updateContext(location, revision, request) {
-    object(request, [], 'context update', ['areas', 'context', 'limitations', 'reasons', 'changeMap', 'reviewers']);
+    object(request, [], 'context update', ['areas', 'context', 'limitations', 'reasons', 'changeMap', 'reviewers', 'reviewPreferences']);
     return updateState(location, revision, (state, snapshot) => {
         for (const area of request.areas ?? []) {
             object(area, ['id', 'summary', 'before', 'after', 'impact'], 'area description');
@@ -133,8 +133,8 @@ export async function updateContext(location, revision, request) {
             Object.assign(existing, area);
         }
         if (request.context) state.context = { ...state.context, ...request.context };
-        // Reasons, the change map, and reviewer choices replace whole; null removes them.
-        for (const key of ['reasons', 'changeMap', 'reviewers']) {
+        // Reasons, the change map, reviewer choices, and review preferences replace whole; null removes them.
+        for (const key of ['reasons', 'changeMap', 'reviewers', 'reviewPreferences']) {
             if (!Object.hasOwn(request, key)) continue;
             if (request[key] === null) delete state[key];
             else state[key] = request[key];

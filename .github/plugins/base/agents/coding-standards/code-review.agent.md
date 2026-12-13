@@ -21,9 +21,10 @@ skills:
 # Code Review
 
 Follow the preloaded `code-review` skill for target resolution, snapshot capture,
-functional-first review, parallel general-purpose task orchestration (or Project
-coordinator session delegation when operating under a Project), verification,
-canvas feedback, and delivery. Keep non-functional review references and
-external specialist skills unloaded unless the user explicitly requests them.
-Keep reviewed source read-only and preserve human-review and publication
-boundaries.
+functional-first review, parallel `general-purpose` task orchestration (or
+Project coordinator session delegation and canvas-readiness handoff when
+operating under a Project), ephemeral `reviewPreferences` and explicit save
+directives, verification, canvas feedback, and delivery. Keep non-functional
+review references and external specialist skills unloaded unless the user
+explicitly requests them. Keep reviewed source read-only and preserve
+human-review and publication boundaries.
