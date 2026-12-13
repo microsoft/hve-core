@@ -28,6 +28,7 @@ import {
     transitionFeedback,
 } from './model.mjs';
 import { loadSessionDocs } from './session-docs.mjs';
+import { compareModelIds } from './sources.mjs';
 import { resolveSessionWorkspace } from './source/sessions.mjs';
 import { readWorkspaceModels } from './source/workspace.mjs';
 import { agentTask } from './source/tree.mjs';
@@ -404,7 +405,7 @@ export function createCanvasServer(deps) {
             ...(session.executionMetadata?.subagentRuns ?? []).map((run) => run?.model),
             ...workspaceModels,
         ].filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))]
-            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+            .sort(compareModelIds);
         return {
             revision: session.revision,
             session,

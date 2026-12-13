@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isCopilotSessionId } from '../model.mjs';
-import { SourceError, TRACKING_DIR } from './workspace.mjs';
+import { inspectTrackingCandidates, SourceError, TRACKING_DIR } from './workspace.mjs';
 
 const SESSION_STATE_DIR = 'session-state';
 export const WORKSPACE_FILE = 'workspace.yaml';
@@ -157,40 +157,14 @@ export function sessionFolderReader(options = {}) {
  * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
  */
 export async function inspectWorkspaceOfSession(session, options = {}) {
-    const api = { ...fs, ...options.fs };
     const { id, yamlPath, meta } = session;
     const candidates = [...new Set([meta.git_root, meta.cwd].filter((value) => typeof value === 'string' && path.isAbsolute(value)))];
     if (candidates.length === 0) {
         throw new SessionError('session_no_workspace', `Copilot session ${id} records no workspace folder in ${yamlPath}.`, yamlPath);
     }
-    let hasInvalidTracking = false;
-    let waiting = null;
-    for (const candidate of candidates) {
-        const tracking = path.join(candidate, TRACKING_DIR);
-        let stat = null;
-        let enoent = false;
-        try {
-            stat = await api.lstat(tracking);
-        } catch (error) {
-            enoent = error?.code === 'ENOENT';
-        }
-        if (stat?.isDirectory()) {
-            return { kind: 'ready', workspace: { root: await api.realpath(candidate), tracking: await api.realpath(tracking) } };
-        }
-        if (stat) {
-            hasInvalidTracking = true;
-            continue;
-        }
-        if (enoent && !waiting) {
-            const dirStat = await api.stat(candidate).catch(() => null);
-            if (dirStat?.isDirectory()) {
-                const realRoot = await api.realpath(candidate).catch(() => null);
-                if (realRoot) waiting = { kind: 'waiting', workspaceRoot: realRoot, detail: tracking };
-            }
-        }
-    }
+    const result = await inspectTrackingCandidates(candidates, options);
+    if (result.kind === 'ready' || result.kind === 'waiting') return result;
     const named = candidates.map((candidate) => path.join(candidate, TRACKING_DIR));
-    if (!hasInvalidTracking && waiting) return waiting;
     throw new SessionError('session_no_tracking', `Copilot session ${id} has no real ${TRACKING_DIR} folder in ${named.join(' or ')}.`, named[0]);
 }
 

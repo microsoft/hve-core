@@ -1263,16 +1263,37 @@ details > summary:hover {
 }
 
 .rail-list {
-  display: flex;
-  align-items: stretch;
-  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(9, auto);
+  grid-template-rows: 29px auto;
+  align-items: start;
+  min-height: 46px;
 }
 
+.rail-tablist {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-items: start;
+  padding-top: 5px;
+}
+
+.rail-col-1 { grid-column: 1; }
+.rail-col-2 { grid-column: 2; }
+.rail-col-3 { grid-column: 3; }
+.rail-col-4 { grid-column: 4; }
+.rail-col-5 { grid-column: 5; }
+.rail-col-6 { grid-column: 6; }
+.rail-col-7 { grid-column: 7; }
+.rail-col-8 { grid-column: 8; }
+.rail-col-9 { grid-column: 9; }
+
 .rail-seg {
-  align-self: flex-start;
+  align-self: start;
   width: 8px;
   height: 2px;
-  margin-top: 16px;
+  margin-top: 11px;
   flex: none;
   border-radius: 1px;
   background: var(--rw-border);
@@ -1283,41 +1304,28 @@ details > summary:hover {
 }
 
 .rail-divider {
-  align-self: flex-start;
+  align-self: start;
   width: 1px;
   height: 20px;
-  margin: 7px 6px 0;
+  margin: 2px 6px 0;
   flex: none;
   background: var(--rw-border);
 }
 
-.rail-group {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  min-height: 46px;
-  padding-top: 5px;
-  border-bottom: 2px solid transparent;
-}
-
-.rail-group.is-selected {
-  border-bottom-color: var(--rw-accent);
-}
-
-.rail-group > .rail-tab {
-  height: 24px;
-  min-height: 24px;
-  border-top: 0;
-  border-bottom: 0;
-  padding: 0 6px;
+.rail-active-bar {
+  grid-row: 1 / -1;
+  align-self: end;
+  height: 2px;
+  background: var(--rw-accent);
+  pointer-events: none;
 }
 
 .rail-subrow {
+  grid-row: 2;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 6px 2px 22px;
+  padding: 0 6px 4px 22px;
 }
 
 .rail-sub-btn {
@@ -1350,6 +1358,7 @@ details > summary:hover {
 
 .rail-tab {
   position: relative;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1361,7 +1370,7 @@ details > summary:hover {
   color: var(--rw-fg-muted);
   font: 500 13px/20px var(--rw-font);
   white-space: nowrap;
-  transition: color var(--rw-fast) var(--rw-ease), border-color var(--rw-fast) var(--rw-ease);
+  transition: color var(--rw-fast) var(--rw-ease);
 }
 
 .rail-tab:hover {
@@ -1375,7 +1384,6 @@ details > summary:hover {
 }
 
 .rail-tab[aria-selected="true"] {
-  border-bottom-color: var(--rw-accent);
   color: var(--rw-fg);
   font-weight: 600;
 }
@@ -1422,53 +1430,6 @@ details > summary:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.needs-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--rw-control);
-  margin-inline-end: 4px;
-  padding: 0 6px 0 10px;
-  border: 1px solid var(--rw-border-control);
-  border-radius: 999px;
-  background: var(--rw-bg);
-  color: var(--rw-fg-muted);
-  font: 600 12.5px/18px var(--rw-font);
-  white-space: nowrap;
-  transition: background-color var(--rw-fast) var(--rw-ease);
-}
-
-.needs-btn:not(.has-items) {
-  padding-inline-end: 10px;
-}
-
-.needs-btn:not(.has-items) .count {
-  display: none;
-}
-
-.needs-btn.has-items {
-  border-color: color-mix(in srgb, var(--rw-attention) 60%, var(--rw-border-control));
-  background: color-mix(in srgb, var(--rw-attention) 14%, var(--rw-bg));
-  color: var(--rw-fg);
-}
-
-.needs-btn.has-items .icon {
-  color: var(--rw-attention);
-}
-
-.needs-btn.has-items .count {
-  background: var(--rw-attention);
-  color: var(--rw-bg);
-}
-
-.needs-btn:hover {
-  background: var(--rw-bg-hover);
-}
-
-.needs-btn.has-items:hover {
-  background: color-mix(in srgb, var(--rw-attention) 22%, var(--rw-bg));
 }
 
 /* Review and send: neutral while nothing waits, the primary accent with a count once something does. */
@@ -1597,6 +1558,11 @@ details > summary:hover {
 .live-btn .live-needs-count {
   background: color-mix(in srgb, var(--rw-attention) 22%, var(--rw-bg));
   color: var(--rw-fg);
+}
+
+/* Desktop already displays the full "N need you" label; keep the pill badge for paused mode and narrow icon-only mode. */
+.live-btn[data-mode="needs"] .live-needs-count {
+  display: none;
 }
 
 .live-btn[data-state="reconnecting"] {
@@ -2215,13 +2181,6 @@ button.badge-btn:focus-visible {
   opacity: 0.4;
 }
 
-.context-artifact {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
 /* Which of a kind's documents shows: a labeled native select, so keys and readers work as they expect. */
 .doc-switch {
   display: inline-flex;
@@ -2256,40 +2215,6 @@ button.badge-btn:focus-visible {
 
 .doc-notice {
   margin-bottom: 14px;
-}
-
-.context-artifact .btn-icon {
-  width: 24px;
-  min-height: 24px;
-  border-color: transparent;
-  background: transparent;
-}
-
-.context-artifact .btn-icon:hover {
-  border-color: var(--rw-border);
-  background: var(--rw-bg-hover);
-}
-
-.context-path {
-  max-width: 34ch;
-  overflow: hidden;
-  color: var(--rw-fg-muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.next-action {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: 52ch;
-  color: var(--rw-fg-muted);
-  font: var(--rw-t-meta);
-}
-
-.next-action .icon {
-  margin-top: 1px;
 }
 
 .doc-body {
@@ -5877,7 +5802,6 @@ kbd {
     height: 28px;
   }
 
-  [data-presentation="focused"] #needsBtn,
   [data-presentation="focused"] #sendBtn {
     padding-inline: 6px;
     margin-inline-end: 1px;
@@ -5887,7 +5811,6 @@ kbd {
     margin-inline-end: 1px;
   }
 
-  [data-presentation="focused"] #needsLabel,
   [data-presentation="focused"] #sendLabel,
   [data-presentation="focused"] #liveLabel {
     position: static;
@@ -5898,7 +5821,6 @@ kbd {
     white-space: normal;
   }
 
-  #needsLabel,
   #sendLabel {
     position: absolute;
     width: 1px;
@@ -5906,10 +5828,6 @@ kbd {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .needs-btn {
-    padding-inline-start: 8px;
   }
 
   .send-btn {
@@ -5925,6 +5843,14 @@ kbd {
     white-space: nowrap;
   }
 
+  .live-btn[data-mode="needs"] .live-needs-count {
+    display: inline-flex;
+  }
+
+  [data-presentation="focused"] .live-btn[data-mode="needs"] .live-needs-count {
+    display: none;
+  }
+
   .context-bar {
     padding: 9px 16px 8px;
   }
@@ -5932,10 +5858,6 @@ kbd {
   .doc-body {
     --rw-gutter: 16px;
     padding: 4px var(--rw-gutter) 64px;
-  }
-
-  .context-path {
-    max-width: 22ch;
   }
 }
 
@@ -6116,6 +6038,10 @@ kbd {
   .rail-tab[aria-selected="true"],
   .edit-tab[aria-selected="true"] {
     border-bottom: 3px solid Highlight;
+  }
+
+  .rail-active-bar {
+    background: Highlight;
   }
 
   .rail-seg,
@@ -6963,17 +6889,6 @@ tr.is-anchor-target > td {
   text-overflow: ellipsis;
 }
 
-.empty-state .skill-row {
-  width: 100%;
-  max-width: 440px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--rw-border);
-  border-radius: var(--rw-radius);
-  background: var(--rw-bg-subtle);
-  text-align: left;
-}
-
 /* Collapsible Workflow preferences above Steer */
 
 .steer-prefs {
@@ -7409,6 +7324,11 @@ button.pref-phase-pill:hover {
 }
 
 @media (max-width: 720px) {
+  .rail-list {
+    min-height: 34px;
+    grid-template-rows: 29px;
+  }
+
   .rail-subrow {
     display: none;
   }

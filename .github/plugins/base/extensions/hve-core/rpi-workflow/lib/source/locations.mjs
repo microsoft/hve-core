@@ -17,7 +17,8 @@ const KNOWN_EXTENSIONS = new Set(['md', 'mdx', 'mjs', 'cjs', 'js', 'jsx', 'ts', 
 const LINK_RE = /\[([^\]\n]{0,500})\]\(([^)\s]{1,1000})\)/;
 const CODE_RE = /`([^`\n]+)`/g;
 const REPO_PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{1,100}(?:\/[A-Za-z0-9][A-Za-z0-9._-]{0,100})?(?:@[A-Za-z0-9._/-]{1,80})?$/;
-const CODE_EXT_RE = /\.(?:md|mdx|mjs|cjs|js|jsx|ts|tsx|mts|cts|py|ps1|psm1|psd1|sh|json|jsonc|yml|yaml|toml|cs|rs|go|java|kt|rb|php|css|scss|html|xml|sql)$/i;
+
+const extensionOf = (name) => /\.([A-Za-z][A-Za-z0-9]{0,9})$/.exec(name)?.[1]?.toLowerCase() ?? null;
 
 /** Removes `leading` characters from the start and `trailing` ones from the end with a scan, not a backtracking pattern. */
 function trimChars(text, leading, trailing) {
@@ -39,7 +40,7 @@ function pathLike(token, quoted) {
     if (!token || token.includes('://') || /[\s*?[\]{}]/.test(token) || !/[\w-]/.test(token)) return false;
     const normalized = token.replace(/\\/g, '/');
     const name = trimChars(normalized, '', '/').split('/').at(-1);
-    const extension = /\.([A-Za-z][A-Za-z0-9]{0,9})$/.exec(name)?.[1]?.toLowerCase();
+    const extension = extensionOf(name);
     if (normalized.includes('/')) return quoted || Boolean(extension);
     return Boolean(extension) && /^[\w.@~+-]+$/.test(normalized) && (quoted || KNOWN_EXTENSIONS.has(extension));
 }
@@ -55,7 +56,8 @@ function splitRepoPrefix(token, quoted) {
     const repo = token.slice(0, colon);
     const target = token.slice(colon + 1);
     if (!REPO_PREFIX_RE.test(repo)) return null;
-    if (!repo.includes('@') && CODE_EXT_RE.test(repo)) return null;
+    const repoExt = extensionOf(repo);
+    if (!repo.includes('@') && repoExt && KNOWN_EXTENSIONS.has(repoExt)) return null;
     if (!pathLike(target, quoted)) return null;
     return { repo, target };
 }

@@ -125,7 +125,7 @@ export function validateOpenInput(input, makeError) {
  */
 export function splitOpenInput(input) {
     const { sessions, models, ...target } = /** @type {Record<string, unknown> & { sessions?: string[], models?: string[] }} */ (input);
-    return models !== undefined ? { target, sessions, models } : { target, sessions };
+    return { target, sessions, models };
 }
 
 /**
@@ -585,8 +585,9 @@ export function createSourceController(deps) {
          * @param {{ workspace?: any, candidates?: (string | null | undefined)[] }} [context]
          */
         async show(record, request, context = {}) {
-            const keepsRpi = request.session === undefined && record.source?.kind === 'rpi' && (request.task !== undefined || request.state !== undefined);
-            const keepsWaitingBound = request.session === undefined && record.source?.reason === 'waiting-for-rpi' && Boolean(record.source?.boundSession) && (request.task !== undefined || request.state !== undefined);
+            const asksRpi = (request.task !== undefined && request.task !== 'sample') || request.state !== undefined;
+            const keepsRpi = request.session === undefined && record.source?.kind === 'rpi' && asksRpi;
+            const keepsWaitingBound = request.session === undefined && record.source?.reason === 'waiting-for-rpi' && Boolean(record.source?.boundSession) && asksRpi;
             const effectiveRequest = keepsWaitingBound ? { ...request, session: record.source.boundSession } : request;
             const prepared = await this.prepare(effectiveRequest, {
                 candidates: context.candidates,
