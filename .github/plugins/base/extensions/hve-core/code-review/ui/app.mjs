@@ -3,11 +3,12 @@
 
 import { badge, count, h, icon, idChip, meta, prose, segmented, shortSha, time, vectorPill } from './dom.mjs';
 import {
-    anchorLabel, areaNonFunctional, arrivals, AVAILABILITY, boardLanes, bySeverity, commentVector, DISPOSITION, EXECUTION, FEEDBACK_KIND, feedbackState,
-    feedbackVector, fileAnnotations, fileLabel, fileStats, fileStatus, findingGroups, findingsFor, findingVectors, hidingNarrowing, hunkAnnotations,
-    isMarked, isRetained, matches, needsAttention, needsYou, NOT_EXPLAINED, OUTCOME, PERSPECTIVE, perspectiveOf, perspectiveProgress, plainText,
-    reasonCoverage, reasonFiles, resolveFocus, REVIEWER_STATUS, REVIEWERS, reviewFlow, SEVERITY, splitPath, STAGE_STATUS, stageFor, stages,
-    targetPresent, targetSummary, vectorCounts,
+    anchorLabel, areaNonFunctional, arrivals, AVAILABILITY, boardLanes, buildSaveSummary, bySeverity, collectReviewPreferences, commentVector,
+    contextPreferenceBadges, DISPOSITION, effectiveReviewPref, EXECUTION, FEEDBACK_KIND, feedbackState, feedbackVector, fileAnnotations, fileLabel,
+    fileStats, fileStatus, filterModels, findingGroups, findingsFor, findingVectors, hidingNarrowing, hunkAnnotations, isMarked, isRetained, matches,
+    needsAttention, needsYou, NOT_EXPLAINED, OUTCOME, PERSPECTIVE, perspectiveOf, perspectiveProgress, plainText, PREF_GROUPS, reasonCoverage,
+    reasonFiles, resolveFocus, REVIEWER_STATUS, REVIEWERS, reviewFlow, SEVERITY, splitPath, STAGE_STATUS, stageFor, stages, targetPresent,
+    targetSummary, vectorCircleStatus, vectorCounts,
 } from './views.mjs';
 import { layoutMap, MAP_VIEWS, mapModel, tagWords } from './map.mjs';
 import { closeMapPreview, renderMap } from './diagram.mjs';
@@ -15,13 +16,16 @@ import { closeMapPreview, renderMap } from './diagram.mjs';
 const $ = (id) => document.getElementById(id);
 const token = document.querySelector('meta[name="review-token"]').content;
 const STAGE_KEYS = ['capture', 'review', 'outcome'];
+const MODEL_FILTER_DEBOUNCE_MS = 150;
 const ui = {
     stage: 'review', target: null, focus: null, filter: '', follow: true, live: 'connecting',
-    navHidden: false, steerHidden: false, drawer: null, boardOpen: true, boardLane: null, flowOpen: true, shortcuts: true, reportText: null,
+    navHidden: true, steerHidden: false, drawer: null, boardOpen: true, boardLane: null, flowOpen: true, shortcuts: true, reportText: null,
     remoteFocus: '', needsIndex: -1, composer: { id: null, target: null, saved: '' }, loaded: false,
     mapView: 'changes', mapPinned: null, mapText: false, reason: null, addScope: 'area',
     expandedFinding: null, groupOpen: new Map(), findingArea: false, findingVector: null, commentVector: null,
     shownFindings: new Set(), newlyShown: new Set(), heldIds: new Set(), discussionOpen: false,
+    prefsOpen: false, prefDraft: null, modelCombo: { open: false, query: '', activeIndex: -1 },
+    sourcePopoverOpen: false, sessionMenuOpen: false, sessionsData: null, sessionsLoading: false,
 };
 const MAP_VIEW_WORDS = { changes: 'Changes', before: 'Before', after: 'After' };
 let mapCache = { key: null, model: null, layout: null };
@@ -194,6 +198,15 @@ function goToAnchor(anchor) {
  */
 function render({ keepScroll = true } = {}) {
     if (!view) return;
+    if (view.waiting) {
+        renderWaiting();
+        return;
+    }
+    document.body.classList.remove('is-waiting');
+    $('workspace').hidden = false;
+    $('document').hidden = false;
+    $('waitingView').hidden = true;
+    $('sendBtn').hidden = false;
     const active = document.activeElement;
     const key = active?.dataset?.key;
     const id = !key && active && active !== document.body ? active.id : '';
@@ -228,14 +241,134 @@ const offsets = typeof ResizeObserver === 'function' ? new ResizeObserver(() => 
 
 /**
  * Measures the context bar and, while it is pinned, the Coverage board into `--cr-context-h` and
- * `--cr-dock-h`, which place the sticky diff header and the document's scroll padding.
+ * `--cr-dock-h`, accounting for the -1px sticky seal so scrolled content never bleeds through.
  */
 function syncOffsets() {
     const doc = $('document');
+    const bar = $('contextBar');
     const dock = doc.querySelector('.board-dock');
     const pinned = dock && window.getComputedStyle(dock).position === 'sticky';
-    doc.style.setProperty('--cr-context-h', `${$('contextBar').offsetHeight}px`);
+    const barTop = Math.min(0, Number.parseFloat(window.getComputedStyle(bar).top) || 0);
+    doc.style.setProperty('--cr-context-h', `${Math.max(0, bar.offsetHeight + barTop)}px`);
     doc.style.setProperty('--cr-dock-h', `${pinned ? dock.offsetHeight : 0}px`);
+}
+
+function renderWaiting() {
+    document.body.classList.add('is-waiting');
+    $('workspace').hidden = true;
+    $('document').hidden = true;
+    $('waitingView').hidden = false;
+    $('sendBtn').hidden = true;
+    toggleSourcePopover(false);
+    $('reviewTitle').textContent = 'Code Review';
+    document.title = 'Code Review: Waiting for review';
+    $('reviewMeta').replaceChildren(badge({ label: 'Waiting', icon: 'clock', tone: 'muted' }));
+    $('stageRail').replaceChildren();
+    renderSessionButton();
+    renderLive();
+    const sessionPicker = ui.sessionsData?.sessions?.length
+        ? h('div', { class: 'waiting-sessions' },
+            h('h3', { class: 'waiting-sessions-title' }, 'Show a local session\'s Code Review'),
+            h('ul', { class: 'session-list' }, ui.sessionsData.sessions.map((entry) => h('li', {},
+                h('button', {
+                    type: 'button', class: `session-item${entry.current ? ' is-current' : ''}`,
+                    dataset: { key: `wait-session-${entry.id}` },
+                    on: { click: () => run(() => switchSession(entry.id, entry.statePath)) },
+                },
+                icon(entry.hasReview ? 'code' : 'clock'),
+                h('span', { class: 'session-item-text' },
+                    h('span', { class: 'session-item-title' }, entry.summary || entry.branch || entry.id.slice(0, 8)),
+                    h('span', { class: 'meta' }, `${entry.repository}${entry.branch ? ` · ${entry.branch}` : ''} · ${entry.hasReview ? 'Review ready' : 'Waiting'}`)))))))
+        : null;
+    $('waitingView').replaceChildren(h('section', { class: 'connect-card is-waiting', 'aria-labelledby': 'waitingTitle' },
+        h('div', { class: 'connect-icon is-waiting' }, icon('clock')),
+        h('h2', { id: 'waitingTitle', class: 'connect-title' }, 'Waiting for Code Review to start'),
+        h('p', { class: 'connect-lead' },
+            'No ', h('code', { class: 'connect-path' }, '.copilot-tracking/reviews/code-reviews/'), ' state exists yet for ',
+            view.boundSession ? ['Copilot session ', h('code', { class: 'connect-path' }, view.boundSession)] : 'this workspace',
+            '. This canvas connects automatically as soon as Code Review captures its first snapshot and writes ',
+            h('code', { class: 'connect-path' }, 'review-state.json'), '.'),
+        view.detail ? h('p', { class: 'connect-note' }, 'Watching ', h('code', { class: 'connect-path' }, view.detail), '.') : null,
+        view.warning ? h('div', { class: 'notice tone-attention', role: 'alert' },
+            h('p', { class: 'notice-title' }, icon('alert'), 'Source warning'),
+            prose(view.warning.message, 'prose small')) : null,
+        sessionPicker,
+        h('div', { class: 'btn-row' },
+            h('button', { type: 'button', class: 'btn', dataset: { key: 'waiting-sessions-refresh' }, on: { click: () => run(loadSessions) } },
+                icon('nodes'), ui.sessionsLoading ? 'Checking sessions…' : 'Check local sessions'))));
+}
+
+async function loadSessions() {
+    ui.sessionsLoading = true;
+    if (view?.waiting) renderWaiting();
+    else if (ui.sessionMenuOpen) renderSessionMenu();
+    try {
+        ui.sessionsData = await api('/api/sessions');
+    } catch (error) {
+        reportFailure(`Could not list sessions: ${error.message}`);
+    } finally {
+        ui.sessionsLoading = false;
+        if (view?.waiting) renderWaiting();
+        else if (ui.sessionMenuOpen) renderSessionMenu();
+    }
+}
+
+async function switchSession(sessionId, statePath = null) {
+    try {
+        await api('/api/show-session', { session: sessionId, ...(statePath ? { state: statePath } : {}) });
+        toggleSessionMenu(false);
+        await refresh();
+        announce(`Switched to session ${sessionId.slice(0, 8)}.`);
+    } catch (error) {
+        reportFailure(`Could not switch session: ${error.message}`);
+    }
+}
+
+function renderSessionButton() {
+    const btn = $('sessionBtn');
+    const show = Boolean(view?.hasSessionSwitcher);
+    btn.hidden = !show;
+    if (!show) {
+        toggleSessionMenu(false);
+        return;
+    }
+    const label = view.sessionSummary || (view.boundSession ? `Session ${view.boundSession.slice(0, 8)}` : 'Sessions');
+    $('sessionLabel').textContent = label;
+    btn.setAttribute('aria-expanded', String(ui.sessionMenuOpen));
+}
+
+function toggleSessionMenu(open) {
+    const menu = $('sessionMenu');
+    const show = open ?? menu.hidden;
+    ui.sessionMenuOpen = show;
+    menu.hidden = !show;
+    $('sessionBtn').setAttribute('aria-expanded', String(show));
+    if (show) {
+        renderSessionMenu();
+        void loadSessions();
+    }
+}
+
+function renderSessionMenu() {
+    const menu = $('sessionMenu');
+    const list = ui.sessionsData?.sessions ?? [];
+    menu.replaceChildren(
+        h('div', { class: 'session-menu-head' },
+            h('h2', { class: 'menu-title', id: 'sessionMenuTitle' }, 'Sessions'),
+            h('button', { type: 'button', class: 'btn btn-compact', dataset: { key: 'sessions-refresh' }, on: { click: () => run(loadSessions) } }, 'Refresh')),
+        ui.sessionsLoading && !list.length ? h('p', { class: 'meta' }, 'Loading sessions…')
+            : list.length
+                ? h('ul', { class: 'session-list' }, list.map((entry) => h('li', {},
+                    h('button', {
+                        type: 'button', class: `session-item${entry.current ? ' is-current' : ''}`,
+                        dataset: { key: `menu-session-${entry.id}` },
+                        on: { click: () => run(() => switchSession(entry.id, entry.statePath)) },
+                    },
+                    icon(entry.hasReview ? 'code' : 'clock'),
+                    h('span', { class: 'session-item-text' },
+                        h('span', { class: 'session-item-title' }, entry.summary || entry.branch || entry.id.slice(0, 8)),
+                        h('span', { class: 'meta' }, `${entry.repository}${entry.branch ? ` · ${entry.branch}` : ''} · ${entry.hasReview ? 'Review ready' : 'Waiting'}`))))))
+                : h('p', { class: 'empty' }, 'No local Copilot sessions found.'));
 }
 
 /** Watches the rebuilt board and the context bar, so wrapping, collapsing, or a short panel updates the offsets. */
@@ -268,12 +401,9 @@ function renderHeader() {
     parts.push(meta(`Revision ${view.revision}`));
     if (view.stale) parts.push(badge({ label: 'Stale source', icon: 'alert', tone: 'attention' }));
     $('reviewMeta').replaceChildren(...parts);
+    renderSessionButton();
     renderRail();
 
-    const needs = needsYou(view);
-    $('needsBtn').classList.toggle('has-items', needs.length > 0);
-    $('needsCount').textContent = String(needs.length);
-    $('needsBtn').setAttribute('aria-label', needs.length ? `Needs you, ${needs.length} ${needs.length === 1 ? 'finding' : 'findings'}` : 'Needs you, nothing waiting');
     const queued = view.feedback.items.filter((item) => item.status === 'queued').length;
     $('sendBtn').classList.toggle('has-items', queued > 0);
     $('sendCount').textContent = String(queued);
@@ -287,17 +417,18 @@ function renderRail() {
     const list = stages(view);
     const nodes = [];
     list.forEach((stage, index) => {
-        if (index) nodes.push(h('span', { class: `rail-seg${list[index - 1].status === 'done' ? ' is-done' : ''}`, 'aria-hidden': 'true' }));
-        const status = STAGE_STATUS[stage.status];
+        if (index) nodes.push(h('span', { class: `rail-seg${['done', 'repeating'].includes(list[index - 1].status) ? ' is-done' : ''}`, 'aria-hidden': 'true' }));
+        const status = STAGE_STATUS[stage.status] ?? STAGE_STATUS.upcoming;
         const waiting = needs.filter((item) => item.stage === stage.id).length;
         const selected = ui.stage === stage.id;
-        nodes.push(h('button', {
-            type: 'button', role: 'tab', id: `tab-${stage.id}`, class: `rail-tab tone-${status.tone}`, 'aria-selected': selected, 'aria-controls': 'document',
-            tabIndex: selected ? 0 : -1, 'aria-keyshortcuts': String(index + 1), dataset: { key: `tab-${stage.id}`, stage: stage.id },
+        const tabBtn = h('button', {
+            type: 'button', role: 'tab', id: `tab-${stage.id}`, class: `rail-tab tone-${status.tone}${stage.status === 'repeating' ? ' is-updating' : ''}`, 'aria-selected': selected, 'aria-controls': 'document',
+            tabIndex: selected ? 0 : -1, 'aria-keyshortcuts': ui.shortcuts ? String(index + 1) : null, dataset: { key: `tab-${stage.id}`, stage: stage.id },
             'aria-label': `${stage.label}, ${status.label.toLowerCase()}, ${stage.detail}${waiting ? `, ${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : ''}`,
             title: `${stage.label}: ${stage.detail} (${index + 1})`,
             on: { click: () => setStage(stage.id), keydown: railKeys },
-        }, icon(status.icon), h('span', { class: 'rail-label' }, stage.label), waiting ? h('span', { class: 'rail-count', 'aria-hidden': 'true' }, String(waiting)) : null));
+        }, icon(status.icon), h('span', { class: 'rail-label' }, stage.label), waiting ? h('span', { class: 'rail-count', 'aria-hidden': 'true' }, String(waiting)) : null);
+        nodes.push(h('div', { class: `rail-group${selected ? ' is-selected' : ''}` }, tabBtn));
     });
     rail.replaceChildren(...nodes);
 }
@@ -326,15 +457,69 @@ function setStage(stage, { focusTab = false } = {}) {
     if (changed) announce(`Showing ${stages(view).find((entry) => entry.id === stage).label}.`);
 }
 
+/**
+ * Overloaded Live / Needs you / Follow agent control:
+ * - Following + items need you: attention hand + "N need you"; 1st click pauses following and opens them.
+ * - Not following: "Follow agent" (with attention badge if items remain); 2nd click resumes Live following.
+ * - Following + clear: "Live" (or connection status); click pauses following.
+ */
 function renderLive() {
     const button = $('liveBtn');
+    const needsCount = view && !view.waiting ? needsYou(view).length : 0;
+    const mode = !ui.follow ? 'paused' : needsCount > 0 ? 'needs' : 'live';
     button.dataset.state = ui.live;
     button.dataset.follow = ui.follow ? 'on' : 'off';
+    button.dataset.mode = mode;
+    button.classList.toggle('has-needs', needsCount > 0);
     button.setAttribute('aria-pressed', String(ui.follow));
-    button.querySelector('use').setAttribute('href', ui.follow && ui.live === 'live' ? '#i-live' : '#i-live-off');
-    const label = ui.live === 'connecting' ? 'Connecting' : ui.live === 'reconnecting' ? 'Reconnecting' : ui.follow ? 'Live' : 'Follow agent';
+    const iconName = mode === 'needs' ? 'hand' : ui.follow && ui.live === 'live' ? 'live' : 'live-off';
+    button.querySelector('use')?.setAttribute('href', `#i-${iconName}`);
+    const countEl = $('liveNeedsCount');
+    if (countEl) {
+        countEl.textContent = String(needsCount);
+        countEl.hidden = !(mode === 'paused' && needsCount > 0);
+    }
+    const label = mode === 'needs'
+        ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
+        : ui.live === 'connecting'
+            ? 'Connecting'
+            : ui.live === 'reconnecting'
+                ? 'Reconnecting'
+                : ui.follow
+                    ? 'Live'
+                    : 'Follow agent';
     $('liveLabel').textContent = label;
-    button.title = ui.follow ? 'Live: the canvas updates and follows where the agent points. Select to stop following.' : 'Updates continue, but agent focus requests wait for you. Select to follow the agent.';
+    let tip;
+    if (mode === 'needs') {
+        tip = `${needsCount} ${needsCount === 1 ? 'finding needs' : 'findings need'} your review. Click to open (pauses following).`;
+    } else if (!ui.follow) {
+        tip = needsCount > 0
+            ? `Click to resume following the agent live (${needsCount} ${needsCount === 1 ? 'finding' : 'findings'} still waiting).`
+            : 'Updates continue, but agent focus requests wait for you. Click to follow the agent.';
+    } else {
+        tip = 'Live: the canvas updates and follows where the agent points. Click to stop following.';
+    }
+    button.title = tip;
+    $('liveHint').textContent = `: ${tip}`;
+    if (ui.shortcuts) button.setAttribute('aria-keyshortcuts', 'f');
+    else button.removeAttribute('aria-keyshortcuts');
+}
+
+function handleLiveClick() {
+    const needsCount = view && !view.waiting ? needsYou(view).length : 0;
+    if (ui.follow && needsCount > 0) {
+        ui.follow = false;
+        renderLive();
+        nextNeeds();
+        return;
+    }
+    toggleFollow();
+}
+
+function toggleFollow() {
+    ui.follow = !ui.follow;
+    renderLive();
+    announce(ui.follow ? 'Following the agent.' : 'Stopped following the agent. Updates continue.');
 }
 
 // Navigator
@@ -428,14 +613,114 @@ function renderNav() {
 
 // Context bar and document
 
+function positionSourcePopover(trigger) {
+    const popover = $('sourcePopover');
+    if (!trigger || popover.hidden) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.min(440, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const top = Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - 160));
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+}
+
+function renderSourcePopover() {
+    const popover = $('sourcePopover');
+    if (!view || view.waiting || !view.statePath) {
+        popover.hidden = true;
+        return;
+    }
+    const updated = view.updatedAt ? time(view.updatedAt) : null;
+    popover.replaceChildren(
+        h('div', { class: 'source-popover-head' },
+            h('h2', { class: 'menu-title', id: 'sourcePopoverTitle' }, 'Source file'),
+            h('button', { type: 'button', class: 'icon-btn', title: 'Close', on: { click: () => toggleSourcePopover(false, true) } },
+                icon('x'), h('span', { class: 'visually-hidden' }, 'Close'))),
+        h('code', { class: 'source-popover-path' }, view.statePath),
+        updated ? h('p', { class: 'meta source-popover-updated' }, 'Updated ', updated) : null,
+        h('div', { class: 'btn-row source-popover-actions' },
+            h('button', {
+                type: 'button', class: 'btn btn-compact', dataset: { key: 'copy-source-path' },
+                on: { click: () => run(async () => {
+                    await navigator.clipboard?.writeText(view.statePath);
+                    announce('Copied review state path.');
+                }) },
+            }, icon('copy'), 'Copy path')));
+}
+
+function toggleSourcePopover(open, returnFocus = false) {
+    const popover = $('sourcePopover');
+    const trigger = $('sourceFileBtn');
+    const show = open ?? popover.hidden;
+    ui.sourcePopoverOpen = Boolean(show && trigger && view?.statePath);
+    popover.hidden = !ui.sourcePopoverOpen;
+    trigger?.setAttribute('aria-expanded', String(ui.sourcePopoverOpen));
+    if (ui.sourcePopoverOpen) {
+        renderSourcePopover();
+        positionSourcePopover(trigger);
+        popover.querySelector('button')?.focus({ preventScroll: true });
+    } else if (returnFocus) {
+        trigger?.focus({ preventScroll: true });
+    }
+}
+
+function activeContextPrefScope() {
+    if (ui.prefDraft?.scope && contextPreferenceBadges(view, ui.prefDraft.scope).length) return ui.prefDraft.scope;
+    if (contextPreferenceBadges(view, 'functional').length) return 'functional';
+    for (const entry of REVIEWERS) {
+        if (contextPreferenceBadges(view, entry.perspective).length) return entry.perspective;
+    }
+    return 'functional';
+}
+
 function renderContext() {
     const stage = stages(view).find((entry) => entry.id === ui.stage);
-    const status = STAGE_STATUS[stage.status];
+    const status = STAGE_STATUS[stage.status] ?? STAGE_STATUS.upcoming;
+    const summaryText = contextSummary();
+    const statusTip = [status.label, status.tip, summaryText].filter(Boolean).join(' · ');
+    const statusIcon = h('span', {
+        class: `context-status-icon tone-${status.tone}`,
+        tabIndex: 0,
+        role: 'img',
+        'aria-label': status.label,
+        title: statusTip,
+        dataset: { key: 'context-status' },
+    }, icon(status.icon));
+    const prefScope = activeContextPrefScope();
+    const prefButtons = contextPreferenceBadges(view, prefScope).map((pill) => h('button', {
+        type: 'button',
+        class: `badge badge-btn tone-${pill.tone}`,
+        title: pill.title,
+        dataset: { key: `ctx-pref-${pill.key}`, prefScope: pill.scope, prefFocus: pill.focusField },
+        on: { click: () => openReviewPrefScope(pill.scope, pill.focusField) },
+    }, icon(pill.icon), pill.label));
+    const sourceBtn = view.statePath ? h('button', {
+        type: 'button',
+        id: 'sourceFileBtn',
+        class: 'btn btn-compact context-source-btn',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': ui.sourcePopoverOpen,
+        'aria-controls': 'sourcePopover',
+        dataset: { key: 'source-file-btn' },
+        title: `Source file: ${view.statePath}`,
+        on: { click: () => toggleSourcePopover() },
+    }, icon('file'), h('span', {}, 'Source file'), icon('chevron', 'icon source-btn-chev')) : null;
     $('contextBar').replaceChildren(
         h('div', { class: 'context-main' },
             h('h2', { class: 'context-title', id: 'viewTitle', tabIndex: -1 }, icon(stage.icon), stage.label),
-            badge(status), h('p', { class: 'context-summary' }, icon('arrow-right'), contextSummary())),
+            statusIcon,
+            ...prefButtons,
+            h('p', { class: 'context-summary' }, summaryText),
+            sourceBtn),
     );
+    if (ui.sourcePopoverOpen) {
+        if (sourceBtn) {
+            renderSourcePopover();
+            positionSourcePopover(sourceBtn);
+        } else {
+            toggleSourcePopover(false);
+        }
+    }
 }
 
 function contextSummary() {
@@ -1389,9 +1674,560 @@ async function readReport() {
     announce('Saved report loaded, read-only.');
 }
 
-// Steering panel
+// Steering panel & Review preferences
+
+function currentPrefDraft(scope = null) {
+    const selectedScope = scope ?? ui.prefDraft?.scope ?? 'functional';
+    if (ui.prefDraft && ui.prefDraft.scope === selectedScope) return ui.prefDraft;
+    const effective = effectiveReviewPref(view, selectedScope);
+    return {
+        scope: selectedScope,
+        target: effective.target,
+        subagents: effective.subagents,
+        model: effective.subagents === 'none' ? '' : (effective.model ?? ''),
+        note: effective.note ?? '',
+    };
+}
+
+/** Merges partial edits into the live Review preferences draft so non-rerendering inputs never clobber each other. */
+function patchReviewPrefDraft(patch, rerender = true) {
+    const scope = patch.scope ?? ui.prefDraft?.scope ?? 'functional';
+    const base = currentPrefDraft(scope);
+    const next = { ...base, ...patch, scope };
+    if (next.subagents === 'none') {
+        ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+    }
+    ui.prefDraft = next;
+    if (rerender) renderReviewPrefs();
+}
+
+/** Switches only the vector edited in Review preferences without moving the main document view. */
+function selectReviewPrefScope(scope) {
+    if (!view || !REVIEWERS.some((entry) => entry.perspective === scope)) return;
+    const effective = effectiveReviewPref(view, scope);
+    ui.prefDraft = {
+        scope,
+        target: effective.target,
+        subagents: effective.subagents,
+        model: effective.subagents === 'none' ? '' : (effective.model ?? ''),
+        note: effective.note ?? '',
+    };
+    ui.modelCombo = { open: false, query: ui.prefDraft.model, activeIndex: -1 };
+    renderReviewPrefs();
+}
+
+/** Opens the right steering panel with Review preferences expanded, focused on a vector and optional input field. */
+function openReviewPrefScope(scope, focusField = null) {
+    if (!view || view.waiting) return;
+    ui.prefsOpen = true;
+    openSteer();
+    selectReviewPrefScope(scope);
+    const fieldIds = { target: 'pref-target', subagents: 'pref-subagents', model: 'pref-model', note: 'pref-note' };
+    window.requestAnimationFrame(() => {
+        const requested = focusField && fieldIds[focusField] ? $(fieldIds[focusField]) : null;
+        const target = (requested && !requested.disabled ? requested : null)
+            ?? (focusField === 'model' ? $('pref-subagents') : null)
+            ?? document.querySelector(`[data-pref-scope="${CSS.escape(scope)}"]`);
+        if (target) {
+            target.scrollIntoView?.({ block: 'nearest' });
+            target.focus({ preventScroll: true });
+        }
+    });
+}
+
+async function queueReviewPrefAction(draft) {
+    const live = draft ?? currentPrefDraft();
+    const label = PERSPECTIVE[live.scope] ?? live.scope;
+    const model = live.subagents === 'none' ? null : (live.model?.trim() ? live.model.trim() : null);
+    const noteText = live.note?.trim() ? live.note.trim() : null;
+    await api('/api/feedback', {
+        action: 'review-pref',
+        input: {
+            revision: view.feedback.revision,
+            scope: live.scope,
+            target: live.target,
+            subagents: live.subagents,
+            model,
+            note: noteText,
+        },
+    });
+    ui.prefDraft = null;
+    await refresh();
+    selectReviewPrefScope(live.scope);
+    announce(`Queued review preference for ${label}. It waits in Review and send.`);
+}
+
+async function disableReviewerAction(entry, areaIds = null) {
+    const areaTitles = areaIds?.length ? areaIds.map((areaId) => view.areas.find((area) => area.id === areaId)?.title ?? areaId).join(', ') : null;
+    const result = await api('/api/feedback', {
+        action: 'disable-reviewer',
+        input: {
+            revision: view.feedback.revision,
+            perspective: entry.perspective,
+            ...(areaIds?.length ? { areaIds } : {}),
+            text: areaTitles ? `Disable the ${entry.label} (${entry.vector}) reviewer on ${areaTitles}.` : `Disable the ${entry.label} (${entry.vector}) reviewer for this review.`,
+        },
+    });
+    const itemId = result.items.at(-1).id;
+    await refresh();
+    note(`${entry.label} (${entry.vector}) marked disabled. Review and send delivers it now, or the agent collects it at its next checkpoint.`, 'accent', 'inbox',
+        { label: 'Undo', run: () => run(() => dismissItems([itemId], `Restored ${entry.label} availability.`, { undo: false })) });
+}
+
+async function saveReviewInstructions(destination) {
+    const summary = buildSaveSummary(view, ui.prefDraft);
+    const label = destination === 'agents-md' ? 'AGENTS.md' : 'Code Review skill';
+    await api('/api/feedback', {
+        action: 'save-instructions',
+        input: {
+            revision: view.feedback.revision,
+            destination,
+            summary,
+        },
+    });
+    await refresh();
+    announce(`Queued instruction to save Code Review preferences to ${label}. Review and send delivers it to the agent.`);
+}
+
+/**
+ * Editable, debounced, alphanumerically sorted Model combobox. Visibly disabled and greyed out
+ * when `disabled` is true (i.e. `No subagents` selected).
+ */
+function modelCombobox(draft, models, { disabled = false } = {}) {
+    const comboState = ui.modelCombo ?? { open: false, query: draft.model ?? '', activeIndex: -1 };
+    const hasModels = models.length > 0;
+    const initialOpen = !disabled && Boolean(comboState.open && hasModels);
+    const initialFiltered = initialOpen ? filterModels(models, comboState.query ?? draft.model ?? '') : [];
+    let open = initialOpen && initialFiltered.length > 0;
+    let filtered = open ? initialFiltered : [];
+    let activeIndex = open ? Math.min(comboState.activeIndex ?? -1, filtered.length - 1) : -1;
+    let debounceTimer = 0;
+
+    if (disabled && comboState.open) {
+        ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+    }
+
+    const listEl = h('ul', {
+        id: 'pref-model-list',
+        class: 'model-combo-list',
+        role: 'listbox',
+        'aria-label': 'Available models',
+        hidden: !open,
+    });
+
+    const disabledTip = 'Model applies only when subagents are used';
+    const inputEl = h('input', {
+        type: 'text',
+        id: 'pref-model',
+        class: 'pref-input model-combo-input',
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': open,
+        'aria-controls': 'pref-model-list',
+        autocomplete: 'off',
+        disabled,
+        'aria-disabled': disabled ? true : null,
+        title: disabled ? disabledTip : null,
+        value: draft.model ?? '',
+        placeholder: disabled ? 'Not used with No subagents' : 'e.g. model ID',
+    });
+
+    const toggleBtn = hasModels
+        ? h('button', {
+            type: 'button',
+            class: 'model-combo-toggle',
+            tabIndex: -1,
+            disabled,
+            'aria-disabled': disabled ? true : null,
+            title: disabled ? disabledTip : 'Show available models',
+            'aria-label': 'Show available models',
+            'aria-expanded': open,
+            'aria-controls': 'pref-model-list',
+            dataset: { key: 'pref-model-toggle' },
+        }, icon('chevron', 'icon model-combo-chev'))
+        : null;
+
+    const syncUiState = () => {
+        ui.modelCombo = { open, query: inputEl.value ?? '', activeIndex };
+    };
+
+    const selectModel = (model) => {
+        if (disabled) return;
+        window.clearTimeout(debounceTimer);
+        inputEl.value = model;
+        patchReviewPrefDraft({ model }, false);
+        renderList([], false, -1);
+    };
+
+    const renderList = (items, nextOpen, nextIndex) => {
+        filtered = items;
+        open = Boolean(!disabled && nextOpen && items.length > 0);
+        activeIndex = open && nextIndex >= 0 && nextIndex < items.length ? nextIndex : -1;
+        listEl.hidden = !open;
+        inputEl.setAttribute('aria-expanded', String(open));
+        toggleBtn?.setAttribute('aria-expanded', String(open));
+        if (activeIndex >= 0) inputEl.setAttribute('aria-activedescendant', `pref-model-opt-${activeIndex}`);
+        else inputEl.removeAttribute('aria-activedescendant');
+        listEl.replaceChildren(...(open ? items.map((model, index) => {
+            const selected = (inputEl.value ?? '').trim().toLowerCase() === model.toLowerCase();
+            return h('li', {
+                id: `pref-model-opt-${index}`,
+                class: `model-combo-option${index === activeIndex ? ' is-active' : ''}${selected ? ' is-selected' : ''}`,
+                role: 'option',
+                'aria-selected': selected,
+                dataset: { model },
+                on: {
+                    mousedown: (event) => event.preventDefault(),
+                    click: () => selectModel(model),
+                },
+            }, h('span', { class: 'model-combo-name' }, model), selected ? icon('check', 'icon model-combo-check') : null);
+        }) : []));
+        syncUiState();
+    };
+
+    if (open) renderList(filtered, true, activeIndex);
+
+    inputEl.addEventListener('input', (event) => {
+        if (disabled) return;
+        const value = event.target.value;
+        patchReviewPrefDraft({ model: value }, false);
+        if (!hasModels) return;
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(() => {
+            const matchesList = filterModels(models, inputEl.value);
+            renderList(matchesList, matchesList.length > 0, matchesList.length > 0 ? 0 : -1);
+        }, MODEL_FILTER_DEBOUNCE_MS);
+    });
+
+    inputEl.addEventListener('keydown', (event) => {
+        if (disabled || !hasModels) return;
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!open) {
+                const matchesList = filterModels(models, inputEl.value);
+                renderList(matchesList.length ? matchesList : models, true, 0);
+            } else if (filtered.length) {
+                renderList(filtered, true, (activeIndex + 1) % filtered.length);
+            }
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!open) {
+                const matchesList = filterModels(models, inputEl.value);
+                const list = matchesList.length ? matchesList : models;
+                renderList(list, true, list.length - 1);
+            } else if (filtered.length) {
+                renderList(filtered, true, (activeIndex - 1 + filtered.length) % filtered.length);
+            }
+        } else if (event.key === 'Enter' && open && activeIndex >= 0 && filtered[activeIndex]) {
+            event.preventDefault();
+            selectModel(filtered[activeIndex]);
+        } else if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            renderList([], false, -1);
+        }
+    });
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('mousedown', (event) => event.preventDefault());
+        toggleBtn.addEventListener('click', () => {
+            if (disabled) return;
+            window.clearTimeout(debounceTimer);
+            if (open) {
+                renderList([], false, -1);
+            } else {
+                const matchesList = filterModels(models, inputEl.value);
+                const exactMatch = models.some((model) => model.toLowerCase() === (inputEl.value ?? '').trim().toLowerCase());
+                const shown = !exactMatch && matchesList.length ? matchesList : models;
+                renderList(shown, true, shown.indexOf((inputEl.value ?? '').trim()));
+                inputEl.focus();
+            }
+        });
+    }
+
+    const wrap = h('div', {
+        class: `model-combo${hasModels ? ' has-models' : ''}${disabled ? ' is-disabled' : ''}`,
+        dataset: { hasModels: String(hasModels), disabled: String(disabled) },
+        on: {
+            focusout: (event) => {
+                const next = event.relatedTarget;
+                if (open && (!next || !wrap.contains(next))) renderList([], false, -1);
+            },
+        },
+    },
+    h('div', { class: 'model-combo-control' }, inputEl, toggleBtn),
+    listEl);
+
+    return wrap;
+}
+
+/** One-click Request / Disable / Undo opt-in controls inside Settings for <Non-functional vector>. */
+function optInVectorControl(entry) {
+    const nf = areaNonFunctional(view, null).find((item) => item.perspective === entry.perspective);
+    const openDisable = (view.feedback?.items ?? []).find((item) => item.kind === 'disable-reviewer'
+        && item.target?.id === entry.perspective && item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status)) ?? null;
+    const openAdd = (view.feedback?.items ?? []).find((item) => item.kind === 'add-reviewer'
+        && item.target?.id === entry.perspective && item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status)) ?? null;
+    const selectedArea = view.areas.find((area) => area.id === ui.focus?.areaId) ?? null;
+    const buttons = [];
+    let statusLabel = 'Opt-in (off by default)';
+    let statusTone = 'muted';
+
+    if (nf?.availability === 'running') {
+        statusLabel = 'Running on all areas';
+        statusTone = 'success';
+    } else if (openAdd) {
+        statusLabel = openAdd.status === 'queued' ? 'Requested (pending send)' : 'Requested (sent)';
+        statusTone = 'user';
+        if (openAdd.status === 'queued') {
+            buttons.push(h('button', {
+                type: 'button', class: 'btn btn-compact', dataset: { key: `pref-undo-add-${entry.perspective}` },
+                on: { click: () => run(() => dismissItems([openAdd.id], `Removed ${entry.label} request.`, { undo: false })) },
+            }, icon('undo'), 'Undo'));
+        }
+        buttons.push(h('button', {
+            type: 'button', class: 'btn btn-compact', dataset: { key: `pref-disable-${entry.perspective}` },
+            on: { click: () => run(() => disableReviewerAction(entry)) },
+        }, icon('x'), 'Disable'));
+    } else if (openDisable) {
+        statusLabel = openDisable.status === 'queued' ? 'Disabled (pending send)' : 'Disabled (sent)';
+        statusTone = 'muted';
+        if (openDisable.status === 'queued') {
+            buttons.push(h('button', {
+                type: 'button', class: 'btn btn-compact', dataset: { key: `pref-undo-disable-${entry.perspective}` },
+                on: { click: () => run(() => dismissItems([openDisable.id], `Removed ${entry.label} disable override.`, { undo: false })) },
+            }, icon('undo'), 'Undo'));
+        }
+        buttons.push(h('button', {
+            type: 'button', class: 'btn btn-compact', dataset: { key: `pref-req-all-${entry.perspective}` },
+            on: { click: () => run(() => addReviewer(entry, null)) },
+        }, icon('plus'), 'Request'));
+    } else {
+        const uncovered = nf?.uncoveredAreaIds ?? [];
+        const partial = (nf?.runningAreaIds?.length ?? 0) > 0 && uncovered.length > 0;
+        if (partial) {
+            statusLabel = `Running on ${nf.runningAreaIds.length} of ${view.areas.length} areas`;
+            statusTone = 'accent';
+        }
+        buttons.push(h('button', {
+            type: 'button', class: 'btn btn-compact', dataset: { key: `pref-req-all-${entry.perspective}` },
+            on: { click: () => run(() => addReviewer(entry, partial ? uncovered : null)) },
+        }, icon('plus'), partial ? 'Request remaining' : 'Request'));
+        if (selectedArea && view.areas.length > 1 && !nf?.runningAreaIds?.includes(selectedArea.id)) {
+            buttons.push(h('button', {
+                type: 'button', class: 'btn btn-compact', dataset: { key: `pref-req-area-${entry.perspective}` },
+                title: `Request ${entry.label} only for ${selectedArea.title}`,
+                on: { click: () => run(() => addReviewer(entry, [selectedArea.id])) },
+            }, icon('plus'), selectedArea.title));
+        }
+        if (!partial) {
+            buttons.push(h('button', {
+                type: 'button', class: 'btn btn-compact', dataset: { key: `pref-disable-${entry.perspective}` },
+                on: { click: () => run(() => disableReviewerAction(entry)) },
+            }, icon('x'), 'Disable'));
+        }
+    }
+
+    return h('div', { class: 'pref-opt-control' },
+        h('div', { class: 'pref-opt-row' },
+            badge({ label: statusLabel, icon: vectorCircleStatus(view, entry.perspective).icon, tone: statusTone }),
+            h('div', { class: 'pref-opt-actions' }, buttons)));
+}
+
+/** Collapsible Review preferences drawer rendered directly above Steer. */
+function renderReviewPrefs() {
+    const host = $('steerPrefs');
+    if (!view || view.waiting) {
+        host.replaceChildren();
+        return;
+    }
+    const summaryData = collectReviewPreferences(view);
+    const draft = currentPrefDraft();
+    const selectedScope = draft.scope;
+    const entry = REVIEWERS.find((item) => item.perspective === selectedScope) ?? REVIEWERS[0];
+    const isOptIn = entry.group === 'non-functional';
+    const models = view.availableModels ?? [];
+    const modelDisabled = draft.subagents === 'none';
+    const hasQueuedPref = (view.feedback?.items ?? []).some((item) => item.kind === 'review-pref'
+        && item.status === 'queued' && item.pref?.scope === selectedScope && item.target?.snapshotId === view.snapshotId);
+
+    const countBadge = summaryData.pendingCount > 0
+        ? h('span', { class: 'badge tone-user pref-count-badge' }, `${summaryData.pendingCount} ${summaryData.pendingCount === 1 ? 'change' : 'changes'}`)
+        : summaryData.activeCount > 0
+            ? h('span', { class: 'badge tone-accent pref-count-badge' }, `${summaryData.activeCount} active`)
+            : null;
+
+    const pillStrip = h('div', { class: 'pref-phase-picker' },
+        PREF_GROUPS.map((group) => h('div', { class: 'pref-phase-group' },
+            h('span', { class: 'pref-section-label', id: `prefGroup-${group.id}` }, group.label),
+            h('div', { class: 'pref-phase-tabs', role: 'group', 'aria-labelledby': `prefGroup-${group.id}` },
+                group.keys.map((key) => {
+                    const reviewer = REVIEWERS.find((item) => item.perspective === key);
+                    const selected = key === selectedScope;
+                    const circle = vectorCircleStatus(view, key);
+                    const hasOverride = summaryData.scopesWithOverrides.has(key);
+                    return h('button', {
+                        type: 'button',
+                        class: `pref-phase-tab${selected ? ' is-selected' : ''}${hasOverride ? ' has-override' : ''}${group.id === 'non-functional' ? ' is-optional-tab' : ''}`,
+                        'aria-pressed': selected,
+                        dataset: { key: `pref-scope-${key}`, prefScope: key },
+                        title: `${reviewer.label}: ${circle.label} — ${circle.tip}`,
+                        on: { click: () => selectReviewPrefScope(key) },
+                    },
+                    icon(circle.icon, `icon pref-phase-tab-icon tone-${circle.tone}`),
+                    h('span', {}, reviewer.label),
+                    hasOverride ? h('span', { class: 'pref-phase-dot', 'aria-hidden': 'true' }) : null);
+                })))));
+
+    const activeCards = summaryData.items.length
+        ? h('div', { class: 'review-prefs-active' },
+            h('h4', { class: 'pref-section-label' }, 'Active & pending'),
+            h('ul', { class: 'pref-summary-list', 'aria-label': 'Active and pending review preferences' },
+                summaryData.items.map((item) => {
+                    const scopeBtn = item.scope
+                        ? h('button', {
+                            type: 'button',
+                            class: `pref-phase-pill tone-${item.tone}`,
+                            dataset: { key: `pref-edit-${item.scope}-${item.kind}`, prefScope: item.scope },
+                            title: `Load ${item.badgeLabel} settings into the editor above`,
+                            on: { click: () => selectReviewPrefScope(item.scope) },
+                        }, icon(item.icon), h('span', {}, item.badgeLabel))
+                        : h('span', { class: `pref-phase-pill tone-${item.tone}` }, icon(item.icon), h('span', {}, item.badgeLabel));
+                    const statusPill = item.status === 'pending'
+                        ? h('span', { class: 'badge tone-user pref-status-chip' }, 'Pending')
+                        : item.status === 'sent'
+                            ? h('span', { class: 'badge tone-accent pref-status-chip' }, 'Sent')
+                            : h('span', { class: 'badge tone-success pref-status-chip' }, 'Active');
+                    return h('li', {
+                        class: `pref-card is-${item.status}`,
+                        dataset: item.scope ? { prefCardScope: item.scope } : {},
+                    },
+                    h('div', { class: 'pref-card-head' },
+                        scopeBtn,
+                        h('span', { class: 'pref-card-head-trail' },
+                            statusPill,
+                            item.undoable ? h('button', {
+                                type: 'button', class: 'btn btn-compact pref-undo-btn',
+                                dataset: { key: `pref-undo-${item.id}` },
+                                on: { click: () => run(() => dismissItems([item.id], `Removed ${item.badgeLabel} preference.`, { undo: false })) },
+                            }, icon('undo'), 'Undo') : null)),
+                    item.chips?.length
+                        ? h('div', { class: 'pref-card-chips' }, item.chips.map((label) => h('span', { class: 'pref-setting-chip' }, label)))
+                        : null,
+                    item.note ? h('p', { class: 'pref-card-note' }, item.note) : null);
+                })))
+        : null;
+
+    const form = h('form', {
+        class: 'review-prefs-form',
+        on: {
+            submit: (event) => {
+                event.preventDefault();
+                const formEl = event.currentTarget;
+                const live = currentPrefDraft(selectedScope);
+                const readField = (fieldId, fallback) => {
+                    const el = formEl.querySelector(`#${fieldId}`);
+                    return el && typeof el.value === 'string' ? el.value : fallback;
+                };
+                const subagents = readField('pref-subagents', live.subagents);
+                void run(() => queueReviewPrefAction({
+                    ...live,
+                    scope: selectedScope,
+                    target: readField('pref-target', live.target),
+                    subagents,
+                    model: subagents === 'none' ? '' : readField('pref-model', live.model ?? ''),
+                    note: readField('pref-note', live.note ?? ''),
+                }));
+            },
+        },
+    },
+    h('fieldset', { class: 'pref-editor' },
+        h('legend', { class: 'pref-editor-legend' }, `Settings for ${entry.label}`),
+        isOptIn ? optInVectorControl(entry) : null,
+        h('div', { class: 'pref-grid' },
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label' }, 'Execution'),
+                h('select', {
+                    id: 'pref-target',
+                    class: 'pref-select',
+                    dataset: { key: 'pref-target' },
+                    on: { change: (event) => patchReviewPrefDraft({ target: event.target.value }, true) },
+                }, [
+                    ['current-session', 'This session'],
+                    ['new-session', 'New session'],
+                    ['coordinator', 'Coordinator'],
+                ].map(([value, label]) => h('option', { value, selected: value === draft.target }, label)))),
+            h('label', { class: 'pref-field' },
+                h('span', { class: 'pref-label' }, 'Subagents'),
+                h('select', {
+                    id: 'pref-subagents',
+                    class: 'pref-select',
+                    dataset: { key: 'pref-subagents' },
+                    on: { change: (event) => patchReviewPrefDraft({ subagents: event.target.value }, true) },
+                }, [
+                    ['auto', 'Auto subagents'],
+                    ['use', 'Always subagents'],
+                    ['none', 'No subagents'],
+                ].map(([value, label]) => h('option', { value, selected: value === draft.subagents }, label))))),
+        h('div', { class: `pref-field${modelDisabled ? ' is-disabled' : ''}` },
+            h('label', { class: 'pref-label', for: 'pref-model' }, 'Model (optional)'),
+            modelCombobox(draft, models, { disabled: modelDisabled })),
+        h('label', { class: 'pref-field' },
+            h('span', { class: 'pref-label' }, 'Vector instruction (optional)'),
+            h('textarea', {
+                id: 'pref-note',
+                class: 'pref-note',
+                rows: 2,
+                maxlength: 500,
+                placeholder: `Special instruction for ${entry.label}…`,
+                value: draft.note ?? '',
+                on: { input: (event) => patchReviewPrefDraft({ note: event.target.value }, false) },
+            })),
+        h('div', { class: 'btn-row pref-actions' },
+            h('button', { type: 'submit', class: 'btn btn-primary btn-compact', dataset: { key: 'pref-queue' } },
+                icon(hasQueuedPref ? 'check' : 'plus'),
+                h('span', {}, `${hasQueuedPref ? 'Update' : 'Queue'} ${entry.label} preference`)))));
+
+    const body = h('div', { class: 'review-prefs-body' },
+        h('p', { class: 'meta review-prefs-scope' }, 'Changes apply to this session / coordinator unless saved below.'),
+        pillStrip,
+        form,
+        activeCards,
+        h('div', { class: 'review-prefs-save' },
+            h('p', { class: 'pref-save-title' }, 'Make permanent (optional)'),
+            h('p', { class: 'meta' }, 'Queues an agent instruction to save these preferences without modifying files directly.'),
+            h('div', { class: 'btn-row pref-save-actions' },
+                h('button', {
+                    type: 'button', class: 'btn btn-action', dataset: { key: 'save-agents-md' },
+                    on: { click: () => run(() => saveReviewInstructions('agents-md')) },
+                }, icon('file'), h('span', {}, 'Save to AGENTS.md')),
+                h('button', {
+                    type: 'button', class: 'btn btn-action', dataset: { key: 'save-code-review-skill' },
+                    on: { click: () => run(() => saveReviewInstructions('code-review-skill')) },
+                }, icon('sparkle'), h('span', {}, 'Save to Code Review skill')))));
+
+    const details = h('details', {
+        class: 'review-prefs',
+        id: 'reviewPrefs',
+        open: ui.prefsOpen,
+        on: {
+            toggle: (event) => {
+                if (!event.currentTarget.isConnected) return;
+                ui.prefsOpen = event.currentTarget.open;
+            },
+        },
+    },
+    h('summary', { class: 'review-prefs-summary', dataset: { key: 'summary-review-prefs' } },
+        icon('sliders', 'icon review-prefs-icon'),
+        h('span', { class: 'review-prefs-title' }, 'Review preferences'),
+        countBadge),
+    body);
+
+    host.replaceChildren(details);
+}
 
 function renderSteer() {
+    renderReviewPrefs();
     const needs = needsYou(view);
     const needsSection = $('needsSection');
     needsSection.classList.toggle('has-items', needs.length > 0);
@@ -1455,8 +2291,15 @@ function feedbackItem(item) {
         on: { click: () => run(() => dismissItems([item.id], DISMISSED_WORDS[item.status])) } }, icon('x'), 'Dismiss');
     let actions = [];
     if (item.status === 'draft') actions = [h('button', { type: 'button', class: 'btn btn-compact', dataset: key('edit'), on: { click: () => editDraft(item) } }, icon('pencil'), 'Edit'), dismiss];
-    else if (item.status === 'queued') actions = [h('button', { type: 'button', class: 'btn btn-compact', dataset: key('edit'), on: { click: () => run(() => editQueued(item)) } }, icon('pencil'), 'Edit'), dismiss];
-    else if (item.status === 'interpreted') actions = [dismiss];
+    else if (item.status === 'queued') {
+        if (item.kind === 'review-pref' && item.pref?.scope) {
+            actions = [h('button', { type: 'button', class: 'btn btn-compact', dataset: key('edit'), on: { click: () => openReviewPrefScope(item.pref.scope) } }, icon('sliders'), 'Edit'), dismiss];
+        } else if (item.kind === 'save-instructions') {
+            actions = [dismiss];
+        } else {
+            actions = [h('button', { type: 'button', class: 'btn btn-compact', dataset: key('edit'), on: { click: () => run(() => editQueued(item)) } }, icon('pencil'), 'Edit'), dismiss];
+        }
+    } else if (item.status === 'interpreted') actions = [dismiss];
     const areaChips = (item.areaIds ?? []).map((areaId) => idChip(view.areas.find((area) => area.id === areaId)?.title ?? areaId, { kind: 'area' }));
     return h('article', { class: 'feedback-item' },
         h('div', { class: 'chip-row' }, badge(state), vectorPill(feedbackVector(view, item)), meta(FEEDBACK_KIND[item.kind] ?? item.kind), targetChip(item.target), ...areaChips),
@@ -1695,9 +2538,10 @@ function applyPanels() {
     $('steerClose').hidden = steer;
     const drawer = ui.drawer && !(ui.drawer === 'nav' ? nav : steer);
     $('scrim').hidden = !drawer;
-    for (const [element, name] of [[$('document'), null], [$('navigator'), 'nav'], [$('steer'), 'steer'], [document.querySelector('.topbar'), null]]) {
-        element.inert = Boolean(drawer) && ui.drawer !== name;
-    }
+    $('document').inert = Boolean(drawer);
+    document.querySelector('.topbar').inert = Boolean(drawer);
+    $('navigator').inert = !navShown || (Boolean(drawer) && ui.drawer !== 'nav');
+    $('steer').inert = !steerShown || (Boolean(drawer) && ui.drawer !== 'steer');
 }
 
 function toggleNav() {
@@ -1784,17 +2628,20 @@ function detectHostScheme() {
 }
 
 const SHORTCUTS = [
-    ['1 to 3', 'View Capture, Review, or Outcome'], ['n', 'Go to the next item that needs you'], ['[ and ]', 'Previous and next file in the area'],
-    ['/', 'Filter the navigator'], ['b', 'Show or hide the navigator'], ['s', 'Show or hide the steering panel'], ['?', 'Show this list'],
-    ['Escape', 'Close a menu, drawer, or dialog'], ['Arrow keys', 'Move between stages in the rail'],
+    ['1 to 3', 'View Capture, Review, or Outcome'], ['n', 'Go to the next item that needs you'], ['f', 'Follow or stop following the agent'],
+    ['[ and ]', 'Previous and next file in the area'], ['/', 'Filter the navigator'], ['b', 'Show or hide the navigator'],
+    ['s', 'Show or hide the steering panel'], ['?', 'Show this list'], ['Escape', 'Close a menu, popover, drawer, or dialog'],
+    ['Arrow keys', 'Move between stages in the rail'],
 ];
 
 function openShortcuts() {
+    toggleAppearance(false);
     $('shortcutList').replaceChildren(...SHORTCUTS.flatMap(([keys, action]) => [h('dt', {}, h('kbd', {}, keys)), h('dd', {}, action)]));
     $('shortcutsDialog').showModal();
 }
 
 function nextNeeds() {
+    if (!view || view.waiting) return;
     const needs = needsYou(view);
     if (!needs.length) {
         announce('Nothing needs you right now.');
@@ -1806,6 +2653,7 @@ function nextNeeds() {
 }
 
 function stepFile(delta) {
+    if (!view || view.waiting) return;
     const area = view.areas.find((entry) => entry.id === ui.focus.areaId);
     const files = area ? area.fileIds : view.files.map((file) => file.id);
     if (!files.length) return;
@@ -1825,6 +2673,13 @@ function onKey(event) {
             event.preventDefault();
         } else if (closeMapPreview()) {
             event.preventDefault();
+        } else if (ui.sourcePopoverOpen) {
+            toggleSourcePopover(false, true);
+            event.preventDefault();
+        } else if (ui.sessionMenuOpen) {
+            toggleSessionMenu(false);
+            $('sessionBtn').focus();
+            event.preventDefault();
         } else if (!$('appearanceMenu').hidden) {
             toggleAppearance(false);
             $('appearanceBtn').focus();
@@ -1843,7 +2698,10 @@ function onKey(event) {
     const field = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
     if (field || document.querySelector('dialog[open]')) return;
     const key = event.key;
-    if (/^[1-3]$/.test(key)) setStage(STAGE_KEYS[Number(key) - 1]);
+    if (key === '?') openShortcuts();
+    else if (key === 'f') toggleFollow();
+    else if (view.waiting) return;
+    else if (/^[1-3]$/.test(key)) setStage(STAGE_KEYS[Number(key) - 1]);
     else if (key === 'n') nextNeeds();
     else if (key === '/') {
         if (!navDocked()) ui.drawer = 'nav';
@@ -1852,7 +2710,6 @@ function onKey(event) {
         $('navFilter').focus();
     } else if (key === 'b') toggleNav();
     else if (key === 's') toggleSteer();
-    else if (key === '?') openShortcuts();
     else if (key === '[') stepFile(-1);
     else if (key === ']') stepFile(1);
     else return;
@@ -1880,7 +2737,13 @@ function refresh() {
 async function load() {
     const previous = view;
     view = await api('/api/state');
-    if (previous && previous.snapshotId !== view.snapshotId) {
+    if (view.waiting) {
+        render();
+        if (!ui.sessionsData && !ui.sessionsLoading) void loadSessions();
+        ui.loaded = true;
+        return;
+    }
+    if (previous && (previous.waiting || previous.snapshotId !== view.snapshotId)) {
         evidence.clear();
         ui.reportText = null;
         ui.reason = null;
@@ -1890,9 +2753,10 @@ async function load() {
         ui.expandedFinding = null;
         ui.groupOpen.clear();
         ui.newlyShown.clear();
+        ui.prefDraft = null;
     }
     // The first load and a new snapshot show every finding; later arrivals wait for the reader.
-    if (!previous || previous.snapshotId !== view.snapshotId) {
+    if (!previous || previous.waiting || previous.snapshotId !== view.snapshotId) {
         ui.shownFindings = new Set(view.findings.map((finding) => finding.id));
         ui.heldIds = new Set();
     }
@@ -1927,7 +2791,8 @@ async function load() {
     const held = arrivals(view.findings, ui.shownFindings, ui.heldIds);
     ui.heldIds = new Set(held.ids);
     if (previous) {
-        if (previous.snapshotId !== view.snapshotId) news.push('A new snapshot loaded. Your feedback is kept; coverage belongs to the new snapshot.');
+        if (previous.waiting) news.push('Code Review started and connected.');
+        else if (previous.snapshotId !== view.snapshotId) news.push('A new snapshot loaded. Your feedback is kept; coverage belongs to the new snapshot.');
         else if (held.fresh.length) news.push(`${held.count} new ${held.count === 1 ? 'finding is' : 'findings are'} waiting in Findings${held.summary ? `, including ${held.summary}` : ''}.`);
         else if (view.feedback.items.some((item) => item.status === 'interpreted' && previous.feedback.items.find((entry) => entry.id === item.id)?.status !== 'interpreted')) news.push('The agent read back your feedback.');
         else if (!previous.stale && view.stale) news.push('The review record could not be read. The last valid evidence stays on screen.');
@@ -1980,19 +2845,17 @@ function wire() {
     $('navClose').addEventListener('click', () => closeDrawer());
     $('steerClose').addEventListener('click', () => closeDrawer());
     $('scrim').addEventListener('click', () => closeDrawer());
-    $('needsBtn').addEventListener('click', () => run(nextNeeds));
     $('sendBtn').addEventListener('click', () => run(openSend));
     $('sendNow').addEventListener('click', () => run(sendNow));
-    $('liveBtn').addEventListener('click', () => {
-        ui.follow = !ui.follow;
-        renderLive();
-        announce(ui.follow ? 'Following the agent.' : 'Stopped following the agent. Updates continue.');
-    });
+    $('liveBtn').addEventListener('click', () => handleLiveClick());
+    $('sessionBtn').addEventListener('click', () => toggleSessionMenu());
     $('appearanceBtn').addEventListener('click', () => toggleAppearance());
     for (const input of document.querySelectorAll('input[name="theme"]')) input.addEventListener('change', () => savePreferences({ theme: input.value }));
     $('contrastSwitch').addEventListener('change', (event) => savePreferences({ contrast: event.target.checked ? 'more' : 'standard' }));
     document.addEventListener('click', (event) => {
         if (!$('appearanceMenu').hidden && !event.target.closest('#appearanceMenu, #appearanceBtn')) toggleAppearance(false);
+        if (ui.sessionMenuOpen && !event.target.closest('#sessionMenu, #sessionBtn')) toggleSessionMenu(false);
+        if (ui.sourcePopoverOpen && !event.target.closest('#sourcePopover, #sourceFileBtn')) toggleSourcePopover(false);
         if (ui.boardLane && event.target.isConnected && !event.target.closest(laneSelector(ui.boardLane))) closeLane(false);
     });
     // Focus leaving the open lane closes it once focus has landed.
@@ -2006,7 +2869,7 @@ function wire() {
             closeLane(false);
         }, 0);
     });
-    $('shortcutsBtn').addEventListener('click', openShortcuts);
+    $('openShortcutsBtn').addEventListener('click', openShortcuts);
     $('shortcutSwitch').addEventListener('change', (event) => {
         ui.shortcuts = event.target.checked;
         for (const element of document.querySelectorAll('[aria-keyshortcuts]')) {
@@ -2014,6 +2877,7 @@ function wire() {
             if (ui.shortcuts && element.dataset.shortcut) element.setAttribute('aria-keyshortcuts', element.dataset.shortcut);
             else element.removeAttribute('aria-keyshortcuts');
         }
+        renderLive();
     });
     for (const dialog of document.querySelectorAll('dialog')) {
         const opener = { element: null };
@@ -2042,7 +2906,11 @@ function wire() {
         const docked = { nav: navDocked(), steer: steerDocked() };
         if (ui.drawer && docked[ui.drawer]) ui.drawer = null;
         applyPanels();
+        if (ui.sourcePopoverOpen) positionSourcePopover($('sourceFileBtn'));
     });
+    $('document').addEventListener('scroll', () => {
+        if (ui.sourcePopoverOpen) positionSourcePopover($('sourceFileBtn'));
+    }, { passive: true });
     window.addEventListener('pagehide', () => {
         following = false;
         live.abort();
