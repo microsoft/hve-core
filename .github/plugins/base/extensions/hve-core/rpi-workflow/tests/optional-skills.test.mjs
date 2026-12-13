@@ -347,7 +347,7 @@ describe('skill-control, workflow-pref, and save-instructions feedback lifecycle
 
         // While claimed for delivery, UI shows Sending and hides Undo so user cannot trigger a 409
         const claimed = claimDelivery(session, [id], NOW).session;
-        const claimedHtml = html(components.optionalSkillControl(makeContext(claimed, 'implement'), 'challenger', { variant: 'chip' }));
+        const claimedHtml = html(components.optionalSkillControl(makeContext(claimed, 'implement'), 'challenger'));
         assert.match(textOf(claimedHtml), /Sending/);
         assert.doesNotMatch(claimedHtml, /skill-undo-challenger/);
 
@@ -466,8 +466,8 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         session = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'disable' }, NOW).session;
         session = createFeedback(session, { kind: 'skill-control', skill: 'challenger', action: 'skip' }, NOW).session;
         const pendingCtx = makeContext(session, 'implement');
-        const refineControlOut = html(components.optionalSkillControl(pendingCtx, 'refine', { variant: 'row' }));
-        const chalControlOut = html(components.optionalSkillControl(pendingCtx, 'challenger', { variant: 'row' }));
+        const refineControlOut = html(components.optionalSkillControl(pendingCtx, 'refine'));
+        const chalControlOut = html(components.optionalSkillControl(pendingCtx, 'challenger'));
         assert.match(textOf(refineControlOut), /Pending: Disable/);
         assert.match(textOf(chalControlOut), /Pending: Skip/);
         assert.match(refineControlOut, /data-key="skill-undo-refine"/);
@@ -486,8 +486,7 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.doesNotMatch(sheetOut, /\(rpi-(?:challenger|refine|plan-critique|research)\)/);
     });
 
-    it('maps circle-checkmark states, detects partial-repeat phases when Research is requested, and renders Research request bar', async () => {
-        const dom = await import('../ui/dom.mjs');
+    it('maps circle-checkmark states, detects partial-repeat phases when Research is requested, and renders Research request bar', () => {
         assert.equal(dom.optionalRailCircle({ status: 'skipped', decidedBy: 'default' }).icon, 'dash-circle', 'dotted circle for optional');
         assert.equal(dom.optionalRailCircle({ status: 'included', decidedBy: 'agent' }).icon, 'circle', 'solid circle for scheduled');
         assert.equal(dom.optionalRailCircle({ status: 'requested', decidedBy: 'user' }).icon, 'circle', 'solid circle for requested');
@@ -495,7 +494,7 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.equal(dom.optionalRailCircle({ status: 'completed', decidedBy: 'agent' }).icon, 'check-circle', 'green check for completed');
         assert.equal(dom.optionalRailCircle({ status: 'disabled', decidedBy: 'canvas' }).icon, 'slash-circle', 'slash circle for disabled');
         const updating = dom.optionalRailCircle({ status: 'completed', decidedBy: 'agent' }, { pendingAction: 'request' });
-        assert.deepEqual([updating.icon, updating.tone], ['check-slash', 'success'], 'green circle with slash when completed earlier & rerunning');
+        assert.deepEqual([updating.icon, updating.tone], ['check-slash', 'success'], 'green refresh-arc checkmark when completed earlier & rerunning');
 
         // Requesting research during Review marks completed Research, Plan, and Implement as partial-repeat (updating)
         let reviewSession = buildScenario('review', Date.parse(NOW));
@@ -516,17 +515,29 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.match(afterHtml, /data-key="research-req-undo"/);
     });
 
-    it('removes #skillsBar, #needsBtn, and #shortcutsBtn from ui/index.html, moves shortcuts into #appearanceMenu, and uses status icon in context bar', async () => {
+    it('keeps ui/index.html shell free of removed bars, uses a distinct #i-check-slash glyph, and keeps reviewSheet copy current', async () => {
         const htmlText = await fs.readFile(new URL('../ui/index.html', import.meta.url), 'utf8');
-        const appText = await fs.readFile(new URL('../ui/app.mjs', import.meta.url), 'utf8');
         assert.doesNotMatch(htmlText, /id="skillsBar"/, 'dedicated Optional phases strip removed');
         assert.doesNotMatch(htmlText, /id="needsBtn"/, 'standalone All clear / Needs you button removed');
         assert.doesNotMatch(htmlText, /id="shortcutsBtn"/, 'standalone Keyboard shortcuts button removed');
-        assert.match(htmlText, /id="i-check-slash"/, 'check-slash sprite icon added');
+        assert.doesNotMatch(htmlText, /role="tablist"[^>]*id="phaseRail"/, 'phaseRail container does not directly wrap non-tab sub-skill controls in role=tablist');
         assert.match(htmlText, /id="appearanceMenu"[\s\S]*id="openShortcutsBtn"[\s\S]*View keyboard shortcuts/, 'shortcuts moved into Appearance & settings menu');
         assert.match(htmlText, /id="liveBtn"[\s\S]*id="liveNeedsCount"/, '#liveBtn carries overloaded needs count slot');
-        assert.match(appText, /context-status-icon/, 'context bar renders icon-only phase status indicator with tooltip');
-        assert.doesNotMatch(appText, /context-next/, 'separate Next pill removed from context bar');
+
+        const checkSlashSymbol = htmlText.match(/<symbol id="i-check-slash"[^>]*>([\s\S]*?)<\/symbol>/)?.[1] ?? '';
+        const slashCircleSymbol = htmlText.match(/<symbol id="i-slash-circle"[^>]*>([\s\S]*?)<\/symbol>/)?.[1] ?? '';
+        assert.ok(checkSlashSymbol.length > 0 && slashCircleSymbol.length > 0);
+        assert.notEqual(checkSlashSymbol, slashCircleSymbol, '#i-check-slash has a distinct non-color shape from #i-slash-circle');
+        assert.match(checkSlashSymbol, /M5\.25 8\.5l1\.9 1\.9 3\.6-3\.9/, '#i-check-slash includes a checkmark inside its refresh arc');
+
+        // Empty reviewSheet guidance points to current controls rather than the removed Optional phases bar (RF-005)
+        const emptySheetText = textOf(html(components.reviewSheet(makeContext(buildScenario('plan', Date.parse(NOW)), 'plan'))));
+        assert.doesNotMatch(emptySheetText, /Optional phases bar/);
+        assert.match(emptySheetText, /phase rail, the Research tab, or Workflow preferences/);
+
+        // Source popover heading is programmatically focusable for keepingFocus fallback (RF-003)
+        const popoverHtml = html(components.sourcePopoverContent(makeContext(buildScenario('plan', Date.parse(NOW)), 'plan'), { artifact: '.copilot-tracking/plans/sample-plan.md', updatedAt: NOW }));
+        assert.match(popoverHtml, /id="sourcePopoverTitle"[^>]*tabindex="-1"/);
     });
 
     it('renders clickable jump-to-edit executionPlanBadges and Workflow preferences UI', () => {
@@ -778,7 +789,7 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         const session = buildScenario('plan', Date.parse(NOW));
         const ctx = makeContext(session, 'plan');
         const popHtml = html(components.sourcePopoverContent(ctx, session.phases.plan));
-        assert.match(popHtml, /id="sourcePopoverTitle">Source file<\/h3>/);
+        assert.match(popHtml, /id="sourcePopoverTitle"[^>]*>Source file<\/h3>/);
         assert.match(popHtml, /class="source-popover-path">/);
         assert.match(popHtml, /Updated /);
         assert.match(popHtml, /data-key="source-copy-path"/);
@@ -795,15 +806,15 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.equal(basePrefs.activeCount, 3, 'counts only non-default executionPlan entries without agent-decided skills');
 
         // Both Challenge (running with artifact) and Refine (completed with refinement assessment) show View buttons in optionalSkillControl
-        const runningChallenge = html(components.optionalSkillControl(makeContext(session, 'review'), 'challenger', { variant: 'row' }));
-        const completedRefine = html(components.optionalSkillControl(makeContext(session, 'review'), 'refine', { variant: 'row' }));
+        const runningChallenge = html(components.optionalSkillControl(makeContext(session, 'review'), 'challenger'));
+        const completedRefine = html(components.optionalSkillControl(makeContext(session, 'review'), 'refine'));
         assert.match(runningChallenge, /data-key="skill-view-challenger"[^>]*aria-label="View Challenge artifact"/);
         assert.match(completedRefine, /data-key="skill-view-refine"[^>]*aria-label="View Refine in Review"/);
 
         // When user/canvas skips Challenge, badge reads "Skipped" (not "Optional"), View remains available, and Active & pending shows "Challenge: Skipped"
         const skipped = setOptionalSkill(session, { skill: 'challenger', status: 'skipped', decidedBy: 'canvas', reason: 'Skipped by user' }, NOW).session;
         const skippedCtx = makeContext(skipped, 'review');
-        const skippedControl = html(components.optionalSkillControl(skippedCtx, 'challenger', { variant: 'row' }));
+        const skippedControl = html(components.optionalSkillControl(skippedCtx, 'challenger'));
         assert.match(textOf(skippedControl), /Challenge\s+Skipped/);
         assert.match(skippedControl, /data-key="skill-view-challenger"/, 'View stays available on skipped Challenge with artifact');
         const skippedPrefs = components.collectWorkflowPreferences(skippedCtx);
@@ -850,9 +861,9 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.doesNotMatch(reviewBadgeText, /wrong-walkthrough-model/);
 
         // Completed plan_critique offers View when outside Plan, and omits it on Plan
-        const implCritique = html(components.optionalSkillControl(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement'), 'plan_critique', { variant: 'row' }));
+        const implCritique = html(components.optionalSkillControl(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement'), 'plan_critique'));
         assert.match(implCritique, /data-key="skill-view-plan_critique"/);
-        const planCritique = html(components.optionalSkillControl(makeContext(planSession, 'plan'), 'plan_critique', { variant: 'row' }));
+        const planCritique = html(components.optionalSkillControl(makeContext(planSession, 'plan'), 'plan_critique'));
         assert.doesNotMatch(planCritique, /data-key="skill-view-plan_critique"/);
 
         // When refine is included by agent during Review (before refinement completes), Review view shows a live Disable button
@@ -902,7 +913,7 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         let session = buildScenario('implement', Date.parse(NOW));
         const ctx = makeContext(session, 'implement');
         ctx.act = { ...ctx.act, toggleOptionalSkill: (skill, action) => calls.push(['toggle', skill, action]), undoSkillControl: (skill, id) => calls.push(['undo', skill, id]) };
-        const pill = components.optionalSkillControl(ctx, 'refine', { compact: true });
+        const pill = components.optionalSkillControl(ctx, 'refine');
         const keyOf = (el) => el.dataset?.key ?? el.getAttribute?.('data-key');
         const disableBtn = elements(pill).find((el) => keyOf(el) === 'skill-disable-refine');
         assert.ok(disableBtn);
@@ -912,13 +923,90 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         session = createFeedback(session, { kind: 'skill-control', skill: 'refine', action: 'disable' }, NOW).session;
         const pendingCtx = makeContext(session, 'implement');
         pendingCtx.act = ctx.act;
-        const pendingPill = components.optionalSkillControl(pendingCtx, 'refine', { compact: true });
+        const pendingPill = components.optionalSkillControl(pendingCtx, 'refine');
         const undoBtn = elements(pendingPill).find((el) => keyOf(el) === 'skill-undo-refine');
         assert.ok(undoBtn);
         undoBtn.listeners.click.forEach((fn) => fn());
         assert.equal(calls.length, 2);
         assert.equal(calls[1][0], 'undo');
         assert.equal(calls[1][1], 'refine');
+    });
+
+    it('cancels and guards detached modelCombobox timers across re-renders and No subagents switches, and deduplicates draft lines in collectWorkflowPreferences', () => {
+        const session = buildScenario('implement', Date.parse(NOW));
+        const ctx = makeContext(session, 'implement');
+        ctx.ui.openDetails.add('workflow-prefs');
+        ctx.ui.prefDraft = { selected: 'implement', phase: 'implement', target: 'new-session', subagents: 'use', model: '', note: '' };
+        ctx.act = {
+            patchWorkflowPrefDraft(patch) {
+                ctx.ui.prefDraft = { ...ctx.ui.prefDraft, ...patch };
+                if (ctx.ui.prefDraft.subagents === 'none') {
+                    ctx.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
+                }
+            },
+        };
+
+        const scheduled = new Map();
+        const cleared = [];
+        let nextId = 1;
+        const prevWindow = globalThis.window;
+        globalThis.window = {
+            setTimeout(fn) {
+                const id = nextId++;
+                scheduled.set(id, fn);
+                return id;
+            },
+            clearTimeout(id) {
+                cleared.push(id);
+                scheduled.delete(id);
+            },
+        };
+        try {
+            const panel1 = components.workflowPreferencesPanel(ctx);
+            const input1 = panel1.querySelector('#pref-model');
+            input1.isConnected = true;
+            input1.value = 'gemini';
+            input1.listeners.input[0]({ target: input1 });
+            assert.equal(scheduled.size, 1, 'schedules one debounced filter timer');
+            const [timerId, staleCallback] = [...scheduled.entries()][0];
+            assert.equal(ctx.ui.modelComboTimer, timerId);
+
+            // Switch to No subagents and re-render before the 150ms timer fires
+            ctx.ui.prefDraft = { ...ctx.ui.prefDraft, subagents: 'none' };
+            input1.isConnected = false;
+            components.workflowPreferencesPanel(ctx);
+            assert.ok(cleared.includes(timerId), 're-render cancels pending debounce timer stored on ctx.ui');
+            assert.equal(ctx.ui.modelComboTimer, 0);
+
+            // Even if an already-queued callback executes after detach/disable, guards prevent reopening modelCombo
+            staleCallback();
+            assert.equal(ctx.ui.modelCombo?.open ?? false, false, 'detached/disabled timer never reopens modelCombo');
+        } finally {
+            if (prevWindow === undefined) delete globalThis.window;
+            else globalThis.window = prevWindow;
+        }
+
+        // RF-006: collectWorkflowPreferences with a draft override replaces (never duplicates) the edited phase's line
+        const baseLines = components.collectWorkflowPreferences(ctx).lines;
+        assert.equal(baseLines.filter((line) => line.startsWith('Implement:')).length, 1);
+        const replaced = components.collectWorkflowPreferences(ctx, {
+            phase: 'implement',
+            target: 'coordinator',
+            subagents: 'none',
+            model: 'gemini-4-hydrogen',
+            note: 'Run locally without subagents',
+        });
+        const implLines = replaced.lines.filter((line) => line.startsWith('Implement:'));
+        assert.deepEqual(implLines, ['Implement: Coordinator, No subagents, Run locally without subagents'], 'replaces existing Implement line and omits disabled model');
+
+        const clearedDraft = components.collectWorkflowPreferences(ctx, {
+            phase: 'implement',
+            target: 'current-session',
+            subagents: 'auto',
+            model: '',
+            note: '',
+        });
+        assert.equal(clearedDraft.lines.filter((line) => line.startsWith('Implement:')).length, 0, 'clearing draft to defaults omits the phase line');
     });
 
     it('renders Refinement-only review with refine isolation badge cleanly', () => {

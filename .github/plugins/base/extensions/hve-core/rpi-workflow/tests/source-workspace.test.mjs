@@ -310,6 +310,10 @@ describe('loading and importing a task', () => {
         assert.equal(documentName('.copilot-tracking/changes/2026-10-28/task-board-polish-changes.md', 'changes'), 'task-board-polish');
         assert.equal(documentName('.copilot-tracking/reviews/logs/2026-10-28/task-board-polish-review-3.md', 'review'), 'task-board-polish', 'a new review of the same work names it');
         assert.equal(documentName('.copilot-tracking/research/2026-10-27/old-work-research-2.md', 'research'), 'old-work-research-2', 'a trailing number stays in the name');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-walkthrough.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-walkthrough-2.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-decisions.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-decisions-2.md', 'walkthrough'), 'task-board-polish');
         assert.equal(documentName('notes/plan.md', 'plan'), 'plan');
     });
 
@@ -557,7 +561,7 @@ describe('loading and importing a task', () => {
         assert.ok(afterCreate.session.plan.phases.length >= 1);
     });
 
-    it('reads active model IDs from optional scripts/linting/model-catalog.json without failing when absent', async () => {
+    it('reads active model IDs from optional scripts/linting/model-catalog.json, memoizes hits, and invalidates on edits, deletions, or symlinks', async (t) => {
         const emptyRepo = path.join(tmp, 'no-catalog');
         await fs.mkdir(emptyRepo, { recursive: true });
         assert.deepEqual(await readWorkspaceModels(emptyRepo), []);
@@ -572,7 +576,42 @@ describe('loading and importing a task', () => {
                 { id: 'old-model-1', status: 'deprecated' },
             ],
         }));
-        assert.deepEqual((await readWorkspaceModels(withCatalog)).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
+
+        let reads = 0;
+        const countingFs = {
+            readFile: (...args) => {
+                reads += 1;
+                return fs.readFile(...args);
+            },
+        };
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.equal(reads, 1, 'reads catalog once on initial load');
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.equal(reads, 1, 'serves unchanged catalog from cache without re-reading');
+
+        // Edit catalog -> invalidates cache immediately
+        await fs.writeFile(catalogPath, JSON.stringify({
+            models: [
+                { id: 'claude-sonnet-5.5', status: 'ga' },
+                { id: 'gemini-4-carbon', status: 'ga' },
+                { id: 'retired-model', status: 'retired' },
+            ],
+        }));
+        const bumped = new Date(Date.now() + 5000);
+        await fs.utimes(catalogPath, bumped, bumped);
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['claude-sonnet-5.5', 'gemini-4-carbon']);
+        assert.equal(reads, 2, 're-reads catalog after modification');
+
+        // Delete catalog -> returns [] immediately
+        await fs.rm(catalogPath);
+        assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
+
+        // Replace with symlink -> trust boundary rejects immediately without serving stale cache
+        const outsideCatalog = path.join(tmp, 'outside-model-catalog.json');
+        await fs.writeFile(outsideCatalog, JSON.stringify({ models: [{ id: 'leaked-model', status: 'ga' }] }));
+        if (await symlinkOrSkip(t, outsideCatalog, catalogPath, 'file')) {
+            assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
+        }
     });
 
     it('changes the signature when a watched file, a state in the session, or a skipped file changes', async () => {

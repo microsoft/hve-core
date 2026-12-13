@@ -124,9 +124,9 @@ describe('the picker\'s sessions in open input', () => {
     });
 
     it('opens Not connected for a list alone, as for an empty input, and leaves an open canvas as it is', async () => {
-        const { target, sessions } = splitOpenInput(validateOpenInput({ sessions: [FIRST] }, makeError));
-        assert.deepEqual([target, sessions], [{}, [FIRST]]);
-        assert.deepEqual(splitOpenInput(validateOpenInput({}, makeError)), { target: {}, sessions: undefined });
+        const { target, sessions, models } = splitOpenInput(validateOpenInput({ sessions: [FIRST] }, makeError));
+        assert.deepEqual([target, sessions, models], [{}, [FIRST], undefined]);
+        assert.deepEqual(splitOpenInput(validateOpenInput({}, makeError)), { target: {}, sessions: undefined, models: undefined });
         assert.deepEqual(splitOpenInput(validateOpenInput({ sessions: [FIRST], task: 'current' }, makeError)).target, { task: 'current' });
         assert.deepEqual((await sources.prepare(target)).source, notConnected('no-input').source);
         for (const instance of [{ open: true, remembered: null }, { open: false, remembered }, { open: false, remembered: null }]) {
@@ -919,6 +919,20 @@ describe('binding a canvas to a Copilot session', () => {
             assert.equal(symRecord.source.kind, 'none', 'symlinked .copilot-tracking is never auto-connected');
         }
         sources.detach(symRecord);
+
+        // 4) Switching to { task: 'sample' } from a bound waiting-for-rpi state opens the sample cleanly (RF-001)
+        const sampleFromWaitDir = path.join(scratch, 'sample-from-wait-repo');
+        const SAMPLE_WAIT_SESSION = 'dddd1111-2222-4333-8444-555566667777';
+        await fs.mkdir(sampleFromWaitDir, { recursive: true });
+        await writeSession(SAMPLE_WAIT_SESSION, [`cwd: ${sampleFromWaitDir}`]);
+        const sampleWaitRecord = { instanceId: 'i-sample-wait', sessionId: '', source: null, server: { streamClients: 0, rebind: () => {} } };
+        sources.attach(sampleWaitRecord, await sources.prepare({ session: SAMPLE_WAIT_SESSION, task: 'current' }));
+        assert.deepEqual([sampleWaitRecord.source.kind, sampleWaitRecord.source.reason, sampleWaitRecord.source.boundSession], ['none', 'waiting-for-rpi', SAMPLE_WAIT_SESSION]);
+        const switchedToSample = await sources.show(sampleWaitRecord, { task: 'sample' });
+        assert.equal(switchedToSample.source.kind, 'sample');
+        assert.equal(sampleWaitRecord.source.kind, 'sample');
+        assert.equal(sampleWaitRecord.sessionId, SCENARIO_ID);
+        sources.detach(sampleWaitRecord);
     });
 
     it('refuses a bound workspace whose tracking folder is a symbolic link', async (t) => {
