@@ -1340,6 +1340,11 @@ details > summary:hover {
   color: var(--cr-bg);
 }
 
+/* Desktop already displays the full "N need you" label; keep the pill badge for paused mode and narrow icon-only mode. */
+.live-btn[data-mode="needs"] .live-needs-count {
+  display: none;
+}
+
 @keyframes cr-live {
   50% {
     opacity: 0.55;
@@ -3708,6 +3713,10 @@ button.badge-btn:focus-visible {
 
   .live-btn {
     padding: 0 8px;
+  }
+
+  .live-btn[data-mode="needs"] .live-needs-count {
+    display: inline-flex;
   }
 
   .rail-list {

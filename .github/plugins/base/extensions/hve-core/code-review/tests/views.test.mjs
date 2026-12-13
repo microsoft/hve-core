@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { REVIEW_PERSPECTIVES } from '../../../../skills/coding-standards/code-review/scripts/lib/model.mjs';
 import {
     areaNonFunctional, arrivals, boardLanes, buildSaveSummary, collectReviewPreferences, commentVector, contextPreferenceBadges, DISPOSITION,
-    effectiveReviewPref, feedbackState, feedbackVector, fileAnnotations, fileLabel, fileStats, fileStatus, filterModels, findingGroups, findingsFor,
+    effectiveReviewPref, feedbackState, feedbackVector, fileAnnotations, fileLabel, fileStats, filterModels, findingGroups, findingsFor,
     findingVectors, hidingNarrowing, hunkAnnotations, needsYou, NOT_EXPLAINED, perspectiveProgress, reasonCoverage, reasonFiles, resolveFocus,
     REVIEWERS, reviewFlow, safeWebUrl, STAGE_STATUS, stageFor, stages, targetPresent, targetSummary, VECTOR, vectorCircleStatus, vectorCounts,
 } from '../ui/views.mjs';
@@ -493,7 +493,7 @@ describe('modernized shell, circle status, and Review preferences helpers', () =
         assert.match(html, /id="navigator"[^>]*\binert\b/);
         assert.equal(html.includes('id="needsBtn"'), false, 'standalone Needs you button is removed');
         assert.equal(html.includes('id="shortcutsBtn"'), false, 'standalone Shortcuts button is removed');
-        assert.match(html, /id="liveBtn"[^>]*id="liveNeedsCount"|id="liveBtn"[\s\S]*?id="liveNeedsCount"/);
+        assert.match(html, /id="liveBtn"[\s\S]*?id="liveNeedsCount"[^>]*aria-hidden="true"/);
         assert.match(html, /id="appearanceMenu"[\s\S]*?id="shortcutSwitch"[\s\S]*?id="openShortcutsBtn"/);
         assert.match(html, /id="steerPrefs"[\s\S]*?id="steerTitle"/);
         assert.match(html, /id="sourcePopover"/);
@@ -502,8 +502,17 @@ describe('modernized shell, circle status, and Review preferences helpers', () =
         assert.match(css, /\.context-bar\s*\{[\s\S]*?top:\s*-1px/);
         assert.match(css, /\.context-bar::before\s*\{/);
         assert.match(css, /\.board-dock::before\s*\{/);
+        assert.match(css, /\.live-btn\[data-mode="needs"\]\s+\.live-needs-count\s*\{\s*display:\s*none;/);
+        assert.match(css, /@media \(max-width: 719px\)[\s\S]*?\.live-btn\[data-mode="needs"\]\s+\.live-needs-count\s*\{\s*display:\s*inline-flex;/);
         assert.match(css, /\.model-combo\.is-disabled\s+\.model-combo-input/);
         assert.match(css, /\.btn-action\s*\{/);
+
+        const appJs = await fs.readFile(new URL('../ui/app.mjs', import.meta.url), 'utf8');
+        assert.match(appJs, /ui\.modelComboTimer\s*=\s*window\.setTimeout/);
+        assert.match(appJs, /if \(!inputEl\.isConnected \|\| inputEl\.disabled \|\| ui\.prefDraft\?\.subagents === 'none'\) return;/);
+        assert.match(appJs, /\$\('sourcePopover'\)\.addEventListener\('focusout'/);
+        assert.match(appJs, /\$\('workspace'\)\.addEventListener\('focusin'[\s\S]*?\.review-prefs input[\s\S]*?pauseForInput\(\)/);
+        assert.match(appJs, /const disconnected = ui\.live === 'reconnecting' \|\| ui\.live === 'connecting';/);
     });
 
     it('derives repeating review stage and vector circle statuses cleanly', () => {
@@ -584,5 +593,8 @@ describe('modernized shell, circle status, and Review preferences helpers', () =
         assert.deepEqual(filterModels(['claude-sonnet-5.5', 'gemini-4-neon', 'gpt-6.2-sol'], 'GEM'), ['gemini-4-neon']);
         assert.equal(filterModels(['a', 'b'], '').length, 2);
         assert.match(buildSaveSummary(view, { scope: 'rai', target: 'new-session', subagents: 'none', model: 'ignored', note: 'Opt-in only' }), /RAI: New session, No subagents, Opt-in only/);
+        const replaced = buildSaveSummary(view, { scope: 'functional', target: 'coordinator', subagents: 'none', model: 'ignored', note: 'Updated note' });
+        assert.equal(replaced.match(/Functional:/g)?.length, 1, 'draft override replaces existing scope line without duplicating');
+        assert.match(replaced, /Functional: Coordinator, No subagents, Updated note/);
     });
 });

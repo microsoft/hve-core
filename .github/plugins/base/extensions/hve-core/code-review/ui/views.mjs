@@ -841,9 +841,10 @@ export function effectiveReviewPref(view, scope) {
 
 /**
  * Collects active and pending review preferences (reviewer toggles, execution overrides, and save-instructions)
- * for the collapsible Review preferences drawer and its summary badge.
+ * for the collapsible Review preferences drawer and its summary badge. When `draftOverride` is supplied, its
+ * edited scope replaces any active/pending line for that scope so at most one line is emitted per scope.
  */
-export function collectReviewPreferences(view) {
+export function collectReviewPreferences(view, draftOverride = null) {
     const items = [];
     const lines = [];
     const scopesWithOverrides = new Set();
@@ -881,9 +882,10 @@ export function collectReviewPreferences(view) {
             const list = [];
             if (pref.target && pref.target !== 'current-session') list.push(PREF_TARGET_META[pref.target]?.label ?? pref.target);
             if (pref.subagents && pref.subagents !== 'auto') list.push(PREF_SUBAGENT_META[pref.subagents]?.label ?? pref.subagents);
-            if (pref.subagents !== 'none' && pref.model) list.push(`Model: ${pref.model}`);
+            if (pref.subagents !== 'none' && pref.model?.trim?.()) list.push(`Model: ${pref.model.trim()}`);
             return list;
         };
+        let scopeLine = null;
         if (pendingPref?.pref) {
             scopesWithOverrides.add(scope);
             const chips = chipsOf(pendingPref.pref);
@@ -901,7 +903,7 @@ export function collectReviewPreferences(view) {
                 status: pendingPref.status === 'queued' ? 'pending' : 'sent',
                 undoable: pendingPref.status === 'queued',
             });
-            lines.push(`${entry.label}: ${summary}`);
+            scopeLine = `${entry.label}: ${summary}`;
         } else if (savedPref) {
             const chips = chipsOf(savedPref);
             const note = savedPref.note || null;
@@ -919,9 +921,16 @@ export function collectReviewPreferences(view) {
                     status: 'active',
                     undoable: false,
                 });
-                lines.push(`${entry.label}: ${[...chips, ...(note ? [note] : [])].join(', ')}`);
+                scopeLine = `${entry.label}: ${[...chips, ...(note ? [note] : [])].join(', ')}`;
             }
         }
+        if (draftOverride && draftOverride.scope === scope) {
+            const draftChips = chipsOf(draftOverride);
+            const draftNote = draftOverride.note?.trim() || null;
+            const draftParts = [...draftChips, ...(draftNote ? [draftNote] : [])];
+            scopeLine = draftParts.length ? `${entry.label}: ${draftParts.join(', ')}` : null;
+        }
+        if (scopeLine) lines.push(scopeLine);
     }
 
     for (const dest of ['agents-md', 'code-review-skill']) {
@@ -993,20 +1002,8 @@ export function contextPreferenceBadges(view, scope = 'functional') {
 
 /** Builds a concise summary of active/pending/draft preferences for `save-instructions`. */
 export function buildSaveSummary(view, draft = null) {
-    const summary = collectReviewPreferences(view);
-    const lines = [...summary.lines];
-    if (draft?.scope) {
-        const parts = [];
-        if (draft.target && draft.target !== 'current-session') parts.push(PREF_TARGET_META[draft.target]?.label ?? draft.target);
-        if (draft.subagents && draft.subagents !== 'auto') parts.push(PREF_SUBAGENT_META[draft.subagents]?.label ?? draft.subagents);
-        if (draft.subagents !== 'none' && draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
-        if (draft.note?.trim()) parts.push(draft.note.trim());
-        if (parts.length) {
-            const line = `${PERSPECTIVE[draft.scope] ?? draft.scope}: ${parts.join(', ')}`;
-            if (!lines.includes(line)) lines.push(line);
-        }
-    }
-    return lines.length
-        ? `Save these Code Review preferences permanently: ${lines.join('; ')}.`
+    const summary = collectReviewPreferences(view, draft);
+    return summary.lines.length
+        ? `Save these Code Review preferences permanently: ${summary.lines.join('; ')}.`
         : 'Save the current Code Review preferences as durable defaults for future reviews.';
 }
