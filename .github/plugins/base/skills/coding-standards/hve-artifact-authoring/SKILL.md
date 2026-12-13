@@ -10,7 +10,7 @@ user-invocable: true
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "2.0.0"
-  last_updated: "2026-12-09"
+  last_updated: "2026-12-13"
 ---
 
 # HVE Artifact Authoring
@@ -27,7 +27,7 @@ Author crisp, high-signal agents, instructions, and skills that follow HVE Core'
 | Instruction (`.instructions.md`) | Conventions applied to matching paths                         | `applyTo` glob                     |
 | Skill (`SKILL.md`)               | Reusable workflow, domain knowledge, references, or utilities | Semantic match or slash invocation |
 
-Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness does not load `.prompt.md` files; build repeatable entry points as user-invocable skills with `argument-hint`. Keep dedicated `.agent.md` subagent files rare: author one only when you need consistent specific instructions, explicit `tools:` scoping (granting or restricting tools), or shared instructions/templates preloaded via `skills:` from hidden skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered) to keep internal skills out of the ambient model catalog. Otherwise, let the running parent dispatch a standard subagent directly with tailored instructions and tell it which skills to use.
+Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness does not load `.prompt.md` files; build repeatable entry points as user-invocable skills with `argument-hint`. Keep dedicated `.agent.md` subagent files rare; follow the rare-subagent criteria in `hve-builder.instructions.md`, and otherwise let the running parent dispatch a standard subagent directly.
 
 ## Flow
 
@@ -40,12 +40,11 @@ Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness
 
 ## Frontmatter Contract
 
-Read [references/frontmatter-schemas.md](references/frontmatter-schemas.md) before selecting fields.
+Read [references/frontmatter-schemas.md](references/frontmatter-schemas.md) as the canonical supported-field reference before selecting fields.
 
 * Put YAML frontmatter first. Treat `description` on skills, instructions, and subagents the same as agent instructions: state only what it does and when it applies, with no marketing qualifiers or filler.
 * Treat agent and subagent `tools:` as user-managed and opaque.
-* Agent frontmatter supports optional scalar `model` (Copilot App model ID or catalog name), `reasoning-effort`, `context-tier`, `skills`, and `hooks`. Omit `model` on reusable subagents so parents can route by model family at dispatch time unless a fixed model is required.
-* Never add `handoffs`, `agents`, or `argument-hint` to agents; never add `tools`, `model`, `skills`, or `applyTo` to skills.
+* Omit `model` on reusable subagents so parents can route by model family at dispatch time unless a pinned model is required.
 * Set `user-invocable: false` on background subagents. Use `applyTo` only on instruction files.
 
 ## Package and Documentation Contract
@@ -58,13 +57,7 @@ Keep artifacts and their references inside their owning topic plugin directory. 
 
 ## Delegation and Subagent Model Routing
 
-Delegate work that gains parallel speedup, fresh-context isolation (such as independent review of canonical disk artifacts and `git diff`), or token efficiency. Keep small, tightly coupled edits inline.
-
-Prefer dispatching a standard subagent directly from the running parent with tailored instructions (naming any skills it should use). Author a dedicated `.agent.md` subagent file only when consistent specific instructions, explicit `tools:` scoping, or `skills:` preloading of hidden (`disable-model-invocation: true`) skills is genuinely needed.
-
-Every subagent dispatch defines inputs, read/write boundaries, return shape, consuming step, and **explicit `model`, `reasoning_effort`, and `context_tier`** parameters chosen from the live models exposed by the subagent tool, matched to task complexity and defaulting to the latest models in the calling model's family. User and repository instructions always override these defaults.
-
-When dispatching a dedicated custom subagent, name it in the parent body by `name`. Subagents receive no custom instructions, so supply required rules via the dispatch prompt, the subagent body, or a preloaded skill.
+Follow the delegation, rare-subagent, and explicit same-family `model`/`reasoning_effort`/`context_tier` routing rules in `hve-builder.instructions.md`. When dispatching a dedicated custom subagent, name it in the parent body by `name` and supply required rules via the dispatch prompt, subagent body, or a preloaded skill.
 
 ## Tracking and Validation
 

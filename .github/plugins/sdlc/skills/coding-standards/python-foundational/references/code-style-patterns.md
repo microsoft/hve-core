@@ -1,8 +1,8 @@
 ---
 title: Python Typing, Boundaries, and Testing Patterns
-description: Concrete before/after examples for Sections 1 through 6 of the python-foundational skill checklist
+description: Concrete before/after examples for Sections 1 through 7 of the python-foundational skill checklist
 author: microsoft/hve-core
-ms.date: 2026-12-09
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - python
@@ -15,7 +15,7 @@ estimated_reading_time: 4
 
 # Python Typing, Boundaries, and Testing Patterns
 
-Concrete before/after examples supporting Sections 1–6 of the `python-foundational` checklist.
+Concrete before/after examples supporting Sections 1–7 of the `python-foundational` checklist.
 
 ## Closed Sets with `StrEnum`
 
@@ -111,6 +111,23 @@ class InvoicePayload(BaseModel):
     amount: Decimal
 
 
+# Avoid: mirror dataclass and field-copying converter with no added invariant
+@dataclass(frozen=True)
+class InvoiceDomain:
+    reference: str
+    status: InvoiceStatus
+    amount: Decimal
+
+
+def to_domain(payload: InvoicePayload) -> InvoiceDomain:
+    return InvoiceDomain(
+        reference=payload.reference,
+        status=payload.status,
+        amount=payload.amount,
+    )
+
+
+# Prefer: pass the validated Pydantic model directly inward
 def ingest_invoice(raw_json: bytes, audit: LedgerAudit) -> None:
     invoice = InvoicePayload.model_validate_json(raw_json)
     process_invoice(invoice, audit)
@@ -151,6 +168,24 @@ def test_summarize_paid_totals_only_paid_invoices() -> None:
     assert total == Decimal("40.00")
     assert audit.events == ["summary"]
 ```
+
+## Seams, Scope & Proportionality
+
+Use a `Protocol` when callers or tests need to substitute a collaborator (for example, storage, HTTP clients, or clocks); skip empty wrapper classes over pure internal helpers with a single concrete implementation:
+
+```python
+# Avoid: empty wrapper class over a pure helper with no I/O boundary
+class SlugFormatter:
+    def format(self, title: str) -> str:
+        return title.strip().lower().replace(" ", "-")
+
+
+# Prefer: direct function until a second behavior or boundary seam exists
+def format_slug(title: str) -> str:
+    return title.strip().lower().replace(" ", "-")
+```
+
+Keep diffs tightly scoped to the task and proportionate to the problem (extracting shared validation calls for one typed helper, not an event bus). Before flagging or removing seemingly unused code, confirm it is not a `Protocol` implementation, framework hook, public API, or external entry point.
 
 ## Tooling Verification Commands
 

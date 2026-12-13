@@ -6,7 +6,7 @@ user-invocable: false
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "2.0"
-  last_updated: "2026-12-09"
+  last_updated: "2026-12-13"
 ---
 
 # Python Foundational Coding Standards
@@ -55,10 +55,9 @@ High-signal Python engineering standards focused on recurring defects that stati
 
 ## References
 
-| File                                                        | Covers       | Purpose                                                                                      |
-|-------------------------------------------------------------|--------------|----------------------------------------------------------------------------------------------|
-| [code-style-patterns.md](references/code-style-patterns.md) | Sections 1–6 | Concrete before/after examples for StrEnum, typed models, Protocol DI, boundaries, and fakes |
-| [design-principles.md](references/design-principles.md)     | Sections 3,7 | Guidance on avoiding premature indirection, mirror models, and disproportionate changes      |
+| File                                                        | Covers       | Purpose                                                                                             |
+|-------------------------------------------------------------|--------------|-----------------------------------------------------------------------------------------------------|
+| [code-style-patterns.md](references/code-style-patterns.md) | Sections 1–7 | Concrete before/after examples for StrEnum, typed models, Protocol DI, boundaries, fakes, and scope |
 
 ## Severity Rubric
 

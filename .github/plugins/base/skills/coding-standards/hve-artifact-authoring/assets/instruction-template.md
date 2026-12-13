@@ -16,11 +16,9 @@ applyTo: '**/*.ext'
 * Guideline one
 * Guideline two
 
-<!-- <example-topic1> -->
 ```text
 [Example code]
 ```
-<!-- </example-topic1> -->
 
 ## [Topic 2]
 

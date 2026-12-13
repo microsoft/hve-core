@@ -8,7 +8,7 @@ Use this reference when dispatching isolated work from `hve-builder`. Every disp
 
 ## Explicit Subagent Parameters
 
-Whenever dispatching a review subagent or any other subagent, explicitly pass `model`, `reasoning_effort`, and `context_tier` from the live models exposed by the subagent tool, matching them to the review scope and defaulting to the latest models in the calling model's family (see [artifact-types.md](artifact-types.md)). User and repository instructions always override these defaults.
+Pass explicit `model`, `reasoning_effort`, and `context_tier` on every subagent dispatch following the same-family routing rule in [requirements-catalog.md](requirements-catalog.md) (Section 5) and [artifact-types.md](artifact-types.md).
 
 ## `rpi-research` Bridge
 

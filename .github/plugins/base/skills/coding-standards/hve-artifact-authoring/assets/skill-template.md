@@ -12,6 +12,11 @@ user-invocable: true
 
 State the desired outcome.
 
+## Success Criteria
+
+* Criterion one
+* Criterion two
+
 ## Flow
 
 1. Step one.
@@ -21,11 +26,6 @@ State the desired outcome.
 
 * Required input
 * Optional constraint
-
-## Success Criteria
-
-* Criterion one
-* Criterion two
 
 ## Constraints
 

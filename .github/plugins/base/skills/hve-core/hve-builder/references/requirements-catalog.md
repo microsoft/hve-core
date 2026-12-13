@@ -27,7 +27,7 @@ Before editing an existing artifact, capture its purpose, activation, inputs, ou
 
 ## 2. Outcome, Structure & Signal Density
 
-* **Outcome before process:** lead with the desired end state (`## Goal`) before procedural steps (`## Flow`), and define checkable `## Success Criteria` (placed directly after `## Goal` or after `## Flow`/`## Inputs` per the standard skill template).
+* **Outcome before process:** lead with the desired end state before procedural steps, and make success criteria and stop rules explicit and checkable.
 * **Frontier signal density:** encode non-obvious invariants, codebase conventions, and real failure modes models still hit; strip basic language syntax, stdlib trivia, and generic textbook rules frontier models already follow.
 * **Stop rules & missing evidence:** define when to stop and how to surface gaps honestly so missing evidence never becomes a silent pass.
 * **Explain non-obvious constraints once:** state the reason behind a non-obvious rule at its narrowest scope; reserve forceful wording for tested, enforceable, or safety-critical boundaries.
@@ -79,7 +79,7 @@ Evaluate against current requirements before removing; do not delete required be
 * Leaving subagent `model`, `reasoning_effort`, and `context_tier` unset (silently inheriting a slower or more expensive calling model).
 * Self-reviewing authored work in the same context when fresh-context subagent review is available.
 * Teaching basic language syntax, stdlib APIs, or textbook conventions frontier models already know.
-* Mandatory STRIDE threat models, security classification boilerplate, or RAI disclaimers on simple local skills with no external trust boundary.
+* Mandatory STRIDE threat models or RAI disclaimers on simple local skills with no external trust boundary.
 * Persona-only prompts, all-caps persistence directives, repeated rules, and manual chain-of-thought ("think step by step") prose.
 * Redundant status-field closeout tables that bury the actual answer.
 * Fixed iteration loops, arbitrary numeric caps, and `.prompt.md` files (use user-invocable skills instead).

@@ -16,11 +16,11 @@ Apply discovered extensions under strict precedence: platform safety controls â†
 
 ## Authoring Extension Subagents (Rare)
 
-Most extensions should be instructions or skills so the running parent can dispatch standard subagents directly and tell them which skills to use. Author a dedicated `.agent.md` subagent only when you need consistent specific instructions across callers, explicit `tools:` scoping, or hidden-skill preloading (`disable-model-invocation: true` skills loaded via `skills:`).
+Most extensions should be instructions or skills; author a dedicated `.agent.md` subagent only when it meets the rare-subagent criteria in [requirements-catalog.md](requirements-catalog.md) (Section 5).
 
 * **Routing `description`:** state specialization, trigger ("Use when ..."), expected inputs, and read-only/advisory return contract.
 * **Stable `name`:** unique and namespaced; parents dispatch by `name`, not file path.
-* **Model routing:** omit static `model` in shared extension subagents so calling parents can choose family-matched `model`, `reasoning_effort`, and `context_tier` at dispatch time (see [artifact-types.md](artifact-types.md)). Set a scalar `model` only when the extension genuinely requires a fixed model.
+* **Model routing:** follow the static-frontmatter rule in [artifact-types.md](artifact-types.md) (omit `model` on reusable extensions unless a pinned model is required).
 * **Host registration:** ensure the subagent is not marked `disable-model-invocation: true`, and in `hve-core`, include it via `npm run plugin:sync`. Treat `tools:` as user-managed under the Tool-configuration boundary.
 
 ## Extending Another HVE Workflow

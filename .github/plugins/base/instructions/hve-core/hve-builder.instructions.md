@@ -9,7 +9,7 @@ Apply these conventions whenever creating or updating Copilot customization arti
 
 ## Outcome and Structure
 
-* Lead with the desired outcome (`## Goal`) before procedural steps (`## Flow`); define checkable `## Success Criteria`, which may follow `## Goal` directly or follow `## Flow`/`## Inputs` per the standard skill template.
+* Lead with the desired outcome before procedural steps, and make success criteria and stop rules explicit and checkable.
 * Keep instructions concise and high-signal. Encode non-obvious invariants, real failure modes, and project-specific conventions; omit basic language syntax, stdlib trivia, or generic engineering advice frontier models already follow.
 * Explain non-obvious constraints once at their narrowest useful scope. Reserve forceful wording for safety or enforced boundaries.
 * Use Markdown headings consistently. Add templates, schemas, or examples only when they prevent observed drift or define a stable contract.
