@@ -54,7 +54,7 @@ export function legendContent() {
                 h('dt', null, h('span', { class: 'legend-badges' }, badge({ icon: 'check-circle', label: 'Completed', tone: 'success' }))),
                 h('dd', null, 'Phase completed.'),
                 h('dt', null, h('span', { class: 'legend-badges' }, badge({ icon: 'check-slash', label: 'Updating', tone: 'success' }))),
-                h('dd', null, 'Completed earlier and scheduled to update or partially repeat with new information (for example after requesting Research).'),
+                h('dd', null, 'Refresh arc with checkmark: completed earlier and scheduled to update or partially repeat with new information (for example after requesting Research).'),
                 h('dt', null, h('span', { class: 'legend-badges' }, badge({ icon: 'slash-circle', label: 'Disabled', tone: 'muted' }))),
                 h('dd', null, 'Optional phase explicitly disabled.'),
                 h('dt', null, h('span', { class: 'legend-badges' }, badge(PHASE_STATUS.provided))),

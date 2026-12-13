@@ -1035,7 +1035,7 @@ export function sourcePopoverContent(ctx, record) {
     const isRpi = ctx.data.session.source?.kind === 'rpi';
     const full = record.updatedAt ? fullTime(record.updatedAt) : null;
     return [
-        h('h3', { class: 'menu-title', id: 'sourcePopoverTitle', text: 'Source file' }),
+        h('h3', { class: 'menu-title', id: 'sourcePopoverTitle', tabindex: '-1', text: 'Source file' }),
         record.artifact ? h('code', { class: 'source-popover-path', text: record.artifact }) : h('p', { class: 'meta', text: 'No artifact file recorded for this phase yet.' }),
         record.updatedAt
             ? h('p', { class: 'meta source-popover-updated', title: isRpi ? `The file last changed ${full}. The canvas reads it again whenever it changes.` : full },
@@ -1050,19 +1050,16 @@ export function sourcePopoverContent(ctx, record) {
 }
 
 /**
- * One optional phase control as a fixed-height equal-width slot (`variant: 'chip'`) for `#skillsBar`
- * or a flat borderless row (`variant: 'row'`) inside contextual Plan/Review cards.
+ * One optional phase control rendered as a compact row inside Workflow preferences or contextual Plan/Review cards.
  *
  * @param {any} ctx
  * @param {string} skillKey
- * @param {{ compact?: boolean, variant?: 'chip' | 'row', prefix?: string }} [options]
+ * @param {{ prefix?: string }} [options]
  */
 export function optionalSkillControl(ctx, skillKey, options = {}) {
     const meta = OPTIONAL_SKILL_UI[skillKey];
     if (!meta) return null;
-    const { compact = false, prefix = '' } = options;
-    const variant = options.variant ?? (compact ? 'chip' : 'row');
-    const isChip = variant === 'chip';
+    const { prefix = '' } = options;
     const entry = ctx.data.session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
     const pending = ctx.data.view?.pendingSkillControls?.[skillKey] ?? null;
     const statusMeta = optionalSkillStatusMeta(entry);
@@ -1178,20 +1175,6 @@ export function optionalSkillControl(ctx, skillKey, options = {}) {
         `${meta.label}: ${statusMeta.label}`,
         entry.reason ? `Reason: ${entry.reason}` : meta.summary,
     ].join(' — ');
-
-    if (isChip) {
-        return h('div', {
-            class: ['skill-chip', `is-${entry.status}`, pending ? 'is-pending' : null],
-            dataset: { skill: skillKey, skillStatus: entry.status },
-            title: tooltip,
-        },
-        h('span', { class: 'skill-chip-lead' },
-            icon(meta.icon, { className: 'skill-chip-icon' }),
-            h('span', { class: 'skill-chip-name', text: meta.label })),
-        h('span', { class: 'skill-chip-trail' },
-            pendingBadge ?? badge(statusMeta, { title: entry.reason ?? meta.summary }),
-            actions.length ? h('span', { class: 'skill-chip-actions' }, actions) : null));
-    }
 
     return h('div', {
         class: ['skill-row', `is-${entry.status}`, pending ? 'is-pending' : null],
@@ -1323,10 +1306,13 @@ const PHASE_CARD_TONE = Object.freeze({
 /**
  * Summarizes active and pending workflow & optional-phase preferences as structured cards
  * for the collapsible Workflow preferences drawer and as plain lines for Save directives.
+ * When `draftOverride` is passed (for example by `saveWorkflowInstructions`), its edited
+ * phase replaces any active/pending line for that phase so at most one line is emitted per phase.
  *
  * @param {any} ctx
+ * @param {{ phase?: string, target?: string, subagents?: string, model?: string, note?: string } | null} [draftOverride]
  */
-export function collectWorkflowPreferences(ctx) {
+export function collectWorkflowPreferences(ctx, draftOverride = null) {
     const { session, view } = ctx.data;
     const pendingSkills = view?.pendingSkillControls ?? {};
     const pendingPrefs = view?.pendingWorkflowPrefs ?? {};
@@ -1383,9 +1369,10 @@ export function collectWorkflowPreferences(ctx) {
             const chips = [];
             if (entry.target && entry.target !== 'current-session') chips.push(EXECUTION_TARGET_META[entry.target]?.label ?? entry.target);
             if (entry.subagents && entry.subagents !== 'auto') chips.push(EXECUTION_SUBAGENT_META[entry.subagents]?.label ?? entry.subagents);
-            if (entry.model) chips.push(`Model: ${entry.model}`);
+            if (entry.subagents !== 'none' && entry.model?.trim?.()) chips.push(`Model: ${entry.model.trim()}`);
             return chips;
         };
+        let phaseLine = null;
         if (pending) {
             phasesWithOverrides.add(phase);
             const chips = chipsOf(pending);
@@ -1405,7 +1392,7 @@ export function collectWorkflowPreferences(ctx) {
                 status: pending.state === 'queued' ? 'pending' : 'sent',
                 undoable: pending.state === 'queued' && !isSending(ctx, pending),
             });
-            lines.push(label);
+            phaseLine = label;
         } else if (current) {
             const chips = chipsOf(current);
             const note = current.note || null;
@@ -1425,9 +1412,16 @@ export function collectWorkflowPreferences(ctx) {
                     status: 'active',
                     undoable: false,
                 });
-                lines.push(label);
+                phaseLine = label;
             }
         }
+        if (draftOverride && draftOverride.phase === phase) {
+            const draftChips = chipsOf(draftOverride);
+            const draftNote = draftOverride.note?.trim() || null;
+            const draftParts = [...draftChips, ...(draftNote ? [draftNote] : [])];
+            phaseLine = draftParts.length ? `${phaseLabel}: ${draftParts.join(', ')}` : null;
+        }
+        if (phaseLine) lines.push(phaseLine);
     }
 
     for (const dest of ['agents-md', 'rpi-skill']) {
@@ -1467,16 +1461,20 @@ function modelCombobox(ctx, draft, models, { disabled = false, patchDraft } = {}
     let open = initialOpen && initialFiltered.length > 0;
     let filtered = open ? initialFiltered : [];
     let activeIndex = open ? Math.min(comboState.activeIndex ?? -1, filtered.length - 1) : -1;
-    let debounceTimer = 0;
+
+    const clearDebounce = () => {
+        if (typeof window !== 'undefined' && ctx.ui.modelComboTimer) {
+            window.clearTimeout(ctx.ui.modelComboTimer);
+            ctx.ui.modelComboTimer = 0;
+        }
+    };
+    clearDebounce();
 
     if (disabled && comboState.open) {
         ctx.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
     }
 
-    const updateModel = (value) => {
-        if (patchDraft) patchDraft({ model: value }, false);
-        else ctx.act.setWorkflowPrefDraft?.({ ...draft, model: value }, false);
-    };
+    const updateModel = (value) => patchDraft({ model: value }, false);
 
     const listEl = h('ul', {
         id: 'pref-model-list',
@@ -1524,7 +1522,7 @@ function modelCombobox(ctx, draft, models, { disabled = false, patchDraft } = {}
 
     const selectModel = (model) => {
         if (disabled) return;
-        if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
+        clearDebounce();
         inputEl.value = model;
         updateModel(model);
         renderList([], false, -1);
@@ -1568,8 +1566,10 @@ function modelCombobox(ctx, draft, models, { disabled = false, patchDraft } = {}
         updateModel(value);
         if (!hasModels) return;
         if (typeof window !== 'undefined') {
-            window.clearTimeout(debounceTimer);
-            debounceTimer = window.setTimeout(() => {
+            clearDebounce();
+            ctx.ui.modelComboTimer = window.setTimeout(() => {
+                ctx.ui.modelComboTimer = 0;
+                if (!inputEl.isConnected || inputEl.disabled || ctx.ui.prefDraft?.subagents === 'none') return;
                 const matches = filterModels(models, inputEl.value);
                 renderList(matches, matches.length > 0, matches.length > 0 ? 0 : -1);
             }, MODEL_FILTER_DEBOUNCE_MS);
@@ -1612,7 +1612,7 @@ function modelCombobox(ctx, draft, models, { disabled = false, patchDraft } = {}
         toggleBtn.addEventListener('mousedown', (event) => event.preventDefault());
         toggleBtn.addEventListener('click', () => {
             if (disabled) return;
-            if (typeof window !== 'undefined') window.clearTimeout(debounceTimer);
+            clearDebounce();
             if (open) {
                 renderList([], false, -1);
             } else {
@@ -1670,15 +1670,7 @@ export function workflowPreferencesPanel(ctx) {
             : null;
 
     const currentDraft = () => (ctx.ui.prefDraft?.selected === selectedKey ? ctx.ui.prefDraft : draft);
-    const patchDraft = (patch, rerender = true) => {
-        const next = { ...currentDraft(), ...patch };
-        if (ctx.act.patchWorkflowPrefDraft) {
-            ctx.act.patchWorkflowPrefDraft(patch, rerender);
-        } else {
-            ctx.ui.prefDraft = next;
-            ctx.act.setWorkflowPrefDraft?.(next, rerender);
-        }
-    };
+    const patchDraft = (patch, rerender = true) => ctx.act.patchWorkflowPrefDraft(patch, rerender);
     const modelDisabled = draft.subagents === 'none';
     const hasQueuedPref = view?.pendingWorkflowPrefs?.[execPhase]?.state === 'queued';
 
@@ -1755,7 +1747,7 @@ export function workflowPreferencesPanel(ctx) {
         : null;
 
     const optionalControlBlock = isOptionalSelected
-        ? h('div', { class: 'pref-opt-control' }, optionalSkillControl(ctx, selectedKey, { prefix: 'prefs-', variant: 'row' }))
+        ? h('div', { class: 'pref-opt-control' }, optionalSkillControl(ctx, selectedKey, { prefix: 'prefs-' }))
         : null;
 
     const body = h('div', { class: 'workflow-prefs-body' },
@@ -2153,7 +2145,7 @@ export function reviewSheet(ctx) {
             h('p', { text: 'Add something first, then review and send it all here:' }),
             h('ul', { class: 'send-howto' },
                 h('li', { text: 'Answer a decision the agent asks you, or override one it made.' }),
-                h('li', { text: 'Request, skip, or disable optional phases from the Optional phases bar, or configure per-phase execution in Workflow preferences.' }),
+                h('li', { text: 'Request, skip, or disable optional phases from the phase rail, the Research tab, or Workflow preferences, and configure per-phase execution in Workflow preferences.' }),
                 h('li', { text: 'Comment on a row, or suggest an edit to its text.' }),
                 h('li', { text: 'Write a comment under Add input: a question, context, or something to research.' })),
             h('div', { class: 'btn-row' }, button('Close', { attrs: { 'data-close': '', 'data-key': 'send-cancel' } }))];

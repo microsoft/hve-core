@@ -72,7 +72,7 @@ export function renderView(ctx) {
                 summaryMeta ? h('p', { class: 'meta', text: summaryMeta }) : null),
             ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'review' } },
                 h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional refinement' })),
-                optionalSkillControl(ctx, 'refine', { prefix: 'review-', variant: 'row' })),
+                optionalSkillControl(ctx, 'refine', { prefix: 'review-' })),
         ].filter(Boolean),
     }));
 

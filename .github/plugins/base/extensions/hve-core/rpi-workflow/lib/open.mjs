@@ -57,6 +57,7 @@ export async function openCanvas(ctx, deps) {
         remembered: open ? null : await store.loadInstance(ctx.instanceId, hostSessionId).catch(() => null),
     });
     if (plan.keep && current) {
+        if (models !== undefined) current.server.notifyReload?.({ models: true });
         if (current.source?.kind === 'none') return openResult(current, current.source, null, '');
         const session = await store.load(current.sessionId).catch(() => null);
         if (session) return openResult(current, current.source, session, '');

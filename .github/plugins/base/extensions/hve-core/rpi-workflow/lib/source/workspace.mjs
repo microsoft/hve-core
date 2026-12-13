@@ -27,29 +27,44 @@ export const TRACKING_DIR = '.copilot-tracking';
 export const SESSIONS_DIR = 'rpi-sessions';
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_MODEL_CATALOG_BYTES = 512 * 1024;
+const MAX_MODEL_CATALOG_CACHE = 32;
 const MODEL_CATALOG_REL = path.join('scripts', 'linting', 'model-catalog.json');
+/** @type {Map<string, string[]>} */
+const MODEL_CATALOG_CACHE = new Map();
 
 /**
  * Optionally reads active model IDs from `<root>/scripts/linting/model-catalog.json` when present
  * as a small regular file inside the workspace root; silently returns `[]` otherwise.
+ * Trust-boundary checks run before memoization, and the cache key includes `realTarget`, `mtimeMs`,
+ * and `size` so edits, deletions, or symlink replacements invalidate immediately.
  *
  * @param {string | null | undefined} root
+ * @param {{ fs?: Partial<typeof fs> }} [options]
  * @returns {Promise<string[]>}
  */
-export async function readWorkspaceModels(root) {
+export async function readWorkspaceModels(root, options = {}) {
     if (typeof root !== 'string' || !path.isAbsolute(root)) return [];
+    const api = options.fs ? { ...fs, ...options.fs } : fs;
     const target = path.join(root, MODEL_CATALOG_REL);
     try {
-        const stat = await fs.lstat(target);
+        const stat = await api.lstat(target);
         if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_MODEL_CATALOG_BYTES) return [];
-        const realRoot = await fs.realpath(root);
-        const realTarget = await fs.realpath(target);
+        const realRoot = await api.realpath(root);
+        const realTarget = await api.realpath(target);
         if (!inside(realRoot, realTarget)) return [];
-        const raw = JSON.parse(await fs.readFile(realTarget, 'utf8'));
+        const key = `${realTarget}\0${stat.mtimeMs}\0${stat.size}`;
+        const cached = MODEL_CATALOG_CACHE.get(key);
+        if (cached) return [...cached];
+        const raw = JSON.parse(await api.readFile(realTarget, 'utf8'));
         const list = Array.isArray(raw?.models) ? raw.models : [];
-        return [...new Set(list
+        const models = [...new Set(list
             .filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() && !/^(deprecated|retired)$/i.test(String(entry.status ?? '')))
             .map((entry) => entry.id.trim()))];
+        if (MODEL_CATALOG_CACHE.size >= MAX_MODEL_CATALOG_CACHE) {
+            MODEL_CATALOG_CACHE.delete(MODEL_CATALOG_CACHE.keys().next().value);
+        }
+        MODEL_CATALOG_CACHE.set(key, models);
+        return [...models];
     } catch {
         return [];
     }
@@ -67,14 +82,17 @@ const inside = (base, target) => {
 };
 
 /**
- * Inspects candidate workspace roots, distinguishing an absent `.copilot-tracking` folder in an
- * existing real workspace directory (`kind: 'waiting'`) from symlinked/non-directory tracking paths
- * or non-existent candidates (which throw `SourceError('source_unavailable', ...)`).
+ * Inspects candidate workspace directories for a real (non-symlinked) `.copilot-tracking` folder.
+ * Distinguishes an absent `.copilot-tracking` folder (`ENOENT`) in an existing real directory
+ * (`kind: 'waiting'`) from a symlinked/non-directory tracking path or missing candidate
+ * (`kind: 'unavailable'`).
  *
- * @param {(string | null | undefined)[]} candidates Usually the open request's working directory, then the process working directory.
- * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ * @param {(string | null | undefined)[]} candidates
+ * @param {{ fs?: Partial<typeof fs> }} [options]
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string } | { kind: 'unavailable', tried: string[], hasInvalidTracking: boolean }>}
  */
-export async function inspectWorkspace(candidates) {
+export async function inspectTrackingCandidates(candidates, options = {}) {
+    const api = options.fs ? { ...fs, ...options.fs } : fs;
     const tried = [];
     let hasInvalidTracking = false;
     let waiting = null;
@@ -85,28 +103,42 @@ export async function inspectWorkspace(candidates) {
         let stat = null;
         let enoent = false;
         try {
-            stat = await fs.lstat(tracking);
+            stat = await api.lstat(tracking);
         } catch (error) {
             enoent = error?.code === 'ENOENT';
         }
         if (stat?.isDirectory()) {
-            const root = await fs.realpath(candidate);
-            return { kind: 'ready', workspace: { root, tracking: await fs.realpath(path.join(root, TRACKING_DIR)) } };
+            const root = await api.realpath(candidate);
+            return { kind: 'ready', workspace: { root, tracking: await api.realpath(tracking) } };
         }
         if (stat) {
             hasInvalidTracking = true;
             continue;
         }
         if (enoent && !waiting) {
-            const dirStat = await fs.stat(candidate).catch(() => null);
+            const dirStat = await api.stat(candidate).catch(() => null);
             if (dirStat?.isDirectory()) {
-                const realRoot = await fs.realpath(candidate).catch(() => null);
+                const realRoot = await api.realpath(candidate).catch(() => null);
                 if (realRoot) waiting = { kind: 'waiting', workspaceRoot: realRoot, detail: tracking };
             }
         }
     }
     if (!hasInvalidTracking && waiting) return waiting;
-    throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${tried.length ? tried.join(' or ') : 'the session working directory'}.`);
+    return { kind: 'unavailable', tried, hasInvalidTracking };
+}
+
+/**
+ * Inspects candidate workspace roots, distinguishing an absent `.copilot-tracking` folder in an
+ * existing real workspace directory (`kind: 'waiting'`) from symlinked/non-directory tracking paths
+ * or non-existent candidates (which throw `SourceError('source_unavailable', ...)`).
+ *
+ * @param {(string | null | undefined)[]} candidates Usually the open request's working directory, then the process working directory.
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ */
+export async function inspectWorkspace(candidates) {
+    const result = await inspectTrackingCandidates(candidates);
+    if (result.kind === 'ready' || result.kind === 'waiting') return result;
+    throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${result.tried.length ? result.tried.join(' or ') : 'the session working directory'}.`);
 }
 
 /**
@@ -618,7 +650,7 @@ const NAME_SUFFIX = Object.freeze({
     review: /-review(?:-\d+)?$/,
     refinement: /-refinement(?:-review)?(?:-\d+)?$/,
     challenge: /-challenge(?:-\d+)?$/,
-    walkthrough: /-walkthrough(?:-\d+)?$/,
+    walkthrough: /-(?:walkthrough|decisions)(?:-\d+)?$/,
 });
 
 const OPTIONAL_DOC_KEYS = Object.freeze(['challenge', 'walkthrough']);
@@ -985,8 +1017,8 @@ export function createFollower(options) {
         return { ...result, loaded };
     }
 
-    async function recordFailure(error) {
-        imported = pending ?? imported;
+    async function recordFailure(error, signature) {
+        imported = signature ?? imported;
         const message = `The session files could not be read; showing the last good version. ${error instanceof Error ? error.message : ''}`.trim();
         log(message);
         if (!documentId) return;
@@ -1009,7 +1041,7 @@ export function createFollower(options) {
             await load(signature);
             return true;
         } catch (error) {
-            await recordFailure(error);
+            await recordFailure(error, signature);
             return false;
         } finally {
             pending = null;
@@ -1052,9 +1084,7 @@ export function createFollower(options) {
                     pending = null;
                     return true;
                 } catch (error) {
-                    pending = signature;
-                    await recordFailure(error);
-                    pending = null;
+                    await recordFailure(error, signature);
                     return false;
                 }
             });

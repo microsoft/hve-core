@@ -632,7 +632,8 @@ function renderLive() {
     const btn = $('liveBtn');
     const following = state.following !== false;
     const needsCount = state.data?.view?.attentionCount ?? 0;
-    const mode = !following ? 'paused' : needsCount > 0 ? 'needs' : 'live';
+    const disconnected = state.live === 'reconnecting' || state.live === 'connecting';
+    const mode = !following ? 'paused' : !disconnected && needsCount > 0 ? 'needs' : 'live';
     btn.dataset.state = state.live;
     btn.dataset.follow = following ? 'on' : 'off';
     btn.dataset.mode = mode;
@@ -642,14 +643,14 @@ function renderLive() {
     const countEl = $('liveNeedsCount');
     if (countEl) {
         countEl.textContent = String(needsCount);
-        countEl.hidden = !(mode === 'paused' && needsCount > 0);
+        countEl.hidden = !(needsCount > 0 && (mode === 'paused' || mode === 'needs'));
     }
-    const label = mode === 'needs'
-        ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
-        : state.live === 'reconnecting'
-            ? 'Reconnecting'
-            : state.live === 'connecting'
-                ? 'Connecting'
+    const label = state.live === 'reconnecting'
+        ? 'Reconnecting'
+        : state.live === 'connecting'
+            ? 'Connecting'
+            : mode === 'needs'
+                ? (needsCount === 1 ? '1 needs you' : `${needsCount} need you`)
                 : following
                     ? 'Live'
                     : 'Follow agent';
@@ -1169,12 +1170,6 @@ const act = {
         const meta = OPTIONAL_SKILL_UI[skill];
         await act.transition(feedbackId, 'dismissed', {}, { announcement: `Undid pending change for ${meta?.label ?? skill}.` });
     },
-    /** Updates the in-progress Workflow preferences draft without sending yet. */
-    setWorkflowPrefDraft(draft, rerender = true) {
-        if (draft?.subagents === 'none') state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
-        state.ui.prefDraft = draft;
-        if (rerender) render();
-    },
     /** Merges partial edits into the live Workflow preferences draft so non-rerendering inputs never clobber each other. */
     patchWorkflowPrefDraft(patch, rerender = true) {
         const current = state.ui.prefDraft;
@@ -1190,6 +1185,10 @@ const act = {
             ...patch,
         };
         if (next.subagents === 'none') {
+            if (state.ui.modelComboTimer) {
+                window.clearTimeout(state.ui.modelComboTimer);
+                state.ui.modelComboTimer = 0;
+            }
             state.ui.modelCombo = { open: false, query: '', activeIndex: -1 };
         }
         state.ui.prefDraft = next;
@@ -1198,6 +1197,10 @@ const act = {
     /** Switches the phase or optional phase edited in Workflow preferences, prefilling from its owning execution_plan. */
     selectWorkflowPrefPhase(key) {
         if (!state.data || (!RAIL_PHASES.includes(key) && !OPTIONAL_SKILL_ORDER.includes(key))) return;
+        if (state.ui.modelComboTimer) {
+            window.clearTimeout(state.ui.modelComboTimer);
+            state.ui.modelComboTimer = 0;
+        }
         const execPhase = PREF_EXECUTION_PHASE[key] ?? 'plan';
         const plan = effectiveExecutionPlan(context(), execPhase);
         state.ui.prefDraft = { selected: key, phase: execPhase, target: plan.target, subagents: plan.subagents, model: plan.model ?? '', note: plan.note ?? '' };
@@ -1239,12 +1242,16 @@ const act = {
                 model,
                 note,
             });
-            state.ui.prefDraft = null;
+            if (state.ui.modelComboTimer) {
+                window.clearTimeout(state.ui.modelComboTimer);
+                state.ui.modelComboTimer = 0;
+            }
+            state.ui.prefDraft = keepKey && (RAIL_PHASES.includes(keepKey) || OPTIONAL_SKILL_ORDER.includes(keepKey))
+                ? { selected: keepKey, phase: live.phase, target: live.target, subagents: live.subagents, model: model ?? '', note: note ?? '' }
+                : null;
+            state.ui.modelCombo = { open: false, query: model ?? '', activeIndex: -1 };
             announce(`Queued workflow preference for ${phaseLabel}. It waits in Review and send.`);
             await refresh();
-            if (keepKey && state.data && (RAIL_PHASES.includes(keepKey) || OPTIONAL_SKILL_ORDER.includes(keepKey))) {
-                act.selectWorkflowPrefPhase(keepKey);
-            }
         } catch (error) {
             reportFailure(`Workflow preference not saved: ${error.message}`);
         }
@@ -1253,20 +1260,8 @@ const act = {
     async saveWorkflowInstructions(destination) {
         const destLabel = destination === 'agents-md' ? 'AGENTS.md' : 'RPI skill';
         const ctx = context();
-        const collected = collectWorkflowPreferences(ctx);
+        const collected = collectWorkflowPreferences(ctx, state.ui.prefDraft);
         const items = [...collected.lines];
-        const draft = state.ui.prefDraft;
-        if (draft) {
-            const parts = [];
-            if (draft.target && draft.target !== 'current-session') parts.push(EXECUTION_TARGET_META[draft.target]?.label ?? draft.target);
-            if (draft.subagents && draft.subagents !== 'auto') parts.push(EXECUTION_SUBAGENT_META[draft.subagents]?.label ?? draft.subagents);
-            if (draft.subagents !== 'none' && draft.model?.trim()) parts.push(`Model: ${draft.model.trim()}`);
-            if (draft.note?.trim()) parts.push(draft.note.trim());
-            if (parts.length) {
-                const line = `${PHASE_META[draft.phase]?.label ?? draft.phase}: ${parts.join(', ')}`;
-                if (!items.includes(line)) items.push(line);
-            }
-        }
         const summary = items.length
             ? `Save ${plural(items.length, 'RPI workflow preference')} to ${destLabel}`
             : `Save current RPI workflow preferences to ${destLabel}`;
@@ -1734,41 +1729,63 @@ function renderSessionList() {
     ].filter(Boolean)), focusQuietly);
 }
 
+/** Shared phase status icon, label, tone, and updating state used by both the phase rail and context bar. */
+function phaseStatusMeta(session, view, phase, recordStatus = session.phases[phase].status, repeating = partialRepeatPhases(session, view)) {
+    const updating = repeating.has(phase);
+    if (PHASE_META[phase]?.optional) {
+        const entry = session.optionalSkills?.research ?? {
+            status: recordStatus === 'done' || recordStatus === 'provided' ? 'completed' : recordStatus === 'active' ? 'running' : 'skipped',
+            decidedBy: 'default',
+            reason: null,
+        };
+        const pending = view.pendingSkillControls?.research ?? null;
+        return { meta: optionalRailCircle(entry, { pendingAction: pending?.action ?? null, updating }), updating };
+    }
+    if (updating) {
+        return { meta: { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }, updating };
+    }
+    return { meta: PHASE_STATUS[recordStatus] ?? PHASE_STATUS.upcoming, updating };
+}
+
 function renderRail() {
     const { session, view } = state.data;
     const ctx = context();
     const rail = $('phaseRail');
-    const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.phase : null;
+    const activeEl = rail.contains(document.activeElement) ? document.activeElement : null;
+    const focusedPhase = activeEl?.dataset?.phase ?? null;
+    const focusedSubSkill = activeEl?.dataset?.subSkill ?? null;
     const repeating = partialRepeatPhases(session, view);
     const artifacts = session.source?.artifacts ?? {};
+    const isRpi = session.source?.kind === 'rpi';
     clear(rail);
 
-    /** Interactive subtext pill rendered beneath Plan (Challenge, Critique) or Review (Refine). */
+    /** Interactive subtext pill rendered beneath Plan (Challenge, Critique) or Review (Refine), outside role="tablist". */
     const subSkillButton = (skillKey) => {
         const ui = OPTIONAL_SKILL_UI[skillKey];
         const entry = session.optionalSkills?.[skillKey] ?? { status: 'skipped', decidedBy: 'default', reason: null };
         const pending = view.pendingSkillControls?.[skillKey] ?? null;
         const circle = optionalRailCircle(entry, { pendingAction: pending?.action ?? null });
-        const tip = [
-            `${ui.label}: ${circle.label}`,
-            entry.reason || circle.tip,
-            'Click to inspect or configure in Workflow preferences',
-        ].join(' · ');
-        const onClick = () => {
-            if (skillKey === 'challenger' && artifacts.challenge) {
-                act.openSource(artifacts.challenge, null);
-                return;
+        let actionHint = 'Click to configure in Workflow preferences';
+        let onClick = () => act.openWorkflowPrefPhase(skillKey);
+        if (skillKey === 'challenger' && artifacts.challenge) {
+            actionHint = `Click to view ${artifacts.challenge}`;
+            onClick = () => act.openSource(artifacts.challenge, null);
+        } else if (skillKey === 'plan_critique' && (entry.status === 'completed' || session.plan?.critique?.findings?.length)) {
+            actionHint = 'Click to view Critique in Plan';
+            onClick = () => navigate('critique', 'plan');
+        } else if (skillKey === 'refine') {
+            const hasRefinementSection = Boolean(session.sections?.['refinement-summary']);
+            const hasRefinementPass = Boolean(session.review?.passes?.refinement);
+            const hasRefineArtifact = Boolean(artifacts.refinement) || (entry.status === 'completed' && (hasRefinementSection || hasRefinementPass));
+            if (hasRefineArtifact) {
+                const openFile = !hasRefinementSection && Boolean(artifacts.refinement) && (isRpi || !hasRefinementPass);
+                actionHint = openFile ? `Click to view ${artifacts.refinement}` : 'Click to view Refinement in Review';
+                onClick = () => (openFile
+                    ? act.openSource(artifacts.refinement, null)
+                    : navigate(hasRefinementSection ? 'refinement-summary' : 'review-summary', 'review'));
             }
-            if (skillKey === 'plan_critique' && (entry.status === 'completed' || session.plan?.critique?.findings?.length)) {
-                navigate('critique', 'plan');
-                return;
-            }
-            if (skillKey === 'refine' && (session.sections?.['refinement-summary'] || entry.status === 'completed')) {
-                navigate(session.sections?.['refinement-summary'] ? 'refinement-summary' : 'review-summary', 'review');
-                return;
-            }
-            act.openWorkflowPrefPhase(skillKey);
-        };
+        }
+        const tip = [`${ui.label}: ${circle.label}`, entry.reason || circle.tip, actionHint].join(' · ');
         return h('button', {
             type: 'button',
             class: ['rail-sub-btn', `is-${entry.status}`, pending ? 'is-pending' : null],
@@ -1779,19 +1796,18 @@ function renderRail() {
         }, icon(circle.icon, { className: `rail-sub-icon tone-${circle.tone}-fg` }), h('span', { text: ui.label }));
     };
 
+    const tablist = h('div', { role: 'tablist', class: 'rail-tablist', 'aria-label': 'View phase' });
+    const subrows = [];
+    let selectedCol = 1;
+
     RAIL_PHASES.forEach((phase, index) => {
         const status = session.phases[phase].status;
         const optional = Boolean(PHASE_META[phase]?.optional);
-        const updating = repeating.has(phase);
-        const researchEntry = optional ? (session.optionalSkills?.research ?? { status: status === 'done' || status === 'provided' ? 'completed' : status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
-        const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
-        const meta = optional
-            ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
-            : updating
-                ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
-                : (PHASE_STATUS[status] ?? PHASE_STATUS.upcoming);
+        const { meta, updating } = phaseStatusMeta(session, view, phase, status, repeating);
         const active = session.session.activePhase === phase;
         const selected = state.ui.phase === phase;
+        const col = index * 2 + 1;
+        if (selected) selectedCol = col;
         const needs = view.needsYouByPhase[phase] ?? 0;
         const execPlan = effectiveExecutionPlan(ctx, phase);
         const execHints = [
@@ -1802,12 +1818,12 @@ function renderRail() {
         const text = phaseTabText({ phase, meta, active, needs, key: state.ui.shortcuts ? PHASE_META[phase].key : null, optional });
         const tooltip = execHints.length ? `${text.tooltip} · ${execHints.join(', ')}` : text.tooltip;
         if (optional) {
-            rail.append(h('span', { class: 'rail-divider', 'aria-hidden': 'true' }));
+            tablist.append(h('span', { class: ['rail-divider', `rail-col-${col - 1}`], 'aria-hidden': 'true' }));
         } else if (index > 0) {
-            rail.append(h('span', { class: ['rail-seg', session.phases[RAIL_PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
+            tablist.append(h('span', { class: ['rail-seg', `rail-col-${col - 1}`, session.phases[RAIL_PHASES[index - 1]].status === 'done' ? 'is-done' : null], 'aria-hidden': 'true' }));
         }
         const tabBtn = h('button', {
-            type: 'button', role: 'tab', class: ['rail-tab', `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null, updating ? 'is-updating' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
+            type: 'button', role: 'tab', class: ['rail-tab', `rail-col-${col}`, `is-${status}`, active ? 'is-agent' : null, optional ? 'is-optional' : null, updating ? 'is-updating' : null], 'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
             'aria-label': text.name, 'aria-description': text.description, 'aria-controls': 'document', 'aria-keyshortcuts': state.ui.shortcuts ? PHASE_META[phase].key : undefined, dataset: { phase },
             title: tooltip,
             onclick: () => setPhase(phase),
@@ -1826,13 +1842,17 @@ function renderRail() {
         execPlan.target !== 'current-session' ? icon('nodes', { className: 'rail-exec tone-teal-fg', label: EXECUTION_TARGET_META[execPlan.target]?.label }) : null,
         active ? h('span', { class: 'rail-agent' }, icon('sparkle'), h('span', { class: 'rail-agent-text', text: 'Agent' })) : null,
         needs ? h('span', { class: 'rail-count', text: String(needs) }) : null);
+        tablist.append(tabBtn);
 
         const subSkills = phase === 'plan' ? ['challenger', 'plan_critique'] : phase === 'review' ? ['refine'] : null;
-        rail.append(h('div', { class: ['rail-group', selected ? 'is-selected' : null] },
-            tabBtn,
-            subSkills ? h('div', { class: 'rail-subrow' }, subSkills.map(subSkillButton)) : null));
+        if (subSkills) {
+            subrows.push(h('div', { class: ['rail-subrow', `rail-col-${col}`], dataset: { subParent: phase } }, subSkills.map(subSkillButton)));
+        }
     });
-    if (focused) rail.querySelector(`[data-phase="${focused}"]`)?.focus();
+
+    rail.append(tablist, ...subrows, h('span', { class: ['rail-active-bar', `rail-col-${selectedCol}`], 'aria-hidden': 'true' }));
+    if (focusedPhase) rail.querySelector(`[data-phase="${CSS.escape(focusedPhase)}"]`)?.focus();
+    else if (focusedSubSkill) rail.querySelector(`[data-sub-skill="${CSS.escape(focusedSubSkill)}"]`)?.focus();
 }
 
 function renderNavigator() {
@@ -1870,16 +1890,20 @@ function toggleSourcePopover(open) {
         trigger.setAttribute('aria-expanded', 'false');
         return;
     }
+    const wasHidden = popover.hidden;
     const phase = state.ui.phase;
     const record = viewContext(phase).data.session.phases[phase];
-    popover.replaceChildren(...sourcePopoverContent(context(), record));
     popover.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
+    keepingFocus(popover, () => $('sourcePopoverTitle'), () => {
+        popover.replaceChildren(...sourcePopoverContent(context(), record));
+    }, focusQuietly);
     const rect = trigger.getBoundingClientRect();
     const width = popover.offsetWidth || 360;
     const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
     popover.style.top = `${Math.round(rect.bottom + 6)}px`;
     popover.style.left = `${Math.round(left)}px`;
+    if (wasHidden) focusQuietly(popover.querySelector('button') ?? $('sourcePopoverTitle'));
 }
 
 function renderContextBar() {
@@ -1887,16 +1911,7 @@ function renderContextBar() {
     const phase = state.ui.phase;
     // The file and time are the shown document's, which may be an earlier one.
     const record = viewContext(phase).data.session.phases[phase];
-    const repeating = partialRepeatPhases(session, view);
-    const updating = repeating.has(phase);
-    const optional = Boolean(PHASE_META[phase]?.optional);
-    const researchEntry = optional ? (session.optionalSkills?.research ?? { status: record.status === 'done' || record.status === 'provided' ? 'completed' : record.status === 'active' ? 'running' : 'skipped', decidedBy: 'default', reason: null }) : null;
-    const researchPending = optional ? (view.pendingSkillControls?.research ?? null) : null;
-    const statusMeta = optional
-        ? optionalRailCircle(researchEntry, { pendingAction: researchPending?.action ?? null, updating })
-        : updating
-            ? { icon: 'check-slash', label: 'Updating', tone: 'success', tip: 'Completed earlier — will update with new information' }
-            : (PHASE_STATUS[record.status] ?? PHASE_STATUS.upcoming);
+    const { meta: statusMeta } = phaseStatusMeta(session, view, phase, record.status);
     const nextAction = session.session.activePhase === phase && session.session.nextAction ? session.session.nextAction : null;
     const statusTip = [statusMeta.label, statusMeta.tip, nextAction ? `Next: ${nextAction}` : null].filter(Boolean).join(' · ');
     const { back, forward } = places.peek();
@@ -2834,10 +2849,14 @@ function wire() {
         const next = event.relatedTarget;
         if (next instanceof Node && !$('sessionMenu').contains(next) && next !== $('sessionBtn')) toggleSessionMenu(false);
     });
+    $('sourcePopover').addEventListener('focusout', (event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && !$('sourcePopover').contains(next) && next !== $('sourceFileBtn')) toggleSourcePopover(false);
+    });
     $('liveBtn').addEventListener('click', handleLiveClick);
     // Starting to write or choose an answer stops following, so an agent move never takes the page away.
     $('workspace').addEventListener('focusin', (event) => {
-        if (event.target.matches?.('textarea, .options input, .composer input')) pauseForInput();
+        if (event.target.matches?.('textarea, .options input, .composer input, .workflow-prefs input, .research-request-input')) pauseForInput();
     });
     $('navFilter').addEventListener('input', (event) => {
         state.ui.navFilter = event.target.value;

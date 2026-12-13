@@ -29,7 +29,7 @@ import {
 } from './model.mjs';
 import { buildScenario, SCENARIO_ID, STAGES } from './scenario.mjs';
 import { loadSessionDocs } from './session-docs.mjs';
-import { MAX_MODELS, modelListOf, sessionListOf, sourceSummary } from './sources.mjs';
+import { MAX_MODELS, modelListOf, NOT_CONNECTED_WHY, sessionListOf, sourceSummary } from './sources.mjs';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
 const ids = (description) => ({ type: 'array', items: { type: 'string' }, description });
@@ -514,12 +514,16 @@ export function createActionHandlers(deps) {
             }
             const prepared = await deps.switchSource(instance, request, { workingDirectory: ctx?.session?.workingDirectory });
             if (prepared.source?.kind === 'none' || !prepared.session) {
+                const waiting = instance.source?.reason === 'waiting-for-rpi';
                 const where = instance.source?.boundSession ? ` in Copilot session ${instance.source.boundSession}` : '';
+                const why = NOT_CONNECTED_WHY[instance.source?.reason] ?? '';
                 return {
                     connected: false,
-                    waiting: instance.source?.reason === 'waiting-for-rpi',
+                    waiting,
                     source: sourceSummary(instance, null),
-                    status: `Waiting for RPI session${where} — will connect automatically once .copilot-tracking state is written`,
+                    status: waiting
+                        ? `Waiting for RPI session${where} — will connect automatically once .copilot-tracking state is written`
+                        : `Not connected to an RPI session${why}.`,
                 };
             }
             return { ...summarize(prepared.session), source: sourceSummary(instance, prepared.session) };

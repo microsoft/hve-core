@@ -150,8 +150,8 @@ export function renderView(ctx) {
             ctx.readOnly ? null : h('article', { class: ['card', 'skill-inline-card'], dataset: { skillsContext: 'plan' } },
                 h('header', { class: 'card-head' }, icon('sliders', { className: 'card-icon' }), h('h4', { class: 'card-title', text: 'Optional planning phases' })),
                 h('div', { class: 'skill-inline-list' },
-                    optionalSkillControl(ctx, 'research', { prefix: 'plan-', variant: 'row' }),
-                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-', variant: 'row' }))),
+                    optionalSkillControl(ctx, 'research', { prefix: 'plan-' }),
+                    optionalSkillControl(ctx, 'plan_critique', { prefix: 'plan-' }))),
         ].filter(Boolean),
     }));
 
