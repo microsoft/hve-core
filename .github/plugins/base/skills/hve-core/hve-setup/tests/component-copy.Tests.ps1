@@ -600,7 +600,7 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
         # A real subset of root plugin.json membership, so the production
         # manifest itself gates the selection rather than a test-local recipe.
         $script:ProductionSelection = @(
-            'agents/design-thinking/dt-coach.md'
+            'agents/reporting/subagents/outlook-drafter.md'
             'rules/hve-core/hve-builder.instructions.md'
             'skills/hve-core/hve-builder'
             'skills/rpi/rpi'
@@ -613,7 +613,7 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
         & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $script:ProductionTarget `
             -SelectionName 'starter' -Component $script:ProductionSelection 6>&1 | Out-Null
 
-        Test-Path -LiteralPath (Join-Path $script:ProductionTarget '.github/agents/design-thinking/dt-coach.agent.md') | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $script:ProductionTarget '.github/agents/reporting/subagents/outlook-drafter.agent.md') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $script:ProductionTarget '.github/skills/hve-core/hve-builder/SKILL.md') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $script:ProductionTarget '.github/instructions/hve-core/hve-builder.instructions.md') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $script:ProductionTarget '.github/skills/rpi/rpi/SKILL.md') | Should -BeTrue
@@ -633,7 +633,7 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
         New-Item -ItemType Directory -Path $rejectTarget -Force | Out-Null
 
         { & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $rejectTarget `
-                -SelectionName 'custom' -Component @('skills/security/owasp-docker') } |
+                -SelectionName 'custom' -Component @('skills/experimental/caveman') } |
             Should -Throw -ExpectedMessage '*not declared in the plugin manifest*'
 
         @(Get-ChildItem -LiteralPath $rejectTarget -Recurse -File -Force) | Should -BeNullOrEmpty
