@@ -355,7 +355,7 @@ paket-files/
 **/.hypothesis/
 **/.pytest_cache/
 **/.ruff_cache/
-.github/plugins/experimentation/skills/experimental/mural/tests/corpus/[0-9a-f]*
+.github/plugins/experimentation/skills/experimental/mural/tests/corpus/**/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
 *.pyc
 venv/
 .venv/

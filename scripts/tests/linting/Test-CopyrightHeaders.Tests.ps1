@@ -467,6 +467,39 @@ print("Hello World")
         $file.valid | Should -BeTrue
     }
 
+    It 'Scans JavaScript files with the default extension list' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-default'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+
+        $content = @"
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+console.log("Hello World")
+"@
+        Set-Content -Path (Join-Path $javascriptFixturePath 'valid.js') -Value $content
+
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+        Invoke-CopyrightHeaderCheck -Path $javascriptFixturePath -OutputPath $outputPath -FailOnMissing
+
+        $results = Get-Content $outputPath | ConvertFrom-Json
+        $file = $results.results | Where-Object { $_.file -like '*valid.js' }
+
+        $file.hasCopyright | Should -BeTrue
+        $file.hasSpdx | Should -BeTrue
+        $file.valid | Should -BeTrue
+    }
+
+    It 'Fails on JavaScript files missing headers with the default extension list' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-default-missing'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        Set-Content -Path (Join-Path $javascriptFixturePath 'missing.js') -Value 'console.log("Missing headers")'
+
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+        { Invoke-CopyrightHeaderCheck -Path $javascriptFixturePath -OutputPath $outputPath -FailOnMissing } |
+            Should -Throw '*missing required headers*'
+    }
+
     It 'Accepts FileExtensions parameter' {
         { Invoke-CopyrightHeaderCheck -Path $script:FixturesPath -FileExtensions @('*.ps1') -OutputPath (Join-Path $script:FixturesPath 'test.json') } | Should -Not -Throw
     }
@@ -483,6 +516,53 @@ Write-Host "No headers"
         Set-Content -Path (Join-Path $script:FixturesPath 'no-headers.ps1') -Value $content
 
         { Invoke-CopyrightHeaderCheck -Path $script:FixturesPath -FileExtensions @('no-headers.ps1') -OutputPath (Join-Path $script:FixturesPath 'fail-test.json') -FailOnMissing } | Should -Throw '*missing required headers*'
+    }
+}
+
+#endregion
+
+#region Command Line Default Extension Tests
+
+Describe 'Test-CopyrightHeaders Command Line JavaScript Defaults' -Tag 'Unit' {
+    It 'Exits with failure for a JavaScript file missing headers' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-cli-missing'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        Set-Content -Path (Join-Path $javascriptFixturePath 'missing.js') -Value 'console.log("Missing headers")'
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+
+        $processOutput = & pwsh -NoProfile -File $script:ScriptPath `
+            -Path $javascriptFixturePath `
+            -OutputPath $outputPath `
+            -FailOnMissing 2>&1
+        $exitCode = $LASTEXITCODE
+
+        $exitCode | Should -Be 1 -Because ($processOutput -join "`n")
+        $results = Get-Content -Path $outputPath | ConvertFrom-Json
+        $results.filesMissingHeaders | Should -Be 1
+    }
+
+    It 'Exits successfully for a JavaScript file with canonical headers' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-cli-valid'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        $content = @"
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+console.log("Canonical")
+"@
+        Set-Content -Path (Join-Path $javascriptFixturePath 'valid.js') -Value $content
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+
+        $processOutput = & pwsh -NoProfile -File $script:ScriptPath `
+            -Path $javascriptFixturePath `
+            -OutputPath $outputPath `
+            -FailOnMissing 2>&1
+        $exitCode = $LASTEXITCODE
+
+        $exitCode | Should -Be 0 -Because ($processOutput -join "`n")
+        $results = Get-Content -Path $outputPath | ConvertFrom-Json
+        $results.filesMissingHeaders | Should -Be 0
+        $results.results[0].valid | Should -BeTrue
     }
 }
 

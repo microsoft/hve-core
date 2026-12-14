@@ -14,7 +14,7 @@
     Root path to scan for source files. Defaults to repository root.
 
 .PARAMETER FileExtensions
-    Array of file extensions to check. Defaults to @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx').
+    Array of file extensions to check. Defaults to @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.js', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx').
 
 .PARAMETER OutputPath
     Path where results should be saved. Defaults to 'logs/copyright-header-results.json'.
@@ -65,7 +65,7 @@ param(
     [string]$Path = (git rev-parse --show-toplevel 2>$null),
 
     [Parameter(Mandatory = $false)]
-    [string[]]$FileExtensions = @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx'),
+    [string[]]$FileExtensions = @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.js', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx'),
 
     [Parameter(Mandatory = $false)]
     [string]$OutputPath = "logs/copyright-header-results.json",
@@ -87,6 +87,8 @@ if (Test-Path $helpersPath) {
 }
 Import-Module (Join-Path $PSScriptRoot "../lib/Modules/CIHelpers.psm1") -Force
 Import-Module (Join-Path $PSScriptRoot "../lib/Modules/CopyrightHeader.psm1") -Force
+
+$script:DefaultFileExtensions = @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.js', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx')
 
 # Canonical default exclusions shared between script-level param and Invoke-CopyrightHeaderCheck.
 # Root-anchored '^plugins/' excludes generated root plugin output without excluding .github/plugins/**.
@@ -184,7 +186,7 @@ function Repair-FileHeaders {
     $updated = ($lines.ToArray()) -join $newline
     if ($updated -ne $original) {
         # Preserve a BOM on files containing non-ASCII characters so PSScriptAnalyzer's
-        # PSUseBOMForUnicodeEncodedFile rule stays satisfied; emit BOM-less UTF-8 otherwise.
+        # PSUseBOMForUnicodeEncodedFile rule stays satisfied. Emit BOM-less UTF-8 otherwise.
         $encoding = if ($updated -match '[^\x00-\x7F]') { 'utf8BOM' } else { 'utf8' }
         Set-Content -Path $FilePath -Value $updated -NoNewline -Encoding $encoding
         return $true
@@ -296,7 +298,7 @@ function Invoke-CopyrightHeaderCheck {
         [string]$Path = $(if ($p = git rev-parse --show-toplevel 2>$null) { $p } else { '.' }),
 
         [Parameter(Mandatory = $false)]
-        [string[]]$FileExtensions = @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py'),
+        [string[]]$FileExtensions = $script:DefaultFileExtensions,
 
         [Parameter(Mandatory = $false)]
         [string]$OutputPath = "logs/copyright-header-results.json",
