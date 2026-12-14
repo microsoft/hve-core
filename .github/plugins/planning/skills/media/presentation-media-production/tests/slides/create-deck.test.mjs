@@ -152,6 +152,18 @@ test('CLI uses its explicit workspace rather than its installation location', as
   assert.deepEqual((await readdir(path.join(root, 'slides/cli-demo'))).sort(), [...templateFiles].sort());
 });
 
+test('rejects workspaces inside the skill installation root', async () => {
+  const actualSkill = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  await assert.rejects(
+    createDeck({ repoRoot: actualSkill, slug: 'demo', title: 'Demo' }),
+    /outside the skill installation/
+  );
+  await assert.rejects(
+    createDeck({ repoRoot: path.join(actualSkill, 'templates'), slug: 'demo', title: 'Demo' }),
+    /outside the skill installation/
+  );
+});
+
 test('HVE Updates delegates to the same standalone HTML transformation', async () => {
   const canonical = await import('../../templates/deck/bundle.mjs');
   const existing = await import('../../../../../../../../slides/hve-updates/bundle.mjs');

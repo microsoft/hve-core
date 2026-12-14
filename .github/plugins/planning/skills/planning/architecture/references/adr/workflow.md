@@ -120,7 +120,7 @@ For external investigations over two pages, cross-repository prior art, or stand
 
 ## Scripts & Scanner Report Contract
 
-Python scripts live in `scripts/adr/` (run via `uv run --project <skill-root>/scripts/adr python -m scripts.<module>`):
+Python scripts live in `scripts/adr/` (run with `scripts/adr` as the working directory via `uv run --directory <skill-root>/scripts/adr python -m scripts.<module>`, or `cd <skill-root>/scripts/adr && uv run python -m scripts.<module>`):
 
 * `scripts/adr/scripts/render_template.py` — Renders templates against Frame+Decide payload; path-traversal guarded.
 * `scripts/adr/scripts/validate_frontmatter.py` — Validates ADR frontmatter against [adr-frontmatter.schema.json](../../assets/schemas/adr-frontmatter.schema.json) and closed enums (`proposed`, `accepted`, `rejected`, `deprecated`, `superseded`, `withdrawn`).

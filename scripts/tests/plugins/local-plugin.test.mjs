@@ -40,7 +40,15 @@ function createFixtureRepo(t) {
         plugins: [
           { name: 'hve-core', source: '.', description: 'All plugins' },
           { name: 'hve-base', source: './.github/plugins/base', description: 'Core RPI' },
-          { name: 'hve-sdlc', source: './.github/plugins/sdlc', description: 'SDLC' },
+          { name: 'hve-delivery', source: './.github/plugins/delivery', description: 'Delivery' },
+          { name: 'hve-planning', source: './.github/plugins/planning', description: 'Planning' },
+          { name: 'hve-security', source: './.github/plugins/security', description: 'Security' },
+          {
+            name: 'hve-experimentation',
+            source: './.github/plugins/experimentation',
+            description: 'Opt-in experimental skills',
+            keywords: ['hve', 'experimentation', 'experimental', 'opt-in'],
+          },
         ],
       },
       null,
@@ -150,20 +158,117 @@ describe('install, uninstall, mutual exclusion, and coexistence', () => {
     assert.equal(readJsoncFile(checkoutPath).data.enabledPlugins, undefined);
   });
 
-  it('enforces mutual exclusion between root bundle and focused plugins and expands "all" to focused only', (t) => {
+  it('enforces mutual exclusion between root bundle and core focused plugins and expands "all" to core focused only', (t) => {
     const repoRoot = createFixtureRepo(t);
     const env = { COPILOT_HOME: makeTempDir(t) };
+
+    const dry = installLocalPlugins({ repoRoot, pluginNames: ['all'], dryRun: true, env });
+    assert.deepEqual(
+      dry.selected.map((p) => p.name),
+      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-security']
+    );
+    assert.equal(readJsoncFile(getUserSettingsPath(env)).exists, false);
 
     installLocalPlugins({ repoRoot, pluginNames: ['all'], env });
     const enabled = readJsoncFile(getUserSettingsPath(env)).data.enabledPlugins;
     assert.equal(enabled['hve-base@hve-core-local'], true);
-    assert.equal(enabled['hve-sdlc@hve-core-local'], true);
+    assert.equal(enabled['hve-delivery@hve-core-local'], true);
+    assert.equal(enabled['hve-planning@hve-core-local'], true);
+    assert.equal(enabled['hve-security@hve-core-local'], true);
+    assert.equal(enabled['hve-experimentation@hve-core-local'], undefined);
     assert.equal(enabled['hve-core@hve-core-local'], undefined);
 
     assert.throws(
       () => installLocalPlugins({ repoRoot, pluginNames: ['hve-core'], env }),
       /Cannot combine root bundle/
     );
+  });
+
+  it('allows explicit opt-in installation alone, alongside hve-core, and removes it on uninstall all', (t) => {
+    const repoRoot = createFixtureRepo(t);
+    const env = { COPILOT_HOME: makeTempDir(t) };
+    const userPath = getUserSettingsPath(env);
+
+    // Explicit opt-in install works and does not shadow published hve-core when --disable-published is used.
+    fs.mkdirSync(path.dirname(userPath), { recursive: true });
+    fs.writeFileSync(
+      userPath,
+      JSON.stringify({
+        extraKnownMarketplaces: { 'hve-core': { source: { source: 'github', repo: 'microsoft/hve-core' } } },
+        enabledPlugins: { 'hve-core@hve-core': true, 'hve-experimentation@hve-core': true },
+      })
+    );
+
+    installLocalPlugins({
+      repoRoot,
+      pluginNames: ['hve-experimentation'],
+      disablePublished: true,
+      env,
+    });
+    let userData = readJsoncFile(userPath).data;
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core-local'], true);
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core'], false);
+    assert.equal(userData.enabledPlugins['hve-core@hve-core'], true);
+
+    // Disjoint coexistence: installing hve-core alongside already-enabled hve-experimentation is allowed.
+    installLocalPlugins({ repoRoot, pluginNames: ['hve-core'], env });
+    userData = readJsoncFile(userPath).data;
+    assert.equal(userData.enabledPlugins['hve-core@hve-core-local'], true);
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core-local'], true);
+
+    // Combining hve-core with overlapping core focused plugin is still rejected.
+    assert.throws(
+      () => installLocalPlugins({ repoRoot, pluginNames: ['hve-base'], env }),
+      /Cannot combine root bundle/
+    );
+
+    // uninstall all removes both hve-core and opt-in hve-experimentation.
+    uninstallLocalPlugins({ repoRoot, pluginNames: ['all'], restorePublished: true, env });
+    userData = readJsoncFile(userPath).data;
+    assert.equal(userData.enabledPlugins['hve-core@hve-core-local'], undefined);
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core-local'], undefined);
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core'], true);
+
+    // Installing hve-core and hve-experimentation together in one invocation is also allowed.
+    installLocalPlugins({ repoRoot, pluginNames: ['hve-core', 'hve-experimentation'], env });
+    userData = readJsoncFile(userPath).data;
+    assert.equal(userData.enabledPlugins['hve-core@hve-core-local'], true);
+    assert.equal(userData.enabledPlugins['hve-experimentation@hve-core-local'], true);
+
+    // Combining hve-core with core focused plugin in one invocation is rejected.
+    assert.throws(
+      () => installLocalPlugins({ repoRoot, pluginNames: ['hve-core', 'hve-base'], env }),
+      /Cannot combine root bundle/
+    );
+  });
+
+  it('classifies opt-in plugins by source, name, or opt-in/experimental keywords', (t) => {
+    const repoRoot = makeTempDir(t);
+    const catalogDir = path.join(repoRoot, '.github', 'plugin');
+    fs.mkdirSync(catalogDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(catalogDir, 'marketplace.json'),
+      JSON.stringify({
+        name: 'hve-core',
+        plugins: [
+          { name: 'hve-core', source: '.' },
+          { name: 'hve-base', source: './.github/plugins/base' },
+          { name: 'by-source', source: './.github/plugins/experimentation' },
+          { name: 'hve-experimentation', source: './.github/plugins/other' },
+          { name: 'by-opt-in-kw', source: './.github/plugins/lab1', keywords: ['opt-in'] },
+          { name: 'by-exp-kw', source: './.github/plugins/lab2', keywords: ['experimental'] },
+        ],
+      })
+    );
+
+    const mp = loadMarketplace(repoRoot);
+    const byName = new Map(mp.plugins.map((p) => [p.name, p]));
+    assert.equal(byName.get('hve-core').isOptIn, false);
+    assert.equal(byName.get('hve-base').isOptIn, false);
+    assert.equal(byName.get('by-source').isOptIn, true);
+    assert.equal(byName.get('hve-experimentation').isOptIn, true);
+    assert.equal(byName.get('by-opt-in-kw').isOptIn, true);
+    assert.equal(byName.get('by-exp-kw').isOptIn, true);
   });
 
   it('supports --scope repo targeting an external repository and --dry-run without writing files', (t) => {
@@ -219,7 +324,11 @@ describe('CLI parsing & real hve-core catalog', () => {
   it('discovers the real hve-core marketplace catalog', () => {
     const mp = loadMarketplace(DEFAULT_REPO_ROOT);
     assert.equal(mp.name, 'hve-core');
-    assert.ok(mp.plugins.some((p) => p.name === 'hve-core' && p.isRootBundle));
-    assert.ok(mp.plugins.some((p) => p.name === 'hve-base' && !p.isRootBundle));
+    assert.ok(mp.plugins.some((p) => p.name === 'hve-core' && p.isRootBundle && !p.isOptIn));
+    assert.deepEqual(
+      mp.plugins.filter((p) => !p.isRootBundle && !p.isOptIn).map((p) => p.name),
+      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-security']
+    );
+    assert.ok(mp.plugins.some((p) => p.name === 'hve-experimentation' && !p.isRootBundle && p.isOptIn));
   });
 });

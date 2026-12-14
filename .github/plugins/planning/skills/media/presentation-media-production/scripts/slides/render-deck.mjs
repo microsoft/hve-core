@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
-import { mkdir, mkdtemp, readdir, rmdir, unlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, realpath, rmdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDeck, inspectPath } from '../../templates/deck/build.mjs';
@@ -14,6 +14,7 @@ function contains(root, target) {
 }
 
 export function parseArguments(args) {
+  if (args.length === 1 && args[0] === '--help') return { help: true };
   const values = {};
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index];
@@ -32,9 +33,10 @@ export function parseArguments(args) {
 }
 
 export async function renderDeck({ deckDir, output, check = false }) {
+  const installation = await realpath(skillRoot);
   const source = await inspectPath(deckDir, 'directory');
   const destination = await inspectPath(output, 'file', { allowMissing: !check });
-  if (contains(skillRoot, source) || contains(skillRoot, destination)) {
+  if (contains(installation, source) || contains(installation, destination)) {
     throw new Error('Deck source and output must be outside the renderer installation. Copy the template into a caller-owned directory.');
   }
   if (contains(source, destination)) throw new Error('Standalone output must be outside the source directory.');
@@ -72,7 +74,11 @@ export async function renderDeck({ deckDir, output, check = false }) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const options = parseArguments(process.argv.slice(2));
-    console.log(`${options.check ? 'Checked' : 'Created'} ${await renderDeck(options)}`);
+    if (options.help) {
+      console.log('Usage: node <loaded-skill-root>/scripts/slides/render-deck.mjs --deck-dir <deck-dir> --output <output.html> [--check]\nRenders a Reveal.js deck directory into a standalone HTML file using trusted skill modules. --check compares existing HTML.');
+    } else {
+      console.log(`${options.check ? 'Checked' : 'Created'} ${await renderDeck(options)}`);
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

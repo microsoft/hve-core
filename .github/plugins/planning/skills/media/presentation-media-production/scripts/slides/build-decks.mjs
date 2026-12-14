@@ -8,7 +8,7 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 export async function buildAllDecks({ repoRoot = process.cwd(), check = false } = {}) {
   const root = await realpath(repoRoot);
-  const installation = await realpath(path.resolve(scriptDirectory, '..'));
+  const installation = await realpath(path.resolve(scriptDirectory, '../..'));
   const relative = path.relative(installation, root);
   if (relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))) {
     throw new Error('The workspace root must be outside the skill installation. Use --repo-root with a trusted workspace.');
@@ -60,7 +60,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const args = process.argv.slice(2);
     if (args.length === 1 && args[0] === '--help') {
-      console.log('Usage: node <loaded-skill-root>/scripts/build-decks.mjs [--repo-root <workspace>] [--check]\nRuns trusted deck programs under slides/ and writes docs/slides/<deck-name>.html. Defaults to the current working directory. --check compares existing HTML. Does not install, serve or publish.');
+      console.log('Usage: node <loaded-skill-root>/scripts/slides/build-decks.mjs [--repo-root <workspace>] [--check]\nRuns trusted deck programs under slides/ and writes docs/slides/<deck-name>.html. Defaults to the current working directory. --check compares existing HTML. Does not install, serve or publish.');
     } else {
       const options = {};
       for (let index = 0; index < args.length; index += 1) {

@@ -61,7 +61,7 @@ export async function createDeck({ slug, title, repoRoot = process.cwd() }) {
     throw new Error('Use a nonempty single-line title.');
   }
   const root = await realpath(repoRoot);
-  const installation = await realpath(path.resolve(scriptDirectory, '..'));
+  const installation = await realpath(path.resolve(scriptDirectory, '../..'));
   const relative = path.relative(installation, root);
   if (relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))) {
     throw new Error('The workspace root must be outside the skill installation. Use --repo-root with a caller-owned workspace.');
@@ -104,7 +104,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const args = parseArguments(process.argv.slice(2));
     if (args.help) {
-      console.log('Usage: node <loaded-skill-root>/scripts/create-deck.mjs [--repo-root <workspace>] --slug contributor-tour --title "Contributor tour"\nCreates slides/<slug> under the explicit workspace or current working directory. Does not install, serve or publish.');
+      console.log('Usage: node <loaded-skill-root>/scripts/slides/create-deck.mjs [--repo-root <workspace>] --slug contributor-tour --title "Contributor tour"\nCreates slides/<slug> under the explicit workspace or current working directory. Does not install, serve or publish.');
     } else {
       const destination = await createDeck(args);
       console.log(`Created ${destination}\nFrom ${path.dirname(path.dirname(destination))}:\nNext: npm ci --prefix slides/${args.slug}\nThen: npm run bundle --prefix slides/${args.slug}\nOpen docs/slides/${args.slug}.html after building. Replace the starter content before presenting.`);
