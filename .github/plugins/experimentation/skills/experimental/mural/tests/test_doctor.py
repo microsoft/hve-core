@@ -256,7 +256,7 @@ def test_caller_and_bootstrap_scope_declarations_match_exported_policy(
         / "references/foundation/coaching-workflow.md",
         plugins / "planning/skills/design-thinking/ux-design/SKILL.md",
         plugins
-        / "security/skills/rai/responsible-ai"
+        / "trust-and-safety/skills/rai/responsible-ai"
         / "references/planning/mural-board-bootstrap.md",
     ]
     for path in paths:
