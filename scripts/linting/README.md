@@ -358,7 +358,7 @@ Purpose: Enforce ADR structure and content rules for architecture decision recor
 
 #### `Validate-SkillStructure.ps1`
 
-Validates the structural integrity of skill directories under `.github/skills/`.
+Validates the structural integrity of skill directories under `.github/skills/` and `.github/plugins/*/skills/`.
 
 Purpose: Ensure all skill packages comply with the agentskills.io specification and hve-core conventions.
 
@@ -368,7 +368,7 @@ Purpose: Ensure all skill packages comply with the agentskills.io specification 
 * Checks frontmatter for required `name` and `description` fields
 * Verifies `name` matches directory name
 * When `scripts/` subdirectory exists, requires both `.ps1` and `.sh` files for cross-platform support
-* Validates Python skills with `tests/` include `tests/fuzz_harness.py` for Scorecard compliance
+* When a Python skill opts in with `tests/fuzz_harness.py`, validates companion `pyproject.toml` fuzz settings (`fuzz` dependency group and `fuzz_harness.py` in `python_files`)
 * Warns when a Python skill has `pyproject.toml` without a committed `uv.lock` (required for Dependabot uv ecosystem coverage)
 * When `SECURITY.md` is present, validates the canonical per-skill security-model headings: trust buckets at H2 and STRIDE categories plus Risk Rating at H3
 * Requires every skill that ships non-test scripts to have a `SECURITY.md` or an exempt or pending entry in `scripts/linting/skill-security-classification.json`, and rejects entries that name a missing skill or a skill that already has a model
@@ -891,26 +891,29 @@ The `schemas/` directory contains JSON schema files used for frontmatter validat
 
 ### Schema Files
 
-The directory includes the following 20 JSON schema files:
+The directory includes the following 14 JSON schema files (plus `schema-mapping.json`):
 
 * `accessibility-state.schema.json`
-* `adr-config.schema.json`
 * `adr-consistency-rules.schema.json`
-* `adr-frontmatter.schema.json`
 * `agent-frontmatter.schema.json`
 * `base-frontmatter.schema.json`
 * `chatmode-frontmatter.schema.json`
+* `design-intent-verification.schema.json`
+* `design-intent.schema.json`
 * `docs-frontmatter.schema.json`
 * `hook-manifest.schema.json`
 * `instruction-frontmatter.schema.json`
-* `marketplace-manifest.schema.json`
 * `model-catalog.schema.json`
 * `prompt-frontmatter.schema.json`
-* `rai-state.schema.json`
 * `root-community-frontmatter.schema.json`
-* `security-state.schema.json`
 * `skill-frontmatter.schema.json`
-* `sssc-state.schema.json`
+
+Skill-owned domain schemas live with their owning skills under `.github/plugins/`:
+
+* `adr-config.schema.json` and `adr-frontmatter.schema.json` in `.github/plugins/planning/skills/planning/architecture/assets/schemas/`
+* `rai-state.schema.json` in `.github/plugins/security/skills/rai/responsible-ai/assets/schemas/`
+* `security-state.schema.json` in `.github/plugins/security/skills/security/security/assets/schemas/`
+* `sssc-state.schema.json` in `.github/plugins/security/skills/security/supply-chain/assets/schemas/`
 
 ### Schema Mapping
 

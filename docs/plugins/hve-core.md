@@ -80,7 +80,7 @@ The RPI Workflow canvas (`hve-core-rpi-workflow`) shows an RPI session from your
 For a real session, it follows the RPI files while it is open and shows every loop in the session folder (`.copilot-tracking/rpi-sessions/<date>/<session>/`). It moves to the running loop in the same panel, and you can switch to any loop or to another session.
 It also lists the local Copilot sessions with RPI work in a session picker, on the Not connected page and in the session menu, and you can show one here or open its canvas in a new panel. Input you send from another session's task goes to that session's agent through its canvas, or, when that canvas does not take it, through this chat's agent.
 The canvas never changes the files. What you add waits until you open Review and send, which lists every item to check, edit, or discard and shows the exact message before it reaches your chat; the agent then updates the files.
-The RPI Agent opens the canvas on its session when the host offers it and treats what you send from it as your direction.
+The `/rpi` skill opens the canvas on its session when the host offers it and treats what you send from it as your direction.
 The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas) guide shows how to use it, with screenshots from a real session.
 
 Canvases are an experimental Copilot feature. They render in the GitHub Copilot app, in the Copilot CLI with experimental extensions turned on, and in VS Code when `chat.canvases.enabled` is on for a Copilot harness session.

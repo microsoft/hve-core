@@ -219,28 +219,26 @@ instructions alone do not prevent prompt injection.
 
 ## How we test changes
 
-Every pull request that changes an HVE Core agent, prompt, instruction, or skill
-runs that artifact through the repository's evaluation pipeline. Results appear
-on the pull request as blocking failures or advisory findings. These checks
-help catch regressions, but they do not guarantee identical behavior across
-every model, host, or use case.
+Every pull request runs repository validation across changed artifacts, scripts,
+documentation, and security policies. These checks help catch structural,
+tooling, and security regressions, though they do not guarantee identical AI
+behavior across every model, host, or use case.
 
 Different checks answer different questions:
 
-| Check                | What it tests                                                                                                                           |
-|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| File checks          | Whether files have the expected structure, metadata, links, and configuration                                                           |
-| Script tests         | Whether covered code paths in the supporting tools behave as expected                                                                   |
-| Vally behavior tests | Whether selected prompts and workflows meet their expected behavior with the configured models and grading rules                        |
-| Planner checks       | Whether the accessibility, Design Thinking, privacy, Responsible AI, security, and SSSC planners follow selected workflow requirements  |
-| Content moderation   | Whether evaluation content raises concerns under the configured safety checks                                                           |
-| Baseline comparisons | Whether selected answers change when HVE Core instructions are added; these comparisons are currently advisory and limited to RPI Agent |
-| Human review         | Whether changes and their test results are suitable for release                                                                         |
+| Check                     | What it tests                                                                                         |
+|---------------------------|-------------------------------------------------------------------------------------------------------|
+| File and schema checks    | Whether artifacts, manifests, frontmatter, links, and configuration meet repository contracts         |
+| Script and runtime tests  | Whether covered PowerShell, Python, Node.js, and documentation code paths behave as expected          |
+| Security and supply chain | Whether workflows, dependencies, lockfiles, and secrets hygiene comply with repository security gates |
+| Human review              | Whether changes and their validation results are suitable for release                                 |
 
-Checks that call AI models require CI credentials and do not run on fork pull
-requests. See [Evals in CI](docs/contributing/evals-ci.md) for execution rules,
-coverage, and result reporting. A passing merge check does not mean every
-advisory finding passed.
+Legacy Vally behavioral evals, `agent-conformance.yml`, `eval-validation.yml`,
+and content moderation lanes were retired during repository consolidation
+pending a lean skill-native Vally (`>=0.23.0`) rebuild. Checks that call AI
+models require CI credentials and do not run on fork pull requests. See
+[Evals in CI](docs/contributing/evals-ci.md) for the authentication contract,
+fork-PR policy, and current status.
 
 ## Safeguards and human review
 

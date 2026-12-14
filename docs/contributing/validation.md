@@ -1,9 +1,9 @@
 ---
 title: Validation Commands and CI-Owned Lanes
-description: Choose local-safe validation defaults and reproduce CI-owned documentation and evaluation lanes when their prerequisites are available
+description: Choose local-safe validation defaults and reproduce CI-owned documentation and runtime lanes when their prerequisites are available
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - validation
@@ -60,7 +60,7 @@ the reproducible bootstrap path.
 
 | Package root      | Use it for                                                      |
 |-------------------|-----------------------------------------------------------------|
-| Repository root   | Root validation, scripts, and `ci:eval:*` commands              |
+| Repository root   | Root validation, linting, and Pester/Python/Node test commands  |
 | `docs/docusaurus` | Docusaurus lint, component test, build, and Playwright commands |
 
 Installing dependencies for one root does not provision the other roots. The
@@ -74,24 +74,21 @@ independently locked Marketplace publisher. `npm run audit:npm:publisher`
 checks only the publisher lock with the shared `audit-ci.json` policy; it does
 not require enabling publisher install hooks or publishing an extension.
 
-The local `npm run audit:pip` command already discovers moderation and scanner
+The local `npm run audit:pip` command discovers Python skill and scanner
 tool projects. PR validation uses separate audit-only Python discovery to cover
-those projects without adding their heavy environments to the lightweight
-Python lint/test matrices. Moderation retains Python 3.11 application support;
-its optional Atheris fuzz group requires Python 3.12 or newer.
-Discovery converts only native directory separators. A literal backslash in a
-Linux directory name is rejected, not rewritten into another project's path.
+scanner tool projects without adding them to the lightweight Python lint/test
+matrices. Discovery converts only native directory separators. A literal
+backslash in a Linux directory name is rejected, not rewritten into another
+project's path.
 
 Both Python audit entry points export with `uv export --locked`, including uv's
 default `dev` group, and use the OSV vulnerability service with pip resolution
-disabled for the already pinned requirements. OSV can audit the
-exact public PyTorch CPU identity, such as `torch==2.14.0+cpu`, without dropping
-its qualifier; the PyPI service cannot find that custom-index version.
-A stale lock, failed export or empty dependency export stops
-the audit before scanning; temporary exports are removed on failure. The local
-command does not apply per-project ignore files, while reusable CI auditing
-reads `pip-audit-known-vulnerabilities.txt`. Configured npm audits apply the
-shared allowlist. Report unfiltered findings separately from policy passes.
+disabled for the already pinned requirements. A stale lock, failed export or
+empty dependency export stops the audit before scanning; temporary exports are
+removed on failure. The local command does not apply per-project ignore files,
+while reusable CI auditing reads `pip-audit-known-vulnerabilities.txt`.
+Configured npm audits apply the shared allowlist. Report unfiltered findings
+separately from policy passes.
 
 Publisher compatibility checks need a separate restore at
 `scripts/extension/marketplace-publisher`, using the exact Node version in
@@ -114,7 +111,7 @@ this dependency install; ordinary unit tests do not require provisioning
 Chrome or starting NVDA.
 
 ```powershell
-Set-Location .github\skills\accessibility\accessibility
+Set-Location .github\plugins\security\skills\accessibility\accessibility
 uv sync --locked --dev
 Push-Location scripts\runtime_a11y
 $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
@@ -124,7 +121,7 @@ uv run pytest -q
 ```
 
 ```powershell
-Set-Location .github\skills\project-planning\gitlab
+Set-Location .github\plugins\delivery\skills\git\git-workflow\scripts\gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -136,14 +133,14 @@ prefer a separate Linux checkout for these commands: running `uv sync` or
 checkout's Windows virtual environment or Node dependencies.
 
 ```bash
-cd .github/skills/accessibility/accessibility
+cd .github/plugins/security/skills/accessibility/accessibility
 uv sync --locked --dev
 (cd scripts/runtime_a11y && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci)
 uv run pytest -q
 ```
 
 ```bash
-cd .github/skills/project-planning/gitlab
+cd .github/plugins/delivery/skills/git/git-workflow/scripts/gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -168,18 +165,17 @@ PR validation runs Node tests through one reusable lane. Discovery selects every
 directory that ships a `*.test.*` or `*.spec.*` module (`mjs`, `cjs`, or `js`)
 among these project kinds:
 
-* Skills: a directory that contains `SKILL.md`
+* Skills: a directory that contains `SKILL.md` under `.github/skills/` or `.github/plugins/*/skills/`
 * Slide decks: a direct child of `slides/`
-* Copilot extensions and canvases: a directory under `.github/extensions/` that
-  contains `extension.mjs`
+* Copilot extensions and canvases: a directory under `.github/extensions/` or `.github/plugins/*/extensions/` that contains `extension.mjs`
 * The workflow validator under `scripts/linting/workflow-validator/`
 
 Each project runs `node --test` with coverage from its own directory and
 uploads coverage under the Codecov `node` flag. A project runs only when its
 JavaScript files change, except where its tests read other inputs: slide decks
-and the `hve-slides` skill run on any change in their directory, and every
-extension runs on any change under `.github/extensions/`, because canvas tests
-also read UI assets and the repository project entries.
+and `presentation-media-production` run on any change in their directory, and
+every extension runs on any change under its extension directory, because
+canvas tests also read UI assets and the repository project entries.
 
 Reproduce a project locally with `node --test` from its directory, or use a
 package command:
@@ -187,7 +183,9 @@ package command:
 | Project                         | Command                        |
 |---------------------------------|--------------------------------|
 | Copilot extensions and canvases | `npm run test:extensions`      |
-| HVE slides skill and decks      | `npm run test:slides`          |
+| Presentation media slide decks  | `npm run test:slides`          |
+| Code review skill and canvas    | `npm run test:code-review`     |
+| Accessibility runtime contracts | `npm run test:a11y:contracts`  |
 | Setup Local Dev skill           | `npm run test:setup-local-dev` |
 
 ## Install behind a restricted network
@@ -331,9 +329,9 @@ an implicit offline restore from public lock URLs.
 Projects with uv index, source, or workspace policies are unsupported by this
 mirrored export path. They fail before export or installation because exported
 requirements cannot preserve package-specific source authorization. An
-unsupported moderation project emits a warning without aborting DevContainer
-creation; the test runner records a sync failure and skips pytest for that
-project. Use a network that can reach its canonical sources to provision it.
+unsupported project emits a warning without aborting DevContainer creation; the
+test runner records a sync failure and skips pytest for that project. Use a
+network that can reach its canonical sources to provision it.
 
 Controlled Ubuntu checks with uv `0.10.8` and `0.11.15` verify successful mirror
 retrieval into a missing environment, no requests for an unsupported explicit
@@ -369,12 +367,12 @@ it where the public registry is reachable instead of editing it by hand.
 
 ### Keep Dependabot uv coverage explicit
 
-`.github/dependabot.yml` lists each uv project (a skill, `scripts/evals/moderation`,
-or a `scripts/tools/*` project) in its own `package-ecosystem: uv` entry with one
-`directory`. A multi-directory uv entry runs security updates against only its
-first directory, so do not use `directories` or globs for uv. When you add or
-remove a project with a `pyproject.toml` and `uv.lock`, add or remove its entry in
-the same change and copy the existing entry's schedule, groups, labels, and limit.
+`.github/dependabot.yml` lists each uv project (a skill or `scripts/tools/*`
+project) in its own `package-ecosystem: uv` entry with one `directory`. A
+multi-directory uv entry runs security updates against only its first
+directory, so do not use `directories` or globs for uv. When you add or remove
+a project with a `pyproject.toml` and `uv.lock`, add or remove its entry in the
+same change and copy the existing entry's schedule, groups, labels, and limit.
 
 ## Documentation checks and browser lane
 
@@ -509,123 +507,20 @@ before report creation are setup or validation errors, not clean traces.
 
 ## Evaluation lanes
 
-Evaluation lanes are CI-owned because their prerequisites and costs vary. They
-remain directly runnable on a prepared local environment.
+Legacy Vally evaluation suites (`eval-validation.yml`, `agent-conformance.yml`,
+content moderation, and `ci:eval:*` npm scripts) were retired during repository
+consolidation pending a lean skill-native Vally (`>=0.23.0`) rebuild. Do not
+invoke deleted `ci:eval:*` scripts in this repository.
 
-### Static checks
-
-These lanes do not invoke a model. They are suitable for deliberate local
-reproduction after installing root dependencies, but they are not included in
-`validate:local`.
-
-| Lane                          | Command                       | Typical prerequisites and output                                              |
-|-------------------------------|-------------------------------|-------------------------------------------------------------------------------|
-| Eval spec and generator drift | `npm run ci:eval:lint:vally`  | Root dependencies and Vally; may write a drift diff under `logs/`             |
-| Eval schema                   | `npm run ci:eval:lint:schema` | Root dependencies and PowerShell modules; writes schema results under `logs/` |
-| Eval text                     | `npm run ci:eval:lint:text`   | Root dependencies and Node; writes text-lint results under `logs/`            |
-| Eval safety                   | `npm run ci:eval:lint:safety` | Root dependencies; writes `logs/vally-test-safety.json`                       |
-| Skill hygiene                 | `npm run ci:eval:lint:skills` | Root dependencies and Vally; validates `.github/skills/`                      |
-
-### Manifest, presence, and runtime sequence
-
-Presence and execution lanes consume changed-artifact manifests. Generate the
-manifest with the existing script before invoking them locally, then retain the
-output in `logs/` while diagnosing a failure.
-
-| Lane                 | Command                                                                                      | Prerequisites, cost, and output                                                                                                                                                  |
-|----------------------|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Stimulus presence    | `npm run ci:eval:presence`                                                                   | Changed-artifact manifest at `logs/changed-ai-artifacts.json`; fast structural check writing `logs/stimulus-presence.json`                                                       |
-| Eval execution       | `npm run ci:eval:execute`                                                                    | Manifest, Vally, Copilot credential, and a noninteractive service-capable environment; model-backed and potentially costly; writes `logs/eval-summary.json` and per-spec results |
-| General eval suites  | `npm run ci:eval:run`                                                                        | Vally and model access; model-backed and potentially costly                                                                                                                      |
-| One suite            | `npm run ci:eval:run:skills`, `npm run ci:eval:run:agents`, or `npm run ci:eval:run:scripts` | Same model and service prerequisites as the selected suite                                                                                                                       |
-| Agent conformance    | `npm run ci:eval:run:conformance`                                                            | Vally and model access; runs the six planner-agent conformance suites in sequence and stops at the first failing suite                                                           |
-| Result comparison    | `npm run ci:eval:equivalence -- -Agent <slug> -Tier devloop`                                 | Vally and model access; runs the baseline-vs-customized comparison for one agent                                                                                                 |
-| Instruction behavior | `npm run ci:eval:behavior-instructions`                                                      | Vally and model access; runs the instruction conformance spec                                                                                                                    |
-| Skill behavior       | `npm run ci:eval:behavior-skills`                                                            | Vally and model access; runs the skill behavior conformance spec                                                                                                                 |
-| Agent matrix entry   | `npm run ci:eval:agent`                                                                      | Agent-matrix arguments supplied after `--`; model-backed when execution is selected                                                                                              |
-
-Set `COPILOT_GITHUB_TOKEN` only in the environment that needs model-backed
-execution. Never commit credentials, paste them into documentation, or assume
-they are available to fork pull requests. Hosted CI clean-skips model execution
-when secrets are unavailable to an untrusted fork. A local credential or
-service failure is an environment result, not evidence that an eval contract
-failed.
-
-### Moderation
-
-| Lane                     | Command                              | Prerequisites and output                                                                             |
-|--------------------------|--------------------------------------|------------------------------------------------------------------------------------------------------|
-| Input moderation         | `npm run ci:eval:moderate`           | Root dependencies plus the moderation Python environment                                             |
-| Corpus moderation        | `npm run ci:eval:moderate:corpus`    | Changed-artifact manifest and moderation Python environment                                          |
-| Artifact moderation      | `npm run ci:eval:moderate:artifacts` | Changed-artifact manifest and moderation Python environment; writes `logs/moderation-artifacts.json` |
-| Moderation wrapper tests | `npm run ci:eval:moderate:test`      | Root test dependencies; no model invocation                                                          |
-
-Provision the moderation environment with its locked `uv` environment in
-`scripts/evals/moderation` before running a real Detoxify lane. The model-backed
-moderation path can download or use model weights and is not a generic local
-validation default. A setup exit indicates missing dependencies rather than a
-clean moderation result.
-
-### Baseline equivalence and agent matrix
-
-| Lane                 | Command                                                         | Behavior and output                                                                                                     |
-|----------------------|-----------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
-| Baseline equivalence | `npm run ci:eval:equivalence -- -Agent rpi-agent -Tier devloop` | Model-backed comparison; writes `logs/baseline-equivalence-summary.json` and result trajectories under `evals/results/` |
-| Equivalence dry run  | `npm run ci:eval:equivalence -- -Agent rpi-agent -WhatIf`       | Prints planned work and writes a dry-run summary without SDK calls                                                      |
-| Agent matrix         | `npm run ci:eval:agent:matrix`                                  | Model-backed nightly matrix; writes date-scoped output under `evals/results/agent-matrix/`                              |
-| Agent matrix dry run | `npm run ci:eval:agent:matrix:dryrun`                           | No model invocation; writes a dry-run matrix summary                                                                    |
-| Changed-agent matrix | `npm run ci:eval:agent:changed`                                 | Requires a suitable git comparison base and model access                                                                |
-
-Devloop-tier equivalence results are advisory while CI-tier results are
-authoritative. These tiers name the baseline-equivalence exit policy and are
-distinct from the unchanged `pr` and `nightly` vocabulary of the separate
-agent-matrix commands above. Read the lane's generated JSON verdict and the
-hosted workflow status together. Do not infer a hosted CI policy from a direct
-local invocation.
-
-### Dashboards and reports
-
-Dashboard generation is noninteractive. These commands generate artifacts but
-do not open a browser:
-
-```bash
-npm run ci:eval:agent:dashboard
-npm run ci:eval:agent:report
-npm run ci:eval:agent:report:dryrun
-npm run ci:eval:dashboard
-```
-
-Only `npm run ci:eval:agent:dashboard:open` is interactive and opens the
-generated dashboard. Keep it separate from unattended validation or report
-generation.
-
-## Agent conformance workflow
-
-Agent conformance is a CI-owned workflow that runs the six planner-agent
-suites under `evals/agent-conformance/`. It is invoked from
-`weekly-validation.yml` through `workflow_call`, has a 30-minute timeout, and
-requires the `copilot-github-token` secret exported as `COPILOT_GITHUB_TOKEN`.
-The workflow runs one matrix leg per suite with `fail-fast: false`, so a single
-failing agent does not mask the others:
-
-```bash
-npx vally eval --suite agent-conformance-dt-coach
-```
-
-Results are written under `evals/results/` and uploaded as a per-suite
-artifact. Each stimulus launches the agent artifact in turn 0 and delivers the
-case query in turn 1, then grades the response with a model judge plus advisory
-wall-time and content budgets. Establish the credential through an
-operator-managed environment before a deliberate local reproduction. Do not ask
-for or transmit the credential through chat, do not treat this lane as part of
-`validate:local`, and do not infer its prerequisites from generic validation.
+See [Evals in CI](evals-ci) for the authentication contract, fork-PR credential
+boundary, and transcript-privacy rules that govern the rebuilt eval pipeline.
 
 ## Review and cleanup
 
 Review generated results before removing them. Common local outputs include
-`logs/`, `evals/results/`, `docs/docusaurus/build/`, and browser test-report
-directories. These artifacts help distinguish a contract failure from missing
-dependencies, unavailable credentials, or an unsupported local host.
+`logs/`, `docs/docusaurus/build/`, and browser test-report directories. These
+artifacts help distinguish a contract failure from missing dependencies,
+unavailable credentials, or an unsupported local host.
 
 Treat a passing local reproduction as useful evidence, not as a replacement
 for the hosted CI status. Hosted CI controls its own operating system,

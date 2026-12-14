@@ -1,5 +1,5 @@
 {
-  "$schema": "../../.github/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-binding.schema.json",
+  "$schema": "../../.github/plugins/security/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-binding.schema.json",
   "schemaVersion": "1.0.0",
   "bindingProfileId": "hve-core-site",
   "catalogId": "hve-screen-reader-cases",

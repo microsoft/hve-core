@@ -3,7 +3,7 @@ title: HVE Core Identity and Channels
 description: Choose HVE Core All or focused Copilot plugins and understand the single VS Code extension's release channels
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-04
+ms.date: 2026-12-13
 ms.topic: overview
 keywords:
   - packages
@@ -13,7 +13,7 @@ keywords:
 
 ## Choose Your Scope
 
-The marketplace offers `hve-core` (All) and [six focused alternatives](../plugins/hve-core#choose-a-plugin). Install All or selected topics. You do not need a common plugin to use a focused one.
+The marketplace offers `hve-core` (All), [four core focused alternatives](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`), and opt-in `hve-experimentation`. Install All or selected topics. You do not need a common plugin to use a focused one.
 
 Root `plugin.json` lists every distributable component for All and remains the only input to `ise-hve-essentials.hve-core`. Each marketplace entry points to its own manifest. Focused plugins do not produce separate VSIX packages.
 
@@ -51,11 +51,11 @@ With the plugin installed:
 
 1. Agents appear in the Copilot Chat agent picker.
 2. The manifest includes scoped rules. Whether the client automatically applies a rule when its `applyTo` matches depends on the host.
-3. Skills become available for semantic or explicit invocation, and user-invocable skills appear as slash commands. In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi-research`.
+3. Skills become available for semantic or explicit invocation, and user-invocable skills appear as slash commands. In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi`.
 
 The VS Code extension delivers the same agents and skills as All to Copilot sessions, but its instructions may not reach them. See [Use the VS Code Extension](install#use-the-vs-code-extension).
 
-The `hve-core` plugin includes `RPI Agent` and the `/rpi-research`, `/rpi-plan`, `/rpi-implement`, and `/rpi-review` entry points.
+The `hve-core` plugin includes the `/rpi` skill (covering research, plan, critique, implement, review, refine, challenge, and walkthrough phases), plus `/code-review`, `/hve-builder`, `/hve-setup`, and consolidated domain skills.
 
 ---
 

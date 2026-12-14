@@ -56,7 +56,7 @@ For Bash: Use `set -euo pipefail`, `test -d` for existence checks, and `echo` fo
 
 Use one connection per clone. Choose the connection that matches how the user works with the clone:
 
-* **Live directory marketplace (recommended for clones)**: loads All (`hve-core`) or individual focused plugins (`hve-base`, `hve-delivery`, `hve-sdlc`, `hve-project-planning`, `hve-sdlc-security`, or opt-in `hve-experimentation`) live from the clone across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files.
+* **Live directory marketplace (recommended for clones)**: loads All (`hve-core`) or individual focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`, or opt-in `hve-experimentation`) live from the clone across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files.
 * **Plugin from source**: installs a single plugin directory through VS Code's Agent Customizations editor (copies files into `~/.copilot/installed-plugins/_direct/` rather than live-reloading edits).
 * **Declared folders in `.github/copilot/settings.json`**: available only for a clone inside the project's checkout (Methods 2, 3, 4, and 6).
 
@@ -141,12 +141,11 @@ Reply "done" when the plugin is installed.
 
 #### Declare the Clone in `.github/copilot/settings.json`
 
-Use this only for a clone inside the project's checkout: Methods 2, 3, and 4 (`.hve-core`) or Method 6 (`lib/hve-core`). Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below, or merge the three keys into the existing file. Replace `<PREFIX>` with the clone's path relative to the checkout root. Focused topics live under `<PREFIX>/.github/plugins/<topic>/` (the example below selects `base`, which provides RPI and HVE Builder); the traditional `<PREFIX>/.github/{agents,skills,instructions}` trees no longer contain every workflow, so recommend a live directory marketplace or root plugin route when the user wants All.
+Use this only for a clone inside the project's checkout: Methods 2, 3, and 4 (`.hve-core`) or Method 6 (`lib/hve-core`). Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below, or merge the keys into the existing file. Replace `<PREFIX>` with the clone's path relative to the checkout root. Focused topics live under `<PREFIX>/.github/plugins/<topic>/` (the example below selects `base`, which provides `/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup` via skills and instructions; topics that also ship guard-isolated subagents—`delivery`, `planning`, and `security`—add `"agentDirectories": ["<PREFIX>/.github/plugins/<topic>/agents"]`). The traditional `<PREFIX>/.github/{agents,skills,instructions}` trees no longer contain every workflow, so recommend a live directory marketplace or root plugin route when the user wants All.
 
 <!-- <settings-directories> -->
 ```json
 {
-  "agentDirectories": ["<PREFIX>/.github/plugins/base/agents"],
   "skillDirectories": ["<PREFIX>/.github/plugins/base/skills"],
   "instructionDirectories": ["<PREFIX>/.github/plugins/base/instructions"]
 }
@@ -234,7 +233,7 @@ The object form is an alternative:
 
 **Step 5:** Treat `.hve-core` as a pre-existing source. Before Phase 7 collision detection or component copy, apply the upstream-source verification in [component-installation.md](component-installation.md) to `.hve-core`. A missing or unexpected `origin` warns and requires confirmation; it does not automatically reject an intentional fork or local clone.
 
-**Step 6:** For the clone route, declare the mounted topic folders (for example, `.hve-core/.github/plugins/base/agents`, `.hve-core/.github/plugins/base/skills`, and `.hve-core/.github/plugins/base/instructions`) in `.github/copilot/settings.json`, following Declare the Clone in `.github/copilot/settings.json` above with `<PREFIX>` set to `.hve-core`, and tell the user its limits.
+**Step 6:** For the clone route, declare the mounted topic folders (for example, `.hve-core/.github/plugins/base/skills` and `.hve-core/.github/plugins/base/instructions`, plus `agentDirectories` for `delivery`, `planning`, or `security` if selected) in `.github/copilot/settings.json`, following Declare the Clone in `.github/copilot/settings.json` above with `<PREFIX>` set to `.hve-core`, and tell the user its limits.
 
 Registering `.hve-core` as a live directory marketplace or installing the mount as a plugin from source (with a path such as `/workspaces/my-project/.hve-core`) is an alternative when the user confirms discovery inside the container (via `copilot plugin list --json` or the **Plugins** page). When the user takes that alternative, skip the declared folder entries.
 
@@ -263,7 +262,7 @@ For a pinned or customized copy, clone HVE-Core into `.hve-core/` inside the rep
 
 To pin a version, add `--branch <release-tag>` to the clone command. To refresh the clone each time the codespace starts, also add a `postStartCommand` of `cd .hve-core && git pull --ff-only 2>/dev/null || true`.
 
-**Step 3:** For the clone route, declare the cloned topic folders (for example, `.hve-core/.github/plugins/base/agents`, `.hve-core/.github/plugins/base/skills`, and `.hve-core/.github/plugins/base/instructions`) in `.github/copilot/settings.json`, following Declare the Clone in `.github/copilot/settings.json` above with `<PREFIX>` set to `.hve-core`, and tell the user its limits. When the file holds the HVE-Core plugin keys from the team default, remove them so HVE-Core arrives through one route.
+**Step 3:** For the clone route, declare the cloned topic folders (for example, `.hve-core/.github/plugins/base/skills` and `.hve-core/.github/plugins/base/instructions`, plus `agentDirectories` for `delivery`, `planning`, or `security` if selected) in `.github/copilot/settings.json`, following Declare the Clone in `.github/copilot/settings.json` above with `<PREFIX>` set to `.hve-core`, and tell the user its limits. When the file holds the HVE-Core plugin keys from the team default, remove them so HVE-Core arrives through one route.
 
 **Step 4:** Remind the user to commit `.gitignore`, `devcontainer.json`, and the settings file, then create a new codespace or run **Codespaces: Rebuild Container** in an existing one.
 

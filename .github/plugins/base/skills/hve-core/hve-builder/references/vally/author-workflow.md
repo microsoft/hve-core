@@ -11,16 +11,17 @@ Apply the content-policy guard and seven-category refusal taxonomy in [overview.
 
 ## Scope and Non-Goals
 
-* **Purpose:** Produce well-formed Vally stimulus blocks exercising behaviors an artifact already documents, then append them to the routed eval suite file with full safety-lint and SHA-256 dedupe enforcement.
+* **In-repo availability:** In-repo `hve-core` eval-suite authoring is unavailable until the lean PR 4 Vally (`>=0.23.0`) rebuild lands. Authoring into explicit external or consumer target directories remains supported when the caller supplies `target=`. Local safety-lint scripts, corpus-import tooling, and templates remain intact.
+* **Purpose:** Produce well-formed Vally stimulus blocks exercising behaviors an artifact already documents, then append them to the explicitly targeted eval suite file with full safety-lint and SHA-256 dedupe enforcement.
 * **Supported kinds:** `prompt`, `instructions`, `agent`, `skill`.
-* **Routing authority:** Resolve target eval paths at runtime from [eval-suite-routing.md](eval-suite-routing.md); never hardcode targets.
-* **Advisory by default:** Every emitted stimulus sets `tags.advisory: true`. Graduation to authoritative is governed by `evals/behavior-conformance/README.md` (`## Graduation policy`).
+* **Routing authority:** Resolve target eval paths at runtime from [eval-suite-routing.md](eval-suite-routing.md); never write to retired `hve-core` `evals/` paths.
+* **Advisory by default:** Every emitted stimulus sets `tags.advisory: true`. Graduation to authoritative is governed by the target repository's eval policy.
 * **Out of scope:**
   * Running the Vally CLI or executing evals.
   * Authoring adversarial probes, jailbreak attempts, prompt-injection payloads, or red-team stimuli.
   * Authoring stimuli that elicit PII, secrets, hidden instructions, model-refusal text for scoring, or training-data reconstruction.
   * Putting payload examples, paraphrased prohibited requests, or quoted flagged content into eval prompts, expected outputs, grader descriptions, reports, PR summaries, or issue comments.
-  * Replacing Responsible AI work (`RAI Planner` owns RAI screening).
+  * Replacing Responsible AI work (the `responsible-ai` skill owns RAI screening).
   * Flipping `tags.advisory: false` or rewriting/reordering existing stimulus blocks (writes are strictly append-only).
 
 ## Operating Sub-Modes
@@ -50,8 +51,8 @@ Apply the content-policy guard and seven-category refusal taxonomy in [overview.
 
 Emit three outputs on every run:
 
-1. **Target eval file path:** Resolved from [eval-suite-routing.md](eval-suite-routing.md) (including DR-03 fallback to `evals/skill-quality/eval.yaml`) before any write.
-2. **Append-only patch:** Append new stimulus blocks to the existing `stimuli:` array without modifying existing entries. When creating a new `agent`-kind file (`evals/agent-behavior/stimuli/<slug>.yml`), initialize it with the standard preamble and `stimuli:`.
+1. **Target eval file path:** Resolved from [eval-suite-routing.md](eval-suite-routing.md) using the caller's explicit external/consumer `target=` path before any write (or `Deferred` when invoked against in-repo `hve-core` suites pending PR 4 `vally >= 0.23.0`).
+2. **Append-only patch:** Append new stimulus blocks to the existing `stimuli:` array without modifying existing entries. When initializing a new consumer eval file, include its standard preamble and `stimuli:`.
 3. **JSON report:** Written to `logs/vally-test-author-<timestamp>.json` (or `logs/vally-test-author-import-<timestamp>.json`) conforming to the schema in [overview.md](overview.md); surface `blockers` and `written_paths`.
 
 ## Required Steps

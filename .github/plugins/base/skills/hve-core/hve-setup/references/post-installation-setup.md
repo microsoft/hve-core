@@ -78,16 +78,16 @@ After the gitignore checkpoint (for **any** install route), present MCP configur
 
 Some HVE-Core capabilities integrate with external services via MCP (Model Context Protocol):
 
-| Capability         | MCP Server               | Purpose                              |
-|--------------------|--------------------------|--------------------------------------|
-| functional-planner | ado                      | Azure DevOps work items              |
-| rpi (research)     | context7, microsoft-docs | Documentation lookup                 |
-| dt-coach           | figma                    | FigJam board export for DT artifacts |
+| Capability      | MCP Server               | Purpose                              |
+|-----------------|--------------------------|--------------------------------------|
+| backlog         | ado                      | Azure DevOps work items              |
+| rpi (research)  | context7, microsoft-docs | Documentation lookup                 |
+| design-thinking | figma                    | FigJam board export for DT artifacts |
 
 ℹ️ Copilot includes a GitHub MCP server, so HVE-Core needs no separate
    github server.
 ⚠️ Jira access uses environment variables instead of MCP. Ask Copilot Chat to
-   set up Jira credentials to configure them through the jira skill.
+   set up Jira credentials to configure them through the backlog skill.
 
 Would you like to configure MCP servers? (yes/no)
 ```
@@ -247,12 +247,12 @@ After the gitignore and MCP checkpoints, display the final completion message. O
 
 When HVE-Core is installed as a plugin (from the marketplace, as a live directory marketplace, or from source), VS Code uses the installed plugin name as a command prefix for its skills (for example, `/hve-core:rpi` for All or `/hve-base:rpi` for `hve-base`). Skills copied into the project's own `.github/skills` folder appear without a prefix. Fill in the checks for the route the user installed:
 
-| Route                                                                   | Agent check                                                 | Skill check                                                                |
-|-------------------------------------------------------------------------|-------------------------------------------------------------|----------------------------------------------------------------------------|
-| Plugin, team default, live directory marketplace, or plugin from source | `RPI Agent` (or an agent from the selected topic) is listed | `/hve-core:rpi` (for All) or `/<plugin>:<skill>` (such as `/hve-base:rpi`) |
-| Clone declared in `.github/copilot/settings.json`                       | `RPI Agent` (or an agent from the declared topic) is listed | A skill such as `/rpi` or `/hve-core:rpi` appears                          |
-| Native adoption                                                         | The agents you copied are listed                            | The skills you copied appear without a prefix, such as `/rpi`              |
-| VS Code extension                                                       | `RPI Agent` is listed                                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          |
+| Route                                                                   | Skill check                                                                | Subagent check (when `delivery`, `planning`, or `security` is enabled)             |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| Plugin, team default, live directory marketplace, or plugin from source | `/hve-core:rpi` (for All) or `/<plugin>:<skill>` (such as `/hve-base:rpi`) | Guard-isolated subagents from selected topic plugins appear when dispatched        |
+| Clone declared in `.github/copilot/settings.json`                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Subagents appear when `agentDirectories` includes `delivery`/`planning`/`security` |
+| Native adoption                                                         | The skills you copied appear without a prefix, such as `/rpi`              | Any copied subagents appear in the agent picker                                    |
+| VS Code extension                                                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Bundled guard-isolated subagents are available                                     |
 
 <!-- <final-completion-report> -->
 ```text
@@ -260,11 +260,11 @@ When HVE-Core is installed as a plugin (from the marketplace, as a live director
 
 ▶️ Next Steps:
 1. Run "Developer: Reload Window" from the Command Palette (Ctrl+Shift+P)
-2. Open Copilot Chat (`Ctrl+Alt+I`), confirm Copilot appears at the start of the chat title, and open the agent picker
-3. Confirm [agent check]
-4. Type / and confirm [skill check]
+2. Open Copilot Chat (`Ctrl+Alt+I`) and confirm Copilot appears at the start of the chat title
+3. Type / and confirm [skill check]
+4. (Optional) Confirm [subagent check] if your selected route includes delivery, planning, or security
 
-💡 Select an HVE-Core agent, such as `RPI Agent`, to start working
+💡 Invoke an HVE-Core workflow skill, such as `/rpi`, to start working
 ```
 <!-- </final-completion-report> -->
 

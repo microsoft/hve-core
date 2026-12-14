@@ -3,7 +3,7 @@ title: Installing HVE Core
 description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
 estimated_reading_time: 7
@@ -93,7 +93,7 @@ Teams that need only specific topics can enable one or more [focused plugins](..
 
 ## Copy HVE Core Into Your Repository
 
-Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `hve-core-installer` skill, which ships with the plugin and the extension. Ask an agent to use it, and it walks you through four steps:
+Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `/hve-setup` skill, which ships with the plugin and the extension. Ask an agent to use it, and it walks you through four steps:
 
 1. Clone or pin the HVE Core version to adopt.
 2. Confirm that the installer copies every component declared by root `plugin.json`.
@@ -122,11 +122,12 @@ For any folder that VS Code can read, open the Agent Customizations editor, sele
 
 ### Literal Folders in `.github/copilot/settings.json`
 
-For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can list topic folders in `.github/copilot/settings.json`. This example selects the RPI and HVE Builder content; the traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
+For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can list topic folders in `.github/copilot/settings.json`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`); topics that also ship guard-isolated subagents (`delivery`, `planning`, and `security`) include `"agentDirectories": ["lib/hve-core/.github/plugins/<topic>/agents"]`.
+The traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
 
 ```json
 {
-  "agentDirectories": ["lib/hve-core/.github/plugins/base/agents"],
   "skillDirectories": ["lib/hve-core/.github/plugins/base/skills"],
   "instructionDirectories": ["lib/hve-core/.github/plugins/base/instructions"]
 }
@@ -158,10 +159,8 @@ Earlier HVE Core guides set `chat.agentFilesLocations`, `chat.instructionsFilesL
 ## Check That It Works
 
 1. Open Copilot Chat in VS Code and confirm that Copilot appears at the start of the chat title. New chats use the Copilot harness by default. If the title shows Local, start a new chat and select **Copilot** in the **Session Target** control.
-2. Open the agent picker and confirm `RPI Agent` is listed.
-3. Type `/` and confirm HVE Core skills appear. Skills from the plugin carry the plugin name as a prefix, such as `/hve-core:rpi-research`. Skills copied into your repository appear without it, such as `/rpi-research`.
-
-In Copilot CLI, run `/help` and look for `hve-core:rpi-agent`.
+2. Type `/` and confirm HVE Core skills appear. Skills from the plugin carry the plugin name as a prefix, such as `/hve-core:rpi` (for All) or `/hve-base:rpi` (for `hve-base`). Skills copied into your repository appear without a prefix, such as `/rpi`.
+3. In Copilot CLI, run `copilot skill list` (or `/help` inside a session) and look for `rpi`.
 
 After you install, update, or edit HVE Core files, run **Developer: Reload Window**. VS Code keeps its list of path-specific instructions for the life of the window, so new chat sessions see instruction changes only after a reload.
 
@@ -193,7 +192,7 @@ See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace)
 
 ## Distribution Identity and Channels
 
-The marketplace offers All and six focused plugins. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
+The marketplace offers All (`hve-core`), four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
 
 ## Post-Installation: Update Your .gitignore
 

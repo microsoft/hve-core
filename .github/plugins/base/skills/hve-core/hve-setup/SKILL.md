@@ -13,7 +13,7 @@ metadata:
 
 # HVE Setup
 
-Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or focused plugins `hve-base`, `hve-delivery`, `hve-sdlc`, `hve-project-planning`, `hve-sdlc-security`, plus opt-in `hve-experimentation`), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
+Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-security`, plus opt-in `hve-experimentation`), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
 
 ## Strict Reference Non-Preload Rule
 
@@ -59,9 +59,9 @@ Present the following and await explicit consent:
 I'll help you install HVE-Core agents, instructions, and skills.
 
 Available content:
-• Specialized agents (RPI Agent, Documentation, domain planners)
+• Consolidated domain skills (/rpi, /code-review, /hve-builder, /git-workflow, /backlog, /documentation, /architecture, /security, and more)
+• Guard-isolated specialist subagents (evidence-collector, security-assessor, privacy-control-assessor, rai-governance-assessor, and more)
 • Technology-specific coding instructions (bash, python, markdown, etc.)
-• Consolidated domain skills (rpi, code-review, hve-builder, git-workflow, etc.)
 
 I'll recommend an install route. If your route needs a clone, I'll ask 2-3 questions about your setup first.
 

@@ -19,7 +19,7 @@ keywords:
 This document records the STRIDE threat model for the `git-workflow` skill. The skill bundles two distinct script surfaces:
 
 1. **GitLab REST/OAuth CLI (`scripts/gitlab/scripts/gitlab.py`, `scripts/gitlab/scripts/_gitlab_oauth.py`, `scripts/gitlab/scripts/_gitlab_credentials.py`):** Performs network egress, OAuth authentication, profile persistence, and `git remote` resolution. This runtime drives the six trust buckets below: CLI → GitLab API (B1), Credential profiles and environment (B2), Git remote subprocess / project resolution (B3), CLI caller process (B4), Browser → fixed loopback OAuth callback (B5), and OAuth profile store and lock (B6).
-2. **Read-only local Git helper scripts (`scripts/Collect-Context.ps1`, `scripts/collect-context.sh`, and `scripts/pr-reference/{generate,list-changed-files,read-diff}.{ps1,sh}`, `scripts/pr-reference/shared.psm1`):** Local-only helpers that run read-only `git` commands on caller-supplied refs, make no network requests, handle no credentials, and write only to stdout or `.copilot-tracking/pr/`. Their output is treated as untrusted repository data by downstream consumers.
+2. **Read-only local Git helper scripts (`scripts/Collect-Context.ps1`, `scripts/collect-context.sh`, and `scripts/pr-reference/{generate,list-changed-files,read-diff}.{ps1,sh}`, `scripts/pr-reference/shared.psm1`):** Local-only helpers that run read-only `git` commands on caller-supplied refs, make no network requests, handle no credentials, and write only to stdout or an operator-selected local tracking directory. Their output is treated as untrusted repository data by downstream consumers.
 
 Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
@@ -29,7 +29,7 @@ The GitLab CLI is a standard-library-only Python runtime with provider-local OAu
 
 ## Executive Summary
 
-The `git-workflow` skill combines read-only local Git/XML helpers (`Collect-Context.{ps1,sh}` and `scripts/pr-reference/*`) with the GitLab REST/OAuth CLI (`scripts/gitlab/`). The local Git helpers perform no network egress and read no credentials, writing only to stdout or `.copilot-tracking/pr/`. The GitLab CLI uses public-client OAuth with PKCE or human-assisted device authorization by default, storing short-lived access tokens and rotating refresh tokens in an instance/client-bound POSIX mode-0600 profile store, with explicit `legacy-token` PAT support. All OAuth and API egress uses TLS and the hardened no-redirect opener. Residual risks include the provider/local refresh-commit crash window, same-user access to the token store, and server-side authorization that local logout does not revoke.
+The `git-workflow` skill combines read-only local Git/XML helpers (`Collect-Context.{ps1,sh}` and `scripts/pr-reference/*`) with the GitLab REST/OAuth CLI (`scripts/gitlab/`). The local Git helpers perform no network egress and read no credentials, writing only to stdout or an operator-selected local tracking directory. The GitLab CLI uses public-client OAuth with PKCE or human-assisted device authorization by default, storing short-lived access tokens and rotating refresh tokens in an instance/client-bound POSIX mode-0600 profile store, with explicit `legacy-token` PAT support. All OAuth and API egress uses TLS and the hardened no-redirect opener. Residual risks include the provider/local refresh-commit crash window, same-user access to the token store, and server-side authorization that local logout does not revoke.
 
 ### Security Posture Overview
 
@@ -66,7 +66,7 @@ The `git-workflow` skill combines read-only local Git/XML helpers (`Collect-Cont
 4. Hardened transport (`_OPENER` / `_NoRedirect`, `require_base_environment`, `_read_capped`) — the opener refuses 30x redirects, HTTPS is enforced when `GITLAB_URL` is validated, and response bodies are capped on read.
 5. `git remote get-url origin` subprocess — read-only project resolution when `GITLAB_PROJECT` is unset.
 6. `scripts/Collect-Context.ps1` and `scripts/collect-context.sh` — read-only local Git context collectors emitting structured branch, commit, diff-stat, working-tree, and template metadata to stdout without fetching, mutating, or handling credentials.
-7. `scripts/pr-reference/{generate,list-changed-files,read-diff}.{ps1,sh}` and `scripts/pr-reference/shared.psm1` — read-only local Git and XML helpers writing only to stdout or `.copilot-tracking/pr/` without network egress or credentials.
+7. `scripts/pr-reference/{generate,list-changed-files,read-diff}.{ps1,sh}` and `scripts/pr-reference/shared.psm1` — read-only local Git and XML helpers writing only to stdout or an operator-selected local tracking directory without network egress or credentials.
 
 ### Data Flow
 
@@ -74,7 +74,7 @@ The `git-workflow` skill combines read-only local Git/XML helpers (`Collect-Cont
 flowchart TD
     subgraph HOST["Operator Workstation / Runner (trust zone)"]
         CLI["scripts/gitlab/scripts/gitlab.py CLI"]
-        LOCAL["Local Git helpers<br/>Collect-Context + pr-reference<br/>(read-only git -> stdout / .copilot-tracking/pr/)"]
+        LOCAL["Local Git helpers<br/>Collect-Context + pr-reference<br/>(read-only git -> stdout / local tracking dir)"]
         ENVCRED["URL / auth mode / public client ID<br/>or explicit legacy PAT"]
         GIT["git remote get-url origin<br/>(argv, no shell)"]
         LOOP["Fixed callback<br/>127.0.0.1:8766/callback"]
@@ -116,7 +116,7 @@ flowchart TD
 │  └────┬─────┘  └───────────┘  └──────────┘  └─────┬──────┘ │
 │       ├── 127.0.0.1:8766 callback                  │        │
 │       ├── POSIX owner-only OAuth profile store     ▼        │
-│       └── stdout / audit log     stdout / .copilot-tracking │
+│       └── stdout / audit log     stdout / local working dir │
 └────────────────────────┬────────────────────────────────────┘
        open browser      │ HTTPS (TLS, no-redirect)
    ┌───────────────┐  ┌────▼──────────────────────────────┐
