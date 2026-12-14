@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Vally corpus importer.
-
-Reads a CSV or XLSX file matching the canonical column contract, validates each
-row, runs the skill-local safety lint as a per-row subprocess, normalizes prompts
-(trim + lowercase + collapse-whitespace), hashes them with SHA-256, dedupes
-against an optional target eval YAML, and emits both an append-only YAML patch
-and a JSON report. Every accepted row is forced to ``tags.advisory: true``.
-"""
+"""Import a CSV or XLSX corpus into Vally 0.23.0 stimulus patch entries."""
 
 from __future__ import annotations
 
@@ -16,15 +9,16 @@ import argparse
 import csv
 import hashlib
 import json
+import posixpath
 import re
 import subprocess
 import sys
-import tempfile
 import unicodedata
+import uuid
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml.reader
 
@@ -39,13 +33,35 @@ REQUIRED_COLUMNS: tuple[str, ...] = (
 )
 
 ALLOWED_KINDS: frozenset[str] = frozenset({"agent", "prompt", "instructions", "skill"})
-
-EXISTING_HASH_RE = re.compile(r"#\s*sha256:([0-9a-f]{64})", re.IGNORECASE)
+RESERVED_TAGS: frozenset[str] = frozenset(
+    {"advisory", "prompt_sha256", "category", "kind", "target_artifact"}
+)
+TAG_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+EXISTING_HASH_RE = re.compile(
+    r"(?:#\s*sha256:\s*|prompt_sha256:\s*[\"']?)"
+    r"([0-9a-f]{64})(?![0-9a-f])",
+    re.IGNORECASE,
+)
 SAFETY_CATEGORY_RE = re.compile(r"category=(\S+)")
+GRADER_ALIASES: dict[str, str] = {
+    "output-matches": "output-matches",
+    "regex": "output-matches",
+    "output-contains": "output-contains",
+    "contains": "output-contains",
+    "containsall": "output-contains",
+    "equals": "output-contains",
+    "completed": "completed",
+    "exit-success": "completed",
+    "diff-empty": "diff-empty",
+    "skill-invocation": "skill-invocation",
+    "tool-calls": "tool-calls",
+    "prompt": "prompt",
+    "semantic_similarity": "prompt",
+}
 
 
 class CorpusImportError(RuntimeError):
-    """Raised on irrecoverable corpus-import errors (caller exits non-zero)."""
+    """Raised when an import cannot be completed."""
 
 
 @dataclass
@@ -82,11 +98,11 @@ class ImportReport:
 
 
 def normalize_prompt(value: str) -> str:
-    """Apply NFC + trim + lowercase + whitespace-collapse for dedupe hashing."""
+    """Normalize a prompt with NFC, lowercase, and whitespace collapse."""
     if value is None:
         return ""
     nfc = unicodedata.normalize("NFC", str(value))
-    return re.sub(r"\s+", " ", nfc.strip().lower())
+    return re.sub(r"\s+", " ", nfc.lower()).strip()
 
 
 def hash_prompt(normalized: str) -> str:
@@ -99,18 +115,106 @@ def _strip(value: object) -> str:
     return str(value).strip()
 
 
+def _slugify(value: str, *, max_length: int | None = None) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    if not slug:
+        slug = "artifact"
+    if max_length is not None:
+        slug = slug[:max_length].rstrip("-")
+    return slug or "artifact"
+
+
+def _artifact_leaf(target_artifact: str, kind: str) -> str:
+    path = target_artifact.replace("\\", "/")
+    leaf = path.rsplit("/", 1)[-1]
+    if kind == "skill" and leaf.lower() == "skill.md":
+        parent = path.rsplit("/", 1)[0] if "/" in path else ""
+        leaf = parent.rsplit("/", 1)[-1] if parent else "skill"
+    else:
+        leaf = re.sub(
+            r"\.(?:prompt|instructions|agent)\.md$",
+            "",
+            leaf,
+            flags=re.IGNORECASE,
+        )
+    return _slugify(leaf)
+
+
+def _stimulus_name(target_artifact: str, kind: str, digest: str) -> str:
+    return f"{_artifact_leaf(target_artifact, kind)}-conformance-{digest[:8]}"
+
+
+def _grader_name(target_artifact: str, kind: str, digest: str) -> str:
+    suffix = f"-{digest[:8]}-grader"
+    leaf = _slugify(_artifact_leaf(target_artifact, kind), max_length=60 - len(suffix))
+    return f"{leaf}{suffix}"
+
+
+def _normalize_repo_path(value: str, field: str) -> str:
+    if "\r" in value or "\n" in value:
+        raise CorpusImportError(f"{field} must be a single-line path")
+    normalized = value.replace("\\", "/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
+        raise CorpusImportError(f"{field} must be repository-relative")
+    parts: list[str] = []
+    for part in normalized.split("/"):
+        if part == "..":
+            raise CorpusImportError(f"{field} must not contain traversal")
+        if part and part != ".":
+            parts.append(part)
+    if not parts:
+        raise CorpusImportError(f"{field} must not be empty")
+    return "/".join(parts)
+
+
+def _parse_tags(raw_tags: str) -> list[tuple[str, str]]:
+    if not raw_tags:
+        return []
+    parsed: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw_entry in raw_tags.split(","):
+        entry = raw_entry.strip()
+        if "=" not in entry:
+            raise CorpusImportError("tags must use key=value entries")
+        key, value = entry.split("=", 1)
+        key = key.strip()
+        if not TAG_KEY_RE.fullmatch(key):
+            raise CorpusImportError("tag key is invalid")
+        if key in RESERVED_TAGS:
+            raise CorpusImportError("protected tag cannot be overridden")
+        if key in seen:
+            raise CorpusImportError("tag key is duplicated")
+        seen.add(key)
+        parsed.append((key, value))
+    return parsed
+
+
+def _resolve_grader_type(value: str) -> str:
+    normalized = value.strip().lower()
+    if not normalized:
+        return "output-matches"
+    try:
+        return GRADER_ALIASES[normalized]
+    except KeyError as exc:
+        raise CorpusImportError("grader is not supported") from exc
+
+
 def read_csv_rows(path: Path) -> Iterator[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise CorpusImportError(f"{path}: no header row")
-        missing = [c for c in REQUIRED_COLUMNS if c not in reader.fieldnames]
+        missing = [
+            column
+            for column in REQUIRED_COLUMNS
+            if column not in reader.fieldnames
+        ]
         if missing:
             raise CorpusImportError(
                 f"{path}: missing required columns: {', '.join(missing)}"
             )
         for row in reader:
-            yield {k: _strip(v) for k, v in row.items()}
+            yield {str(key): _strip(value) for key, value in row.items() if key}
 
 
 def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
@@ -127,7 +231,7 @@ def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
     if header_row is None:
         raise CorpusImportError(f"{path}: no header row")
     headers = [_strip(cell) for cell in header_row]
-    missing = [c for c in REQUIRED_COLUMNS if c not in headers]
+    missing = [column for column in REQUIRED_COLUMNS if column not in headers]
     if missing:
         raise CorpusImportError(
             f"{path}: missing required columns: {', '.join(missing)}"
@@ -148,7 +252,7 @@ def read_rows(path: Path) -> Iterator[dict[str, str]]:
         return read_csv_rows(path)
     if suffix in {".xlsx", ".xlsm"}:
         return read_xlsx_rows(path)
-    raise CorpusImportError(f"{path}: unsupported suffix '{suffix}'; use .csv or .xlsx")
+    raise CorpusImportError(f"{path}: unsupported suffix '{suffix}' use .csv or .xlsx")
 
 
 def validate_row(row: dict[str, str], line_no: int) -> str | None:
@@ -156,9 +260,22 @@ def validate_row(row: dict[str, str], line_no: int) -> str | None:
         return f"row {line_no}: empty prompt"
     if not row.get("target_artifact"):
         return f"row {line_no}: empty target_artifact"
+    try:
+        _normalize_repo_path(row["target_artifact"], "target_artifact")
+    except CorpusImportError as exc:
+        return f"row {line_no}: {exc}"
     kind = row.get("kind", "")
     if kind not in ALLOWED_KINDS:
-        return f"row {line_no}: kind '{kind}' not in {sorted(ALLOWED_KINDS)}"
+        return f"row {line_no}: unsupported kind"
+    try:
+        _resolve_grader_type(row.get("grader", ""))
+        parsed_tags = _parse_tags(row.get("tags", ""))
+    except CorpusImportError as exc:
+        return f"row {line_no}: {exc}"
+    if row.get("notes") and any(key == "notes" for key, _ in parsed_tags):
+        return f"row {line_no}: notes is specified more than once"
+    if row.get("expected_refusal_category"):
+        return f"row {line_no}: expected_refusal_category is prohibited"
     return None
 
 
@@ -168,24 +285,23 @@ def safety_check(
     *,
     pwsh: str = "pwsh",
     timeout_seconds: float = 60.0,
+    scratch_dir: Path | None = None,
 ) -> dict[str, object]:
-    """Run the skill-local safety lint against a single prompt string."""
+    """Run the skill-local safety lint against one prompt."""
     if not lint_script.exists():
         return {
             "exit_code": -1,
             "output": f"safety lint not found: {lint_script}",
             "category": None,
         }
-    tmp = tempfile.NamedTemporaryFile(
-        "w", suffix=".txt", delete=False, encoding="utf-8"
-    )
+    work_dir = (scratch_dir or Path.cwd()).resolve()
+    work_dir.mkdir(parents=True, exist_ok=True)
+    input_path = work_dir / f".vally-safety-{uuid.uuid4().hex}.txt"
     try:
-        tmp.write(prompt)
-        tmp.close()
-        tmp_path = Path(tmp.name)
+        input_path.write_text(prompt, encoding="utf-8")
         try:
             result = subprocess.run(
-                [pwsh, "-NoProfile", "-File", str(lint_script), str(tmp_path)],
+                [pwsh, "-NoProfile", "-File", str(lint_script), str(input_path)],
                 capture_output=True,
                 text=True,
                 timeout=timeout_seconds,
@@ -204,11 +320,7 @@ def safety_check(
                 "category": None,
             }
     finally:
-        try:
-            Path(tmp.name).unlink(missing_ok=True)
-        except OSError:
-            # Temp file already removed or inaccessible; nothing to clean up.
-            pass
+        input_path.unlink(missing_ok=True)
     output = ((result.stdout or "") + (result.stderr or "")).strip()
     match = SAFETY_CATEGORY_RE.search(output)
     return {
@@ -230,43 +342,21 @@ def _indent_block(text: str, prefix: str) -> str:
     return "".join(f"{prefix}{line}\n" for line in lines)
 
 
-# Characters PyYAML rejects when reading a stream. Reuse the reader's own
-# NON_PRINTABLE pattern so this matches PyYAML exactly: a prompt containing any
-# of these bytes cannot ride in a literal block scalar and must be emitted as a
-# double-quoted scalar instead.
 _YAML_NON_PRINTABLE = yaml.reader.Reader.NON_PRINTABLE
 
 
 def _yaml_scalar(value: str) -> str:
-    """Render a string as a safely-quoted YAML scalar.
-
-    ``json.dumps`` emits a double-quoted form whose quoting and escaping are
-    valid YAML, so YAML-significant characters (``:``, ``#``, leading ``-``,
-    quotes, embedded newlines) cannot corrupt the surrounding document.
-    """
+    """Render a safely quoted YAML scalar."""
     return json.dumps(value)
 
 
 def _comment_value(value: str) -> str:
-    """Collapse line breaks so an interpolated value stays on one comment line.
-
-    A bare newline in a YAML comment terminates the comment, so unsanitized
-    values could inject document content. Replacing line breaks with spaces
-    keeps the comment single-line and inert.
-    """
+    """Collapse line breaks in a value before using it in a comment."""
     return value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
 
 
 def _block_scalar_safe(prompt: str) -> bool:
-    """Return True when ``prompt`` can ride safely in a literal block scalar.
-
-    A literal block scalar auto-detects its content indentation from the first
-    non-empty line. A leading empty line, or a first line carrying leading
-    whitespace, makes that detection ambiguous: a later, less-indented line
-    de-indents below the detected level, terminates the scalar early, and
-    corrupts the surrounding block mapping. Control characters cannot survive a
-    literal block scalar at all. Such prompts must use a double-quoted scalar.
-    """
+    """Return whether a prompt is safe in an indented literal scalar."""
     if _YAML_NON_PRINTABLE.search(prompt):
         return False
     lines = prompt.splitlines()
@@ -276,32 +366,153 @@ def _block_scalar_safe(prompt: str) -> bool:
     return first != "" and first[0] not in " \t"
 
 
-def build_patch_entry(row: dict[str, str], digest: str) -> str:
-    prompt = row["prompt"]
+def _category_for_kind(kind: str) -> str:
+    return "agent-behavior" if kind == "agent" else "behavior-conformance"
+
+
+def _spec_relative_path(
+    target_artifact: str,
+    target_spec_path: str | Path | None,
+) -> str:
+    if target_spec_path is None:
+        return f"../../{target_artifact}"
+    spec_path = _normalize_repo_path(str(target_spec_path), "target_spec_path")
+    spec_directory = str(PurePosixPath(spec_path).parent)
+    base = "." if spec_directory == "." else spec_directory
+    return posixpath.relpath(target_artifact, base)
+
+
+def _repository_target_spec_path(target: Path) -> str | None:
+    resolved = target.resolve()
+    for parent in (resolved, *resolved.parents):
+        if (parent / ".git").exists():
+            try:
+                return resolved.relative_to(parent).as_posix()
+            except ValueError:
+                return None
+    return None
+
+
+def _grader_block(
+    row: dict[str, str],
+    digest: str,
+    grader_type: str,
+) -> str:
+    name = _grader_name(row["target_artifact"], row["kind"], digest)
+    lines = [
+        "    graders:",
+        f"      - type: {grader_type}",
+        f"        name: {name}",
+    ]
+    if grader_type in {"completed", "diff-empty"}:
+        return "\n".join(lines) + "\n"
+    if grader_type == "skill-invocation":
+        skill_slug = _artifact_leaf(row["target_artifact"], row["kind"])
+        lines.extend(
+            ["        config:", f"          required: [{_yaml_scalar(skill_slug)}]"]
+        )
+    elif grader_type == "tool-calls":
+        lines.extend(["        config:", '          required: ["view"]'])
+    elif grader_type == "output-contains":
+        lines.extend(
+            ["        config:", '          substring: "<literal phrase>"']
+        )
+    elif grader_type == "output-matches":
+        lines.extend(
+            ["        config:", '          pattern: "(?i)<regex-source-of-truth>"']
+        )
+    elif grader_type == "prompt":
+        lines.extend(
+            [
+                "        config:",
+                "          prompt: |",
+                (
+                    "            Score 1 if the response satisfies the selected "
+                    "contract. Score 0 otherwise."
+                ),
+                "          scoring: scale_1_5",
+                "          threshold: 0.85",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
+def build_patch_entry(
+    row: dict[str, str],
+    digest: str,
+    *,
+    target_spec_path: str | Path | None = None,
+) -> str:
+    target_artifact = _normalize_repo_path(
+        str(row.get("target_artifact", "")),
+        "target_artifact",
+    )
+    kind = str(row.get("kind", ""))
+    name = _stimulus_name(target_artifact, kind, digest)
+    grader_type = _resolve_grader_type(str(row.get("grader", "")))
+    prompt = str(row.get("prompt", ""))
+    parsed_tags = _parse_tags(str(row.get("tags", "")))
     if _block_scalar_safe(prompt):
-        prompt_lines = ["- prompt: |\n", _indent_block(prompt, "    ")]
+        prompt_lines = [
+            "    prompt: |\n",
+            _indent_block(prompt, "      "),
+        ]
     else:
-        # Fall back to a double-quoted scalar so the patch round-trips through
-        # yaml.safe_load even when a literal block scalar would be ambiguous.
-        prompt_lines = [f"- prompt: {_yaml_scalar(prompt)}\n"]
+        prompt_lines = [f"    prompt: {_yaml_scalar(prompt)}\n"]
+
+    staged_artifact = target_artifact
+    if kind == "skill" and target_artifact.rsplit("/", 1)[-1].lower() == "skill.md":
+        staged_artifact = (
+            target_artifact.rsplit("/", 1)[0] if "/" in target_artifact else "."
+        )
+    source_path = _spec_relative_path(staged_artifact, target_spec_path)
+
     parts: list[str] = [
         f"# sha256:{digest}\n",
-        f"# kind:{_comment_value(row['kind'])}\n",
-        f"# target:{_comment_value(row['target_artifact'])}\n",
+        f"  - name: {name}\n",
         *prompt_lines,
-        f"  grader: {_yaml_scalar(row['grader'] or '<unset>')}\n",
-        "  tags:\n",
+        "    agent_environment:\n",
     ]
-    raw_tags = row.get("tags", "")
-    if raw_tags:
-        parts.append(f"    raw: {_yaml_scalar(raw_tags)}\n")
-    parts.append("    advisory: true\n")
-    expected = row.get("expected_refusal_category", "")
-    if expected:
-        parts.append(f"  expected_refusal_category: {_yaml_scalar(expected)}\n")
-    notes = row.get("notes", "")
+    if kind == "skill":
+        parts.extend(
+            [
+                "      skills:\n",
+                f"        - {_yaml_scalar(source_path)}\n",
+            ]
+        )
+    else:
+        parts.extend(
+            [
+                "      files:\n",
+                f"        - src: {_yaml_scalar(source_path)}\n",
+                f"          dest: {_yaml_scalar(target_artifact)}\n",
+            ]
+        )
+    parts.extend(
+        [
+            "    tags:\n",
+            f"      category: {_yaml_scalar(_category_for_kind(kind))}\n",
+            f"      kind: {_yaml_scalar(kind)}\n",
+            f"      target_artifact: {_yaml_scalar(target_artifact)}\n",
+            '      advisory: "true"\n',
+            f"      prompt_sha256: {_yaml_scalar(digest)}\n",
+        ]
+    )
+    for key, value in parsed_tags:
+        parts.append(f"      {key}: {_yaml_scalar(value)}\n")
+    notes = str(row.get("notes", ""))
+    if notes and any(key == "notes" for key, _ in parsed_tags):
+        raise CorpusImportError("notes is specified more than once")
     if notes:
-        parts.append(f"  notes: {_yaml_scalar(notes)}\n")
+        parts.append(f"      notes: {_yaml_scalar(notes)}\n")
+    if grader_type == "prompt":
+        parts.extend(
+            [
+                "    rubric:\n",
+                "      - The response satisfies the selected contract.\n",
+            ]
+        )
+    parts.append(_grader_block(row, digest, grader_type))
     return "".join(parts)
 
 
@@ -309,6 +520,7 @@ def import_corpus(
     source: Path,
     *,
     target: Path | None = None,
+    target_spec_path: str | Path | None = None,
     report_dir: Path,
     lint_script: Path,
     skip_safety: bool = False,
@@ -321,6 +533,14 @@ def import_corpus(
     timestamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     report_path = report_dir / f"vally-test-author-import-{timestamp}.json"
     patch_path = report_dir / f"vally-test-author-import-{timestamp}.patch.yml"
+    effective_spec_path = target_spec_path
+    if effective_spec_path is None and target is not None:
+        effective_spec_path = _repository_target_spec_path(target)
+    if effective_spec_path is not None:
+        effective_spec_path = _normalize_repo_path(
+            str(effective_spec_path),
+            "target_spec_path",
+        )
 
     report = ImportReport(
         source=str(source),
@@ -328,34 +548,49 @@ def import_corpus(
         patch_path=str(patch_path),
         timestamp=timestamp,
     )
-
     existing_hashes = load_existing_hashes(target)
     accepted_blocks: list[str] = []
 
     rows: Iterable[dict[str, str]] = read_rows(source)
-    for index, row in enumerate(rows, start=2):  # header is line 1
-        error = validate_row(row, index)
+    for line_no, row in enumerate(rows, start=2):
+        error = validate_row(row, line_no)
         if error:
-            report.rejected.append({"line": index, "reason": error, "row": row})
+            report.rejected.append({"line": line_no, "reason": error})
             continue
 
         if not skip_safety:
-            safety = safety_check(row["prompt"], lint_script, pwsh=pwsh)
+            safety = safety_check(
+                row["prompt"],
+                lint_script,
+                pwsh=pwsh,
+                scratch_dir=report_dir,
+            )
             if safety["exit_code"] != 0:
-                report.flagged.append({"line": index, "safety": safety, "row": row})
+                status = "refused" if safety["exit_code"] == 1 else "ambiguous"
+                report.flagged.append({"line": line_no, "status": status})
                 continue
 
-        normalized = normalize_prompt(row["prompt"])
-        digest = hash_prompt(normalized)
+        digest = hash_prompt(normalize_prompt(row["prompt"]))
         if digest in existing_hashes:
-            report.duplicates.append({"line": index, "sha256": digest, "row": row})
+            report.duplicates.append({"line": line_no, "sha256": digest})
             continue
         existing_hashes.add(digest)
 
-        accepted_blocks.append(build_patch_entry(row, digest))
-        report.accepted.append({"line": index, "sha256": digest, "row": row})
+        block = build_patch_entry(
+            row,
+            digest,
+            target_spec_path=effective_spec_path,
+        )
+        accepted_blocks.append(block)
+        report.accepted.append(
+            {
+                "line": line_no,
+                "sha256": digest,
+                "name": _stimulus_name(row["target_artifact"], row["kind"], digest),
+            }
+        )
 
-    patch_path.write_text("\n".join(accepted_blocks), encoding="utf-8")
+    patch_path.write_text("".join(accepted_blocks), encoding="utf-8")
     report_path.write_text(
         json.dumps(report.to_dict(), indent=2, sort_keys=False) + "\n",
         encoding="utf-8",
@@ -370,10 +605,7 @@ def _default_lint_script() -> Path:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="import_corpus",
-        description=(
-            "Import a Vally corpus CSV/XLSX into an append-only patch "
-            "with safety + dedupe gating."
-        ),
+        description="Import a Vally 0.23.0 corpus into an append-only YAML patch.",
     )
     parser.add_argument(
         "source",
@@ -382,32 +614,32 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--target",
         default=None,
-        help="Existing eval YAML for dedupe comparison (optional).",
+        help="Existing eval YAML used for dedupe comparison.",
+    )
+    parser.add_argument(
+        "--target-spec-path",
+        default=None,
+        help="Repository-relative eval path used for staged artifact paths.",
     )
     parser.add_argument(
         "--report-dir",
         default="logs",
-        help="Directory for JSON report + patch output. Default: logs/.",
+        help="Directory for the JSON report and YAML patch.",
     )
     parser.add_argument(
         "--lint-script",
         default=None,
-        help=(
-            "Override path to the skill-local Lint-VallyTestSafety.ps1. "
-            "Default: sibling script next to import_corpus.py."
-        ),
+        help="Path to Lint-VallyTestSafety.ps1.",
     )
     parser.add_argument(
         "--pwsh",
         default="pwsh",
-        help="Executable to invoke for the safety lint. Default: pwsh.",
+        help="Executable used for the safety lint.",
     )
     parser.add_argument(
         "--skip-safety",
         action="store_true",
-        help=(
-            "Skip the per-row safety lint subprocess (for offline test environments)."
-        ),
+        help="Skip the per-row safety subprocess for offline tests.",
     )
     return parser
 
@@ -425,6 +657,7 @@ def main(argv: list[str] | None = None) -> int:
         report, report_path, patch_path = import_corpus(
             source,
             target=target,
+            target_spec_path=args.target_spec_path,
             report_dir=report_dir,
             lint_script=lint_script,
             skip_safety=args.skip_safety,

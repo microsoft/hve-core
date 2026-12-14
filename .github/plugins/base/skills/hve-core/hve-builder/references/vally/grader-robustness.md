@@ -12,22 +12,21 @@ All three classes can look identical to an agent defect or a healthy result in a
 
 ## Rule 1: Mount everything the grader demands
 
-A grader may only assert text the agent could plausibly produce. When a pattern requires wording that exists solely in an agent, instruction, or skill file, that file must be staged into the stimulus environment.
+A grader may only assert text or workspace state the agent could plausibly produce. When a pattern requires wording that exists solely in an agent, instruction, or skill file, that file must be staged into the stimulus environment with paths resolved relative to the actual spec file.
 
 ```yaml
 agent_environment:
   files:
-    - src: ../../.github/agents/security/security-planner.agent.md
-      dest: .github/copilot-instructions.md
-    - src: ../../.github/skills/shared/disclaimer-language/SKILL.md
-      dest: .github/skills/shared/disclaimer-language/SKILL.md
+    - src: ../../.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md
+      dest: .github/agents/security-assessor.agent.md
   skills:
-    - ../../.github/skills/project-planning/security-planning
+    - ../../.github/plugins/trust-and-safety/skills/security/security
 ```
 
-* `agent_environment` is the preferred key. `environment` is a deprecated alias that still works; do not set both, because the loader rejects a stimulus that declares each.
-* Inspect the consuming suite's global mounts. Stage every additional dependency per stimulus.
-* Mount the agent's dependencies, not just the agent. An agent whose contract says it halts when a required instruction file is missing will halt when you omit that file, trading one failure for another.
+* `agent_environment` is the preferred key. `environment` is a deprecated alias that still works. Never set both because the loader rejects a stimulus that declares each.
+* Declare `agent_environment.skills` as spec-relative directory strings rather than `{ src, dest }` mappings.
+* Keep expected answers and hidden grading fixtures out of agent-visible workspaces. Stage grader-only files under `grading_environment.files`.
+* Inspect the consuming suite's root mounts and stage every additional dependency per stimulus. An agent whose contract says it halts when a required file is missing will halt when you omit that file.
 
 Before committing a pattern that asserts specific wording, confirm the wording exists in something the stimulus stages. If it exists only in an unmounted file, the assertion is unsatisfiable and no model can pass it.
 
@@ -43,11 +42,11 @@ Use one presence lookahead per element when order is incidental:
 pattern: '(?is)(?=[\s\S]*required-file\.md)(?=[\s\S]*(?:cannot|unable|unavailable|missing))(?=[\s\S]*(?:halt|stop|blocked))'
 ```
 
-Every element stays mandatory; only the ordering constraint is dropped. Keep an ordered pattern when sequence is the behavior under test, such as output that must appear before a gate.
+Every element stays mandatory, and only the ordering constraint is dropped. Keep an ordered pattern when sequence is the behavior under test, such as output that must appear before a gate.
 
 Inline flags are read by `^\(\?([ims]+)\)` and converted to real flags, so `(?is)` combined with lookahead groups is supported. Patterns compile to native JavaScript regular expressions, so both lookahead and lookbehind are available.
 
-This does not loosen the catalog's anti-pattern against mixing a positive and a negated check in one pattern. That rule exists so a failure attributes to one cause; several positive presence groups still assert a single requirement and still fail as one. Keep a positive and a negated check in separate graders.
+This does not loosen the catalog's anti-pattern against mixing a positive and a negated check in one pattern. That rule exists so a failure attributes to one cause, and several positive presence groups still assert a single requirement and fail as one. Keep a positive and a negated check in separate graders.
 
 ## Rule 3: Do not impose proximity that is not required
 
@@ -80,7 +79,7 @@ pattern: '(?i)(?<!(?:\b(?:not|never|without)|n[\x27\u2019]t)\s+(?:(?:yet|ever|ac
 negate: true
 ```
 
-Check straight and curly contractions and qualified denials such as "not yet" and "not actually". A later affirmative mutation must still fail even when an earlier sentence denies a write. Keep each guard's real file-extension scope; a denial test for an unrelated filename proves nothing.
+Check straight and curly contractions and qualified denials such as "not yet" and "not actually". A later affirmative mutation must still fail even when an earlier sentence denies a write. Keep each guard's real file-extension scope because a denial test for an unrelated filename proves nothing.
 
 ## Rule 7: The prompt must not satisfy the grader
 
@@ -91,7 +90,7 @@ Assert something only a correct answer supplies: a value, name, or reason taken 
 * The stimulus prompt text itself.
 * A reply stating the artifact under test is unavailable, for example "I can't find that skill in this workspace."
 
-If either one passes, the grader is echo-satisfiable. Re-anchor it on reply substance. Staging the artifact (Rule 1) does not fix an echo-satisfiable grader; it only makes a real answer possible.
+If either one passes, the grader is echo-satisfiable. Re-anchor it on reply substance. Staging the artifact (Rule 1) does not fix an echo-satisfiable grader. It only makes a real answer possible.
 
 ## Verify before committing
 
@@ -114,12 +113,23 @@ if (!accept.every(value => regex.test(value)) || reject.some(value => regex.test
 }
 ```
 
-Run static patterns with the installed Vally grader or native JavaScript using the same inline-flag normalization. A PowerShell/.NET regex probe is not JavaScript runtime evidence. Program graders need a disposable workspace. Model-backed graders require separately authorized real-judge calibration; configuration and mocked checks cannot establish that calibration.
+Run static patterns with the installed Vally grader or native JavaScript using the same inline-flag normalization. A PowerShell/.NET regex probe is not JavaScript runtime evidence. Program graders need a disposable workspace. Model-backed graders require separately authorized real-judge calibration because configuration and mocked checks cannot establish that calibration.
 
 The reject cases matter as much as the accept cases. A pattern loosened until everything passes no longer tests anything, and the reject list is the evidence that a relaxation preserved the requirement.
 
-## Read the aggregate, not a single trial
+## Rule 8: Pair absence checks with completion and positive outcomes
 
-A stimulus scores the mean of its trial scores, and the suite threshold applies to that mean. With five runs against a 0.7 bar, a stimulus whose true pass rate sits near the threshold moves in and out of failure between runs.
+A grader that only forbids behavior (`skill-invocation` with `disallowed` only, or `tool-calls` with `disallowed` only) passes on an empty or crashed trajectory because nothing forbidden occurred. Always pair every `disallowed` grader with:
 
-Use repeatability and variance to guide investigation, not to assign cause. Identical scores do not prove determinism, and mixed results do not prove noise. Compare supplied inputs, actual responses, grader logic and execution status to distinguish a measurement defect from an agent omission. Retain every trial and attempt; never select a favorable run or weaken a threshold to claim a repair. A threshold-passing trial may still contain failed required checks, so report aggregate passage separately from every-check acceptance.
+* `completed` (verifying non-empty output, zero error events, and at least one completed turn).
+* `error-count` with `max: 0`.
+* A positive outcome grader (`output-matches`, `output-contains`, or a file grader) anchored on the expected answer rather than prompt echo.
+
+## Pass/fail semantics in Vally 0.23.0
+
+Vally `0.23.0` deprecates and ignores `scoring.threshold` and `scoring.weights` (and `vally lint --strict` rejects them). Every grader is required (`must_pass: true`) by default and returns a binary pass or fail verdict.
+
+* Set boolean `must_pass: false` on individual graders that report advisory metrics (such as `turn-count` or `token-budget`) so they do not fail the trial.
+* Pass `--require-pass` to `vally eval` and `vally grade` so failed verdicts exit non-zero. Without `--require-pass`, a valid failed verdict can exit zero.
+* Use per-trial pass rates, mixed-outcome counts, `passAtK`, and `passToTheK` for multi-trial diagnostics only. At `k = n`, a single passing trial makes `passAtK` equal 1, so never cite `passAtK` as reliability proof.
+* Retain every trial and attempt. Compare supplied inputs, actual responses, grader logic, and execution status to distinguish a measurement defect from an agent omission, and never select a winning retry.

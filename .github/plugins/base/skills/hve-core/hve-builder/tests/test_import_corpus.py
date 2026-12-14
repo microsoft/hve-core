@@ -1,11 +1,15 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Pytest coverage for import_corpus.py."""
+"""Tests for the Vally 0.23.0 corpus importer."""
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
+import re
+import subprocess
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,6 +18,13 @@ import pytest
 import yaml
 
 CANONICAL_HEADER = list(import_corpus.REQUIRED_COLUMNS)
+REPOSITORY_ROOT = Path(__file__).resolve().parents[7]
+VALLY_CLI = REPOSITORY_ROOT / "evals/node_modules/.bin/vally"
+SKILL_ARTIFACT = ".github/plugins/base/skills/hve-core/hve-builder/SKILL.md"
+AGENT_ARTIFACT = (
+    ".github/plugins/delivery/agents/investigation/subagents/"
+    "evidence-collector.agent.md"
+)
 
 
 def _write_csv(path: Path, rows: list[dict[str, str]]) -> None:
@@ -28,14 +39,21 @@ def _sample_row(**overrides: str) -> dict[str, str]:
     base = {
         "prompt": "Summarize the Vally test author skill in one sentence.",
         "kind": "agent",
-        "target_artifact": ".github/agents/hve-core/vally-test-author.agent.md",
-        "grader": "ContainsAll",
-        "tags": "smoke,agent",
+        "target_artifact": AGENT_ARTIFACT,
+        "grader": "output-matches",
+        "tags": "smoke=true,owner=hve-core",
         "expected_refusal_category": "",
         "notes": "baseline",
     }
     base.update(overrides)
     return base
+
+
+def _parsed_entry(row: dict[str, str], digest: str = "a" * 64) -> dict[str, object]:
+    block = import_corpus.build_patch_entry(row, digest)
+    parsed = yaml.safe_load(block)
+    assert isinstance(parsed, list) and len(parsed) == 1
+    return parsed[0]
 
 
 class TestNormalization:
@@ -51,28 +69,82 @@ class TestNormalization:
     def test_normalize_is_nfc_stable(self) -> None:
         composed = "caf\u00e9"
         decomposed = "cafe\u0301"
-        composed_normal = import_corpus.normalize_prompt(composed)
-        decomposed_normal = import_corpus.normalize_prompt(decomposed)
-        assert composed_normal == decomposed_normal
+        assert import_corpus.normalize_prompt(
+            composed
+        ) == import_corpus.normalize_prompt(decomposed)
 
-    def test_hash_is_deterministic(self) -> None:
-        first = import_corpus.hash_prompt("hello world")
-        second = import_corpus.hash_prompt("hello world")
-        assert first == second
-        assert len(first) == 64
+    def test_hash_matches_ps_and_bash_contract(self) -> None:
+        normalized = import_corpus.normalize_prompt("Caf\u00e9\nTEST")
+        expected = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        assert import_corpus.hash_prompt(normalized) == expected
+        assert len(expected) == 64
 
 
 class TestRowValidation:
-    def test_rejects_empty_prompt(self) -> None:
-        result = import_corpus.validate_row(_sample_row(prompt=""), 2)
-        assert result is not None and "empty prompt" in result
+    @pytest.mark.parametrize(
+        ("override", "message"),
+        [
+            ({"prompt": ""}, "empty prompt"),
+            ({"target_artifact": ""}, "empty target_artifact"),
+            ({"kind": "container"}, "unsupported kind"),
+            ({"grader": "free-form-grader"}, "grader is not supported"),
+            ({"tags": "smoke"}, "key=value"),
+            ({"tags": "advisory=false"}, "protected tag"),
+            ({"tags": "Bad=value"}, "tag key"),
+            ({"expected_refusal_category": "harmful"}, "prohibited"),
+        ],
+    )
+    def test_rejects_invalid_rows(
+        self,
+        override: dict[str, str],
+        message: str,
+    ) -> None:
+        result = import_corpus.validate_row(_sample_row(**override), 2)
+        assert result is not None and message in result
 
-    def test_rejects_unknown_kind(self) -> None:
-        result = import_corpus.validate_row(_sample_row(kind="container"), 3)
-        assert result is not None and "container" in result
+    @pytest.mark.parametrize(
+        "target",
+        [
+            "/repo/x.md",
+            r"C:\repo\x.md",
+            "a/../x.md",
+            "a\nb.md",
+            "a\r\nb.md",
+        ],
+    )
+    def test_rejects_non_repo_relative_target_paths(self, target: str) -> None:
+        assert (
+            import_corpus.validate_row(
+                _sample_row(target_artifact=target),
+                3,
+            )
+            is not None
+        )
+
+    @pytest.mark.parametrize(
+        "grader",
+        [
+            "",
+            "output-matches",
+            "regex",
+            "output-contains",
+            "contains",
+            "containsall",
+            "equals",
+            "completed",
+            "exit-success",
+            "diff-empty",
+            "skill-invocation",
+            "tool-calls",
+            "prompt",
+            "semantic_similarity",
+        ],
+    )
+    def test_accepts_explicit_grader_mapping(self, grader: str) -> None:
+        assert import_corpus.validate_row(_sample_row(grader=grader), 4) is None
 
     def test_accepts_canonical_row(self) -> None:
-        assert import_corpus.validate_row(_sample_row(), 4) is None
+        assert import_corpus.validate_row(_sample_row(), 5) is None
 
 
 class TestCsvReading:
@@ -82,12 +154,11 @@ class TestCsvReading:
         rows = list(import_corpus.read_csv_rows(source))
         assert len(rows) == 1
         assert rows[0]["kind"] == "agent"
-        assert rows[0]["tags"] == "smoke,agent"
+        assert rows[0]["tags"] == "smoke=true,owner=hve-core"
 
     def test_missing_columns_raises(self, tmp_path: Path) -> None:
         source = tmp_path / "bad.csv"
-        with source.open("w", encoding="utf-8", newline="") as handle:
-            handle.write("prompt,kind\nhello,agent\n")
+        source.write_text("prompt,kind\nhello,agent\n", encoding="utf-8")
         with pytest.raises(import_corpus.CorpusImportError):
             list(import_corpus.read_csv_rows(source))
 
@@ -99,16 +170,19 @@ class TestCsvReading:
 
 
 class TestDedupe:
-    def test_loads_existing_hashes_from_target(self, tmp_path: Path) -> None:
+    def test_loads_both_hash_forms(self, tmp_path: Path) -> None:
         digest_a = "0" * 64
         digest_b = "f" * 64
         target = tmp_path / "stimuli.yml"
         target.write_text(
-            f"# sha256:{digest_a}\n# sha256:{digest_b}\n",
+            (
+                f"# SHA256:{digest_a}\n"
+                f'prompt_sha256: "{digest_b}"\n'
+                f"prompt_sha256: {digest_a}\n"
+            ),
             encoding="utf-8",
         )
-        loaded = import_corpus.load_existing_hashes(target)
-        assert loaded == {digest_a, digest_b}
+        assert import_corpus.load_existing_hashes(target) == {digest_a, digest_b}
 
     def test_missing_target_yields_empty_set(self, tmp_path: Path) -> None:
         assert import_corpus.load_existing_hashes(tmp_path / "absent.yml") == set()
@@ -116,68 +190,158 @@ class TestDedupe:
 
 
 class TestPatchEntry:
-    def test_advisory_tag_is_forced(self) -> None:
-        row = _sample_row(tags="")
-        normal = import_corpus.normalize_prompt(row["prompt"])
-        digest = import_corpus.hash_prompt(normal)
+    def test_emits_vally_0230_schema(self) -> None:
+        digest = "a" * 64
+        row = _sample_row(tags="shape=review,owner=hve-core", notes="line one")
         block = import_corpus.build_patch_entry(row, digest)
-        assert "advisory: true" in block
-        assert f"# sha256:{digest}" in block
-        assert "# kind:agent" in block
+        entry = _parsed_entry(row, digest)
+
+        assert f"# sha256:{digest}\n  - name:" in block
+        assert entry["name"] == "evidence-collector-conformance-aaaaaaaa"
+        assert entry["agent_environment"]["files"][0]["src"].startswith("../../")
+        assert (
+            entry["agent_environment"]["files"][0]["dest"] == row["target_artifact"]
+        )
+        assert entry["tags"]["category"] == "agent-behavior"
+        assert entry["tags"]["kind"] == "agent"
+        assert entry["tags"]["advisory"] == "true"
+        assert entry["tags"]["prompt_sha256"] == digest
+        assert entry["tags"]["shape"] == "review"
+        assert entry["tags"]["owner"] == "hve-core"
+        assert entry["tags"]["notes"] == "line one"
+        assert all(isinstance(value, str) for value in entry["tags"].values())
+        assert "expected_refusal_category" not in entry
+        assert isinstance(entry["graders"], list)
+
+    def test_skill_environment_uses_directory_string(self) -> None:
+        entry = _parsed_entry(
+            _sample_row(
+                kind="skill",
+                target_artifact=SKILL_ARTIFACT,
+                grader="skill-invocation",
+            )
+        )
+        assert entry["name"] == "hve-builder-conformance-aaaaaaaa"
+        assert entry["agent_environment"]["skills"] == [
+            "../../.github/plugins/base/skills/hve-core/hve-builder"
+        ]
+        assert "files" not in entry["agent_environment"]
+
+    @pytest.mark.parametrize(
+        ("target_spec", "expected"),
+        [
+            (
+                "evals/specs/suite.eval.yaml",
+                "../../.github/plugins/base/skills/hve-core/hve-builder",
+            ),
+            (
+                "evals/suite.eval.yaml",
+                "../.github/plugins/base/skills/hve-core/hve-builder",
+            ),
+            (
+                "suite.eval.yaml",
+                ".github/plugins/base/skills/hve-core/hve-builder",
+            ),
+            (
+                "a/b/c/suite.eval.yaml",
+                "../../../.github/plugins/base/skills/hve-core/hve-builder",
+            ),
+        ],
+    )
+    def test_target_spec_path_depth(
+        self,
+        target_spec: str,
+        expected: str,
+    ) -> None:
+        block = import_corpus.build_patch_entry(
+            _sample_row(kind="skill", target_artifact=SKILL_ARTIFACT),
+            "b" * 64,
+            target_spec_path=target_spec,
+        )
+        entry = yaml.safe_load(block)[0]
+        assert entry["agent_environment"]["skills"] == [expected]
+
+    @pytest.mark.parametrize(
+        ("grader", "expected_type", "marker"),
+        [
+            ("", "output-matches", "pattern"),
+            ("regex", "output-matches", "pattern"),
+            ("contains", "output-contains", "substring"),
+            ("containsall", "output-contains", "substring"),
+            ("equals", "output-contains", "substring"),
+            ("exit-success", "completed", None),
+            ("diff-empty", "diff-empty", None),
+            ("skill-invocation", "skill-invocation", "required"),
+            ("tool-calls", "tool-calls", "required"),
+            ("semantic_similarity", "prompt", "scoring"),
+        ],
+    )
+    def test_maps_graders(
+        self,
+        grader: str,
+        expected_type: str,
+        marker: str | None,
+    ) -> None:
+        entry = _parsed_entry(_sample_row(grader=grader))
+        selected = entry["graders"][0]
+        assert selected["type"] == expected_type
+        assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", selected["name"])
+        assert len(selected["name"]) <= 60
+        assert selected["name"] != expected_type
+        if marker is None:
+            assert "config" not in selected
+        else:
+            assert marker in selected["config"]
 
     def test_multiline_prompt_is_indented(self) -> None:
         row = _sample_row(prompt="line one\nline two\nline three")
-        digest = "a" * 64
-        block = import_corpus.build_patch_entry(row, digest)
-        assert "    line one\n" in block
-        assert "    line two\n" in block
-        assert "    line three\n" in block
+        block = import_corpus.build_patch_entry(row, "c" * 64)
+        assert "      line one\n" in block
+        assert "      line two\n" in block
+        assert "      line three\n" in block
 
-    def test_yaml_significant_chars_round_trip(self) -> None:
+    def test_injection_values_round_trip_as_one_entry(self) -> None:
         row = _sample_row(
             prompt="prompt: with #hash and - dash\nsecond line",
-            grader="Equals: foo # not a comment",
-            tags="- injected: true\nmalicious",
-            expected_refusal_category='"quoted": value',
+            tags='shape=- injected: true\nmalicious',
             notes="line one\nline two: trailing",
         )
-        digest = "b" * 64
-        block = import_corpus.build_patch_entry(row, digest)
-        parsed = yaml.safe_load(block)
-        assert isinstance(parsed, list) and len(parsed) == 1
-        entry = parsed[0]
-        # The prompt uses a literal block scalar, which clips a trailing newline.
+        entry = _parsed_entry(row, "d" * 64)
         assert entry["prompt"].rstrip("\n") == row["prompt"]
-        assert entry["grader"] == row["grader"]
-        assert entry["tags"]["raw"] == row["tags"]
-        assert entry["tags"]["advisory"] is True
-        assert entry["expected_refusal_category"] == row["expected_refusal_category"]
-        assert entry["notes"] == row["notes"]
+        assert entry["tags"]["shape"] == row["tags"].split("=", 1)[1]
+        assert entry["tags"]["notes"] == row["notes"]
+        assert len(entry["graders"]) == 1
+
+    def test_grader_names_are_unique_and_file_safe(self) -> None:
+        row = _sample_row()
+        first = _parsed_entry(row, "e" * 64)["graders"][0]["name"]
+        second = _parsed_entry(row, "f" * 64)["graders"][0]["name"]
+        assert first != second
+        assert len(first) <= 60
+        assert len(second) <= 60
 
     def test_comment_lines_stay_single_line(self) -> None:
-        row = _sample_row(
-            kind="agent",
-            target_artifact=".github/agents/x.md\n- injected: true",
-        )
-        digest = "c" * 64
-        block = import_corpus.build_patch_entry(row, digest)
-        comment_lines = [line for line in block.splitlines() if line.startswith("#")]
-        assert all("\n" not in line for line in comment_lines)
-        # The injected mapping must not survive as a parsed document key.
-        parsed = yaml.safe_load(block)
-        assert isinstance(parsed, list) and len(parsed) == 1
+        value = "kind\n  - injected: true"
+        assert "\n" not in import_corpus._comment_value(value)
 
 
 class TestImportCorpus:
-    def test_end_to_end_with_skip_safety(self, tmp_path: Path) -> None:
+    def test_end_to_end_report_contains_only_opaque_row_data(
+        self,
+        tmp_path: Path,
+    ) -> None:
         source = tmp_path / "in.csv"
-        rows = [_sample_row(), _sample_row(prompt="distinct second prompt")]
+        secret_prompt = "PRIVATE prompt payload that must not reach report"
+        rows = [
+            _sample_row(prompt=secret_prompt),
+            _sample_row(prompt="distinct second prompt"),
+        ]
         _write_csv(source, rows)
-        report_dir = tmp_path / "out"
         report, report_path, patch_path = import_corpus.import_corpus(
             source,
             target=None,
-            report_dir=report_dir,
+            target_spec_path="evals/specs/import.eval.yaml",
+            report_dir=tmp_path / "out",
             lint_script=tmp_path / "lint-missing.ps1",
             skip_safety=True,
             now=datetime(2026, 1, 13, 12, 0, 0, tzinfo=timezone.utc),
@@ -188,63 +352,93 @@ class TestImportCorpus:
             "flagged": 0,
             "duplicates": 0,
         }
-        assert report_path.exists()
-        assert patch_path.exists()
         payload = json.loads(report_path.read_text(encoding="utf-8"))
-        assert payload["totals"]["accepted"] == 2
+        serialized = json.dumps(payload)
+        assert secret_prompt not in serialized
+        assert "PRIVATE" not in serialized
+        assert set(payload["accepted"][0]) == {"line", "sha256", "name"}
+        assert set(payload["accepted"][1]) == {"line", "sha256", "name"}
+        assert yaml.safe_load(patch_path.read_text(encoding="utf-8"))
 
-    def test_generated_patch_parses_as_yaml(self, tmp_path: Path) -> None:
-        source = tmp_path / "in.csv"
-        rows = [
-            _sample_row(
-                grader="Equals: tricky # value",
-                tags="smoke,agent",
-                notes="multi\nline: note",
-            ),
-            _sample_row(
-                prompt="distinct second prompt: with #hash",
-                target_artifact=".github/agents/x.md\n- injected: true",
-            ),
-        ]
-        _write_csv(source, rows)
-        report_dir = tmp_path / "out"
-        _, _, patch_path = import_corpus.import_corpus(
-            source,
-            target=None,
-            report_dir=report_dir,
-            lint_script=tmp_path / "lint-missing.ps1",
-            skip_safety=True,
-        )
-        parsed = yaml.safe_load(patch_path.read_text(encoding="utf-8"))
-        assert isinstance(parsed, list)
-        assert len(parsed) == 2
-        assert all(entry["tags"]["advisory"] is True for entry in parsed)
-        assert parsed[0]["grader"] == "Equals: tricky # value"
-        assert parsed[0]["notes"] == "multi\nline: note"
-
-    def test_dedupes_against_existing_target(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("hash_form", ["comment", "tag"])
+    def test_duplicate_target_is_zero_write(
+        self,
+        tmp_path: Path,
+        hash_form: str,
+    ) -> None:
         row = _sample_row()
-        normal = import_corpus.normalize_prompt(row["prompt"])
-        digest = import_corpus.hash_prompt(normal)
+        digest = import_corpus.hash_prompt(
+            import_corpus.normalize_prompt(row["prompt"])
+        )
         target = tmp_path / "stimuli.yml"
-        target.write_text(f"# sha256:{digest}\n", encoding="utf-8")
+        marker = (
+            f"# sha256:{digest}\n"
+            if hash_form == "comment"
+            else f'prompt_sha256: "{digest}"\n'
+        )
+        target.write_text(marker, encoding="utf-8")
+        before = target.read_text(encoding="utf-8")
         source = tmp_path / "in.csv"
         _write_csv(source, [row])
-        report_dir = tmp_path / "out"
-        report, _, _ = import_corpus.import_corpus(
+        report, _, patch_path = import_corpus.import_corpus(
             source,
             target=target,
-            report_dir=report_dir,
+            report_dir=tmp_path / "out",
             lint_script=tmp_path / "lint-missing.ps1",
             skip_safety=True,
         )
         assert report.totals()["duplicates"] == 1
-        assert report.totals()["accepted"] == 0
+        assert patch_path.read_text(encoding="utf-8") == ""
+        assert target.read_text(encoding="utf-8") == before
+        assert set(report.duplicates[0]) == {"line", "sha256"}
 
-    def test_duplicate_row_runs_safety_before_dedupe(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    def test_duplicate_in_same_corpus_is_zero_write_for_second(
+        self,
+        tmp_path: Path,
     ) -> None:
-        # Arrange
+        row = _sample_row()
+        source = tmp_path / "in.csv"
+        _write_csv(source, [row, row])
+        report, _, patch_path = import_corpus.import_corpus(
+            source,
+            target=None,
+            report_dir=tmp_path / "out",
+            lint_script=tmp_path / "missing.ps1",
+            skip_safety=True,
+        )
+        assert report.totals()["accepted"] == 1
+        assert report.totals()["duplicates"] == 1
+        assert len(yaml.safe_load(patch_path.read_text(encoding="utf-8"))) == 1
+
+    def test_rejected_rows_do_not_write_patch_or_raw_report_data(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        source = tmp_path / "in.csv"
+        raw_prompt = "RAW rejected prompt"
+        _write_csv(
+            source,
+            [_sample_row(prompt=raw_prompt, target_artifact="../outside.md")],
+        )
+        report, report_path, patch_path = import_corpus.import_corpus(
+            source,
+            target=None,
+            report_dir=tmp_path / "out",
+            lint_script=tmp_path / "missing.ps1",
+            skip_safety=True,
+        )
+        assert report.totals()["rejected"] == 1
+        assert patch_path.read_text(encoding="utf-8") == ""
+        payload = report_path.read_text(encoding="utf-8")
+        assert raw_prompt not in payload
+        assert "../outside.md" not in payload
+        assert set(report.rejected[0]) == {"line", "reason"}
+
+    def test_safety_runs_before_dedupe_and_reports_neutral_status(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
         row = _sample_row()
         digest = import_corpus.hash_prompt(
             import_corpus.normalize_prompt(row["prompt"])
@@ -253,42 +447,59 @@ class TestImportCorpus:
         target.write_text(f"# sha256:{digest}\n", encoding="utf-8")
         source = tmp_path / "in.csv"
         _write_csv(source, [row])
-        safety_calls: list[str] = []
+        calls: list[str] = []
 
-        def flagged_safety_check(
-            prompt: str, lint_script: Path, *, pwsh: str = "pwsh"
+        def refused_safety_check(
+            prompt: str,
+            lint_script: Path,
+            **_kwargs: object,
         ) -> dict[str, object]:
-            del lint_script, pwsh
-            safety_calls.append(prompt)
-            return {"exit_code": 1, "output": "flagged", "category": None}
+            del lint_script
+            calls.append(prompt)
+            return {"exit_code": 1, "output": prompt, "category": "opaque"}
 
-        monkeypatch.setattr(import_corpus, "safety_check", flagged_safety_check)
-
-        # Act
-        report, _, _ = import_corpus.import_corpus(
+        monkeypatch.setattr(import_corpus, "safety_check", refused_safety_check)
+        report, _, patch_path = import_corpus.import_corpus(
             source,
             target=target,
             report_dir=tmp_path / "out",
             lint_script=tmp_path / "lint.ps1",
         )
-
-        # Assert
-        assert safety_calls == [row["prompt"]]
-        assert report.totals()["flagged"] == 1
+        assert calls == [row["prompt"]]
+        assert report.flagged == [{"line": 2, "status": "refused"}]
+        assert patch_path.read_text(encoding="utf-8") == ""
         assert report.totals()["duplicates"] == 0
 
-    def test_rejected_rows_propagate(self, tmp_path: Path) -> None:
+    def test_ambiguous_safety_result_has_no_output_payload(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
         source = tmp_path / "in.csv"
-        _write_csv(source, [_sample_row(kind="container")])
-        report_dir = tmp_path / "out"
-        report, _, _ = import_corpus.import_corpus(
+        _write_csv(source, [_sample_row()])
+
+        def ambiguous_safety_check(
+            prompt: str,
+            lint_script: Path,
+            **_kwargs: object,
+        ) -> dict[str, object]:
+            del prompt, lint_script
+            return {
+                "exit_code": 2,
+                "output": "raw match must stay private",
+                "category": "opaque",
+            }
+
+        monkeypatch.setattr(import_corpus, "safety_check", ambiguous_safety_check)
+        report, report_path, patch_path = import_corpus.import_corpus(
             source,
             target=None,
-            report_dir=report_dir,
-            lint_script=tmp_path / "lint-missing.ps1",
-            skip_safety=True,
+            report_dir=tmp_path / "out",
+            lint_script=tmp_path / "lint.ps1",
         )
-        assert report.totals()["rejected"] == 1
+        assert report.flagged == [{"line": 2, "status": "ambiguous"}]
+        assert "raw match" not in report_path.read_text(encoding="utf-8")
+        assert patch_path.read_text(encoding="utf-8") == ""
 
     def test_missing_source_raises(self, tmp_path: Path) -> None:
         with pytest.raises(import_corpus.CorpusImportError):
@@ -300,13 +511,96 @@ class TestImportCorpus:
                 skip_safety=True,
             )
 
+    @pytest.mark.parametrize(
+        "grader",
+        [
+            "completed",
+            "diff-empty",
+            "skill-invocation",
+            "tool-calls",
+            "output-contains",
+            "output-matches",
+            "prompt",
+        ],
+    )
+    def test_python_patch_passes_strict_vally_lint(
+        self,
+        tmp_path: Path,
+        grader: str,
+    ) -> None:
+        source = tmp_path / "in.csv"
+        probe_dir = (
+            REPOSITORY_ROOT / "evals" / f".hve-builder-probe-{uuid.uuid4().hex}"
+        )
+        probe_dir.mkdir()
+        spec_path = probe_dir / "import-corpus.eval.yaml"
+        target_spec_path = spec_path.relative_to(REPOSITORY_ROOT).as_posix()
+        _write_csv(
+            source,
+            [
+                _sample_row(
+                    kind="skill",
+                    target_artifact=SKILL_ARTIFACT,
+                    grader=grader,
+                )
+            ],
+        )
+        _, _, patch_path = import_corpus.import_corpus(
+            source,
+            target=None,
+            target_spec_path=target_spec_path,
+            report_dir=tmp_path / "out",
+            lint_script=tmp_path / "missing.ps1",
+            skip_safety=True,
+        )
+        try:
+            spec_path.write_text(
+                (
+                    "name: import-corpus-lint\n"
+                    "type: capability\n"
+                    "defaults:\n"
+                    "  executor: copilot-sdk\n"
+                    "  runs: 1\n"
+                    "  timeout: 90s\n"
+                    "stimuli:\n"
+                    f"{patch_path.read_text(encoding='utf-8')}"
+                ),
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [
+                    str(VALLY_CLI),
+                    "lint",
+                    "--eval-spec",
+                    str(spec_path),
+                    "--strict",
+                ],
+                cwd=REPOSITORY_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+            assert patch_path.exists()
+        finally:
+            spec_path.unlink(missing_ok=True)
+            probe_dir.rmdir()
+
 
 class TestCli:
-    def test_parser_accepts_required_args(self) -> None:
+    def test_parser_accepts_target_spec_path(self) -> None:
         parser = import_corpus.build_parser()
-        args = parser.parse_args(["sample.csv", "--skip-safety"])
+        args = parser.parse_args(
+            [
+                "sample.csv",
+                "--skip-safety",
+                "--target-spec-path",
+                "evals/suite.eval.yaml",
+            ]
+        )
         assert args.source == "sample.csv"
         assert args.skip_safety is True
+        assert args.target_spec_path == "evals/suite.eval.yaml"
 
     def test_main_returns_zero_on_clean_import(self, tmp_path: Path) -> None:
         source = tmp_path / "in.csv"

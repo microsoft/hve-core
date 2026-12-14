@@ -3,28 +3,23 @@
 # SPDX-License-Identifier: MIT
 <#
 .SYNOPSIS
-    Emits the canonical Vally grader block for a (kind, check) pair.
+    Emits one Vally 0.23.0 grader list entry.
 
 .DESCRIPTION
-    Reads `references/vally/grader-catalog.md` and `references/vally/<kind>.md`
-    (within the `hve-builder` skill) and emits the grader block recommended for
-    the named check. Pure transformation: no Vally invocation, no network, no
-    LLM call. The output is a fragment that nests cleanly under the `graders:`
-    key of a stimulus block.
+    Resolves omitted grader types through a fixed table keyed by artifact kind
+    and documented check title. No reference prose is interpreted at runtime.
 
 .PARAMETER Kind
-    Artifact kind. One of: prompt, instructions, agent, skill.
+    Artifact kind: prompt, instructions, agent, or skill.
 
 .PARAMETER Check
-    Check identifier as named in references/vally/<kind>.md. Matched
-    case-insensitively against any heading or anchor.
+    Documented check identifier or heading title.
 
 .PARAMETER GraderType
-    Override the grader type. Defaults to the recommendation in the per-kind
-    reference. One of: prompt, output-contains, output-matches.
+    Optional grader type override.
 
-.EXAMPLE
-    ./Select-Grader.ps1 -Kind prompt -Check 'agent-attribution'
+.PARAMETER Advisory
+    Adds must_pass: false to the emitted grader.
 #>
 
 [CmdletBinding()]
@@ -37,72 +32,182 @@ param(
     [string]$Check,
 
     [Parameter()]
-    [ValidateSet('prompt', 'output-contains', 'output-matches')]
-    [string]$GraderType
+    [ValidateSet(
+        'completed',
+        'skill-invocation',
+        'tool-calls',
+        'diff-empty',
+        'output-contains',
+        'output-matches',
+        'prompt',
+        'regex',
+        'contains',
+        'semantic_similarity'
+    )]
+    [string]$GraderType,
+
+    [Parameter()]
+    [switch]$Advisory
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$skillRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
-$referencesDir = Join-Path $skillRoot 'references/vally'
-$kindReference = Join-Path $referencesDir "$Kind`s.md"
-if ($Kind -eq 'instructions') { $kindReference = Join-Path $referencesDir 'instructions.md' }
+$checkTable = @{
+    prompt = @(
+        [pscustomobject]@{ Number = 1; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 2; Title = 'Agent Delegation Without Duplication'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 3; Title = 'Inputs Documentation Format'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 4; Title = 'Argument Hint Format'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 5; Title = 'Protocol Structure Presence'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 6; Title = 'Step and Phase Heading Consistency'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 7; Title = 'File References as Markdown Links'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 8; Title = 'URL References as Markdown Links'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 9; Title = 'List Type Matches Purpose'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 10; Title = 'Prompt Design Principles'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 11; Title = 'Few-Shot Examples in Fenced Code Blocks'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 12; Title = 'Subagent Invocation Uses Human-Readable Names'; Type = 'output-matches' }
+    )
+    instructions = @(
+        [pscustomobject]@{ Number = 1; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 2; Title = 'ApplyTo Glob Validity'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 3; Title = 'Scope or Applicability Statement'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 4; Title = 'Core Conventions as Bulleted Rules'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 5; Title = 'Code Examples in Fenced Blocks'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 6; Title = 'Patterns to Avoid Section'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 7; Title = 'Validation Tooling References'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 8; Title = 'Cross-File Consistency With Shared Standards'; Type = 'prompt' }
+    )
+    agent = @(
+        [pscustomobject]@{ Number = 1; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 2; Title = 'Conversational vs Autonomous Protocol Distinction'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 3; Title = 'Next Agent Named in the Body'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 4; Title = 'Subagent user-invocable Flag'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 5; Title = 'Subagent Structural Template'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 6; Title = 'Skill Preloads and Named Activation'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 7; Title = 'Tool Restrictions Format'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 8; Title = 'Subagent Delegation by Human-Readable Name'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 9; Title = 'Phase and Step Heading Consistency'; Type = 'output-matches' }
+    )
+    skill = @(
+        [pscustomobject]@{ Number = 1; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 2; Title = 'Name Matches Directory'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 4; Title = 'H1 Title Matches Skill Purpose'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 5; Title = 'Required Content Sections'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 6; Title = 'Relative Path Portability'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 7; Title = 'Progressive Disclosure Structure'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 8; Title = 'Script Parity for Cross-Platform Helpers'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 9; Title = 'Troubleshooting Section'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 10; Title = 'Semantic Invocation Alignment'; Type = 'prompt' }
+    )
+}
 
-if (-not (Test-Path -LiteralPath $kindReference)) {
-    throw "Per-kind reference not found: $kindReference"
+function ConvertTo-Slug {
+    param([Parameter(Mandatory)][string]$Value)
+
+    $slug = $Value.ToLowerInvariant() -replace '[^a-z0-9]+', '-'
+    $slug = $slug.Trim('-')
+    if ([string]::IsNullOrEmpty($slug)) {
+        $slug = 'check'
+    }
+    if ($slug.Length -gt 60) {
+        $slug = $slug.Substring(0, 60).TrimEnd('-')
+    }
+    $slug
+}
+
+function Resolve-CanonicalGraderType {
+    param([Parameter(Mandatory)][string]$Type)
+
+    switch ($Type) {
+        'regex' { 'output-matches' }
+        'contains' { 'output-contains' }
+        'semantic_similarity' { 'prompt' }
+        default { $Type }
+    }
+}
+
+function Resolve-CheckGraderType {
+    param(
+        [Parameter(Mandatory)][string]$Kind,
+        [Parameter(Mandatory)][string]$Check
+    )
+
+    $candidate = $Check
+    foreach ($entry in $checkTable[$Kind]) {
+        $number = [string]$entry.Number
+        $title = $entry.Title
+        $slug = ConvertTo-Slug -Value $title
+        $aliases = @(
+            $title
+            $slug
+            "check $number`: $title"
+            "check-$number-$slug"
+        )
+        if ($aliases -contains $candidate) {
+            return $entry.Type
+        }
+    }
+    throw "Check '$Check' not found in the $Kind mapping."
 }
 
 if (-not $PSBoundParameters.ContainsKey('GraderType')) {
-    $referenceText = Get-Content -LiteralPath $kindReference -Raw
-    $checkPattern = [Regex]::Escape($Check)
-    $headingMatch = [Regex]::Match(
-        $referenceText,
-        "(?im)^\s*#{2,6}\s+.*$checkPattern.*?$"
-    )
-    if (-not $headingMatch.Success) {
-        throw "Check '$Check' not found in $kindReference."
-    }
-    $tail = $referenceText.Substring($headingMatch.Index)
-    $graderMatch = [Regex]::Match(
-        $tail,
-        '(?im)\b(prompt|output-contains|output-matches|semantic_similarity|contains|regex)\b'
-    )
-    $token = if ($graderMatch.Success) { $graderMatch.Value.ToLowerInvariant() } else { 'output-matches' }
-    $GraderType = switch ($token) {
-        'semantic_similarity' { 'prompt' }
-        'contains'            { 'output-contains' }
-        'regex'               { 'output-matches' }
-        default               { $token }
-    }
+    $GraderType = Resolve-CheckGraderType -Kind $Kind -Check $Check
+}
+else {
+    $GraderType = Resolve-CanonicalGraderType -Type $GraderType
+}
+
+$graderName = ConvertTo-Slug -Value $Check
+$graderTypeNames = @(
+    'completed'
+    'skill-invocation'
+    'tool-calls'
+    'diff-empty'
+    'output-contains'
+    'output-matches'
+    'prompt'
+)
+if ($graderTypeNames -contains $graderName) {
+    $graderName = ConvertTo-Slug -Value "$graderName-check"
+}
+
+$lines = [Collections.Generic.List[string]]::new()
+$lines.Add("  - type: $GraderType")
+$lines.Add("    name: $graderName")
+if ($Advisory.IsPresent) {
+    $lines.Add('    must_pass: false')
 }
 
 switch ($GraderType) {
-    'prompt' {
-@"
-  - type: prompt
-    name: $Check
-    config:
-      prompt: |
-        Score 1 if the response satisfies the $Check contract. Score 0 otherwise.
-      scoring: scale_1_5
-      threshold: 0.85
-"@
+    'completed' {
+    }
+    'diff-empty' {
+    }
+    'skill-invocation' {
+        $required = ConvertTo-Slug -Value $Check
+        $lines.Add('    config:')
+        $lines.Add("      required: [""$required""]")
+    }
+    'tool-calls' {
+        $lines.Add('    config:')
+        $lines.Add('      required: ["view"]')
     }
     'output-contains' {
-@"
-  - type: output-contains
-    name: $Check
-    config:
-      substring: "<literal phrase>"
-"@
+        $lines.Add('    config:')
+        $lines.Add('      substring: "<literal phrase>"')
     }
     'output-matches' {
-@"
-  - type: output-matches
-    name: $Check
-    config:
-      pattern: "(?i)<regex-source-of-truth>"
-"@
+        $lines.Add('    config:')
+        $lines.Add('      pattern: "(?i)<regex-source-of-truth>"')
+    }
+    'prompt' {
+        $lines.Add('    config:')
+        $lines.Add('      prompt: |')
+        $lines.Add('        Score 1 if the response satisfies the selected contract. Score 0 otherwise.')
+        $lines.Add('      scoring: scale_1_5')
+        $lines.Add('      threshold: 0.85')
     }
 }
+
+$lines -join "`n"

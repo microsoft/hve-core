@@ -6,223 +6,413 @@ Describe 'New-Stimulus' -Tag 'Unit' {
     BeforeAll {
         $script:scriptPath = Join-Path $PSScriptRoot '../scripts/vally/New-Stimulus.ps1'
         $script:bashScriptPath = Join-Path $PSScriptRoot '../scripts/vally/new-stimulus.sh'
-        $script:bashScript = ((Get-Content -Raw -LiteralPath $script:bashScriptPath) -replace "`r`n", "`n").TrimEnd() + "`n#"
-        $script:testRoot = Join-Path ([System.IO.Path]::GetTempPath()) "vally-stimulus-$([guid]::NewGuid().ToString('N'))"
+        $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../../../../..')).Path
+        $script:testRoot = Join-Path $PSScriptRoot ".new-stimulus-$([guid]::NewGuid().ToString('N'))"
+        $script:vallyPath = Join-Path $script:repoRoot 'evals/node_modules/.bin/vally'
+        $script:skillArtifact = '.github/plugins/base/skills/hve-core/hve-builder/SKILL.md'
+        $script:agentArtifact = '.github/plugins/delivery/agents/investigation/subagents/evidence-collector.agent.md'
         New-Item -ItemType Directory -Path $script:testRoot -Force | Out-Null
         Import-Module powershell-yaml -ErrorAction Stop
         Get-Command bash -ErrorAction Stop | Out-Null
 
         function Invoke-StimulusScaffolder {
             param(
-                [Parameter(Mandatory)][string]$Implementation,
-                [Parameter(Mandatory)][string]$ArtifactPath,
-                [Parameter(Mandatory)][string]$Kind
+                [Parameter(Mandatory)]
+                [ValidateSet('PowerShell', 'Bash')]
+                [string]$Implementation,
+
+                [Parameter(Mandatory)]
+                [string]$ArtifactPath,
+
+                [Parameter(Mandatory)]
+                [ValidateSet('prompt', 'instructions', 'agent', 'skill')]
+                [string]$Kind,
+
+                [Parameter()]
+                [string]$PromptText = 'Exercise the artifact.',
+
+                [Parameter()]
+                [string]$OutputPath,
+
+                [Parameter()]
+                [string]$TargetSpecPath,
+
+                [Parameter()]
+                [string]$GraderType,
+
+                [Parameter()]
+                [string[]]$Tags = @(),
+
+                [Parameter()]
+                [switch]$AdvisoryGrader
             )
 
             if ($Implementation -eq 'PowerShell') {
-                return (& $script:scriptPath -ArtifactPath $ArtifactPath -Kind $Kind `
-                        -PromptText 'Exercise the artifact.' | Out-String).TrimEnd()
+                $parameters = @{
+                    ArtifactPath = $ArtifactPath
+                    Kind = $Kind
+                    PromptText = $PromptText
+                }
+                if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+                    $parameters.OutputPath = $OutputPath
+                }
+                if (-not [string]::IsNullOrWhiteSpace($TargetSpecPath)) {
+                    $parameters.TargetSpecPath = $TargetSpecPath
+                }
+                if (-not [string]::IsNullOrWhiteSpace($GraderType)) {
+                    $parameters.GraderType = $GraderType
+                }
+                if ($Tags.Count -gt 0) {
+                    $parameters.Tags = $Tags
+                }
+                if ($AdvisoryGrader.IsPresent) {
+                    $parameters.AdvisoryGrader = $true
+                }
+                $output = & $script:scriptPath @parameters 2>&1 | Out-String
             }
+            else {
+                $arguments = @(
+                    $script:bashScriptPath
+                    '--artifact-path'
+                    $ArtifactPath
+                    '--kind'
+                    $Kind
+                    '--prompt-text'
+                    $PromptText
+                )
+                if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+                    $arguments += @('--output-path', $OutputPath)
+                }
+                if (-not [string]::IsNullOrWhiteSpace($TargetSpecPath)) {
+                    $arguments += @('--target-spec-path', $TargetSpecPath)
+                }
+                if (-not [string]::IsNullOrWhiteSpace($GraderType)) {
+                    $arguments += @('--grader-type', $GraderType)
+                }
+                foreach ($tag in $Tags) {
+                    $arguments += @('--tag', $tag)
+                }
+                if ($AdvisoryGrader.IsPresent) {
+                    $arguments += '--advisory-grader'
+                }
+                $output = & bash @arguments 2>&1 | Out-String
+                if ($LASTEXITCODE -ne 0) {
+                    throw $output.Trim()
+                }
+            }
+            $output.TrimEnd()
+        }
 
-            $output = $script:bashScript | & bash -s -- --artifact-path $ArtifactPath `
-                --kind $Kind --prompt-text 'Exercise the artifact.' 2>&1 | Out-String
-            if ($LASTEXITCODE -ne 0) {
-                throw $output.Trim()
-            }
-            return $output.TrimEnd()
+        function ConvertFrom-StimulusBlock {
+            param([Parameter(Mandatory)][string]$Block)
+
+            $document = ConvertFrom-Yaml -Yaml "stimuli:`n$Block"
+            @($document.stimuli)[0]
         }
     }
 
     AfterAll {
-        if (Test-Path $script:testRoot) {
-            Remove-Item $script:testRoot -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $script:testRoot) {
+            Remove-Item -LiteralPath $script:testRoot -Recurse -Force
         }
     }
 
-    Context 'Parameter validation' {
+    Context 'Parameter and path validation' {
         It 'Has a mandatory <Name> parameter' -ForEach @(
             @{ Name = 'ArtifactPath' }
             @{ Name = 'Kind' }
             @{ Name = 'PromptText' }
         ) {
-            $param = (Get-Command $script:scriptPath).Parameters[$Name]
-            $param | Should -Not -BeNullOrEmpty
-            $attr = $param.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] }
-            $attr.Mandatory | Should -BeTrue
+            $parameter = (Get-Command $script:scriptPath).Parameters[$Name]
+            $attributes = $parameter.Attributes |
+                Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] }
+            $parameter | Should -Not -BeNullOrEmpty
+            $attributes.Mandatory | Should -BeTrue
         }
 
-        It 'Rejects an invalid Kind value' {
-            { & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind 'invalid' -PromptText 'hi' } |
-                Should -Throw
-        }
-    }
-
-    Context 'Stdout emission' {
-        BeforeAll {
-            $script:block = & $script:scriptPath `
-                -ArtifactPath '.github/prompts/hve-core/rpi.prompt.md' `
-                -Kind prompt -PromptText 'Invoke rpi with task=X.' | Out-String
+        It 'Rejects an invalid kind before creating output' {
+            $outFile = Join-Path $script:testRoot 'invalid-kind.eval.yaml'
+            {
+                Invoke-StimulusScaffolder -Implementation PowerShell `
+                    -ArtifactPath $script:skillArtifact -Kind invalid `
+                    -OutputPath $outFile
+            } | Should -Throw
+            Test-Path -LiteralPath $outFile | Should -BeFalse
         }
 
-        It 'Emits a named stimulus block with a slugified artifact leaf' {
-            $script:block | Should -Match '- name: rpi-conformance-[0-9a-f]{8}'
-        }
-
-        It 'Includes the prompt block scalar' {
-            $script:block | Should -Match '(?m)^\s+prompt: \|'
-            $script:block | Should -Match 'Invoke rpi with task=X\.'
-        }
-
-        It 'Tags the block with the routed category for prompt kind' {
-            $script:block | Should -Match 'category: behavior-conformance'
-            $script:block | Should -Match 'kind: prompt'
-        }
-
-        It 'Surfaces the prompt_sha256 dedupe key' {
-            $script:block | Should -Match 'prompt_sha256: [0-9a-f]{64}'
-        }
-
-        It 'Defaults to the output-matches grader type' {
-            $script:block | Should -Match 'type: output-matches'
-        }
-    }
-
-    Context 'Kind to category routing' {
-        It 'Routes agent kind to the agent-behavior category' {
-            $block = & $script:scriptPath `
-                -ArtifactPath '.github/agents/hve-core/rpi-agent.agent.md' `
-                -Kind agent -PromptText 'Exercise the agent.' | Out-String
-
-            $block | Should -Match 'category: agent-behavior'
-            $block | Should -Match 'kind: agent'
-        }
-    }
-
-    Context 'Grader type selection' {
-        It 'Emits a prompt grader block when GraderType is prompt' {
-            $block = & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'hi' -GraderType prompt | Out-String
-
-            $block | Should -Match 'type: prompt'
-            $block | Should -Match 'scoring: scale_1_5'
-        }
-
-        It 'Emits an output-contains grader block when GraderType is output-contains' {
-            $block = & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'hi' -GraderType output-contains | Out-String
-
-            $block | Should -Match 'type: output-contains'
-            $block | Should -Match 'substring:'
-        }
-    }
-
-    Context 'Normalized hash determinism' {
-        It 'Produces the same hash regardless of case and whitespace' {
-            $a = & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'Hello   World' | Out-String
-            $b = & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'hello world' | Out-String
-
-            $hashA = [Regex]::Match($a, 'prompt_sha256: ([0-9a-f]{64})').Groups[1].Value
-            $hashB = [Regex]::Match($b, 'prompt_sha256: ([0-9a-f]{64})').Groups[1].Value
-
-            $hashA | Should -Not -BeNullOrEmpty
-            $hashA | Should -Be $hashB
-        }
-    }
-
-    Context 'Artifact staging' {
-        It 'Stages a file artifact at its repository path with a two-level source' {
-            $block = & $script:scriptPath `
-                -ArtifactPath '.github/agents/hve-core/rpi-agent.agent.md' `
-                -Kind agent -PromptText 'Exercise the agent.' | Out-String
-
-            $block | Should -Match '(?m)^    agent_environment:\r?\n      files:\r?\n        - src: "\.\./\.\./\.github/agents/hve-core/rpi-agent\.agent\.md"\r?\n          dest: "\.github/agents/hve-core/rpi-agent\.agent\.md"\r?$'
-            $block.IndexOf('agent_environment:') | Should -BeLessThan $block.IndexOf('    tags:')
-        }
-
-        It 'Stages a skill artifact as its skill directory' {
-            $block = & $script:scriptPath `
-                -ArtifactPath '.github/skills/hve-core/vally-tests/SKILL.md' `
-                -Kind skill -PromptText 'Exercise the skill.' | Out-String
-
-            $block | Should -Match '(?m)^    agent_environment:\r?\n      skills:\r?\n        - "\.\./\.\./\.github/skills/hve-core/vally-tests"\r?$'
-            $block | Should -Not -Match 'files:'
-        }
-
-        It 'Normalizes backslash separators in staged paths' {
-            $block = & $script:scriptPath -ArtifactPath '.github\prompts\hve-core\rpi.prompt.md' `
-                -Kind prompt -PromptText 'hi' | Out-String
-
-            $block | Should -Match 'src: "\.\./\.\./\.github/prompts/hve-core/rpi\.prompt\.md"'
-            $block | Should -Match 'dest: "\.github/prompts/hve-core/rpi\.prompt\.md"'
-        }
-
-        It 'Round-trips <Implementation> <Kind> path <Case> exactly' -ForEach @(
-            @{ Implementation = 'PowerShell'; Kind = 'prompt'; Case = 'with hash'; Path = '.github/prompts/team #1/example.prompt.md'; Expected = '.github/prompts/team #1/example.prompt.md' }
-            @{ Implementation = 'Bash'; Kind = 'prompt'; Case = 'with hash'; Path = '.github/prompts/team #1/example.prompt.md'; Expected = '.github/prompts/team #1/example.prompt.md' }
-            @{ Implementation = 'PowerShell'; Kind = 'skill'; Case = 'with hash'; Path = '.github/skills/team #1/example/SKILL.md'; Expected = '.github/skills/team #1/example/SKILL.md' }
-            @{ Implementation = 'Bash'; Kind = 'skill'; Case = 'with hash'; Path = '.github/skills/team #1/example/SKILL.md'; Expected = '.github/skills/team #1/example/SKILL.md' }
-            @{ Implementation = 'PowerShell'; Kind = 'prompt'; Case = 'with quote'; Path = '.github/prompts/team "blue"/example.prompt.md'; Expected = '.github/prompts/team "blue"/example.prompt.md' }
-            @{ Implementation = 'Bash'; Kind = 'prompt'; Case = 'with quote'; Path = '.github/prompts/team "blue"/example.prompt.md'; Expected = '.github/prompts/team "blue"/example.prompt.md' }
-            @{ Implementation = 'PowerShell'; Kind = 'prompt'; Case = 'with backslashes'; Path = '.github\prompts\team #1\example.prompt.md'; Expected = '.github/prompts/team #1/example.prompt.md' }
-            @{ Implementation = 'Bash'; Kind = 'prompt'; Case = 'with backslashes'; Path = '.github\prompts\team #1\example.prompt.md'; Expected = '.github/prompts/team #1/example.prompt.md' }
+        It 'Rejects <Case> <PathKind> paths in <Implementation> without writing' -ForEach @(
+            @{ Implementation = 'PowerShell'; Case = 'rooted'; PathKind = 'artifact'; BadPath = '/repo/x.md' }
+            @{ Implementation = 'Bash'; Case = 'rooted'; PathKind = 'artifact'; BadPath = '/repo/x.md' }
+            @{ Implementation = 'PowerShell'; Case = 'drive-rooted'; PathKind = 'artifact'; BadPath = 'C:\repo\x.md' }
+            @{ Implementation = 'Bash'; Case = 'drive-rooted'; PathKind = 'artifact'; BadPath = 'C:\repo\x.md' }
+            @{ Implementation = 'PowerShell'; Case = 'traversal'; PathKind = 'artifact'; BadPath = 'a/../x.md' }
+            @{ Implementation = 'Bash'; Case = 'traversal'; PathKind = 'artifact'; BadPath = 'a/../x.md' }
+            @{ Implementation = 'PowerShell'; Case = 'multi-line'; PathKind = 'artifact'; BadPath = "a`nb.md" }
+            @{ Implementation = 'Bash'; Case = 'multi-line'; PathKind = 'artifact'; BadPath = "a`nb.md" }
+            @{ Implementation = 'PowerShell'; Case = 'rooted'; PathKind = 'target'; BadPath = '/evals/x.yaml' }
+            @{ Implementation = 'Bash'; Case = 'rooted'; PathKind = 'target'; BadPath = '/evals/x.yaml' }
+            @{ Implementation = 'PowerShell'; Case = 'traversal'; PathKind = 'target'; BadPath = 'evals/../x.yaml' }
+            @{ Implementation = 'Bash'; Case = 'traversal'; PathKind = 'target'; BadPath = 'evals/../x.yaml' }
+            @{ Implementation = 'PowerShell'; Case = 'multi-line'; PathKind = 'target'; BadPath = "evals`nx.yaml" }
+            @{ Implementation = 'Bash'; Case = 'multi-line'; PathKind = 'target'; BadPath = "evals`nx.yaml" }
         ) {
-            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
-                -ArtifactPath $Path -Kind $Kind
-            $document = ConvertFrom-Yaml -Yaml "stimuli:`n$block"
-            $stimulus = @($document.stimuli)[0]
-
-            if ($Kind -eq 'skill') {
-                $skillDir = $Expected -replace '/SKILL\.md$', ''
-                $stimulus.agent_environment.skills[0] | Should -Be "../../$skillDir"
+            $outFile = Join-Path $script:testRoot "invalid-$([guid]::NewGuid().ToString('N')).yaml"
+            $parameters = @{
+                Implementation = $Implementation
+                ArtifactPath = $script:skillArtifact
+                Kind = 'skill'
+                OutputPath = $outFile
+            }
+            if ($PathKind -eq 'artifact') {
+                $parameters.ArtifactPath = $BadPath
             }
             else {
-                $stimulus.agent_environment.files[0].src | Should -Be "../../$Expected"
-                $stimulus.agent_environment.files[0].dest | Should -Be $Expected
+                $parameters.TargetSpecPath = $BadPath
             }
-        }
-
-        It 'Rejects <Case> artifact paths in <Implementation>' -ForEach @(
-            @{ Implementation = 'PowerShell'; Case = 'rooted'; Path = '/etc/x.prompt.md' }
-            @{ Implementation = 'Bash'; Case = 'rooted'; Path = '/etc/x.prompt.md' }
-            @{ Implementation = 'PowerShell'; Case = 'drive-rooted'; Path = 'C:\repo\x.prompt.md' }
-            @{ Implementation = 'Bash'; Case = 'drive-rooted'; Path = 'C:\repo\x.prompt.md' }
-            @{ Implementation = 'PowerShell'; Case = 'traversal'; Path = '.github/../../x.prompt.md' }
-            @{ Implementation = 'Bash'; Case = 'traversal'; Path = '.github/../../x.prompt.md' }
-            @{ Implementation = 'PowerShell'; Case = 'multi-line'; Path = ".github/prompts/team`nname/example.prompt.md" }
-            @{ Implementation = 'Bash'; Case = 'multi-line'; Path = ".github/prompts/team`nname/example.prompt.md" }
-        ) {
-            { Invoke-StimulusScaffolder -Implementation $Implementation `
-                    -ArtifactPath $Path -Kind prompt } |
-                Should -Throw
+            { Invoke-StimulusScaffolder @parameters } | Should -Throw
+            Test-Path -LiteralPath $outFile | Should -BeFalse
         }
     }
 
-    Context 'Output file append' {
-        It 'Creates the file with a stimuli header and appends the block' {
-            $outFile = Join-Path $script:testRoot 'suite.eval.yaml'
+    Context 'Schema and normalization' {
+        It 'Uses the Vally 0.23.0 stimulus shape in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText 'Exercise hve-builder.' -Tags @('shape=knowledge', 'owner=hve-base')
+            $stimulus = ConvertFrom-StimulusBlock -Block $block
 
-            $msg = & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'first prompt' -OutputPath $outFile | Out-String
-
-            $msg | Should -Match 'Appended stimulus'
-            $content = Get-Content -LiteralPath $outFile -Raw
-            $content | Should -Match '(?m)^stimuli:'
-            $content | Should -Match '- name: x-conformance-'
+            $block | Should -Match '(?m)^# sha256:[0-9a-f]{64}\r?\n  - name:'
+            $stimulus.name | Should -Match '^hve-builder-conformance-[0-9a-f]{8}$'
+            $stimulus.agent_environment.skills | Should -Be @('../../.github/plugins/base/skills/hve-core/hve-builder')
+            $stimulus.agent_environment.files | Should -BeNullOrEmpty
+            $stimulus.tags.category | Should -BeExactly 'behavior-conformance'
+            $stimulus.tags.kind | Should -BeExactly 'skill'
+            $stimulus.tags.target_artifact | Should -BeExactly $script:skillArtifact
+            $stimulus.tags.advisory | Should -BeExactly 'true'
+            $stimulus.tags.prompt_sha256 | Should -BeOfType [string]
+            $stimulus.tags.shape | Should -BeExactly 'knowledge'
+            $stimulus.tags.owner | Should -BeExactly 'hve-base'
+            @($stimulus.tags.Values) | ForEach-Object { $_ | Should -BeOfType [string] }
+            @($stimulus.graders).Count | Should -Be 1
+            $stimulus.graders[0].name | Should -Match '^[a-z0-9][a-z0-9-]*$'
+            $stimulus.graders[0].name.Length | Should -BeLessOrEqual 60
+            $stimulus.graders[0].name | Should -Not -Be $stimulus.graders[0].type
         }
 
-        It 'Appends additional blocks to an existing file without re-adding the header' {
-            $outFile = Join-Path $script:testRoot 'suite-append.eval.yaml'
+        It 'Stages file artifacts at repository destinations in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:agentArtifact -Kind agent `
+                -TargetSpecPath 'evals/specs/suite.eval.yaml'
+            $stimulus = ConvertFrom-StimulusBlock -Block $block
 
-            & $script:scriptPath -ArtifactPath 'x.prompt.md' -Kind prompt `
-                -PromptText 'first prompt' -OutputPath $outFile | Out-Null
-            & $script:scriptPath -ArtifactPath 'y.prompt.md' -Kind prompt `
-                -PromptText 'second prompt' -OutputPath $outFile | Out-Null
+            $stimulus.agent_environment.files[0].src |
+                Should -BeExactly '../../.github/plugins/delivery/agents/investigation/subagents/evidence-collector.agent.md'
+            $stimulus.agent_environment.files[0].dest |
+                Should -BeExactly $script:agentArtifact
+        }
 
+        It 'Computes <Case> spec-relative paths in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; Case = 'evals specs'; Spec = 'evals/specs/suite.eval.yaml'; Expected = '../../.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'Bash'; Case = 'evals specs'; Spec = 'evals/specs/suite.eval.yaml'; Expected = '../../.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'PowerShell'; Case = 'evals'; Spec = 'evals/suite.eval.yaml'; Expected = '../.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'Bash'; Case = 'evals'; Spec = 'evals/suite.eval.yaml'; Expected = '../.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'PowerShell'; Case = 'root'; Spec = 'suite.eval.yaml'; Expected = '.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'Bash'; Case = 'root'; Spec = 'suite.eval.yaml'; Expected = '.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'PowerShell'; Case = 'nested'; Spec = 'a/b/c/suite.eval.yaml'; Expected = '../../../.github/plugins/base/skills/hve-core/hve-builder' }
+            @{ Implementation = 'Bash'; Case = 'nested'; Spec = 'a/b/c/suite.eval.yaml'; Expected = '../../../.github/plugins/base/skills/hve-core/hve-builder' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -TargetSpecPath $Spec
+            (ConvertFrom-StimulusBlock -Block $block).agent_environment.skills[0] |
+                Should -BeExactly $Expected
+        }
+
+        It 'Normalizes NFC case and whitespace for <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $composed = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText "  CAF$([char]0xE9)`nTest  "
+            $decomposed = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText "cafe$([char]0x301)   test"
+            $composedHash = [Regex]::Match($composed, 'prompt_sha256: "([0-9a-f]{64})"').Groups[1].Value
+            $decomposedHash = [Regex]::Match($decomposed, 'prompt_sha256: "([0-9a-f]{64})"').Groups[1].Value
+            $composedHash | Should -Not -BeNullOrEmpty
+            $composedHash | Should -BeExactly $decomposedHash
+        }
+
+        It 'Matches the Python NFC digest across implementations' {
+            $prompt = "caf$([char]0xE9)"
+            $powerShellBlock = Invoke-StimulusScaffolder -Implementation PowerShell `
+                -ArtifactPath $script:skillArtifact -Kind skill -PromptText $prompt
+            $bashBlock = Invoke-StimulusScaffolder -Implementation Bash `
+                -ArtifactPath $script:skillArtifact -Kind skill -PromptText $prompt
+            $pythonHash = $prompt | & python3 -c 'import hashlib,re,sys,unicodedata;t=unicodedata.normalize("NFC",sys.stdin.read()).lower();t=re.sub(r"\s+"," ",t).strip();print(hashlib.sha256(t.encode()).hexdigest())'
+            $pythonHash = $pythonHash.Trim()
+            [Regex]::Match($powerShellBlock, '# sha256:([0-9a-f]{64})').Groups[1].Value |
+                Should -BeExactly $pythonHash
+            [Regex]::Match($bashBlock, '# sha256:([0-9a-f]{64})').Groups[1].Value |
+                Should -BeExactly $pythonHash
+        }
+    }
+
+    Context 'Tags and graders' {
+        It 'Rejects protected and malformed tags without touching output in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; Tag = 'advisory=false' }
+            @{ Implementation = 'Bash'; Tag = 'advisory=false' }
+            @{ Implementation = 'PowerShell'; Tag = 'bad-tag' }
+            @{ Implementation = 'Bash'; Tag = 'bad-tag' }
+            @{ Implementation = 'PowerShell'; Tag = 'Bad=value' }
+            @{ Implementation = 'Bash'; Tag = 'Bad=value' }
+        ) {
+            $outFile = Join-Path $script:testRoot "tag-$([guid]::NewGuid().ToString('N')).yaml"
+            $sentinel = "sentinel:$([Environment]::NewLine)"
+            Set-Content -LiteralPath $outFile -Value $sentinel -NoNewline
+            {
+                Invoke-StimulusScaffolder -Implementation $Implementation `
+                    -ArtifactPath $script:skillArtifact -Kind skill `
+                    -OutputPath $outFile -Tags @($Tag)
+            } | Should -Throw
+            Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $sentinel
+        }
+
+        It 'Emits valid <Type> config in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; Type = 'completed'; Marker = 'type: completed' }
+            @{ Implementation = 'Bash'; Type = 'completed'; Marker = 'type: completed' }
+            @{ Implementation = 'PowerShell'; Type = 'diff-empty'; Marker = 'type: diff-empty' }
+            @{ Implementation = 'Bash'; Type = 'diff-empty'; Marker = 'type: diff-empty' }
+            @{ Implementation = 'PowerShell'; Type = 'skill-invocation'; Marker = 'required: ["hve-builder"]' }
+            @{ Implementation = 'Bash'; Type = 'skill-invocation'; Marker = 'required: ["hve-builder"]' }
+            @{ Implementation = 'PowerShell'; Type = 'tool-calls'; Marker = 'required: ["view"]' }
+            @{ Implementation = 'Bash'; Type = 'tool-calls'; Marker = 'required: ["view"]' }
+            @{ Implementation = 'PowerShell'; Type = 'output-contains'; Marker = 'substring: "<literal phrase>"' }
+            @{ Implementation = 'Bash'; Type = 'output-contains'; Marker = 'substring: "<literal phrase>"' }
+            @{ Implementation = 'PowerShell'; Type = 'output-matches'; Marker = 'pattern: "(?i)<regex-source-of-truth>"' }
+            @{ Implementation = 'Bash'; Type = 'output-matches'; Marker = 'pattern: "(?i)<regex-source-of-truth>"' }
+            @{ Implementation = 'PowerShell'; Type = 'prompt'; Marker = 'scoring: scale_1_5' }
+            @{ Implementation = 'Bash'; Type = 'prompt'; Marker = 'scoring: scale_1_5' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill -GraderType $Type
+            $block | Should -Match ([Regex]::Escape($Marker))
+            if ($Type -in @('completed', 'diff-empty')) {
+                $block | Should -Not -Match '(?m)^\s+config:'
+            }
+        }
+
+        It 'Marks an advisory grader in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill -AdvisoryGrader
+            (ConvertFrom-StimulusBlock -Block $block).graders[0].must_pass |
+                Should -BeFalse
+        }
+    }
+
+    Context 'Append and dedupe' {
+        It 'Creates a complete eval spec in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $outFile = Join-Path $script:testRoot "$Implementation.eval.yaml"
+            $message = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText "$Implementation header" -OutputPath $outFile
+            $message | Should -Match 'Appended stimulus'
             $content = Get-Content -LiteralPath $outFile -Raw
-            ([Regex]::Matches($content, '(?m)^stimuli:')).Count | Should -Be 1
-            ([Regex]::Matches($content, '- name: ')).Count | Should -Be 2
+            $content | Should -Match "(?m)^name: $($Implementation.ToLowerInvariant())$"
+            $content | Should -Match '(?m)^type: capability$'
+            $content | Should -Match '(?m)^  executor: copilot-sdk$'
+            $content | Should -Match '(?m)^  runs: 1$'
+            $content | Should -Match '(?m)^  timeout: 90s$'
+            $content | Should -Match '(?m)^stimuli:$'
+            (ConvertFrom-Yaml -Yaml $content).stimuli.Count | Should -Be 1
+        }
+
+        It 'Skips duplicate comment hashes without writing in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $outFile = Join-Path $script:testRoot "$Implementation-duplicate-comment.yaml"
+            $null = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText 'duplicate comment' -OutputPath $outFile
+            $before = Get-Content -LiteralPath $outFile -Raw
+            $message = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText 'duplicate comment' -OutputPath $outFile
+            $message | Should -Match '^Skipped duplicate stimulus'
+            Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $before
+        }
+
+        It 'Skips duplicate prompt tag hashes without writing in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $outFile = Join-Path $script:testRoot "$Implementation-duplicate-tag.yaml"
+            $null = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText 'duplicate tag' -OutputPath $outFile
+            $content = Get-Content -LiteralPath $outFile -Raw
+            $content = [Regex]::Replace($content, '(?m)^# sha256:[0-9a-f]{64}\r?\n', '')
+            Set-Content -LiteralPath $outFile -Value $content -NoNewline
+            $before = Get-Content -LiteralPath $outFile -Raw
+            $message = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText 'duplicate tag' -OutputPath $outFile
+            $message | Should -Match '^Skipped duplicate stimulus'
+            Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $before
+        }
+    }
+
+    Context 'Vally lint' {
+        It 'Produces strict Vally <GraderType> specs from <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; GraderType = 'completed' }
+            @{ Implementation = 'Bash'; GraderType = 'completed' }
+            @{ Implementation = 'PowerShell'; GraderType = 'diff-empty' }
+            @{ Implementation = 'Bash'; GraderType = 'diff-empty' }
+            @{ Implementation = 'PowerShell'; GraderType = 'skill-invocation' }
+            @{ Implementation = 'Bash'; GraderType = 'skill-invocation' }
+            @{ Implementation = 'PowerShell'; GraderType = 'tool-calls' }
+            @{ Implementation = 'Bash'; GraderType = 'tool-calls' }
+            @{ Implementation = 'PowerShell'; GraderType = 'output-contains' }
+            @{ Implementation = 'Bash'; GraderType = 'output-contains' }
+            @{ Implementation = 'PowerShell'; GraderType = 'output-matches' }
+            @{ Implementation = 'Bash'; GraderType = 'output-matches' }
+            @{ Implementation = 'PowerShell'; GraderType = 'prompt' }
+            @{ Implementation = 'Bash'; GraderType = 'prompt' }
+        ) {
+            $probeName = ".hve-builder-probe-$([guid]::NewGuid().ToString('N'))"
+            $probeDir = Join-Path $script:repoRoot "evals/$probeName"
+            $fileName = "new-stimulus-$Implementation.eval.yaml"
+            $outFile = Join-Path $probeDir $fileName
+            $targetSpec = "evals/$probeName/$fileName"
+            try {
+                New-Item -ItemType Directory -Path $probeDir -Force | Out-Null
+                $null = Invoke-StimulusScaffolder -Implementation $Implementation `
+                    -ArtifactPath $script:skillArtifact -Kind skill `
+                    -PromptText "Validate $Implementation output." `
+                    -TargetSpecPath $targetSpec -OutputPath $outFile `
+                    -Tags @('owner=hve-builder') -GraderType $GraderType
+                $lintOutput = & $script:vallyPath lint --eval-spec $outFile --strict 2>&1 |
+                    Out-String
+                $LASTEXITCODE | Should -Be 0 -Because $lintOutput
+            }
+            finally {
+                Remove-Item -LiteralPath $probeDir -Recurse -Force `
+                    -ErrorAction SilentlyContinue
+            }
         }
     }
 }

@@ -28,6 +28,6 @@ Provide in the dispatch prompt:
 * Read-only boundary (never create, edit, move, or delete files), opaque `tools:` rule, and explicit ignore list
 * Review shape: full review (severity-graded suggestions with dimension, severity, required/advisory disposition, location, violation, and smallest resolving change plus advisory `Pass`/`Revise`/`Blocked` verdict) or targeted closure of named finding IDs
 
-Omit author reasoning and prior conclusions so the reviewer evaluates canonical disk artifacts independently. The review subagent never edits files, inspects `tools:`, or writes evidence. The parent verifies each returned finding at its cited location, applies accepted fixes in one batch, and writes the review record.
+Omit author reasoning and prior conclusions so the reviewer evaluates canonical disk artifacts independently. The review subagent never edits files, inspects `tools:`, or writes evidence. The parent verifies each returned finding at its cited location. In authorized writing modes (`create`, `improve`, `refactor`, `replace`), the parent applies accepted fixes in one batch and writes the review record. In read-only `review` and `validate` modes, the parent returns verified findings and evidence without editing any files.
 
 For targeted closure, pass only the original finding IDs, corrected targets, and acceptance evidence without widening into another full review.

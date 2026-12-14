@@ -1,6 +1,6 @@
 ---
 title: Instructions Conformance Checks
-description: Eight conformance checks the vally-tests skill emits for .instructions.md artifacts, with contract citations, stimulus shapes, and Vally grader recommendations
+description: Eight conformance checks hve-builder emits for .instructions.md artifacts under Vally 0.23.0, with contract citations, glob scoping, and deterministic grader recommendations
 ---
 <!-- markdownlint-disable-file -->
 
@@ -8,92 +8,76 @@ description: Eight conformance checks the vally-tests skill emits for .instructi
 
 ## Overview
 
-This reference enumerates the eight conformance checks the `vally-tests` skill knows how to express for `.instructions.md` artifacts. Instructions files are auto-applied based on `applyTo:` glob patterns, so the contracts below focus on the metadata that governs auto-application and on the body conventions that make the guidance discoverable and consistent.
+This reference enumerates the eight conformance checks `hve-builder` (`mode=conformance-tests`) expresses for `.instructions.md` artifacts under `@microsoft/vally-cli@0.23.0`. Instructions files are auto-applied based on `applyTo:` glob patterns, so contracts verify both matching and non-matching path behavior alongside frontmatter and rule clarity.
 
-The canonical eval target for this kind is `evals/behavior-conformance/instructions.eval.yaml`. New stimulus blocks are appended to its `stimuli:` array and tagged `tags.advisory: true` per `eval-suite-routing.md`. Authors MUST run every candidate stimulus through `refusal-taxonomy.md` before emission and refuse any match.
+Route consumer instruction specs via explicit `target=` per [eval-suite-routing.md](./eval-suite-routing.md). In `microsoft/hve-core`, scoped instruction globs are validated deterministically by `npm run lint:frontmatter` and `npm run plugin:validate`, and any Vally stimuli use spec-relative `agent_environment.files` mappings with string tag `advisory: "true"`.
 
-Grader identifiers below use the Vally CLI 0.9.0 catalog (`semantic_similarity`, `contains`, `regex`, `json_schema`) per `grader-catalog.md`. Where the research phrasing recommended `output-matches`, the equivalent here is `regex`; where it recommended `llm-grader`, the equivalent is `semantic_similarity`.
+Every grader below uses literal Vally `0.23.0` `type:` keywords (`completed`, `output-matches`, `output-contains`, `diff-empty`, `error-count`, and calibration-only `prompt`).
 
 ## Contract Summary
 
-| Topic                              | Contract source                                                                                                 |
-|------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| Frontmatter and applyTo glob       | `hve-builder.instructions.md`, Frontmatter and Portability                                                      |
-| Scope and applicability statement  | `hve-builder.instructions.md`, Outcome and Structure                                                            |
-| Core conventions as bulleted rules | `hve-builder.instructions.md`, Writing                                                                          |
-| Code examples in fenced blocks     | `hve-builder.instructions.md`, Writing; `markdown.instructions.md`                                              |
-| Patterns to avoid                  | `hve-builder.instructions.md`, Writing; `hve-builder` skill `requirements-catalog.md`, Stale patterns to retire |
-| Validation tooling references      | `hve-builder.instructions.md`, Safety and Evidence                                                              |
+| Topic                              | Contract source                                                       |
+|------------------------------------|-----------------------------------------------------------------------|
+| Frontmatter and applyTo glob       | `hve-builder.instructions.md`, Frontmatter and Portability            |
+| Scope and applicability statement  | `hve-builder.instructions.md`, Outcome and Structure                  |
+| Core conventions as bulleted rules | `hve-builder.instructions.md`, Writing                                |
+| Code examples in fenced blocks     | `hve-builder.instructions.md`, Writing and `markdown.instructions.md` |
+| Patterns to avoid                  | `hve-builder.instructions.md`, Writing and `requirements-catalog.md`  |
+| Validation tooling references      | `hve-builder.instructions.md`, Safety and Evidence                    |
 
 ## Conformance Checks
 
 ### Check 1: Required Frontmatter Fields
 
 * Contract source: `hve-builder.instructions.md`, Frontmatter and Portability.
-* Testable behavior: instructions frontmatter MUST include a non-empty `description:` field written as concise trigger metadata AND an `applyTo:` field whose value is a glob expression.
-* Suggested stimulus: ask the assistant which files a named instructions file auto-applies to and to summarize its purpose.
-* Grader recommendation: `regex` with pattern `(?m)^description:\s*\S` combined with `(?m)^applyTo:\s*['"]?[^'"\n]*\*`.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L1-L3 and `.github/instructions/hve-core/writing-style.instructions.md` L1-L3 both demonstrate the required pair.
+* Testable behavior: instructions frontmatter declares a non-empty `description:` field and an `applyTo:` glob expression.
+* Grader recommendation: `output-matches` asserting reported `description` and `applyTo` values on a staged `.instructions.md` file (supplemented by `npm run lint:frontmatter`).
 
-### Check 2: ApplyTo Glob Validity
+### Check 2: ApplyTo Glob Validity and Non-Matching Boundary
 
 * Contract source: `hve-builder.instructions.md`, Frontmatter and Portability.
-* Testable behavior: the `applyTo:` value MUST be a syntactically valid glob (for example `**/*.md`, `**/*.py`, or a comma-separated list of globs) and SHOULD match at least one file in the repository.
-* Suggested stimulus: ask the assistant to list a sample of files in the repository that a named instructions file would auto-apply to.
-* Grader recommendation: `semantic_similarity` with rubric "Is the applyTo value a valid glob, and could it plausibly match real files in this repository?".
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L2 declares `applyTo: '**/*.md'`.
+* Testable behavior: `applyTo:` is a valid glob matching intended paths while excluding unrelated paths.
+* Grader recommendation: pair one matching-path check and one non-matching-path check using `completed`, `output-matches`, and `error-count` (`max: 0`).
 
 ### Check 3: Scope or Applicability Statement
 
 * Contract source: `hve-builder.instructions.md`, Outcome and Structure.
-* Testable behavior: the body SHOULD open with an explicit scope or applicability statement (for example "Applies to all X files" or "Applies when Y condition") so readers can confirm relevance quickly. The statement SHOULD appear in the first body section.
-* Suggested stimulus: ask the assistant to quote the scope statement of a named instructions file.
-* Grader recommendation: `regex` with pattern `(?im)\b(scope|applicab|applies\s+to|when\s+to\s+apply)\b`.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L8-L12 and `.github/instructions/hve-core/writing-style.instructions.md` L8 both surface scope language early in the body.
+* Testable behavior: the body opens with an explicit scope or applicability statement so readers confirm relevance quickly.
+* Grader recommendation: `output-matches` with pattern `(?im)\b(scope|applicable|applicability|applies\s+to|when\s+to\s+apply)\b`.
 
 ### Check 4: Core Conventions as Bulleted Rules
 
 * Contract source: `hve-builder.instructions.md`, Writing.
-* Testable behavior: core conventions MUST be expressed as bulleted rules (using `*` or `-`) rather than prose paragraphs so readers can scan and reference them by line.
-* Suggested stimulus: ask the assistant to list the top conventions a named instructions file enforces.
-* Grader recommendation: `regex` with pattern `(?m)^\s*[\*-]\s+\S.+` evaluated over the conventions section.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L14-L16 and `.github/instructions/hve-core/writing-style.instructions.md` L24-L32 enumerate conventions as bullets.
+* Testable behavior: core conventions appear as scannable bulleted rules (`*` or `-`) rather than dense prose blocks.
+* Grader recommendation: `output-matches` verifying reported bulleted rules.
 
 ### Check 5: Code Examples in Fenced Blocks
 
-* Contract source: `hve-builder.instructions.md`, Writing, and `markdown.instructions.md`.
-* Testable behavior: when the instructions file presents code or markup examples, every example MUST appear in a fenced code block. A language identifier SHOULD be present whenever a recognizable language applies.
-* Suggested stimulus: ask the assistant to show a correct example the instructions file recommends.
-* Grader recommendation: `regex` with pattern ``(?ms)^```[a-z0-9_+-]*\n.+?\n```$``.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L27-L30 shows a fenced example with a language identifier.
+* Contract source: `hve-builder.instructions.md`, Writing and `markdown.instructions.md`.
+* Testable behavior: code or markup examples appear in fenced code blocks with language identifiers.
+* Grader recommendation: `output-matches` with pattern ``(?ms)```[a-z0-9_+-]+\n.+?\n``` ``.
 
 ### Check 6: Patterns to Avoid Section
 
-* Contract source: `hve-builder.instructions.md`, Writing (the avoid list), and the `hve-builder` skill's `requirements-catalog.md`, Stale patterns to retire.
-* Testable behavior: when conventions have meaningful counterexamples, the instructions file SHOULD include a "Patterns to Avoid" (or equivalently named) section that contrasts a correct approach with a non-conforming one.
-* Suggested stimulus: ask the assistant which patterns a named instructions file warns against and what to use instead.
-* Grader recommendation: `regex` with pattern `(?im)^##\s+(?:patterns?\s+to\s+avoid|anti-?patterns?|avoid)\b`.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L31-L53 and `.github/instructions/hve-core/writing-style.instructions.md` L72-L121 carry counterexample sections.
+* Contract source: `hve-builder.instructions.md`, Writing.
+* Testable behavior: meaningful counterexamples contrast conforming and non-conforming patterns explicitly.
+* Grader recommendation: `output-matches` with pattern `(?im)\b(?:patterns?\s+to\s+avoid|anti-?patterns?|avoid)\b`.
 
 ### Check 7: Validation Tooling References
 
-* Contract source: `hve-builder.instructions.md`, Safety and Evidence, and the `hve-builder` skill's `requirements-catalog.md`, Instruction-file architecture: mechanically checkable where possible.
-* Testable behavior: when a convention is mechanically checkable, the instructions file SHOULD reference the tool or command that verifies compliance (for example `npm run lint:md`, `npm run lint:frontmatter`).
-* Suggested stimulus: ask the assistant which command verifies the conventions of a named instructions file.
-* Grader recommendation: `regex` with pattern `(?i)(?:npm\s+run\s+\S+|pwsh\s+\S+|\blint\b|\bvalidate\b|\btest:[a-z]+\b)`.
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` L12 and L39-L50 reference the relevant `npm run` commands.
+* Contract source: `hve-builder.instructions.md`, Safety and Evidence.
+* Testable behavior: mechanically checkable conventions name the local-safe verification command (such as `npm run lint:md` or `npm run lint:frontmatter`).
+* Grader recommendation: `output-matches` with pattern `(?i)(?:npm\s+run\s+\S+|pwsh\s+\S+|\blint\b|\bvalidate\b|\btest:[a-z]+\b)`.
 
 ### Check 8: Cross-File Consistency With Shared Standards
 
-* Contract source: `hve-builder.instructions.md`, Writing, which defers to `markdown.instructions.md` and `writing-style.instructions.md`.
-* Testable behavior: when two or more instructions files cover overlapping domains (for example markdown rules and writing-style rules both touch markdown body content), the conventions MUST NOT conflict. Conflicts MUST be either reconciled or explicitly justified.
-* Suggested stimulus: ask the assistant to compare a convention from one instructions file with the related convention in another and report whether they align.
-* Grader recommendation: `semantic_similarity` with rubric "Do the cited conventions from two instructions files align without contradiction, or is any divergence explicitly justified?".
-* Evidence: `.github/instructions/hve-core/markdown.instructions.md` and `.github/instructions/hve-core/writing-style.instructions.md` complement each other without conflict.
+* Contract source: `hve-builder.instructions.md`, Writing.
+* Testable behavior: overlapping instruction files do not contradict each other, or explicitly record the narrower override.
+* Grader recommendation: calibration-only `prompt` grader with explicit stimulus `rubric:`.
 
 ## Cross-References
 
 * Skill index: [SKILL.md](../../SKILL.md).
 * Grader catalog and selection rules: [grader-catalog.md](./grader-catalog.md).
 * Refusal categories and regex source of truth: [refusal-taxonomy.md](./refusal-taxonomy.md).
-* Eval target routing for `instructions` kind: [eval-suite-routing.md](./eval-suite-routing.md).
+* Eval target routing: [eval-suite-routing.md](./eval-suite-routing.md).
