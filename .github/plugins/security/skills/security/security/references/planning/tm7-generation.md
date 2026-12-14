@@ -143,7 +143,7 @@ Treat the protocol's remedy as documented rather than proven. Its end-to-end eff
 
 #### Request payload
 
-`agent-review-request.json` is validated by [assets/schemas/tm7-agent-review-request.schema.json](../assets/schemas/tm7-agent-review-request.schema.json), which rejects unknown keys.
+`agent-review-request.json` is validated by [assets/schemas/tm7-agent-review-request.schema.json](../../assets/schemas/tm7-agent-review-request.schema.json), which rejects unknown keys.
 
 Per surface it carries `surface_id`, `surface_name`, `surface_guid`, `screenshot_path`, `uia_path`, `metrics_path`, `node_rects`, `predicted_connector_label_rects`, `connector_handles`, `zone_content_rects`, `boundary_rects`, `viewport_target`, `diagram_bounds`, `existing_findings`, and `review_status`.
 
@@ -153,7 +153,7 @@ At run level it carries `defect_classes`, `coordinate_translation`, `port_conven
 
 #### Rule fields
 
-Each collection accepts a fixed key set, and an unknown key is rejected rather than ignored. [assets/schemas/tm7-layout-overlay.schema.json](../assets/schemas/tm7-layout-overlay.schema.json) is the authoritative schema.
+Each collection accepts a fixed key set, and an unknown key is rejected rather than ignored. [assets/schemas/tm7-layout-overlay.schema.json](../../assets/schemas/tm7-layout-overlay.schema.json) is the authoritative schema.
 
 | Collection        | Accepted keys                                                                         |
 |-------------------|---------------------------------------------------------------------------------------|

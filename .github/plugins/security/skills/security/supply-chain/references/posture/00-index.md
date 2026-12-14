@@ -18,12 +18,12 @@ This index catalogs every reference file in the supply chain security skill. Eac
 
 ## Capabilities and taxonomies
 
-| Reference                                                | Topic                                                       |
-|----------------------------------------------------------|-------------------------------------------------------------|
-| [capabilities-inventory.md](capabilities-inventory.md)   | 27 combined capabilities across hve-core, PAT, and shared   |
-| [adoption-categories.md](adoption-categories.md)         | Six adoption categories, effort sizing, and concern levels  |
-| [scorecard-check-mapping.md](scorecard-check-mapping.md) | Full 20-check implementation and adoption reference mapping |
-| [priority-derivation.md](priority-derivation.md)         | Risk level to priority and execution order derivation       |
+| Reference                                                    | Topic                                                       |
+|--------------------------------------------------------------|-------------------------------------------------------------|
+| [capabilities-inventory.md](capabilities-inventory.md)       | 27 combined capabilities across hve-core, PAT, and shared   |
+| [adoption-categories.md](../planning/adoption-categories.md) | Six adoption categories, effort sizing, and concern levels  |
+| [scorecard-check-mapping.md](scorecard-check-mapping.md)     | Full 20-check implementation and adoption reference mapping |
+| [priority-derivation.md](../planning/priority-derivation.md) | Risk level to priority and execution order derivation       |
 
 ## Consolidated attribution
 

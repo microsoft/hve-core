@@ -123,7 +123,7 @@ Security plan-seeded assessment. Display the disclaimer and attribution notices,
 
 ## State Management
 
-On each turn, read `.copilot-tracking/rai-plans/{project-slug}/state.json`, validate it against the [RAI state schema](../assets/schemas/rai-state.schema.json), resolve the current phase and outstanding gates, execute the permitted phase work, update progress without renumbering stable IDs, and write state before replying. The example below gives the initial values.
+On each turn, read `.copilot-tracking/rai-plans/{project-slug}/state.json`, validate it against the [RAI state schema](../../assets/schemas/rai-state.schema.json), resolve the current phase and outstanding gates, execute the permitted phase work, update progress without renumbering stable IDs, and write state before replying. The example below gives the initial values.
 
 ### State JSON Schema
 

@@ -2,7 +2,7 @@
 title: Synthetic Data Operation Contract
 description: Versioned preflight, lineage, subgroup-evidence, result, and guarded local replacement contract for synthetic-data generation
 author: Microsoft
-ms.date: 2026-09-09
+ms.date: 2026-12-13
 ms.topic: reference
 ---
 
@@ -21,7 +21,7 @@ applicability, and current status so deterministic validation can reject missing
 authority.
 
 Validate records with
-[`synthetic-data-operation-v1.schema.json`](../assets/synthetic-data-operation-v1.schema.json)
+[`synthetic-data-operation-v1.schema.json`](../../assets/synthetic-data-operation-v1.schema.json)
 and the `validate` command in `scripts/synthetic_data_operation.py`.
 
 ## Preflight Record
