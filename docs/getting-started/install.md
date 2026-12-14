@@ -3,7 +3,7 @@ title: Installing HVE Core
 description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
 estimated_reading_time: 7
@@ -13,7 +13,7 @@ HVE Core is a library of agents, skills, and instructions for GitHub Copilot. It
 
 ## Use the Copilot Harness
 
-HVE Core supports only the Copilot harness. VS Code's Local harness doesn't load the skills that HVE Core agents preload through their `skills:` frontmatter, so the agents can't run there as written. Earlier releases worked in Local, which makes this a breaking change for anyone still using it.
+Upstream HVE Core targets the Copilot harness. For Codex, [install the experimental adapter](codex) for your account or one project. VS Code's Local harness doesn't load the skills that HVE Core agents preload through their `skills:` frontmatter, so the agents can't run there as written. Earlier releases worked in Local, which makes this a breaking change for anyone still using it.
 
 VS Code shows a session's harness at the start of its chat title. To switch, start a new chat and select **Copilot** in the **Session Target** control before you send the first prompt. [Choose an agent harness](https://code.visualstudio.com/docs/agents/run/agent-harnesses) covers the options.
 
