@@ -99,3 +99,28 @@ class TestSafeResolve:
 
         # Assert
         assert resolved == target.resolve()
+
+    def test_given_unknown_user_tilde_path_when_resolved_then_raises_value_error(self, tmp_path: Path) -> None:
+        # Arrange
+        root = tmp_path / "project"
+        root.mkdir()
+        unknown_home = Path("~nonexistent_user_xyz/foo")
+
+        # Act / Assert
+        with pytest.raises(ValueError, match="cannot expand home directory"):
+            _utils.safe_resolve(unknown_home, [root])
+
+    def test_given_unknown_user_tilde_allow_root_when_resolved_then_skips_unresolvable_root(
+        self, tmp_path: Path
+    ) -> None:
+        # Arrange
+        root = tmp_path / "project"
+        root.mkdir()
+        target = root / "0003-decision.md"
+        target.write_text("x", encoding="utf-8")
+
+        # Act
+        resolved = _utils.safe_resolve(target, [Path("~nonexistent_user_xyz"), root])
+
+        # Assert
+        assert resolved == target.resolve()
