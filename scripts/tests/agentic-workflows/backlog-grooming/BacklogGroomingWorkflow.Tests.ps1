@@ -356,7 +356,7 @@ Describe 'Backlog grooming workflow source' -Tag 'Unit' {
         $script:Source | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Orchestrator | Should -Match '(?m)^  workflow_dispatch:$'
         $script:Source | Should -Match '(?m)^  - \.\./agents/backlog-grooming\.agent\.md$'
-        $script:Source | Should -Match '(?m)^  - \.\./plugins/sdlc-git/instructions/project-planning/github-backlog-grooming\.instructions\.md$'
+        $script:Source | Should -Match '(?m)^  - \.\./plugins/delivery/skills/backlog/backlog/references/github/grooming\.md$'
     }
 
     It 'keeps model permissions read-only and safe outputs bounded' {

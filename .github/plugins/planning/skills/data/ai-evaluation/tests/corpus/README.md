@@ -2,7 +2,7 @@
 title: Fuzz Corpus Seeds
 description: Seed inputs for coverage-guided fuzzing with the Atheris fuzz harness
 author: Microsoft
-ms.date: 2026-09-14
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - fuzz

@@ -62,8 +62,8 @@ Each principle document follows a consistent structure:
 
 ## Supplementary documents
 
-- [Data Retention and Disposal](data-retention-and-disposal.md) — deep-dive into Principle 05 lifecycle obligations
-- [Cross-Jurisdictional Mapping](cross-jurisdictional-mapping.md) — regulatory equivalence matrix
+- [Data Retention and Disposal](../data-governance-and-retention.md) — deep-dive into Principle 05 lifecycle obligations
+- [Cross-Jurisdictional Mapping](../standards/cross-jurisdictional-mapping.md) — regulatory equivalence matrix
 
 ## Source framework
 
