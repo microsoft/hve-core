@@ -2,7 +2,7 @@
 title: "Transparency Note for HVE Core"
 description: "What HVE Core does, how we test it, its limitations, and what you should know before using it with GitHub Copilot."
 author: HVE Core Maintainers
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - responsible-ai
@@ -226,17 +226,25 @@ behavior across every model, host, or use case.
 
 Different checks answer different questions:
 
-| Check                     | What it tests                                                                                         |
-|---------------------------|-------------------------------------------------------------------------------------------------------|
-| File and schema checks    | Whether artifacts, manifests, frontmatter, links, and configuration meet repository contracts         |
-| Script and runtime tests  | Whether covered PowerShell, Python, Node.js, and documentation code paths behave as expected          |
-| Security and supply chain | Whether workflows, dependencies, lockfiles, and secrets hygiene comply with repository security gates |
-| Human review              | Whether changes and their validation results are suitable for release                                 |
+| Check                     | What it tests                                                                                                        |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------|
+| File and schema checks    | Whether artifacts, manifests, frontmatter, links, and configuration meet repository contracts                        |
+| Artifact notice checks    | Whether required skill disclaimers, unchecked review templates, and prompt-injection guards stay intact on every run |
+| Script and runtime tests  | Whether covered PowerShell, Python, Node.js, and documentation code paths behave as expected                         |
+| Security and supply chain | Whether workflows, dependencies, lockfiles, and secrets hygiene comply with repository security gates                |
+| Human review              | Whether changes and their validation results are suitable for release                                                |
 
-Legacy Vally behavioral evals, `agent-conformance.yml`, `eval-validation.yml`,
-and content moderation lanes were retired during repository consolidation
-pending a lean skill-native Vally (`>=0.23.0`) rebuild. Checks that call AI
-models require CI credentials and do not run on fork pull requests. See
+The legacy PyTorch and Detoxify ML content-moderation stack is permanently
+retired. That stack existed solely to screen the retired 844-stimulus Vally
+eval transcripts and is replaced by deterministic artifact notice and checkbox
+linting (`npm run lint:artifact-notices`, running read-only on pull requests,
+forks, and merge groups), two-approver CODEOWNERS review, Gitleaks secret
+scanning, and CodeQL analysis.
+
+Legacy Vally behavioral evals, `agent-conformance.yml`, and
+`eval-validation.yml` were retired during repository consolidation pending a
+lean skill-native Vally (`>=0.23.0`) rebuild. Checks that call AI models
+require CI credentials and do not run on fork pull requests. See
 [Evals in CI](docs/contributing/evals-ci.md) for the authentication contract,
 fork-PR policy, and current status.
 
