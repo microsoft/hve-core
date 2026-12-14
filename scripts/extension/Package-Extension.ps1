@@ -346,6 +346,43 @@ function Get-VscePackageArguments {
     return [string[]]$arguments
 }
 
+function Invoke-ExtensionArchiveVerification {
+    <#
+    .SYNOPSIS
+    Verifies a generated VSIX before release outputs are published.
+    .DESCRIPTION
+    Loads the independent archive verifier and throws on any membership finding.
+    .PARAMETER VsixPath
+    Generated VSIX path.
+    .PARAMETER RepoRoot
+    Repository root.
+    .PARAMETER RequireChangelog
+    Requires a changelog entry in the archive.
+    .OUTPUTS
+    [void]
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$VsixPath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$RequireChangelog
+    )
+
+    $verificationScript = Join-Path $PSScriptRoot 'Test-ExtensionArchiveMembership.ps1'
+    . $verificationScript -VsixPath $VsixPath -RepoRoot $RepoRoot -RequireChangelog:$RequireChangelog
+    $result = Test-ExtensionArchiveMembership -VsixPath $VsixPath -RepoRoot $RepoRoot `
+        -RequireChangelog:$RequireChangelog
+    if (-not $result.IsValid) {
+        throw "Extension archive verification failed: $($result.Findings -join ' ')"
+    }
+}
+
 function Invoke-VsceCommand {
     <#
     .SYNOPSIS
@@ -465,6 +502,14 @@ function Invoke-PackageExtension {
         if (-not $process.Success) { return New-PackagingResult -Success $false -ErrorMessage "vsce failed with exit code $($process.ExitCode)" }
         $vsix = Get-ChildItem -LiteralPath $ExtensionDirectory -Filter '*.vsix' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if (-not $vsix) { return New-PackagingResult -Success $false -ErrorMessage 'No .vsix file found after packaging' }
+        try {
+            Invoke-ExtensionArchiveVerification -VsixPath $vsix.FullName -RepoRoot $RepoRoot `
+                -RequireChangelog:([bool]($ChangelogPath -and (Test-Path -LiteralPath $ChangelogPath -PathType Leaf)))
+        }
+        catch {
+            Remove-Item -LiteralPath $vsix.FullName -Force
+            return New-PackagingResult -Success $false -ErrorMessage $_.Exception.Message
+        }
         Set-CIOutput -Name version -Value $resolved.PackageVersion
         Set-CIOutput -Name vsix-file -Value $vsix.Name
         Set-CIOutput -Name pre-release -Value $PreRelease.IsPresent

@@ -31,6 +31,7 @@ BeforeAll {
 
     Mock Write-Host {}
     Mock Set-CIOutput {}
+    Mock Invoke-ExtensionArchiveVerification {}
 }
 
 Describe 'Copy-PreparedArtifacts staging' -Tag 'Unit' {
@@ -369,11 +370,43 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
             Should -Invoke Set-CIOutput -Times 1 -Exactly -ParameterFilter { $Name -eq 'pre-release' -and $Value -eq 'True' }
         }
 
+        It 'Verifies the produced archive exactly once before publishing CI outputs' {
+            Should -Invoke Invoke-ExtensionArchiveVerification -Times 1 -Exactly -ParameterFilter {
+                $VsixPath -eq $script:SuccessResult.OutputPath -and $RepoRoot -eq $script:RunFixture.RepoRoot
+            }
+        }
+
         It 'Removes staged directories while keeping the VSIX' {
             foreach ($directory in @('.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
             Test-Path -LiteralPath $script:SuccessResult.OutputPath -PathType Leaf | Should -BeTrue
+        }
+    }
+
+    Context 'when archive verification fails' {
+        BeforeEach {
+            New-FakeVsceExecutable -Path (Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce') `
+                -Version '3.9.2' -VsixName 'hve-sample-invalid.vsix' | Out-Null
+            Mock Invoke-ExtensionArchiveVerification { throw 'Archive verification rejected fixture' }
+            $script:VerificationFailure = Invoke-PackageExtension `
+                -ExtensionDirectory $script:RunFixture.ExtensionDirectory `
+                -RepoRoot $script:RunFixture.RepoRoot
+        }
+
+        It 'Returns the verification error' {
+            $script:VerificationFailure.Success | Should -BeFalse
+            $script:VerificationFailure.ErrorMessage | Should -BeExactly 'Archive verification rejected fixture'
+        }
+
+        It 'Does not emit CI outputs' {
+            Should -Invoke Set-CIOutput -Times 0 -Exactly
+        }
+
+        It 'Removes the invalid archive' {
+            Test-Path -LiteralPath (
+                Join-Path $script:RunFixture.ExtensionDirectory 'hve-sample-invalid.vsix'
+            ) | Should -BeFalse
         }
     }
 }
