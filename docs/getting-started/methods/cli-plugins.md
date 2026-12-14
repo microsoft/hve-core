@@ -3,7 +3,7 @@ title: Copilot Plugin
 description: Install all HVE Core workflows or select focused plugins from the same Copilot marketplace
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - copilot plugin
@@ -192,9 +192,10 @@ Invoke HVE Core workflows directly from the default chat mode via slash commands
 | Git workflow  | `/hve-core:git-workflow`  | `/git-workflow`  | Handles commits, PRs/MRs, merge prep, and GitLab CLI tasks               |
 | Documentation | `/hve-core:documentation` | `/documentation` | Audits, authors, and validates documentation                             |
 
-Manual-only skills such as `hve-setup` set `disable-model-invocation: true`, so
-agents never start them for you. For manual-only skill status in Copilot CLI,
-see [github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).
+Five distributable skills set `disable-model-invocation: true`: `investigation` (formal outage triage and RCA) plus the four opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+This blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents so only direct human `/slash` commands or `.agent.md` `skills:` preloads load them.
+All other core plugin skills keep model invocation enabled so both interactive and delegated workflows can invoke them directly.
+For manual-only skill status in Copilot CLI, see [github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).
 
 ### Example: Research Workflow
 

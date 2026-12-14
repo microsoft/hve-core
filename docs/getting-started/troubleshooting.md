@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Solutions for common HVE Core plugin, extension, and repository copy installation problems
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-12-08
+ms.date: 2026-12-14
 ms.topic: troubleshooting
 keywords: [troubleshooting, FAQ, installation, hve-core, copilot plugin, repository copy, registry, proxy]
 estimated_reading_time: 7
@@ -56,7 +56,7 @@ Some agents or skills are missing from the agent picker or `/` command list in C
 4. For a clone listed in `.github/copilot/settings.json`, check that each path is a literal folder inside the checkout and that the workspace folder is trusted. Copilot rejects absolute paths, `~`, environment variables, globs, and paths that leave the checkout.
 5. If you copied HVE Core into your repository, inspect `.hve-tracking.json` schema version 2 and confirm that the recorded agents, instructions, and complete skills were copied.
 6. Ensure your `.gitignore` does not exclude `.github/agents/` or `.github/skills/` directories.
-7. Agents cannot start skills that set `disable-model-invocation: true`, such as `git-commit`. Type the skill's slash command instead.
+7. Skills that set `disable-model-invocation: true` (`investigation` and the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) block the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents. Type the skill's `/slash` command directly, or pass exact absolute file paths resolved from `<skill-context>` `Base directory` so a `general-purpose` subagent reads references via `view`.
 
 ### Instructions Not Applied
 

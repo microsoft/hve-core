@@ -1,10 +1,9 @@
 ---
 name: presentation-media-production
-description: 'Create, update, review, and render standalone HTML slide decks; capture VS Code screenshots and offline browser animation clips via Playwright; synthesize Azure AI Speech TTS voice-overs; assemble narrated MP4 demo videos; convert videos to palette-optimized GIFs; and orchestrate levelled L100-L400 demo material.'
+description: 'Build standalone reveal.js HTML slide decks, capture VS Code or Playwright clips, synthesize Azure Speech voice-overs, assemble MP4 demo videos, convert GIFs, and produce L100-L400 demo material. Invoke only when the user clearly asks to create or render slides, screen captures, voice-overs, videos, GIFs, or demo decks; do not load for text docs.'
 argument-hint: '[mode=slides|capture|voiceover|video|gif|demo-material] [options...]'
 license: MIT AND CC-BY-4.0
 user-invocable: true
-disable-model-invocation: true
 compatibility: 'Node.js 24+ for HTML slide bundling; Python 3.11+ with uv for capture, voiceover, video, and demo-material scripts; optional FFmpeg/ffprobe, Playwright Chromium, VS Code CLI, and Azure AI Speech credentials depending on mode'
 metadata:
   authors: "microsoft/hve-core"

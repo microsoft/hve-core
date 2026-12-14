@@ -1,10 +1,9 @@
 ---
 name: privacy
-description: "Privacy planning, data mapping, DPIA threshold gating, Privacy by Design (PbD) technical control reviews, retention/disposal checks, and cross-jurisdictional standards mapping."
+description: "Privacy engineering planning, data mapping, DPIA threshold gating, Privacy by Design technical control reviews, retention schedules, and cross-jurisdictional mappings. Invoke only when the user clearly requests privacy planning, DPIA analysis, or a privacy control review; do not load during routine feature coding or debugging."
 argument-hint: "[mode=planning|review|dpia|retention] [scope=...]"
 license: CC-BY-4.0 AND CC-BY-SA-3.0 AND MIT
 user-invocable: true
-disable-model-invocation: true
 metadata:
   authors: "NIST (Privacy Framework, NISTIR 8062); Ann Cavoukian (PbD 7 Principles); OWASP (Top 10 Privacy Risks); Microsoft (hve-core)"
   spec_version: "1.0"

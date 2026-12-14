@@ -1,11 +1,10 @@
 ---
 name: security
-description: "Application security planning, STRIDE threat modeling, TM7 generation, plan-drift correlation, defensive framework reviews, and GitHub code-scanning alert triage."
+description: "Application security planning, STRIDE threat modeling, TM7 generation, plan-drift correlation, defensive framework reviews, and GitHub code-scanning alert triage. Invoke only when the user clearly requests a security plan, threat model, defensive security review, or alert triage; do not load during routine coding or debugging."
 argument-hint: "[mode=planning|review|drift|tm7|code-scanning] [scope=...]"
 license: MIT AND CC-BY-4.0 AND CC-BY-SA-4.0 AND OGL-UK-3.0
 compatibility: "TM7 generation requires Python 3.11+ and uv; native TM7 visual feedback requires Windows with Microsoft Threat Modeling Tool 7.3.51110.1. Code scanning requires pwsh 7+ and authenticated gh CLI (or bash + jq)."
 user-invocable: true
-disable-model-invocation: true
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"

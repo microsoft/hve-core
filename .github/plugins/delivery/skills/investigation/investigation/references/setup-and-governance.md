@@ -4,7 +4,7 @@ description: "Installation, connector governance, DPIA/privacy, OWASP LLM02 reda
 
 # Investigation Setup and Governance
 
-Use this reference before deploying the `investigation` skill or attaching it to production evidence. Keep `investigation` explicit-invocation only (`user-invocable: true`, `disable-model-invocation: true`) and keep the isolated `Investigation Evidence Collector` subagent non-user-invocable (`user-invocable: false`) with strictly read-only tools (`read`, `search`).
+Use this reference before deploying the `investigation` skill or attaching it to production evidence. Keep `investigation` explicit-invocation only (`user-invocable: true`, `disable-model-invocation: true`) so it runs only when explicitly invoked for an outage, production incident, or formal root-cause analysis (never routine code debugging), pass resolved `<skill-context>` `Base directory` file paths to any `general-purpose` subagent instead of calling `skill()`, and keep the isolated `Investigation Evidence Collector` subagent non-user-invocable (`user-invocable: false`) with strictly read-only tools (`read`, `search`).
 
 ## Intended Use
 

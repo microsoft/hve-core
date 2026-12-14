@@ -3,7 +3,7 @@ title: Contributing Skills to HVE Core
 description: Requirements and standards for contributing skill packages to hve-core
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - skills
@@ -145,13 +145,13 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 
 **`disable-model-invocation`** (boolean, optional)
 
-| Property   | Value                                                                                                        |
-|------------|--------------------------------------------------------------------------------------------------------------|
-| Purpose    | Controls whether Copilot automatically loads the skill via semantic matching                                 |
-| Default    | `false`                                                                                                      |
-| When false | Copilot loads the skill automatically when the task description semantically matches the `description` field |
-| When true  | Skill loads only when a user types its `/skill-name` slash command                                           |
-| Use case   | Set `true` for skills with high token cost or niche applicability that should not load automatically         |
+| Property   | Value                                                                                                                                                                             |
+|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                              |
+| Default    | `false`                                                                                                                                                                           |
+| When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                              |
+| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload        |
+| Use case   | Reserve for strictly human-triggered skills (`investigation` and the 4 `hve-experimentation` skills) or internal `.agent.md`-preloaded skills; keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
 
@@ -199,12 +199,15 @@ Recognized metadata fields:
 
 ### Invocation Control Matrix
 
-| `user-invocable` | `disable-model-invocation` | `/` Menu | Semantic Loading | Invocation Method                                                   |
-|------------------|----------------------------|----------|------------------|---------------------------------------------------------------------|
-| `true` (default) | `false` (default)          | Yes      | Yes              | Automatic + manual                                                  |
-| `true`           | `true`                     | Yes      | No               | Manual `/skill-name` only                                           |
-| `false`          | `false`                    | No       | Yes              | Semantic match, `skills:` preload, or activation by name            |
-| `false`          | `true`                     | No       | No               | Neither the `/` menu nor the model loads it; avoid this combination |
+| `user-invocable` | `disable-model-invocation` | `/` Menu | `skill()` / Semantic Loading | Invocation Method                                                                                                   |
+|------------------|----------------------------|----------|------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `true` (default) | `false` (default)          | Yes      | Yes                          | Automatic, `skill()` from parent/coordinator or `general-purpose` subagents, and manual `/skill-name`               |
+| `true`           | `true`                     | Yes      | No (blocked)                 | Direct human `/skill-name` or `.agent.md` `skills:` preload only (`investigation` and opt-in `hve-experimentation`) |
+| `false`          | `false`                    | No       | Yes                          | Semantic match, `skills:` preload, or `skill()` activation by name                                                  |
+| `false`          | `true`                     | No       | No (blocked)                 | Hidden internal skill loaded only via `.agent.md` `skills:` preload; unreachable from `/` or `skill()`              |
+
+> [!NOTE]
+> Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it omitted (or `false`) on general core skills. When a `disable-model-invocation: true` skill (such as `investigation`) dispatches a `general-purpose` subagent, pass exact absolute file paths resolved from `<skill-context>` `Base directory` so the subagent reads references via `view` rather than calling `skill()`.
 
 In VS Code, plugin installs prefix the plugin name to the slash command, so HVE Core's RPI skill appears as `/hve-core:rpi` (or `/hve-base:rpi` for `hve-base`). Skills copied into a project's own `.github/skills` folder appear without the prefix, as `/rpi`.
 

@@ -1,10 +1,9 @@
 ---
 name: git-workflow
-description: 'Manage Git configuration, Conventional Commits, branch merges and rebases, GitHub and Azure DevOps pull requests, Azure Pipelines build inspection, GitLab merge requests and pipelines, and PR reference XML generation.'
+description: 'Manage Git configuration, Conventional Commits, merges/rebases, GitHub and Azure Repos PRs, Azure Pipelines builds, GitLab MRs/pipelines, and PR XML references. Invoke only when the user clearly asks for Git setup, commits, merges, PRs/MRs, or pipeline inspection; do not load for routine code edits or read-only git status.'
 argument-hint: '[mode=setup|commit|merge|pr-github|pr-ado|build-ado|gitlab|pr-reference] [options...]'
 license: MIT
 user-invocable: true
-disable-model-invocation: true
 compatibility: 'Requires git on PATH; optional GitHub/Azure DevOps integrations or Python 3.11+ for GitLab CLI'
 ---
 <!-- cspell:ignore pathspecs unstages refspec -->
