@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -84,12 +84,21 @@ requests carry only reviewed content:
 * Promotion pull requests that the preparation workflows generate carry `main`
   content, and every change to `main` merged through a reviewed pull request
   that passed the required checks of its time. Since 2026-10-04 that is
-  `PR Validation Success`, re-run in the merge queue. The preparation
-  workflows stop when merging `main` or the selected tag conflicts outside
-  the release-owned files: `CHANGELOG.md`, the channel release-please config
-  and manifest, the version fields, `plugin.json`, and
-  `.github/plugin/marketplace.json`. The workflow restores or writes those
-  files itself.
+  `PR Validation Success`, re-run in the merge queue. Both preparation
+  workflows run `Merge-ReleasePromotion.ps1` and stop on any conflict outside
+  the eight exact release-owned files (`CHANGELOG.md`, the channel
+  release-please config and manifest, `package.json`, `package-lock.json`,
+  `extension/templates/package.template.json`, `plugin.json`, and
+  `.github/plugin/marketplace.json`) unless the conflict is in a focused plugin
+  manifest (`.github/plugins/<pkg>/plugin.json`) whose previous promotion copy
+  differs from its own previous source strictly in its top-level `version`
+  field and whose resulting membership or deletion is confirmed by the selected
+  source's `.github/plugin/marketplace.json`. Any unrelated content conflict,
+  unknown plugin owner, or moved head aborts the refresh. After version
+  normalization and `Sync-PluginManifest.ps1 -Check`,
+  `Assert-ReleasePromotionParity.ps1` verifies exact tree parity against the
+  selected source outside those release-owned files and version-only focused
+  manifests, and the workflow stages only those exact paths.
 * Managed release pull requests that release-please opens carry release-please
   and version synchronization output.
 * Every hop needs a human approval of the latest push, and auto-merge is never
@@ -97,7 +106,9 @@ requests carry only reviewed content:
 * After each merge, `release-prerelease.yml` and `release-stable-publish.yml`
   revalidate the merged head identity and release intent before release-please
   can create a tag, and `release-vsix-publish.yml` proves the tag, source
-  commit, channel branch, and committed release state before packaging.
+  commit, channel branch, and committed release state (including both
+  top-level `.version` and `packages[""].version` in `package-lock.json`)
+  before packaging.
 
 These properties describe workflow-generated pull requests; they are not
 enforced on content. No ruleset restricts who can push to a
@@ -213,17 +224,44 @@ Published channels do not synchronize release metadata or changelog history to
 
 ### Packaging and Verification Boundary
 
-`extension-provenance-signer.yml` provides the signer path and separates packaging
-from signing. Its `package` job installs dependencies and builds the VSIX with
-only `contents: read`. Its dependent privileged `attest` job receives the
-fixed-name VSIX and dependency SBOM through digest-checked transfers. It never
-installs dependencies or packages the extension. No job both packages and
-signs.
+`extension-provenance-signer.yml` provides the signer path and separates
+authorization, packaging, and attestation across three jobs:
+
+1. `authorize` runs in the `release-governance` environment, authenticates the
+   Release App principal, confirms the exact draft release and channel branch
+   containment, and validates both active tag rulesets.
+2. `package` depends on `authorize` and holds only `contents: read`. It installs
+   dependencies fresh, runs channel-neutral `Prepare-Extension.ps1`, builds one
+   `.vsix` with `Package-Extension.ps1` (passing `-PreRelease` only for
+   PreRelease), verifies unpacked archive membership and SHA-256 hashes against
+   the registered core plugins and explicit support files via
+   `Test-ExtensionArchiveMembership.ps1`, generates per-VSIX and dependency
+   SPDX SBOMs, and uploads a digest-manifested attestation input artifact.
+3. `attest` depends on `authorize` and `package`, receives the fixed-name VSIX
+   and dependency SBOM through digest-checked transfers, and writes build
+   provenance and SBOM attestations without checking out source or installing
+   dependencies. No job both packages and signs.
+
+When running scripts locally, `Prepare-Extension.ps1` is channel-neutral and
+`-DryRun` avoids writing `extension/package.json` or `extension/README.md`.
+Only `Package-Extension.ps1` accepts `-PreRelease`, and `Package-Extension.ps1 -DryRun`
+still stages tracked files into `extension/` to validate staging before cleaning
+up the staged directories without invoking `vsce`.
 
 `release-vsix-publish.yml` sets `cache-mode: none`, so the post-tag producer
 and every workflow it calls, including the pinned signer, run without GitHub
 Actions cache access. Each release installs its dependencies fresh, and no
 cache written by another workflow can influence the signed VSIX.
+
+Stable releases attach the maintainer-reviewed `security/vex/hve-core.openvex.json`
+document alongside `dependencies.spdx.json` and attest both against the
+immutable release identity. Before cutting a Stable release after catalog
+reorganization, the VEX owner reconciles any `under_investigation` statements
+citing moved or retired lockfile paths against the candidate dependency SBOM
+while preserving historical `fixed` statements and following the OpenVEX
+mutation contract. Weekly and post-release sweeps in `vex-detect.yml` fail
+closed on missing, empty, truncated, or malformed scanner output or VEX JSON
+so invalid runs cannot report zero findings or close open triage issues.
 
 The signer revision is pinned, and Dependabot ignores it. Update the caller in
 `release-vsix-publish.yml`, the expected signer revisions in the release and
@@ -282,10 +320,11 @@ boundary that permits the channel's tag-only run. Both channel configs use
 `draft: true`, `force-tag-creation: true`, and patch fallback. The managed PR
 prepares channel version metadata and changelog changes on its release branch:
 
-* Updated `package.json` and `package-lock.json` versions
+* Updated `package.json` and `package-lock.json` versions (both top-level
+  `.version` and `packages[""].version`)
 * Updated `extension/templates/package.template.json` version
-* Updated root `plugin.json` version
-* Updated `.github/plugin/marketplace.json` metadata and sole entry version
+* Updated root `plugin.json` and focused `.github/plugins/*/plugin.json` versions
+* Updated `.github/plugin/marketplace.json` metadata and plugin entry versions
 * Updated channel manifest
 * Updated `CHANGELOG.md`
 
