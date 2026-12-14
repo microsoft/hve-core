@@ -14,7 +14,7 @@ keywords:
 estimated_reading_time: 7
 ---
 
-Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`) or any of six focused topics. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
+Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`), any of the four core focused topics (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`), or opt-in `hve-experimentation`. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
 
 ## When to Use This Method
 
@@ -59,7 +59,7 @@ Register the repository as a plugin marketplace:
 copilot plugin marketplace add microsoft/hve-core
 ```
 
-The registration tracks the `main` branch, which has no release gate or release attestation. Each push to `main` publishes an unattested dependency SBOM, described in [Continuous Main SBOM](../../contributing/release-process.md#continuous-main-sbom).
+The registration tracks the `main` branch, which has no release gate or release attestation. Each push to `main` publishes an unattested dependency SBOM, described in [Continuous Main SBOM](../../contributing/release-process#continuous-main-sbom).
 
 List the plugins in the registered marketplace, or type `/plugin` in a Copilot CLI chat session to browse them:
 
@@ -155,7 +155,7 @@ For a Git URL, VS Code clones the repository and installs the plugin. A plugin i
 For a remote branch catalog, register `microsoft/hve-core#<branch-or-commit>` in a separate CLI profile and browse the `hve-core` marketplace. To check a local topic **without installing it**, start outside the checkout and run:
 
 ```bash
-copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/sdlc-git skill list --json
+copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/delivery skill list --json
 ```
 
 Check `source: "plugin"` and its path. Point `--plugin-dir` at the repository root to test All. VS Code uses separate workspace location settings inside the `hve-core` checkout; those settings do not configure the standalone CLI.
@@ -175,49 +175,34 @@ Each marketplace choice resolves to a different directory with its own `plugin.j
 
 * The registration follows `main`. It has no PreRelease or Stable channel and no published-release assurance.
 * Installing the plugin next to another route, such as the extension or a declared clone, lists each agent more than once. Keep one route.
-* In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi-research`.
+* In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi`.
 
-## Using Agents After Installation
+## Using Skills After Installation
 
-After you install the plugin, its agents and skills are available in new chat sessions.
+After you install the plugin, its skills, instructions, and guard-isolated subagents are available in new chat sessions.
 
-### Skills vs Agent Mode
+### Invoking Skills
 
-The plugin offers two ways to work:
+Invoke HVE Core workflows directly from the default chat mode via slash commands (or let Copilot trigger model-invocable skills automatically):
 
-| Mode  | VS Code                                | Copilot CLI                 | Behavior                                                |
-|-------|----------------------------------------|-----------------------------|---------------------------------------------------------|
-| Skill | `/hve-core:rpi-research`               | `/rpi-research`             | Activates one reusable capability from the default mode |
-| Agent | Select `RPI Agent` in the agent picker | `/agent hve-core:rpi-agent` | Switches to the coordinated RPI lifecycle               |
+| Workflow      | VS Code (`hve-core`)      | Copilot CLI      | Behavior                                                                 |
+|---------------|---------------------------|------------------|--------------------------------------------------------------------------|
+| RPI lifecycle | `/hve-core:rpi`           | `/rpi`           | Runs one phase (research, plan, implement, review, etc.) or full session |
+| Code review   | `/hve-core:code-review`   | `/code-review`   | Runs functional code review with optional Code Review canvas             |
+| Git workflow  | `/hve-core:git-workflow`  | `/git-workflow`  | Handles commits, PRs/MRs, merge prep, and GitLab CLI tasks               |
+| Documentation | `/hve-core:documentation` | `/documentation` | Audits, authors, and validates documentation                             |
 
-Skills run a specific workflow and produce structured output. Agent mode keeps the conversation with a specialized agent until you switch away.
-
-> [!IMPORTANT]
-> Copilot does not switch to a custom agent on behalf of a skill. For lifecycle
-> coordination, run `/rpi` (`/hve-core:rpi` in VS Code) from the default mode,
-> or select `RPI Agent` (`hve-core:rpi-agent` in Copilot CLI), which preloads
-> the same `rpi` skill:
->
-> ```text
-> /agent hve-core:rpi-agent
-> Research API authentication patterns before deciding whether planning is ready.
-> ```
->
-> Invoke a direct phase skill such as `/rpi-research` for one phase. Skills that
-> do not require an agent context work directly from the default mode.
-
-Manual-only skills such as `git-commit`, `git-merge`, and `git-setup` set
-`disable-model-invocation: true`, so agents never start them for you. For their
-status in Copilot CLI, see
-[github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).
+Manual-only skills such as `hve-setup` set `disable-model-invocation: true`, so
+agents never start them for you. For manual-only skill status in Copilot CLI,
+see [github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).
 
 ### Example: Research Workflow
 
-Invoke the Research phase skill directly:
+Invoke the `/rpi` skill directly for a single phase or a coordinated session:
 
 ```text
-> /rpi-research topic="API authentication patterns"
-[Skill executes the research workflow and creates a research document]
+> /rpi research topic="API authentication patterns"
+[Skill executes the research phase and creates a research document]
 ```
 
 Continue with follow-up questions in the same session:
@@ -226,29 +211,14 @@ Continue with follow-up questions in the same session:
 > What are common API authentication patterns for REST APIs?
 [Research conversation continues]
 > How do OAuth2 and API keys compare for microservices?
-[Follow-up within same agent context]
+[Follow-up within same session context]
 ```
 
-### Available Agents
+### Guard-Isolated Subagents
 
-In Copilot CLI, these agents are available through `/agent <qualified-name>`:
+Most workflows run through consolidated skills rather than standalone top-level agents. Focused plugins (`hve-delivery`, `hve-planning`, and `hve-security`) also bundle read-only or tool-scoped subagents (such as `evidence-collector`, `security-assessor`, `privacy-control-assessor`, and `rai-governance-assessor`) that skills dispatch automatically when isolation boundaries are required.
 
-* `hve-core:rpi-agent` coordinates Research, Plan, Implement, Review, and Follow-up
-* `hve-core:documentation` audits, authors, and validates documentation
-
-Start an interactive scripted invocation with the same qualified identifier:
-
-```bash
-copilot --agent hve-core:rpi-agent
-```
-
-Run `/help` in a CLI session to see every available command and agent. In VS Code, the agent picker lists the same agents by display name, such as `RPI Agent` and `Documentation`.
-
-### When to Use Each Mode
-
-* Use direct skills (`/rpi-research`, `/rpi-plan`, `/rpi-implement`, `/rpi-review`) from the default mode for one bounded responsibility that does not require a custom agent.
-* Use `/rpi` from the default mode, or **agent mode** with `RPI Agent`, for lifecycle coordination.
-* Stay in **agent mode** for exploratory conversations, follow-up questions, or tasks that don't fit a predefined skill.
+Run `copilot skill list` or `/help` in a CLI session to see every available skill in your active plugins.
 
 ---
 

@@ -2,7 +2,7 @@
 title: Real screen reader testing
 description: Shared guidance for human-led real assistive technology testing, evidence capture, and release gating.
 author: Microsoft
-ms.date: 2026-09-18
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - accessibility
@@ -59,7 +59,7 @@ Set the two roots once per shell session:
 
 ```powershell
 $RepoRoot = (git rev-parse --show-toplevel)
-$SkillRoot = Join-Path $RepoRoot '.github/skills/accessibility/accessibility'
+$SkillRoot = Join-Path $RepoRoot '.github/plugins/security/skills/accessibility/accessibility'
 ```
 
 Record the prior state before changing anything, so a later comparison can tell what this setup altered:
@@ -97,8 +97,8 @@ Paths passed to `--out` and `--run-root` are containment-checked against the rep
 
 ```powershell
 Set-Location $RepoRoot
-uv run --project .github/skills/accessibility/accessibility `
-  .github/skills/accessibility/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
+uv run --project .github/plugins/security/skills/accessibility/accessibility `
+  .github/plugins/security/skills/accessibility/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
   --config docs/docusaurus/a11y-runtime.config.json `
   --prerequisite-only `
   --out .copilot-tracking/accessibility/local-runs/<date>/prereq.json

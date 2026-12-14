@@ -2,7 +2,7 @@
 title: VS Code Workspace Settings and MCP Servers
 description: What the repository's VS Code settings configure and how to enable the sample MCP servers for Copilot sessions
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - mcp
@@ -14,9 +14,9 @@ estimated_reading_time: 4
 
 ## Workspace settings
 
-`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter and planner state files, and commit message generation. Generated commit messages follow `.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md`, the same conventions the `/git-commit` skill uses.
+`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter, ADR configs, and planner state files, and commit message generation. Generated commit messages follow `.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md`, the same conventions the `/git-workflow` skill uses.
 
-For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the conventional directories and the neutral topic roots under `.github/plugins/`.
+For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the repo-only `.github/{agents,instructions,skills}` folders and the four core focused plugin roots (`base`, `delivery`, `planning`, and `security`) under `.github/plugins/`. The opt-in `experimentation` plugin is excluded by default.
 
 These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application.
 
@@ -36,12 +36,12 @@ For the full command sequence, `--disable-published` options, and upstream host 
 
 MCP servers are off by default. `.mcp.json.sample` at the repository root lists the servers some HVE Core agents use, in the portable format that Copilot sessions read from `.mcp.json` at the workspace root. To turn them on, copy the sample to `.mcp.json` and delete the servers you don't need. `.gitignore` excludes `.mcp.json`, so your copy stays out of commits.
 
-| Server   | Transport                          | Used by                                                                      |
-|----------|------------------------------------|------------------------------------------------------------------------------|
-| `workiq` | stdio through `npx`, needs Node.js | Meeting Analyst, Engagement Report Generator, and optional RAI Planner steps |
-| `figma`  | HTTP, signs in with OAuth          | The DT Coach's Figma export                                                  |
+| Server   | Transport                          | Used by                                                                   |
+|----------|------------------------------------|---------------------------------------------------------------------------|
+| `workiq` | stdio through `npx`, needs Node.js | `engagement-reporting` skill and optional `responsible-ai` planning steps |
+| `figma`  | HTTP, signs in with OAuth          | `design-thinking` skill's Figma export                                    |
 
-Copilot includes a GitHub MCP server, so the sample has no `github` entry. Agents whose tools lists name `github/<tool>` use the built-in server. The Azure DevOps backlog agents need an Azure DevOps MCP server that you configure yourself; see [MCP configuration](../docs/getting-started/mcp-configuration.md).
+Copilot includes a GitHub MCP server, so the sample has no `github` entry. Workflows that reference `github/<tool>` use the built-in server. Azure DevOps workflows in the `backlog` skill need an Azure DevOps MCP server that you configure yourself; see [MCP configuration](../docs/getting-started/mcp-configuration.md).
 
 ## Credentials
 

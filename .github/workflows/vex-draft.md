@@ -90,7 +90,6 @@ checkout:
     extension/
     package.json
     package-lock.json
-    pyproject.toml
     justfile
 
 permissions:
@@ -166,7 +165,7 @@ set non-interactively.
    packages, and current VEX status.
 
 2. **Load the canonical rules.** Read the OpenVEX skill and the VEX generation
-   and standards instructions referenced by the imported agent. Honor the
+   and standards instructions referenced by the imported `supply-chain` skill. Honor the
    document mutation contract for `security/vex/hve-core.openvex.json` and the
    forbidden-transition rules.
 

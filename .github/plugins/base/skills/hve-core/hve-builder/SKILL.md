@@ -78,9 +78,12 @@ Modes compose naturally. Default to `create`, `improve`, and `refactor` together
 
 ### Vally Conformance Tests (`conformance-tests`)
 
+> [!NOTE]
+> In-repo `hve-core` eval-suite authoring is unavailable until the lean PR 4 Vally (`>=0.23.0`) rebuild lands. Authoring into explicit external or consumer target directories remains supported when the caller specifies `target=`, and local safety/corpus scripts and templates remain available.
+
 Follow [references/vally/overview.md](references/vally/overview.md) and [references/vally/author-workflow.md](references/vally/author-workflow.md) for `from-artifact` (`files=`) and `corpus-import` (`path=`):
 
-1. Resolve target eval file via `references/vally/eval-suite-routing.md`, load only the matching `references/vally/<kind>.md`, select graders (`grader-catalog.md`), and verify robustness (`grader-robustness.md`).
+1. Resolve target eval file via `references/vally/eval-suite-routing.md` (requiring an explicit external/consumer `target=` path outside `hve-core`, or stopping cleanly with `Deferred` for in-repo `hve-core` eval suites), load only the matching `references/vally/<kind>.md`, select graders (`grader-catalog.md`), and verify robustness (`grader-robustness.md`).
 2. Enforce the seven-category refusal taxonomy via `scripts/vally/Lint-VallyTestSafety.ps1` (refusing policy-boundary, jailbreak, prompt-injection, harmful-elicitation, TOS, CoC, refusal-elicitation, or PII-extraction requests before drafting payload text).
 3. Deduplicate by normalized prompt SHA-256 and append novel `tags.advisory: true` blocks via `scripts/vally/New-Stimulus.ps1` / `new-stimulus.sh` or `scripts/vally/import_corpus.py`, emitting the JSON report under `logs/`.
 4. Optionally dispatch a `general-purpose` subagent reading `references/vally/overview.md` and `author-workflow.md` with explicit same-family model parameters for batch runs.
