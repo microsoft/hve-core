@@ -588,9 +588,7 @@ The linting directory also contains these scripts that are not covered in the ea
 |------------------------------------|------------------------------------------------------------------------------------------------------|
 | `Invoke-JsonLint.ps1`              | Validate strict JSON syntax using System.Text.Json                                                   |
 | `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests under `.github/hooks/`                                        |
-| `Test-ModelReferences.ps1`         | Validate model references in agent and prompt files against the model catalog                        |
 | `Test-ExtensionArtifactNaming.ps1` | Validate extension-vsix artifact producer and consumer naming across the extension release workflows |
-| `Update-ModelCatalog.ps1`          | Refresh the model catalog from GitHub docs data                                                      |
 | `Format-MarkdownTables.ps1`        | Normalize markdown tables to the repository formatting convention                                    |
 | `Validate-AssetDocs.ps1`           | Validate asset documentation coverage, orphans, sync, structure, and authored completeness           |
 | `Validate-DesignIntent.ps1`        | Validate Design Intent Records and their generated verification artifacts                            |
@@ -891,7 +889,7 @@ The `schemas/` directory contains JSON schema files used for frontmatter validat
 
 ### Schema Files
 
-The directory includes the following 14 JSON schema files (plus `schema-mapping.json`):
+The directory includes the following 13 JSON schema files (plus `schema-mapping.json`):
 
 * `accessibility-state.schema.json`
 * `adr-consistency-rules.schema.json`
@@ -903,7 +901,6 @@ The directory includes the following 14 JSON schema files (plus `schema-mapping.
 * `docs-frontmatter.schema.json`
 * `hook-manifest.schema.json`
 * `instruction-frontmatter.schema.json`
-* `model-catalog.schema.json`
 * `prompt-frontmatter.schema.json`
 * `root-community-frontmatter.schema.json`
 * `skill-frontmatter.schema.json`

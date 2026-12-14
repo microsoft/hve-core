@@ -48,8 +48,7 @@ Select all that apply:
 >
 > * Agents: Research, indexing/referencing other project (using standard VS Code GitHub Copilot/MCP tools), planning, and general implementation agents likely already exist. Review `.github/plugins/` before creating new ones.
 > * Skills: Keep `SKILL.md`, `references/`, `scripts/`, and `tests/` together inside the owning plugin under `.github/plugins/<pkg>/skills/`. See [Skills](../docs/contributing/skills.md).
-> * Model Versions: Contributions **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`) whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate references.
-> * See [Agents Not Accepted](../docs/contributing/custom-agents.md#agents-not-accepted) and [Model Version Requirements](../docs/contributing/ai-artifacts-common.md#model-version-requirements).
+> * See [Agents Not Accepted](../docs/contributing/custom-agents.md#agents-not-accepted).
 
 **Other:**
 
