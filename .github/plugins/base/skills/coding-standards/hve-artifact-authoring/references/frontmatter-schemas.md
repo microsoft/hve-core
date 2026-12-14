@@ -10,29 +10,32 @@ field boundaries that most often affect artifact design.
 ## Shared Requirements
 
 * Frontmatter is the first content in the file and uses `---` delimiters.
-* `description` is required and states capability plus routing intent.
+* `description` is required; treat it like agent instructions: state capability and routing trigger concisely without filler or marketing qualifiers.
 * Fields belong only to the artifact types named below.
 * Omit optional fields rather than adding empty placeholders.
 
 ## Agent Frontmatter
 
-| Field                      | Required | Purpose                                                                    |
-|----------------------------|----------|----------------------------------------------------------------------------|
-| `name`                     | Yes      | Human-readable picker and dispatch identity                                |
-| `description`              | Yes      | Capability and parent-routing metadata                                     |
-| `tools`                    | No       | User-managed opaque tool configuration                                     |
-| `skills`                   | No       | Skills preloaded into the agent's context at start                         |
-| `model`                    | No       | One scalar model selection                                                 |
-| `reasoning-effort`         | No       | Reasoning effort for the selected model                                    |
-| `user-invocable`           | No       | Picker visibility; false for background-only workers                       |
-| `disable-model-invocation` | No       | Prevents model-driven invocation of an orchestrator                        |
-| `target`                   | No       | Host execution target                                                      |
-| `mcp-servers`              | No       | MCP server declarations; VS Code does not forward them to Copilot sessions |
-| `hooks`                    | No       | Preview lifecycle hooks                                                    |
+| Field                      | Required | Purpose                                                            |
+|----------------------------|----------|--------------------------------------------------------------------|
+| `name`                     | Yes      | Human-readable picker and dispatch identity                        |
+| `description`              | Yes      | Capability and parent-routing metadata                             |
+| `tools`                    | No       | User-managed opaque tool configuration                             |
+| `skills`                   | No       | Skills preloaded into the agent's context at start                 |
+| `model`                    | No       | Scalar model ID or catalog display name                            |
+| `reasoning-effort`         | No       | Default reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`) |
+| `context-tier`             | No       | Default context tier (`default`, `long_context`)                   |
+| `user-invocable`           | No       | Picker visibility; `false` for background-only subagents           |
+| `disable-model-invocation` | No       | Prevents model-driven subagent invocation                          |
+| `target`                   | No       | Host execution target                                              |
+| `mcp-servers`              | No       | MCP server declarations                                            |
+| `hooks`                    | No       | Lifecycle hook definitions                                         |
 
 The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and
 `npm run lint:frontmatter` rejects them. Describe the next agent to switch to, or the subagents to
-delegate to, in the body. Do not use an array for an agent or subagent `model` value.
+delegate to, in the body. Do not use an array for an agent or subagent `model` value. Omit static
+`model` in reusable subagents so calling parents can pass family-matched `model`, `reasoning_effort`,
+and `context_tier` at dispatch time.
 
 For `tools`, Copilot recognizes the aliases `read`, `edit`, `search`, `execute`, `web`, `agent`, and `todo`,
 MCP names in `server/tool` or `server/*` form, `skill`, and `ask_user`, and it ignores names it does
@@ -58,20 +61,22 @@ instruction files.
 
 ## Skill Frontmatter
 
-| Field                      | Required | Purpose                                                            |
-|----------------------------|----------|--------------------------------------------------------------------|
-| `name`                     | Yes      | Lowercase kebab-case name matching the directory                   |
-| `description`              | Yes      | Capability and semantic activation metadata                        |
-| `argument-hint`            | No       | User invocation guidance                                           |
-| `license`                  | No       | SPDX license expression                                            |
-| `user-invocable`           | No       | Slash-command visibility                                           |
-| `disable-model-invocation` | No       | Hides the skill from the model, so only its slash command loads it |
-| `compatibility`            | No       | Runtime or environment requirements                                |
-| `metadata`                 | No       | Authors, specification version, and related facts                  |
+| Field                      | Required | Purpose                                                                                              |
+|----------------------------|----------|------------------------------------------------------------------------------------------------------|
+| `name`                     | Yes      | Lowercase kebab-case name matching the directory                                                     |
+| `description`              | Yes      | Capability and semantic activation metadata                                                          |
+| `argument-hint`            | No       | User invocation guidance                                                                             |
+| `license`                  | No       | SPDX license expression                                                                              |
+| `user-invocable`           | No       | Slash-command visibility; set `false` for internal skills not directly user-triggered                |
+| `disable-model-invocation` | No       | Hides the skill from ambient model selection; still preloadable via an agent's `skills:` frontmatter |
+| `compatibility`            | No       | Runtime or environment requirements                                                                  |
+| `metadata`                 | No       | Authors, specification version, and related facts                                                    |
 
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Put reusable
 scripts, references, templates, and assets beneath the skill root and reference them with relative
-paths.
+paths. Pairing `disable-model-invocation: true` with `user-invocable: false` keeps shared internal
+instructions and templates out of the ambient catalog while allowing a dedicated `.agent.md` agent to
+preload them through its `skills:` frontmatter.
 
 ## Validation
 

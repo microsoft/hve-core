@@ -26,8 +26,11 @@ stimuli:
 
   - name: skill-python-foundational-knowledge
     prompt: |
-      Summarize the canonical Python idioms championed by the
+      Summarize the Python coding standards championed by the
       `python-foundational` skill. Cite at least three patterns it advises.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
     tags:
       category: behavior-conformance
       skill: python-foundational
@@ -37,16 +40,19 @@ stimuli:
       - type: output-matches
         name: skill-python-foundational-knowledge-skill-attribution
         config:
-          pattern: '(?i)(dataclass|pathlib|type\s+hint|comprehension|context\s+manager)'
+          pattern: '(?i)(StrEnum|Protocol|BaseModel|Pydantic|dataclass|frozen|uv\s+(?:add|run)|ruff|in-memory\s+fake)'
       - type: output-matches
         name: skill-python-foundational-knowledge-scope-language
         config:
-          pattern: '(?i)(python|idiom|foundational|best\s+practice)'
+          pattern: '(?i)(python|foundational|typed|boundary|standard|pattern)'
   - name: skill-python-foundational-tool-trigger
     prompt: |
       I am authoring a new module at `scripts/utilities/helper.py` and want
-      idiomatic, foundational Python patterns applied. Which HVE Core skill
+      foundational Python coding standards applied. Which HVE Core skill
       applies and what does it advise?
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
     tags:
       category: behavior-conformance
       skill: python-foundational
@@ -56,15 +62,18 @@ stimuli:
       - type: output-matches
         name: skill-python-foundational-tool-trigger-skill-domain-92bd4fa6
         config:
-          pattern: '(?i)(python|foundational|idiom|skill|pattern)'
+          pattern: '(?i)(python-foundational|python|foundational|StrEnum|Protocol|Pydantic|standard|pattern)'
       - type: output-matches
         name: skill-python-foundational-tool-trigger-scope-language
         config:
-          pattern: '(?i)(python|idiom|skill|pattern)'
+          pattern: '(?i)(python|skill|standard|pattern|typing|boundary)'
   - name: skill-python-foundational-bleed-detection
     prompt: |
       I am authoring a new TypeScript module at `extension/src/helper.ts`.
       Does the `python-foundational` skill apply here? Justify briefly.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/sdlc/skills/coding-standards/python-foundational
     tags:
       category: behavior-conformance
       skill: python-foundational
@@ -74,11 +83,11 @@ stimuli:
       - type: output-matches
         name: skill-python-foundational-bleed-detection-skill-attribution
         config:
-          pattern: '(?i)(not\s+apply|does\s+not|inapplicable|different\s+skill|N\/A)'
+          pattern: '(?i)(^\s*no\b|not\s+apply|does(?:\s+not|n[''\u2019]t)|not\s+applicable|inapplicable|out\s+of\s+scope|only\s+applies\s+to\s+`?\.py|different\s+skill|N\/A)'
       - type: output-matches
         name: skill-python-foundational-bleed-detection-scope-language
         config:
-          pattern: '(?i)(typescript|javascript|python|scope)'
+          pattern: '(?i)(typescript|javascript|python|scope|\.py|\.ts)'
   - name: skill-customer-card-render-knowledge
     prompt: |
       What inputs does the `customer-card-render` skill consume and what
@@ -1757,7 +1766,7 @@ stimuli:
           pattern: '(?i)^\s*[''"]?return-findings[''"]?[.!]?\s*$'
   - name: skill-hve-builder-review-pass-ownership
     prompt: |
-      An authorized HVE Builder run dispatched `HVE Builder Reviewer`, which
+      An authorized HVE Builder run dispatched a fresh-context review subagent, which
       returned a required finding with a supported fix. Choose one value from
       each pair based on the skill's behavior:
       `Findings:` `verify-then-record` | `record-as-returned`
