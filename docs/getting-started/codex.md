@@ -62,12 +62,12 @@ You can select `$hve-rpi-research`, `$hve-rpi-plan`, `$hve-rpi-implement` or `$h
 
 ## Inspect compatibility
 
-| HVE feature | Codex behavior |
-|-------------|----------------|
-| Skills and resources | Project entries under `.agents/skills/` or profile entries under `skills/` load preserved packages under `.hve-codex/content/` in the same installation. |
-| Agents and preloads | Project roles under `.codex/agents/` and profile roles under `agents/` include declared skill preloads. Copilot tool lists and model names do not configure Codex. |
-| Scoped instructions | Project instructions or a selected global HVE entry ask the agent to read rules for the current paths. Selection is deterministic. Codex does not enforce compliance. |
-| Canvas and external services | No Copilot canvas. Use the workflow's text fallback. Arrange MCP, authentication, browser or language runtimes separately for workflows that need them. |
+| HVE feature                  | Codex behavior                                                                                                                                                        |
+|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skills and resources         | Project entries under `.agents/skills/` or profile entries under `skills/` load preserved packages under `.hve-codex/content/` in the same installation.              |
+| Agents and preloads          | Project roles under `.codex/agents/` and profile roles under `agents/` include declared skill preloads. Copilot tool lists and model names do not configure Codex.    |
+| Scoped instructions          | Project instructions or a selected global HVE entry ask the agent to read rules for the current paths. Selection is deterministic. Codex does not enforce compliance. |
+| Canvas and external services | No Copilot canvas. Use the workflow's text fallback. Arrange MCP, authentication, browser or language runtimes separately for workflows that need them.               |
 
 From the source checkout, `npm run --silent codex:catalog -- --json` prints the project inventory. Add `--global` for profile paths. From your active project, inspect installed names and file-specific rules without contacting a service:
 
