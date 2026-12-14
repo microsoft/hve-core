@@ -173,6 +173,7 @@ description: "A skill with double quotes"
 name: advanced-skill
 description: An advanced skill
 user-invocable: true
+disable-model-invocation: true
 argument-hint: provide a URL
 ---
 
@@ -185,16 +186,18 @@ argument-hint: provide a URL
             $result | Should -Not -BeNullOrEmpty
             $result['name'] | Should -BeExactly 'advanced-skill'
             $result['description'] | Should -BeExactly 'An advanced skill'
-            $result['user-invocable'] | Should -BeExactly 'true'
+            $result['user-invocable'] | Should -BeTrue
+            $result['disable-model-invocation'] | Should -BeTrue
             $result['argument-hint'] | Should -BeExactly 'provide a URL'
         }
 
-        It 'Parses boolean values as strings (regex-based parser)' {
+        It 'Parses boolean values natively through YAML parsing' {
             $content = @"
 ---
 name: bool-skill
 description: Skill with booleans
 user-invocable: false
+disable-model-invocation: true
 ---
 
 # Bool Skill
@@ -204,8 +207,46 @@ user-invocable: false
 
             $result = Get-SkillFrontmatter -Path $filePath
             $result | Should -Not -BeNullOrEmpty
-            $result['user-invocable'] | Should -BeOfType [string]
-            $result['user-invocable'] | Should -BeExactly 'false'
+            $result['user-invocable'] | Should -BeOfType [bool]
+            $result['user-invocable'] | Should -BeFalse
+            $result['disable-model-invocation'] | Should -BeOfType [bool]
+            $result['disable-model-invocation'] | Should -BeTrue
+        }
+
+        It 'Parses multi-line folded and literal descriptions' {
+            $foldedPath = Join-Path $script:TempTestDir 'multiline-folded.md'
+            Set-Content -Path $foldedPath -Value @"
+---
+name: multiline-skill
+description: >
+  A skill whose description spans
+  multiple folded lines.
+disable-model-invocation: true
+---
+
+# Multiline Skill
+"@
+            $folded = Get-SkillFrontmatter -Path $foldedPath
+            $folded | Should -Not -BeNullOrEmpty
+            $folded['name'] | Should -BeExactly 'multiline-skill'
+            $folded['description'] | Should -Match 'spans multiple folded lines\.'
+            $folded['disable-model-invocation'] | Should -BeTrue
+
+            $literalPath = Join-Path $script:TempTestDir 'multiline-literal.md'
+            Set-Content -Path $literalPath -Value @"
+---
+name: literal-skill
+description: |
+  First line of description.
+  Second line of description.
+---
+
+# Literal Skill
+"@
+            $literal = Get-SkillFrontmatter -Path $literalPath
+            $literal | Should -Not -BeNullOrEmpty
+            $literal['description'] | Should -Match 'First line of description\.'
+            $literal['description'] | Should -Match 'Second line of description\.'
         }
 
     }

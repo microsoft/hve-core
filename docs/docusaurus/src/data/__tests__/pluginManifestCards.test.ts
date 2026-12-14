@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   countPluginComponents,
   loadPackageCards,
+  resolvePluginMaturity,
   summarizePluginComponents,
 } from "../pluginManifestCards";
 import { labelRegistry } from "../labelRegistry";
@@ -136,5 +137,28 @@ describe("countPluginComponents", () => {
       { kind: "agents", label: "Agents", count: 1, href: "/docs/reference/agents" },
       { kind: "skills", label: "Skills", count: 1, href: "/docs/reference/skills" },
     ]);
+  });
+});
+
+describe("resolvePluginMaturity", () => {
+  it("maps hve-experimentation to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-experimentation", { name: "hve-experimentation" }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps plugins declaring an experimental keyword to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-labs", { keywords: ["hve", "Experimental"] }),
+    ).toBe(labelRegistry.experimental);
+    expect(
+      resolvePluginMaturity("hve-labs", {}, { keywords: ["experimental"] }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps standard plugins to stable maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-base", { keywords: ["hve", "rpi"] }),
+    ).toBe(labelRegistry.stable);
   });
 });

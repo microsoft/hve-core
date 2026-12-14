@@ -8,6 +8,7 @@ import type {
   PackageCardData,
   PackageContentKind,
   PackageContentSummary,
+  PackageMaturity,
 } from './packageCards';
 import { labelRegistry } from './labelRegistry';
 
@@ -102,6 +103,30 @@ function resolvePluginManifestPath(
   return manifestPath;
 }
 
+export function resolvePluginMaturity(
+  name: string,
+  manifest: Record<string, unknown>,
+  entry?: Record<string, unknown>,
+): PackageMaturity {
+  if (name === 'hve-experimentation') {
+    return labelRegistry.experimental;
+  }
+
+  for (const source of [manifest, entry]) {
+    const keywords = source?.keywords;
+    if (
+      Array.isArray(keywords)
+      && keywords.some(
+        (keyword) => typeof keyword === 'string' && keyword.toLowerCase() === 'experimental',
+      )
+    ) {
+      return labelRegistry.experimental;
+    }
+  }
+
+  return labelRegistry.stable;
+}
+
 /** Reads one card per local manifest, preserving catalog order. Invalid or repeated locators fail the build. */
 export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
   const catalog = readObject(pluginLocatorPath, 'catalog');
@@ -150,7 +175,7 @@ export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
       description: requireText(manifest.description, 'manifest.description', name),
       artifacts: countPluginComponents(manifest),
       contents: summarizePluginComponents(manifest),
-      maturity: labelRegistry.stable,
+      maturity: resolvePluginMaturity(name, manifest, entry),
       href: `/docs/plugins/${name}`,
     };
   });

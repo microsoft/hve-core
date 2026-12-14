@@ -41,6 +41,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+Import-Module PowerShell-Yaml -ErrorAction Stop
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/LintingHelpers.psm1') -Force
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
@@ -62,15 +63,16 @@ function Get-SkillFrontmatter {
     Parses YAML frontmatter from a SKILL.md file.
 
     .DESCRIPTION
-    Extracts single-line key-value pairs between --- delimiters using regex.
-    Does not support multiline YAML scalars. Does not depend on the
-    PowerShell-Yaml module.
+    Extracts and parses the YAML frontmatter block between leading --- delimiters
+    using PowerShell-Yaml, supporting multiline scalars (for example folded or
+    literal descriptions), typed booleans (for example disable-model-invocation),
+    and nested mappings.
 
     .PARAMETER Path
     Absolute path to the SKILL.md file.
 
     .OUTPUTS
-    [hashtable] Parsed frontmatter key-value pairs, or $null if no frontmatter found.
+    [hashtable] Parsed frontmatter key-value pairs, or $null if no valid frontmatter is found.
 
     .EXAMPLE
     $fm = Get-SkillFrontmatter -Path '/repo/.github/skills/my-skill/SKILL.md'
@@ -93,34 +95,34 @@ function Get-SkillFrontmatter {
         return $null
     }
 
-    # Match frontmatter block between --- delimiters
-    if ($content -notmatch '(?s)^---\r?\n(.+?)\r?\n---') {
+    # Match leading frontmatter block between --- delimiters
+    if ($content -notmatch '(?s)^---\r?\n(.*?)\r?\n---(?:\r?\n|\z)') {
         return $null
     }
 
     $frontmatterBlock = $Matches[1]
-    $result = @{}
-
-    # Split into lines and parse key-value pairs
-    $lines = $frontmatterBlock -split '\r?\n'
-    foreach ($line in $lines) {
-        # Match key: value or key: 'value with spaces'
-        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$') {
-            $key = $Matches[1].Trim()
-            $value = $Matches[2].Trim()
-
-            # Strip surrounding single or double quotes
-            if (($value.StartsWith("'") -and $value.EndsWith("'")) -or
-                ($value.StartsWith('"') -and $value.EndsWith('"'))) {
-                $value = $value.Substring(1, $value.Length - 2)
-            }
-
-            $result[$key] = $value
-        }
+    if ([string]::IsNullOrWhiteSpace($frontmatterBlock)) {
+        return $null
     }
 
-    if ($result.Count -eq 0) {
+    try {
+        $parsed = ConvertFrom-Yaml -Yaml $frontmatterBlock -ErrorAction Stop
+    }
+    catch {
         return $null
+    }
+
+    if ($parsed -isnot [System.Collections.IDictionary] -or $parsed.Count -eq 0) {
+        return $null
+    }
+
+    $result = @{}
+    foreach ($key in $parsed.Keys) {
+        $value = $parsed[$key]
+        if ($value -is [string]) {
+            $value = $value.Trim()
+        }
+        $result[[string]$key] = $value
     }
 
     return $result
