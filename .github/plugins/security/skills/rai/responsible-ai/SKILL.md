@@ -1,10 +1,9 @@
 ---
 name: responsible-ai
-description: "Responsible AI six-phase planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI STRIDE review, impact assessment, and backlog handoff."
+description: "Responsible AI planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI threat-overlay review, impact assessment, and backlog handoff. Invoke only when the user clearly requests Responsible AI planning or an AI governance review; do not load during routine AI coding, prompting, or debugging."
 argument-hint: "[mode=planning|review|mural] [scope=...]"
 license: CC-BY-4.0 AND MIT
 user-invocable: true
-disable-model-invocation: true
 metadata:
   authors: "NIST (AI RMF 1.0); Microsoft (hve-core)"
   spec_version: "1.0"

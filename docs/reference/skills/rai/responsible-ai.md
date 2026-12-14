@@ -1,9 +1,9 @@
 ---
 title: responsible-ai
-description: "Responsible AI six-phase planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI STRIDE review, impact assessment, and backlog handoff."
+description: "Responsible AI planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI threat-overlay review, impact assessment, and backlog handoff. Invoke only when the user clearly requests Responsible AI planning or an AI governance review; do not load during routine AI coding, prompting, or debugging."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - skill
@@ -12,25 +12,25 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                                         |
-|-------------|-----------------------------------------------------------------------------------------------|
-| Kind        | skill                                                                                         |
-| Source      | `.github/plugins/security/skills/rai/responsible-ai`                                          |
-| Invocation  | Invoked directly as `/responsible-ai`; model invocation is disabled, so agents do not load it |
-| Interactive | No                                                                                            |
+| Field       | Value                                                                            |
+|-------------|----------------------------------------------------------------------------------|
+| Kind        | skill                                                                            |
+| Source      | `.github/plugins/security/skills/rai/responsible-ai`                             |
+| Invocation  | Invoked directly as `/responsible-ai`, or loaded on demand by referencing agents |
+| Interactive | No                                                                               |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Responsible AI six-phase planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI STRIDE review, impact assessment, and backlog handoff.
+Responsible AI planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI threat-overlay review, impact assessment, and backlog handoff. Invoke only when the user clearly requests Responsible AI planning or an AI governance review; do not load during routine AI coding, prompting, or debugging.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
 Use `/responsible-ai` to run six-phase Responsible AI planning (`mode=planning`), dispatch [`RAI Governance Assessor`](../../agents/rai/subagents/rai-governance-assessor) and [`Security Finding Verifier`](../../agents/security/subagents/security-verifier) for NIST AI RMF 1.0, EU AI Act, and AI STRIDE reviews (`mode=review`), or facilitate collaborative Mural governance workshops (`mode=mural`).
 
-Because model invocation is disabled, invoke `/responsible-ai` explicitly when running AI governance reviews or impact assessments.
+Framework, prohibited-practice, and AI threat assessments execute through read-only isolated subagents.
 
 ## Example usage
 

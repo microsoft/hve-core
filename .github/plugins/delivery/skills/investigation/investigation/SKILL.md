@@ -1,6 +1,6 @@
 ---
 name: investigation
-description: "Explicit user-invoked investigation workflow for operational incident triage, falsifiable root cause analysis, statistical cohort testing, and postmortem reporting."
+description: "Explicit user-invoked investigation workflow for operational incident triage, falsifiable root cause analysis, statistical cohort testing, and postmortem reporting. Invoke ONLY when explicitly asked to investigate an outage, production incident, or formal root-cause analysis, never for routine code debugging."
 argument-hint: "[mode=rca|triage|postmortem] [scope=...]"
 license: MIT
 user-invocable: true
@@ -62,7 +62,13 @@ compromise, or malicious tampering:
 
 Select `model`, `reasoning_effort`, and `context_tier` explicitly from live subagent-tool
 options (latest same-family model; never hardcode model tables). Include scope and redaction
-rules in the prompt (subagents inherit no custom instructions).
+rules in the prompt (subagents inherit no custom instructions). Because `investigation` sets
+`disable-model-invocation: true`, `general-purpose` subagents cannot call `skill()` to load it.
+Whenever dispatching a `general-purpose` subagent (such as for `references/causal-likelihood.md`
+or `references/statistical-testing.md`), resolve the exact absolute reference file path(s) from
+your user-invoked `<skill-context>` `Base directory` (for example,
+`<Base directory>/references/causal-likelihood.md`) and pass those exact absolute paths in the
+dispatch prompt so the subagent reads them via `view` without calling `skill()`.
 
 * **Raw Log/Telemetry Extraction (`Investigation Evidence Collector`):** For raw untrusted
   logs, telemetry dumps, build traces, or PII/secret-bearing bundles in interactive sessions
@@ -72,10 +78,12 @@ rules in the prompt (subagents inherit no custom instructions).
   predictions for redacted `E-nnn` records and security-breach flags.
 * **Causal Likelihood Scoring (`general-purpose`):** For each valid exploratory/confirmatory
   `H-nnn`/`E-nnn` pair, dispatch a fresh `general-purpose` subagent (`reasoning_effort:
-  "medium"`) reading ONLY `references/causal-likelihood.md`. Pass investigation ID, `H-nnn`
-  mechanism, paired `E-nnn` observation/provenance/reliability, preserved class + rationale,
-  system context, and alternatives. **Withhold all p-values, CIs, effect sizes, correlation
-  strengths, sample counts, and statistical results.**
+  "medium"`), passing the exact absolute path `<Base directory>/references/causal-likelihood.md`
+  (resolved from your `<skill-context>` `Base directory`) so it reads ONLY that file via `view`
+  without calling `skill()`. Pass investigation ID, `H-nnn` mechanism, paired `E-nnn`
+  observation/provenance/reliability, preserved class + rationale, system context, and
+  alternatives. **Withhold all p-values, CIs, effect sizes, correlation strengths, sample counts,
+  and statistical results.**
 
 ## Cost and Model Gate
 

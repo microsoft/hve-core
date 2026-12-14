@@ -1,8 +1,7 @@
 ---
 name: hve-setup
-description: 'Install, configure, upgrade, or validate HVE-Core in VS Code and Copilot CLI via marketplace plugins, team defaults, repository component copy, VS Code extension, or clone storage, with environment detection, gitignore, and MCP setup.'
+description: 'Install, configure, upgrade, or validate HVE-Core in VS Code and Copilot CLI (plugins, team defaults, repository copy, extension, clone, gitignore, MCP). Invoke only when the user clearly asks to install, configure, upgrade, eject, or validate HVE-Core; do not load for ordinary coding or unrelated workspace setup.'
 license: MIT
-disable-model-invocation: true
 user-invocable: true
 compatibility: 'Requires VS Code or VS Code Insiders. Clone-based methods require git on PATH and network access. The Bash component scripts require jq.'
 metadata:

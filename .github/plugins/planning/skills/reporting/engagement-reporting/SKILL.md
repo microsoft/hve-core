@@ -1,10 +1,9 @@
 ---
 name: engagement-reporting
-description: 'Create source-grounded internal or external weekly engagement status reports with WorkIQ and optional board research, inline or isolated review, optional multi-critic Council validation, and constrained HTML Outlook draft creation.'
+description: 'Draft source-grounded internal or external weekly engagement status reports with WorkIQ/board research, review, Council validation, and Outlook draft creation. Invoke only when the user clearly asks to author, review, or distribute an engagement status report; do not load for routine engineering summaries or ad-hoc emails.'
 argument-hint: '[mode=report|review|council|distribute] [report-type] [reporting-period]'
 license: MIT
 user-invocable: true
-disable-model-invocation: true
 compatibility: 'Requires WorkIQ access, optional Azure DevOps/GitHub board access, and WorkIQ Mail MCP CreateDraftMessage for optional Outlook drafts'
 metadata:
   authors: "commercial-software-engineering/engagement-scribe; microsoft/hve-core"

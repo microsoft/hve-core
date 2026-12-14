@@ -1,10 +1,9 @@
 ---
 name: backlog
-description: 'Plan, decompose, groom, and execute backlog work across Azure DevOps, GitHub, and Jira with platform resolution, three-tier autonomy, content sanitization guards, and isolated single-tracker execution.'
+description: 'Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with three-tier autonomy and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues; do not load for general coding or local TODO lists.'
 argument-hint: '[mode=plan|execute|decompose|groom|jira] [platform=ado|github|jira] [action or scope]'
 license: MIT
 user-invocable: true
-disable-model-invocation: true
 compatibility: 'Requires read/write access to the resolved tracker (Azure DevOps, GitHub, or Jira); Jira CLI requires Python 3.11+ and JIRA_BASE_URL plus JIRA_API_TOKEN or JIRA_PAT.'
 ---
 
