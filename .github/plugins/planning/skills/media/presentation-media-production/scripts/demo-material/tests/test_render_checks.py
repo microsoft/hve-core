@@ -378,8 +378,19 @@ class TestLevelTouched:
         assert level_touched(["docs/a.md"], ["docs/a.md"])
 
     def test_given_shared_skill_change_when_checked_then_true(self):
-        path = ".github/skills/experimental/hve-demo-material/SKILL.md"
+        path = (
+            ".github/plugins/planning/skills/media/"
+            "presentation-media-production/scripts/demo-material/scripts/render_checks.py"
+        )
         assert level_touched([path], ["docs/a.md"])
+
+    def test_given_workflow_trigger_change_when_checked_then_true(self):
+        assert level_touched(
+            [".github/workflows/demo-material-render.yml"], ["docs/a.md"]
+        )
+        assert level_touched(
+            [".github/workflows/demo-material-author.md"], ["docs/a.md"]
+        )
 
     def test_given_unrelated_change_when_checked_then_false(self):
         assert not level_touched(["docs/a.md.bak", "README.md"], ["docs/a.md"])
@@ -450,6 +461,43 @@ class TestChangedLevels:
 
         # Assert
         assert len(result) == 4
+
+    def test_given_no_changes_when_checked_then_empty(self, repo):
+        # Arrange
+        head = _git(repo, "rev-parse", "HEAD")
+        index = json.loads(next(iter(_published(LEVELS).values())))
+        for entry in index["levels"].values():
+            entry["source_sha"] = head
+
+        # Act
+        result = changed_levels(parse_curriculum(_MINI_CURRICULUM), index, repo)
+
+        # Assert
+        assert result == []
+
+    def test_given_media_only_edit_with_valid_index_when_checked_then_all_levels(
+        self, repo
+    ):
+        # Arrange
+        base = _git(repo, "rev-parse", "HEAD")
+        media_file = (
+            repo
+            / ".github/plugins/planning/skills/media/presentation-media-production"
+            / "templates/deck/theme.css"
+        )
+        media_file.parent.mkdir(parents=True, exist_ok=True)
+        media_file.write_text("/* updated theme */\n", encoding="utf-8")
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-q", "-m", "update media template")
+        index = json.loads(next(iter(_published(LEVELS).values())))
+        for entry in index["levels"].values():
+            entry["source_sha"] = base
+
+        # Act
+        result = changed_levels(parse_curriculum(_MINI_CURRICULUM), index, repo)
+
+        # Assert
+        assert result == ["L100", "L200", "L300", "L400"]
 
 
 class TestBuildSegments:

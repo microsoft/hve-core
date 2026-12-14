@@ -379,13 +379,41 @@ Describe 'Invoke-AssetDocsGeneration orphan disposition' -Tag 'Unit' {
         Get-Content -LiteralPath $page -Raw | Should -Be $damagedContent
     }
 
-    It 'Removes authored and damaged orphaned pages when -PruneOrphans is set' {
+    It 'Removes unmodified scaffold orphans under -PruneOrphans while preserving authored and damaged orphans with a warning' {
+        $repo = New-AssetFixtureRepo
+        Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath | Out-Null
+
+        $scaffoldRel = 'docs/reference/agents/hve-core/subagents/nested-sub.md'
+        $scaffoldPath = Join-Path $repo $scaffoldRel
+
+        $authoredRel = 'docs/reference/agents/hve-core/zulu-agent.md'
+        $authoredPath = Join-Path $repo $authoredRel
+        Add-Content -LiteralPath $authoredPath -Value "`nAuthored guidance that must survive -PruneOrphans.`n" -Encoding utf8NoBOM
+        $authoredContent = Get-Content -LiteralPath $authoredPath -Raw
+
+        Remove-Item -LiteralPath (Join-Path $repo '.github/agents/hve-core/subagents/nested-sub.agent.md') -Force
+        Remove-Item -LiteralPath (Join-Path $repo '.github/agents/hve-core/zulu-agent.agent.md') -Force
+
+        $warnings = @()
+        $result = Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath -PruneOrphans -WarningVariable warnings -WarningAction SilentlyContinue
+
+        $result.Removed | Should -Be @($scaffoldRel)
+        $result.NeedsAttention | Should -Contain $authoredRel
+        Test-Path -LiteralPath $scaffoldPath | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $repo 'docs/reference/agents/hve-core/subagents') | Should -BeFalse
+        Test-Path -LiteralPath $authoredPath | Should -BeTrue
+        Get-Content -LiteralPath $authoredPath -Raw | Should -Be $authoredContent
+        ($warnings -join ' ') | Should -Match 'PruneOrphanPaths'
+    }
+
+    It 'Removes only explicitly enumerated authored or damaged orphans via -PruneOrphanPaths and cleans empty parent directories' {
         $repo = New-AssetFixtureRepo
         Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath | Out-Null
 
         $authoredRel = 'docs/reference/agents/hve-core/zulu-agent.md'
         $authoredPath = Join-Path $repo $authoredRel
-        Add-Content -LiteralPath $authoredPath -Value "`nAuthored guidance to prune.`n" -Encoding utf8NoBOM
+        Add-Content -LiteralPath $authoredPath -Value "`nAuthored guidance not listed for removal.`n" -Encoding utf8NoBOM
+        $authoredContent = Get-Content -LiteralPath $authoredPath -Raw
 
         $damagedRel = 'docs/reference/agents/hve-core/subagents/nested-sub.md'
         $damagedPath = Join-Path $repo $damagedRel
@@ -394,16 +422,17 @@ Describe 'Invoke-AssetDocsGeneration orphan disposition' -Tag 'Unit' {
         Remove-Item -LiteralPath (Join-Path $repo '.github/agents/hve-core/zulu-agent.agent.md') -Force
         Remove-Item -LiteralPath (Join-Path $repo '.github/agents/hve-core/subagents/nested-sub.agent.md') -Force
 
-        $result = Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath -PruneOrphans
+        $result = Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath -PruneOrphanPaths @($damagedRel) -WarningAction SilentlyContinue
 
-        @($result.Removed | Sort-Object) | Should -Be @($damagedRel, $authoredRel)
-        $result.NeedsAttention | Should -BeNullOrEmpty
-        Test-Path -LiteralPath $authoredPath | Should -BeFalse
+        $result.Removed | Should -Be @($damagedRel)
+        $result.NeedsAttention | Should -Contain $authoredRel
         Test-Path -LiteralPath $damagedPath | Should -BeFalse
         Test-Path -LiteralPath (Join-Path $repo 'docs/reference/agents/hve-core/subagents') | Should -BeFalse
+        Test-Path -LiteralPath $authoredPath | Should -BeTrue
+        Get-Content -LiteralPath $authoredPath -Raw | Should -Be $authoredContent
     }
 
-    It 'Reports authored orphans for removal without deleting them under -PruneOrphans -WhatIf' {
+    It 'Reports explicitly enumerated authored orphans for removal without deleting them under -PruneOrphanPaths -WhatIf' {
         $repo = New-AssetFixtureRepo
         Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath | Out-Null
 
@@ -412,7 +441,7 @@ Describe 'Invoke-AssetDocsGeneration orphan disposition' -Tag 'Unit' {
         Add-Content -LiteralPath $page -Value "`nAuthored content.`n" -Encoding utf8NoBOM
         Remove-Item -LiteralPath (Join-Path $repo '.github/agents/hve-core/zulu-agent.agent.md') -Force
 
-        $result = Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath -PruneOrphans -WhatIf
+        $result = Invoke-AssetDocsGeneration -RepoRoot $repo -TemplatePath $script:TemplatePath -PruneOrphanPaths @($pageRel) -WhatIf
 
         $result.Removed | Should -Be @($pageRel)
         $result.NeedsAttention | Should -BeNullOrEmpty

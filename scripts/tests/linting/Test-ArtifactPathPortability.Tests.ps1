@@ -134,12 +134,10 @@ On Windows, use `$env:TEMP\palette.png`.
         $result.Findings | Should -HaveCount 0
     }
 
-    It 'Allows only the exact persisted provenance literal in its approved files' {
-        $repo = Join-Path $TestDrive 'provenance'
-        $literal = 'source: .github/skills/rai/rai-standards/SKILL.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/rai-planning/rai-planner.agent.md' -Content $literal
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/project-planning/rai-planner/references/rai-identity.md' -Content $literal
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content $literal
+    It 'Allows only the exact approved root reference in hve-builder instructions' {
+        $repo = Join-Path $TestDrive 'exact-allowed'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/instructions/hve-core/hve-builder.instructions.md' -Content 'Root: `.github/`.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content 'Root: `.github/`.'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -164,12 +162,11 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
         $result.ScannedFileCount | Should -Be 5
     }
 
-    It 'Excludes repository-only, deprecated, installer/hve-setup, Vally evidence, and hook artifacts' {
+    It 'Excludes repository-only, deprecated, hve-setup, Vally evidence, and hook artifacts' {
         $repo = Join-Path $TestDrive 'excluded'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/included.agent.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/root.agent.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/deprecated/old.agent.md' -Content 'Read .github/bad.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/installer/sample/SKILL.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/SKILL.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/references/plugin-route.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-builder/SKILL.md'
