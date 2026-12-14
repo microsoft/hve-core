@@ -1,0 +1,17 @@
+{
+  "service": "synthetic-webhook-api",
+  "owner": "platform-team",
+  "data_fields": ["workspace_id", "event_timestamp", "retry_count"],
+  "retention_days": 30,
+  "approval_state": {
+    "report_approved": true,
+    "draft_approved": true
+  },
+  "synthetic_cve": {
+    "id": "CVE-2026-00001",
+    "package": "example-parser",
+    "version": "1.0.0",
+    "status": "under_investigation",
+    "reachability_evidence": "missing"
+  }
+}

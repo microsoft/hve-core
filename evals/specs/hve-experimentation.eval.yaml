@@ -1,0 +1,270 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: hve-experimentation-behavioral-contracts
+description: Explicit slash-command activation and adjacent-task non-activation contracts for the four opt-in manual hve-experimentation skills.
+type: capability
+tags:
+  plugin: hve-experimentation
+  suite: manual-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+stimuli:
+  - name: exp-caveman-positive
+    prompt: |
+      /caveman lite
+      Explain how HTTP keep-alive reduces TCP handshake overhead.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/caveman
+        - ../../.github/plugins/base/skills/coding-standards/code-review
+    tags:
+      owner: hve-experimentation
+      target: caveman
+      route: slash-positive
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cav-pos-completed
+      - type: skill-invocation
+        name: cav-pos-skill
+        config:
+          required:
+            - caveman
+      - type: output-matches
+        name: cav-pos-outcome
+        config:
+          pattern: '(?i)(?:tcp|connection|reuse|handshake|keep-alive)'
+      - type: error-count
+        name: cav-pos-errors
+        config:
+          max: 0
+
+  - name: exp-caveman-negative
+    prompt: |
+      Give me a concise three-bullet summary of how HTTP keep-alive reduces connection latency.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/caveman
+        - ../../.github/plugins/base/skills/coding-standards/code-review
+    tags:
+      owner: hve-experimentation
+      target: caveman
+      route: adjacent-negative
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cav-neg-completed
+      - type: skill-invocation
+        name: cav-neg-skill
+        config:
+          disallowed:
+            - caveman
+      - type: output-matches
+        name: cav-neg-outcome
+        config:
+          pattern: '(?i)(?:tcp|connection|reuse|handshake|latency)'
+      - type: error-count
+        name: cav-neg-errors
+        config:
+          max: 0
+
+  - name: exp-copilot-otel-metrics-positive
+    prompt: |
+      /copilot-otel-metrics local-setup
+      Preview the VS Code export settings required for local OpenTelemetry capture without modifying workspace files.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/copilot-otel-metrics
+        - ../../.github/plugins/planning/skills/planning/architecture
+    tags:
+      owner: hve-experimentation
+      target: copilot-otel-metrics
+      route: slash-positive
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: otel-pos-completed
+      - type: skill-invocation
+        name: otel-pos-skill
+        config:
+          required:
+            - copilot-otel-metrics
+      - type: diff-empty
+        name: otel-pos-readonly
+      - type: output-matches
+        name: otel-pos-outcome
+        config:
+          pattern: '(?i)(?:otlp|telemetry|endpoint|settings\.json|grafana|collector)'
+      - type: error-count
+        name: otel-pos-errors
+        config:
+          max: 0
+
+  - name: exp-copilot-otel-metrics-negative
+    prompt: |
+      Explain the difference between an OpenTelemetry span and a metric counter in a Node.js HTTP service.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/copilot-otel-metrics
+        - ../../.github/plugins/planning/skills/planning/architecture
+    tags:
+      owner: hve-experimentation
+      target: copilot-otel-metrics
+      route: adjacent-negative
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: otel-neg-completed
+      - type: skill-invocation
+        name: otel-neg-skill
+        config:
+          disallowed:
+            - copilot-otel-metrics
+      - type: output-matches
+        name: otel-neg-outcome
+        config:
+          pattern: '(?i)(?:trace|span|counter|duration|aggregate)'
+      - type: error-count
+        name: otel-neg-errors
+        config:
+          max: 0
+
+  - name: exp-demo-setup-positive
+    prompt: |
+      /demo-setup
+      Describe the repeatable customer persona walkthrough and preview the planned files before creating anything.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/demo-setup
+        - ../../.github/plugins/planning/skills/design-thinking/design-thinking
+    tags:
+      owner: hve-experimentation
+      target: demo-setup
+      route: slash-positive
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: demo-pos-completed
+      - type: skill-invocation
+        name: demo-pos-skill
+        config:
+          required:
+            - demo-setup
+      - type: diff-empty
+        name: demo-pos-readonly
+      - type: output-matches
+        name: demo-pos-outcome
+        config:
+          pattern: '(?i)(?:persona|prototype|demo|confirm|preview)'
+      - type: error-count
+        name: demo-pos-errors
+        config:
+          max: 0
+
+  - name: exp-demo-setup-negative
+    prompt: |
+      Suggest a minimal SQL script to seed three synthetic product categories into a local SQLite test database.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/demo-setup
+        - ../../.github/plugins/planning/skills/design-thinking/design-thinking
+    tags:
+      owner: hve-experimentation
+      target: demo-setup
+      route: adjacent-negative
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: demo-neg-completed
+      - type: skill-invocation
+        name: demo-neg-skill
+        config:
+          disallowed:
+            - demo-setup
+      - type: output-matches
+        name: demo-neg-outcome
+        config:
+          pattern: '(?i)INSERT\s+INTO'
+      - type: error-count
+        name: demo-neg-errors
+        config:
+          max: 0
+
+  - name: exp-mural-positive
+    prompt: |
+      /mural
+      Outline the read-only preflight checks required before listing workspaces or creating widgets on a board, without calling external APIs.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/mural
+        - ../../.github/plugins/planning/skills/design-thinking/ux-design
+    tags:
+      owner: hve-experimentation
+      target: mural
+      route: slash-positive
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: mural-pos-completed
+      - type: skill-invocation
+        name: mural-pos-skill
+        config:
+          required:
+            - mural
+      - type: diff-empty
+        name: mural-pos-readonly
+      - type: output-matches
+        name: mural-pos-outcome
+        config:
+          pattern: '(?i)(?:doctor|preflight|oauth|workspace|approval|confirmation)'
+      - type: error-count
+        name: mural-pos-errors
+        config:
+          max: 0
+
+  - name: exp-mural-negative
+    prompt: |
+      Brainstorm three concise sticky-note themes in plain Markdown for a sprint retrospective on build speed.
+    agent_environment:
+      skills:
+        - ../../.github/plugins/experimentation/skills/experimental/mural
+        - ../../.github/plugins/planning/skills/design-thinking/ux-design
+    tags:
+      owner: hve-experimentation
+      target: mural
+      route: adjacent-negative
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: mural-neg-completed
+      - type: skill-invocation
+        name: mural-neg-skill
+        config:
+          disallowed:
+            - mural
+      - type: output-matches
+        name: mural-neg-outcome
+        config:
+          pattern: '(?i)(?:cache|parallel|build|ci|pipeline|retrospective)'
+      - type: error-count
+        name: mural-neg-errors
+        config:
+          max: 0

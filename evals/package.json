@@ -1,0 +1,19 @@
+{
+  "name": "hve-core-evals",
+  "version": "1.0.0",
+  "description": "Offline Vally 0.23.0 behavioral contracts and bounded maintainer pilot harness for microsoft/hve-core",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "lint:eval-specs": "node scripts/lint-eval-specs.mjs",
+    "test:eval-contracts": "node --test \"tests/*.test.mjs\"",
+    "ci:eval:pilot": "node scripts/run-pilot.mjs"
+  },
+  "devDependencies": {
+    "@microsoft/vally-cli": "0.23.0"
+  },
+  "license": "MIT"
+}

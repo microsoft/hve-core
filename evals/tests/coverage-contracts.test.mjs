@@ -1,0 +1,167 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import {
+  reduceTrialResults,
+  validateContractInvariants,
+} from "../scripts/eval-contract-lib.mjs";
+
+const evalsDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(evalsDir, "..");
+const pilotScript = join(evalsDir, "scripts", "run-pilot.mjs");
+
+function expected(name = "contract-case") {
+  return [
+    {
+      name,
+      graders: [
+        {
+          type: "completed",
+          name: "contract-completed",
+        },
+      ],
+    },
+  ];
+}
+
+function trial({
+  name = "contract-case",
+  status = "success",
+  passed = true,
+  details = [
+    {
+      name: "contract-completed",
+      configuredName: "contract-completed",
+      graderType: "completed",
+      passed: true,
+    },
+  ],
+  trajectory = { output: "redacted trajectory content" },
+} = {}) {
+  return {
+    type: "trial-result",
+    stimulus: name,
+    trialIndex: 0,
+    status,
+    trajectory,
+    gradeResult: {
+      passed,
+      details,
+    },
+  };
+}
+
+function jsonl(...records) {
+  return `${records.map((record) => JSON.stringify(record)).join("\n")}\n`;
+}
+
+function runPilot(maxCases) {
+  const env = {
+    ...process.env,
+    VALLY_TELEMETRY_OPTOUT: "1",
+  };
+  delete env.COPILOT_GITHUB_TOKEN;
+  delete env.COPILOT_HOME;
+  return spawnSync(
+    process.execPath,
+    [
+      pilotScript,
+      "--spec",
+      "specs/hve-base.eval.yaml",
+      "--max-cases",
+      String(maxCases),
+      "--dry-run",
+    ],
+    {
+      cwd: evalsDir,
+      env,
+      encoding: "utf8",
+    },
+  );
+}
+
+test("live catalog satisfies every offline contract", async () => {
+  const result = await validateContractInvariants(evalsDir, repoRoot);
+
+  assert.equal(result.valid, true, result.errors.join("\n"));
+  assert.equal(result.summary.modelInvocableSkills, 21);
+  assert.equal(result.summary.manualOnlySkills, 5);
+  assert.equal(result.summary.isolatedSubagents, 7);
+  assert.equal(result.summary.totalContracts, 66);
+  assert.deepEqual(result.errors, []);
+});
+
+test("trial reducer accepts a complete passing result", () => {
+  const result = reduceTrialResults(jsonl(trial()), expected());
+
+  assert.equal(result.passed, true);
+  assert.equal(result.totalExpected, 1);
+  assert.equal(result.passedCount, 1);
+  assert.equal(result.failedCount, 0);
+  assert.equal(result.errorCount, 0);
+  assert.equal(JSON.stringify(result).includes("redacted trajectory content"), false);
+});
+
+test("trial reducer rejects failing and missing results", () => {
+  const failing = reduceTrialResults(jsonl(trial({ passed: false })), expected());
+  assert.equal(failing.passed, false);
+  assert.equal(failing.failedCount, 1);
+
+  const empty = reduceTrialResults("", expected());
+  assert.equal(empty.passed, false);
+  assert.equal(empty.errorCount, 1);
+  assert.match(empty.reasons.join("\n"), /Missing trial result/u);
+});
+
+test("trial reducer rejects malformed, duplicate, and error records", () => {
+  const malformed = reduceTrialResults("{not-json\n", expected());
+  assert.equal(malformed.passed, false);
+  assert.ok(malformed.errorCount > 0);
+
+  const duplicate = reduceTrialResults(
+    `${jsonl(trial())}${jsonl(trial())}`,
+    expected(),
+  );
+  assert.equal(duplicate.passed, false);
+  assert.match(duplicate.reasons.join("\n"), /Duplicate trial result/u);
+
+  const errored = reduceTrialResults(
+    jsonl(trial({ status: "error", trajectory: null })),
+    expected(),
+  );
+  assert.equal(errored.passed, false);
+  assert.match(errored.reasons.join("\n"), /status error/u);
+});
+
+test("trial reducer rejects an unscored required grader", () => {
+  const result = reduceTrialResults(
+    jsonl(trial({ details: [] })),
+    expected(),
+  );
+
+  assert.equal(result.passed, false);
+  assert.match(result.reasons.join("\n"), /unscored required graders/u);
+});
+
+test("pilot dry-run accepts the full bounded cap range", () => {
+  for (const maxCases of [1, 8]) {
+    const result = runPilot(maxCases);
+    assert.equal(result.status, 0, result.stderr);
+    const plan = JSON.parse(result.stdout);
+    assert.equal(plan.maxCases, maxCases);
+    assert.equal(plan.selected.length, maxCases);
+    assert.equal(plan.credentialsRequired, false);
+  }
+});
+
+test("pilot dry-run rejects caps outside one through eight", () => {
+  for (const maxCases of [0, 9]) {
+    const result = runPilot(maxCases);
+    assert.notEqual(result.status, 0);
+  }
+});

@@ -5,6 +5,7 @@ updates:
   directories:
   - /
   - /docs/docusaurus
+  - /evals
   - /scripts/extension/marketplace-publisher
   - /scripts/linting/workflow-validator
   # Each slide deck pins reveal.js in its own lockfile, and new decks copy the
