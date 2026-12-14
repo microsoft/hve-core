@@ -1037,7 +1037,7 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Not -Match '(?m)^  schedule:$'
         $script:Lock | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Lock | Should -Match '(?m)^      issues: read # .+\r?$'
-        $script:Lock | Should -Match 'runtime-import \.github/plugins/sdlc-git/instructions/project-planning/github-backlog-grooming\.instructions\.md'
+        $script:Lock | Should -Match 'runtime-import \.github/plugins/delivery/skills/backlog/backlog/references/github/grooming\.md'
     }
 
     It 'allows only the artifact-bound result job plus compiler-owned noop handling' {
