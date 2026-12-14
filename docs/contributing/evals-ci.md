@@ -1,9 +1,9 @@
 ---
 title: Evals in CI
-description: Auth contract, fork-PR policy, and status of the hve-core eval pipeline during repository consolidation
+description: Offline Vally 0.23.0 behavioral contracts, credential boundary, and maintainer-only funded pilot rules for hve-core CI
 sidebar_position: 11
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - evals
@@ -11,19 +11,44 @@ keywords:
   - ci
   - copilot
   - github actions
-estimated_reading_time: 3
+estimated_reading_time: 4
 ---
+<!-- cspell:ignore OPTOUT -->
 
-> [!NOTE]
-> The legacy Vally evaluation harness, `eval-validation.yml`, and `agent-conformance.yml` were retired during the repository consolidation so skills and agents can be consolidated cleanly. A lean skill-native eval suite and single changed-skill CI workflow will be rebuilt after the consolidated skills stabilize.
+This guide covers the offline Vally `0.23.0` evaluation contract suite in `evals/`, the `.github/workflows/evals.yml` workflow, and the credential and privacy boundaries for maintainer-triggered funded pilot runs.
 
-This guide records the authentication contract, credential boundary, and artifact-privacy rules that apply whenever model-backed Copilot CLI eval workflows run in CI.
+## Offline PR Gate vs Funded Pilot
 
-## Required Secret
+Ordinary pull requests and merge groups never execute paid model trials and never receive model credentials. The isolated `evals/` Node package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json` and owns 66 behavioral contracts across six specs under `evals/specs/`:
 
-Model-backed eval workflows delegate to the `@github/copilot` CLI, which requires a GitHub credential exported as `COPILOT_GITHUB_TOKEN`.
+| Spec File                                    | Coverage                                                              | Contracts |
+|----------------------------------------------|-----------------------------------------------------------------------|-----------|
+| `evals/specs/hve-base.eval.yaml`             | 4 model-invocable `hve-base` skills (positive and near-miss negative) | 8         |
+| `evals/specs/hve-delivery.eval.yaml`         | 3 model-invocable skills plus manual-only `investigation`             | 8         |
+| `evals/specs/hve-planning.eval.yaml`         | 9 model-invocable `hve-planning` skills                               | 18        |
+| `evals/specs/hve-trust-and-safety.eval.yaml` | 5 model-invocable `hve-trust-and-safety` skills                       | 10        |
+| `evals/specs/hve-experimentation.eval.yaml`  | 4 opt-in manual-only `hve-experimentation` skills                     | 8         |
+| `evals/specs/isolated-subagents.eval.yaml`   | 7 guard-isolated `.agent.md` subagents (dispatch and stop boundaries) | 14        |
 
-Configure the secret at the repository (or organization) level:
+`.github/workflows/evals.yml` defines two separate lanes:
+
+* **Unprivileged offline lane (`workflow_call`):** Runs on PRs with `contents: read`, zero secrets, and `VALLY_TELEMETRY_OPTOUT=1`. It runs `npm ci`, `npm run lint:eval-specs` (`vally lint --strict`), and `npm run test:eval-contracts` (`node --test`) inside `evals/` to validate schema strictness, full 66-obligation coverage, and synthetic trajectory grading via `vally grade --require-pass`.
+* **Maintainer-only funded pilot (`workflow_dispatch` on `main`):** Off by default on PRs and merge groups. Requires a verified distinct ancestor `baseline_sha` on `main`, enforces a hard cap of at most 8 deterministic-grader cases, 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, a 10-minute job timeout, `--require-pass`, private `COPILOT_HOME`, and zero PR comment writes.
+
+## Local Offline Commands
+
+Run offline contract verification from `evals/` after `npm ci`:
+
+```bash
+npm --prefix evals run lint:eval-specs
+npm --prefix evals run test:eval-contracts
+```
+
+## Required Secret (Funded Pilot Only)
+
+Model-backed pilot runs delegate to the `@github/copilot` CLI, which requires a GitHub credential exported as `COPILOT_GITHUB_TOKEN`.
+
+Configure the secret at the repository or organization level:
 
 * Settings -> Secrets and variables -> Actions -> New repository secret
 * Name: `COPILOT_GITHUB_TOKEN`
@@ -45,23 +70,22 @@ A GitHub App that mints an installation token in CI is the preferred target stat
 
 ## Per-Job COPILOT_HOME Isolation
 
-The `@github/copilot` CLI persists state under `COPILOT_HOME`, defaulting to `~/.copilot`. Export `COPILOT_HOME` to a job-local directory in every workflow job that invokes Copilot CLI evals:
+The `@github/copilot` CLI persists state under `COPILOT_HOME`, defaulting to `~/.copilot`. Export `COPILOT_HOME` to a job-local directory and opt out of telemetry in every funded pilot step:
 
 ```yaml
 env:
   COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
   COPILOT_HOME: ${{ runner.temp }}/copilot-home
+  VALLY_TELEMETRY_OPTOUT: '1'
 ```
 
 ## Fork PR Policy and Credential Boundary
 
-GitHub Actions does not expose repository secrets to fork pull requests. Any future eval workflow MUST guard `COPILOT_GITHUB_TOKEN` at both the caller and callee layers using an explicit allowlist (`workflow_dispatch` or same-repository `pull_request` where `github.event.pull_request.head.repo.full_name == github.repository`), never `head.repo.fork == false` (which fails open when a deleted fork's head repository is `null`).
-
-Merge groups and fork pull requests must never receive `COPILOT_GITHUB_TOKEN`.
+GitHub Actions does not expose repository secrets to fork pull requests. The `workflow_call` lane in `.github/workflows/evals.yml` accepts zero secrets and runs offline only. The funded pilot job runs strictly on `github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'` and never receives trigger traffic from pull requests, fork repositories, or merge groups.
 
 ## Published Artifacts and Transcript Privacy
 
-Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories and model logs, publishing only aggregate summary payloads.
+Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories, raw corpus rows, and model logs, publishing only redacted aggregate counts.
 
 ## See Also
 

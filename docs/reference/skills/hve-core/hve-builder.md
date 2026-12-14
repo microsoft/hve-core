@@ -32,13 +32,13 @@ Use `hve-builder` whenever an instruction file, agent, subagent, or skill is bei
 
 By default, the parent dispatches a standard read-only fresh-context subagent against canonical disk files and `git diff`, explicitly selecting same-family `model`, `reasoning_effort`, and `context_tier`, then verifies each finding, applies accepted corrections in one batch, and runs targeted closure. Self-review is used only when subagent dispatch is unavailable.
 
-Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements; replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only.
+Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements. Replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only and never edit source files.
 
-Use `mode=conformance-tests` for Vally conformance-test authoring into explicit external or consumer target directories (in-repo `hve-core` eval-suite authoring is unavailable until the lean PR 4 Vally `>=0.23.0` rebuild). Invoke the `/rpi` skill's research phase only for open-ended exploration or decision-critical research gaps.
+Use `mode=conformance-tests` for Vally `0.23.0` conformance-test authoring into the six in-repo specs under `evals/specs/` or explicit external consumer `target=` directories. Invoke the `/rpi` skill's research phase only for open-ended exploration or decision-critical research gaps.
 
 ## Example usage
 
-Ask to add missing input-handling guidance and consolidate repeated rules in an existing skill. Without a mode argument, the skill can improve the current instructions, refactor duplication, and create a support reference only when needed. To request assessment without changes, use `mode=review,validate` or say "review and validate only; do not edit."
+Ask to add missing input-handling guidance and consolidate repeated rules in an existing skill. Without a mode argument, the skill can improve the current instructions, refactor duplication, and create a support reference only when needed. To request assessment without changes, use `mode=review,validate` or say "review and validate only without editing files."
 
 Ask to make the `/rpi` skill's `research` and `plan` phases use an internal design-document corpus. The skill reads the workflow references, notes how each phase selects helpers whose name or description marks them for research or planning, and creates a skill that documents where the corpus lives, how to run its indexing script, and how to cite results.
 
