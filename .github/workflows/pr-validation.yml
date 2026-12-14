@@ -34,6 +34,16 @@ jobs:
       mode: ${{ steps.resolve.outputs.mode }}
       base-sha: ${{ steps.resolve.outputs.base-sha }}
       head-sha: ${{ steps.resolve.outputs.head-sha }}
+      python-lint-dirs: ${{ steps.select.outputs.python-lint-dirs }}
+      has-python-lint: ${{ steps.select.outputs.has-python-lint }}
+      pytest-dirs: ${{ steps.select.outputs.pytest-dirs }}
+      has-pytest: ${{ steps.select.outputs.has-pytest }}
+      fuzz-dirs: ${{ steps.select.outputs.fuzz-dirs }}
+      has-fuzz: ${{ steps.select.outputs.has-fuzz }}
+      pip-audit-dirs: ${{ steps.select.outputs.pip-audit-dirs }}
+      has-pip-audit: ${{ steps.select.outputs.has-pip-audit }}
+      node-test-dirs: ${{ steps.select.outputs.node-test-dirs }}
+      has-node-tests: ${{ steps.select.outputs.has-node-tests }}
     steps:
       - name: Checkout event head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +68,19 @@ jobs:
           -HeadSha "$env:HEAD_SHA"
           -PullRequestHeadSha "$env:PR_HEAD_SHA"
           -DefaultBranch "$env:DEFAULT_BRANCH"
+
+      - name: Select affected work
+        id: select
+        shell: pwsh
+        env:
+          CHANGE_MODE: ${{ steps.resolve.outputs.mode }}
+          BASE_SHA: ${{ steps.resolve.outputs.base-sha }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head-sha }}
+        run: >-
+          ./scripts/ci/Select-ChangedWork.ps1
+          -Mode "$env:CHANGE_MODE"
+          -BaseSha "$env:BASE_SHA"
+          -HeadSha "$env:HEAD_SHA"
 
   spell-check:
     name: Spell Check
@@ -104,81 +127,6 @@ jobs:
       soft-fail: false
       changed-files-only: true
 
-  discover-python-projects:
-    name: Discover Python Projects
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      directories: ${{ steps.find.outputs.directories }}
-      has-projects: ${{ steps.find.outputs.has-projects }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Find Python projects
-        id: find
-        shell: pwsh
-        run: |
-          # The scripts/tools/ projects are locked tool environments with no
-          # Python sources, matching PythonLintHelpers.psm1.
-          $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName -notmatch 'node_modules' -and -not $_.FullName.StartsWith((Join-Path $PWD.Path 'scripts' 'tools') + [IO.Path]::DirectorySeparatorChar) } |
-            ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
-            ForEach-Object { $_ -replace '^\.[\\/]', '' } |
-            Sort-Object)
-          # Reject repository-derived paths that could alter command structure downstream.
-          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
-          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
-          $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
-          $dirs = '[' + (($jsonItems) -join ',') + ']'
-          "directories=$dirs" >> $env:GITHUB_OUTPUT
-          if ($projectList.Count -eq 0) {
-            "has-projects=false" >> $env:GITHUB_OUTPUT
-            Write-Output 'No Python projects found'
-          } else {
-            "has-projects=true" >> $env:GITHUB_OUTPUT
-            Write-Output "Found Python projects: $dirs"
-          }
-
-  discover-python-audit-projects:
-    name: Discover Python Audit Projects
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      directories: ${{ steps.find.outputs.directories }}
-      has-projects: ${{ steps.find.outputs.has-projects }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Find Python audit projects
-        id: find
-        shell: pwsh
-        run: |
-          $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName.Replace([IO.Path]::DirectorySeparatorChar, [char]'/') -notmatch '/(node_modules|\.venv|\.copilot-tracking)/' } |
-            ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
-            ForEach-Object { ($_ -replace '^\.[\\/]', '').Replace([IO.Path]::DirectorySeparatorChar, [char]'/') } |
-            Sort-Object)
-          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
-          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
-          $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
-          $dirs = '[' + (($jsonItems) -join ',') + ']'
-          "directories=$dirs" >> $env:GITHUB_OUTPUT
-          if ($projectList.Count -eq 0) {
-            "has-projects=false" >> $env:GITHUB_OUTPUT
-            Write-Output 'No Python audit projects found'
-          } else {
-            "has-projects=true" >> $env:GITHUB_OUTPUT
-            Write-Output "Found Python audit projects: $dirs"
-          }
-
   discover-node-projects:
     name: Discover Node Projects
     runs-on: ubuntu-24.04
@@ -211,6 +159,8 @@ jobs:
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             ForEach-Object { $_.DirectoryName }) +
             @(Get-Item -Path scripts/linting/workflow-validator -Force -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }) +
+            @(Get-Item -Path scripts/tests/plugins -Force -ErrorAction SilentlyContinue |
             ForEach-Object { $_.FullName })
           $projects = @($candidates |
             Where-Object { @(Get-ChildItem -Path $_ -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0 } |
@@ -232,12 +182,12 @@ jobs:
 
   python-lint:
     name: "Python Lint (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: change-range
+    if: needs.change-range.outputs.has-python-lint == 'true'
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.python-lint-dirs) }}
     uses: $/.github/workflows/python-lint.yml
     permissions:
       contents: read
@@ -246,7 +196,7 @@ jobs:
       base-sha: ${{ needs.change-range.outputs.base-sha }}
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       working-directory: ${{ matrix.directory }}
 
   copyright-headers:
@@ -284,8 +234,8 @@ jobs:
 
   pytest:
     name: "Python Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: change-range
+    if: needs.change-range.outputs.has-pytest == 'true'
     uses: $/.github/workflows/pytest-tests.yml
     permissions:
       contents: read
@@ -296,14 +246,14 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       # Telemetry's static tests inspect IaC and configuration as well as Python.
       # Other projects receive '' and keep pytest-tests.yml's Python-only default.
       changed-paths-pattern: ${{ matrix.directory == '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics' && '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.pytest-dirs) }}
 
   copilot-otel-runtime-tests:
     name: Copilot OTEL Runtime Tests
@@ -329,7 +279,7 @@ jobs:
   node-tests:
     name: "Node Tests (${{ matrix.directory }})"
     needs: [change-range, discover-node-projects]
-    if: needs.discover-node-projects.outputs.has-projects == 'true'
+    if: needs.change-range.outputs.has-node-tests == 'true'
     uses: $/.github/workflows/node-tests.yml
     permissions:
       contents: read
@@ -340,7 +290,7 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       # Deck tests also read HTML, CSS and JSON sources, so each slide deck and
       # combined authoring/rendering skill run on any change in their source
       # or shared skill. Extension and canvas tests also read UI assets and the
@@ -353,7 +303,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-node-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.node-test-dirs) }}
 
   accessibility-browser-smoke:
     name: Accessibility Browser Smoke
@@ -397,8 +347,8 @@ jobs:
 
   fuzz-tests:
     name: "Fuzz Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: change-range
+    if: needs.change-range.outputs.has-fuzz == 'true'
     uses: $/.github/workflows/fuzz-tests.yml
     permissions:
       contents: read
@@ -408,20 +358,20 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.fuzz-dirs) }}
 
   pip-audit:
     name: "pip-audit (${{ matrix.directory }})"
-    needs: [change-range, discover-python-audit-projects]
-    if: needs.discover-python-audit-projects.outputs.has-projects == 'true'
+    needs: change-range
+    if: needs.change-range.outputs.has-pip-audit == 'true'
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-audit-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.pip-audit-dirs) }}
     uses: $/.github/workflows/pip-audit.yml
     permissions:
       contents: read
@@ -431,7 +381,7 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
 
   docusaurus-tests:
     name: Docusaurus Tests
@@ -1038,8 +988,6 @@ jobs:
       - table-format
       - typescript-check
       - psscriptanalyzer
-      - discover-python-projects
-      - discover-python-audit-projects
       - python-lint
       - copyright-headers
       - workflow-validation-scan
@@ -1078,6 +1026,11 @@ jobs:
       - name: Verify all jobs succeeded
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          HAS_PYTHON_LINT: ${{ needs.change-range.outputs.has-python-lint }}
+          HAS_PYTEST: ${{ needs.change-range.outputs.has-pytest }}
+          HAS_FUZZ: ${{ needs.change-range.outputs.has-fuzz }}
+          HAS_PIP_AUDIT: ${{ needs.change-range.outputs.has-pip-audit }}
+          HAS_NODE_TESTS: ${{ needs.change-range.outputs.has-node-tests }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1087,4 +1040,18 @@ jobs:
             echo "$failed"
             exit 1
           fi
+          check_selected_job() {
+            job="$1"
+            expected="$2"
+            result="$(echo "$NEEDS_JSON" | jq -r --arg job "$job" '.[$job].result // ""')"
+            if [ "$expected" = "true" ] && [ "$result" != "success" ]; then
+              echo "::error::$job was preselected but finished with result '$result'."
+              exit 1
+            fi
+          }
+          check_selected_job python-lint "$HAS_PYTHON_LINT"
+          check_selected_job pytest "$HAS_PYTEST"
+          check_selected_job fuzz-tests "$HAS_FUZZ"
+          check_selected_job pip-audit "$HAS_PIP_AUDIT"
+          check_selected_job node-tests "$HAS_NODE_TESTS"
           echo "All PR validation jobs passed."

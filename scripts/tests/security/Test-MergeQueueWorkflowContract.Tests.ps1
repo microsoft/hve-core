@@ -874,8 +874,13 @@ Describe 'Credential boundary helpers' -Tag 'Unit' {
 }
 
 Describe 'Locked dependency audit routing' -Tag 'Unit' {
-    It 'Discovers skill and scanner roots for audits without broadening lint or test matrices' {
-        $fixture = Join-Path $TestDrive 'python-audit-discovery'
+    BeforeAll {
+        $script:SelectorPath = Join-Path $PSScriptRoot '../../ci/Select-ChangedWork.ps1'
+        . $script:SelectorPath
+    }
+
+    It 'Discovers skill and scanner roots for audits without broadening Python matrices' {
+        $fixture = Join-Path $TestDrive 'selector-audit-discovery'
         foreach ($directory in @(
                 '.github/skills/example'
                 'scripts/tools/pip-audit'
@@ -885,82 +890,122 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
             )) {
             $root = Join-Path $fixture $directory
             New-Item -ItemType Directory -Path $root -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $root 'pyproject.toml') -Value ''
+            Set-Content -LiteralPath (Join-Path $root 'pyproject.toml') -Value '' -Encoding utf8NoBOM
         }
-        $security = Join-Path $fixture 'scripts/security'
-        New-Item -ItemType Directory -Path $security -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../security/Assert-WorkflowProjectDirectory.ps1') -Destination $security
-        $output = Join-Path $fixture 'github-output.txt'
-        $previousOutput = $env:GITHUB_OUTPUT
-        Push-Location $fixture
-        try {
-            $env:GITHUB_OUTPUT = $output
-            $discovery = $script:AggregateWorkflow['jobs']['discover-python-audit-projects']
-            $find = @($discovery['steps'] | Where-Object { $_['id'] -eq 'find' })[0]
-            & ([scriptblock]::Create([string]$find['run'])) | Out-Null
-        } finally {
-            Pop-Location
-            $env:GITHUB_OUTPUT = $previousOutput
-        }
-        $lines = Get-Content -LiteralPath $output
-        $directories = @((($lines | Where-Object { $_ -like 'directories=*' }) -replace '^directories=', '') | ConvertFrom-Json)
-        $directories | Should -Be @('.github/skills/example', 'scripts/tools/pip-audit')
-        $lines | Should -Contain 'has-projects=true'
-        $audit = $script:AggregateWorkflow['jobs']['pip-audit']
-        @($audit['needs']) | Should -Be @('change-range', 'discover-python-audit-projects')
-        $audit['if'] | Should -Match 'needs\.discover-python-audit-projects\.outputs\.has-projects'
-        $audit['strategy']['matrix']['directory'] | Should -Match 'needs\.discover-python-audit-projects\.outputs\.directories'
-        foreach ($job in @('python-lint', 'pytest')) {
-            @($script:AggregateWorkflow['jobs'][$job]['needs']) | Should -Contain 'discover-python-projects'
-            @($script:AggregateWorkflow['jobs'][$job]['needs']) | Should -Not -Contain 'discover-python-audit-projects'
-        }
-        @($script:AggregateWorkflow['jobs']['pr-validation-success']['needs']) | Should -Contain 'discover-python-audit-projects'
-        @($script:AggregateWorkflow['jobs']['pr-validation-success']['needs']) | Should -Contain 'gate-completeness-check'
+
+        $result = Select-ChangedWork -Mode 'full' -BaseSha '' -HeadSha '' -RepoRoot $fixture
+
+        @($result.'pip-audit-dirs') | Should -BeExactly @('.github/skills/example', 'scripts/tools/pip-audit')
+        @($result.'python-lint-dirs') | Should -BeExactly @('.github/skills/example')
+        @($result.'pytest-dirs') | Should -BeExactly @('.github/skills/example')
+        @($result.'fuzz-dirs') | Should -BeNullOrEmpty
     }
 
     It 'Preserves project identity with <Platform> separators' -ForEach @(
-        @{ Platform = 'Windows'; NativeSeparator = [char]'\'; UnsafePaths = @() }
-        @{ Platform = 'POSIX'; NativeSeparator = [char]'/'; UnsafePaths = @('scripts/example\project', 'scripts/example\.venv\project') }
-    ) {
-        $fixture = Join-Path $TestDrive "audit-path-$Platform"
-        $security = Join-Path $fixture 'scripts/security'
-        New-Item -ItemType Directory -Path $security -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../security/Assert-WorkflowProjectDirectory.ps1') -Destination $security
-        $output = Join-Path $fixture 'github-output.txt'
-        $discovery = $script:AggregateWorkflow['jobs']['discover-python-audit-projects']
-        $find = @($discovery['steps'] | Where-Object { $_['id'] -eq 'find' })[0]
-        # Stub only the host separator so both filesystem naming rules run on any host.
-        $run = ([string]$find['run']).Replace('[IO.Path]::DirectorySeparatorChar', '$NativeSeparator')
-        $script:AuditDiscoveryPaths = @('scripts/example/project')
-        Mock Get-ChildItem {
-            foreach ($path in $script:AuditDiscoveryPaths) {
-                [pscustomobject]@{ FullName = "/repo/$path/pyproject.toml"; DirectoryName = $path }
-            }
-        } -ParameterFilter { $Filter -eq 'pyproject.toml' }
-        Mock Resolve-Path {
-            $relative = $Path -replace '/', [string]$NativeSeparator
-            ".$NativeSeparator$relative"
-        } -ParameterFilter { $Relative }
-        $previousOutput = $env:GITHUB_OUTPUT
-        Push-Location $fixture
-        try {
-            $env:GITHUB_OUTPUT = $output
-            & ([scriptblock]::Create($run)) | Out-Null
-            $lines = Get-Content -LiteralPath $output
-            $lines | Should -Contain 'directories=["scripts/example/project"]'
-            $lines | Should -Contain 'has-projects=true'
-            Remove-Item -LiteralPath $output
-            foreach ($unsafe in $UnsafePaths) {
-                $script:AuditDiscoveryPaths = @('scripts/example/project', $unsafe)
-
-                { & ([scriptblock]::Create($run)) } | Should -Throw '*backslash*'
-
-                Test-Path -LiteralPath $output | Should -BeFalse
-            }
-        } finally {
-            Pop-Location
-            $env:GITHUB_OUTPUT = $previousOutput
+        @{
+            Platform = 'Windows'
+            NativePath = 'scripts\example\project'
+            NativeSeparator = [char]'\'
         }
+        @{
+            Platform = 'POSIX'
+            NativePath = 'scripts/example/project'
+            NativeSeparator = [char]'/'
+        }
+    ) {
+        $normalized = ConvertTo-WorkflowPosixPath -Path $NativePath -NativeSeparator $NativeSeparator
+        $normalized | Should -BeExactly 'scripts/example/project'
+        Assert-WorkflowProjectDirectory -Path $normalized | Should -BeExactly $normalized
+
+        if ($Platform -eq 'POSIX') {
+            $unsafe = ConvertTo-WorkflowPosixPath -Path 'scripts\example\project' -NativeSeparator $NativeSeparator
+            { Assert-WorkflowProjectDirectory -Path $unsafe } | Should -Throw '*backslash*'
+        }
+    }
+
+    It 'Routes every matrix through selector outputs with fail-closed gate consistency' {
+        $routes = @(
+            @{
+                Job = 'python-lint'
+                Has = 'has-python-lint'
+                Directories = 'python-lint-dirs'
+                Needs = @('change-range')
+            }
+            @{
+                Job = 'pytest'
+                Has = 'has-pytest'
+                Directories = 'pytest-dirs'
+                Needs = @('change-range')
+            }
+            @{
+                Job = 'fuzz-tests'
+                Has = 'has-fuzz'
+                Directories = 'fuzz-dirs'
+                Needs = @('change-range')
+            }
+            @{
+                Job = 'pip-audit'
+                Has = 'has-pip-audit'
+                Directories = 'pip-audit-dirs'
+                Needs = @('change-range')
+            }
+            @{
+                Job = 'node-tests'
+                Has = 'has-node-tests'
+                Directories = 'node-test-dirs'
+                Needs = @('change-range', 'discover-node-projects')
+            }
+        )
+        $select = @($script:AggregateWorkflow['jobs']['change-range']['steps'] | Where-Object { $_['id'] -eq 'select' })[0]
+        $select['shell'] | Should -BeExactly 'pwsh'
+        [string]$select['run'] | Should -Match 'Select-ChangedWork\.ps1'
+        [string]$select['run'] | Should -Not -Match '\$\{\{'
+
+        foreach ($route in $routes) {
+            $job = $script:AggregateWorkflow['jobs'][$route.Job]
+            @($job['needs']) | Should -BeExactly $route.Needs
+            [string]$job['if'] | Should -BeExactly "needs.change-range.outputs.$($route.Has) == 'true'"
+            [string]$job['strategy']['matrix']['directory'] |
+                Should -BeExactly "`${{ fromJson(needs.change-range.outputs.$($route.Directories)) }}"
+            $job['strategy']['fail-fast'] | Should -BeFalse
+            $job['with']['changed-files-only'] | Should -BeFalse
+        }
+
+        $script:AggregateWorkflow['jobs'].Contains('discover-python-projects') | Should -BeFalse
+        $script:AggregateWorkflow['jobs'].Contains('discover-python-audit-projects') | Should -BeFalse
+        $gate = $script:AggregateWorkflow['jobs']['pr-validation-success']
+        $verify = @($gate['steps'] | Where-Object { $_['name'] -eq 'Verify all jobs succeeded' })[0]
+        [string]$verify['env']['HAS_PYTHON_LINT'] | Should -BeExactly '${{ needs.change-range.outputs.has-python-lint }}'
+        [string]$verify['env']['HAS_PYTEST'] | Should -BeExactly '${{ needs.change-range.outputs.has-pytest }}'
+        [string]$verify['env']['HAS_FUZZ'] | Should -BeExactly '${{ needs.change-range.outputs.has-fuzz }}'
+        [string]$verify['env']['HAS_PIP_AUDIT'] | Should -BeExactly '${{ needs.change-range.outputs.has-pip-audit }}'
+        [string]$verify['env']['HAS_NODE_TESTS'] | Should -BeExactly '${{ needs.change-range.outputs.has-node-tests }}'
+        [string]$verify['run'] | Should -Match 'result != "success" and \.value\.result != "skipped"'
+        [string]$verify['run'] | Should -Match '"\$expected" = "true".*"\$result" != "success"'
+        @($gate['needs']) | Should -Not -Contain 'discover-python-projects'
+        @($gate['needs']) | Should -Not -Contain 'discover-python-audit-projects'
+        @($gate['needs']) | Should -Contain 'gate-completeness-check'
+    }
+
+    It 'Fails fuzz validation closed when results are invalid or non-zero' {
+        $workflow = Get-Content -Raw -LiteralPath (Join-Path $script:WorkflowRoot 'fuzz-tests.yml') | ConvertFrom-Yaml
+        $steps = @($workflow['jobs']['fuzz']['steps'])
+        $harness = @($steps | Where-Object { $_['name'] -eq 'Check for fuzz harness' })[0]
+        [string]$harness['run'] | Should -Match "INPUT_CHANGED_FILES_ONLY -eq 'false'"
+        [string]$harness['run'] | Should -Match 'does not contain tests/fuzz_harness\.py'
+        [string]$harness['run'] | Should -Match 'exit 1'
+
+        $upload = @($steps | Where-Object { $_['name'] -eq 'Upload crash artifacts' })[0]
+        [string]$upload['if'] |
+            Should -BeExactly "always() && env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '' && steps.fuzz.outputs.crash_count != '0'"
+
+        $verify = @($steps | Where-Object { $_['name'] -eq 'Verify fuzz test results' })[0]
+        [string]$verify['if'] | Should -BeExactly "always() && env.SHOULD_FUZZ == 'true' && !inputs.soft-fail"
+        [string]$verify['run'] | Should -Match 'IsNullOrWhiteSpace\(\$env:FUZZ_CRASH_COUNT\)'
+        [string]$verify['run'] | Should -Match 'FUZZ_CRASH_COUNT -notmatch.*\\d\+'
+        [string]$verify['run'] | Should -Match '\[int\]\$env:FUZZ_CRASH_COUNT -gt 0'
+        [string]$verify['run'] | Should -Match "FUZZ_OUTCOME -ne 'success'"
+        [string]$verify['run'] | Should -Match "FUZZ_EXIT_CODE -ne '0'"
     }
 
     It 'Rejects failed or empty reusable-workflow lock exports and removes partial requirements' {
@@ -985,10 +1030,23 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         [string]$audit['run'] | Should -Match '(?s)finally\s*\{.*Remove-Item'
     }
 
-    It 'Includes the independently locked publisher in the existing npm policy aggregate' {
+    It 'Includes every independently locked npm project in the audit aggregate' {
         $package = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../../package.json') | ConvertFrom-Json
-        $package.scripts.'audit:npm' | Should -Match 'npm run audit:npm:publisher'
-        $package.scripts.'audit:npm:publisher' | Should -Be 'audit-ci --config audit-ci.json --directory scripts/extension/marketplace-publisher'
+        $expected = @(
+            'audit:npm:root'
+            'audit:npm:docs'
+            'audit:npm:workflow-validator'
+            'audit:npm:publisher'
+            'audit:npm:deck-template'
+            'audit:npm:runtime-a11y'
+            'audit:npm:slides-hve-updates'
+            'audit:npm:slides-rai-planner'
+            'audit:npm:slides-rpi-with-hve'
+        )
+        foreach ($scriptName in $expected) {
+            $package.scripts.'audit:npm' | Should -Match ([regex]::Escape("npm run $scriptName"))
+            $package.scripts.PSObject.Properties.Name | Should -Contain $scriptName
+        }
     }
 }
 
