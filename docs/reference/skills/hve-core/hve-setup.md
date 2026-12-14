@@ -1,7 +1,7 @@
 ---
 title: hve-setup
 description: "Install, configure, upgrade, or validate HVE-Core in VS Code and Copilot CLI via marketplace plugins, team defaults, repository component copy, VS Code extension, or clone storage, with environment detection, gitignore, and MCP setup."
-sidebar_position: 4
+sidebar_position: 2
 author: Microsoft
 ms.date: 2026-12-13
 ms.topic: reference

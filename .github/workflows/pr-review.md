@@ -38,13 +38,12 @@ checkout:
     .github/PULL_REQUEST_TEMPLATE.md
     .github/instructions/
     .github/plugins/base/instructions/
-    .github/plugins/sdlc/instructions/
+    .github/plugins/delivery/instructions/
     .github/plugins/base/skills/coding-standards/code-review/
-    .github/plugins/base/skills/coding-standards/hve-artifact-authoring/
-    .github/plugins/sdlc/skills/coding-standards/python-foundational/
-    .github/skills/shared/telemetry-foundations/
-    .github/plugins/sdlc-security/skills/accessibility/accessibility/SKILL.md
-    .github/plugins/sdlc-security/skills/accessibility/accessibility/references/frameworks/
+    .github/plugins/base/skills/hve-core/hve-builder/
+    .github/plugins/planning/skills/planning/architecture/references/telemetry/
+    .github/plugins/security/skills/accessibility/accessibility/SKILL.md
+    .github/plugins/security/skills/accessibility/accessibility/references/frameworks/
     scripts/
     docs/
     package.json
@@ -115,12 +114,13 @@ this run:
 3. The perspective references under
    `.github/plugins/base/skills/coding-standards/code-review/references/`: `functional.md`,
    `standards.md`, `accessibility.md`, `security.md`, and `readiness.md`
-4. For accessibility, `.github/plugins/sdlc-security/skills/accessibility/accessibility/SKILL.md`
+4. For accessibility, `.github/plugins/security/skills/accessibility/accessibility/SKILL.md`
    and only the files under its `references/frameworks/` that the changed
    surface needs
-5. For standards, the applicable instructions in the checked-out roots and
-   the matching `python-foundational` and `hve-artifact-authoring` skills, and
-   `.github/skills/shared/telemetry-foundations/`
+5. For standards, the applicable instructions in the checked-out roots (including
+   Python instructions under `.github/plugins/delivery/instructions/coding-standards/python/`),
+   the `hve-builder` skill, and
+   `.github/plugins/planning/skills/planning/architecture/references/telemetry/`
 
 Run the skill with these fixed settings:
 

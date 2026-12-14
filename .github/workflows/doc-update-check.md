@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/**'
+      - '.github/plugins/**'
       - '.github/agents/**'
       - '.github/instructions/**'
       - '.github/skills/**'
@@ -34,18 +35,16 @@ network:
 timeout-minutes: 15
 
 imports:
-  - ../plugins/sdlc/agents/hve-core/documentation.agent.md
+  - ../plugins/delivery/skills/documentation/documentation/SKILL.md
 
 checkout:
   fetch-depth: 0
   sparse-checkout: |
     .github/copilot-instructions.md
     .github/ISSUE_TEMPLATE/
-    .github/plugins/sdlc/instructions/coding-standards/
-    .github/plugins/sdlc/instructions/hve-core/
-    .github/instructions/hve-core/
-    .github/instructions/shared/
-    .github/instructions/skill-security-model.instructions.md
+    .github/plugins/delivery/instructions/coding-standards/
+    .github/plugins/delivery/instructions/hve-core/
+    .github/instructions/
     .github/plugins/
     .github/skills/
     .github/workflows/

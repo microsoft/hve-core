@@ -1,7 +1,7 @@
 ---
 title: Hve Core/Markdown
 description: "Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files"
-sidebar_position: 5
+sidebar_position: 4
 author: Microsoft
 ms.date: 2026-12-13
 ms.topic: reference

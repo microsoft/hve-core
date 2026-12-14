@@ -959,7 +959,7 @@ Describe 'Committed repository manifest' -Tag 'Unit' {
         $all = Get-PluginComponentSet -RepoRoot $script:RepositoryRoot
         $rootManifest = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'plugin.json') -Raw | ConvertFrom-Json -AsHashtable
         $topics = @($catalog.Entries | Where-Object { $_.Source -ne '.' })
-        $topics | Should -HaveCount 6
+        $topics | Should -HaveCount 5
         foreach ($topic in $topics) {
             $local = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot $topic.ManifestPath) -Raw | ConvertFrom-Json -AsHashtable
             $local.skills.Count | Should -BeGreaterThan 0
