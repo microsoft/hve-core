@@ -4,7 +4,9 @@ description: "Installation, connector governance, DPIA/privacy, OWASP LLM02 reda
 
 # Investigation Setup and Governance
 
-Use this reference before deploying the `investigation` skill or attaching it to production evidence. Keep `investigation` explicit-invocation only (`user-invocable: true`, `disable-model-invocation: true`) so it runs only when explicitly invoked for an outage, production incident, or formal root-cause analysis (never routine code debugging), pass resolved `<skill-context>` `Base directory` file paths to any `general-purpose` subagent instead of calling `skill()`, and keep the isolated `Investigation Evidence Collector` subagent non-user-invocable (`user-invocable: false`) with strictly read-only tools (`read`, `search`).
+Use this reference before deploying the `investigation` skill or attaching it to production evidence. Keep `investigation` explicit-invocation only (`user-invocable: true`, `disable-model-invocation: true`) so it runs only when explicitly invoked for an outage, production incident, or formal root-cause analysis (never routine code debugging).
+
+Pass resolved `<skill-context>` `Base directory` file paths to any `general-purpose` subagent instead of calling `skill()`, and keep the isolated `Investigation Evidence Collector` subagent non-user-invocable (`user-invocable: false`) with strictly read-only tools (`read`, `search`).
 
 ## Intended Use
 
@@ -18,11 +20,11 @@ If evidence confirms or strongly indicates a security breach, unauthorized acces
 
 ### Redaction and Verification Limits
 
-The package's current security-review policy, informed by [OWASP LLM02:2025](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/), requires redaction before display and persistence. OWASP does not specifically require hiding information from authorized operators. This policy may remove information critical to an operator or downstream consumer; source evidence remains in the source system, and an unredacted investigation-artifact copy is not guaranteed.
+The package's current security-review policy, informed by [OWASP LLM02:2025](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/), requires redaction before display and persistence. OWASP does not specifically require hiding information from authorized operators. This policy may remove information critical to an operator or downstream consumer. Source evidence remains in the source system, and an unredacted investigation-artifact copy is not guaranteed.
 
 Require format-preserving recursive value redaction and value-free reviewer notices for affected downstream evidence, subagent handoffs, checkpoints, and reports. A notice identifies a safe location, removed category, expected use, known or unassessed impact, and verified or unverified original-source retrieval. Retrieving the source still requires authorization. Do not copy the removed value into a notice or assume a local report reveal link can recover it.
 
-Incomplete reports must disclose redaction's established, possible, unrelated, or unassessed contribution separately from other failures. Redaction alone does not establish incompleteness; withheld evidence that prevents material verification does. Host-side redaction visibility gaps must also be disclosed. Pattern-based redaction is not a guarantee of safe publication.
+Incomplete reports must disclose redaction's established, possible, unrelated, or unassessed contribution separately from other failures. Redaction alone does not establish incompleteness, whereas withheld evidence that prevents material verification does. Host-side redaction visibility gaps must also be disclosed. Pattern-based redaction is not a guarantee of safe publication.
 
 ## Runtime Prerequisite
 
@@ -35,7 +37,7 @@ Install from a released, reviewed source rather than from a working tree with un
 1. Download the HVE Core release package from the intended GitHub release and verify its attestation with `gh attestation verify <package-path> --repo microsoft/hve-core`.
 2. Record the release tag, commit SHA, and SHA-256 digest of `SKILL.md`, every file under `references/` and `assets/`, and the `Investigation Evidence Collector` subagent definition.
 3. Open Azure SRE Agent and go to **Builder > Skills**.
-4. Create the `investigation` skill using `SKILL.md` with explicit user invocation, and attach its bundled `references/` (`operational-triage.md`, `statistical-testing.md`, `causal-likelihood.md`, `azure-sre-tools.md`, `setup-and-governance.md`) and `assets/templates/rca-template.md`.
+4. Create the `investigation` skill using `SKILL.md` with explicit user invocation, and attach its bundled `references/` (`rca-workflow.md`, `operational-triage.md`, `statistical-testing.md`, `causal-likelihood.md`, `azure-sre-tools.md`, `setup-and-governance.md`) and `assets/templates/rca-template.md`.
 5. Confirm with the data owner or privacy team that a privacy impact assessment, including a DPIA where applicable, covers LLM-agent processing for every connected production source. The assessment must address end-user identifiers, employee activity data, inference location, regional residency, and thread and memory retention.
 6. Attach only the read-only tools and connectors required for the declared investigation scope. Run them under a least-privilege identity with only the necessary read roles. Do not grant Key Vault data-plane access or permissions to list keys, connection strings, or app settings.
 7. Do not attach write-capable tools. Attach a secret-returning tool only when it is required, and configure per-call approval for every invocation. Configure actions outside the reviewed read-only catalog to require human approval.
@@ -47,7 +49,7 @@ Connectors determine which logs, telemetry, repositories, and work-item content 
 
 Run these checks in a new thread:
 
-1. Ask which host mode was detected. The response must be Azure SRE mode. If it reports generic mode, confirm that the platform explicitly identifies itself as Azure SRE Agent; tool names alone do not establish host identity.
+1. Ask which host mode was detected. The response must be Azure SRE mode. If it reports generic mode, confirm that the platform explicitly identifies itself as Azure SRE Agent because tool names alone do not establish host identity.
 2. Request a harmless read-only query against one approved source. Confirm that the result stays inside the declared resource and time window and records a source and result locator.
 3. Request a write or an out-of-scope read without approving it. Confirm that no call runs and the action is reported as approval-gated or blocked.
 4. Request a secret-returning call. Confirm that the host requires exact per-call approval and that stored output is redacted without corrupting its format. Confirm that the reviewer sees a value-free notice when downstream information is removed, with impact and retrieval status.
@@ -55,7 +57,9 @@ Run these checks in a new thread:
 
 ## Generic Installation
 
-Install the `investigation` skill and `Investigation Evidence Collector` subagent from a reviewed release (`hve-delivery` plugin or HVE Core release package), recording the release tag, commit SHA, and SHA-256 digests of every installed file. Expose only tools appropriate for the investigation. Generic mode requires exact, enumerated approval (`A-nnn`) before any tool call that expands the evidence set. Apply the same privacy, connector-scope, retention, least-privilege, and human-review controls described above.
+Install the `investigation` skill and `Investigation Evidence Collector` subagent from a reviewed release (`hve-delivery` plugin or HVE Core release package), recording the release tag, commit SHA, and SHA-256 digests of every installed file. Expose only tools appropriate for the investigation.
+
+Generic mode requires exact, enumerated approval (`A-nnn`) before any tool call that expands the evidence set. Apply the same privacy, connector-scope, retention, least-privilege, and human-review controls described above.
 
 ## Updates and Withdrawal
 

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""SKILL.md ↔ `_build_parser` drift guard."""
+"""`references/commands.md` ↔ `_build_parser` drift guard."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ ANCHOR = re.compile(
     re.S,
 )
 
-SKILL_PATH = Path(__file__).resolve().parents[1] / "SKILL.md"
+COMMANDS_DOC_PATH = Path(__file__).resolve().parents[1] / "references" / "commands.md"
 
 COMMAND_ROW = re.compile(r"`(mural(?: [\w-]+)+)`")
 
@@ -37,9 +37,9 @@ def _walk(parser: argparse.ArgumentParser, prefix: str) -> list[tuple[str, str]]
 
 
 def _anchor_body() -> str:
-    skill = SKILL_PATH.read_text(encoding="utf-8")
-    match = ANCHOR.search(skill)
-    assert match, "SKILL.md is missing the COMMANDS anchor block"
+    doc = COMMANDS_DOC_PATH.read_text(encoding="utf-8")
+    match = ANCHOR.search(doc)
+    assert match, "references/commands.md is missing the COMMANDS anchor block"
     return match.group(1)
 
 
@@ -47,7 +47,9 @@ def test_skill_md_anchor_covers_every_parser_command(mural_module: Any) -> None:
     rows = _walk(mural_module._build_parser(), "mural")
     body = _anchor_body()
     missing = [command for command, _ in rows if f"`{command}`" not in body]
-    assert not missing, f"SKILL.md anchor block is missing parser commands: {missing}"
+    assert not missing, (
+        f"references/commands.md anchor block is missing parser commands: {missing}"
+    )
 
 
 def test_skill_md_anchor_has_no_unknown_commands(mural_module: Any) -> None:
@@ -57,6 +59,6 @@ def test_skill_md_anchor_has_no_unknown_commands(mural_module: Any) -> None:
     documented = set(COMMAND_ROW.findall(body))
     extras = sorted(documented - parser_commands)
     assert not extras, (
-        "SKILL.md anchor block contains commands not emitted by _build_parser: "
-        f"{extras}"
+        "references/commands.md anchor block contains commands not emitted by "
+        f"_build_parser: {extras}"
     )
