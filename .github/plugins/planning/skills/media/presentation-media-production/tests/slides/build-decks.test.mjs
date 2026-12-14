@@ -145,6 +145,14 @@ test('preserves a deck failure and stops before later decks', async t => {
   assert.deepEqual(await readdir(later), ['bundle.mjs']);
 });
 
+test('rejects workspaces inside the skill installation root', async () => {
+  await assert.rejects(buildAllDecks({ repoRoot: skillDirectory }), /outside the skill installation/);
+  await assert.rejects(
+    buildAllDecks({ repoRoot: path.join(skillDirectory, 'templates') }),
+    /outside the skill installation/
+  );
+});
+
 test('CLI locates decks in its caller workspace and reports failures for unsupported inputs', async t => {
   const root = await workspace(t);
   const scripts = path.join(root, '.github/plugins/planning/skills/media/presentation-media-production/scripts/slides');

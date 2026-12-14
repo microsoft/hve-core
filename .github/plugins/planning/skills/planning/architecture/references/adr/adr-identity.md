@@ -44,7 +44,7 @@ Entry mode controls session initialization and `inputs[]`; `outputTemplate` cont
 
 * `capture`: Fresh authoring with no upstream payload. For `y-statement`, use a compressed Frame and make ASR triggers optional. For `madr-v4`, use Frame, Decide, and Govern with ASR trigger determination before Frame exits.
 * `from-planner-handoff`: Start from an upstream planner payload, add it to `inputs[]` as `kind: "planner-handoff"`, and treat suggested title, deciders, and drivers as user-confirmable defaults. Follow Frame, Decide, and Govern.
-* `adopt-template`: One-time setup for existing ADR conventions. Run Ingest, Normalize, Derive Questions, Fill, and Govern. Delegate template normalization to `scripts/normalize_template.py`; omit ASR triggers for the adoption ADR. Output the first ADR plus `.adr-config.yml`.
+* `adopt-template`: One-time setup for existing ADR conventions. Run Ingest, Normalize, Derive Questions, Fill, and Govern. Delegate template normalization to `scripts/adr/scripts/normalize_template.py` (invoked with `uv run --directory <skill-root>/scripts/adr python -m scripts.normalize_template`); omit ASR triggers for the adoption ADR. Output the first ADR plus `.adr-config.yml`.
 
 ## Three-Phase State Machine
 

@@ -33,19 +33,82 @@ REPO_ROOT = next(
     (p for p in Path(__file__).resolve().parents if (p / ".github").is_dir()),
     Path(__file__).resolve().parents[7],
 )
-CATALOG_FIXTURE = (
+DATA_ENGINEERING_CATALOG = (
     REPO_ROOT
     / ".github"
+    / "plugins"
+    / "planning"
     / "skills"
-    / "data-science-engineering"
-    / "data-catalog"
+    / "data"
+    / "data-engineering"
     / "examples"
     / "northwind-catalog.md"
 )
+SYNTHETIC_CATALOG_MARKDOWN = """\
+---
+catalog_version: DS_CATALOG_V1
+engagement: northwind-modernization
+generated_at: "2026-08-01T09:00:00Z"
+last_enriched: "2026-08-02T14:30:00Z"
+entities:
+  - id: customer
+    name: Customer Master
+    description: Canonical customer account record
+  - id: sales-order-line
+    name: Sales Order Line
+    description: Individual line items recorded on sales orders
+  - id: product
+    name: Product Catalogue
+    description: Sellable product definitions and their commercial attributes
+  - id: support-ticket
+    name: Support Ticket
+    description: Customer support requests raised through the service desk
+relationships:
+  - id: rel-customer-order-line
+    from: customer
+    to: sales-order-line
+    cardinality: one-to-many
+    from_minimum: one
+    to_minimum: zero
+    join_keys:
+      from_field:
+        - tenant_id
+        - customer_id
+      to_field:
+        - tenant_id
+        - customer_id
+    confidence: confirmed
+    basis: Confirmed by the CRM and ERP data owners
+  - id: rel-product-order-line
+    from: product
+    to: sales-order-line
+    cardinality: one-to-many
+    from_minimum: one
+    to_minimum: one
+    join_keys:
+      from_field: product_code
+      to_field: product_code
+    confidence: inferred
+    basis: Every sampled order line resolves to exactly one product code
+  - id: rel-customer-support-ticket
+    from: customer
+    to: support-ticket
+    cardinality: one-to-many
+    from_minimum: zero
+    to_minimum: zero
+    join_keys:
+      from_field: customer_id
+      to_field: account_ref
+    confidence: assumed
+    basis: Proposed during the discovery workshop; service-desk access is not yet granted
+---
+
+# Northwind modernization synthetic test catalog
+"""
 
 
 def _catalog() -> dict:
-    return copy.deepcopy(parse_catalog(CATALOG_FIXTURE.read_text(encoding="utf-8")))
+    return copy.deepcopy(parse_catalog(SYNTHETIC_CATALOG_MARKDOWN))
 
 
 def _to_markdown(data: dict) -> str:
@@ -289,9 +352,7 @@ def test_given_no_relationships_when_rendered_then_entities_and_notice_appear(
 
 def test_given_unknown_endpoint_when_parsed_then_raises() -> None:
     # Arrange
-    markdown = CATALOG_FIXTURE.read_text(encoding="utf-8").replace(
-        "to: sales-order-line", "to: missing-entity"
-    )
+    markdown = SYNTHETIC_CATALOG_MARKDOWN.replace("to: sales-order-line", "to: missing-entity")
 
     # Act and assert
     with pytest.raises(CatalogRenderError, match="endpoints"):
@@ -300,7 +361,7 @@ def test_given_unknown_endpoint_when_parsed_then_raises() -> None:
 
 def test_given_unsupported_version_when_parsed_then_raises() -> None:
     # Arrange
-    markdown = CATALOG_FIXTURE.read_text(encoding="utf-8").replace(
+    markdown = SYNTHETIC_CATALOG_MARKDOWN.replace(
         "catalog_version: DS_CATALOG_V1", "catalog_version: DS_CATALOG_V2"
     )
 
@@ -436,14 +497,32 @@ def test_given_non_array_entities_when_parsed_then_raises() -> None:
 
 @pytest.mark.parametrize("output_format", ["mermaid", "ascii"])
 def test_given_valid_fixture_when_run_then_returns_success(
-    output_format: str, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, output_format: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # Arrange
+    catalog_path = tmp_path / "synthetic-catalog.md"
+    catalog_path.write_text(SYNTHETIC_CATALOG_MARKDOWN, encoding="utf-8")
+
     # Act
-    result = run(CATALOG_FIXTURE, output_format, allowed_roots=(REPO_ROOT,))
+    result = run(catalog_path, output_format, allowed_roots=(tmp_path,))
 
     # Assert
     assert result == 0
     assert "Data Model" in capsys.readouterr().out
+
+
+def test_given_data_engineering_example_when_run_then_interoperates(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Arrange
+    assert DATA_ENGINEERING_CATALOG.is_file()
+
+    # Act
+    result = run(DATA_ENGINEERING_CATALOG, "mermaid", allowed_roots=(REPO_ROOT,))
+
+    # Assert
+    assert result == 0
+    assert "erDiagram" in capsys.readouterr().out
 
 
 def test_given_missing_file_when_run_then_returns_error(
@@ -826,13 +905,17 @@ def test_given_cli_arguments_when_parsed_then_defaults_are_applied() -> None:
 
 
 def test_given_cli_invocation_when_main_runs_then_renders_the_fixture(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Arrange
-    monkeypatch.chdir(REPO_ROOT)
+    catalog_path = tmp_path / "synthetic-catalog.md"
+    catalog_path.write_text(SYNTHETIC_CATALOG_MARKDOWN, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         "sys.argv",
-        ["render_catalog_erd.py", str(CATALOG_FIXTURE), "--format", "mermaid"],
+        ["render_catalog_erd.py", str(catalog_path), "--format", "mermaid"],
     )
 
     # Act
