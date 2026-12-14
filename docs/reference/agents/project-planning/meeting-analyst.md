@@ -1,9 +1,9 @@
 ---
 title: Meeting Analyst
 description: Meeting transcript analyzer that extracts product requirements for PRD creation via work-iq-mcp
-sidebar_position: 5
+sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-21
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - agent

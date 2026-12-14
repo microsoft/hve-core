@@ -1,9 +1,9 @@
 ---
 title: outcome-hypothesis
 description: "Create or assess an evidence-grounded, falsifiable outcome hypothesis: a testable prediction of what measurable business result will change, for whom, by when, and how leading and lagging indicators will prove or disprove it. Use when framing measurable outcomes, turning an MVP, POC, feature, or technical initiative into a beneficiary result, defining targets and indicators, or judging whether evidence is strong enough to invest. Also applies to business outcome hypotheses, value hypotheses, and outcome statements."
-sidebar_position: 10
+sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill

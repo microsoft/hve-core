@@ -1,9 +1,9 @@
 ---
 title: hve-builder
-description: "Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review."
-sidebar_position: 7
+description: "Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding."
+sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.
+Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

@@ -1,9 +1,9 @@
 ---
 title: privacy-standards
 description: "Privacy planning reference for data-flow reasoning, standards mapping, and DPIA thresholds"
-sidebar_position: 13
+sidebar_position: 7
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill

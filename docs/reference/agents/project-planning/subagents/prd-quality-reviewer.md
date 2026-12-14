@@ -1,9 +1,9 @@
 ---
 title: PRD Quality Reviewer
 description: Read-only PRD quality reviewer that emits both PRD_STANDARD_FINDINGS_V1 and PRD_QUALITY_REPORT_V1 payloads
-sidebar_position: 5
+sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-21
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - agent

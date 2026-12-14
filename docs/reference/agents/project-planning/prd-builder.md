@@ -1,9 +1,9 @@
 ---
 title: PRD Builder
 description: "Product Requirements Document builder with guided Q&A and references"
-sidebar_position: 7
+sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-21
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - agent

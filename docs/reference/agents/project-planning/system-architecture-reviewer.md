@@ -1,9 +1,9 @@
 ---
 title: System Architecture Reviewer
 description: "System architecture reviewer for design trade-offs, ADR creation, and well-architected alignment"
-sidebar_position: 8
+sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - agent

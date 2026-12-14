@@ -1,9 +1,9 @@
 ---
 title: Project Planning/Planning Telemetry
 description: Telemetry choices in architecture decisions and acceptance criteria in product requirements
-sidebar_position: 6
+sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction

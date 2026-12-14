@@ -1,9 +1,9 @@
 ---
 title: security-disclaimers
 description: "Verbatim CAUTION notices for Security Planning, SSSC Planning, and Security-Review. Use the named section when displaying a notice or rendering a report or handoff."
-sidebar_position: 18
+sidebar_position: 12
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
