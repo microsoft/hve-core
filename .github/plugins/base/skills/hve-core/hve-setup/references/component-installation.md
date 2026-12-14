@@ -68,7 +68,7 @@ For a new install or an upgrade of the `all` profile, read the source clone's ro
 | `rules` entry `instructions/<subpath>/<name>.instructions.md` | `rules/<subpath>/<name>.instructions.md` |
 | `skills/<subpath>/<name>`                                     | `skills/<subpath>/<name>`                |
 
-For example, `.github/plugins/base/agents/hve-core/rpi-agent.agent.md` is selected as `agents/hve-core/rpi-agent.md` and copied to `.github/agents/hve-core/rpi-agent.agent.md`. The destination and tracking key do not change when the source moves into a topic. Reject an undeclared selection or one that maps to two different sources before any write.
+For example, `.github/plugins/base/skills/rpi/rpi` is selected as `skills/rpi/rpi` and copied to `.github/skills/rpi/rpi`. The destination and tracking key do not change when the source moves into a topic. Reject an undeclared selection or one that maps to two different sources before any write.
 
 ### Upstream Source Verification
 
@@ -183,15 +183,15 @@ The copy writes `.hve-tracking.json` at the target root using schema version 2:
   "schemaVersion": 2,
   "source": "microsoft/hve-core",
   "version": "3.2.2",
-  "installed": "2026-08-13T00:00:00Z",
+  "installed": "2026-12-14T00:00:00Z",
   "selection": {
-    "profile": "custom",
-    "components": ["agents/hve-core/rpi-agent.md", "skills/rpi/rpi-plan"]
+    "profile": "all",
+    "components": ["rules/hve-core/copilot-tracking.instructions.md", "skills/rpi/rpi"]
   },
   "files": {
-    ".github/agents/hve-core/rpi-agent.agent.md": {
-      "component": "agents/hve-core/rpi-agent.md",
-      "kind": "agent",
+    ".github/skills/rpi/rpi/SKILL.md": {
+      "component": "skills/rpi/rpi",
+      "kind": "skill",
       "maturity": "stable",
       "version": "3.2.2",
       "sha256": "<hash>",
@@ -202,7 +202,7 @@ The copy writes `.hve-tracking.json` at the target root using schema version 2:
 ```
 <!-- </tracking-manifest> -->
 
-Files are keyed by target-relative path. New installs record the `all` profile with every component path. Installs from earlier installer versions may record `custom` with the components picked then, as in the example. Upgrade mode doesn't replay that list; it offers the full current set instead. The `selection` object records only the profile label and installed component paths; file entries carry component ownership, and no package identity or absolute target root is stored. There is no version 1 compatibility layer: a missing or unsupported `schemaVersion` fails before any target change with clean-reinstall guidance.
+Files are keyed by target-relative path. New installs record the `all` profile with every component path. Installs from earlier installer versions may record `custom` with the components picked then. Upgrade mode does not replay that partial list, and instead offers the full current set. The `selection` object records only the profile label and installed component paths. File entries carry component ownership, and no package identity or absolute target root is stored. There is no version 1 compatibility layer: a missing or unsupported `schemaVersion` fails before any target change with clean-reinstall guidance. The manifest is written atomically via a temporary file and replaced only after copy and quarantine steps succeed.
 
 ### Component Copy Success Report
 
@@ -229,26 +229,39 @@ Proceeding to post-installation setup...
 
 ## Phase 7 Upgrade Mode
 
-When `.hve-tracking.json` already exists, Phase 7 operates in upgrade mode.
+When `.hve-tracking.json` already exists, Phase 7 operates in upgrade mode. Upgrades compare actual desired membership and SHA-256 digests against every prior tracked file record even when the source version string is unchanged (for example, `3.2.2` to `3.2.2`).
 
-### Upgrade Detection
+### Upgrade Detection and Preview
 
-At Phase 7 start, check for an existing manifest.
+At Phase 7 start, check for an existing manifest and preview the exact file-level delta before writing anything.
 
-**PowerShell:** Run [scripts/upgrade-detection.ps1](../scripts/upgrade-detection.ps1) with `-HveCoreBasePath` and optional `-TargetRoot`.
+**PowerShell:** Run [scripts/upgrade-detection.ps1](../scripts/upgrade-detection.ps1) with `-HveCoreBasePath` and optional `-TargetRoot`. Then run [scripts/component-copy.ps1](../scripts/component-copy.ps1) with `-HveCoreBasePath`, `-TargetRoot`, `-SelectionName all`, `-Component <resolved components>`, and `-PreviewUpgrade`.
 
-**Bash:** Run [scripts/upgrade-detection.sh](../scripts/upgrade-detection.sh) with the HVE-Core base path and optional target root as arguments.
+**Bash:** Run [scripts/upgrade-detection.sh](../scripts/upgrade-detection.sh) with the HVE-Core base path and optional target root as arguments. Then run [scripts/component-copy.sh](../scripts/component-copy.sh) with `PREVIEW_UPGRADE=true`.
 
-Output keys: `UPGRADE_MODE`, and when a manifest exists, `INSTALLED_VERSION`, `SOURCE_VERSION`, `VERSION_CHANGED`, `INSTALLED_PROFILE`, and `INSTALLED_COMPONENTS`. An unsupported `schemaVersion` fails with clean-reinstall guidance.
+`upgrade-detection` emits `UPGRADE_MODE`, `INSTALLED_VERSION`, `SOURCE_VERSION`, `VERSION_CHANGED`, `INSTALLED_PROFILE`, and `INSTALLED_COMPONENTS`. An unsupported `schemaVersion` fails with clean-reinstall guidance.
 
-Validate each path in `INSTALLED_COMPONENTS` against the current root `plugin.json` membership, and list any recorded component that is no longer declared before writing. Then resolve the upgrade set from `INSTALLED_PROFILE`:
+`component-copy` in preview mode writes nothing to disk and reports:
 
-* `all`: take every component the current manifest declares, including components added since the recorded install, and pass `all` as `-SelectionName` or the Bash selection-name argument.
-* Any other profile, such as `custom`: don't replay the recorded list. Agents preload skills and load instructions by name, and a release can add skills that an earlier partial list can't include, so a replayed list can leave agents unable to start. Stop before writing, explain this, and offer to upgrade to the full current set with the `all` profile or to skip the upgrade.
+* `DELTA=addition|PATH=<path>|COMPONENT=<comp>`: desired file not tracked and not on disk
+* `DELTA=unowned_collision|PATH=<path>|COMPONENT=<comp>`: desired file exists on disk without a tracking entry
+* `DELTA=replacement|PATH=<path>|COMPONENT=<comp>`: tracked managed file matching its recorded SHA-256 whose source digest changed
+* `DELTA=unchanged|PATH=<path>|COMPONENT=<comp>`: tracked managed file matching both recorded and source digests
+* `DELTA=user_modified|PATH=<path>|COMPONENT=<comp>|SCOPE=<desired|retired>`: tracked managed file whose on-disk SHA-256 differs from its recorded hash
+* `DELTA=ejected|PATH=<path>|COMPONENT=<comp>|SCOPE=<desired|retired>`: tracked file owned by the user (`status: ejected`)
+* `DELTA=missing|PATH=<path>|COMPONENT=<comp>|SCOPE=<desired|retired>`: tracked managed file absent on disk
+* `DELTA=retired_unchanged|PATH=<path>|COMPONENT=<comp>`: prior tracked managed file no longer in desired membership whose on-disk SHA-256 still matches its recorded hash (eligible for explicit reviewed quarantine)
+* Retired entries whose component moved into opt-in `.github/plugins/experimentation/plugin.json` retain their state category and append `|OPT_IN=hve-experimentation` (counted in `SUMMARY_MOVED_TO_OPT_IN`). Opt-in skills are never auto-enabled during an upgrade.
+* Summary counts (`UPGRADE_HAS_CHANGES`, `SUMMARY_ADDITIONS`, `SUMMARY_REPLACEMENTS`, `SUMMARY_UNCHANGED`, `SUMMARY_RETIRED_UNCHANGED`, `SUMMARY_USER_MODIFIED`, `SUMMARY_EJECTED`, `SUMMARY_MISSING`, `SUMMARY_UNOWNED_COLLISIONS`, `SUMMARY_MOVED_TO_OPT_IN`).
+
+Resolve the upgrade set from `INSTALLED_PROFILE`:
+
+* `all`: take every component the current root `plugin.json` declares, including components added since the recorded install, and pass `all` as `-SelectionName` (or the Bash selection-name argument).
+* Any other profile, such as `custom`: do not replay the recorded partial list. Stop before writing, explain that partial sets can omit dependencies required by installed skills or subagents, and offer to upgrade to the full current set with the `all` profile or to skip the upgrade.
 
 ### Upgrade Prompt
 
-If upgrade mode with version change:
+When `UPGRADE_HAS_CHANGES=true` (whether `VERSION_CHANGED` is `true` or `false`):
 
 <!-- <upgrade-prompt> -->
 ```text
@@ -257,14 +270,16 @@ If upgrade mode with version change:
 Source: microsoft/hve-core v[SOURCE_VERSION]
 Installed: v[INSTALLED_VERSION]
 Selection: [INSTALLED_PROFILE]
+Version changed: [VERSION_CHANGED]
+Membership or digest changes detected: [UPGRADE_HAS_CHANGES]
 
-Checking file status...
+Reviewing file delta...
 ```
 <!-- </upgrade-prompt> -->
 
 ### File Status Check
 
-Compare current files against the manifest.
+Compare current files against the manifest when inspecting tracked status independently.
 
 **PowerShell:** Run [scripts/file-status-check.ps1](../scripts/file-status-check.ps1) with optional `-TargetRoot`.
 
@@ -282,21 +297,26 @@ Statuses are `managed`, `modified`, `missing`, and `ejected`. Group the lines by
 
 ### Upgrade Summary Display
 
-Present upgrade summary:
+Present the preview summary clearly, including any retired files that remain discoverable if kept and any skills moved to opt-in `hve-experimentation`:
 
 <!-- <upgrade-summary> -->
 ```text
 📋 Upgrade Summary
 
-Components to update (managed):
-  ✅ agents/hve-core/rpi-agent.md
-  ✅ skills/rpi/rpi-plan
+Files to add or replace (managed, unchanged locally):
+  ✅ skills/rpi/rpi
 
-Files requiring decision (modified):
-  ⚠️ .github/agents/hve-core/rpi-agent.agent.md
+Files requiring decision (user_modified):
+  ⚠️ .github/instructions/hve-core/copilot-tracking.instructions.md
 
-Components skipped (ejected):
-  🔒 agents/hve-core/documentation.md
+Files skipped (ejected):
+  🔒 .github/skills/rpi/rpi/SKILL.md
+
+Retired unchanged managed files (kept by default; optional reviewed quarantine):
+  📦 .github/agents/hve-core/retired-example.agent.md
+
+Moved to opt-in hve-experimentation (not auto-enabled):
+  ℹ️ .github/skills/experimental/mural/SKILL.md
 
 For modified files, choose:
   [A] Accept upstream (overwrite your changes)
@@ -304,15 +324,21 @@ For modified files, choose:
   [E] Eject (never update this component again)
   [D] Show diff
 
-Process file: .github/agents/hve-core/rpi-agent.agent.md?
+For retired unchanged managed files, choose:
+  [Keep] Keep all retired files on disk (default)
+  [Quarantine] Move only explicitly approved unchanged managed files to .hve-quarantine/
 ```
 <!-- </upgrade-summary> -->
 
-### Upgrade Confirmation Gate
+### Upgrade Confirmation Gate and Reversible Quarantine
 
-Write nothing to the target repository until the user confirms. After displaying the upgrade summary, stop and require an explicit confirmation to proceed with the listed updates. Present each `modified` file individually and require an explicit `A`, `K`, `E`, or `D` selection for it; never assume a default. Treat silence, an unrecognized answer, or a declined confirmation as `Keep local` and skip the write.
+Write nothing to the target repository until the user confirms. After displaying the upgrade summary, stop and require explicit confirmation before running the update:
 
-Never overwrite a `modified` or `ejected` file without an explicit per-file `Accept` selection for that file.
+* Present each `user_modified` file individually and require an explicit `A`, `K`, `E`, or `D` selection. Never assume a default. Treat silence, an unrecognized answer, or a declined confirmation as `Keep local` and skip the write (pass `-PreserveModified` in PowerShell or `PRESERVE_MODIFIED=true` in Bash, passing only explicitly accepted paths via `-AcceptModified` or `ACCEPT_MODIFIED_FILE`).
+* Never overwrite a `user_modified`, `ejected`, or `unowned_collision` file without explicit user authorization.
+* **Default to keep retired files:** When `-RetireUnchanged` (`RETIRE_UNCHANGED=true`) is omitted, or when the user declines cleanup, all retired files remain on disk and retain their tracking entries. Clearly report that retained retired files remain discoverable until cleaned up.
+* **Explicit, reviewed, reversible cleanup:** Only when the user explicitly approves quarantining specific `retired_unchanged` files, pass `-RetireUnchanged -RetirePath <approved paths>` (optional `-QuarantineDir <dir>`) in PowerShell or `RETIRE_UNCHANGED=true RETIRE_PATHS_FILE=<file>` (optional `QUARANTINE_DIR=<dir>`) in Bash. Immediately before moving each file, `component-copy` re-verifies target containment, ancestor link refusal, tracking ownership (`status: managed`), retirement from desired membership, and live SHA-256 equality. Verified files move outside `.github/` discovery into `.hve-quarantine/<utc-timestamp>/` alongside a `quarantine-manifest.json` recovery record, and only those quarantined entries are removed from `.hve-tracking.json`.
+* **Transactional rollback and idempotency:** Any failure during copy, quarantine, or atomic manifest replacement rolls back copied files, restored originals, quarantined files, and `.hve-tracking.json` cleanly. Re-running the completed upgrade is a no-op with zero writes.
 
 ### Diff Display
 

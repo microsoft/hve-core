@@ -7,12 +7,12 @@ compatibility: 'Requires VS Code or VS Code Insiders. Clone-based methods requir
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "2.0"
-  last_updated: "2026-12-13"
+  last_updated: "2026-12-14"
 ---
 
 # HVE Setup
 
-Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, plus opt-in `hve-experimentation`), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
+Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, plus opt-in `hve-experimentation` which can coexist with either), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
 
 ## Strict Reference Non-Preload Rule
 
@@ -21,9 +21,9 @@ Read **ONLY** the reference file required for the user's chosen route and active
 | Route / active phase                               | Read ONLY this reference (on demand)                                           |
 |----------------------------------------------------|--------------------------------------------------------------------------------|
 | Option 1 (Plugin), 2 (Team Default), 4 (Extension) | [references/plugin-route.md](references/plugin-route.md)                       |
-| Option 3 (Native adoption) or 5 (Clone) — Phase 4  | [references/installation-methods.md](references/installation-methods.md)       |
-| Option 3 (Native adoption) or Upgrade — Phase 7    | [references/component-installation.md](references/component-installation.md)   |
-| All routes — Phase 6 (gitignore, MCP, final check) | [references/post-installation-setup.md](references/post-installation-setup.md) |
+| Option 3 (Native adoption) or 5 (Clone), Phase 4   | [references/installation-methods.md](references/installation-methods.md)       |
+| Option 3 (Native adoption) or Upgrade, Phase 7     | [references/component-installation.md](references/component-installation.md)   |
+| All routes, Phase 6 (gitignore, MCP, final check)  | [references/post-installation-setup.md](references/post-installation-setup.md) |
 
 ## Role Definition & Phases
 
@@ -44,7 +44,7 @@ Operate as **Installer** (detect environment, guide route selection, execute aut
 * **Clone route:** Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6 → Complete
 
 > [!IMPORTANT]
-> Install HVE-Core through **one route at a time**, and choose **either All (`hve-core`) or focused plugins**, never both. Combining routes or mixing All with focused plugins duplicates agents and makes slash-command names ambiguous.
+> Install HVE-Core through **one route at a time**, and choose **either All (`hve-core`) or core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`)**, never both. Opt-in `hve-experimentation` is excluded from All and can coexist with either All or core focused plugins. Combining routes or mixing All with core focused plugins duplicates skills and makes slash-command names ambiguous.
 
 ## Phase 1: Environment Detection
 
@@ -60,7 +60,7 @@ I'll help you install HVE-Core agents, instructions, and skills.
 Available content:
 • Consolidated domain skills (/rpi, /code-review, /hve-builder, /git-workflow, /backlog, /documentation, /architecture, /security, and more)
 • Guard-isolated specialist subagents (evidence-collector, security-assessor, privacy-control-assessor, rai-governance-assessor, and more)
-• Technology-specific coding instructions (bash, python, markdown, etc.)
+• Workflow, documentation, and governance instructions (8 distributable rules: markdown, writing style, backlog guardrails, tracking, builder, telemetry, and VEX)
 
 I'll recommend an install route. If your route needs a clone, I'll ask 2-3 questions about your setup first.
 

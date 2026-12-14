@@ -75,8 +75,10 @@ A directory-source marketplace points Copilot directly at the clone's `.github/p
 Run these commands in a terminal:
   copilot plugin marketplace add [clone path]
   copilot plugin install hve-core@hve-core
-  # Or install one or more focused plugins instead (do not combine with hve-core):
+  # Or install one or more core focused plugins instead (do not combine with hve-core):
   # copilot plugin install hve-base@hve-core
+  # Optional opt-in experimental skills can coexist with either All or core focused plugins:
+  # copilot plugin install hve-experimentation@hve-core
 
 VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI all load
 edits live from [clone path].
@@ -105,14 +107,14 @@ Reply "done" when the plugin is enabled.
 ```
 <!-- </directory-marketplace-settings> -->
 
-Replace `"hve-core@hve-core-local": true` with one or more focused plugins (for example, `"hve-base@hve-core-local": true`) when the user does not need All; never combine `hve-core` with focused plugins under the same alias. If the user is working directly inside an `hve-core` contributor checkout, recommend the repository-only `/setup-local-dev` skill (or `npm run plugin:local:install -- <plugin>`) instead of hand-editing settings.
+Replace `"hve-core@hve-core-local": true` with one or more core focused plugins (for example, `"hve-base@hve-core-local": true`) when the user does not need All. Never combine `hve-core` with core focused plugins under the same alias. Opt-in `hve-experimentation` can coexist with either All or core focused plugins. If the user is working directly inside an `hve-core` contributor checkout, recommend the repository-only `/setup-local-dev` skill (or `npm run plugin:local:install -- <plugin>`) instead of hand-editing settings.
 
 Before applying a live directory marketplace, tell the user these rules and current host caveats:
 
-* Keep `.github/copilot/settings.local.json` gitignored for personal local overrides; commit `.github/copilot/settings.json` only when every teammate has the clone at the same relative path (for example, a submodule at `lib/hve-core`).
+* Keep `.github/copilot/settings.local.json` gitignored for personal local overrides. Commit `.github/copilot/settings.json` only when every teammate has the clone at the same relative path (for example, a submodule at `lib/hve-core`).
 * Copilot CLI reads `.github/copilot/settings.local.json` only after the repository folder is trusted in Copilot CLI.
-* Some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `copilot plugin list --json` or a new session.
-* Current Copilot CLI builds do not surface `.instructions.md` files from plugin `rules`, whereas VS Code's plugin loader does; validate path-specific instructions in VS Code.
+* Some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions. Verify with `copilot plugin list --json` or a new session.
+* Current Copilot CLI builds do not surface `.instructions.md` files from plugin `rules`, whereas VS Code's plugin loader does. Validate path-specific instructions in VS Code.
 
 #### Install the Clone as a Plugin from Source
 
@@ -141,7 +143,7 @@ Reply "done" when the plugin is installed.
 
 #### Declare the Clone in `.github/copilot/settings.json`
 
-Use this only for a clone inside the project's checkout: Methods 2, 3, and 4 (`.hve-core`) or Method 6 (`lib/hve-core`). Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below, or merge the keys into the existing file. Replace `<PREFIX>` with the clone's path relative to the checkout root. Focused topics live under `<PREFIX>/.github/plugins/<topic>/` (the example below selects `base`, which provides `/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup` via skills and instructions; topics that also ship guard-isolated subagents—`delivery`, `planning`, and `security`—add `"agentDirectories": ["<PREFIX>/.github/plugins/<topic>/agents"]`). The traditional `<PREFIX>/.github/{agents,skills,instructions}` trees no longer contain every workflow, so recommend a live directory marketplace or root plugin route when the user wants All.
+Use this only for a clone inside the project's checkout: Methods 2, 3, and 4 (`.hve-core`) or Method 6 (`lib/hve-core`). Get approval under Checkpoint 3, then create `.github/copilot/settings.json` with the content below, or merge the keys into the existing file. Replace `<PREFIX>` with the clone's path relative to the checkout root. Focused topics live under `<PREFIX>/.github/plugins/<topic>/` (the example below selects `base`, which provides `/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup` via skills and instructions. Topics that also ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) add `"agentDirectories": ["<PREFIX>/.github/plugins/<topic>/agents"]`). The traditional `<PREFIX>/.github/{agents,skills,instructions}` trees no longer contain every workflow, so recommend a live directory marketplace or root plugin route when the user wants All.
 
 <!-- <settings-directories> -->
 ```json
@@ -231,7 +233,7 @@ The object form is an alternative:
 
 **Step 4:** Have the user run **Dev Containers: Rebuild Container**, then validate that the mount exists at `.hve-core` in the project folder.
 
-**Step 5:** Treat `.hve-core` as a pre-existing source. Before Phase 7 collision detection or component copy, apply the upstream-source verification in [component-installation.md](component-installation.md) to `.hve-core`. A missing or unexpected `origin` warns and requires confirmation; it does not automatically reject an intentional fork or local clone.
+**Step 5:** Treat `.hve-core` as a pre-existing source. Before Phase 7 collision detection or component copy, apply the upstream-source verification in [component-installation.md](component-installation.md) to `.hve-core`. A missing or unexpected `origin` warns and requires confirmation without automatically rejecting an intentional fork or local clone.
 
 **Step 6:** For the clone route, declare the mounted topic folders (for example, `.hve-core/.github/plugins/base/skills` and `.hve-core/.github/plugins/base/instructions`, plus `agentDirectories` for `delivery`, `planning`, or `security` if selected) in `.github/copilot/settings.json`, following Declare the Clone in `.github/copilot/settings.json` above with `<PREFIX>` set to `.hve-core`, and tell the user its limits.
 
@@ -316,6 +318,6 @@ Optional devcontainer.json for auto-initialization:
 
 For the clone route, pick one connection for the whole team:
 
-* Declare the submodule's topic folders in `.github/copilot/settings.json` with the prefix `lib/hve-core` and commit the file. Everyone who initializes the submodule and opens the repository in a trusted folder then gets the agents and skills for those topics; path-specific instructions from declared folders are not confirmed.
+* Declare the submodule's topic folders in `.github/copilot/settings.json` with the prefix `lib/hve-core` and commit the file. Everyone who initializes the submodule and opens the repository in a trusted folder then gets the agents and skills for those topics. Path-specific instructions from declared folders are not confirmed.
 * Or register `lib/hve-core` as a live directory marketplace (via `copilot plugin marketplace add ./lib/hve-core` or committed `extraKnownMarketplaces` with `"source": "directory"` and `"path": "./lib/hve-core"`).
 * Or leave the settings file out and have each person install `lib/hve-core` as a plugin from source in VS Code.

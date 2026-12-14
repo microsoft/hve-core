@@ -10,7 +10,7 @@ Read only the section matching the user's selected route.
 
 ## Option 1: Plugin Route
 
-The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) and opt-in `hve-experimentation`. Choose **All or one or more focused plugins**, never both, because combining All with a focused plugin duplicates shared skills and makes bare slash-command names ambiguous.
+The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) and opt-in `hve-experimentation`. Choose **All or one or more core focused plugins**, never both, because combining All with a core focused plugin duplicates shared skills and makes bare slash-command names ambiguous. Opt-in `hve-experimentation` is excluded from All and can be installed alongside either All or core focused plugins.
 
 Slash commands and editor controls require the user, so present these steps and wait for confirmation:
 
@@ -23,14 +23,17 @@ In Copilot Chat with the Copilot harness, send these commands one at a time:
   /plugin install hve-core@hve-core
 
 Or open the Agent Customizations editor, select Plugins, add the
-microsoft/hve-core marketplace, and install hve-core (All) or any
-focused plugin (hve-base, hve-delivery, hve-planning, hve-trust-and-safety,
-or opt-in hve-experimentation). Do not combine All with focused plugins.
+microsoft/hve-core marketplace, and install hve-core (All) or any core
+focused plugin (hve-base, hve-delivery, hve-planning, hve-trust-and-safety).
+Opt-in hve-experimentation can be added alongside either All or core focused
+plugins. Do not combine All with core focused plugins.
 
 With Copilot CLI, run these commands in a terminal instead:
   copilot plugin marketplace add microsoft/hve-core
   copilot plugin install hve-core@hve-core
-  # Or install a focused plugin instead, for example:
+  # Optional opt-in experimental skills alongside All or focused plugins:
+  # copilot plugin install hve-experimentation@hve-core
+  # Or install core focused plugins instead of All, for example:
   # copilot plugin install hve-base@hve-core
 VS Code discovers plugins that Copilot CLI installs.
 
@@ -40,13 +43,13 @@ Reply "done" when the plugin is installed.
 
 Run Copilot CLI commands only when the user explicitly asks you to. After confirmation, proceed to Phase 6.
 
-**Updates:** Select **Check for and Apply Updates** on the **Plugins** page, run **Chat: Update Plugins**, or in Copilot CLI run `copilot plugin marketplace update hve-core` followed by `copilot plugin update <plugin>@hve-core`, then run **Developer: Reload Window**.
+**Updates:** Inventory active marketplace aliases and selected plugins across user and repository scopes before changing registrations. Refresh the catalog first, then update selected plugins: select **Check for and Apply Updates** on the **Plugins** page, run **Chat: Update Plugins**, or in Copilot CLI run `copilot plugin marketplace update hve-core` followed by `copilot plugin update <plugin>@hve-core`, then run **Developer: Reload Window**. Never run `copilot plugin marketplace remove --force` as a normal upgrade because it uninstalls every plugin from that marketplace. Require explicit confirmation and a tested restoration plan before replacing a marketplace registration.
 
 ## Option 2: Team Default Route
 
 Commit `.github/copilot/settings.json` so the Copilot harness offers HVE-Core to everyone who opens the repository. Individual developers can disable optional plugins on the **Plugins** page, and enterprise-managed settings take precedence.
 
-Obtain Checkpoint 3 authorization, then create `.github/copilot/settings.json` (or merge the two keys into an existing file without dropping other settings). Teams needing only focused topics can replace `"hve-core@hve-core": true` with one or more focused plugins such as `"hve-base@hve-core": true` or `"hve-delivery@hve-core": true` without combining All and focused plugins:
+Obtain Checkpoint 3 authorization, then create `.github/copilot/settings.json` (or merge the two keys into an existing file without dropping other settings). Teams needing only focused topics can replace `"hve-core@hve-core": true` with one or more core focused plugins such as `"hve-base@hve-core": true` or `"hve-delivery@hve-core": true` without combining All and core focused plugins. Teams can add `"hve-experimentation@hve-core": true` alongside either All or core focused plugins when experimental skills are desired:
 
 <!-- <team-default-settings> -->
 ```json

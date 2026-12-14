@@ -18,10 +18,10 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
 ## Inputs
 
 * `action` (optional): `list` (default), `marketplace:add`, `marketplace:remove`, `install`, or `uninstall`.
-* `plugin` (optional): one or more catalog plugin names (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, opt-in `hve-experimentation`, `hve-core`) or `all`. `install all` selects focused non-root plugins only; `uninstall all` removes all `*@<alias>` entries.
+* `plugin` (optional): one or more catalog plugin names (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, opt-in `hve-experimentation`, `hve-core`) or `all`. `install all` enables the four core focused plugins only (excluding opt-in `hve-experimentation` unless named explicitly). `uninstall all` removes all `*@<alias>` entries.
 * `scope` (optional): `user` (default for `install` and `uninstall`), `repo`, or `all` (default for `marketplace:remove`).
 * `target` (optional): target repository directory for `--scope repo` or `list` (defaults to this repository root).
-* Additional flags supported by `scripts/plugins/local-plugin.mjs`: `--alias <name>` (defaults to `hve-core-local`; rejects published `hve-core`), `--disable-published`, `--restore-published`, `--suppress-in-repo` (with `--scope user`), `--force`, `--dry-run`, and `--json` (for `list`).
+* Additional flags supported by `scripts/plugins/local-plugin.mjs`: `--alias <name>` (defaults to `hve-core-local`, rejecting published `hve-core`), `--disable-published`, `--restore-published`, `--suppress-in-repo` (with `--scope user`), `--force`, `--dry-run`, and `--json` (for `list`).
 
 ## Success Criteria
 
@@ -41,7 +41,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
    Include `--target <dir>` when checking an external repository. Review available plugins, whether `hve-core-local` is registered, and whether published `<plugin>@hve-core` entries are active.
 
 2. Resolve scope and coexistence options with the user:
-   * **Root vs. focused mutual exclusion**: `hve-core` (All) cannot be combined with focused plugins under the same alias; `install all` enables focused plugins only.
+   * **Root vs. core focused mutual exclusion (opt-in coexistence allowed)**: `hve-core` (All) cannot be combined with core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) under the same alias. Opt-in `hve-experimentation` can coexist with either `hve-core` (All) or core focused plugins. `install all` enables the four core focused plugins only.
    * **Coexistence with `.vscode/settings.json`**: `.vscode/settings.json` and `.github/extensions/` stay intact inside `hve-core`. When installing globally (`--scope user`), pass `--suppress-in-repo` so `hve-core/.github/copilot/settings.local.json` sets `<plugin>@hve-core-local: false` and avoids duplicates in VS Code. Alternatively, scope enablement to another checkout with `--scope repo --target <other-repo>`.
    * **Coexistence with published plugins**: pass `--disable-published` on `install` to shadow active published `<plugin>@hve-core` and `hve-core@hve-core` entries as `false`, and `--restore-published` on `uninstall` or `marketplace remove` to restore them.
 

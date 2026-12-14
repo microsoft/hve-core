@@ -247,12 +247,12 @@ After the gitignore and MCP checkpoints, display the final completion message. O
 
 When HVE-Core is installed as a plugin (from the marketplace, as a live directory marketplace, or from source), VS Code uses the installed plugin name as a command prefix for its skills (for example, `/hve-core:rpi` for All or `/hve-base:rpi` for `hve-base`). Skills copied into the project's own `.github/skills` folder appear without a prefix. Fill in the checks for the route the user installed:
 
-| Route                                                                   | Skill check                                                                | Subagent check (when `delivery`, `planning`, or `security` is enabled)             |
-|-------------------------------------------------------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| Plugin, team default, live directory marketplace, or plugin from source | `/hve-core:rpi` (for All) or `/<plugin>:<skill>` (such as `/hve-base:rpi`) | Guard-isolated subagents from selected topic plugins appear when dispatched        |
-| Clone declared in `.github/copilot/settings.json`                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Subagents appear when `agentDirectories` includes `delivery`/`planning`/`security` |
-| Native adoption                                                         | The skills you copied appear without a prefix, such as `/rpi`              | Any copied subagents appear in the agent picker                                    |
-| VS Code extension                                                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Bundled guard-isolated subagents are available                                     |
+| Route                                                                   | Skill check                                                                | Subagent check (when `delivery`, `planning`, or `trust-and-safety` is enabled)               |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| Plugin, team default, live directory marketplace, or plugin from source | `/hve-core:rpi` (for All) or `/<plugin>:<skill>` (such as `/hve-base:rpi`) | Guard-isolated subagents from selected topic plugins appear when dispatched                  |
+| Clone declared in `.github/copilot/settings.json`                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Subagents appear when `agentDirectories` includes `delivery`, `planning`, `trust-and-safety` |
+| Native adoption                                                         | The skills you copied appear without a prefix, such as `/rpi`              | Guard-isolated subagents appear when dispatched by their owning skills                       |
+| VS Code extension                                                       | A skill such as `/rpi` or `/hve-core:rpi` appears                          | Bundled guard-isolated subagents are available                                               |
 
 <!-- <final-completion-report> -->
 ```text
@@ -275,7 +275,7 @@ If the user reports a missing or repeated agent or skill:
 * For the team default, check on the **Plugins** page that `hve-core` (or the configured focused plugin) is turned on.
 * For a live directory marketplace, verify with `copilot plugin list --json` (confirm `source: "live"` and `enabled: true`) and confirm the repository folder is trusted in Copilot CLI when using `.github/copilot/settings.local.json`. Remember that some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even when sessions load them live, and Copilot CLI does not currently surface `.instructions.md` plugin rules.
 * For folders declared in `.github/copilot/settings.json`, confirm that the workspace folder is trusted.
-* An agent listed twice means HVE-Core arrived through more than one route, or All (`hve-core`) and a focused plugin are both enabled. Keep one route (and either All or focused plugins, not both) and remove the others.
+* A skill listed twice means HVE-Core arrived through more than one route, or All (`hve-core`) and a core focused plugin (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) are both enabled. Keep one route, and choose either All or core focused plugins (opt-in `hve-experimentation` can coexist with either).
 
 For **Extension** installations, also include:
 
