@@ -23,7 +23,7 @@ BeforeAll {
     $script:FixtureCounter = 0
 
     # Real plugin manifest members used as the detection input.
-    $script:Components = @('agents/design-thinking/dt-coach.md', 'skills/rpi/rpi')
+    $script:Components = @('agents/reporting/subagents/outlook-drafter.md', 'skills/rpi/rpi')
 
     function script:New-CollisionFixture {
         param([string[]]$ExistingTarget = @())
@@ -88,7 +88,7 @@ Describe 'collision-detection component reporting' -Tag 'Unit' {
         $target = New-CollisionFixture
         $output = & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $target -Component $script:Components 6>&1 | Out-String
 
-        $output | Should -Match 'COMPONENT=agents/design-thinking/dt-coach\.md\|KIND=agent\|MATURITY=stable\|TARGET=\.github/agents/design-thinking/dt-coach\.agent\.md\|EXISTS=false'
+        $output | Should -Match 'COMPONENT=agents/reporting/subagents/outlook-drafter\.md\|KIND=agent\|MATURITY=stable\|TARGET=\.github/agents/reporting/subagents/outlook-drafter\.agent\.md\|EXISTS=false'
         $output | Should -Match 'COMPONENT=skills/rpi/rpi\|KIND=skill\|MATURITY=stable\|TARGET=\.github/skills/rpi/rpi\|EXISTS=false'
         $output | Should -Match 'COLLISIONS_DETECTED=false'
     }
@@ -103,12 +103,12 @@ Describe 'collision-detection component reporting' -Tag 'Unit' {
     }
 
     It 'Reports a file collision on the full target path' {
-        $target = New-CollisionFixture -ExistingTarget @('.github/agents/design-thinking/dt-coach.agent.md')
+        $target = New-CollisionFixture -ExistingTarget @('.github/agents/reporting/subagents/outlook-drafter.agent.md')
         $output = & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $target -Component $script:Components 6>&1 | Out-String
 
         $output | Should -Match 'COLLISIONS_DETECTED=true'
-        Get-KeyValue -Output $output -Key 'COLLISION_COMPONENTS' | Should -Be @('agents/design-thinking/dt-coach.md')
-        Get-KeyValue -Output $output -Key 'COLLISION_TARGETS' | Should -Be @('.github/agents/design-thinking/dt-coach.agent.md')
+        Get-KeyValue -Output $output -Key 'COLLISION_COMPONENTS' | Should -Be @('agents/reporting/subagents/outlook-drafter.md')
+        Get-KeyValue -Output $output -Key 'COLLISION_TARGETS' | Should -Be @('.github/agents/reporting/subagents/outlook-drafter.agent.md')
     }
 
     It 'Reports a skill collision on the target directory' {
@@ -134,7 +134,7 @@ Describe 'collision-detection component reporting' -Tag 'Unit' {
 
     It 'Rejects a real component the plugin manifest excludes' {
         $target = New-CollisionFixture
-        { & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $target -Component @('skills/security/owasp-docker') } |
+        { & $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $target -Component @('skills/experimental/caveman') } |
             Should -Throw -ExpectedMessage '*not declared in the plugin manifest*'
         @(Get-ChildItem -LiteralPath $target -Recurse -File -Force) | Should -BeNullOrEmpty
     }
@@ -150,7 +150,7 @@ Describe 'collision-detection PowerShell and Bash parity' -Tag 'Unit' -Skip:(-no
     }
 
     It 'Produces identical output with file and skill collisions' {
-        $target = New-CollisionFixture -ExistingTarget @('.github/agents/design-thinking/dt-coach.agent.md', '.github/skills/rpi/rpi/')
+        $target = New-CollisionFixture -ExistingTarget @('.github/agents/reporting/subagents/outlook-drafter.agent.md', '.github/skills/rpi/rpi/')
         $powerShellOutput = (& $script:PowerShellScript -HveCoreBasePath $script:RepoRoot -TargetRoot $target -Component $script:Components 6>&1 | Out-String).Trim()
         $bashOutput = (& bash $script:BashScript $script:RepoRoot $target @script:Components 2>&1 | Out-String).Trim()
 

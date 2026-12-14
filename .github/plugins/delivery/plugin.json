@@ -1,6 +1,6 @@
 {
   "name": "hve-delivery",
-  "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and language coding standards.",
+  "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, incident investigation and RCA, and language coding standards.",
   "version": "3.2.2",
   "author": {
     "name": "Microsoft",
@@ -15,9 +15,15 @@
     "git",
     "backlog",
     "documentation",
+    "investigation",
+    "root-cause-analysis",
     "coding-standards"
   ],
+  "agents": [
+    "agents/investigation/subagents/evidence-collector.agent.md"
+  ],
   "rules": [
+    "instructions/backlog/backlog-guardrails.instructions.md",
     "instructions/coding-standards/bash/bash.instructions.md",
     "instructions/coding-standards/bicep/bicep.instructions.md",
     "instructions/coding-standards/csharp/csharp-tests.instructions.md",
@@ -34,6 +40,7 @@
   "skills": [
     "skills/backlog/backlog",
     "skills/documentation/documentation",
-    "skills/git/git-workflow"
+    "skills/git/git-workflow",
+    "skills/investigation/investigation"
   ]
 }
