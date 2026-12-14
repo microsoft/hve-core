@@ -3,7 +3,7 @@ title: "Stage 7: Review"
 description: Validate implementations through code review, PR management, and quality assessment
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-12-01
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - ai-assisted project lifecycle
@@ -16,7 +16,7 @@ estimated_reading_time: 6
 
 ## Overview
 
-Review validates that implementations meet acceptance criteria and quality standards before delivery. RPI review reconciles the task-centered plan, critique dispositions, plan updates, changes, and validation evidence before routing open work. This stage also covers code review, pull request creation, dashboard testing, and prompt evaluation.
+Review validates that implementations meet acceptance criteria and quality standards before delivery. `/rpi phase=review` reconciles the task-centered plan, critique dispositions, plan updates, changes, and validation evidence before routing open work. For standalone PR, branch, commit, or local diff reviews outside an RPI plan, `/code-review` provides functional-first code review with opt-in non-functional vectors and the optional Code Review canvas (`hve-core-code-review`).
 
 ## When You Enter This Stage
 
@@ -27,29 +27,27 @@ You enter Review after completing implementation work in [Stage 6: Implementatio
 
 ## Available Tools
 
-### Primary Agents
-
-| Tool                               | Type  | How to Invoke                                 | Purpose                                       |
-|------------------------------------|-------|-----------------------------------------------|-----------------------------------------------|
-| code-review                        | Agent | Select **code-review** agent                  | Multi-perspective review of code changes      |
-| Data Science and Engineering Coach | Agent | Select **Data Science and Engineering Coach** | Validate dashboards and data pipeline outputs |
-
 ### Review Skills
 
-| Tool        | How to Invoke     | Purpose                                                      |
-|-------------|-------------------|--------------------------------------------------------------|
-| rpi-review  | `/rpi-review`     | Review implementation evidence against the approved RPI plan |
-| hve-builder | Use `hve-builder` | Review or validate prompts, instructions, agents, and skills |
+| Skill              | How to Invoke                                                        | Purpose                                                                                              |
+|--------------------|----------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| `rpi`              | `/rpi phase=review` (and optional `/rpi phase=refine`)               | Fresh-context acceptance review against the approved RPI plan and optional subtractive refinement    |
+| `code-review`      | `/code-review`                                                       | Standalone functional-first review of PRs, branches, commits, or local diffs with Code Review canvas |
+| `hve-builder`      | `/hve-builder mode=review` (or `mode=validate`, `conformance-tests`) | Review, validate, or write Vally conformance tests for instructions, subagents, and skills           |
+| `data-engineering` | `/data-engineering mode=testing`                                     | Validate data pipelines, drift observability, and dashboard outputs                                  |
+| `ai-evaluation`    | `/ai-evaluation mode=validate` (or `mode=review`)                    | Validate AI evaluation datasets and review sample quality                                            |
+| `documentation`    | `/documentation mode=validate` (or `mode=audit`, `mode=drift`)       | Audit, detect drift in, and validate documentation                                                   |
+| `security`         | `/security mode=review` (or `mode=drift`, `mode=code-scanning`)      | Defensive security review, plan-drift correlation, and code-scanning alert triage                    |
+| `accessibility`    | `/accessibility mode=review` (or `mode=probe`)                       | WCAG, ARIA, and Section 508 review and runtime accessibility probes                                  |
 
-### Other Skills and Agents
+### Pull Request and Commit Skills
 
-| Tool             | Type  | How to Invoke                                           | Purpose                                                                                              |
-|------------------|-------|---------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| pull-request     | Skill | `/pull-request`                                         | Create a GitHub pull request for current changes                                                     |
-| ado-pull-request | Skill | `/ado-pull-request`                                     | Prepare or create an Azure Repos pull request with optional work items and reviewers                 |
-| documentation    | Agent | Select **documentation** agent                          | Audit, drift, author, and validate documentation                                                     |
-| git-commit       | Skill | `/git-commit`                                           | Commit staged changes, or write a message with `mode=message-only`, using commit message conventions |
-| github-backlog   | Skill | `/github-backlog` or loaded by GitHub backlog workflows | Applies community communication templates to GitHub-visible comments                                 |
+| Skill          | How to Invoke                  | Purpose                                                                              |
+|----------------|--------------------------------|--------------------------------------------------------------------------------------|
+| `git-workflow` | `/git-workflow mode=commit`    | Stage selected paths and commit using Conventional Commits (or message-only)         |
+| `git-workflow` | `/git-workflow mode=pr-github` | Create a GitHub pull request for current changes                                     |
+| `git-workflow` | `/git-workflow mode=pr-ado`    | Prepare or create an Azure Repos pull request with optional work items and reviewers |
+| `git-workflow` | `/git-workflow mode=gitlab`    | Create or inspect GitLab merge requests and pipelines                                |
 
 ## Role-Specific Guidance
 
@@ -65,64 +63,68 @@ Engineers submit work for review and participate as peer reviewers. Tech Leads s
 ### Implementation Review
 
 ```text
-/rpi-review Review today's changes to the authentication service against
-.copilot-tracking/plans/2025-01-15/auth-refactor-plan.md. Reconcile the `Pxx`
-and `Pxx-Txx` goals, task-local acceptance criteria, completion evidence, and
+/rpi phase=review Review today's changes to the authentication service against
+.copilot-tracking/plans/2025-01-15/auth-refactor-plan.md. Reconcile the Pxx
+and Pxx-Txx goals, task-local acceptance criteria, completion evidence, and
 validation on the new endpoints.
 ```
 
 ```text
-/rpi-review plan=.copilot-tracking/plans/2025-01-15/pagination-plan.md critique=.copilot-tracking/reviews/plans/2025-01-15/pagination-plan-critique.md changes=.copilot-tracking/changes/2025-01-15/pagination-changes.md research=.copilot-tracking/research/2025-01-15/pagination-research.md
+/rpi phase=review plan=.copilot-tracking/plans/2025-01-15/pagination-plan.md changes=.copilot-tracking/changes/2025-01-15/pagination-changes.md research=.copilot-tracking/research/2025-01-15/pagination-research.md
 ```
 
-### Pull Request Workflow
+### Standalone Code Review and Pull Request Workflow
 
 ```text
-/pull-request branch=origin/main excludeMarkdown=true
+/code-review Review the open PR for the payment processing refactor, focusing
+on breaking changes to the /api/payments endpoint. Add vectors=security to
+check trust boundaries and credential handling in configuration files.
 ```
 
 ```text
-/ado-pull-request create adoProject=hve-core draft=true base=main Create the pull request in the
-hve-core Azure DevOps project and link work items 54321 and 54322.
+/git-workflow mode=pr-github branch=origin/main
 ```
 
-Select **code-review** agent:
-
 ```text
-Review the open PR for the payment processing refactor, focusing on breaking changes to the /api/payments endpoint and any exposed credentials in configuration files
+/git-workflow mode=pr-ado adoProject=hve-core draft=true base=main Create the
+pull request in the hve-core Azure DevOps project and link work items 54321 and
+54322.
 ```
 
-### Dashboard Testing
-
-Select the **Data Science and Engineering Coach** agent and confirm the testing job:
+### Dashboard and Pipeline Validation
 
 ```text
-Test the sensor monitoring dashboard at src/dashboards/sensor_monitor.py, verifying that readings render within the range declared for that dataset and all navigation links resolve correctly
+/data-engineering mode=testing Validate the sensor monitoring dashboard at
+src/dashboards/sensor_monitor.py, verifying that readings render within the
+range declared for that dataset and all navigation links resolve correctly.
 ```
 
-### RPI Evidence Reconciliation
+### RPI Evidence Reconciliation and Artifact Review
 
 ```text
-/rpi-review Review the API redesign evidence set:
+/rpi phase=review Review the API redesign evidence set:
 - Plan: .copilot-tracking/plans/2025-01-15/api-redesign-plan.md
 - Plan critique: .copilot-tracking/reviews/plans/2025-01-15/api-redesign-plan-critique.md
 - Changes: .copilot-tracking/changes/2025-01-15/api-redesign-changes.md
 
-Reconcile requirements, `Pxx` and `Pxx-Txx` completion evidence, amendments, divergences, and validation. Record severity-graded `RV-xxx` findings and route each open item.
+Reconcile requirements, Pxx and Pxx-Txx completion evidence, amendments,
+divergences, and validation. Record severity-graded RV-xxx findings and route
+each open item.
 ```
 
-Use `hve-builder` review mode for an AI artifact:
+Review a Copilot customization artifact with `/hve-builder`:
 
 ```text
-Use hve-builder with mode=review and
-targets=.github/agents/hve-core/rpi-agent.agent.md. Evaluate activation,
-lifecycle routing, review requirements, and host compatibility.
+/hve-builder mode=review targets=.github/plugins/base/skills/rpi/rpi/SKILL.md
+Evaluate activation, lifecycle routing, review requirements, and host
+compatibility.
 ```
 
 ### Documentation Review
 
 ```text
-Select documentation agent in validate mode. Scope docs/hve-guide/lifecycle, validation-only, focus accuracy.
+/documentation mode=validate Scope docs/hve-guide/lifecycle, validation-only,
+focus accuracy.
 ```
 
 ## Stage Outputs and Next Stage

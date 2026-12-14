@@ -3,7 +3,7 @@ title: TTS Voice-Over Skill
 description: Generate per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - tts
@@ -14,11 +14,11 @@ keywords:
 estimated_reading_time: 5
 ---
 
-The voice-over workflow in the `presentation-media-production` skill generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
+The voice-over workflow in `/presentation-media-production mode=voiceover` generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
 
 ## Overview
 
-This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use the same `presentation-media-production` skill's video or demo-material modes to assemble narration with visuals or run the HTML/frame/MP4/caption workflow. Presentation-file embedding is retired.
+This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use `/presentation-media-production mode=video` or `/presentation-media-production mode=demo-material` to assemble narration with visuals or run the HTML, frame, MP4, and caption workflow. Presentation-file embedding is retired.
 
 ## Prerequisites
 
@@ -80,10 +80,10 @@ uv run scripts/generate_voiceover.py --content-dir path/to/content --output-dir 
 
 ### 3. Assemble Narration with Visuals
 
-Hand the WAVs and matching frames or clips to `demo-video`. For levelled training,
-use `hve-demo-material`, which renders HTML through HVE Slides, exports matching
+Hand the WAVs and matching frames or clips to `/presentation-media-production mode=video`. For leveled training,
+use `/presentation-media-production mode=demo-material`, which renders HTML through HVE Slides, exports matching
 frames, and retains captions and a transcript. Standalone HTML and narrated MP4
-are separate deliverables; the HTML deck does not embed audio/video.
+are separate deliverables. The HTML deck does not embed audio or video.
 
 ## Cross-Platform Wrappers
 

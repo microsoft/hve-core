@@ -3,7 +3,7 @@ title: Project Planning Agents
 description: Agents for requirements gathering, architecture decisions, and security planning
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - project planning
@@ -65,13 +65,13 @@ For RFI, RFP, tender, bid, or questionnaire work, use `proposal-response` direct
 
 ## Architecture
 
-Two agents address architecture documentation from different angles. The ADR Creator uses phase-gated, standards-aligned reasoning to guide users through technical decisions (Frame, Decide, Govern), producing architecture decision records. The [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md) analyzes infrastructure-as-code files and project structure to generate ASCII architecture diagrams directly in conversation.
+The [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/SKILL.md) covers Architecture Decision Records (Frame, Decide, Govern), Well-Architected reviews, C4 modeling, SLO planning, ISA-95 networks, and ASCII or Mermaid diagrams generated from infrastructure-as-code files and project structure.
 
 > [!TIP]
-> Pair the ADR Creator with the [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md): create an ADR for a design decision, then generate a diagram showing how the chosen approach fits the broader architecture.
+> Pair ADR creation with diagram generation inside the [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/SKILL.md): create an ADR for a design decision, then generate a diagram showing how the chosen approach fits the broader architecture.
 
 * [ADR Creator](adr-creation): Guided decision reasoning and documentation
-* [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md): Code-to-diagram generation from IaC analysis
+* [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/SKILL.md): Code-to-diagram generation from IaC analysis
 
 ## Performance & Reliability
 
@@ -97,7 +97,7 @@ See the [Security Planning](../security/README.md) guide for the workflow, opera
   * VS Code with the `hve-core` plugin ([Install the Plugin](../../getting-started/install.md#install-the-plugin)) or the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`).
   * GitHub Copilot CLI with the `hve-core` plugin (`copilot plugin install hve-core@hve-core`).
 * For BRD/PRD builders: a writable `.copilot-tracking/` directory for session state persistence
-* For diagram generation: the [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md) works with infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) in the repository
+* For diagram generation: the [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/SKILL.md) works with infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) in the repository
 
 ## Getting Started
 

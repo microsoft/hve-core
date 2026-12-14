@@ -3,7 +3,7 @@ title: 'AI Artifacts Common Standards'
 description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - contributing
@@ -87,60 +87,19 @@ Focus on agents that:
 | Cannot be merged     | Represent functionality too specialized or divergent to integrate into existing agents          |
 | Use standard tooling | Use widely-supported VS Code GitHub Copilot tools and MCP tools rather than custom integrations |
 
-## Model Version Requirements
+## Model Selection
 
-Every `model` value in agent frontmatter **MUST** name a model listed in the model catalog (`scripts/linting/model-catalog.json`). Instruction and skill frontmatter has no `model` field. The catalog defines which models are available in GitHub Copilot and which providers are accepted via the `providerAllowlist` field.
+Reusable `.agent.md` subagents omit static `model:` frontmatter so callers can route by live tool options at dispatch time. Instruction and skill frontmatter has no `model` field.
 
-### Accepted Models
+When dispatching subagents, apply one parameter precedence: host and explicit user restrictions first, live options exposed by the subagent tool next (defaulting to the latest models in the calling model's family), and task complexity and context size last.
 
-Any model in the catalog whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate references against the catalog.
-
-### Not Accepted
-
-* ❌ Models not present in the catalog
-* ❌ Models from providers outside the catalog's `providerAllowlist`
-* ❌ Custom or fine-tuned models
-* ❌ Models with `retiring` or `retired` status
-
-### Model Name Format
-
-Model references in frontmatter use the VS Code display name with vendor suffix, as a single scalar string:
+When a specific agent genuinely requires a pinned scalar `model:` in frontmatter, use a single scalar string (never a YAML array of fallback models, which older Copilot CLI builds rejected and dropped):
 
 ```yaml
 model: Claude Haiku 4.5 (copilot)
 ```
 
-The `(copilot)` suffix is required. Do not use an array of fallback models. Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array and dropped the agent, and HVE Core keeps a single value so every client loads it. Run `npm run lint:models` to validate all model references against the catalog; it also reports an array-form `model` on an agent as an error.
-
-### Model Selection (Optional)
-
-The `model` frontmatter property is **optional**. When omitted, a subagent inherits the invoking parent's model, and a directly invoked agent uses the current session or model-picker selection.
-
-Use explicit model selection for cost optimization:
-
-| Tier     | Multiplier     | Use When                                                | Example Models                 |
-|----------|----------------|---------------------------------------------------------|--------------------------------|
-| Fast     | 0.25x to 0.33x | Read-only research, mechanical file ops, classification | Claude Haiku 4.5, GPT-5.4 mini |
-| Standard | 1x             | Code generation, architecture, complex synthesis        | Claude Sonnet 4.6, GPT-5.4     |
-| Premium  | 3x to 15x      | Vision-capable tasks, complex architectural decisions   | Claude Opus 4.6, GPT-5.5       |
-
-### Model Catalog Validation
-
-Model references are validated against `scripts/linting/model-catalog.json` by the `lint:models` script. A scheduled GitHub Actions workflow (`model-validation.yml`) runs weekly to detect catalog drift and retiring models.
-
-To refresh the catalog from upstream documentation:
-
-```bash
-npm run lint:models:refresh
-```
-
-### Rationale
-
-1. Feature parity: latest models support the most advanced features and capabilities
-2. Maintenance burden: supporting multiple model versions creates testing and compatibility overhead
-3. Performance: latest models provide superior reasoning, accuracy, and efficiency
-4. Future-proofing: older models will be deprecated and removed from service
-5. Cost optimization: fast-tier models reduce consumption for tasks that do not require premium reasoning
+Omit `model` to inherit the invoking parent's model for subagents or the active session selection for directly invoked agents.
 
 ## Plugin Membership
 
@@ -400,9 +359,6 @@ npm run spell-check
 
 # Validate all links
 npm run lint:md-links
-
-# Validate model references in agent frontmatter
-npm run lint:models
 
 # Flag workspace-root .github paths and #file: directives in distributed artifacts
 npm run lint:artifact-portability

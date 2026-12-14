@@ -1,9 +1,9 @@
 ---
 title: Why the RPI Workflow Works
-description: The psychology and principles behind the evidence-led RPI lifecycle and its entry surfaces
+description: The psychology and principles behind the evidence-led RPI lifecycle and its entry modes
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - rpi workflow
@@ -15,16 +15,16 @@ keywords:
 estimated_reading_time: 8
 ---
 
-AI coding assistants are brilliant at simple tasks. Ask for a function that reverses a string, and you'll get working code in seconds. Ask for a feature that touches twelve files across three services, and you'll get something that looks right, compiles cleanly, and breaks everything it touches.
+AI coding assistants handle simple tasks quickly. Ask for a function that reverses a string, and you get working code in seconds. Ask for a feature that touches twelve files across three services, and you often get output that compiles cleanly while breaking existing conventions and call paths.
 
-If you've spent hours debugging AI-generated code that ignored your project's conventions, used variable names that don't match anything in your codebase, or confidently called APIs that don't exist, you're not alone. The problem isn't that AI is incapable. The problem is that we're asking it to do too many things at once.
+If you have spent hours debugging AI-generated code that ignored your project's naming rules, missed existing abstractions, or called deprecated APIs, you have seen what happens when one turn tries to investigate, design, implement, and verify all at once.
 
 ## The Real Problem
 
-Here's what took us a while to figure out: AI is doing exactly what it's designed to do. When you ask it to "build a feature," it generates plausible output quickly. The issue is that "plausible" and "correct" aren't the same thing.
+When you ask an AI assistant to "build a feature," it optimizes for producing plausible code immediately. Plausible output and repository-correct output require different work.
 
 > [!WARNING]
-> **The failure mode you'll recognize**
+> **Common failure mode**
 >
 > You: "Build me a Terraform module for Azure IoT"
 >
@@ -32,42 +32,42 @@ Here's what took us a while to figure out: AI is doing exactly what it's designe
 >
 > Reality: Missing dependencies, wrong variable names, outdated patterns, breaks existing infrastructure
 
-Why does this happen? Because AI can't tell the difference between investigating and implementing. When you ask for code, it writes code. It doesn't stop to verify that the variable naming convention it chose matches your existing modules. It doesn't check whether the resource it's creating already exists. It doesn't ask itself whether the API it's calling is current or deprecated.
+Without phase boundaries, the model has unrestricted access to edit files as soon as a prompt arrives. It writes code before verifying variable naming conventions in existing modules, checking whether a resource already exists, or confirming whether an API is current.
 
-AI writes first and thinks never. Not because it's broken, but because that's the only mode it has when you give it unrestricted access to both research and implementation.
+## Constraining Each Phase
 
-## The Counterintuitive Insight
+Bounding what the model is allowed to do during each phase changes what it optimizes for.
 
-The solution isn't teaching AI to be smarter. It's preventing AI from doing certain things at certain times.
+`/rpi` keeps **Plan → Implement → Review → Follow-up** as the core flow, offers four selectable optional phases (`challenge`, `research`, `critique`, `refine`) in chat or the RPI Workflow canvas, and provides `/rpi phase=walkthrough` standalone on demand:
 
-RPI keeps **Plan → Implement → Review → Follow-up** as the core flow, offers four selectable optional phases (Challenge, Research, Critique, Refine) in chat or the RPI Workflow canvas, and keeps `/rpi-walkthrough` available standalone on demand:
-
-* `/rpi-plan` is the default entry point: it inspects local context directly, invokes optional Research (`/rpi-research`) on demand when genuine unknowns appear, and optionally runs fresh-context Critique (`/rpi-plan-critique`) for complex plans.
-* `/rpi-implement` executes approved work, records behavioral changes and validation on disk, and returns material discoveries for plan reconciliation.
-* `/rpi-review` runs in a fresh isolated subagent or separate session by default reading `.copilot-tracking/` and `git diff` so an agent does not self-review its own work, recording `RV-xxx` findings and routes.
-* Optional Refine (`/rpi-refine`) evaluates completed work for subtractive simplification and redesign (`RF-xxx`) as part of Review when scope warrants it or the user requests it via chat or canvas.
-* Optional Challenge (`/rpi-challenger`) pressure-tests assumptions before acting (and can be skipped anytime once started), while standalone `/rpi-walkthrough` explains existing code and artifacts on demand.
+* `/rpi phase=plan` is the default entry point: it inspects local context directly, invokes optional Research (`phase=research`) on demand when genuine unknowns appear, and optionally runs fresh-context Critique (`phase=critique`) for complex plans.
+* `/rpi phase=implement` executes approved work, records behavioral changes and validation on disk, and returns material discoveries for plan reconciliation.
+* `/rpi phase=review` runs in a fresh isolated subagent or separate session by default, reading `.copilot-tracking/` and `git diff` so an agent does not self-review its own work, recording `RV-xxx` findings and routes.
+* Optional Refine (`/rpi phase=refine`) evaluates completed work for subtractive simplification and redesign (`RF-xxx`) as part of Review when scope warrants it or when requested via chat or canvas.
+* Optional Challenge (`/rpi phase=challenge`) pressure-tests assumptions before acting (and can be skipped anytime once started), while standalone `/rpi phase=walkthrough` explains existing code and artifacts on demand.
 * Any phase can also run in a dedicated separate session orchestrated by a Project coordinator through `.copilot-tracking/` handoffs.
 
-When a long lifecycle needs a fresh context, durable artifacts preserve the task identity, evidence, decisions, and next action. A reset can reduce accumulated context, but it does not require a new research stage or a fresh run of every lifecycle concept.
+When a long lifecycle needs a fresh context, durable artifacts preserve the task identity, evidence, decisions, and next action. A reset reduces accumulated context without requiring a new research stage or a fresh run of every completed phase.
 
-Use `/rpi` (the `rpi` skill) or select `RPI Agent` (which preloads `rpi`) as a lifecycle wrapper that activates the applicable RPI skills, persists session state, and coordinates fresh-context subagents or dedicated sessions through `.copilot-tracking/`.
+Invoke `/rpi phase=full` (or `/hve-core:rpi phase=full` for All and `/hve-base:rpi phase=full` for `hve-base` in VS Code) to run the coordinated lifecycle with persisted session state and fresh-context subagent or session handoffs through `.copilot-tracking/`.
+
+For standalone code reviews of a pull request, branch diff, commit, or local changes outside an RPI plan, use `/code-review` (`/hve-core:code-review` or `/hve-base:code-review` in VS Code), which also supports the Code Review canvas (`hve-core-code-review`).
 
 ### The Difference in Practice
 
-**Without RPI**, AI thinks: "This looks like a reasonable variable name. I'll use `prefix`."
+**Without RPI**, AI thinks: "This looks like a reasonable variable name. I will use `prefix`."
 
-**With RPI**, research evidence can find: "12 existing modules in this repository use `resource_prefix`, not `prefix`; `variables.tf` contains the established pattern."
+**With RPI**, research evidence finds: "12 existing modules in this repository use `resource_prefix`, and `variables.tf` contains the established pattern."
 
-When AI knows it cannot implement during research, it stops optimizing for "plausible code" and starts optimizing for "verified truth." The constraint changes the goal.
+When the model is read-only during research, it optimizes for verified repository evidence rather than plausible code.
 
 ## What Happens in Each Lifecycle Concept
 
-Understanding what AI does differently in each phase helps explain why separation works.
+Understanding what changes across phases shows why separation reduces rework.
 
 ### Research: Investigating a Demonstrated Gap
 
-Research runs when readiness shows that planning cannot responsibly proceed with the supplied evidence. `/rpi-research` remains focused on the gap:
+Research runs when readiness shows that planning cannot responsibly proceed with the supplied evidence. `/rpi phase=research` stays focused on the gap:
 
 * Searches for existing patterns instead of inventing new ones.
 * Cites precise source locations when they support a finding.
@@ -78,42 +78,42 @@ When evidence is adequate, Research is reused or satisfied-and-skipped instead o
 
 ### Planning Phase: Sequencing, Not Improvising
 
-`/rpi-plan` synthesizes adequate evidence into an adaptable implementation strategy. It owns one checklist and drafts every phase itself. Planning focuses on:
+`/rpi phase=plan` synthesizes adequate evidence into an adaptable implementation strategy. It owns one checklist and drafts every phase itself. Planning focuses on:
 
 * Giving each phase a coherent outcome goal and each task an observable behavior or capability goal.
 * Identifying dependencies between changes.
 * Keeping requirements, details, and linked references under the task they inform, and leaving verification choices to the implementer.
 * Showing the overall change as a small change map in the Phase Checklist, grouped by where changes land, with each change tagged by the phases that make it and a Before view when the plan rewires how parts connect.
 * Using code as illustrative guidance unless a real interface or requirement makes it binding.
-* Optionally running an independent fresh-context `rpi-plan-critique` before implementation readiness under scope-based `auto` defaults for complex, multi-phase, or architectural plans (or whenever you request or skip it via chat or canvas).
+* Optionally running an independent fresh-context Critique (`phase=critique`) before implementation readiness under scope-based `auto` defaults for complex, multi-phase, or architectural plans (or whenever you request or skip it via chat or canvas).
 
-The plan becomes a contract. When implementation begins, the AI follows the plan rather than making decisions on the fly.
+The plan acts as a contract. When implementation begins, execution follows the approved scope rather than making unrecorded decisions on the fly.
 
 ### Implementation Phase: Following, Not Inventing
 
-`/rpi-implement` directly executes approved `Pxx` or `Pxx-Txx` work. It remains flexible within the evidence boundary:
+`/rpi phase=implement` directly executes approved `Pxx` or `Pxx-Txx` work. It remains flexible within the evidence boundary:
 
 * No time wasted rediscovering conventions.
 * Completion checkboxes change only after completion evidence exists.
 * Descriptive change evidence and truthful validation establish what happened.
-* A significant discovery updates the affected plan after its required decision and pauses only dependent work; a follow-up critique runs only when you ask for one.
+* A significant discovery updates the affected plan after its required decision and pauses only dependent work. A follow-up critique runs only when you ask for one.
 
 ### Review Phase: Independent Verification and Optional Simplification
 
 Review runs in fresh context by default using `.copilot-tracking/` artifacts and `git diff` as the handoff so judgment stays independent from authorship:
 
-* `/rpi-review` dispatches a fresh-context isolated subagent (or fresh session) by default to compare the plan, critique, business alignment, changes, and validation evidence, separating execution status from outcome and routing defects and gaps.
-* Optional `/rpi-refine` runs as part of Review when work breadth or complexity warrants subtractive simplification (or whenever requested via chat or the RPI Workflow canvas) to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
+* `/rpi phase=review` dispatches a fresh-context isolated subagent (or fresh session) by default to compare the plan, critique, business alignment, changes, and validation evidence, separating execution status from outcome and routing defects and gaps.
+* Optional `/rpi phase=refine` runs as part of Review when work breadth or complexity warrants subtractive simplification (or whenever requested via chat or the RPI Workflow canvas) to strip avoidable complexity, dead scaffolding, redundant tests, misplaced docs, and architectural workarounds, feeding accepted rework into new `Pxx` plan phases or a separate RPI session.
 
 ### Follow-up: Routing, Not Relabeling
 
-Follow-up records the next owner after review. It does not hide work inside a generic loop or merge residual work into the active task. A task can return to the earliest affected concept, or residual work can become a distinct next item.
+Follow-up records the next owner after review. It avoids hiding work inside a generic loop or merging residual work into the active task. A task returns to the earliest affected concept, or residual work becomes a distinct next item.
 
 ## The Quality Difference
 
-RPI produces measurably different outcomes than traditional AI coding:
+RPI produces measurably different outcomes than single-turn AI coding:
 
-| Aspect             | Traditional Approach                | RPI Approach                                                         |
+| Aspect             | Single-Turn Approach                | RPI Approach                                                         |
 |--------------------|-------------------------------------|----------------------------------------------------------------------|
 | Pattern matching   | Invents plausible patterns          | Uses verified patterns when evidence is needed                       |
 | Traceability       | "The AI wrote it this way"          | Links decisions and changes to durable evidence                      |
@@ -121,48 +121,45 @@ RPI produces measurably different outcomes than traditional AI coding:
 | Rework             | Assumptions surface late            | Review routes each gap to the earliest responsible lifecycle concept |
 | Validation         | Hope it works or manual testing     | Records evidence or an explicit unavailable or skipped reason        |
 
-### The Paradigm Shift
+### Shifting the Prompt Pattern
 
-Stop asking AI: "Write this code."
+Instead of asking "Write this code," ask for evidence, planning, and verified implementation in sequence.
 
-Start asking: "Help me research, plan, then implement with evidence."
-
-RPI treats research as a readiness decision, planning as evidence-led coordination, implementation as direct execution, and review as evidence reconciliation. The task takes only the lifecycle actions it needs.
+RPI treats research as a readiness decision, planning as evidence-led coordination, implementation as direct execution, and review as evidence reconciliation. Each task takes only the lifecycle actions it needs.
 
 ## The Learning Curve
 
-Let's be honest: your first RPI lifecycle may feel slower. You're learning to judge research readiness, preserve durable evidence, and choose the smallest responsible next action.
+Your first RPI lifecycle may feel slower as you practice judging research readiness, preserving durable evidence, and selecting the smallest responsible next action.
 
-By your third feature, the lifecycle feels natural. Research becomes faster because you can identify a genuine gap, planning tightens because you recognize the evidence needed for your codebase, and implementation can remain focused on approved work.
+By your third feature, the lifecycle feels predictable. Research runs faster because you scope genuine gaps, planning tightens because you recognize the evidence needed for your codebase, and implementation stays focused on approved work.
 
-The value compounds over time. Research, planning, change, and review artifacts can accumulate into institutional memory when the task needs them. New team members can understand how decisions were made and which work remains.
+Over time, research, plan, change, and review artifacts document how decisions were made and which follow-up work remains.
 
-## Choosing an RPI Entry Surface
+## Full Lifecycle vs. Single-Phase Runs
 
-HVE Core provides alternative surfaces for the same RPI phase skills. Choose the entry point that matches how you want to begin, then take only the lifecycle actions the task needs.
+The consolidated `/rpi` skill supports both end-to-end orchestration and single-phase invocations. Choose the mode that matches how you want to start.
 
-### RPI Agent
+### Full Lifecycle (`/rpi phase=full`)
 
-Select `RPI Agent` when you want a user-selected lifecycle wrapper. It activates matching RPI skills, starts in Plan by default (pulling in optional Research only when unknowns appear), and preserves one task identity across any durable artifacts. It runs in manual mode by default and can switch to a confirmed automatic session that completes the remaining phases through Review and then offers ranked follow-up work.
+Use `/rpi phase=full` (`/hve-core:rpi phase=full` or `/hve-base:rpi phase=full` in VS Code) when you want persisted session state, optional RPI Workflow canvas steering, and coordinated progression across phases. It starts in Plan by default (pulling in optional Research only when unknowns appear) and supports both manual mode (step-by-step confirmation) and automatic mode (completing phases through Review and ranking follow-up work).
 
-### Direct Phase Skills
+### Single-Phase Commands (`/rpi phase=<phase>`)
 
-Use `/rpi`, `/rpi-plan`, `/rpi-implement`, `/rpi-review`, `/rpi-challenger`, `/rpi-research`, `/rpi-plan-critique`, `/rpi-refine`, or `/rpi-walkthrough` when the next responsible lifecycle action is known.
+Use `/rpi phase=research`, `/rpi phase=plan`, `/rpi phase=critique`, `/rpi phase=implement`, `/rpi phase=review`, `/rpi phase=refine`, `/rpi phase=challenge`, or `/rpi phase=walkthrough` when the next responsible lifecycle action is already known. Each single-phase run loads only its active phase reference and template and stops cleanly without auto-chaining downstream phases.
 
-### Matching the Entry Surface to the Task
+### Matching the Mode to the Task
 
-| Entry surface       | Use it when                                          | Lifecycle contract                                                           |
-|---------------------|------------------------------------------------------|------------------------------------------------------------------------------|
-| `RPI Agent`         | You want a user-selected wrapper around phase skills | Plan-first core flow, on-demand Research, and selectable optional activation |
-| Direct phase skills | The next responsible action is already known         | Bounded Plan, Implement, Review, or optional skill work                      |
+| Invocation mode      | Use it when                                           | Lifecycle contract                                                                |
+|----------------------|-------------------------------------------------------|-----------------------------------------------------------------------------------|
+| `/rpi phase=full`    | You want coordinated multi-phase state and the canvas | Plan-first core flow, on-demand Research, and selectable optional activation      |
+| `/rpi phase=<phase>` | The next responsible action is already known          | Bounded single-phase work that stops cleanly without auto-chaining                |
+| `/code-review`       | You want a standalone PR, branch, or diff code review | Functional-first review with opt-in non-functional vectors and Code Review canvas |
 
 ### Evidence-Driven Escalation
 
-Research readiness, planning critique, implementation-time discoveries, and review findings determine when the task returns to an earlier concept. Start with adequate evidence when it exists; activate `/rpi-research` when a demonstrated gap prevents credible planning or review.
+Research readiness, planning critique, implementation-time discoveries, and review findings determine when a task returns to an earlier phase. Start with adequate evidence when it exists, and invoke `/rpi phase=research` when a demonstrated gap prevents credible planning or review.
 
 ## Next Steps
-
-Ready to try it yourself?
 
 * [Your First RPI Workflow](../getting-started/first-workflow): 15-minute hands-on tutorial
 * [Using RPI Together](using-together): context management and handoffs

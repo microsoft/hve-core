@@ -3,7 +3,7 @@ title: Base workflow, builder, setup, code review, and canvases
 description: Run the RPI lifecycle, build Copilot customizations with HVE Builder, set up HVE Core with HVE Setup, review code, and open the RPI Workflow, Session Log, and Code Review canvases.
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - Copilot plugin
@@ -24,7 +24,7 @@ Register the `microsoft/hve-core` marketplace once, then run:
 copilot plugin install hve-base@hve-core
 ```
 
-In VS Code, choose `hve-base` in the same marketplace. Pair with [`hve-delivery`](hve-delivery) for Git workflows, pull and merge requests, multi-platform backlogs, documentation, and language coding standards if useful; no companion install is required. If you already use [All](hve-core), it contains this topic.
+In VS Code, choose `hve-base` in the same marketplace. Pair with [`hve-delivery`](hve-delivery) for Git workflows, pull and merge requests, multi-platform backlogs, documentation, and investigation if useful (no companion install is required). If you already use [All](hve-core), it contains this topic.
 
 See [RPI](../reference/skills/rpi/), [HVE Builder](../reference/skills/hve-core/hve-builder), or [Code Review](../reference/skills/coding-standards/code-review) for an entry point.
 

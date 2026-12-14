@@ -392,7 +392,7 @@ Bash scripts MUST:
 * Check for required dependencies
 * Handle platform differences (macOS vs Linux)
 
-See [bash.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/instructions/coding-standards/bash/bash.instructions.md) for complete standards.
+Validate Bash scripts with ShellCheck (`npm run lint:workflows` / repository shell checks) and mirror the behavior of the companion PowerShell script.
 
 ### PowerShell Scripts
 
@@ -405,7 +405,7 @@ PowerShell scripts MUST:
 * Check for required dependencies
 * Use proper error handling
 
-See [powershell.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/instructions/coding-standards/powershell/powershell.instructions.md) for complete standards.
+Validate PowerShell scripts with PSScriptAnalyzer (`npm run lint:ps`) and Pester (`npm run test:ps`).
 
 ## Unit Testing Requirements
 
@@ -616,7 +616,7 @@ Before submitting your skill, verify:
 
 * [ ] `scripts/` directory contains at least one `.ps1` file
 * [ ] PowerShell script passes PSScriptAnalyzer
-* [ ] If bash scripts are included: follows bash.instructions.md
+* [ ] If bash scripts are included: uses strict mode (`set -euo pipefail`) and passes ShellCheck
 * [ ] When both exist, scripts implement equivalent functionality
 * [ ] Help and usage documentation included
 

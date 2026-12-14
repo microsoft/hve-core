@@ -3,7 +3,7 @@ title: Mounted Directory Installation
 description: Advanced devcontainer setup mounting HVE Core from host filesystem
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - mounted directory
@@ -23,16 +23,16 @@ Mounted Directory installation shares one HVE Core clone on your host across sev
 
 * You have multiple devcontainer projects needing HVE Core
 * You want a single shared installation (one update applies everywhere)
-* You're comfortable with devcontainer configuration
-* You're using local devcontainers only (not Codespaces)
+* You are comfortable with devcontainer configuration
+* You are using local devcontainers only (not Codespaces)
 
 ❌ **Consider alternatives when:**
 
-* You don't need a shared clone → the `hve-core` plugin ([Quick Start](#quick-start))
-* You use Codespaces → [GitHub Codespaces](codespaces.md) (mounts don't work)
-* You want simpler setup → [Git-Ignored Folder](git-ignored.md)
-* Your team needs version control → [Submodule](submodule.md)
-* You need paths that work everywhere → [Multi-Root Workspace](multi-root.md)
+* You do not need a shared clone → the `hve-core` plugin ([Quick Start](#quick-start))
+* You use Codespaces → [GitHub Codespaces](codespaces) (mounts do not work)
+* You want a simpler setup → [Git-Ignored Folder](git-ignored)
+* Your team needs version control → [Submodule](submodule)
+* You need paths that work everywhere → [Multi-Root Workspace](multi-root)
 
 ## ⚠️ Important Limitations
 
@@ -89,9 +89,9 @@ This method requires a multi-phase workflow:
 
 ## Quick Start
 
-If you don't need one clone shared across projects, install the `hve-core` plugin instead, as described in [Install the Plugin](../install#install-the-plugin). To offer the plugin to everyone who opens your repository, commit the defaults described in [Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team).
+If you do not need one clone shared across projects, install the `hve-core` plugin instead, as described in [Install the Plugin](../install#install-the-plugin). To offer the plugin to everyone who opens your repository, commit the defaults described in [Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team).
 
-To copy HVE Core into your repository's own `.github` folders, ask an agent to use the included `hve-core-installer` skill. Use the manual steps below for the mounted setup.
+To copy HVE Core into your repository's own `.github` folders, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code). Use the manual steps below for the mounted setup.
 
 ## Manual Setup
 
@@ -181,13 +181,14 @@ After the rebuild, create `.github/copilot/settings.json` in your project, or ad
 
 ```json
 {
-  "agentDirectories": [".hve-core/.github/plugins/base/agents"],
   "skillDirectories": [".hve-core/.github/plugins/base/skills"],
   "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
 }
 ```
 
-This example selects RPI and HVE Builder. For all topics, load the root plugin instead of listing the conventional directories: those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/.github/plugins/<topic>/agents"]`.
+
+For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
 The settings file has these limits:
 
@@ -205,14 +206,13 @@ How this route behaves inside a container is not confirmed, so check that `hve-c
 ### Phase 5: Validate Installation
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I`) with the Copilot agent harness, which is the default.
-2. Open the agent picker and confirm `RPI Agent` is listed.
-3. Type `/` and confirm skills such as `/rpi-research` or `/hve-core:rpi-research` appear. If you installed the mount as a plugin, skills carry the plugin prefix, as in `/hve-core:rpi-research`.
+2. Type `/` and confirm skills such as `/rpi` or `/hve-core:rpi` and `/code-review` appear. If you installed the mount as a plugin, skills carry the plugin prefix, as in `/hve-core:rpi`.
 
 #### Verify mount from container terminal
 
 ```bash
 # From the project folder
-ls .hve-core/.github/agents
+ls .hve-core/.github/plugins/base/skills
 ```
 
 ## Complete Devcontainer Example
@@ -278,12 +278,12 @@ ls /path/to/projects/hve-core/.github
 
 ```bash
 # Inside container, from the project folder
-ls .hve-core/.github/agents
+ls .hve-core/.github/plugins/base/skills
 ```
 
 #### Check the settings file
 
-Declared paths must be relative folders inside the checkout, such as `.hve-core/.github/agents`. Absolute container paths such as `/workspaces/hve-core/.github/agents` are rejected. The workspace folder must also be trusted.
+Declared paths must be relative folders inside the checkout, such as `.hve-core/.github/plugins/base/skills`. Absolute container paths such as `/workspaces/hve-core/.github/plugins/base/skills` are rejected. The workspace folder must also be trusted.
 
 ### Path-Specific Instructions Not Applied
 
@@ -295,9 +295,9 @@ HVE Core is arriving by more than one route. Look for the VS Code extension, for
 
 ### Doesn't Work in Codespaces
 
-This is expected. Codespaces doesn't support `${localWorkspaceFolder}` or host bind mounts.
+This is expected. Codespaces does not support `${localWorkspaceFolder}` or host bind mounts.
 
-**Solution:** For Codespaces, follow [GitHub Codespaces](codespaces.md), which commits plugin defaults to the repository. For dual-environment support, see [Multi-Root Workspace](multi-root.md).
+**Solution:** For Codespaces, follow [GitHub Codespaces](codespaces), which commits plugin defaults to the repository. For dual-environment support, see [Multi-Root Workspace](multi-root).
 
 ## Limitations
 
@@ -307,7 +307,7 @@ This is expected. Codespaces doesn't support `${localWorkspaceFolder}` or host b
 | Codespaces                 | ❌  Not supported (no host access)                      |
 | Team sharing               | ⚠️  Each developer clones on their host                 |
 | Portable paths             | ✅  Relative paths inside the checkout                  |
-| Path-specific instructions | ⚠️  Not confirmed from declared folders; use the plugin |
+| Path-specific instructions | ⚠️  Not confirmed from declared folders. Use the plugin |
 | Version pinning            | ⚠️  Manual (use git checkout on host)                   |
 | Shared installation        | ✅  One clone serves all projects                       |
 | Setup complexity           | ⚠️  High (multi-phase, requires rebuild)                |
@@ -315,9 +315,9 @@ This is expected. Codespaces doesn't support `${localWorkspaceFolder}` or host b
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) - Try HVE Core with a real task
-* [Multi-Root Workspace](multi-root.md) - Simpler portable solution
-* [GitHub Codespaces](codespaces.md) - If you also need Codespaces support
+* [Your First Workflow](../first-workflow): Try HVE Core with a real task
+* [Multi-Root Workspace](multi-root): Simpler portable solution
+* [GitHub Codespaces](codespaces): If you also need Codespaces support
 
 ---
 

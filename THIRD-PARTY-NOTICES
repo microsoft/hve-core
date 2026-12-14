@@ -6,13 +6,13 @@ site. These notices supplement inline attribution blocks within individual files
 
 ---
 
-elkjs 0.9.3
+elkjs 0.12.1
 Copyright: (c) 2017 Kiel University and others
 Copyright: (c) 2019 TypeFox and others
 License: Eclipse Public License 2.0 (EPL-2.0)
 License URI: <https://www.eclipse.org/legal/epl-2.0/>
-Source: <https://www.npmjs.com/package/elkjs/v/0.9.3>
-Usage: Unmodified elkjs JavaScript distributed through Mermaid 12.0.0 as part of
+Source: <https://www.npmjs.com/package/elkjs/v/0.12.1>
+Usage: Unmodified elkjs JavaScript distributed through Mermaid 12.3.0 as part of
 the built documentation site. The versioned source identified above is available
 under EPL-2.0. Repository-authored documentation and application code remain
 separate works under their existing licenses.
@@ -24,10 +24,11 @@ Copyright: (C) 2011-2026 Hakim El Hattab and reveal.js contributors
 License: MIT License
 License URI: <https://github.com/hakimel/reveal.js/blob/6.0.2/LICENSE>
 Source: <https://www.npmjs.com/package/reveal.js/v/6.0.2>
-Usage: Unmodified reveal.js JavaScript and CSS embedded in docs/slides/hve-updates.html
-and in presentations built from the HVE Slides starter. The full upstream copyright
-and permission notice is retained in each HTML file's bundled-third-party-notices
-template. Presentation content and styling outside reveal.js are repository source.
+Usage: Unmodified reveal.js JavaScript and CSS embedded in generated presentations
+under docs/slides/ and in decks built by the presentation-media-production skill
+(HVE Slides starter). The full upstream copyright and permission notice is retained
+in each HTML file's bundled-third-party-notices template. Presentation content and
+styling outside reveal.js are repository source.
 
 ---
 
@@ -41,34 +42,34 @@ Source: <https://genai.owasp.org/resource/owasp-top-10-for-llm-applications-2025
 Source: <https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
 Source: <https://owasp.org/www-project-top-10-infrastructure-security-risks/>
 Source: <https://owasp.org/www-project-mcp-top-10/>
-Usage: Category names, IDs, and condensed descriptions in security instruction files.
-Vulnerability reference documents in skill files restructured into agent-consumable
-format with added detection and remediation guidance.
+Usage: Category names, IDs, and condensed descriptions embedded in security and
+responsible-ai skill reference files, restructured into agent-consumable format
+with added detection and remediation guidance.
 OWASP® is a registered trademark of the OWASP Foundation.
 
 ---
 
 NIST SP 800-53 Rev. 5 and NIST AI RMF 1.0
-License: Public Domain (17 U.S.C. § 105 — U.S. Government Work)
+License: Public Domain (17 U.S.C. § 105 - U.S. Government Work)
 Source: <https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final>
 Source: <https://www.nist.gov/artificial-intelligence/ai-risk-management-framework>
 Usage: Control family names, IDs, and condensed descriptions embedded in security
-instruction files.
+and responsible-ai skill reference files.
 
 ---
 
 OpenSSF Scorecard
 License: Apache License 2.0
 Source: <https://github.com/ossf/scorecard>
-Usage: Check names, risk levels, and score ranges embedded in supply chain security
-instruction files.
+Usage: Check names, risk levels, and score ranges embedded in supply-chain skill
+reference files.
 
 ---
 
 SLSA (Supply-chain Levels for Software Artifacts)
 License: Community Specification License 1.0
 Source: <https://slsa.dev/spec/>
-Usage: Build track level definitions embedded in supply chain security instruction files.
+Usage: Build track level definitions embedded in supply-chain skill reference files.
 
 ---
 
@@ -102,16 +103,17 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 License URI: <https://creativecommons.org/licenses/by/4.0/>
 Source: <https://developers.google.com/machine-learning/problem-framing/problem>
 Source: <https://developers.google.com/machine-learning/guides/rules-of-ml>
-Usage: Machine-learning problem-framing entry tests embedded in the experiment-design
-skill's problem-framing reference: the comparison of a machine-learning approach against
-a non-machine-learning baseline on value, cost and maintenance, and resources; the
-predictive-machine-learning conditions of usable predictive data and an actionable
-prediction; the supervised entry conditions of labelled outcomes and prediction-time
-features; and preferring a heuristic until it becomes hard to maintain. The material has
-been changed: it is paraphrased, reorganized into per-paradigm entry tests, restated in
-this repository's vocabulary, and placed inside a cross-paradigm procedure the upstream
-pages do not describe. No upstream passage is reproduced. Content available under the
-Creative Commons Attribution 4.0 License except as otherwise noted by the source.
+Usage: Machine-learning problem-framing entry tests embedded in the data-science
+skill's problem-framing reference: the comparison of a machine-learning approach
+against a non-machine-learning baseline on value, cost and maintenance, and
+resources, the predictive-machine-learning conditions of usable predictive data and
+an actionable prediction, the supervised entry conditions of labelled outcomes and
+prediction-time features, and preferring a heuristic until it becomes hard to
+maintain. The material has been changed: it is paraphrased, reorganized into
+per-paradigm entry tests, restated in this repository's vocabulary, and placed inside
+a cross-paradigm procedure the upstream pages do not describe. No upstream passage is
+reproduced. Content available under the Creative Commons Attribution 4.0 License
+except as otherwise noted by the source.
 
 ---
 
@@ -121,43 +123,43 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 License URI: <https://creativecommons.org/licenses/by/4.0/>
 Source: <https://c4model.com/>
 Usage: C4 concepts, abstractions, and modelling guidance adapted for the
-c4-architecture skill. The source material has been paraphrased and changed.
+architecture skill (`mode=c4`). The source material has been paraphrased and changed.
 
 ---
 
 OpenSSF Best Practices Badge (CII Best Practices)
 License: MIT License (criteria), Creative Commons Attribution 3.0+ (documentation)
 Source: <https://www.bestpractices.dev/>
-Usage: Badge tier names and requirement summaries embedded in supply chain security
-instruction files.
+Usage: Badge tier names and requirement summaries embedded in supply-chain skill
+reference files.
 
 ---
 
 Sigstore
 License: Apache License 2.0
 Source: <https://www.sigstore.dev/>
-Usage: Component maturity levels embedded in supply chain security instruction files.
+Usage: Component maturity levels embedded in supply-chain skill reference files.
 
 ---
 
 SPDX (Software Package Data Exchange)
 License: Community Specification License 1.0
 Source: <https://spdx.dev/>
-Usage: Format comparison data embedded in supply chain security instruction files.
+Usage: Format comparison data embedded in supply-chain skill reference files.
 
 ---
 
 CycloneDX
 License: Apache License 2.0
 Source: <https://cyclonedx.org/>
-Usage: Format comparison data embedded in supply chain security instruction files.
+Usage: Format comparison data embedded in supply-chain skill reference files.
 
 ---
 
 NTIA Minimum Elements for Software Bill of Materials
-License: Public Domain (17 U.S.C. § 105 — U.S. Government Work)
+License: Public Domain (17 U.S.C. § 105 - U.S. Government Work)
 Source: <https://www.ntia.gov/page/software-bill-materials>
-Usage: Minimum element names referenced in supply chain security instruction files.
+Usage: Minimum element names referenced in supply-chain skill reference files.
 
 ---
 

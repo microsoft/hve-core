@@ -3,7 +3,7 @@ title: Data Scientist Guide
 description: HVE Core support for data scientists building notebooks, dashboards, data specifications, and analytics workflows
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - data science
@@ -13,130 +13,111 @@ keywords:
 estimated_reading_time: 10
 ---
 
-This guide is for you if you analyze data, build Jupyter notebooks, create dashboards, define data specifications, or develop analytics pipelines. Data scientists have focused tooling with 13 addressable assets spanning data exploration, visualization, and pipeline development.
+This guide is for you if you analyze data, build Jupyter notebooks, create dashboards, define data catalogs, design AI evaluations, or develop analytics pipelines. Data scientists use consolidated HVE Core skills spanning data exploration, DataOps pipelines, AI evaluation, and Python `uv` workflows.
 
-## Capability Groups
+## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins.md) for the complete active component set in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-planning`, `hve-base`, and `hve-delivery`) in VS Code or Copilot CLI.
 >
-> To copy HVE Core into your repository, use the included `hve-core-installer` skill. It copies the full set, including the notebook generation, dashboard, data specification, Python environment, and research components this role uses most. Capability groups help you discover related components; they are not independently installable products. See the [Installation Guide](../../getting-started/install.md).
+> To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 
 ## What HVE Core Does for You
 
-1. Generates Jupyter notebooks with proper structure, documentation cells, and reproducible analysis patterns
-2. Creates Streamlit dashboards from data specifications or requirements
-3. Builds and validates data specification documents defining schemas, sources, and transformations
-4. Tests generated dashboards for functional correctness
-5. Supports research and planning workflows for complex analytics pipelines
-6. Manages Python virtual environments with uv for reproducible workflows
+1. Generates Jupyter notebooks and analytical dashboards with `/data-science mode=analysis`
+2. Frames ML problem classes, feasibility studies, and Minimum Viable Experiments with `/data-science`
+3. Builds and validates `DS_CATALOG_V1` data catalogs, Bronze/Silver/Gold DataOps pipelines, and synthetic datasets with `/data-engineering`
+4. Designs and validates AI evaluation datasets and metrics with `/ai-evaluation`
+5. Supports research and planning workflows for complex analytics pipelines with `/rpi`
+6. Applies modern Python and `uv` virtual environment standards automatically to `.py` and `.ipynb` files
 
 ## Your Lifecycle Stages
 
 > [!NOTE]
 > Data scientists primarily operate in these lifecycle stages:
 >
-> [Stage 2: Discovery](../lifecycle/discovery.md): Research data sources, explore datasets, investigate patterns
-> [Stage 3: Product Definition](../lifecycle/product-definition.md): Define data schemas, sources, and transformation requirements
-> [Stage 6: Implementation](../lifecycle/implementation.md): Build notebooks, create dashboards, develop pipelines
-> [Stage 7: Review](../lifecycle/review.md): Validate analysis, review data quality, test dashboards
-> [Stage 8: Delivery](../lifecycle/delivery.md): Package notebooks, dashboards, and documentation for stakeholders
+> [Stage 2: Discovery](../lifecycle/discovery): Research data sources, explore datasets, investigate patterns
+> [Stage 3: Product Definition](../lifecycle/product-definition): Define data catalogs, schemas, and transformation requirements
+> [Stage 6: Implementation](../lifecycle/implementation): Build notebooks, create dashboards, develop pipelines
+> [Stage 7: Review](../lifecycle/review): Validate analysis, review data quality, test dashboards and evaluations
+> [Stage 8: Delivery](../lifecycle/delivery): Package notebooks, dashboards, and documentation for stakeholders
 
 ## Stage Walkthrough
 
-1. Stage 2: Discovery. Use `/rpi-research` to investigate data sources, explore available datasets, and research analytical approaches.
-2. Stage 3: Product Definition. Select the **Data Science and Engineering Coach** and confirm the catalog job to define entities, relationships, and dataset profiles as a durable catalog.
-3. Stage 6: Notebook Development. Confirm the analysis job to produce notebooks and dashboards, and the pipeline job to produce transformation and validation code.
-4. Stage 7: Validation. Confirm the testing job for dashboard and pipeline validation, and the evaluation job when an AI system needs an evaluation dataset.
-5. Stage 8: Delivery. Package notebooks, dashboards, and documentation for sharing with stakeholders and engineering teams.
+1. Stage 2: Discovery. Use `/rpi phase=research` to investigate data sources, explore available datasets, and research analytical approaches.
+2. Stage 3: Product Definition. Use `/data-engineering mode=catalog` to define entities, relationships, and dataset profiles as a durable `DS_CATALOG_V1` catalog, and `/data-science mode=feasibility` for ML feasibility studies.
+3. Stage 6: Implementation. Use `/data-science mode=analysis` for notebooks and dashboards, `/data-science mode=ml` for ML experiments, and `/data-engineering mode=dataops` for transformation and validation code.
+4. Stage 7: Validation. Use `/data-engineering mode=testing` (and `mode=observability`) for dashboard, pipeline, and drift validation, and `/ai-evaluation` when an AI system needs an evaluation dataset.
+5. Stage 8: Delivery. Commit and share notebooks, dashboards, and documentation with `/git-workflow` and `/documentation`.
 
 ## Starter Prompts
 
-Select the **Data Science and Engineering Coach** agent and confirm the analysis job:
-
 ```text
-Create a data analysis notebook for the Q4 sales transactions dataset in
-data/sales-q4-2025.parquet. Include data quality assessment, revenue trend
-analysis by product category and region, and customer cohort segmentation
-using RFM scoring.
+/data-science mode=analysis Create a data analysis notebook for the Q4 sales
+transactions dataset in data/sales-q4-2025.parquet. Include data quality
+assessment, revenue trend analysis by product category and region, and customer
+cohort segmentation using RFM scoring.
 ```
 
-Select the **Data Science and Engineering Coach** agent and confirm the catalog job:
-
 ```text
-Catalog the customer event ingestion pipeline. Source is a Kafka topic with
-Avro encoding, target is a Delta Lake table. Capture entities, relationships,
-sensitivity classification, and a dataset profile covering timestamp
-normalization and null-check quality rules.
+/data-engineering mode=catalog Catalog the customer event ingestion pipeline.
+Source is a Kafka topic with Avro encoding, target is a Delta Lake table.
+Capture entities, relationships, sensitivity classification, and a dataset
+profile covering timestamp normalization and null-check quality rules.
 ```
 
-Select the **Data Science and Engineering Coach** agent and confirm the analysis job for a dashboard:
-
 ```text
-Build a dashboard for API latency and error rate metrics from the
-Prometheus endpoint at /metrics. Include P50/P95/P99 latency percentiles,
-error rate breakdown by endpoint (5xx vs 4xx), and a 30-day daily active
-users trend.
+/data-science mode=analysis Build a dashboard for API latency and error rate
+metrics from the Prometheus endpoint at /metrics. Include P50/P95/P99 latency
+percentiles, error rate breakdown by endpoint (5xx vs 4xx), and a 30-day daily
+active users trend.
 ```
 
-Select the **Data Science and Engineering Coach** agent and confirm the evaluation job:
-
 ```text
-Build an evaluation dataset for our grounded support assistant. It answers
-from the product knowledge base, calls a ticket-lookup tool, and must refuse
-account changes. We evaluate in batch before each release.
+/ai-evaluation mode=scope Build an evaluation dataset for our grounded support
+assistant. It answers from the product knowledge base, calls a ticket-lookup
+tool, and must refuse account changes. We evaluate in batch before each release.
 ```
 
-Use `/rpi-research`:
-
 ```text
-Research data sources for predicting customer churn in the SaaS platform.
-Identify internal sources like usage telemetry and billing history,
-external benchmark datasets, data freshness requirements for daily
+/rpi phase=research Research data sources for predicting customer churn in the
+SaaS platform. Identify internal sources like usage telemetry and billing
+history, external benchmark datasets, data freshness requirements for daily
 granularity, and GDPR privacy constraints for EU customer data.
 ```
 
-## Key Agents and Workflows
+## Key Skills and Workflows
 
-| Agent or skill                         | Purpose                                                          | Docs                       |
-|----------------------------------------|------------------------------------------------------------------|----------------------------|
-| **Data Science and Engineering Coach** | Persistent data science and engineering coaching and job routing | Agent file                 |
-| **analysis-authoring**                 | Notebook and dashboard authoring and validation                  | Skill file                 |
-| **data-catalog**                       | Catalog entities, relationships, and profiles                    | Skill file                 |
-| **dataops**                            | Pipeline invariants, validation, and testing                     | Skill file                 |
-| **evaluation-design**                  | AI-system evaluation dataset design                              | Skill file                 |
-| **rpi-research**                       | Data source and pattern research                                 | [RPI workflow](../../rpi/) |
-| **rpi-plan**                           | Analytics pipeline planning                                      | [RPI workflow](../../rpi/) |
+| Skill              | How to Invoke                                                                      | Purpose                                                                   | Docs                                                             |
+|--------------------|------------------------------------------------------------------------------------|---------------------------------------------------------------------------|------------------------------------------------------------------|
+| `data-science`     | `/data-science mode=coach\|feasibility\|analysis\|ml\|problem-framing\|experiment` | Coaching, feasibility studies, EDA notebooks, dashboards, ML, MVE         | [Data Science](../../reference/skills/data/data-science)         |
+| `data-engineering` | `/data-engineering mode=catalog\|dataops\|testing\|observability\|synth-data`      | `DS_CATALOG_V1` catalogs, DataOps pipelines, tests, drift, synthetic data | [Data Engineering](../../reference/skills/data/data-engineering) |
+| `ai-evaluation`    | `/ai-evaluation mode=scope\|generate\|validate\|review\|metrics`                   | AI-system evaluation dataset design and metric selection                  | [AI Evaluation](../../reference/skills/data/ai-evaluation)       |
+| `rpi`              | `/rpi phase=research` or `/rpi phase=plan`                                         | Data source research and analytics pipeline planning                      | [RPI workflow](../../rpi/)                                       |
+| `git-workflow`     | `/git-workflow mode=commit\|pr-github\|pr-ado`                                     | Conventional commits and pull requests                                    | [Git Workflow](../../reference/skills/git/git-workflow)          |
 
-Skills complement the agents for cross-cutting workflows:
-
-| Skill        | Purpose                                                       | Invoke          |
-|--------------|---------------------------------------------------------------|-----------------|
-| git-commit   | Stage and commit changes with conventional message formatting | `/git-commit`   |
-| pull-request | Create a pull request with structured description             | `/pull-request` |
-
-Python environment management follows the `uv` virtual environment instructions for reproducible analysis environments.
+Use repository-level instructions under `.github/instructions/` (or `pyproject.toml` and `ruff` configuration) when your team enforces project-specific Python and `uv` conventions.
 
 ## Tips
 
-| Do                                                       | Don't                                                       |
-|----------------------------------------------------------|-------------------------------------------------------------|
-| Confirm the catalog job to define entities before coding | Jump straight to notebook coding without data understanding |
-| Let the coach route analysis work to its owning skill    | Create raw notebooks without documentation cells            |
-| Confirm the testing job before shipping a dashboard      | Deploy dashboards without functional validation             |
-| Research data sources with `/rpi-research` first         | Assume data availability without investigation              |
-| Use `uv` for reproducible Python environments            | Install packages globally or skip environment isolation     |
+| Do                                                               | Don't                                                       |
+|------------------------------------------------------------------|-------------------------------------------------------------|
+| Run `/data-engineering mode=catalog` to define entities first    | Jump straight to notebook coding without data understanding |
+| Use `/data-science mode=analysis` for structured notebooks       | Create raw notebooks without documentation cells            |
+| Run `/data-engineering mode=testing` before shipping a dashboard | Deploy dashboards without functional validation             |
+| Research data sources with `/rpi phase=research` first           | Assume data availability without investigation              |
+| Use `uv` for reproducible Python environments                    | Install packages globally or skip environment isolation     |
 
 ## Related Roles
 
-* Data Scientist + Engineer: Analytics pipelines bridge data exploration with production integration. Engineers implement production-grade versions of prototype analyses. See the [Engineer Guide](engineer.md).
-* Data Scientist + TPM: Data requirements feed into product specifications. Analytics capabilities shape feature definitions. See the [TPM Guide](tpm.md).
+* Data Scientist + Engineer: Analytics pipelines bridge data exploration with production integration. Engineers implement production-grade versions of prototype analyses. See the [Engineer Guide](engineer).
+* Data Scientist + TPM: Data requirements feed into product specifications. Analytics capabilities shape feature definitions. See the [TPM Guide](tpm).
 
 ## Next Steps
 
 > [!TIP]
 > Browse the complete HVE Core inventory: [HVE Core](../../plugins/hve-core)
-> Set up your Python environment: [uv Projects](https://github.com/microsoft/hve-core/blob/main/.github/instructions/coding-standards/uv-projects.instructions.md)
+> Customize repository-specific Python instructions: [Customizing with Instructions](../../customization/instructions)
 > See how analytics fits the project lifecycle: [AI-Assisted Project Lifecycle](../lifecycle/)
 
 ---

@@ -3,7 +3,7 @@ title: 'Contributing Agents to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot agent files to hve-core'
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - contributing
@@ -95,38 +95,13 @@ Focus on agents that:
 | Cannot be merged     | Represent functionality too specialized or divergent to integrate into existing agents          |
 | Use standard tooling | Use widely-supported VS Code GitHub Copilot tools and MCP tools rather than custom integrations |
 
-### Model Version Requirements
-
-All agents **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`). The catalog defines which models are available in GitHub Copilot and which providers are accepted via the `providerAllowlist` field. Catalog membership is a validity check; use it alongside the responsibility-based profile selection in [Model Selection for Subagents](#model-selection-for-subagents) rather than as a free choice among catalog entries.
-
-Accepted: A canonical profile scalar (see below) or any other model in the catalog whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`, when a narrow, disclosed override justifies deviating from the canonical scalar
-
-Not Accepted: Models not present in the catalog, models from providers outside the `providerAllowlist`, custom/fine-tuned models, models with `retiring` or `retired` status
-
 ### Model Selection for Subagents
 
-The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** for GitHub.com, the Copilot CLI, and supported IDEs. When omitted, a subagent inherits the invoking parent's model, and a directly invoked agent uses the current session or model-picker selection.
+Reusable `.agent.md` subagents omit static `model:` frontmatter so callers can select from live subagent tool options at dispatch time (following one precedence: host and explicit user restrictions first, live tool options next, task complexity last).
 
-When a stable model is needed, select a responsibility profile first (High, Medium, or Low; see the "Choose the model profile" section of the `hve-builder` skill's `artifact-types.md` reference), then declare that profile's canonical scalar:
+The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** when specified. When omitted, a subagent inherits the invoking parent's model unless the caller passes an explicit `model` argument, and a directly invoked agent uses the current session or model-picker selection.
 
-```yaml
-# Low profile: bounded, literal, mechanical execution
-model: GPT-6 Luna (copilot)
-```
-
-```yaml
-# Medium profile: semantic discovery, authoring, or calibrated review
-model: GPT-6 Sol (copilot)
-```
-
-```yaml
-# Subagent that writes code — omit model to inherit session model
-# (no model property)
-```
-
-Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent, and the HVE Core model linter still reports an array as an error.
-
-Run `npm run lint:models` to validate model references against the catalog. It also reports an array-form `model` on an agent as an error.
+Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent.
 
 ## File Structure Requirements
 
@@ -231,7 +206,7 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 | Attribute | Details                                                                                               |
 |-----------|-------------------------------------------------------------------------------------------------------|
 | Purpose   | Specifies the AI model for this agent                                                                 |
-| Format    | Single scalar model name; an array breaks the Copilot CLI, and `npm run lint:models` rejects it       |
+| Format    | Single scalar model name (an array breaks older Copilot CLI builds)                                   |
 | Default   | Currently selected model in model picker when omitted (or the invoking parent's model for a subagent) |
 
 **`reasoning-effort`** (string enum)
@@ -593,9 +568,8 @@ Run these commands before submission (see [Common Standards - Common Validation]
 * `npm run lint:md`
 * `npm run spell-check`
 * `npm run lint:md-links`
-* `npm run lint:models` (when the agent sets `model`)
 * `npm run lint:artifact-portability` (flags workspace-root `.github` paths and `#file:` directives)
-* `npm run docs:generate` (required when adding a new agent; scaffolds the reference page under `docs/reference/agents/`)
+* `npm run docs:generate` (required when adding a new agent to scaffold the reference page under `docs/reference/agents/`)
 * `npm run lint:asset-docs`
 
 All checks **MUST** pass before merge.

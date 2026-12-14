@@ -3,7 +3,7 @@ title: Experimental skills (opt-in)
 description: Install opt-in experimental skills for Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration.
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - Copilot plugin
@@ -26,7 +26,7 @@ Register the `microsoft/hve-core` marketplace once, then run:
 copilot plugin install hve-experimentation@hve-core
 ```
 
-In VS Code, choose `hve-experimentation` in the same marketplace. Because this plugin is opt-in, installing `hve-core` does not include it; install `hve-experimentation` separately when you want these skills.
+In VS Code, choose `hve-experimentation` in the same marketplace. Because this plugin is opt-in, installing `hve-core` does not include it. Install `hve-experimentation` alongside either All (`hve-core`) or core focused plugins when you want these skills.
 
 ## Included Skills
 

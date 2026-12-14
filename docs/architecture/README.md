@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Architecture Overview"
 pagination_label: Architecture Overview
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - architecture
@@ -78,9 +78,17 @@ User-facing documentation guides teams through installation, configuration, and 
 
 ### GitHub Assets
 
-The `.github/` directory contains workflow definitions, issue templates, and the AI artifacts that define Copilot behavior. Instructions files provide context-specific guidance that Copilot applies when working with certain file types or directories. Agents define specialized personas for different tasks. All artifact types are organized into `{package-id}` subdirectories by convention (e.g., `.github/agents/hve-core/`, `.github/instructions/coding-standards/`).
+The `.github/` directory contains workflow definitions, issue templates, and the
+AI artifacts that define Copilot behavior. Distributable components live under
+`.github/plugins/<topic>/` (for example, `.github/plugins/base/skills/rpi/rpi/`
+and `.github/plugins/delivery/instructions/hve-core/`), while
+repository-maintainer-only files sit directly under
+`.github/{agents,instructions,skills}/`. Instruction files provide scoped
+workflow, documentation, and governance rules that Copilot applies when working
+with matching files. Guard-isolated subagents handle specialized read-only or
+draft-only tasks dispatched by owning skills.
 
-Skills package executable utilities with cross-platform scripts and domain-specific guidance; each skill is self-contained with a SKILL.md file describing capabilities and usage patterns. User-invocable skills also run as slash commands, such as `/rpi-research`, which give users reusable starting points for common operations. By convention, skills are organized under `.github/skills/{package-id}/{skill-name}/`.
+Skills package executable utilities with cross-platform scripts and domain-specific guidance. Each skill is self-contained with a `SKILL.md` file describing capabilities and usage patterns. User-invocable skills also run as slash commands, such as `/rpi phase=research` or `/code-review`, giving users reusable starting points for common operations. By convention, distributable skills live under `.github/plugins/<topic>/skills/<collection>/<skill-name>/`.
 
 ### MCP Configuration
 

@@ -864,9 +864,7 @@ handler. HTTP API overrides are limited to explicit loopback development mode.
 
 The catalog uses an extended 11-row format that adds **Source** (verbatim citation), **Trust Boundary Crossed**, and **Detection** to the standard STRIDE row template.
 
-Mural-specific facts are sourced from `https://developers.mural.co/public/docs/oauth` (fetched 2026-05-10).
-
-The verbatim quotes and validation log are recorded in [`.copilot-tracking/research/2026-05-10/oauth-stride-threat-model-validation-research.md`](https://github.com/microsoft/hve-core/blob/main/.copilot-tracking/research/2026-05-10/oauth-stride-threat-model-validation-research.md).
+Mural-specific facts are sourced from [Mural OAuth documentation](https://developers.mural.co/public/docs/oauth) (verified 2026-05-10).
 
 External standards are cited inline.
 

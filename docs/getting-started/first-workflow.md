@@ -3,7 +3,7 @@ title: Your First Full Workflow
 description: Hands-on tutorial using Research, Plan, Implement, and Review to create a validation script
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - getting started
@@ -18,31 +18,31 @@ estimated_reading_time: 12
 > Step 3 of 4 in the [Getting Started Journey](./).
 
 Build a validation script using the Research → Plan → Implement → Review
-workflow. You'll create a PowerShell script that checks whether the Getting
+workflow. You will create a PowerShell script that checks whether the Getting
 Started journey contains its four required pages.
 
 > [!TIP]
 > This tutorial uses a PowerShell script as the example task. The RPI
-> methodology works identically with any language. If PowerShell isn't
+> methodology works identically with any language. If PowerShell is not
 > relevant to you, substitute your own small task: a utility function,
-> a configuration validator, a documentation checker. The prompts
+> a configuration validator, or a documentation checker. The prompts
 > adapt to whatever you describe.
 
 ## Prerequisites
 
-* VS Code with GitHub Copilot Chat and HVE Core installed (see [Installing HVE Core](install))
+* VS Code with GitHub Copilot Chat (or Copilot CLI) and HVE Core installed (see [Installing HVE Core](install))
 * This repository cloned locally
 * Basic familiarity with GitHub Copilot
 * About 20 minutes to complete
 
 ## The Task
 
-You'll create:
+You will create:
 
-* `scripts/linting/Test-GettingStartedJourney.ps1` - validation script
+* `scripts/linting/Test-GettingStartedJourney.ps1`: validation script
 * npm script entry in `package.json`
 
-Multiple unknowns make RPI a good fit for this task: existing script patterns, PowerShell conventions, npm integration, output format. Research first reduces guesswork.
+Multiple unknowns make RPI a good fit for this task: existing script patterns, PowerShell conventions, npm integration, and output format. Researching first reduces guesswork.
 
 > [!IMPORTANT]
 > Complex changes can produce plausible code that misses repository conventions.
@@ -53,37 +53,41 @@ Multiple unknowns make RPI a good fit for this task: existing script patterns, P
 
 > [!TIP]
 > Steps 1 and 2 ([Your First Interaction](first-interaction) and
-> [Your First Research](first-research)) cover the basics. If you've
-> already completed them or have experience with HVE Core agents, continue
+> [Your First Research](first-research)) cover the basics. If you have
+> already completed them or have experience with HVE Core skills, continue
 > below.
 
 The `/clear` command resets Copilot's conversational context between phases.
 Each phase can start fresh because dated RPI artifacts carry evidence and
-decisions forward. This tutorial invokes the four phase skills separately so
-you can see each responsibility and artifact. If you installed HVE Core as a
-plugin, VS Code shows these skills with the plugin name in front, such as
-`/hve-core:rpi-research`.
+decisions forward. This tutorial invokes the four phases separately with
+`/rpi phase=<phase>` so you can inspect each responsibility and artifact.
+
+In Copilot CLI (or with a repository copy in VS Code), invoke `/rpi` directly.
+With the plugin installed in VS Code, include the plugin prefix:
+`/hve-core:rpi` for All (`hve-core`) or `<installed-focused-plugin>:rpi` such
+as `/hve-base:rpi` for `hve-base`.
 
 > [!NOTE]
-> A context reset is useful when a long conversation is no longer serving the
-> task; it is not required between every phase. See
+> A context reset is useful when a long conversation stops serving the active
+> task. It is not required between every phase. See
 > [Context Engineering](../rpi/context-engineering) for the full explanation.
 
 ## Phase 1: Research
 
-### Invoke rpi-research
+### Invoke Research
 
 1. Open Copilot Chat (`Ctrl+Alt+I` on Windows and Linux or
-   `Control+Command+I` on macOS)
-1. Type `/rpi-research` to activate the Research phase skill
+   `Control+Command+I` on macOS) or Copilot CLI.
+2. Invoke `/rpi phase=research` (or `/hve-core:rpi phase=research` in VS Code
+   with All installed, `/hve-base:rpi phase=research` with `hve-base`).
 
 ### Your Research Prompt
 
 Copy and paste this prompt:
 
 ```text
-Research what's needed to create a PowerShell script for this repository that
-validates the required Getting Started journey pages exist.
+/rpi phase=research Research what is needed to create a PowerShell script for
+this repository that validates the required Getting Started journey pages exist.
 
 Consider:
 * Existing PowerShell script patterns in scripts/linting/
@@ -93,9 +97,9 @@ Consider:
 * Expected output format (exit codes, messages)
 ```
 
-### What You'll Get
+### What You Will Get
 
-`rpi-research` analyzes the codebase and returns findings about:
+`/rpi phase=research` analyzes the codebase and returns findings about:
 
 * Existing PowerShell scripts and their patterns
 * PSScriptAnalyzer settings and conventions
@@ -117,17 +121,18 @@ From the research output, identify:
 
 ## Phase 2: Plan
 
-### Clear and Invoke rpi-plan
+### Clear and Invoke Plan
 
-1. Type `/clear` if the research conversation has accumulated unrelated context
-1. Type `/rpi-plan` to activate the Plan phase skill
+1. Type `/clear` if the research conversation has accumulated unrelated context.
+2. Invoke `/rpi phase=plan` (or `/hve-core:rpi phase=plan` in VS Code).
 
 ### Your Planning Prompt
 
 Copy the research artifact path from Phase 1, then use it in this prompt:
 
 ```text
-Create an implementation plan to add a Getting Started journey validation script.
+/rpi phase=plan Create an implementation plan to add a Getting Started journey
+validation script.
 
 Research evidence:
 * .copilot-tracking/research/<date>/<task-slug>-research.md
@@ -143,11 +148,11 @@ Requirements:
 
 ### Plan Output
 
-`rpi-plan` creates a structured plan with:
+`/rpi phase=plan` creates a structured plan with:
 
 * A sequenced phase checklist
 * Checkable requirements and dependencies
-* A critique disposition unless you explicitly skip it
+* A critique disposition unless you explicitly skip it (or you can run standalone `/rpi phase=critique` on complex plans)
 * Validation expectations for implementation
 
 ### Your Plan Should Include
@@ -157,22 +162,22 @@ Requirements:
    * Print missing page paths
    * Exit with appropriate code
 
-1. Update `package.json`:
+2. Update `package.json`:
    * Add `"check:getting-started"` script
 
 ## Phase 3: Implement
 
-### Clear and Invoke rpi-implement
+### Clear and Invoke Implement
 
-1. Type `/clear` if the planning conversation has accumulated unrelated context
-1. Type `/rpi-implement` to activate the Implement phase skill
+1. Type `/clear` if the planning conversation has accumulated unrelated context.
+2. Invoke `/rpi phase=implement` (or `/hve-core:rpi phase=implement` in VS Code).
 
 ### Your Implementation Prompt
 
 Copy the plan path from Phase 2, then use it in this prompt:
 
 ```text
-Implement the approved Getting Started journey validation plan.
+/rpi phase=implement Implement the approved Getting Started journey validation plan.
 
 Plan:
 * .copilot-tracking/plans/<date>/<task-slug>-plan.md
@@ -182,12 +187,12 @@ Follow the plan, record implementation evidence, and run its targeted checks.
 
 ### Watch It Work
 
-`rpi-implement` will:
+`/rpi phase=implement` executes the approved scope:
 
-1. Follow the dependency-ready plan tasks
-1. Create a dated changes record
-1. Update plan completion markers only after evidence exists
-1. Run and record the plan's validation checks
+1. Follows dependency-ready plan tasks
+2. Creates a dated changes record
+3. Updates plan completion markers only after evidence exists
+4. Runs and records the plan's validation checks
 
 ## Verify Your Work
 
@@ -221,10 +226,10 @@ Rename-Item docs/getting-started/first-research.md.bak first-research.md
 
 ## Phase 4: Review
 
-### Clear and Invoke rpi-review
+### Clear and Invoke Review
 
-1. Type `/clear` if the implementation conversation has accumulated unrelated context
-1. Type `/rpi-review` to activate the Review phase skill
+1. Type `/clear` if the implementation conversation has accumulated unrelated context.
+2. Invoke `/rpi phase=review` (or `/hve-core:rpi phase=review` in VS Code).
 
 ### Your Review Prompt
 
@@ -232,7 +237,7 @@ Copy the plan and changes paths from the preceding phases, then use them in
 this prompt:
 
 ```text
-Review the completed Getting Started journey validation work.
+/rpi phase=review Review the completed Getting Started journey validation work.
 
 Plan:
 * .copilot-tracking/plans/<date>/<task-slug>-plan.md
@@ -245,43 +250,49 @@ Compare the implementation and validation evidence with every plan requirement.
 
 ### Review Output
 
-`rpi-review` writes a dated acceptance record under
-`.copilot-tracking/reviews/logs/`. It reports review execution separately from
-the outcome and routes any implementation, decision, or evidence gaps to the
-appropriate next action.
+`/rpi phase=review` dispatches a fresh-context review by default and writes a
+dated acceptance record under `.copilot-tracking/reviews/logs/`. It reports
+review execution separately from the outcome and routes any implementation,
+decision, or evidence gaps to the appropriate next action. For subtractive
+simplification after review, you can also run `/rpi phase=refine`.
 
-## Alternative: Coordinated Lifecycle with RPI Agent
+For standalone code reviews of any pull request, branch diff, commit, or local
+changes outside an RPI plan, use `/code-review` (`/hve-core:code-review` in VS
+Code). When your host supports canvases, `/code-review` opens the Code Review
+canvas (`hve-core-code-review`) beside the chat.
 
-The four-skill workflow above separates research, planning, implementation, and
-review. This is useful while learning RPI because you see the evidence each
-phase produces.
+## Alternative: Full Lifecycle with `/rpi phase=full`
 
-For day-to-day work, invoke
-[`/rpi`](../reference/skills/rpi/).
-It coordinates the same lifecycle phases and includes Review and Follow-up
-when the task reaches those stages.
+The four single-phase runs above separate research, planning, implementation,
+and review so you can inspect the evidence each phase produces.
 
-To compare the experience, invoke `/rpi` in chat and try
-this prompt:
+For day-to-day multi-phase work, invoke
+[`/rpi phase=full`](../reference/skills/rpi/) (`/hve-core:rpi phase=full` in
+VS Code with All, or `/hve-base:rpi phase=full` with `hve-base`). It
+coordinates the complete resumable lifecycle (Plan, Implement, Review, and
+Follow-up, plus optional Challenge, Research, Critique, and Refine) from one
+session state record.
 
-> Create a PowerShell script that validates the required Getting Started journey
-> pages exist. Place it at scripts/linting/Test-GettingStartedJourney.ps1, add an
-> npm script entry, validate the result, and review it against the plan.
+To compare the experience, try this prompt:
 
-RPI Agent coordinates the applicable skills without requiring manual agent
-switches between phases.
+```text
+/rpi phase=full Create a PowerShell script that validates the required Getting
+Started journey pages exist. Place it at
+scripts/linting/Test-GettingStartedJourney.ps1, add an npm script entry,
+validate the result, and review it against the plan.
+```
 
-If your host shows canvases, the agent also opens the RPI Workflow canvas,
-where you can watch this task move through each phase and answer the decisions
-it leaves to you. The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas) guide
-shows this same task in the canvas, from research to follow-up.
+If your host shows canvases, `/rpi phase=full` opens the RPI Workflow canvas
+(`hve-core-rpi-workflow`), where you can watch the task move through each phase
+and answer decisions. The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas)
+guide shows this same task in the canvas from research through follow-up.
 
 ## What You Learned
 
-* Use `/clear` when accumulated context no longer serves the next phase.
-* Research reduces unknowns by discovering patterns before coding.
-* The plan gives `rpi-implement` clear requirements, acting as a specification.
-* The changes record gives Review implementation and validation evidence.
+* Use `/clear` when accumulated context stops serving the next phase.
+* `/rpi phase=research` reduces unknowns by discovering patterns before coding.
+* `/rpi phase=plan` gives `/rpi phase=implement` clear requirements as a contract.
+* The changes record gives `/rpi phase=review` implementation and validation evidence.
 * Durable artifacts bridge phases without depending on chat history.
 
 ## Troubleshooting
@@ -291,13 +302,13 @@ shows this same task in the canvas, from research to follow-up.
 | PowerShell not found  | Ensure `pwsh` is installed and in PATH                                                     |
 | npm script not found  | Check `package.json` was saved                                                             |
 | Wrong pages checked   | Verify the script targets the four `docs/getting-started/` journey pages                   |
-| A phase lacks context | Name the preceding durable artifact; see [Context Engineering](../rpi/context-engineering) |
+| A phase lacks context | Name the preceding durable artifact. See [Context Engineering](../rpi/context-engineering) |
 
 ## Next Step
 
-You've completed your first full RPI cycle. The methodology works the same
-way for any task: research the unknowns, plan the approach, implement from
-the plan.
+You have completed your first full RPI cycle. The methodology works the same
+way for any task: research unknowns, plan the approach, implement from the
+plan, and verify independently.
 
 Continue your journey through the
 [New Contributor Milestones](../hve-guide/roles/new-contributor#milestone-3-independent-workflow),

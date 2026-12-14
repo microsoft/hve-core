@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Getting Started with HVE Core"
 pagination_label: Getting Started with HVE Core
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - github copilot
@@ -17,20 +17,20 @@ keywords:
 estimated_reading_time: 5
 ---
 
-You've installed HVE Core. What now?
+You have installed HVE Core. Here is how to put it to work.
 
-You can start using agents immediately, and some of them will produce good
-results right away. Most of HVE Core's value, though, comes from a methodology
-called RPI (Research, Plan, Implement, Review) that changes how you collaborate
-with AI. Instead of asking AI to "write the code," you ask it to research first,
-plan second, implement third, and review last.
+You can invoke HVE Core skills immediately, and many tasks complete in a single
+turn. Most of HVE Core's value comes from RPI (Research, Plan, Implement,
+Review), a methodology that separates investigation, planning, execution, and
+independent verification. Instead of asking AI to write code right away, you
+research unknowns first, plan second, implement third, and review last.
 
 This guide walks you through four steps, each building on the last:
 
 | Step                                                   | What You Do                                                | Time    |
 |--------------------------------------------------------|------------------------------------------------------------|---------|
-| [First Interaction](first-interaction)                 | Talk to an agent, see it respond                           | 1 min   |
-| [First Research](first-research)                       | Use `/rpi-research` on your own codebase                   | 5 min   |
+| [First Interaction](first-interaction)                 | Invoke `/rpi` in Copilot Chat or CLI and see it respond    | 1 min   |
+| [First Research](first-research)                       | Use `/rpi phase=research` on your own codebase             | 5 min   |
 | [First Full Workflow](first-workflow)                  | Run a complete Research, Plan, Implement, and Review cycle | 20 min  |
 | [Growing with HVE](../hve-guide/roles/new-contributor) | Progress through four milestones toward independent use    | Ongoing |
 
@@ -38,7 +38,7 @@ This guide walks you through four steps, each building on the last:
 > Already comfortable with AI-assisted development? Skip to
 > [First Full Workflow](first-workflow) or invoke
 > [`/rpi`](../reference/skills/rpi/) for either a single phase
-> (`phase=research`, `plan`, `implement`, `review`) or a full resumable lifecycle.
+> (`phase=research`, `phase=plan`, `phase=implement`, `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, or `phase=walkthrough`) or a full resumable lifecycle (`phase=full`). In VS Code with the plugin installed, use `/hve-core:rpi` (or `/hve-base:rpi` for the focused base plugin). For standalone code reviews of a PR, branch, or local diff, use `/code-review` (`/hve-core:code-review` in VS Code).
 
 Need installation help? The [Installation Guide](install) covers every
 route. The quickest is the
@@ -51,12 +51,13 @@ Review [HVE Core Identity and Channels](packages) to choose a source channel or 
 
 ### Installation Issues
 
-#### Agent not available
+#### Agent or skill not available
 
-* Confirm the chat uses the Copilot harness: Copilot appears at the start of the chat title. HVE Core doesn't support VS Code's Local harness
+* Confirm the chat uses the Copilot harness: Copilot appears at the start of the chat title. HVE Core does not support VS Code's Local harness
 * Ensure GitHub Copilot is installed and you are signed in
 * Run `Developer: Reload Window` from the Command Palette (`Ctrl+Shift+P` on Windows and Linux or `Cmd+Shift+P` on macOS)
 * Check that HVE Core is installed: the plugin appears on the **Plugins** page of the Agent Customizations editor, or the extension shows as installed in the Extensions view
+* Remember that plugin skills carry the plugin name prefix in VS Code, such as `/hve-core:rpi` or `/hve-base:rpi`
 
 #### Copilot not discovering customizations
 
@@ -86,21 +87,21 @@ Copy the scripts you need to your project's `scripts/` directory and adjust path
 
 * Start the journey: [Your First Interaction](first-interaction)
 * Learn the [RPI Workflow](../rpi/) for complex tasks
-* Browse [available agents](../reference/agents/) for the full catalog
+* Browse [available skills](../reference/skills/) and [guard-isolated subagents](../reference/agents/) for the full catalog
 
 ## Design Thinking Path
 
 For projects requiring user-centered requirements discovery before implementation:
 
-* [Design Thinking Guide](../design-thinking/): Start here for DT overview
-* [Using the DT Coach](../design-thinking/dt-coach): Learn to use the dt-coach agent
-* [DT to RPI Integration](../design-thinking/dt-rpi-integration): Transition from DT to implementation
+* [Design Thinking Guide](../design-thinking/): Start here for a Design Thinking overview
+* [Using Design Thinking](../design-thinking/dt-coach): Learn to run Design Thinking coaching with `/design-thinking`
+* [DT to RPI Integration](../design-thinking/dt-rpi-integration): Transition from Design Thinking to RPI implementation
 
 ## See Also
 
-* [Installation Guide](install) - Every install route and how to choose one
-* [MCP Configuration](mcp-configuration) - Configure Model Context Protocol servers
-* [Role Guides](../hve-guide/roles/) - Find your role-specific guide
+* [Installation Guide](install): Every install route and how to choose one
+* [MCP Configuration](mcp-configuration): Configure Model Context Protocol servers
+* [Role Guides](../hve-guide/roles/): Find your role-specific guide
 
 ---
 

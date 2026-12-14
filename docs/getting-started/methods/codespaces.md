@@ -3,7 +3,7 @@ title: GitHub Codespaces Installation
 description: Set up HVE Core in GitHub Codespaces with committed plugin defaults or a cloned copy
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - codespaces
@@ -16,7 +16,7 @@ keywords:
 estimated_reading_time: 8
 ---
 
-GitHub Codespaces runs your repository in a cloud container with no access to your local file system, so setups that depend on a peer directory or a host bind mount don't work there. Start by committing `.github/copilot/settings.json` with the HVE Core plugin defaults. That needs no clone, and Copilot offers HVE Core to everyone who opens the repository in a codespace. If you need a pinned or customized copy, use the [clone option](#clone-option) instead.
+GitHub Codespaces runs your repository in a cloud container with no access to your local file system, so setups that depend on a peer directory or a host bind mount do not work there. Start by committing `.github/copilot/settings.json` with the HVE Core plugin defaults. That needs no clone, and Copilot offers HVE Core to everyone who opens the repository in a codespace. If you need a pinned or customized copy, use the [clone option](#clone-option) instead.
 
 ## When to Use This Method
 
@@ -29,9 +29,9 @@ GitHub Codespaces runs your repository in a cloud container with no access to yo
 
 ❌ **Consider alternatives when:**
 
-* You also need local devcontainer support → [Multi-Root Workspace](multi-root.md)
-* Your team needs version control → [Submodule](submodule.md)
-* You're using local VS Code only → [Peer Clone](peer-clone.md)
+* You also need local devcontainer support → [Multi-Root Workspace](multi-root)
+* Your team needs version control → [Submodule](submodule)
+* You are using local VS Code only → [Peer Clone](peer-clone)
 
 ## Why Other Methods Don't Work in Codespaces
 
@@ -64,11 +64,11 @@ The clone option's `postCreateCommand` clones HVE Core into `.hve-core/` inside 
 
 ## Quick Start
 
-For the fastest setup, commit the plugin defaults in Steps 1 and 2 below. To copy selected HVE Core components into your repository's own `.github` folders instead, ask an agent to use the included `hve-core-installer` skill, which records what it copied in `.hve-tracking.json`.
+For the fastest setup, commit the plugin defaults in Steps 1 and 2 below. To copy HVE Core components into your repository's own `.github` folders instead, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code), which records what it copied in `.hve-tracking.json`.
 
 ## Manual Setup
 
-These steps set up the plugin defaults. Use one install route at a time: when HVE Core arrives by more than one route, for example the plugin and the VS Code extension, or the plugin and a declared clone, Copilot lists its agents more than once in the subagent list.
+These steps set up the plugin defaults. Use one install route at a time: when HVE Core arrives by more than one route, for example the plugin and the VS Code extension, or the plugin and a declared clone, Copilot lists its skills and subagents more than once.
 
 > [!NOTE]
 > If you added `chat.*Locations` settings for HVE Core, such as `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations`, remove them from `.vscode/settings.json` and from `customizations.vscode.settings` in `devcontainer.json`. Copilot does not need them, and VS Code still forwards files from those locations, which adds a second route.
@@ -112,8 +112,7 @@ git push
 ### Step 4: Validate Installation
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I`) with the Copilot agent harness, which is the default.
-2. Open the agent picker and confirm `RPI Agent` is listed.
-3. Type `/` and confirm HVE Core skills appear with the plugin prefix, such as `/hve-core:rpi-research`.
+2. Type `/` and confirm HVE Core skills appear with the plugin prefix, such as `/hve-core:rpi` and `/hve-core:code-review` (or `/hve-base:rpi` for focused `hve-base`).
 
 ## Clone Option
 
@@ -144,13 +143,14 @@ Declare the clone's folders in `.github/copilot/settings.json`. If the file has 
 
 ```json
 {
-  "agentDirectories": [".hve-core/.github/plugins/base/agents"],
   "skillDirectories": [".hve-core/.github/plugins/base/skills"],
   "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
 }
 ```
 
-This example selects RPI and HVE Builder. For all topics, load the root plugin instead of listing the conventional directories: those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/.github/plugins/<topic>/agents"]`.
+
+For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
 The settings file has these limits:
 
@@ -161,7 +161,7 @@ The settings file has these limits:
 
 ### Rebuild and Validate
 
-Commit `.gitignore`, `devcontainer.json`, and the settings file. Then create a new codespace, or run **Codespaces: Rebuild Container** from the Command Palette (`Ctrl+Shift+P`) in an existing one. Open the agent picker and confirm `RPI Agent` is listed, then type `/` and confirm skills such as `/rpi-research` or `/hve-core:rpi-research` appear.
+Commit `.gitignore`, `devcontainer.json`, and the settings file. Then create a new codespace, or run **Codespaces: Rebuild Container** from the Command Palette (`Ctrl+Shift+P`) in an existing one. Open Copilot Chat, type `/`, and confirm skills such as `/rpi` or `/hve-core:rpi` appear.
 
 ## Complete Configuration Examples
 
@@ -190,7 +190,7 @@ These examples are for the clone option and pair with the settings file from [De
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
 
-  "postCreateCommand": "if [ ! -d .hve-core ]; then git clone --depth 1 https://github.com/microsoft/hve-core.git .hve-core; fi; if [ -d .hve-core/.github/agents ]; then echo '✅ HVE Core ready'; else echo '⚠️ HVE Core missing'; fi",
+  "postCreateCommand": "if [ ! -d .hve-core ]; then git clone --depth 1 https://github.com/microsoft/hve-core.git .hve-core; fi; if [ -d .hve-core/.github/plugins/base/skills ]; then echo '✅ HVE Core ready'; else echo '⚠️ HVE Core missing'; fi",
 
   "postStartCommand": "cd .hve-core && git pull --ff-only 2>/dev/null || echo 'Update skipped'"
 }
@@ -257,7 +257,7 @@ To always get the latest version on rebuild:
 For the clone option:
 
 ```bash
-ls .hve-core/.github/agents
+ls .hve-core/.github/plugins/base/skills
 ```
 
 #### Check postCreateCommand ran
@@ -268,7 +268,7 @@ Look at the codespace creation log for clone output or errors.
 
 **Network issues:** Try rebuilding the codespace.
 
-**GitHub rate limiting:** Ensure you're authenticated:
+**GitHub rate limiting:** Ensure you are authenticated:
 
 ```bash
 gh auth status
@@ -276,9 +276,9 @@ gh auth status
 
 ### Settings Not Applied
 
-If the clone exists but its agents don't appear, check `.github/copilot/settings.json`:
+If the clone exists but its skills do not appear, check `.github/copilot/settings.json`:
 
-* Use relative paths inside the checkout, such as `.hve-core/.github/agents`. Absolute paths such as `/workspaces/hve-core/.github/agents` are rejected.
+* Use relative paths inside the checkout, such as `.hve-core/.github/plugins/base/skills`. Absolute paths such as `/workspaces/hve-core/.github/plugins/base/skills` are rejected.
 * Trust the workspace folder. Declared folders load only in a trusted workspace.
 * Switch to the plugin defaults if you need path-specific instructions. Loading them from declared folders is not confirmed.
 
@@ -305,7 +305,7 @@ Or add the `postStartCommand` from [Auto-Update on Codespace Start](#auto-update
 | Local devcontainers        | ⚠️  Works but consider other methods                             |
 | Team sharing               | ✅  Plugin defaults offered to everyone who opens the repository |
 | Portable paths             | ✅  Relative paths inside the checkout                           |
-| Path-specific instructions | ⚠️  Not confirmed from declared folders; use the plugin defaults |
+| Path-specific instructions | ⚠️  Not confirmed from declared folders. Use the plugin defaults |
 | Version pinning            | ⚠️  Clone option with a release tag                              |
 | Offline support            | ❌  Requires network during creation                             |
 | Setup complexity           | ✅  Low (one committed settings file)                            |
@@ -324,9 +324,9 @@ Replace `<release-tag>` with a tag from the repository's [Releases](https://gith
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) - Try HVE Core with a real task
-* [Multi-Root Workspace](multi-root.md) - For dual local + Codespaces support
-* [Submodule](submodule.md) - For team version control
+* [Your First Workflow](../first-workflow): Try HVE Core with a real task
+* [Multi-Root Workspace](multi-root): For dual local + Codespaces support
+* [Submodule](submodule): For team version control
 
 ---
 

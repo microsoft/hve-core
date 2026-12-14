@@ -3,7 +3,7 @@ title: 'Contributing Instructions to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot instruction files to hve-core'
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - contributing
@@ -34,43 +34,42 @@ Create an instructions file when you need to:
 
 ### Location
 
-Instruction files are typically organized in a package subdirectory by convention:
+Instruction files are organized by plugin package under `.github/plugins/<topic>/instructions/<collection>/` for distributable rules, or directly under `.github/instructions/` for repository-maintainer-only rules:
 
 ```text
-.github/instructions/
-├── {package-id}/
-│   └── your-instructions.instructions.md   # Package-scoped
-├── coding-standards/
-│   ├── language.instructions.md             # Language-specific
-│   └── {language}/
-│       └── language.instructions.md         # Language with subdirectory
-├── shared/
-│   └── cross-package.instructions.md        # Shared across packages
-└── hve-core/
-    └── markdown.instructions.md               # Package-scoped (distributed)
+.github/plugins/<topic>/instructions/
+├── backlog/
+│   └── backlog-guardrails.instructions.md     # Backlog mutation guardrails
+├── hve-core/
+│   ├── markdown.instructions.md               # Markdown formatting conventions
+│   └── writing-style.instructions.md          # Voice and tone conventions
+├── planning/
+│   └── telemetry-overlay.instructions.md      # OpenTelemetry guidance
+└── security/
+    └── vex-standards.instructions.md          # OpenVEX mutation rules
 ```
 
 > [!IMPORTANT]
-> Files placed directly at the root of `.github/instructions/` (without a subdirectory) are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files in subdirectories like `hve-core/`, `ado/`, and `shared/` are eligible for distribution.
+> Files placed directly at the root of `.github/instructions/` (without a plugin package directory) are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files inside `.github/plugins/<topic>/instructions/<collection>/` are eligible for distribution.
 
 <!-- markdownlint-disable-next-line MD028 -->
 
 > [!NOTE]
-> Tracked instructions beneath a `.github/instructions/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked instructions beneath `.github/plugins/<topic>/instructions/<collection>/` are included automatically when `npm run plugin:sync` derives root `plugin.json` and focused manifests.
 
 #### Examples
 
-* `.github/instructions/coding-standards/uv-projects.instructions.md`
-* `.github/instructions/hve-core/markdown.instructions.md`
-* `.github/instructions/coding-standards/csharp/csharp.instructions.md`
-* `.github/instructions/coding-standards/bash/bash.instructions.md`
+* `.github/plugins/delivery/instructions/hve-core/markdown.instructions.md`
+* `.github/plugins/delivery/instructions/hve-core/writing-style.instructions.md`
+* `.github/plugins/delivery/instructions/backlog/backlog-guardrails.instructions.md`
+* `.github/plugins/trust-and-safety/instructions/security/vex-standards.instructions.md`
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `uv-projects.instructions.md`
-* Be specific about target: `csharp-tests.instructions.md`
-* Include domain prefix when needed: `adr-standards.instructions.md`
-* Avoid generic names: `code.instructions.md` ❌ → `uv-projects.instructions.md` ✅
+* Use lowercase kebab-case: `backlog-guardrails.instructions.md`
+* Be specific about target: `telemetry-overlay.instructions.md`
+* Include domain prefix when needed: `vex-standards.instructions.md`
+* Avoid generic names: `code.instructions.md` ❌ → `api-contract-rules.instructions.md` ✅
 
 ### File Format
 

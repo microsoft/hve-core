@@ -31,7 +31,9 @@ VS Code shows a session's harness at the start of its chat title. To switch, sta
 
 ## Install the Plugin
 
-The `hve-core` plugin carries the complete set, including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas). Choose [a focused topic](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. The marketplace registration follows `main`.
+The `hve-core` plugin carries all four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas) and the Code Review canvas (`hve-core-code-review`). Choose [one or more focused plugins](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. Do not combine All (`hve-core`) with the core focused plugins.
+
+Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The marketplace registration follows `main`.
 
 To install it in VS Code:
 
@@ -89,11 +91,11 @@ Commit `.github/copilot/settings.json` to a repository to offer HVE Core to ever
 
 The Copilot harness treats this file as the repository's plugin defaults. Each person can still turn the plugin off on the **Plugins** page, and enterprise-managed settings take precedence. The key under `extraKnownMarketplaces` must be `hve-core` because that is the marketplace's name.
 
-Teams that need only specific topics can enable one or more [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` instead of `"hve-core@hve-core": true`; do not combine All with focused plugins.
+Teams that need only specific topics can enable one or more [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` instead of `"hve-core@hve-core": true`. Do not combine All (`hve-core`) with the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`). Opt-in `"hve-experimentation@hve-core": true` can coexist with either All or core focused plugins.
 
 ## Copy HVE Core Into Your Repository
 
-Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `/hve-setup` skill, which ships with the plugin and the extension. Ask an agent to use it, and it walks you through four steps:
+Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `/hve-setup` skill (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code), which ships with the plugin and the extension. Invoke `/hve-setup` and it walks you through four steps:
 
 1. Clone or pin the HVE Core version to adopt.
 2. Confirm that the installer copies every component declared by root `plugin.json`.
@@ -123,7 +125,7 @@ For any folder that VS Code can read, open the Agent Customizations editor, sele
 ### Literal Folders in `.github/copilot/settings.json`
 
 For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can list topic folders in `.github/copilot/settings.json`.
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`); topics that also ship guard-isolated subagents (`delivery`, `planning`, and `security`) include `"agentDirectories": ["lib/hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that also ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) include `"agentDirectories": ["lib/hve-core/.github/plugins/<topic>/agents"]`.
 The traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
 
 ```json
