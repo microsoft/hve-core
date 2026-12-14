@@ -12,6 +12,11 @@ user-invocable: true
 
 State the desired outcome.
 
+## Success Criteria
+
+* Criterion one
+* Criterion two
+
 ## Flow
 
 1. Step one.
@@ -21,11 +26,6 @@ State the desired outcome.
 
 * Required input
 * Optional constraint
-
-## Success Criteria
-
-* Criterion one
-* Criterion two
 
 ## Constraints
 
@@ -44,7 +44,3 @@ Describe the next owner or state.
 ## Final Response Contract
 
 Describe the required return shape.
-
----
-
-*🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*

@@ -111,10 +111,6 @@ agents:
     path: '.github/plugins/sdlc-git/agents/project-planning/subagents/github-backlog-executor.agent.md'
     class: unknown
     cost_tier: light
-  - slug: hve-builder-review
-    path: '.github/plugins/base/agents/hve-core/subagents/hve-builder-review.agent.md'
-    class: unknown
-    cost_tier: light
   - slug: hve-demo-material
     path: '.github/agents/experimental/hve-demo-material.agent.md'
     class: unknown
