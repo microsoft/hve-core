@@ -36,10 +36,9 @@ This guide walks you through four steps, each building on the last:
 
 > [!TIP]
 > Already comfortable with AI-assisted development? Skip to
-> [First Full Workflow](first-workflow) or select
-> [RPI Agent](../reference/agents/hve-core/rpi-agent)
-> or run `/rpi` for a coordinated lifecycle, or use `/rpi-research`, `/rpi-plan`,
-> `/rpi-implement`, and `/rpi-review` for direct phase work.
+> [First Full Workflow](first-workflow) or invoke
+> [`/rpi`](../reference/skills/rpi/) for either a single phase
+> (`phase=research`, `plan`, `implement`, `review`) or a full resumable lifecycle.
 
 Need installation help? The [Installation Guide](install) covers every
 route. The quickest is the

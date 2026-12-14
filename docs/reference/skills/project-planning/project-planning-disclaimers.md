@@ -1,9 +1,9 @@
 ---
 title: project-planning-disclaimers
 description: "Verbatim CAUTION notices for outcome hypotheses, ADRs, PRDs, and BRDs. Use the section for the active planner or deliverable."
-sidebar_position: 14
+sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill

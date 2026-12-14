@@ -1,9 +1,9 @@
 ---
 title: Project Planning/Backlog Guardrails
-description: "Require the backlog-management destination, authorization, sanitization, and review controls before a tracker-bound mutation from a backlog tracking root"
+description: "Require the backlog skill destination, authorization, sanitization, and review controls before a tracker-bound mutation from a backlog tracking root"
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Require the backlog-management destination, authorization, sanitization, and review controls before a tracker-bound mutation from a backlog tracking root
+Require the backlog skill destination, authorization, sanitization, and review controls before a tracker-bound mutation from a backlog tracking root
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

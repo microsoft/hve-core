@@ -1,9 +1,9 @@
 ---
 title: security-planning
 description: "Security planning and plan-drift analysis for STRIDE, standards, controls, backlog handoff, current findings, and TM7 generation."
-sidebar_position: 19
+sidebar_position: 13
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill

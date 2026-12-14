@@ -1,9 +1,9 @@
 ---
 title: rai-planner
 description: "RAI Planner identity protocol and on-demand reference pack covering Phase 1 capture, Phase 2 risk classification and the optional Mural board bootstrap, Phase 5 impact assessment, and Phase 6 review and backlog handoff."
-sidebar_position: 16
+sidebar_position: 10
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill

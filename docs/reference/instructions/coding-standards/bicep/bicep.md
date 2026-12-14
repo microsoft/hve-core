@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Bicep/Bicep
-description: Bicep infrastructure-as-code authoring conventions
+description: Bicep infrastructure-as-code authoring conventions targeting Bicep 0.36+
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                            |
-|-------------|----------------------------------------------------------------------------------|
-| Kind        | instruction                                                                      |
-| Source      | `.github/plugins/sdlc/instructions/coding-standards/bicep/bicep.instructions.md` |
-| Invocation  | Applied automatically to `**/*.bicep, **/*.bicepparam, **/bicep/**`              |
-| Interactive | No                                                                               |
+| Field       | Value                                                                                |
+|-------------|--------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                          |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/bicep/bicep.instructions.md` |
+| Invocation  | Applied automatically to `**/*.bicep, **/*.bicepparam, **/bicep/**`                  |
+| Interactive | No                                                                                   |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Bicep infrastructure-as-code authoring conventions
+Bicep infrastructure-as-code authoring conventions targeting Bicep 0.36+
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

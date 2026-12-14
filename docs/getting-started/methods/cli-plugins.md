@@ -3,7 +3,7 @@ title: Copilot Plugin
 description: Install all HVE Core workflows or select focused plugins from the same Copilot marketplace
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-08
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - copilot plugin
@@ -75,7 +75,7 @@ copilot plugin install hve-core@hve-core
 
 VS Code also picks up plugins that Copilot CLI installs, so a CLI install covers both clients.
 
-For just Git, GitHub pull requests, and GitHub backlogs, use `copilot plugin install hve-sdlc-git@hve-core` **instead**. Installing a topic does not install its recommended companions. Installing All alongside a topic can make bare skill names ambiguous.
+For just Git workflows, pull and merge requests, multi-platform backlogs, documentation, and coding standards, use `copilot plugin install hve-delivery@hve-core` **instead**. Installing a topic does not install its recommended companions. Installing All alongside a topic can make bare skill names ambiguous.
 
 ## Update an Installed Plugin
 

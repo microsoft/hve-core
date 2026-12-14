@@ -3,7 +3,7 @@ title: copilot-otel-metrics
 description: "Set up GitHub Copilot OpenTelemetry capture: configure the VS Code export settings, generate a local Grafana stack and dashboard, or generate the Azure collector, infrastructure, and dashboard for an organization."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-21
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                                               |
 |-------------|-----------------------------------------------------------------------------------------------------|
 | Kind        | skill                                                                                               |
-| Source      | `.github/skills/experimental/copilot-otel-metrics`                                                  |
+| Source      | `.github/plugins/experimentation/skills/experimental/copilot-otel-metrics`                          |
 | Invocation  | Invoked directly as `/copilot-otel-metrics`; model invocation is disabled, so agents do not load it |
 | Interactive | No                                                                                                  |
 <!-- END AUTO-GENERATED: metadata -->

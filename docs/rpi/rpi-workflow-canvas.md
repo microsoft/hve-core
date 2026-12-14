@@ -306,7 +306,7 @@ The [canvas README](https://github.com/microsoft/hve-core/blob/main/.github/plug
 
 * [Using RPI Together](using-together) walks through a complete RPI lifecycle.
 * [Your First Full Workflow](../getting-started/first-workflow) builds the same docs README check step by step.
-* [RPI Agent](../reference/agents/hve-core/rpi-agent) describes the agent's modes and state.
+* [RPI skill](../reference/skills/rpi/) describes the skill's phases, modes, and state.
 * [HVE Core plugin](../plugins/hve-core) lists what the plugin installs, including this canvas.
 
 ---

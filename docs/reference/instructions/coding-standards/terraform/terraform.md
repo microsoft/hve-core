@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Terraform/Terraform
-description: Terraform infrastructure-as-code authoring conventions
+description: "Terraform 1.6+ infrastructure-as-code authoring, module, naming, expression, and state conventions"
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-05
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                                    |
-|-------------|------------------------------------------------------------------------------------------|
-| Kind        | instruction                                                                              |
-| Source      | `.github/plugins/sdlc/instructions/coding-standards/terraform/terraform.instructions.md` |
-| Invocation  | Applied automatically to `**/*.tf, **/*.tfvars, **/terraform/**`                         |
-| Interactive | No                                                                                       |
+| Field       | Value                                                                                        |
+|-------------|----------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                  |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/terraform/terraform.instructions.md` |
+| Invocation  | Applied automatically to `**/*.tf, **/*.tfvars, **/terraform/**`                             |
+| Interactive | No                                                                                           |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Terraform infrastructure-as-code authoring conventions
+Terraform 1.6+ infrastructure-as-code authoring, module, naming, expression, and state conventions
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

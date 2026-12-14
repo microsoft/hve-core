@@ -59,7 +59,7 @@ function expectedComponentCount(entry: PluginManifest): number {
 const packageCards = loadPackageCards(pluginLocatorPath);
 
 describe("loadPackageCards against the canonical plugin manifest", () => {
-  it("derives each stable card from its own locator and plugin manifest", () => {
+  it("derives each package card from its own locator and plugin manifest", () => {
     expect(packageCards).toEqual(catalog.plugins.map(({ name, source }) => {
       const local = readManifest(source);
       return {
@@ -67,7 +67,9 @@ describe("loadPackageCards against the canonical plugin manifest", () => {
         title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
         description: local.description,
         href: `/docs/plugins/${name}`,
-        maturity: labelRegistry.stable,
+        maturity: name === "hve-experimentation"
+          ? labelRegistry.experimental
+          : labelRegistry.stable,
         artifacts: expectedComponentCount(local),
         contents: expectedContents(local),
       };

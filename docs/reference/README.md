@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Reference"
 pagination_label: Reference
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-13
 ms.topic: overview
 keywords:
   - reference
@@ -19,7 +19,7 @@ This page lists the generated reference documentation, grouped by asset kind.
 
 | Category                               | Assets |
 |----------------------------------------|--------|
-| [Agents](agents/README.md)             | 47     |
-| [Instructions](instructions/README.md) | 40     |
-| [Skills](skills/README.md)             | 104    |
+| [Agents](agents/README.md)             | 38     |
+| [Instructions](instructions/README.md) | 36     |
+| [Skills](skills/README.md)             | 79     |
 <!-- END AUTO-GENERATED: index -->

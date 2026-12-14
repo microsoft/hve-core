@@ -1,9 +1,9 @@
 ---
 title: customer-card-render
 description: Generate customer-card slide content YAML from Design Thinking canonical artifacts
-sidebar_position: 4
+sidebar_position: 3
 author: Microsoft
-ms.date: 2026-10-27
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
