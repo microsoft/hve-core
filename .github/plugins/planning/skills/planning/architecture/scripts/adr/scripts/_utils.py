@@ -35,11 +35,14 @@ def safe_resolve(path: Path, allow_roots: list[Path]) -> Path:
     """
     if has_traversal_segments(path):
         raise ValueError(f"path '{path}' contains traversal segments")
-    resolved = path.expanduser().resolve()
+    try:
+        resolved = path.expanduser().resolve()
+    except RuntimeError as exc:
+        raise ValueError(f"path '{path}' cannot expand home directory: {exc}") from exc
     for root in allow_roots:
         try:
             root_resolved = root.expanduser().resolve()
-        except OSError:
+        except (OSError, RuntimeError):
             continue
         try:
             if resolved.is_relative_to(root_resolved):

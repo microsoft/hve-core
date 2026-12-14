@@ -116,6 +116,7 @@ def test_fuzz_harness_importable() -> None:
         b"# Title\n## Context\n## Drivers\n## Options\n## Decision\n## Consequences\n## References\n",
         b"valid-slug",
         b"../traversal/path",
+        b"~\x13",
         b"",
     )
     for idx, target in enumerate(FUZZ_TARGETS):
