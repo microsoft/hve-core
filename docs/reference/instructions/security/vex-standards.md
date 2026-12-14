@@ -1,9 +1,9 @@
 ---
 title: Security/Vex Standards
-description: "VEX document standards: canonical rule reference, licensing posture, author-of-record contract, and document mutation contract for OpenVEX management - Brought to you by microsoft/hve-core"
-sidebar_position: 5
+description: "Guardrail pointer for OpenVEX document edits under security/vex/ directing agents to the supply-chain skill's canonical VEX standards and fail-closed status logic."
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                               |
 |-------------|-------------------------------------------------------------------------------------|
 | Kind        | instruction                                                                         |
-| Source      | `.github/plugins/sdlc-security/instructions/security/vex-standards.instructions.md` |
+| Source      | `.github/plugins/security/instructions/security/vex-standards.instructions.md`      |
 | Invocation  | Applied automatically to `**/security/vex/**, **/.copilot-tracking/security/vex/**` |
 | Interactive | No                                                                                  |
 <!-- END AUTO-GENERATED: metadata -->
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-VEX document standards: canonical rule reference, licensing posture, author-of-record contract, and document mutation contract for OpenVEX management - Brought to you by microsoft/hve-core
+Guardrail pointer for OpenVEX document edits under security/vex/ directing agents to the supply-chain skill's canonical VEX standards and fail-closed status logic.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

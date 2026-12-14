@@ -1,7 +1,7 @@
 ---
 title: Hve Core/Writing Style
 description: "Writing style conventions for voice, tone, clarity, and language in Markdown content"
-sidebar_position: 6
+sidebar_position: 5
 author: Microsoft
 ms.date: 2026-12-13
 ms.topic: reference

@@ -1,7 +1,7 @@
 ---
 title: hve-builder
 description: "Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding."
-sidebar_position: 3
+sidebar_position: 1
 author: Microsoft
 ms.date: 2026-12-13
 ms.topic: reference

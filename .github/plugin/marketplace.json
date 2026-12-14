@@ -54,7 +54,7 @@
     {
       "name": "hve-delivery",
       "source": "./.github/plugins/delivery",
-      "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and language coding standards.",
+      "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, incident investigation and RCA, and language coding standards.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -69,13 +69,15 @@
         "git",
         "backlog",
         "documentation",
+        "investigation",
+        "root-cause-analysis",
         "coding-standards"
       ]
     },
     {
-      "name": "hve-sdlc",
-      "source": "./.github/plugins/sdlc",
-      "description": "Root cause analysis, causal evidence likelihood, and statistical hypothesis testing. Pair with hve-base and hve-delivery for RPI, Git, backlog, and coding standards.",
+      "name": "hve-planning",
+      "source": "./.github/plugins/planning",
+      "description": "Author requirements (BRD/PRD/hypothesis/proposals/risk), architecture (ADRs, WAF reviews, C4, diagrams, SLOs, ISA-95, telemetry), Design Thinking, UX, data engineering, data science, AI evaluation, engagement reporting, and presentation media.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -86,35 +88,22 @@
       "license": "MIT",
       "keywords": [
         "hve",
-        "sdlc",
-        "root-cause-analysis"
+        "planning",
+        "requirements",
+        "architecture",
+        "design-thinking",
+        "ux",
+        "data-engineering",
+        "data-science",
+        "ai-evaluation",
+        "engagement-reporting",
+        "media"
       ]
     },
     {
-      "name": "hve-project-planning",
-      "source": "./.github/plugins/project-planning",
-      "description": "Author and review ADRs, BRDs, PRDs, architecture diagrams, SLOs, UX plans, and experiments. Pair with hve-base and hve-delivery for RPI research and backlog execution.",
-      "version": "3.2.2",
-      "author": {
-        "name": "Microsoft",
-        "url": "https://www.microsoft.com"
-      },
-      "homepage": "https://github.com/microsoft/hve-core",
-      "repository": "https://github.com/microsoft/hve-core",
-      "license": "MIT",
-      "keywords": [
-        "hve",
-        "project-planning",
-        "adr",
-        "brd",
-        "prd",
-        "architecture"
-      ]
-    },
-    {
-      "name": "hve-sdlc-security",
-      "source": "./.github/plugins/sdlc-security",
-      "description": "Plan and review application security, software supply chain security (SSSC), privacy, Responsible AI, and accessibility. Pair with hve-base for code review.",
+      "name": "hve-security",
+      "source": "./.github/plugins/security",
+      "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -129,6 +118,7 @@
         "security-review",
         "sssc",
         "supply-chain",
+        "vex",
         "privacy",
         "responsible-ai",
         "accessibility"
