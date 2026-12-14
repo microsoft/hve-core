@@ -52,7 +52,7 @@ array position:
 ## Usage
 
 ```bash
-cd .github/skills/experimental/mural
+cd .github/plugins/experimentation/skills/experimental/mural
 uv sync --group fuzz --group dev
 uv run python tests/fuzz_harness.py tests/corpus/
 ```
