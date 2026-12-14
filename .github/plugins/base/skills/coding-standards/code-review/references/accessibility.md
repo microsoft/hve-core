@@ -21,4 +21,4 @@ Record which checks relied on static inspection versus runtime interaction, acce
 
 ## Completion
 
-Record the inspection methods and remaining runtime gaps in `observations`. Stop `unavailable` when required framework references cannot be loaded.
+Record the inspection methods and remaining runtime gaps in `observations`. Stop `unavailable` with a blocking limitation and leave required coverage incomplete when `accessibility` (from `hve-trust-and-safety` or All) or its required framework references cannot be loaded. Never substitute ad-hoc checks as completed required coverage.

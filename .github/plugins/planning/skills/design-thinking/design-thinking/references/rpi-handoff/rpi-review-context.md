@@ -37,7 +37,6 @@ When reviewing DT artifacts, add these checks to the standard review checklist:
 * Perspectives from all identified stakeholder groups are represented, not just the most obvious
 * Claims trace to research data (Method 2+) or acknowledged assumptions (Method 1) for evidence grounding
 * Content encourages revisiting and refining without framing backward movement as regression
-* Token budgets follow artifact limits: ambient (coaching identity, quality constraints, review context) ≤800; method ≤1,500; deep ≤2,500 tokens
 
 ## Anti-Patterns to Flag
 
@@ -57,7 +56,7 @@ When reviewing DT artifacts, add these checks to the standard review checklist:
 |----------|--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | Critical | Violations that invalidate downstream work | Skipped exit signals, wrong space assignment, unresolved conflicting markers passed downstream                            |
 | Major    | Violations that degrade artifact quality   | Directive language, missing stakeholders, single-source conclusions, missing confidence markers, over-polished prototypes |
-| Minor    | Stylistic or structural issues             | Leaked internal reasoning in Speak layer, ideal-only testing conditions, token budget slightly exceeded                   |
+| Minor    | Stylistic or structural issues             | Leaked internal reasoning in Speak layer, ideal-only testing conditions                                                   |
 
 These criteria complement co-loaded instruction files (`dt-quality-constraints`, `dt-coaching-identity`, `dt-method-sequencing`, `dt-rpi-handoff-contract`): reference their content during review rather than duplicating it.
 

@@ -2,7 +2,7 @@
 title: Synthetic Data Operation Contract
 description: Versioned preflight, lineage, subgroup-evidence, result, and guarded local replacement contract for synthetic-data generation
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 ---
 
@@ -22,7 +22,7 @@ authority.
 
 Validate records with
 [`synthetic-data-operation-v1.schema.json`](../../assets/synthetic-data-operation-v1.schema.json)
-and the `validate` command in `scripts/synthetic_data_operation.py`.
+and the `validate` command in `scripts/dataops/scripts/synthetic_data_operation.py`.
 
 ## Preflight Record
 
@@ -73,21 +73,26 @@ Field lineage identifies each output field exactly once and records one disposit
 * `derived`: value is computed from one or more source or generated values
 * `dropped`: planned source field is deliberately absent from output
 
-`transformed` and `derived` entries require a transformation reference. Other
-dispositions omit it unless a reviewed contract revision adds a new semantic rule.
-Records carry references and identities, not raw field values.
+Every lineage entry must include the `transformation_ref` key (it is a required nullable
+field in the schema). `transformed` and `derived` entries supply a non-empty
+transformation reference string. `copied`, `generated`, and `dropped` entries must set
+`transformation_ref` to `null` rather than omitting the key. Records carry references and
+identities, not raw field values.
 
 ## Result Record
 
 A result record references the exact preflight revision and records:
 
-* Observed source and output SHA-256 digests
+* Observed source and output SHA-256 digests (`observed_source_digest` is nullable)
 * Actual field lineage
-* One explicit result for every activated subgroup
-* Validation checks using `passed`, `failed`, `insufficient`, `not-measured`, or
-  `not-applicable`
-* Commit state and `rollback-available`, `unchanged-original`, `committed-new-output`,
-  `external-change-preserved`, or `not-applicable` evidence
+* One explicit result entry in `subgroup_results` for every activated subgroup
+* Validation checks in `validation_evidence` using `passed`, `failed`, `insufficient`,
+  `not-measured`, or `not-applicable`
+* Commit state and evidence state matching the legal pairs enforced by
+  `scripts/dataops/scripts/synthetic_data_operation.py`:
+  * `replace-local`: `("not-attempted", "unchanged-original")`, `("failed", "unchanged-original")`, or `("committed", "rollback-available")`
+  * `new-output`: `("not-attempted", "not-applicable")` or `("committed", "committed-new-output")`
+  * When `commit.state` is `committed`, `previous_result_revision`, `target_digest`, `predecessor_ref`, and `predecessor_digest` must all be non-null. When `commit.state` is not `committed`, `previous_result_revision` must be `null`.
 
 For `replace-local`, the caller supplies a not-attempted result revision and a contained
 `--final-result` destination. A successful commit publishes a distinct immutable
@@ -95,9 +100,11 @@ successor result at that destination. Its `previous_result_revision` identifies 
 supplied result, while `preflight_revision` retains the exact authorizing preflight.
 The five-field command summary references, but does not replace, this full result.
 
-Missing subgroup evidence is never success. Every activated subgroup has an explicit
-`passed`, `failed`, `insufficient`, or `not-measured` result. `not-applicable` is valid
-only when the qualified preflight did not activate subgroup evaluation.
+Missing subgroup evidence is never success. Every activated subgroup requires an explicit
+`passed`, `failed`, `insufficient`, or `not-measured` entry in `subgroup_results`
+(`not-applicable` is rejected for any activated subgroup). When the qualified preflight
+did not activate subgroup evaluation (`activated_subgroups: []`), `subgroup_results` must
+be empty (`[]`).
 
 ## Local Replacement State Model
 
@@ -110,16 +117,16 @@ under a caller-approved local root. Before replacement, the commit adapter:
 4. Stages and synchronizes candidate bytes beside the target.
 5. Validates commit readiness, then performs one local replacement.
 
-Every failure before the replacement leaves the entry target bytes unchanged and records
-`unchanged-original` evidence, except an observed external target change, which records
-`external-change-preserved` and does not overwrite those newer bytes. The adapter
-rechecks the target and predecessor digests immediately before replacement. This narrows
-but does not eliminate the user-space check-to-replace race; the local filesystem offers
-no compare-and-swap guarantee here.
+Every failure before the replacement leaves the entry target bytes unchanged and reports
+`unchanged-original` in command-summary categories, except an observed external target
+change, which reports `external-change-preserved` and does not overwrite those newer
+bytes. The adapter rechecks the target and predecessor digests immediately before
+replacement. This narrows but does not eliminate the user-space check-to-replace race
+because the local filesystem offers no compare-and-swap guarantee here.
 
 A committed replacement records the target digest and recoverable predecessor evidence.
 The target replacement is the canonical commit. Successor-result publication follows it
-and is not atomic with it; publication failure reports target and predecessor digests and
+and is not atomic with it. Publication failure reports target and predecessor digests and
 retains the predecessor for recovery. Directories, links, remote stores, network shares,
 databases, APIs, and multi-target publication are unsupported.
 

@@ -33,7 +33,7 @@ Do not treat this grouping as a frozen catalog. Evaluator names, availability, a
 
 For each selected metric, record three things: why this system needs it, what priority it carries relative to the others, and what threshold or qualitative bar counts as acceptable. A metric with no stated bar produces a number nobody can act on.
 
-For every risk named in the confirmed interview summary, record the metric selected to detect it. Keep an unmeasured risk visible and state that no detecting metric is available rather than omitting the row. This is detection coverage, not risk assessment: do not assign severity, likelihood, tier, or approval. Route those decisions to `/rai`.
+For every risk named in the confirmed interview summary, record the metric selected to detect it. Keep an unmeasured risk visible and state that no detecting metric is available rather than omitting the row. This is detection coverage, not risk assessment: do not assign severity, likelihood, tier, or approval. Route those decisions to `/responsible-ai` when installed (or record the formal-review requirement when `hve-trust-and-safety` is absent).
 
 Use the following shape in the metric plan:
 

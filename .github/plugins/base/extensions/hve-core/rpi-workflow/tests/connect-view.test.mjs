@@ -113,6 +113,16 @@ describe('Not connected screen', () => {
         assert.equal(render().querySelector('details').hasAttribute('open'), false);
     });
 
+    it('points the Not connected help to a full /rpi session', () => {
+        const root = render({ ui: { ...idle, helpOpen: true } });
+        const helpText = textOf(root.querySelector('.connect-help-body'));
+        assert.match(helpText, /\/rpi/);
+        assert.match(helpText, /phase=full/);
+        assert.match(helpText, /Full RPI sessions write tracking state/);
+        assert.doesNotMatch(helpText, /RPI Agent/);
+        assert.equal(byKey(root, 'connect-copy-details').getAttribute('title'), 'Copies the details above without file paths');
+    });
+
     it('renders a calm waiting view without bug-report framing for waiting-for-rpi', () => {
         const calls = [];
         const root = render({
@@ -123,6 +133,7 @@ describe('Not connected screen', () => {
         assert.equal(root.querySelector('h2').textContent, 'Waiting for RPI session to start');
         assert.ok(root.classList.contains('is-waiting'));
         assert.match(textOf(root), /e4adbad9-32cb-4c2e-8e3c-b4fd96cfdcfb/);
+        assert.match(textOf(root), /\/rpi phase=full writes the first RPI state file/);
         assert.match(textOf(root), /connects automatically/);
         assert.match(textOf(root), /\/work\/new-repo\/\.copilot-tracking/);
         assert.equal(root.querySelector('details'), null, 'no Still seeing this? / report a bug card');

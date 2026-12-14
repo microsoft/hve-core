@@ -78,7 +78,7 @@ export function notConnectedView(model, act) {
             h('p', { class: 'connect-lead' },
                 'No ', h('code', { class: 'connect-path', text: '.copilot-tracking/' }), ' state exists yet for ',
                 model.boundSession ? ['Copilot session ', h('code', { class: 'connect-path', text: model.boundSession })] : 'this workspace',
-                '. This canvas connects automatically as soon as the session writes its first RPI state file.'),
+                '. Starting /rpi phase=full writes the first RPI state file. This canvas connects automatically after that file is written.'),
             model.detail ? h('p', { class: 'connect-note' }, 'Watching ', h('code', { class: 'connect-path', text: model.detail }), '.') : null,
             model.picker && act.picker
                 ? h('div', { class: 'connect-step connect-sessions' }, copilotSessionsPicker(model.picker, { idPrefix: 'connect', title: 'Show a session\'s RPI work', headingClass: 'connect-step-title', ...act.picker }))
@@ -116,10 +116,10 @@ export function notConnectedView(model, act) {
             h('div', { class: 'connect-help-body' },
                 h('p', null, h('strong', { text: 'Why: ' }), REASONS[model.reason] ?? 'The canvas has no RPI session to show.', model.detail ? [' It looked for ', h('code', { class: 'connect-path', text: model.detail }), '.'] : null),
                 h('ol', { class: 'connect-steps' },
-                    h('li', { text: 'Check that the chat uses the RPI Agent or an rpi skill. They work with RPI sessions and connect the canvas.' }),
+                    h('li', { text: 'Check that the chat runs the /rpi skill in a full session (phase=full). Full RPI sessions write tracking state and connect this canvas.' }),
                     h('li', { text: "Ask the agent to connect the canvas, as above. It can also open the canvas again with the session's state file." }),
                     h('li', null, 'If it keeps happening, tell the hve-core maintainers: ', keyedLink(bugReportUrl(details), 'report a bug', 'connect-report'), ' with the details below, or ', keyedLink(CONTRIBUTING, 'contribute a fix', 'connect-contribute'), ' to microsoft/hve-core.')),
                 h('pre', { class: 'connect-details', tabindex: '0', 'aria-label': 'Details for a bug report', dataset: { key: 'connect-details' } }, h('code', { text: details })),
                 h('div', { class: 'btn-row' },
-                    button('Copy details', { iconName: 'copy', onClick: () => act.copyDetails(details), title: 'Copies the details above; they include no file paths', attrs: { 'data-key': 'connect-copy-details' } })))));
+                    button('Copy details', { iconName: 'copy', onClick: () => act.copyDetails(details), title: 'Copies the details above without file paths', attrs: { 'data-key': 'connect-copy-details' } })))));
 }

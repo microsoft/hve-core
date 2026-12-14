@@ -149,7 +149,7 @@ Items handed to another session that no canvas has confirmed after an hour show 
 
 The status area at the bottom of the document shows two delivery notices. In the canvas whose chat relayed items, a notice that begins "Relayed to" names the session until this chat's agent takes them, and that notice can be dismissed. It is also announced, unless the send that relayed the items already said so. An item that may have been sent shows a notice that asks you to check the chat it names; those items are never sent again, and you can discard them once you have checked.
 
-The RPI Agent checks the canvas with `take_feedback` at its checkpoints and collects what you queued. When it asks you a question, it offers Answered in the canvas: choose it after you answer here, and the agent collects your answers before it goes on.
+The `/rpi` skill checks the canvas with `take_feedback` at its checkpoints and collects what you queued. When it asks you a question, it offers Answered in the canvas: choose it after you answer here, and the agent collects your answers before it goes on.
 
 The chat shows your message, then a line such as "RPI canvas 3WF0 sent 3 items: 1 suggested edit, 1 answer, and 1 comment." The agent receives the full message:
 
@@ -219,7 +219,7 @@ A website source reads as the research file wrote it, with its link labeled by i
 Relative links in research, plans, changes records, and reviews, such as a task's References, open the same way. A code span after the link's colon, as in `` [path](path): `symbol` ``, sets the place. The file sheet for a change offers Show the file and Open in VS Code.
 
 Cross-repo and external code citations (such as `repo@ref:path/to/file.ts`, `owner/repo@ref:path`, or `../other-repo/file.ts`) render cleanly with an external repository badge without warning.
-A plain workspace-relative path that is not a file in this workspace appears in the problems list so the RPI Agent can fix it.
+A plain workspace-relative path that is not a file in this workspace appears in the problems list so the `/rpi` skill can fix it.
 The research template asks for each code location as a workspace-relative path (or repo-prefixed external reference) followed by its heading or symbol in backticks, with several locations separated by semicolons.
 
 ## Requirements
@@ -234,11 +234,11 @@ The canvas ships in the hve-core Copilot plugin. The hve-core VS Code extension 
 
 Sessions started in the hve-core repository also load the canvas from the project entry `.github/extensions/rpi-workflow/extension.mjs`, which imports this packaged extension. When the hve-core plugin is also installed, the host can list two providers for `hve-core-rpi-workflow`. Both run the same module; pass the `extensionId` the host reports, such as `project:rpi-workflow`, when it asks which one to open.
 
-The RPI Agent retries an ambiguous capability lookup or open with a host-reported `extensionId`, keeps a still-available saved provider, and otherwise prefers the workspace/project provider when offered. It records the provider after a successful open and reuses it when reopening. A plugin-only workspace uses its offered provider, not an assumed project ID. If the provider-qualified attempt fails, the agent reports the reason and recovery action while continuing without the canvas.
+The `/rpi` skill retries an ambiguous capability lookup or open with a host-reported `extensionId`, keeps a still-available saved provider, and otherwise prefers the workspace/project provider when offered. It records the provider after a successful open and reuses it when reopening. A plugin-only workspace uses its offered provider, not an assumed project ID. If the provider-qualified attempt fails, the agent reports the reason and recovery action while continuing without the canvas.
 
 ## Open the Canvas
 
-Ask the agent to open the RPI Workflow canvas, or choose it from the host's canvas list. The RPI Agent opens it by itself when the host offers it, on the state file of the task it is working on:
+Ask the agent to open the RPI Workflow canvas, or choose it from the host's canvas list. The `/rpi` skill opens it automatically during full sessions (`phase=full`) when the host offers it, on the state file of the task it is working on:
 
 ```json
 { "state": ".copilot-tracking/rpi-sessions/2026-10-23/rpi-workflow-canvas/rpi-workflow-canvas-state.json" }
@@ -344,7 +344,7 @@ A link the canvas cannot follow, a child its parent does not list, and a state f
 While a page is open, the canvas checks the task's files and the session's state files about every 1.5 seconds. It imports a change once the file has stopped changing between two checks, so a half-written file is skipped. Edits by the agent appear within a few seconds. When a file cannot be read, the canvas keeps the last good version and lists the problem above each phase.
 
 The canvas reports what it cannot read: decision rows not numbered `D1`, `D2`, and so on, decision blocks with no row or no options, citations the evidence log does not list, code evidence that cites a path missing from the workspace, tables without their expected columns, a research title that is still the slug, and a plan's Before or After diagram it can only show as source.
-These appear in the problems list and in `get_state`, and the RPI Agent fixes the ones in the files it is writing; older artifacts stay as they are.
+These appear in the problems list and in `get_state`, and the `/rpi` skill fixes the ones in the files it is writing while leaving older artifacts as they are.
 Plan diagrams draw as Mermaid flowcharts.
 A change map's boxes come from `subgraph` groups, one or two levels deep, each framed with its title; labels keep bold, italics, and `<code>` names; a tag line such as `changed · P24, P27` names the phases that make a change; dashed, thick, and dotted borders mark new, changed, and removed parts; and arrows, solid or dotted, bend around the parts between their ends.
 Boxes at different steps share space along the flow, so a layered map draws as layers, left to right or top to bottom; parts in a box keep their box's columns; arrow labels stay off box titles and parts; and box titles draw over arrows, haloed in the background.

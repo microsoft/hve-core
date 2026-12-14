@@ -200,7 +200,7 @@ The extension has no dependencies beyond Node.js built-ins and the host-provided
 npm run test:extensions
 ```
 
-PR validation discovers every directory under `.github/extensions/` that has an `extension.mjs` and test files, and runs its tests in the Node test lane whenever a file under `.github/extensions/` changes.
+PR validation discovers every extension directory that has an `extension.mjs` and test files under both `.github/extensions/` (repository project shims) and `.github/plugins/*/extensions/` (packaged plugin extensions), and runs those suites in the Node test lane whenever files under either extension tree change.
 
 To load working-tree changes in a session started in this repository, ask the agent to reload extensions, or run `/clear`, then reopen the canvas.
 

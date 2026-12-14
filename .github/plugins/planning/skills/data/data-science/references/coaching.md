@@ -54,7 +54,7 @@ Before transitioning jobs:
 Evaluate across every job whenever triggered; surface observations and concrete choices without blocking writes or deciding for the user:
 
 * **Privacy:** Personal, sensitive, or regulated data is catalogued, moved, analyzed, or persisted → offer `/privacy` for sensitivity classification, citation fields, and DPIA thresholds.
-* **Responsible AI:** An AI or ML system is designed, evaluated, or experimented on → offer `/rai` for risk framing, standards mapping, and scoped assessment when a risk surfaces.
+* **Responsible AI:** An AI or ML system is designed, evaluated, or experimented on → offer `/responsible-ai` (when `hve-trust-and-safety` or All is installed, or note that formal RAI review requires it) for risk framing, standards mapping, and scoped assessment when a risk surfaces.
 * **Telemetry:** Signals, metrics, traces, or logs are emitted or instrumented → offer `architecture (`mode=telemetry`)` for metric names, instruments, units, cardinality limits, and PII-safe telemetry conventions.
 
 ## RPI Depth Routing
