@@ -1,0 +1,42 @@
+{
+  "name": "hve-planning",
+  "description": "Author requirements (BRD/PRD/hypothesis/proposals/risk), architecture (ADRs, WAF reviews, C4, diagrams, SLOs, ISA-95, telemetry), Design Thinking, UX, data engineering, data science, AI evaluation, engagement reporting, and presentation media.",
+  "version": "3.2.2",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "planning",
+    "requirements",
+    "architecture",
+    "design-thinking",
+    "ux",
+    "data-engineering",
+    "data-science",
+    "ai-evaluation",
+    "engagement-reporting",
+    "media"
+  ],
+  "agents": [
+    "agents/reporting/subagents/outlook-drafter.agent.md"
+  ],
+  "rules": [
+    "instructions/planning/telemetry-overlay.instructions.md"
+  ],
+  "skills": [
+    "skills/data/ai-evaluation",
+    "skills/data/data-engineering",
+    "skills/data/data-science",
+    "skills/design-thinking/design-thinking",
+    "skills/design-thinking/ux-design",
+    "skills/media/presentation-media-production",
+    "skills/planning/architecture",
+    "skills/planning/requirements",
+    "skills/reporting/engagement-reporting"
+  ]
+}
