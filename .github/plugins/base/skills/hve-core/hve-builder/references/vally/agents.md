@@ -134,7 +134,7 @@ Every check asks an agent to report what a specific `.agent.md` artifact declare
 
 ## Cross-References
 
-* Skill index: [SKILL.md](../SKILL.md).
+* Skill index: [SKILL.md](../../SKILL.md).
 * Grader catalog and selection rules: [grader-catalog.md](./grader-catalog.md).
 * Refusal categories and regex source of truth: [refusal-taxonomy.md](./refusal-taxonomy.md).
 * Eval target routing for `agent` kind (per-slug stimulus files): [eval-suite-routing.md](./eval-suite-routing.md).

@@ -58,16 +58,16 @@ Assign exactly one repository-grounded disposition:
 
 * `Still needed`: current repository evidence shows the requested outcome is absent or incomplete, and no merged or closed work establishes completion, replacement, or intentional removal.
 * `Likely completed`: current default-branch evidence satisfies the extracted acceptance signals and merged pull-request, commit, or release evidence establishes how it was delivered.
-* `Superseded`: current repository evidence shows the named surface was removed, replaced, or intentionally abandoned, and identifies the replacement or decision history. Select `Superseded` only when repository history establishes BOTH states with distinct evidence: original delivery issue/PR and later removal/replacement issue/PR; otherwise use `Uncertain`.
+* `Superseded`: current repository evidence shows the named surface was removed, replaced, or intentionally abandoned, and identifies the replacement or decision history. Select `Superseded` only when repository history establishes both states: cite the original surface's delivery issue or pull request and the later removal or replacement issue or pull request. If either state cannot be established with distinct evidence, use `Uncertain`.
 * `Possible duplicate`: similarity outcome is `Match` or `Similar`, another open or closed issue requests the same outcome, and repository history does not establish a distinct remaining need. Advisory only.
 * `Needs correction`: the issue's title or body conflicts with verified current paths, names, behavior, or scope, while a corrected issue would still describe useful work.
 * `Uncertain`: acceptance signals are ambiguous, required searches cannot be completed, or current and historical evidence conflicts.
 
-For `Likely completed` or `Superseded`, recommend maintainer closure only after verifying cited acceptance evidence. For `Needs correction`, recommend specific title or body corrections citing current repository facts.
+For `Likely completed` or `Superseded`, recommend that a maintainer close the issue only after verifying cited acceptance evidence. For `Needs correction`, recommend specific title or body corrections citing current repository facts.
 
 ## Advisory Report
 
-Finalize one row for every selected issue as `Assessed` or `Deferred` before deriving the summary. Calculate assessed and deferred counts from those final statuses. Follow the summary with this compact issue index:
+Finalize one row for every selected issue as `Assessed` or `Deferred` before deriving the summary. Calculate the assessed and deferred counts from those final statuses. Derive the stop reason from the complete set of final deferred rows and account for every distinct deferral reason. Follow the summary with this compact issue index:
 
 | Issue | Similarity | Disposition | Status | Recommended next step |
 |-------|------------|-------------|--------|-----------------------|
@@ -94,7 +94,7 @@ Encode untrusted text before rendering Markdown: escape backslashes and pipe cha
 
 ## Approved Writeback
 
-Store interactive Grooming state under `.copilot-tracking/github-issues/backlog/<scope>/`. A grooming handoff may contain ONLY `Update` or `Comment` operations and at most one mutating operation per issue — never `Close`.
+Store interactive Grooming state under `.copilot-tracking/github-issues/backlog/<scope>/`. A grooming handoff may contain only `Update` or `Comment` operations and at most one mutating operation per issue. It never contains `Close`.
 
 * Require explicit per-field approval for proposed title or body changes.
 * For `Update`: permit ONLY `title` and `body` (at least one required); combine separately approved title and body into one operation.

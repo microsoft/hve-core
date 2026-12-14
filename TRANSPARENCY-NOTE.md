@@ -115,8 +115,8 @@ how that data is handled.
 
 Optional tools have separate data paths.
 [Mural](docs/reference/skills/experimental/mural.md),
-[Jira](docs/reference/skills/project-planning/jira.md), and
-[GitLab](docs/reference/skills/project-planning/gitlab.md) use configured APIs.
+[Jira (Backlog)](docs/reference/skills/backlog/backlog.md), and
+[GitLab (Git Workflow)](docs/reference/skills/git/git-workflow.md) use configured APIs.
 If you use a Microsoft AI Service covered by Microsoft Product Terms, follow the
 [Code of Conduct for Microsoft AI Services](https://learn.microsoft.com/legal/ai-code-of-conduct).
 That code governs covered services; it is not HVE Core's license or a substitute
