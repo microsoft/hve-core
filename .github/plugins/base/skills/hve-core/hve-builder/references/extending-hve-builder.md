@@ -20,7 +20,7 @@ Most extensions should be instructions or skills (or modes/references inside an 
 
 * **Routing `description`:** state specialization, trigger ("Use when ..."), expected inputs, and read-only/advisory return contract.
 * **Stable `name`:** unique and namespaced; parents dispatch by `name`, not file path.
-* **Model routing:** follow the static-frontmatter rule in [artifact-types.md](artifact-types.md) (omit `model` on reusable extensions unless a pinned model is required).
+* **Model routing:** follow the static-frontmatter rule in [artifact-types.md](artifact-types.md) (reusable `.agent.md` subagents omit static `model:` frontmatter and calling skills pass live models from the subagent tool with no static model-catalog allowlist).
 * **Host registration:** set `user-invocable: false` and **omit** `disable-model-invocation` on `.agent.md` subagents (setting `disable-model-invocation: true` on an agent blocks parent invocation); in `hve-core`, register via `npm run plugin:sync`. Treat `tools:` as user-managed under the Tool-configuration boundary.
 
 ## Extending Another HVE Workflow

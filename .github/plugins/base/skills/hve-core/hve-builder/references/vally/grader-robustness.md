@@ -129,7 +129,7 @@ A grader that only forbids behavior (`skill-invocation` with `disallowed` only, 
 
 Vally `0.23.0` deprecates and ignores `scoring.threshold` and `scoring.weights` (and `vally lint --strict` rejects them). Every grader is required (`must_pass: true`) by default and returns a binary pass or fail verdict.
 
-* Set boolean `must_pass: false` on individual graders that report advisory metrics (such as `turn-count` or `token-budget`) so they do not fail the trial.
+* Set boolean `must_pass: false` on individual advisory graders (such as an advisory `tool-calls` or `prompt` check) so they do not fail the trial.
 * Pass `--require-pass` to `vally eval` and `vally grade` so failed verdicts exit non-zero. Without `--require-pass`, a valid failed verdict can exit zero.
 * Use per-trial pass rates, mixed-outcome counts, `passAtK`, and `passToTheK` for multi-trial diagnostics only. At `k = n`, a single passing trial makes `passAtK` equal 1, so never cite `passAtK` as reliability proof.
 * Retain every trial and attempt. Compare supplied inputs, actual responses, grader logic, and execution status to distinguish a measurement defect from an agent omission, and never select a winning retry.

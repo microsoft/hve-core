@@ -27,7 +27,7 @@ Apply the rare-subagent criteria, `disable-model-invocation` harness distinction
 * **Delegate** independent parallel lanes, high-volume discovery/scanning, mechanical checks, and fresh-context verification via `general-purpose` subagents; **keep inline** single-file edits, low-volume lookups, and tightly coupled changes.
 * **Keep skills consolidated (`<30` skills):** prefer adding a mode or on-demand reference inside an existing domain skill (such as `rpi`, `hve-builder`, or `code-review`) over spawning a new standalone skill.
 * **Define the dispatch contract:** exact inputs, read/write boundaries, structured return fields, consuming step, and nested-dispatch policy.
-* **Static `.agent.md` frontmatter:** set `user-invocable: false` and **omit** `disable-model-invocation` on background subagents (setting `disable-model-invocation: true` on `.agent.md` blocks parent invocation). Omit `model` on reusable subagents so parents from any model family can select a family-matched model from live subagent tool options at dispatch time; set a scalar `model` only when the role requires a pinned model. Report an unsupported model or tier explicitly rather than silently substituting another.
+* **Static `.agent.md` frontmatter:** set `user-invocable: false` and **omit** `disable-model-invocation` on background subagents (setting `disable-model-invocation: true` on `.agent.md` blocks parent invocation). Reusable `.agent.md` subagents omit static `model:` frontmatter so calling skills pass live models from the subagent tool at dispatch time, with no static model-catalog allowlist. Report an unsupported model or tier explicitly rather than silently substituting another.
 
 ## Extending an Existing Workflow
 

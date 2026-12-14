@@ -38,7 +38,7 @@ Keep every artifact and its bundled references, templates, scripts, and tests in
 
 * Keep reusable workflows and domain knowledge in a **skill**. The Copilot harness does not load `.prompt.md` files, so build repeatable entry points as user-invocable skills with `argument-hint`.
 * Keep dedicated `.agent.md` subagent files rare: author one only when isolation requires consistent cross-caller instructions, explicit `tools:` scoping, or `skills:` preload of hidden internal skills (`disable-model-invocation: true`, plus `user-invocable: false` when not user-triggered). Otherwise dispatch a `general-purpose` subagent directly with explicit same-family `model`, `reasoning_effort`, and `context_tier` chosen from live tool options.
-* Group dedicated package subagents under `<plugin>/agents/<category>/subagents/`, set `user-invocable: false`, omit `disable-model-invocation` (setting it to `true` on `.agent.md` blocks parent invocation), and omit static `model` unless a pinned model is required.
+* Group dedicated package subagents under `<plugin>/agents/<category>/subagents/`, set `user-invocable: false`, omit `disable-model-invocation` (setting it to `true` on `.agent.md` blocks parent invocation), and omit static `model:` frontmatter on reusable `.agent.md` subagents so calling skills pass live models from the subagent tool with no static model-catalog allowlist.
 * Never hardcode model tables in artifacts.
 
 ## Frontmatter and Security Model Gates
@@ -67,7 +67,6 @@ Run only the fast, targeted local-safe checks covering your changes:
 | `npm run lint:artifact-portability`          | No `#file:` or consumer-workspace artifact-tree refs     |
 | `npm run lint:md`                            | Markdown syntax and style                                |
 | `npm run lint:tables`                        | Markdown table formatting                                |
-| `npm run lint:models`                        | Model catalog and reference validation                   |
 | `npm run plugin:validate`                    | Plugin membership and manifest consistency               |
 | `npm run docs:generate:check`                | Generated reference-page drift                           |
 | `npm run test:ps -- -TestPath <p>`           | Pester unit tests for changed scripts and skills         |

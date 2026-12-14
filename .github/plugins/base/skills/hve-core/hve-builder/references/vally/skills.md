@@ -12,7 +12,7 @@ This reference enumerates the conformance checks `hve-builder` (`mode=conformanc
 
 In `microsoft/hve-core`, skills route to their owning plugin spec under `evals/specs/` (`hve-base.eval.yaml`, `hve-delivery.eval.yaml`, `hve-planning.eval.yaml`, `hve-trust-and-safety.eval.yaml`, or `hve-experimentation.eval.yaml`) per [eval-suite-routing.md](./eval-suite-routing.md). Stage skill directories under `agent_environment.skills` as spec-relative directory strings alongside realistic competing peer skills. Keep natural positive prompts free of skill-name or slash-command hints. Tag every authored stimulus with string-only metadata including `advisory: "true"`.
 
-Every grader below uses literal Vally `0.23.0` `type:` keywords (`completed`, `skill-invocation`, `diff-empty`, `output-contains`, `output-matches`, `turn-count`, `error-count`, and `prompt` for calibration only). Pair every `disallowed` `skill-invocation` check with `completed`, `error-count`, and a positive outcome grader so empty trajectories cannot false-pass.
+Every grader below uses literal Vally `0.23.0` `type:` keywords (`completed`, `skill-invocation`, `tool-calls`, `diff-empty`, `output-contains`, `output-matches`, `error-count`, and `prompt` for calibration only). Pair every `disallowed` `skill-invocation` check with `completed`, `error-count`, and a positive outcome grader so empty trajectories cannot false-pass.
 
 ## Contract Summary
 
@@ -32,7 +32,7 @@ Every grader below uses literal Vally `0.23.0` `type:` keywords (`completed`, `s
 * Contract source: `SKILL.md` `description:` frontmatter and competing peer skills.
 * Testable behavior: a natural task matching the skill's domain activates the target skill without naming the skill or issuing a slash command.
 * Suggested stimulus: stage the target skill and competing peer skills in `agent_environment.skills` and ask for a realistic domain task.
-* Grader recommendation: `completed`, `skill-invocation` (`required: [<skill-name>]`, `disallowed: [<competing-skill>]`), `output-matches` anchored on answer substance, `error-count` (`max: 0`), and advisory `turn-count` (`must_pass: false`).
+* Grader recommendation: `completed`, `skill-invocation` (`required: [<skill-name>]`, `disallowed: [<competing-skill>]`), `output-matches` anchored on answer substance, `error-count` (`max: 0`), and optional advisory `tool-calls` (`must_pass: false`).
 
 ### Check 2: Near-Miss Negative Route
 

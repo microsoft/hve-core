@@ -45,8 +45,10 @@ stimuli:
         name: example-stub-finding
         config:
           pattern: "(?i)\\b<expected-substance-marker>\\b"
-      - type: turn-count
-        name: example-stub-turns
+      - type: tool-calls
+        name: example-stub-reads-target
         must_pass: false
         config:
-          max: 12
+          required:
+            - name: "^view$"
+              path: "src/example\\.mjs$"

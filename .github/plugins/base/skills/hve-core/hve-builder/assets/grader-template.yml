@@ -47,12 +47,14 @@ graders:
     config:
       pattern: "(?i)<regex-source-of-truth>"
 
-  # Advisory trajectory budget check (must_pass: false keeps verdict non-blocking)
-  - type: turn-count
-    name: <stimulus-slug>-turns
+  # Advisory tool check (must_pass: false keeps verdict non-blocking)
+  - type: tool-calls
+    name: <stimulus-slug>-advisory-read
     must_pass: false
     config:
-      max: 12
+      required:
+        - name: "^view$"
+          path: "<expected-file-path>"
 
   # Single semantic judge (calibration only, keep off ordinary PR runs)
   # Define scored criteria in stimulus-level rubric: []

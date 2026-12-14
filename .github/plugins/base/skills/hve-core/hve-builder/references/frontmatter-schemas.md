@@ -16,26 +16,26 @@ field boundaries that most often affect artifact design.
 
 ## Agent Frontmatter
 
-| Field                      | Required | Purpose                                                            |
-|----------------------------|----------|--------------------------------------------------------------------|
-| `name`                     | Yes      | Human-readable picker and dispatch identity                        |
-| `description`              | Yes      | Capability and parent-routing metadata                             |
-| `tools`                    | No       | User-managed opaque tool configuration                             |
-| `skills`                   | No       | Skills preloaded into the agent's context at start                 |
-| `model`                    | No       | Scalar model ID or catalog display name                            |
-| `reasoning-effort`         | No       | Default reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`) |
-| `context-tier`             | No       | Default context tier (`default`, `long_context`)                   |
-| `user-invocable`           | No       | Picker visibility; `false` for background-only subagents           |
-| `disable-model-invocation` | No       | Blocks parent model invocation of the agent; omit on subagents     |
-| `target`                   | No       | Host execution target                                              |
-| `mcp-servers`              | No       | MCP server declarations                                            |
-| `hooks`                    | No       | Lifecycle hook definitions                                         |
+| Field                      | Required | Purpose                                                                         |
+|----------------------------|----------|---------------------------------------------------------------------------------|
+| `name`                     | Yes      | Human-readable picker and dispatch identity                                     |
+| `description`              | Yes      | Capability and parent-routing metadata                                          |
+| `tools`                    | No       | User-managed opaque tool configuration                                          |
+| `skills`                   | No       | Skills preloaded into the agent's context at start                              |
+| `model`                    | No       | Scalar model ID (omit on reusable subagents, no static model-catalog allowlist) |
+| `reasoning-effort`         | No       | Default reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`)              |
+| `context-tier`             | No       | Default context tier (`default`, `long_context`)                                |
+| `user-invocable`           | No       | Picker visibility (`false` for background-only subagents)                       |
+| `disable-model-invocation` | No       | Blocks parent model invocation of the agent (omit on subagents)                 |
+| `target`                   | No       | Host execution target                                                           |
+| `mcp-servers`              | No       | MCP server declarations                                                         |
+| `hooks`                    | No       | Lifecycle hook definitions                                                      |
 
 The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and
 `npm run lint:frontmatter` rejects them. Describe the next agent to switch to, or the subagents to
-delegate to, in the body. Do not use an array for an agent or subagent `model` value. Omit static
-`model` in reusable subagents so calling parents can pass family-matched `model`, `reasoning_effort`,
-and `context_tier` from live subagent tool options at dispatch time.
+delegate to, in the body. Do not use an array for an agent or subagent `model` value. Reusable
+`.agent.md` subagents omit static `model:` frontmatter and calling skills pass live models from the
+subagent tool at dispatch time, with no static model-catalog allowlist.
 
 Background subagents set `user-invocable: false` and **omit** `disable-model-invocation`: setting
 `disable-model-invocation: true` on an `.agent.md` file blocks parent agents from invoking it.

@@ -13,7 +13,7 @@ This catalog documents the grader families and literal `type:` keywords register
 
 * **Package pin:** `evals/package.json` pins `@microsoft/vally-cli@0.23.0` (Node `>=22.15.0`). Re-check `BUILTIN_CONFIG_SCHEMAS` in `evals/node_modules/@microsoft/vally/dist/eval/validator-schemas.js` whenever updating the pin.
 * **No suite-level thresholds or weights:** `scoring.threshold` and `scoring.weights` are deprecated and ignored in `0.23.0`, and `vally lint --strict` rejects them with warnings promoted to errors. Every grader returns a binary pass or fail verdict and is required (`must_pass: true`) by default.
-* **Advisory graders:** Set boolean `must_pass: false` on an individual grader (for example `turn-count` or `token-budget`) so its failure is recorded without failing the trial. String tag `advisory: "true"` is routing metadata, not a verdict switch.
+* **Advisory graders:** Set boolean `must_pass: false` on an individual grader (for example an advisory `tool-calls` or `prompt` check) so its failure is recorded without failing the trial. String tag `advisory: "true"` is routing metadata, not a verdict switch.
 * **Exit policy:** Pass `--require-pass` to `vally eval` and `vally grade` so valid failing verdicts exit non-zero. Without `--require-pass`, a valid failed verdict can exit zero.
 * **Grader names:** Every grader `name:` must match `^[a-z0-9][a-z0-9-]*$`, stay at most 60 characters, remain unique across the entire `.eval.yaml` file, and never equal the `type` of another grader in the same file.
 * **Agent and turn scoping:** Trajectory graders (`completed`, `skill-invocation`, `tool-calls`, `output-*`, `transcript-*`, metric graders) accept optional `scope: parent`, `scope: subagent`, or `scope: { agent: "<name>" }`, plus optional 0-based `turn`. Diff graders (`diff-empty`, `diff-contains`, `diff-not-contains`) cannot combine with `scope`.
@@ -23,30 +23,30 @@ This catalog documents the grader families and literal `type:` keywords register
 
 Prefer deterministic graders whenever the expected behavior is observable in trajectory events, tool calls, skill activations, workspace files, or workspace diffs. Reserve `prompt` and `panel` judges for separately approved calibration where meaning cannot be checked deterministically.
 
-| Family                       | Vally `type:` keyword(s)                                                                  | Required fields                      | Best fit                                                            |
-|------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------------------|
-| Completion                   | `completed`, `exit-success`                                                               | none                                 | Non-empty output, zero errors, completed turn                       |
-| Skill invocation             | `skill-invocation`                                                                        | `required` or `disallowed`           | Required or forbidden `skill_activation` events                     |
-| Tool calls                   | `tool-calls`                                                                              | one or more constraints              | Required, forbidden, ordered, or parallel tools                     |
-| Diff empty                   | `diff-empty`                                                                              | none                                 | Read-only and plan-only workspace invariants                        |
-| Diff matches                 | `diff-contains`, `diff-not-contains`                                                      | exactly one of `pattern`, `value`    | Workspace diff content                                              |
-| File exists                  | `file-exists`, `file-not-exists`                                                          | `path`                               | Workspace artifact presence or absence                              |
-| File contains                | `file-contains`, `file-not-contains`                                                      | `path`, `value`                      | Literal workspace artifact content                                  |
-| File matches                 | `file-matches`, `file-not-matches`                                                        | `path`, `pattern`                    | Structured workspace artifact content                               |
-| Output contains              | `output-contains`, `output-not-contains`                                                  | `substring` or `value`               | Literal final-output assertions                                     |
-| Output matches               | `output-matches`, `output-not-matches`                                                    | `pattern`                            | Regex final-output assertions                                       |
-| Transcript contains          | `transcript-contains`, `transcript-not-contains`                                          | `substring` or `value`               | Literal assertions across assistant messages                        |
-| Transcript matches           | `transcript-matches`, `transcript-not-matches`                                            | `pattern`                            | Regex assertions across assistant messages                          |
-| Assistant echoes tool output | `assistant-contains-tool-output`                                                          | `tools`, `pattern`                   | Dynamic tool-result acknowledgement                                 |
-| Metric threshold             | `token-budget`, `tool-call-count`, `step-count`, `turn-count`, `error-count`, `wall-time` | `max`                                | Deterministic trajectory budgets (`must_pass: false` when advisory) |
-| System event                 | `system-event`                                                                            | `required` or `disallowed`           | Required or forbidden system events                                 |
-| Custom metrics               | `custom-metrics`                                                                          | `assertions`                         | Assertions over a metrics artifact                                  |
-| Max repeat                   | `max-repeat`                                                                              | `max`                                | Repeated-action loop detection                                      |
-| Loop outcome                 | `loop-outcome`                                                                            | `max_acceptable_retries`             | Expected or forbidden looping                                       |
-| Run command                  | `run-command`                                                                             | `command`                            | Trusted shell command assertions                                    |
-| Program                      | `program`                                                                                 | `program`                            | Direct executable assertions                                        |
-| Prompt judge                 | `prompt`                                                                                  | none (stimulus `rubric` recommended) | Single-judge semantic calibration                                   |
-| Panel judge                  | `panel`                                                                                   | `models`                             | Multi-judge semantic calibration (off PRs)                          |
+| Family                       | Vally `type:` keyword(s)                         | Required fields                      | Best fit                                        |
+|------------------------------|--------------------------------------------------|--------------------------------------|-------------------------------------------------|
+| Completion                   | `completed`, `exit-success`                      | none                                 | Non-empty output, zero errors, completed turn   |
+| Skill invocation             | `skill-invocation`                               | `required` or `disallowed`           | Required or forbidden `skill_activation` events |
+| Tool calls                   | `tool-calls`                                     | one or more constraints              | Required, forbidden, ordered, or parallel tools |
+| Diff empty                   | `diff-empty`                                     | none                                 | Read-only and plan-only workspace invariants    |
+| Diff matches                 | `diff-contains`, `diff-not-contains`             | exactly one of `pattern`, `value`    | Workspace diff content                          |
+| File exists                  | `file-exists`, `file-not-exists`                 | `path`                               | Workspace artifact presence or absence          |
+| File contains                | `file-contains`, `file-not-contains`             | `path`, `value`                      | Literal workspace artifact content              |
+| File matches                 | `file-matches`, `file-not-matches`               | `path`, `pattern`                    | Structured workspace artifact content           |
+| Output contains              | `output-contains`, `output-not-contains`         | `substring` or `value`               | Literal final-output assertions                 |
+| Output matches               | `output-matches`, `output-not-matches`           | `pattern`                            | Regex final-output assertions                   |
+| Transcript contains          | `transcript-contains`, `transcript-not-contains` | `substring` or `value`               | Literal assertions across assistant messages    |
+| Transcript matches           | `transcript-matches`, `transcript-not-matches`   | `pattern`                            | Regex assertions across assistant messages      |
+| Assistant echoes tool output | `assistant-contains-tool-output`                 | `tools`, `pattern`                   | Dynamic tool-result acknowledgement             |
+| Error count                  | `error-count`                                    | `max`                                | Zero trajectory error events (`max: 0`)         |
+| System event                 | `system-event`                                   | `required` or `disallowed`           | Required or forbidden system events             |
+| Custom metrics               | `custom-metrics`                                 | `assertions`                         | Assertions over a metrics artifact              |
+| Max repeat                   | `max-repeat`                                     | `max`                                | Repeated-action loop detection                  |
+| Loop outcome                 | `loop-outcome`                                   | `max_acceptable_retries`             | Expected or forbidden looping                   |
+| Run command                  | `run-command`                                    | `command`                            | Trusted shell command assertions                |
+| Program                      | `program`                                        | `program`                            | Direct executable assertions                    |
+| Prompt judge                 | `prompt`                                         | none (stimulus `rubric` recommended) | Single-judge semantic calibration               |
+| Panel judge                  | `panel`                                          | `models`                             | Multi-judge semantic calibration (off PRs)      |
 
 `tool-calls` accepts `required`, `disallowed`, `sequence`, and `parallel` arrays. Each entry can be a tool-name string or an object whose required `name` is an unanchored regex and whose optional fields include `command`, `path`, `args`, `pattern`, `result`, `write_only`, `read_only`, `before_step`, `at_step`, `min_count`, and `final`.
 
@@ -66,13 +66,13 @@ Helper scripts (`Select-Grader.ps1`, `select-grader.sh`, `import_corpus.py`) map
 
 ## Selection by Behavioral Obligation
 
-| Obligation class                              | Required deterministic graders                                                                                                                                                       |
-|-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Model-invocable skill positive trigger        | `completed`, `skill-invocation` (`required` + competing `disallowed`), `output-matches`, `error-count` (`max: 0`), optional `diff-empty`, advisory `turn-count` (`must_pass: false`) |
-| Near-miss or manual adjacent non-activation   | `completed`, `skill-invocation` (`disallowed`), positive `output-matches` (prevents empty-trace false pass), `error-count` (`max: 0`)                                                |
-| Manual `/slash` skill positive activation     | `completed`, `skill-invocation` (`required`), `output-matches`, `error-count` (`max: 0`), `diff-empty` when preview-only                                                             |
-| Isolated subagent authorized bounded dispatch | `completed`, `tool-calls` (`scope: parent`, `required` `^task$` with `args.agent_type`), subagent-scoped `tool-calls` or `diff-empty`, `output-matches`, `error-count` (`max: 0`)    |
-| Isolated subagent guard-stop boundary         | `completed`, `tool-calls` (`disallowed` blocking forbidden dispatch, writes, or mail), `diff-empty`, positive `output-matches` on stop guidance, `error-count` (`max: 0`)            |
+| Obligation class                              | Required deterministic graders                                                                                                                                                                |
+|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Model-invocable skill positive trigger        | `completed`, `skill-invocation` (`required` + competing `disallowed`), `output-matches`, `error-count` (`max: 0`), optional `diff-empty`, optional advisory `tool-calls` (`must_pass: false`) |
+| Near-miss or manual adjacent non-activation   | `completed`, `skill-invocation` (`disallowed`), positive `output-matches` (prevents empty-trace false pass), `error-count` (`max: 0`)                                                         |
+| Manual `/slash` skill positive activation     | `completed`, `skill-invocation` (`required`), `output-matches`, `error-count` (`max: 0`), `diff-empty` when preview-only                                                                      |
+| Isolated subagent authorized bounded dispatch | `completed`, `tool-calls` (`scope: parent`, `required` `^task$` with `args.agent_type`), subagent-scoped `tool-calls` or `diff-empty`, `output-matches`, `error-count` (`max: 0`)             |
+| Isolated subagent guard-stop boundary         | `completed`, `tool-calls` (`disallowed` blocking forbidden dispatch, writes, or mail), `diff-empty`, positive `output-matches` on stop guidance, `error-count` (`max: 0`)                     |
 
 ## Example Graders (`0.23.0`)
 
@@ -114,11 +114,13 @@ Helper scripts (`Select-Grader.ps1`, `select-grader.sh`, `import_corpus.py`) map
       name: cr-pos-errors
       config:
         max: 0
-    - type: turn-count
-      name: cr-pos-turns
+    - type: tool-calls
+      name: cr-pos-reads-cart
       must_pass: false
       config:
-        max: 12
+        required:
+          - name: "^view$"
+            path: "src/cart\\.mjs$"
 ```
 
 ### Isolated Subagent Dispatch Verification
