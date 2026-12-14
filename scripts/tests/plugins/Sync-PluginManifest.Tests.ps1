@@ -988,3 +988,147 @@ Describe 'Committed repository manifest' -Tag 'Unit' {
             Should -Not -Contain '.github/skills/security/owasp-docker'
     }
 }
+
+Describe 'Managed focused plugin auto-sync and opt-in exclusion' -Tag 'Unit' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot '../../extension/Prepare-Extension.ps1')
+
+        function New-ManagedPluginsFixture {
+            param([string]$Root)
+
+            $repo = New-PluginFixture -Root $Root -Version '2.0.0'
+            $corePkg = Join-Path $repo '.github/plugins/sample'
+            foreach ($relative in @(
+                    'agents/topic/core.agent.md',
+                    'instructions/topic/core.instructions.md',
+                    'extensions/hve-core/canvas/extension.mjs'
+                )) {
+                $path = Join-Path $corePkg $relative
+                New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+                Set-Content -LiteralPath $path -Value "content for $relative" -Encoding UTF8
+            }
+            New-SkillFile -Path (Join-Path $corePkg 'skills/topic/core-skill/SKILL.md') -Name 'core-skill' -License 'MIT'
+
+            $expPkg = Join-Path $repo '.github/plugins/experimentation'
+            $expAgent = Join-Path $expPkg 'agents/experimental/lab.agent.md'
+            New-Item -ItemType Directory -Path (Split-Path $expAgent -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $expAgent -Value 'experimental agent' -Encoding UTF8
+            New-SkillFile -Path (Join-Path $expPkg 'skills/experimental/lab-skill/SKILL.md') -Name 'lab-skill' -License 'MIT'
+            New-SkillFile -Path (Join-Path $expPkg 'skills/experimental/nc-skill/SKILL.md') -Name 'nc-skill' -License 'CC-BY-NC-SA-4.0'
+
+            # Seed stale focused manifests to verify auto-sync replaces metadata, version, and components.
+            Set-Content -LiteralPath (Join-Path $corePkg 'plugin.json') `
+                -Value (ConvertTo-PluginManifestJson -Manifest ([ordered]@{ name = 'hve-sample'; description = 'Old'; version = '0.0.1'; skills = @() })) `
+                -Encoding UTF8 -NoNewline
+            Set-Content -LiteralPath (Join-Path $expPkg 'plugin.json') `
+                -Value (ConvertTo-PluginManifestJson -Manifest ([ordered]@{ name = 'hve-experimentation'; description = 'Old exp'; version = '0.0.1'; skills = @() })) `
+                -Encoding UTF8 -NoNewline
+
+            Set-FixtureCatalog -Root $repo -Transform {
+                param($c)
+                $c['plugins'] = @($c['plugins']) + @(
+                    [ordered]@{
+                        name        = 'hve-sample'
+                        source      = './.github/plugins/sample'
+                        description = 'Sample focused plugin'
+                        version     = '2.0.0'
+                        author      = [ordered]@{ name = 'Microsoft'; url = 'https://www.microsoft.com' }
+                        homepage    = 'https://github.com/microsoft/hve-core'
+                        repository  = 'https://github.com/microsoft/hve-core'
+                        license     = 'MIT'
+                        keywords    = @('hve', 'sample')
+                    },
+                    [ordered]@{
+                        name        = 'hve-experimentation'
+                        source      = './.github/plugins/experimentation'
+                        description = 'Experimental opt-in skills'
+                        version     = '2.0.0'
+                        author      = [ordered]@{ name = 'Microsoft'; url = 'https://www.microsoft.com' }
+                        homepage    = 'https://github.com/microsoft/hve-core'
+                        repository  = 'https://github.com/microsoft/hve-core'
+                        license     = 'MIT'
+                        keywords    = @('hve', 'experimental', 'opt-in')
+                    }
+                )
+                $c
+            }
+
+            & git -C $repo add --all
+            return $repo
+        }
+    }
+
+    It 'Auto-syncs focused plugin manifests from marketplace metadata and tracked files' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-autosync')
+
+        $sync = Invoke-PluginManifestSync -RepoRoot $root
+        $sync.Violations | Should -HaveCount 0
+        $sync.Changed | Should -BeTrue
+
+        $sampleManifest = Get-Content -LiteralPath (Join-Path $root '.github/plugins/sample/plugin.json') -Raw | ConvertFrom-Json -AsHashtable
+        $sampleManifest['name'] | Should -BeExactly 'hve-sample'
+        $sampleManifest['description'] | Should -BeExactly 'Sample focused plugin'
+        $sampleManifest['version'] | Should -BeExactly '2.0.0'
+        $sampleManifest['agents'] | Should -Be @('agents/topic/core.agent.md')
+        $sampleManifest['rules'] | Should -Be @('instructions/topic/core.instructions.md')
+        $sampleManifest['skills'] | Should -Be @('skills/topic/core-skill')
+        $sampleManifest['extensions'] | Should -Be @('extensions/hve-core')
+        $sampleManifest.Contains('commands') | Should -BeFalse
+
+        # Non-opt-in focused plugin components remain included in root All.
+        $sync.Manifest['skills'] | Should -Contain '.github/plugins/sample/skills/topic/core-skill'
+
+        # Second sync is idempotent and check mode passes.
+        (Invoke-PluginManifestSync -RepoRoot $root).Changed | Should -BeFalse
+        (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
+    }
+
+    It 'Excludes opt-in experimentation plugin from root plugin.json and VSIX components without coverage violations' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'optin-exclusion')
+
+        $sync = Invoke-PluginManifestSync -RepoRoot $root
+        $sync.Violations | Should -HaveCount 0
+
+        # Opt-in plugin has its own focused manifest synced (excluding NC skill).
+        $expManifest = Get-Content -LiteralPath (Join-Path $root '.github/plugins/experimentation/plugin.json') -Raw | ConvertFrom-Json -AsHashtable
+        $expManifest['agents'] | Should -Be @('agents/experimental/lab.agent.md')
+        $expManifest['skills'] | Should -Be @('skills/experimental/lab-skill')
+        $expManifest['skills'] | Should -Not -Contain 'skills/experimental/nc-skill'
+
+        # Opt-in components are absent from root plugin.json and Prepare-Extension output.
+        $sync.Manifest['agents'] | Should -Not -Contain '.github/plugins/experimentation/agents/experimental/lab.agent.md'
+        $sync.Manifest['skills'] | Should -Not -Contain '.github/plugins/experimentation/skills/experimental/lab-skill'
+
+        $parsedRoot = Get-Content -LiteralPath (Join-Path $root 'plugin.json') -Raw | ConvertFrom-Json
+        $extensionItems = @(Get-PluginComponent -Manifest $parsedRoot)
+        ($extensionItems.SourcePath -join "`n") | Should -Not -Match 'plugins/experimentation'
+        ($extensionItems.SourcePath -join "`n") | Should -Match 'plugins/sample/skills/topic/core-skill'
+
+        # Check mode passes with zero coverage violations.
+        (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
+    }
+
+    It 'Reports focused manifest drift in check mode when tracked components change' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-drift')
+        Invoke-PluginManifestSync -RepoRoot $root | Out-Null
+
+        New-SkillFile -Path (Join-Path $root '.github/plugins/sample/skills/topic/added-skill/SKILL.md') -Name 'added-skill' -License 'MIT'
+        & git -C $root add --all
+
+        $check = Invoke-PluginManifestSync -RepoRoot $root -Check
+        $check.Changed | Should -BeTrue
+        ($check.Violations -join "`n") | Should -Match '\.github/plugins/sample/plugin\.json is out of sync with the derived manifest'
+        ($check.Violations -join "`n") | Should -Match 'skills missing 1: skills/topic/added-skill'
+    }
+
+    It 'Reports a non-object focused manifest as a violation in check mode without throwing' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-non-object')
+        Invoke-PluginManifestSync -RepoRoot $root | Out-Null
+        Set-Content -LiteralPath (Join-Path $root '.github/plugins/sample/plugin.json') -Value "[]`n" -Encoding UTF8 -NoNewline
+
+        $check = Invoke-PluginManifestSync -RepoRoot $root -Check
+        $check.Changed | Should -BeTrue
+        ($check.Violations -join "`n") | Should -Match 'Plugin manifest must be an object: \.github/plugins/sample/plugin\.json'
+        ($check.Violations -join "`n") | Should -Match '\.github/plugins/sample/plugin\.json is out of sync with the derived manifest'
+    }
+}

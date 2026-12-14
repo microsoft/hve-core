@@ -39,9 +39,19 @@
     Path for the JSON run summary. Defaults to
     logs/asset-docs-generation-results.json.
 
+.PARAMETER PruneOrphans
+    Remove every orphaned per-asset documentation page under docs/reference/
+    whose source artifact no longer exists, including authored or damaged
+    pages, and remove any emptied parent directories beneath docs/reference/.
+    Case-only path collisions are still preserved for manual disposition.
+
 .EXAMPLE
     ./Generate-AssetDocs.ps1
     Scaffolds or refreshes every asset documentation page.
+
+.EXAMPLE
+    ./Generate-AssetDocs.ps1 -PruneOrphans
+    Refreshes current asset pages and removes all orphaned reference pages.
 
 .EXAMPLE
     ./Generate-AssetDocs.ps1 -WhatIf
@@ -61,7 +71,10 @@ param(
     [string]$TemplatePath = (Join-Path $PSScriptRoot 'templates/asset-doc.template.md'),
 
     [Parameter(Mandatory = $false)]
-    [string]$OutputPath = 'logs/asset-docs-generation-results.json'
+    [string]$OutputPath = 'logs/asset-docs-generation-results.json',
+
+    [Parameter(Mandatory = $false)]
+    [switch]$PruneOrphans
 )
 
 $ErrorActionPreference = 'Stop'
@@ -784,6 +797,9 @@ function Invoke-AssetDocsGeneration {
         Repository root directory.
     .PARAMETER TemplatePath
         Path to the asset documentation template.
+    .PARAMETER PruneOrphans
+        Remove all source-orphaned pages (including authored or marker-damaged
+        pages) instead of preserving non-scaffold orphans in NeedsAttention.
     .OUTPUTS
         [PSCustomObject] Summary with Created, Updated, Removed, Unchanged, and
         NeedsAttention path lists.
@@ -792,7 +808,8 @@ function Invoke-AssetDocsGeneration {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$RepoRoot,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath
+        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath,
+        [Parameter(Mandatory = $false)][switch]$PruneOrphans
     )
 
     if (-not (Test-Path -LiteralPath $TemplatePath)) {
@@ -864,6 +881,7 @@ function Invoke-AssetDocsGeneration {
                 Get-TemplateHumanTail -TemplatePath $TemplatePath -Kind $kind -Interactive $interactive
             }
         }) | Sort-Object -Unique
+    $docsRootFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot 'docs/reference'))
     foreach ($orphanRel in (Get-AssetDocPageRelPath -RepoRoot $RepoRoot)) {
         if ($expectedPages.Contains($orphanRel)) {
             continue
@@ -876,15 +894,33 @@ function Invoke-AssetDocsGeneration {
         }
 
         $orphanFull = Join-Path $RepoRoot $orphanRel
-        $orphanContent = Get-Content -LiteralPath $orphanFull -Raw
-        if (-not (Test-AssetDocScaffoldOrphan -Content $orphanContent -CanonicalTails $canonicalTails)) {
-            Write-Warning "Orphaned page $orphanRel contains authored or ambiguous content; preserving it for manual disposition."
-            $needsAttention.Add($orphanRel)
-            continue
+        if (-not $PruneOrphans) {
+            $orphanContent = Get-Content -LiteralPath $orphanFull -Raw
+            if (-not (Test-AssetDocScaffoldOrphan -Content $orphanContent -CanonicalTails $canonicalTails)) {
+                Write-Warning "Orphaned page $orphanRel contains authored or ambiguous content; preserving it for manual disposition."
+                $needsAttention.Add($orphanRel)
+                continue
+            }
         }
 
-        if ($PSCmdlet.ShouldProcess($orphanFull, 'Remove orphaned generated asset documentation scaffold')) {
+        $removeAction = if ($PruneOrphans) {
+            'Remove orphaned asset documentation page (-PruneOrphans)'
+        }
+        else {
+            'Remove orphaned generated asset documentation scaffold'
+        }
+        if ($PSCmdlet.ShouldProcess($orphanFull, $removeAction)) {
             Remove-Item -LiteralPath $orphanFull -Force
+            if ($PruneOrphans) {
+                $parentDir = Split-Path -Path $orphanFull -Parent
+                while ($parentDir -and ([System.IO.Path]::GetFullPath($parentDir) -ne $docsRootFull) -and (Test-Path -LiteralPath $parentDir -PathType Container)) {
+                    if (@(Get-ChildItem -LiteralPath $parentDir -Force).Count -gt 0) {
+                        break
+                    }
+                    Remove-Item -LiteralPath $parentDir -Force
+                    $parentDir = Split-Path -Path $parentDir -Parent
+                }
+            }
         }
         & $record 'Removed' $orphanRel
     }
@@ -920,7 +956,7 @@ function Invoke-AssetDocsGeneration {
 
 if ($MyInvocation.InvocationName -ne '.') {
     try {
-        $summary = Invoke-AssetDocsGeneration -RepoRoot $RepoRoot -TemplatePath $TemplatePath
+        $summary = Invoke-AssetDocsGeneration -RepoRoot $RepoRoot -TemplatePath $TemplatePath -PruneOrphans:$PruneOrphans
 
         # The run summary is a report, not a documentation change, so it is always
         # persisted even under -WhatIf (with -WhatIf:$false) so CI can read drift.
