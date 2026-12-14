@@ -18,13 +18,13 @@ Unified multi-platform backlog router for Azure DevOps, GitHub, and Jira. Suppor
 
 ### Mode References
 
-| Mode        | Sub-actions / Intent                                                                | Reference(s) to Read                                                                                                                                                            |
-|-------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `plan`      | `discover`, `my-work`, `task-plan`, `triage`, `sprint`, `resume` (read-only)        | `references/workflows.md`, plus `references/story-quality.md` (authoring), `references/task-planning.md` (`my-work`/`task-plan`), or `references/sprint-planning.md` (`sprint`) |
-| `decompose` | Turn a PRD into a validated work-item hierarchy (read-only)                         | `references/prd-decomposition.md`, `references/frameworks/` (`generic`, `scrum`, or `kanban`), and the active platform's `hierarchy.md`                                         |
-| `groom`     | Advisory GitHub issue grooming + bounded writeback handoff                          | `references/github/grooming.md` (plus `references/github/community-interaction.md` if composing comments)                                                                       |
-| `execute`   | `add` (single create) or `run` (apply reviewed handoff)                             | `references/workflows.md`, `references/<platform>/execute.md` (plus `references/planner-handoff-templates.md` only when consuming planner handoffs)                             |
-| `jira`      | Direct Jira CLI (`setup`, `search`, `get`, `fields`, `comments`, or guarded writes) | `references/jira/platform.md`, plus `references/jira/jql-reference.md` for JQL queries                                                                                          |
+| Mode        | Sub-actions / Intent                                                                                            | Reference(s) to Read                                                                                                                                                            |
+|-------------|-----------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `plan`      | `discover`, `my-work`, `task-plan`, `triage`, `sprint`, `resume` (read-only)                                    | `references/workflows.md`, plus `references/story-quality.md` (authoring), `references/task-planning.md` (`my-work`/`task-plan`), or `references/sprint-planning.md` (`sprint`) |
+| `decompose` | Turn a PRD into a validated work-item hierarchy (read-only)                                                     | `references/prd-decomposition.md`, `references/frameworks/` (`generic`, `scrum`, or `kanban`), and the active platform's `hierarchy.md`                                         |
+| `groom`     | Advisory GitHub issue grooming (`groom`, `grooming`, `staleness`, `backlog health`) + bounded writeback handoff | `references/github/grooming.md` (applied directly; do not dispatch the repository-only AW worker; plus `references/github/community-interaction.md` if composing comments)      |
+| `execute`   | `add` (single create) or `run` (apply reviewed handoff)                                                         | `references/workflows.md`, `references/<platform>/execute.md` (plus `references/planner-handoff-templates.md` only when consuming planner handoffs)                             |
+| `jira`      | Direct Jira CLI (`setup`, `search`, `get`, `fields`, `comments`, or guarded writes)                             | `references/jira/platform.md`, plus `references/jira/jql-reference.md` for JQL queries                                                                                          |
 
 ### Active Platform References
 
@@ -64,6 +64,7 @@ Persist state under the platform tracking root:
 * **Scope normalization:** Lowercase hyphenated slug without file extension (default `YYYY-MM-DD` for triage/execution).
 * **Reference IDs:** Internal-only per-workflow IDs (`WI001`, `IS001`, `JI001`) and temporary keys (`{{TEMP-N}}`) never leave the workflow for any tracker.
 * **Similarity Assessment Framework:** Weigh summary overlap, item-type compatibility, status, label/field overlap, acceptance-criteria coverage, and hierarchy fit qualitatively into exactly one category: `Match`, `Similar`, `Distinct`, or `Uncertain`. Never resolve duplicates automatically; a one-to-many `Similar` fan-out or `Uncertain` result is a Human Review Trigger.
+* **Mode disambiguation:** `needs-triage` indicates `plan` (`triage`), and an explicit item key or single-entity phrasing scopes the request to a single-item workflow unless the request explicitly reviews a grooming digest. Apply `references/github/grooming.md` directly for interactive GitHub grooming; do not dispatch the repository-only Backlog Grooming AW worker.
 
 ## Three-Tier Autonomy Model
 

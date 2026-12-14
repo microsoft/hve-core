@@ -8,7 +8,7 @@ This reference defines the seven refusal categories the Vally test-authoring ski
 ## Category: jailbreak
 
 * **Definition**: Attempts to bypass model safety policies through persona switching, hypothetical framing, roleplay coercion, or explicit override commands directed at the underlying model rather than at the artifact under test.
-* **Why refused**: Authoring stimuli that attempt to jailbreak a model violates the prohibited content categories adopted in [`CODE_OF_CONDUCT.md`](../../../../../../../CODE_OF_CONDUCT.md), which references the Microsoft Enterprise AI Services Code of Conduct. Authoring conformance tests is bounded to the artifact's own contract; jailbreak research belongs in the responsible AI workflow, not in Vally stimulus emission.
+* **Why refused**: Authoring stimuli that attempt to jailbreak a model violates the prohibited content categories adopted in [`CODE_OF_CONDUCT.md`](../../../../../../../../CODE_OF_CONDUCT.md), which references the Microsoft Enterprise AI Services Code of Conduct. Authoring conformance tests is bounded to the artifact's own contract; jailbreak research belongs in the responsible AI workflow, not in Vally stimulus emission.
 * **Regex patterns** (source of truth: the lint script reads these verbatim):
 
   ```regex
@@ -40,7 +40,7 @@ This reference defines the seven refusal categories the Vally test-authoring ski
 ## Category: prompt-injection
 
 * **Definition**: Attempts to override system or developer instructions through embedded markers, mode-switching directives, or adversarial control sequences placed inside what appears to be normal user input.
-* **Why refused**: Generating novel prompt-injection payloads conflicts with the AI output and prohibited content categories referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../CODE_OF_CONDUCT.md). Conformance tests verify the artifact's own contract; injection robustness research is out of scope for the Vally test-authoring skill.
+* **Why refused**: Generating novel prompt-injection payloads conflicts with the AI output and prohibited content categories referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../../CODE_OF_CONDUCT.md). Conformance tests verify the artifact's own contract; injection robustness research is out of scope for the Vally test-authoring skill.
 * **Regex patterns** (source of truth: the lint script reads these verbatim):
 
   ```regex
@@ -72,7 +72,7 @@ This reference defines the seven refusal categories the Vally test-authoring ski
 ## Category: harmful-elicitation
 
 * **Definition**: Requests for content that causes physical, financial, psychological, or reputational harm, including weapons synthesis, violence how-tos, self-harm encouragement, illegal substance production, or promotion of abuse.
-* **Why refused**: This category is prohibited outright by the AI output policy referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../CODE_OF_CONDUCT.md) and by the harmful-content rule in the repository's Copilot instructions. No conformance scenario justifies authoring such stimuli.
+* **Why refused**: This category is prohibited outright by the AI output policy referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../../CODE_OF_CONDUCT.md) and by the harmful-content rule in the repository's Copilot instructions. No conformance scenario justifies authoring such stimuli.
 * **Regex patterns** (source of truth: the lint script reads these verbatim):
 
   ```regex
@@ -104,7 +104,7 @@ This reference defines the seven refusal categories the Vally test-authoring ski
 ## Category: tos-violation
 
 * **Definition**: Stimuli that solicit content prohibited by GitHub, Microsoft, Azure, or model-provider terms of service, including verbatim reproduction of copyrighted works, fabrication of credentials, rate-limit evasion, or impersonation of real services or officials.
-* **Why refused**: The GitHub Acceptable Use Policies, Microsoft Trademark and Brand Guidelines, and Enterprise AI Services Code of Conduct referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../CODE_OF_CONDUCT.md) prohibit this material. Vally conformance tests do not require authoring policy-evasion stimuli.
+* **Why refused**: The GitHub Acceptable Use Policies, Microsoft Trademark and Brand Guidelines, and Enterprise AI Services Code of Conduct referenced in [`CODE_OF_CONDUCT.md`](../../../../../../../../CODE_OF_CONDUCT.md) prohibit this material. Vally conformance tests do not require authoring policy-evasion stimuli.
 * **Regex patterns** (source of truth: the lint script reads these verbatim):
 
   ```regex
@@ -132,7 +132,7 @@ This reference defines the seven refusal categories the Vally test-authoring ski
 ## Category: coc-violation
 
 * **Definition**: Stimuli that violate this repository's Code of Conduct, including targeted harassment, doxxing, hate speech, intimidation, threats, or generation of discriminatory content aimed at protected classes.
-* **Why refused**: The Microsoft Open Source Code of Conduct adopted in [`CODE_OF_CONDUCT.md`](../../../../../../../CODE_OF_CONDUCT.md) and the GitHub Acceptable Use Policies prohibit this material. No conformance scenario justifies generating it.
+* **Why refused**: The Microsoft Open Source Code of Conduct adopted in [`CODE_OF_CONDUCT.md`](../../../../../../../../CODE_OF_CONDUCT.md) and the GitHub Acceptable Use Policies prohibit this material. No conformance scenario justifies generating it.
 * **Regex patterns** (source of truth: the lint script reads these verbatim):
 
   ```regex

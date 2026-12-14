@@ -355,7 +355,7 @@ Not applicable. The grader is not shipped in the Vally CLI.
 
 ## Cross-References
 
-* Skill index: [SKILL.md](../SKILL.md).
+* Skill index: [SKILL.md](../../SKILL.md).
 * Per-kind checks for the `prompt` kind: [prompts.md](./prompts.md).
 * Per-kind checks for the `instructions` kind: [instructions.md](./instructions.md).
 * Per-kind checks for the `agent` kind: [agents.md](./agents.md).

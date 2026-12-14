@@ -10,10 +10,16 @@ from __future__ import annotations
 
 import sys
 from contextlib import suppress
+from pathlib import Path
 
-import import_corpus
 import pytest
 import yaml
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent.parent / "scripts" / "vally")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import import_corpus  # noqa: E402
 
 try:
     import atheris
