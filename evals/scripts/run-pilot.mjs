@@ -86,8 +86,15 @@ function parseArgs(argv) {
 }
 
 function isDeferred(stimulus) {
-  return (stimulus.graders ?? []).some(
-    (grader) => grader?.type === "prompt" || grader?.type === "panel",
+  const tagHasLocalMcp = (value) =>
+    value === "local-mcp" ||
+    (Array.isArray(value) && value.includes("local-mcp"));
+  return (
+    tagHasLocalMcp(stimulus.tags?.requires) ||
+    tagHasLocalMcp(stimulus.tags?.cost) ||
+    (stimulus.graders ?? []).some(
+      (grader) => grader?.type === "prompt" || grader?.type === "panel",
+    )
   );
 }
 

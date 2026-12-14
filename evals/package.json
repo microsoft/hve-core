@@ -9,7 +9,7 @@
   },
   "scripts": {
     "lint:eval-specs": "node scripts/lint-eval-specs.mjs",
-    "test:eval-contracts": "node --test \"tests/*.test.mjs\"",
+    "test:eval-contracts": "node --test \"tests/*.test.mjs\" \"fixtures/investigation-mcp-double/*.test.mjs\"",
     "ci:eval:pilot": "node scripts/run-pilot.mjs"
   },
   "devDependencies": {

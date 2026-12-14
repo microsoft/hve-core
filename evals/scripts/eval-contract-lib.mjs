@@ -358,11 +358,13 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     errors.push(`Spec loading failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (specs.length !== 6) {
-    errors.push(`Expected 6 eval specs but found ${specs.length}`);
+  if (specs.length !== 7) {
+    errors.push(`Expected 7 eval specs but found ${specs.length}`);
   }
 
   const stimulusRecords = [];
+  const catalogStimulusRecords = [];
+  const investigationStimulusRecords = [];
   const stimulusNames = new Set();
 
   for (const spec of specs) {
@@ -380,7 +382,13 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     for (const [index, raw] of spec.rawStimuli.entries()) {
       const resolved = spec.stimuli[index];
       const label = `${specLabel} stimulus ${raw.name}`;
-      stimulusRecords.push({ raw, resolved, label });
+      const stimulusRecord = { raw, resolved, label };
+      stimulusRecords.push(stimulusRecord);
+      if (spec.relativePath === "specs/investigation.eval.yaml") {
+        investigationStimulusRecords.push(stimulusRecord);
+      } else {
+        catalogStimulusRecords.push(stimulusRecord);
+      }
       if (stimulusNames.has(raw.name)) {
         errors.push(`Stimulus name is not unique: ${raw.name}`);
       }
@@ -445,8 +453,16 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
   }
 
   for (const skill of inventory.modelInvocableSkills) {
-    const positive = contractsFor(stimulusRecords, skill.name, "natural-positive");
-    const negative = contractsFor(stimulusRecords, skill.name, "near-miss-negative");
+    const positive = contractsFor(
+      catalogStimulusRecords,
+      skill.name,
+      "natural-positive",
+    );
+    const negative = contractsFor(
+      catalogStimulusRecords,
+      skill.name,
+      "near-miss-negative",
+    );
     if (positive.length !== 1) {
       errors.push(
         `Skill ${skill.name} must have exactly one natural-positive contract`,
@@ -468,21 +484,33 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
   }
 
   for (const skill of inventory.manualOnlySkills) {
-    if (contractsFor(stimulusRecords, skill.name, "slash-positive").length !== 1) {
+    if (
+      contractsFor(
+        catalogStimulusRecords,
+        skill.name,
+        "slash-positive",
+      ).length !== 1
+    ) {
       errors.push(`Skill ${skill.name} must have exactly one slash-positive contract`);
     }
-    if (contractsFor(stimulusRecords, skill.name, "adjacent-negative").length !== 1) {
+    if (
+      contractsFor(
+        catalogStimulusRecords,
+        skill.name,
+        "adjacent-negative",
+      ).length !== 1
+    ) {
       errors.push(`Skill ${skill.name} must have exactly one adjacent-negative contract`);
     }
   }
 
   for (const subagent of inventory.isolatedSubagents) {
     const positive = contractsFor(
-      stimulusRecords,
+      catalogStimulusRecords,
       subagent.target,
       "authorized-dispatch",
     );
-    const stop = contractsFor(stimulusRecords, subagent.target, "guard-stop");
+    const stop = contractsFor(catalogStimulusRecords, subagent.target, "guard-stop");
     if (positive.length !== 1) {
       errors.push(
         `Subagent ${subagent.name} must have exactly one authorized-dispatch contract`,
@@ -502,8 +530,21 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     }
   }
 
-  if (stimulusRecords.length < 66) {
-    errors.push(`Expected at least 66 contract obligations but found ${stimulusRecords.length}`);
+  const catalogContracts = catalogStimulusRecords.length;
+  const investigationContracts = investigationStimulusRecords.length;
+  const totalContracts = stimulusRecords.length;
+  if (catalogContracts !== 66) {
+    errors.push(
+      `Expected 66 catalog contract obligations but found ${catalogContracts}`,
+    );
+  }
+  if (investigationContracts !== 17) {
+    errors.push(
+      `Expected 17 investigation contracts but found ${investigationContracts}`,
+    );
+  }
+  if (totalContracts !== 83) {
+    errors.push(`Expected 83 total contracts but found ${totalContracts}`);
   }
 
   return {
@@ -516,8 +557,10 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
       manualOnlySkills: inventory.manualOnlySkills.length,
       allSkills: inventory.allSkills.length,
       isolatedSubagents: inventory.isolatedSubagents.length,
-      totalContracts: stimulusRecords.length,
-      obligations: stimulusRecords.length,
+      catalogContracts,
+      investigationContracts,
+      totalContracts,
+      obligations: catalogContracts,
     },
   };
 }

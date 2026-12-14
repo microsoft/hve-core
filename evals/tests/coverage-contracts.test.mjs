@@ -60,7 +60,7 @@ function jsonl(...records) {
   return `${records.map((record) => JSON.stringify(record)).join("\n")}\n`;
 }
 
-function runPilot(maxCases) {
+function runPilot(maxCases, specPath = "specs/hve-base.eval.yaml") {
   const env = {
     ...process.env,
     VALLY_TELEMETRY_OPTOUT: "1",
@@ -72,7 +72,7 @@ function runPilot(maxCases) {
     [
       pilotScript,
       "--spec",
-      "specs/hve-base.eval.yaml",
+      specPath,
       "--max-cases",
       String(maxCases),
       "--dry-run",
@@ -92,7 +92,10 @@ test("live catalog satisfies every offline contract", async () => {
   assert.equal(result.summary.modelInvocableSkills, 21);
   assert.equal(result.summary.manualOnlySkills, 5);
   assert.equal(result.summary.isolatedSubagents, 7);
-  assert.equal(result.summary.totalContracts, 66);
+  assert.equal(result.summary.specs, 7);
+  assert.equal(result.summary.catalogContracts, 66);
+  assert.equal(result.summary.investigationContracts, 17);
+  assert.equal(result.summary.totalContracts, 83);
   assert.deepEqual(result.errors, []);
 });
 
@@ -157,6 +160,20 @@ test("pilot dry-run accepts the full bounded cap range", () => {
     assert.equal(plan.selected.length, maxCases);
     assert.equal(plan.credentialsRequired, false);
   }
+});
+
+test("pilot dry-run defers every local investigation MCP stimulus", () => {
+  const result = runPilot(8, "specs/investigation.eval.yaml");
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+
+  assert.equal(plan.selected.length, 8);
+  assert.deepEqual(plan.deferred, [
+    "investigation-mcp-host",
+    "investigation-mcp-decline",
+    "investigation-mcp-redaction",
+    "investigation-mcp-boundary",
+  ]);
 });
 
 test("pilot dry-run rejects caps outside one through eight", () => {

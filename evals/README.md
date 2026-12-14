@@ -17,16 +17,17 @@ This private Node package pins `@microsoft/vally-cli@0.23.0` separately from the
 
 ## Layout
 
-* `specs/`: Six native Vally `0.23.0` spec files covering 66 behavioral obligations:
+* `specs/`: Seven native Vally `0.23.0` spec files covering 83 behavioral obligations (66 catalog contracts plus 17 skill-native `investigation` contracts):
   * `hve-base.eval.yaml`: 8 contracts for the 4 model-invocable `hve-base` skills.
   * `hve-delivery.eval.yaml`: 8 contracts for the 3 model-invocable `hve-delivery` skills plus manual-only `investigation`.
   * `hve-planning.eval.yaml`: 18 contracts for the 9 model-invocable `hve-planning` skills.
   * `hve-trust-and-safety.eval.yaml`: 10 contracts for the 5 model-invocable `hve-trust-and-safety` skills.
   * `hve-experimentation.eval.yaml`: 8 contracts for the 4 opt-in manual-only `hve-experimentation` skills.
   * `isolated-subagents.eval.yaml`: 14 contracts for the 7 guard-isolated `.agent.md` subagents.
-* `fixtures/`: Strictly inert synthetic inputs staged for deterministic contracts.
-* `scripts/`: Offline spec linter, contract helpers, and bounded maintainer-only pilot runner.
-* `tests/`: Node test suite (`node --test`) verifying strict linting, full 66-obligation coverage, tag invariants, and synthetic trajectory grading via `vally grade`.
+  * `investigation.eval.yaml`: 17 skill-native contracts for the consolidated `investigation` skill (8 structured decision and A/B evidence-flip contracts, 5 approval/handoff/triage behavioral contracts, and 4 local synthetic MCP double scenarios tagged `requires: local-mcp`).
+* `fixtures/`: Strictly inert synthetic inputs staged for deterministic contracts, including the 3 ported RCA decision fixtures under `fixtures/investigation/` and the local stdio synthetic MCP double under `fixtures/investigation-mcp-double/`.
+* `scripts/`: Offline spec linter, contract helpers, and bounded maintainer-only pilot runner (automatically defers LLM judge and `local-mcp` scenarios by default).
+* `tests/`: Node test suite (`node --test`) verifying strict linting, full 83-obligation coverage, `investigation` structured decision/evidence-flip/Barnard-orientation contracts, synthetic MCP double protocol/redaction/post-decline checkpoint tests, and synthetic trajectory grading via `vally grade`.
 
 ## Commands
 
@@ -37,7 +38,7 @@ npm run lint:eval-specs
 npm run test:eval-contracts
 ```
 
-Funded live execution is maintainer-only through `.github/workflows/evals.yml` (`workflow_dispatch`) and invokes `npm run ci:eval:pilot` under strict budget caps (at most 8 deterministic cases, 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, `--require-pass`, private `COPILOT_HOME`, `VALLY_TELEMETRY_OPTOUT=1`, and zero PR comments).
+Funded live execution is maintainer-only through `.github/workflows/evals.yml` (`workflow_dispatch`) and invokes `npm run ci:eval:pilot` under strict budget caps (at most 8 deterministic cases, 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, `--require-pass`, private `COPILOT_HOME`, `VALLY_TELEMETRY_OPTOUT=1`, and zero PR comments). The retired paid paired RCAEval benchmark (`evals/rca-real-world/`) is excluded from this suite and remains opt-in for a separate follow-up.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

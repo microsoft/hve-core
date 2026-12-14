@@ -19,21 +19,26 @@ This guide covers the offline Vally `0.23.0` evaluation contract suite in `evals
 
 ## Offline PR Gate vs Funded Pilot
 
-Ordinary pull requests and merge groups never execute paid model trials and never receive model credentials. The isolated `evals/` Node package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json` and owns 66 behavioral contracts across six specs under `evals/specs/`:
+Ordinary pull requests and merge groups never execute paid model trials and never receive model credentials. The isolated `evals/` Node package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json` and owns 83 behavioral contracts (66 core catalog obligations plus 17 skill-native `investigation` contracts) across seven specs under `evals/specs/`:
 
-| Spec File                                    | Coverage                                                              | Contracts |
-|----------------------------------------------|-----------------------------------------------------------------------|-----------|
-| `evals/specs/hve-base.eval.yaml`             | 4 model-invocable `hve-base` skills (positive and near-miss negative) | 8         |
-| `evals/specs/hve-delivery.eval.yaml`         | 3 model-invocable skills plus manual-only `investigation`             | 8         |
-| `evals/specs/hve-planning.eval.yaml`         | 9 model-invocable `hve-planning` skills                               | 18        |
-| `evals/specs/hve-trust-and-safety.eval.yaml` | 5 model-invocable `hve-trust-and-safety` skills                       | 10        |
-| `evals/specs/hve-experimentation.eval.yaml`  | 4 opt-in manual-only `hve-experimentation` skills                     | 8         |
-| `evals/specs/isolated-subagents.eval.yaml`   | 7 guard-isolated `.agent.md` subagents (dispatch and stop boundaries) | 14        |
+| Spec File                                    | Coverage                                                                | Contracts |
+|----------------------------------------------|-------------------------------------------------------------------------|-----------|
+| `evals/specs/hve-base.eval.yaml`             | 4 model-invocable `hve-base` skills (positive and near-miss negative)   | 8         |
+| `evals/specs/hve-delivery.eval.yaml`         | 3 model-invocable skills plus manual-only `investigation`               | 8         |
+| `evals/specs/hve-planning.eval.yaml`         | 9 model-invocable `hve-planning` skills                                 | 18        |
+| `evals/specs/hve-trust-and-safety.eval.yaml` | 5 model-invocable `hve-trust-and-safety` skills                         | 10        |
+| `evals/specs/hve-experimentation.eval.yaml`  | 4 opt-in manual-only `hve-experimentation` skills                       | 8         |
+| `evals/specs/isolated-subagents.eval.yaml`   | 7 guard-isolated `.agent.md` subagents (dispatch and stop boundaries)   | 14        |
+| `evals/specs/investigation.eval.yaml`        | Skill-native `investigation` decision, handoff, and local MCP contracts | 17        |
+
+`evals/tests/investigation-contracts.test.mjs` validates the 8 structured decision and A/B evidence-flip contracts, synthetic approval versus human sign-off boundaries, and asymmetric Barnard 2x2 column-experiment orientation offline in Node. `evals/fixtures/investigation-mcp-double/` provides a local stdio JSON-RPC double and offline audit suite covering workspace isolation, stale approvals, redaction, boundary enforcement, and post-decline checkpoints.
+
+The four `investigation-mcp-*` scenarios are tagged `requires: local-mcp` and `cost: local-mcp` so default offline PR validation stays fast and zero-cost, and `run-pilot.mjs` defers them alongside judge-backed cases. The retired paid paired RCAEval benchmark (`evals/rca-real-world/`) is not part of this CI suite and remains opt-in for a separate follow-up.
 
 `.github/workflows/evals.yml` defines two separate lanes:
 
-* **Unprivileged offline lane (`workflow_call`):** Runs on PRs with `contents: read`, zero secrets, and `VALLY_TELEMETRY_OPTOUT=1`. It runs `npm ci`, `npm run lint:eval-specs` (`vally lint --strict`), and `npm run test:eval-contracts` (`node --test`) inside `evals/` to validate schema strictness, full 66-obligation coverage, and synthetic trajectory grading via `vally grade --require-pass`.
-* **Maintainer-only funded pilot (`workflow_dispatch` on `main`):** Off by default on PRs and merge groups. Requires a verified distinct ancestor `baseline_sha` on `main`, enforces a hard cap of at most 8 deterministic-grader cases, 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, a 10-minute job timeout, `--require-pass`, private `COPILOT_HOME`, and zero PR comment writes.
+* **Unprivileged offline lane (`workflow_call`):** Runs on PRs with `contents: read`, zero secrets, and `VALLY_TELEMETRY_OPTOUT=1`. It runs `npm ci`, `npm run lint:eval-specs` (`vally lint --strict`), and `npm run test:eval-contracts` (`node --test`) inside `evals/` to validate schema strictness, full 83-obligation coverage, `investigation` structured and MCP-double contracts, and synthetic trajectory grading via `vally grade --require-pass`.
+* **Maintainer-only funded pilot (`workflow_dispatch` on `main`):** Off by default on PRs and merge groups. Requires a verified distinct ancestor `baseline_sha` on `main`, enforces a hard cap of at most 8 deterministic-grader cases (deferring LLM judges and `local-mcp` cases), 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, a 10-minute job timeout, `--require-pass`, private `COPILOT_HOME`, and zero PR comment writes.
 
 ## Local Offline Commands
 

@@ -39,7 +39,7 @@ test("all live eval specs pass strict lint", () => {
     .sort()
     .map((name) => join(specsDir, name));
 
-  assert.equal(specPaths.length, 6);
+  assert.equal(specPaths.length, 7);
   for (const specPath of specPaths) {
     const result = lint(specPath);
     assert.equal(
