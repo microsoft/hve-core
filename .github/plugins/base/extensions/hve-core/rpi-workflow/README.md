@@ -33,7 +33,7 @@ The canvas adapts to the phase you view:
   * Below the board, Phases and tasks from the plan show what is in progress by default, with Backlog, Done, and All. An expanded task also shows its changes, discoveries, and trace, and asks the agent to do it next or skip it.
   * The change map marks each change done, in progress, or still needed, puts a status on each phase's tab, and lists a changed part's tasks when you select it.
   * Then come changes grouped by task with files and validation, discoveries grouped by kind with their plan updates, business alignment, and blockers.
-* Review (core step 3): acceptance (`rpi-review`) and optional subtractive refinement (`rpi-refine`) assessments with fresh-context isolation (`Fresh subagent`, `Fresh session`, or `Inline`), subagent model/effort badges, and contextual **Optional refinement** Request/Disable controls.
+* Review (core step 3): acceptance (`rpi` Review) and optional subtractive refinement (`rpi` Refine) assessments with fresh-context isolation (`Fresh subagent`, `Fresh session`, or `Inline`), subagent model/effort badges, and contextual **Optional refinement** Request/Disable controls.
   Shows severity and per-review counts, `RV-xxx` (`Expected` and `Observed`) and `RF-xxx` (`Current state` and `Remove or rework` with dimension tags) findings, the agent's `RD-xxx` and `FD-xxx` decisions with Question this decision, and the unified decision history.
 * Follow-up (core step 4): ranked follow-ups with Select and Skip, and the loops in this session as a tree, parent first
 * Research (optional): a summary with readiness, what you may not know, a questions tracker, findings with evidence state and confidence, alternatives, risks, research lanes, and the evidence log; when Research has not run on a Plan-first task, the view explains that Research is optional and offers a direct **Request** button
@@ -42,9 +42,9 @@ The canvas adapts to the phase you view:
 
 Optional phases (**Challenge**, **Critique**, **Refine**, and **Research**) appear compactly on the top phase rail using status icons (dotted circle = optional, solid circle = scheduled/requested, filled dot = running, green check = completed, green refresh-arc with checkmark = completed earlier and updating with new information, slash circle = disabled) without consuming a separate toolbar strip:
 
-* **Challenge** (`rpi-challenger`) and **Critique** (`rpi-plan-critique`) sit as clickable subtext beneath **Plan**.
-* **Refine** (`rpi-refine`) sits as clickable subtext beneath **Review**.
-* **Research** (`rpi-research`) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green refresh-arc checkmark indicator while updating).
+* **Challenge** (`rpi` `challenge` phase) and **Critique** (`rpi` `critique` phase) sit as clickable subtext beneath **Plan**.
+* **Refine** (`rpi` `refine` phase) sits as clickable subtext beneath **Review**.
+* **Research** (`rpi` `research` phase) sits on the rail beside **Follow-up** and includes a prominent **Request research** / **Request more research** bar inside the Research view that works in any active phase (highlighting already-completed **Plan** and **Implement** tabs with a green refresh-arc checkmark indicator while updating).
 
 Above **Steer** in the right steering panel, a collapsible **Workflow preferences** drawer (collapsed by default, with a live count badge) unifies optional-phase toggles and per-phase execution settings for this session or coordinator:
 

@@ -1989,7 +1989,7 @@ function renderDocument() {
             body.append(h('div', { class: 'empty-state' },
                 icon(PHASE_META.research.icon, { className: 'empty-icon' }),
                 h('h3', { text: heading }),
-                h('p', { text: 'Core RPI starts with Plan and pulls in rpi-research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
+                h('p', { text: 'Core RPI starts with Plan and pulls in Research on demand when genuine unknowns arise. Request Research anytime for deeper investigation.' }),
                 others ? h('p', { text: `Earlier ${DOCUMENT_NOUNS[phase]}s from this session are in the Document list above.` }) : null,
                 researchRequestBar(context()),
                 h('div', { class: 'btn-row' },

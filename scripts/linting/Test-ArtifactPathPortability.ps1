@@ -57,16 +57,16 @@ function Test-ArtifactPathPortabilityExcludedFile {
         return $true
     }
 
-    if ($normalizedPath -match '^\.github/skills/installer/') {
+    $canonicalPath = $normalizedPath -replace '^\.github/plugins/[^/]+/', '.github/'
+    if ($canonicalPath -match '^\.github/skills/(?:installer/|hve-core/hve-setup/)') {
         return $true
     }
 
-    $canonicalPath = $normalizedPath -replace '^\.github/plugins/[^/]+/', '.github/'
     $vallyEvidenceFiles = @(
-        '.github/skills/hve-core/vally-tests/references/agents.md',
-        '.github/skills/hve-core/vally-tests/references/instructions.md',
-        '.github/skills/hve-core/vally-tests/references/prompts.md',
-        '.github/skills/hve-core/vally-tests/references/skills.md'
+        '.github/skills/hve-core/hve-builder/references/vally/agents.md',
+        '.github/skills/hve-core/hve-builder/references/vally/instructions.md',
+        '.github/skills/hve-core/hve-builder/references/vally/prompts.md',
+        '.github/skills/hve-core/hve-builder/references/vally/skills.md'
     )
     return $canonicalPath -in $vallyEvidenceFiles
 }

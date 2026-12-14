@@ -27,9 +27,10 @@ the human before using them. Host-managed runs use only explicitly supplied
 sources and never silently adopt discovered ones.
 
 Compare each confirmed requirement or decision with a captured change and record
-the citation, differing behavior, and owner. Use the `rpi-review` business
-alignment rubric when available; keep its RPI-only workflow out of this review.
-Rate supported defects with the [review contract](review-contract.md).
+the citation, differing behavior, and owner. Use the `rpi` skill's
+`references/business-alignment.md` rubric when available; keep its RPI-only
+workflow out of this review. Rate supported defects with the
+[review contract](review-contract.md).
 
 ### Baseline and supersession
 

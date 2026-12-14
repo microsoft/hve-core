@@ -91,9 +91,9 @@ export function severityOf(text) {
 
 export function routeOf(text) {
     const value = labelKey(text);
-    if (value.includes('implement')) return 'rpi-implement';
-    if (value.includes('plan')) return 'rpi-plan';
-    if (value.includes('research')) return 'rpi-research';
+    if (value.includes('implement')) return 'implement';
+    if (value.includes('plan')) return 'plan';
+    if (value.includes('research')) return 'research';
     if (value.includes('follow')) return 'follow-up';
     return 'none';
 }
@@ -637,9 +637,9 @@ export function assembleSession(input) {
     const reviewDecision = lower(stateDecision(state, 'Review step')?.status);
     if (refinement) {
         optionalSkills.refine = { status: /^started$/i.test(refinement.execution ?? '') ? 'running' : 'completed', decidedBy: 'agent', reason: null };
-    } else if (reviewDecision && /rpi-refine/.test(reviewDecision)) {
+    } else if (reviewDecision && /(?:^|\+)(?:rpi-)?refine(?:\+|$)/.test(reviewDecision)) {
         optionalSkills.refine = { status: 'included', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || `Review step: ${reviewDecision}` };
-    } else if (reviewDecision && /^(rpi-review|skip)$/.test(reviewDecision)) {
+    } else if (reviewDecision && /^(?:(?:rpi-)?review|skip)$/.test(reviewDecision)) {
         optionalSkills.refine = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || null };
     }
     if (state.optionalSkills) {

@@ -14,8 +14,8 @@ const TASK_DESCRIPTION = [
     '',
     '- **explore**: Read-only exploration.',
     '',
-    '- **RPI Plan Critic**: Assesses one lens of a plan.',
-    '  Use during critique.',
+    '- **Dependency Reviewer**: Reviews dependency changes for licensing and pinning.',
+    '  Use during dependency audits.',
     '',
     '- **task**: Runs commands.',
 ].join('\n');
@@ -41,14 +41,14 @@ function fakeSession(overrides = {}) {
                 assert.deepEqual(params, { includeBuiltInAgents: true, includePrompt: true });
                 return {
                     agents: [{
-                        name: 'rpi-plan-critic',
-                        id: 'hve-core:rpi-plan-critic',
-                        displayName: 'RPI Plan Critic',
-                        description: 'Assesses one lens',
+                        name: 'dependency-reviewer',
+                        id: 'hve-core:dependency-reviewer',
+                        displayName: 'Dependency Reviewer',
+                        description: 'Reviews dependency changes',
                         source: { type: 'plugin' },
                         tools: ['view', 'grep'],
                         model: 'small-model',
-                        prompt: `# Critic\nKeep the token budget small. Never print ${SECRET}.`,
+                        prompt: `# Reviewer\nKeep the token budget small. Never print ${SECRET}.`,
                         mcpServers: {
                             remote: { type: 'http', url: `https://user:${SECRET}@example.com/mcp?key=${SECRET}`, headers: { Authorization: `Bearer ${SECRET}` } },
                             local: { command: 'node', args: ['--token', SECRET], env: { TOKEN: SECRET } },
@@ -102,7 +102,7 @@ test('MCP server summaries drop arguments, environment, headers, and URL credent
 });
 
 test('agent listing returns the task tool lines for one agent', () => {
-    assert.equal(agentListing(TASK_DESCRIPTION, ['hve-core:rpi-plan-critic']), '- **RPI Plan Critic**: Assesses one lens of a plan.\n  Use during critique.');
+    assert.equal(agentListing(TASK_DESCRIPTION, ['hve-core:dependency-reviewer']), '- **Dependency Reviewer**: Reviews dependency changes for licensing and pinning.\n  Use during dependency audits.');
     assert.equal(agentListing(TASK_DESCRIPTION, ['explore']), '- **explore**: Read-only exploration.');
     assert.equal(agentListing(TASK_DESCRIPTION, ['missing']), null);
     assert.equal(agentListing(null, ['explore']), null);
@@ -121,14 +121,14 @@ test('live lookups project each kind without leaking credentials', async () => {
     assert.equal(mcp.item.deferLoading, true);
     assert.equal((await provider.lookup('tool', 'nope')).status, 'not-offered');
 
-    const agent = await provider.lookup('agent', 'RPI Plan Critic');
+    const agent = await provider.lookup('agent', 'Dependency Reviewer');
     assert.equal(agent.status, 'live');
-    assert.equal(agent.item.id, 'hve-core:rpi-plan-critic');
+    assert.equal(agent.item.id, 'hve-core:dependency-reviewer');
     assert.equal(agent.item.source, 'plugin');
     assert.ok(agent.item.prompt.includes('token budget'));
-    assert.match(agent.listing, /^- \*\*RPI Plan Critic\*\*/);
+    assert.match(agent.listing, /^- \*\*Dependency Reviewer\*\*/);
     assert.deepEqual(agent.item.mcpServers.map((server) => server.name), ['remote', 'local']);
-    assert.equal((await provider.lookup('agent', 'rpi_plan_critic')).item.name, 'rpi-plan-critic');
+    assert.equal((await provider.lookup('agent', 'dependency_reviewer')).item.name, 'dependency-reviewer');
     assert.equal((await provider.lookup('agent', 'missing')).item, null);
 
     const skill = await provider.lookup('skill', 'demo');
@@ -148,7 +148,7 @@ test('live lookups cache each list, share in-flight calls, and expire', async ()
     let now = 0;
     const { session, calls } = fakeSession();
     const provider = createLiveDefinitionProvider(session, { ttlMs: 1000, now: () => now });
-    await Promise.all([provider.lookup('tool', 'bash'), provider.lookup('tool', 'task'), provider.lookup('agent', 'RPI Plan Critic')]);
+    await Promise.all([provider.lookup('tool', 'bash'), provider.lookup('tool', 'task'), provider.lookup('agent', 'Dependency Reviewer')]);
     assert.equal(calls.tools, 1);
     assert.equal(calls.agents, 1);
     now = 2000;
@@ -239,18 +239,18 @@ test('catalogs list offered tools, declared canvases, and launchable agent types
     const canvases = await provider.catalog('canvas');
     assert.deepEqual(canvases.items, [{ canvasId: 'demo-board', displayName: 'Demo Board', description: 'Cards and lanes.', extensionId: 'project:demo-board', extensionName: 'demo-board', actions: ['add_card', 'clear'] }]);
     const subagents = await provider.catalog('subagent');
-    assert.deepEqual(subagents.items.map((item) => item.name), ['explore', 'RPI Plan Critic', 'task']);
+    assert.deepEqual(subagents.items.map((item) => item.name), ['explore', 'Dependency Reviewer', 'task']);
     const unavailable = createLiveDefinitionProvider(fakeSession({ tools: { getCurrentMetadata: async () => ({ tools: null }) } }).session);
     assert.deepEqual(await unavailable.catalog('subagent'), { status: 'not-initialized', items: [] });
 });
 
 test('subagent catalog splits built-in and custom agent types and dedupes enum values', () => {
-    const description = ['Launch agents.', '', 'Available agent types:', '- **explore**: Read-only exploration.', '', 'User-provided custom agents:', '- **RPI Plan Critic**: Assesses one lens.'].join('\n');
-    const items = subagentCatalog({ description, input_schema: { properties: { agent_type: { enum: ['explore', 'RPI Plan Critic', 'RPI Plan Critic', 'hve-core:rpi-plan-critic', 'unlisted'] } } } });
+    const description = ['Launch agents.', '', 'Available agent types:', '- **explore**: Read-only exploration.', '', 'User-provided custom agents:', '- **Dependency Reviewer**: Reviews dependency changes.'].join('\n');
+    const items = subagentCatalog({ description, input_schema: { properties: { agent_type: { enum: ['explore', 'Dependency Reviewer', 'Dependency Reviewer', 'hve-core:dependency-reviewer', 'unlisted'] } } } });
     assert.deepEqual(items, [
         { name: 'explore', description: 'Read-only exploration.', builtIn: true },
-        { name: 'RPI Plan Critic', description: 'Assesses one lens.', builtIn: false },
-        { name: 'hve-core:rpi-plan-critic', description: 'Assesses one lens.', builtIn: false },
+        { name: 'Dependency Reviewer', description: 'Reviews dependency changes.', builtIn: false },
+        { name: 'hve-core:dependency-reviewer', description: 'Reviews dependency changes.', builtIn: false },
         { name: 'unlisted', description: '', builtIn: null },
     ]);
     assert.deepEqual(subagentCatalog(null), []);

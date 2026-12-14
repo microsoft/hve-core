@@ -225,7 +225,7 @@ export const ACTION_DEFINITIONS = Object.freeze([
                 severity: { type: 'string', enum: ['critical', 'high', 'medium', 'low'] },
                 title: str('Finding title'), summary: str('Plain summary'), expected: str('Expected behavior'), observed: str('Observed behavior and evidence'),
                 impact: str('Impact'), resolution: str('Resolution condition'),
-                route: { type: 'string', enum: ['rpi-implement', 'rpi-plan', 'rpi-research', 'follow-up', 'none'] },
+                route: { type: 'string', enum: ['implement', 'plan', 'research', 'follow-up', 'none', 'rpi-implement', 'rpi-plan', 'rpi-research'] },
                 decision: { type: 'string', enum: ['proposed', 'accepted', 'rejected', 'deferred', 'resolved'] },
                 rationale: str('Why, recorded in the decision history'),
                 related: ids('Related IDs'),

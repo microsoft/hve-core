@@ -164,14 +164,16 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
         $result.ScannedFileCount | Should -Be 5
     }
 
-    It 'Excludes repository-only, deprecated, installer, Vally evidence, and hook artifacts' {
+    It 'Excludes repository-only, deprecated, installer/hve-setup, Vally evidence, and hook artifacts' {
         $repo = Join-Path $TestDrive 'excluded'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/included.agent.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/root.agent.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/deprecated/old.agent.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/installer/sample/SKILL.md' -Content 'Read .github/bad.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/hve-core/vally-tests/SKILL.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/hve-core/vally-tests/references/agents.md' -Content 'Evidence: .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/SKILL.md' -Content 'Read .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/references/plugin-route.md' -Content 'Read .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-builder/SKILL.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-builder/references/vally/agents.md' -Content 'Evidence: .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/hooks/example/hooks.json' -Content '{}'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo

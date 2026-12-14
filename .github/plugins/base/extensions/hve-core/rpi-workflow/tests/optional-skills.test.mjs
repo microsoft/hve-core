@@ -100,7 +100,7 @@ describe('optional_skills and execution_metadata parsing and assembly', () => {
                 critique_isolation: 'fresh-session',
                 refine_isolation: 'inline',
                 subagent_runs: [
-                    { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'claude-sonnet-5', reasoning_effort: 'high', context_tier: 'default', isolated: true },
+                    { phase: 'Plan Critique', skill: 'rpi', agent: 'general-purpose', model: 'claude-sonnet-5', reasoning_effort: 'high', context_tier: 'default', isolated: true },
                 ],
             },
         };
@@ -231,8 +231,8 @@ describe('skill-control, workflow-pref, and save-instructions feedback lifecycle
         assert.equal(deriveView(session).pendingSkillControls.refine.action, 'disable');
 
         // Edit optional note (including clearing it)
-        session = editFeedback(session, fbId, 'Only run rpi-review.', NOW).session;
-        assert.equal(session.feedback.find((item) => item.id === fbId).text, 'Only run rpi-review.');
+        session = editFeedback(session, fbId, 'Only run review.', NOW).session;
+        assert.equal(session.feedback.find((item) => item.id === fbId).text, 'Only run review.');
         session = editFeedback(session, fbId, '', NOW).session;
         assert.equal(session.feedback.find((item) => item.id === fbId).text, '');
 
@@ -845,13 +845,14 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         assert.equal((reviewHtml.match(/Fresh subagent/g) ?? []).length, 2, 'one badge per review pass (acceptance + refinement), never duplicated on the margin card');
         assert.ok(reviewNodes.flatMap((node) => elements(node)).some((el) => el.dataset?.skillsContext === 'review'));
 
-        // Verify freshContextBadges only matches exact scope skills (excludes rpi-plan from critique and rpi-walkthrough from review)
+        // Verify freshContextBadges matches both unified rpi phase runs and legacy rpi-* skill names while excluding unrelated phases
         const scoped = structuredClone(reviewSession);
         scoped.executionMetadata.subagentRuns = [
-            { phase: 'Plan', skill: 'rpi-plan', agent: 'general-purpose', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
-            { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'right-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
-            { phase: 'Review', skill: 'rpi-walkthrough', agent: 'general-purpose', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
-            { phase: 'Review', skill: 'rpi-review', agent: 'general-purpose', model: 'right-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Plan', skill: 'rpi', agent: 'general-purpose', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Plan Critique', skill: 'rpi', agent: 'general-purpose', model: 'right-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Walkthrough', skill: 'rpi', agent: 'general-purpose', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi', agent: 'general-purpose', model: 'right-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Refine', skill: 'rpi', agent: 'general-purpose', model: 'right-refine-model', reasoningEffort: 'medium', contextTier: 'default', isolated: true },
         ];
         const critiqueText = textOf(html(components.freshContextBadges(makeContext(scoped, 'plan'), 'critique')));
         assert.match(critiqueText, /right-critique-model/);
@@ -859,6 +860,22 @@ describe('UI rendering for optional phases in Workflow preferences, circle vocab
         const reviewBadgeText = textOf(html(components.freshContextBadges(makeContext(scoped, 'review'), 'review')));
         assert.match(reviewBadgeText, /right-review-model/);
         assert.doesNotMatch(reviewBadgeText, /wrong-walkthrough-model/);
+        assert.doesNotMatch(reviewBadgeText, /right-refine-model/);
+        const refineBadgeText = textOf(html(components.freshContextBadges(makeContext(scoped, 'review'), 'refine')));
+        assert.match(refineBadgeText, /right-refine-model/);
+        assert.doesNotMatch(refineBadgeText, /right-review-model/);
+
+        // Legacy rpi-* skill names still resolve to the right badges
+        scoped.executionMetadata.subagentRuns = [
+            { phase: 'Plan', skill: 'rpi-plan', agent: 'general-purpose', model: 'wrong-plan-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'legacy-critique-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-walkthrough', agent: 'general-purpose', model: 'wrong-walkthrough-model', reasoningEffort: 'low', contextTier: 'default', isolated: true },
+            { phase: 'Review', skill: 'rpi-review', agent: 'general-purpose', model: 'legacy-review-model', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+        ];
+        assert.match(textOf(html(components.freshContextBadges(makeContext(scoped, 'plan'), 'critique'))), /legacy-critique-model/);
+        assert.doesNotMatch(textOf(html(components.freshContextBadges(makeContext(scoped, 'plan'), 'critique'))), /wrong-plan-model/);
+        assert.match(textOf(html(components.freshContextBadges(makeContext(scoped, 'review'), 'review'))), /legacy-review-model/);
+        assert.doesNotMatch(textOf(html(components.freshContextBadges(makeContext(scoped, 'review'), 'review'))), /wrong-walkthrough-model/);
 
         // Completed plan_critique offers View when outside Plan, and omits it on Plan
         const implCritique = html(components.optionalSkillControl(makeContext(buildScenario('implement', Date.parse(NOW)), 'implement'), 'plan_critique'));

@@ -33,12 +33,13 @@ export const EXECUTION_SUBAGENTS = Object.freeze(['auto', 'use', 'none']);
 export const SAVE_DESTINATIONS = Object.freeze(['agents-md', 'rpi-skill']);
 export const LOCATION_STATUSES = Object.freeze(['file', 'folder', 'missing', 'outside', 'hidden', 'external']);
 export const ISOLATION_MODES = Object.freeze(['fresh-subagent', 'fresh-session', 'inline']);
+export const FINDING_ROUTES = Object.freeze(['implement', 'plan', 'research', 'follow-up', 'none', 'rpi-implement', 'rpi-plan', 'rpi-research']);
 
 export const OPTIONAL_SKILL_META = Object.freeze({
-    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', phase: 'plan' }),
-    research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', phase: 'research' }),
-    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', phase: 'plan' }),
-    refine: Object.freeze({ label: 'Refine', skill: 'rpi-refine', summary: 'Subtractive review pass', phase: 'review' }),
+    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi', skillPhase: 'challenge', summary: 'Grill assumptions', phase: 'plan' }),
+    research: Object.freeze({ label: 'Research', skill: 'rpi', skillPhase: 'research', summary: 'Deep investigation', phase: 'research' }),
+    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi', skillPhase: 'critique', summary: 'Fresh-context plan check', phase: 'plan' }),
+    refine: Object.freeze({ label: 'Refine', skill: 'rpi', skillPhase: 'refine', summary: 'Subtractive review pass', phase: 'review' }),
 });
 
 /** Allowed feedback transitions; anything else is rejected with `invalid_transition`. */
@@ -2164,13 +2165,13 @@ export function updateFinding(session, input, now) {
             fields[key] = text(input[key], key, { max: key === 'title' ? LIMITS.title : LIMITS.text });
         }
     }
-    if (input.route !== undefined) fields.route = oneOf(input.route, ['rpi-implement', 'rpi-plan', 'rpi-research', 'follow-up', 'none'], 'route');
+    if (input.route !== undefined) fields.route = oneOf(input.route, FINDING_ROUTES, 'route');
     if (input.decision !== undefined) fields.decision = oneOf(input.decision, ['proposed', 'accepted', 'rejected', 'deferred', 'resolved'], 'decision');
     if (input.related !== undefined) fields.related = idList(input.related, 'related');
     return mutate(session, now, (draft) => {
         let finding = byId(draft.review.findings, id);
         if (!finding) {
-            finding = { id, kind: /^RF-\d{3}$/.test(id) ? 'refinement' : 'acceptance', summary: '', expected: '', observed: '', impact: '', resolution: '', route: 'rpi-implement', decision: 'proposed', related: [] };
+            finding = { id, kind: /^RF-\d{3}$/.test(id) ? 'refinement' : 'acceptance', summary: '', expected: '', observed: '', impact: '', resolution: '', route: 'implement', decision: 'proposed', related: [] };
             draft.review.findings.push(finding);
         }
         Object.assign(finding, fields, { updatedAt: now });
