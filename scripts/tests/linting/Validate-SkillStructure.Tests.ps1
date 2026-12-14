@@ -173,6 +173,7 @@ description: "A skill with double quotes"
 name: advanced-skill
 description: An advanced skill
 user-invocable: true
+disable-model-invocation: true
 argument-hint: provide a URL
 ---
 
@@ -185,16 +186,18 @@ argument-hint: provide a URL
             $result | Should -Not -BeNullOrEmpty
             $result['name'] | Should -BeExactly 'advanced-skill'
             $result['description'] | Should -BeExactly 'An advanced skill'
-            $result['user-invocable'] | Should -BeExactly 'true'
+            $result['user-invocable'] | Should -BeTrue
+            $result['disable-model-invocation'] | Should -BeTrue
             $result['argument-hint'] | Should -BeExactly 'provide a URL'
         }
 
-        It 'Parses boolean values as strings (regex-based parser)' {
+        It 'Parses boolean values natively through YAML parsing' {
             $content = @"
 ---
 name: bool-skill
 description: Skill with booleans
 user-invocable: false
+disable-model-invocation: true
 ---
 
 # Bool Skill
@@ -204,8 +207,46 @@ user-invocable: false
 
             $result = Get-SkillFrontmatter -Path $filePath
             $result | Should -Not -BeNullOrEmpty
-            $result['user-invocable'] | Should -BeOfType [string]
-            $result['user-invocable'] | Should -BeExactly 'false'
+            $result['user-invocable'] | Should -BeOfType [bool]
+            $result['user-invocable'] | Should -BeFalse
+            $result['disable-model-invocation'] | Should -BeOfType [bool]
+            $result['disable-model-invocation'] | Should -BeTrue
+        }
+
+        It 'Parses multi-line folded and literal descriptions' {
+            $foldedPath = Join-Path $script:TempTestDir 'multiline-folded.md'
+            Set-Content -Path $foldedPath -Value @"
+---
+name: multiline-skill
+description: >
+  A skill whose description spans
+  multiple folded lines.
+disable-model-invocation: true
+---
+
+# Multiline Skill
+"@
+            $folded = Get-SkillFrontmatter -Path $foldedPath
+            $folded | Should -Not -BeNullOrEmpty
+            $folded['name'] | Should -BeExactly 'multiline-skill'
+            $folded['description'] | Should -Match 'spans multiple folded lines\.'
+            $folded['disable-model-invocation'] | Should -BeTrue
+
+            $literalPath = Join-Path $script:TempTestDir 'multiline-literal.md'
+            Set-Content -Path $literalPath -Value @"
+---
+name: literal-skill
+description: |
+  First line of description.
+  Second line of description.
+---
+
+# Literal Skill
+"@
+            $literal = Get-SkillFrontmatter -Path $literalPath
+            $literal | Should -Not -BeNullOrEmpty
+            $literal['description'] | Should -Match 'First line of description\.'
+            $literal['description'] | Should -Match 'Second line of description\.'
         }
 
     }
@@ -1830,6 +1871,38 @@ testpaths = ["tests"]
             $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:PythonTestDir
             $result.IsValid | Should -BeTrue
             $result.Errors | Should -HaveCount 0
+        }
+
+        It 'Validates nested scripts/<component>/pyproject.toml projects and reports missing ruff or uv.lock' {
+            $dir = New-TestSkillDirectory -SkillName 'py-nested-project' -FrontmatterContent @"
+---
+name: py-nested-project
+description: 'Skill with nested Python component projects'
+---
+# Test
+"@
+            $componentDir = Join-Path $dir.FullName 'scripts/component'
+            New-Item -ItemType Directory -Path (Join-Path $componentDir 'scripts') -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $componentDir 'tests') -Force | Out-Null
+            Set-Content -Path (Join-Path $componentDir 'scripts/tool.py') -Value '# tool'
+            Set-Content -Path (Join-Path $componentDir 'tests/test_tool.py') -Value '# test'
+            Set-Content -Path (Join-Path $componentDir 'pyproject.toml') -Value @"
+[project]
+name = "nested-component"
+version = "0.0.0"
+"@
+
+            # Excluded tree pyproject.toml must be ignored
+            $venvDir = Join-Path $componentDir '.venv/pkg'
+            New-Item -ItemType Directory -Path $venvDir -Force | Out-Null
+            Set-Content -Path (Join-Path $venvDir 'pyproject.toml') -Value ''
+
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:PythonTestDir
+            $result.IsValid | Should -BeFalse
+            $result.Errors | Should -Contain "pyproject.toml missing [tool.ruff] section in 'py-nested-project/scripts/component' (required for lint:py)"
+            $result.Errors | Should -Contain "pyproject.toml missing [tool.pytest.ini_options] section in 'py-nested-project/scripts/component' (tests/ directory exists)"
+            $result.Warnings | Should -Contain "pyproject.toml present without committed uv.lock in 'py-nested-project/scripts/component' (required for Dependabot uv coverage)"
+            ($result.Errors | Where-Object { $_ -like '*.venv*' }) | Should -BeNullOrEmpty
         }
 
         It 'Errors when fuzz_harness.py exists without companion fuzz config' {

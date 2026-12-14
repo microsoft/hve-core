@@ -3,7 +3,7 @@ title: HVE Core
 description: Complete HVE Core plugin identity, distribution channels, membership policy, and capability inventory
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - package
@@ -11,26 +11,25 @@ keywords:
   - foundation
 ---
 
-Install `hve-core` for **All**, or install one or more focused plugins if you need only their workflows. All includes the six focused topics plus additional capabilities such as design thinking, data science and engineering, and engagement reporting.
+Install `hve-core` for **All**, or install one or more focused plugins if you need only their workflows. All includes every core focused plugin (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Opt-in experimental skills live separately in [`hve-experimentation`](hve-experimentation) and are excluded from All and the VSIX.
 
 > [!CAUTION]
 > HVE Core evolves quickly. Evaluate these assets as adaptable engineering patterns, review changes before adoption, and use the VS Code extension or a pinned clone when reproducible, release-gated source is required. The plugin tracks `main` in both VS Code and Copilot CLI, and `main` has no release gate or release attestation.
 
-Root `plugin.json` owns complete membership and is the only source of contributions for the VSIX. The marketplace catalog points to seven different roots (All plus six focused plugins). Each focused manifest lists only descendants of its own root under `.github/plugins/`; All references the same tracked files. A recommendation pairs useful workflows, not installation dependencies.
+Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `.github/plugins/`; All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
 
 ## Choose a Plugin
 
-| What you need                                                                               | Exact CLI install name           |
-|---------------------------------------------------------------------------------------------|----------------------------------|
-| All HVE Core workflows                                                                      | `hve-core@hve-core`              |
-| [RPI, HVE Builder, code review, and canvases](hve-base)                                     | `hve-base@hve-core`              |
-| [Coding standards, documentation, root cause analysis, and Vally tests](hve-sdlc)           | `hve-sdlc@hve-core`              |
-| [Project planning, architecture diagrams, backlogs, Jira, and GitLab](hve-project-planning) | `hve-project-planning@hve-core`  |
-| [Git, GitHub pull requests, and GitHub backlogs](hve-sdlc-git)                              | `hve-sdlc-git@hve-core`          |
-| [Azure Boards, Pipelines, and Repos](hve-sdlc-azure-devops)                                 | `hve-sdlc-azure-devops@hve-core` |
-| [Security, SSSC, privacy, Responsible AI, and accessibility](hve-sdlc-security)             | `hve-sdlc-security@hve-core`     |
+| What you need                                                                                  | Exact CLI install name          |
+|------------------------------------------------------------------------------------------------|---------------------------------|
+| All HVE Core workflows (excluding opt-in experimental skills)                                  | `hve-core@hve-core`             |
+| [RPI, HVE Builder, HVE Setup, code review, and canvases](hve-base)                             | `hve-base@hve-core`             |
+| [Git workflows, backlogs, documentation, investigation, and coding standards](hve-delivery)    | `hve-delivery@hve-core`         |
+| [Requirements, architecture, Design Thinking, UX, data, reporting, and media](hve-planning)    | `hve-planning@hve-core`         |
+| [Security, supply chain/VEX, privacy, Responsible AI, and accessibility](hve-trust-and-safety) | `hve-trust-and-safety@hve-core` |
+| [Opt-in experimental skills (Mural, OTel, Caveman, Demo Setup)](hve-experimentation)           | `hve-experimentation@hve-core`  |
 
-Use **All or focused plugins**, not both. Copilot CLI keeps independent installations. With All and a focused plugin installed together, the same skill can appear twice and a bare invocation can be ambiguous. A qualified name such as `hve-base:rpi-research` selects the intended one.
+Use **All or focused plugins**, not both (except opt-in `hve-experimentation`, which can pair with either). Copilot CLI keeps independent installations. With All and a core focused plugin installed together, the same skill can appear twice and a bare invocation can be ambiguous. A qualified name such as `hve-base:rpi` selects the intended one.
 
 The VS Code extension's Stable and PreRelease channels contain the same complete agents, instructions,
 and skills. Channel selection changes source ownership, cadence, version,
@@ -50,9 +49,9 @@ copilot plugin marketplace add microsoft/hve-core
 copilot plugin install hve-core@hve-core
 ```
 
-VS Code also discovers plugins that Copilot CLI installs, and it shows the plugin's skills with the plugin name as a prefix, such as `/hve-core:rpi-research`.
+VS Code also discovers plugins that Copilot CLI installs, and it shows the plugin's skills with the plugin name as a prefix, such as `/hve-core:rpi`.
 
-Install the extension as `ise-hve-essentials.hve-core` for the complete VSIX. A shipped rule file is not proof that the host applies it automatically. For a repository-owned copy, use `hve-core-installer` from All to copy its supported components. The installer records `selection.profile` and `selection.components` in `.hve-tracking.json` and does not copy hooks.
+Install the extension as `ise-hve-essentials.hve-core` for the complete VSIX. A shipped rule file is not proof that the host applies it automatically. For a repository-owned copy, use `hve-setup` from `hve-base` or All to copy its supported components. The installer records `selection.profile` and `selection.components` in `.hve-tracking.json` and does not copy hooks.
 
 Contributors developing or testing unpublished changes to All or any focused plugin from a local `hve-core` checkout can run `/setup-local-dev` or `npm run plugin:local:install -- <plugin>` to load plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without altering `.github/plugin/marketplace.json` or `plugin.json`. See [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace).
 
@@ -81,7 +80,7 @@ The RPI Workflow canvas (`hve-core-rpi-workflow`) shows an RPI session from your
 For a real session, it follows the RPI files while it is open and shows every loop in the session folder (`.copilot-tracking/rpi-sessions/<date>/<session>/`). It moves to the running loop in the same panel, and you can switch to any loop or to another session.
 It also lists the local Copilot sessions with RPI work in a session picker, on the Not connected page and in the session menu, and you can show one here or open its canvas in a new panel. Input you send from another session's task goes to that session's agent through its canvas, or, when that canvas does not take it, through this chat's agent.
 The canvas never changes the files. What you add waits until you open Review and send, which lists every item to check, edit, or discard and shows the exact message before it reaches your chat; the agent then updates the files.
-The RPI Agent opens the canvas on its session when the host offers it and treats what you send from it as your direction.
+The `/rpi` skill opens the canvas on its session when the host offers it and treats what you send from it as your direction.
 The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas) guide shows how to use it, with screenshots from a real session.
 
 Canvases are an experimental Copilot feature. They render in the GitHub Copilot app, in the Copilot CLI with experimental extensions turned on, and in VS Code when `chat.canvases.enabled` is on for a Copilot harness session.
@@ -110,7 +109,9 @@ The complete plugin includes:
 
 ### Membership Policy
 
-`npm run plugin:sync` includes tracked package-scoped agents and instructions that match their canonical suffixes. It includes a skill when `.github/skills/<package>/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier. It includes the package folder `.github/extensions/<package>` when a tracked `.github/extensions/<package>/<extension>/extension.mjs` exists.
+`npm run plugin:sync` includes tracked package-scoped agents, instructions, skills, and canvas extensions under `.github/plugins/<topic>/` (excluding opt-in plugins such as `hve-experimentation` from root `plugin.json` and the VSIX).
+A skill is included when `<plugin>/skills/<collection>/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier.
+Extension package containers under `.github/plugins/<topic>/extensions/<package>` are included when a tracked `extension.mjs` exists.
 
 Extension folders placed directly under `.github/extensions/` are repository-only project extensions and stay out of the plugin.
 

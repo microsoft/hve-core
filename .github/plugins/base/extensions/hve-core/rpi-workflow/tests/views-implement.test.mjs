@@ -153,6 +153,18 @@ describe('phases and tasks', () => {
         assert.match(textOf(out), /Nothing is in progress: all 9 tasks are done\./);
         assert.ok(keyed(render(session), 'task-filter-show-all'));
     });
+
+    it('defaults to Done when taskFilter is unset and all tasks are done', () => {
+        const finished = buildScenario('review', Date.parse(NOW));
+        assert.equal(view.effectiveTaskFilter(finished, null).id, 'done');
+        assert.equal(view.effectiveTaskFilter(implementing(), null).id, 'active');
+        assert.equal(view.effectiveTaskFilter(finished, 'active').id, 'active');
+
+        const ui = { ...initialUi('implement'), taskFilter: null };
+        const out = html(view.renderView(makeContext(finished, 'implement', ui)));
+        assert.match(out, /<input type="radio" name="task-filter" id="task-filter-done" value="done" checked=""/);
+        assert.doesNotMatch(textOf(out), /Nothing is in progress/);
+    });
 });
 
 describe('the change map with progress', () => {

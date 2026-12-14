@@ -3,7 +3,7 @@ title: Your First Full Workflow
 description: Hands-on tutorial using Research, Plan, Implement, and Review to create a validation script
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: tutorial
 keywords:
   - getting started
@@ -256,12 +256,12 @@ The four-skill workflow above separates research, planning, implementation, and
 review. This is useful while learning RPI because you see the evidence each
 phase produces.
 
-For day-to-day work, select
-[RPI Agent](https://github.com/microsoft/hve-core/blob/main/.github/CUSTOM-AGENTS.md#rpi-agent).
-It coordinates the same phase skills and includes Review and Follow-up
+For day-to-day work, invoke
+[`/rpi`](../reference/skills/rpi/).
+It coordinates the same lifecycle phases and includes Review and Follow-up
 when the task reaches those stages.
 
-To compare the experience, select **RPI Agent** from the agent picker and try
+To compare the experience, invoke `/rpi` in chat and try
 this prompt:
 
 > Create a PowerShell script that validates the required Getting Started journey

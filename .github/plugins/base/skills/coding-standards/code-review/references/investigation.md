@@ -14,7 +14,7 @@ Read the assigned question, snapshot, prior observations, and completion conditi
 
 Return what the evidence establishes, exact file and symbol citations, counter-evidence checked, and any remaining gap. Report a suspected defect as a factual observation for the orchestrating agent to verify and grade under its owning review vector rather than issuing an independent verdict.
 
-If the question expands into open-ended exploration, stop at verified evidence and recommend a bounded `rpi-research` follow-up to the orchestrating agent rather than activating RPI directly.
+If the question expands into open-ended exploration, stop at verified evidence and recommend a bounded `rpi` research-phase follow-up to the orchestrating agent rather than activating RPI directly.
 
 ## Completion
 

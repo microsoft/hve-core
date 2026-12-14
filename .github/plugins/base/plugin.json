@@ -1,6 +1,6 @@
 {
   "name": "hve-base",
-  "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; review code with the RPI Workflow, Session Log, and Code Review canvases.",
+  "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
   "version": "3.2.2",
   "author": {
     "name": "Microsoft",
@@ -14,36 +14,20 @@
     "hve-base",
     "rpi",
     "hve-builder",
+    "hve-setup",
     "code-review",
     "canvases"
   ],
-  "agents": [
-    "agents/coding-standards/code-review.agent.md",
-    "agents/hve-core/rpi-agent.agent.md",
-    "agents/hve-core/subagents/rpi-plan-critic.agent.md",
-    "agents/hve-core/subagents/rpi-researcher.agent.md",
-    "agents/hve-core/subagents/rpi-reviewer.agent.md"
-  ],
   "rules": [
-    "instructions/git/code-review-telemetry.instructions.md",
     "instructions/hve-core/copilot-tracking-location.instructions.md",
     "instructions/hve-core/copilot-tracking.instructions.md",
-    "instructions/hve-core/hve-builder.instructions.md",
-    "instructions/rpi/implementation-telemetry.instructions.md"
+    "instructions/hve-core/hve-builder.instructions.md"
   ],
   "skills": [
     "skills/coding-standards/code-review",
-    "skills/coding-standards/hve-artifact-authoring",
     "skills/hve-core/hve-builder",
-    "skills/rpi/rpi",
-    "skills/rpi/rpi-challenger",
-    "skills/rpi/rpi-implement",
-    "skills/rpi/rpi-plan",
-    "skills/rpi/rpi-plan-critique",
-    "skills/rpi/rpi-refine",
-    "skills/rpi/rpi-research",
-    "skills/rpi/rpi-review",
-    "skills/rpi/rpi-walkthrough"
+    "skills/hve-core/hve-setup",
+    "skills/rpi/rpi"
   ],
   "extensions": [
     "extensions/hve-core"

@@ -282,7 +282,7 @@ describe('changes and review', () => {
     it('reads review findings, history with range subjects, validation, and follow-ups', () => {
         const review = parseReview(REVIEW);
         assert.deepEqual([review.execution, review.outcome], ['Complete', 'Defects found']);
-        assert.deepEqual(review.findings.map((f) => [f.id, f.severity, f.destination]), [['RV-001', 'high', 'rpi-implement'], ['RV-002', 'medium', 'rpi-implement']]);
+        assert.deepEqual(review.findings.map((f) => [f.id, f.severity, f.destination]), [['RV-001', 'high', 'implement'], ['RV-002', 'medium', 'implement']]);
         assert.deepEqual(review.findings[1].related, ['P02-T01', 'CH-002']);
         assert.match(review.findings[0].observed, /^\* The download stops silently\./);
         assert.equal(review.history.at(-1).subject, 'RV-001 to RV-002');
@@ -297,7 +297,7 @@ describe('changes and review', () => {
         assert.equal(parseArtifact(REFINEMENT)?.kind, 'refinement');
         assert.deepEqual([refinement.execution, refinement.outcome, refinement.depth], ['Complete', 'Refinements identified', 'standard']);
         assert.equal(refinement.findings.length, 1);
-        assert.deepEqual([refinement.findings[0].id, refinement.findings[0].severity, refinement.findings[0].dimension, refinement.findings[0].destination], ['RF-001', 'medium', 'Dependencies and SDKs', 'rpi-plan']);
+        assert.deepEqual([refinement.findings[0].id, refinement.findings[0].severity, refinement.findings[0].dimension, refinement.findings[0].destination], ['RF-001', 'medium', 'Dependencies and SDKs', 'plan']);
         assert.deepEqual(refinement.findings[0].related, ['P01-T01', 'CH-001']);
         assert.match(refinement.findings[0].current, /custom backoff timer/);
         assert.match(refinement.findings[0].rework, /retryWithBackoff/);

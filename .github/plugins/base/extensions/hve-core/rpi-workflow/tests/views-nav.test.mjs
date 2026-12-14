@@ -351,6 +351,24 @@ describe('sources', () => {
         assert.match(root.textContent, /^markdown\.mjsnot a file in this workspaceui\/ · ID_RE$/, 'the file name and the reason, then its folder and anchor');
     });
 
+    it('renders external cross-repo citations cleanly with a repo badge and no error styling', async () => {
+        const { rootSession } = await import('./helpers/rpi-fixture.mjs');
+        const { sourceChip } = await import('../ui/source-view.mjs');
+        const ctx = withEditor(makeContext(rootSession().session, 'research'), { name: 'VS Code' });
+
+        const withRepo = document.createElement('div');
+        withRepo.appendChild(sourceChip(ctx, { path: 'scripts/azure/pilot-directory.py', anchor: 'sync', status: 'external', repo: 'ecolab-npi-phase-1@3fa1ceb' }));
+        assert.equal(elements(withRepo).some((node) => node.localName === 'button'), false);
+        assert.ok(withRepo.firstChild.classList.contains('is-external'));
+        assert.equal(withRepo.firstChild.classList.contains('is-unavailable'), false);
+        assert.equal(elements(withRepo).find((node) => node.classList.contains('source-repo')).textContent, 'ecolab-npi-phase-1@3fa1ceb');
+        assert.match(withRepo.textContent, /pilot-directory\.py.*ecolab-npi-phase-1@3fa1ceb.*scripts\/azure\/ · sync/);
+
+        const noRepo = document.createElement('div');
+        noRepo.appendChild(sourceChip(ctx, { path: '../other-repo/file.ts', anchor: null, status: 'external' }));
+        assert.equal(elements(noRepo).find((node) => node.classList.contains('source-repo')).textContent, 'external workspace');
+    });
+
     it('turns a relative link in a real artifact into a source link at the symbol after its colon', async () => {
         const { renderMarkdown } = await import('../ui/markdown.mjs');
         const opened = [];
@@ -648,5 +666,19 @@ describe('session menu', () => {
         }
         const keys = elements(root).map((node) => node.getAttribute('data-key')).filter(Boolean);
         assert.equal(new Set(keys).size, keys.length, keys.join(', '));
+    });
+});
+
+describe('navigator default collapsed state', () => {
+    it('starts minimized in ui/index.html and ui/app.mjs without layout flash, and stays toggleable via #navToggle', async () => {
+        const htmlText = await fs.readFile(new URL('../ui/index.html', import.meta.url), 'utf8');
+        const appText = await fs.readFile(new URL('../ui/app.mjs', import.meta.url), 'utf8');
+        assert.match(htmlText, /id="navToggle"[^>]*aria-expanded="false"/, '#navToggle starts aria-expanded="false"');
+        assert.match(htmlText, /id="navToggle"[\s\S]*?Show navigator/, '#navToggle starts labeled Show navigator');
+        assert.match(htmlText, /class="workspace nav-hidden" id="workspace"/, 'workspace starts with nav-hidden to prevent flash');
+        assert.match(htmlText, /<nav class="navigator" id="navigator"[^>]*\binert\b/, '#navigator starts inert');
+        assert.match(appText, /\bnavOpen:\s*false\b/, 'ui/app.mjs defaults navOpen to false');
+        assert.match(appText, /\$\('navToggle'\)\.addEventListener\('click',\s*\(\)\s*=>\s*togglePanel\('nav'\)\)/, '#navToggle remains wired to togglePanel');
+        assert.equal(initialUi('plan').navOpen, false, 'initialUi helper matches collapsed navigator default');
     });
 });

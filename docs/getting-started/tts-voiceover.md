@@ -3,7 +3,7 @@ title: TTS Voice-Over Skill
 description: Generate per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-10-28
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - tts
@@ -14,11 +14,11 @@ keywords:
 estimated_reading_time: 5
 ---
 
-The `tts-voiceover` skill generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
+The voice-over workflow in the `presentation-media-production` skill generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
 
 ## Overview
 
-This skill reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use `demo-video` to assemble narration with visuals, or `hve-demo-material` for the HTML/frame/MP4/caption workflow. Presentation-file embedding is retired.
+This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use the same `presentation-media-production` skill's video or demo-material modes to assemble narration with visuals or run the HTML/frame/MP4/caption workflow. Presentation-file embedding is retired.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ This skill reads `content.yaml` files, extracts `speaker_notes`, applies SSML ac
 ### Install Dependencies
 
 ```bash
-cd .github/skills/experimental/tts-voiceover
+cd .github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover
 uv sync
 ```
 
@@ -144,8 +144,8 @@ content/
 
 ## Related Resources
 
-* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/tts-voiceover/SKILL.md): Full skill reference with parameters and SSML template details
-* [Contributing Skills](../contributing/skills.md): Guidelines for contributing skills to HVE Core
+* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/media/presentation-media-production/SKILL.md): Full skill reference with parameters and SSML template details
+* [Contributing Skills](../contributing/skills): Guidelines for contributing skills to HVE Core
 
 ---
 

@@ -310,3 +310,32 @@ describe('added reviewers and reviewer choices', () => {
         }
     });
 });
+
+describe('ephemeral reviewPreferences', () => {
+    it('accepts valid per-vector and per-stage preferences and rejects invalid values', () => {
+        const { state, snapshot } = setup();
+        state.reviewPreferences = {
+            functional: { target: 'new-session', subagents: 'use', model: 'gpt-6.2-sol', note: 'Verify error boundaries.' },
+            security: { target: 'coordinator', subagents: 'none', model: null, note: null },
+            review: { target: 'current-session', subagents: 'auto' },
+        };
+        assert.doesNotThrow(() => finalizeState(state, snapshot));
+        assert.deepEqual([state.status, state.outcome], ['in_progress', null]);
+
+        const invalidCases = [
+            [{ unknown: { target: 'current-session' } }, /preference scope must be one of/],
+            [{ functional: { target: 'cloud' } }, /preference target must be one of/],
+            [{ functional: { subagents: 'always' } }, /preference subagents must be one of/],
+            [{ functional: { subagents: 'none', model: 'gpt-6.2-sol' } }, /Model cannot be set when subagents is none/],
+            [{ functional: { model: 'bad\nmodel' } }, /preference model must be one line/],
+            [{ functional: { model: 'm'.repeat(121) } }, /at most 120 characters/],
+            [{ functional: { note: 'x'.repeat(501) } }, /at most 500 characters/],
+            [{ functional: { extra: true } }, /unsupported field/],
+        ];
+        for (const [prefs, expected] of invalidCases) {
+            const { state: current, snapshot: captured } = setup();
+            current.reviewPreferences = prefs;
+            assert.throws(() => validateState(current, captured), expected);
+        }
+    });
+});

@@ -38,7 +38,7 @@ behavior through `hve-builder` rather than duplicating it in wrappers.
 When editing a skill or agent file in the repository:
 
 ```text
-Refactor .github/plugins/sdlc/skills/coding-standards/python-foundational/SKILL.md so it focuses on high-signal Python invariants and removes stdlib basics.
+Refactor .github/plugins/delivery/skills/git/git-workflow/SKILL.md so it focuses on high-signal Git workflow invariants and removes redundant boilerplate.
 ```
 
 With `hve-builder.instructions.md` applied automatically to `**/SKILL.md`, Copilot keeps the frontmatter portable, treats the `description` field as concise agent trigger instructions, avoids redundant boilerplate, and verifies the change with targeted skill and frontmatter checks.

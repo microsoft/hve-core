@@ -19,7 +19,7 @@ after(() => restore());
 
 const AFTER = OLDER_AFTER;
 /** The planning skill's reference, whose Example change map the canvas must always draw. */
-const REFERENCE = fileURLToPath(new URL('../../../../skills/rpi/rpi-plan/references/planning.md', import.meta.url));
+const REFERENCE = fileURLToPath(new URL('../../../../skills/rpi/rpi/references/plan.md', import.meta.url));
 /** Groups and dashed edges, as the planning skill's diagrams use them. */
 const GROUPED = [
     'flowchart LR',

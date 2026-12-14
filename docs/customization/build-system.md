@@ -2,7 +2,7 @@
 title: Build System and Validation
 description: Understand plugin manifest synchronization, schema validation, npm scripts, and CI checks for customizing HVE Core
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - build system
@@ -193,11 +193,10 @@ The `validate:local` script chains local-safe checks in a fixed sequence:
 22. `lint:extension-artifact-naming` validates the one extension artifact identity
 23. `lint:py` lints Python scripts via `Invoke-PythonLint.ps1`
 24. `validate:skills` verifies skill directory structure
-25. `lint:ai-artifacts` validates planner AI artifacts
-26. `lint:artifact-portability` checks AI artifact references stay portable across distributions
-27. `lint:asset-docs` confirms assets have documentation pages
-28. `lint:models` validates model references against the catalog
-29. `validate:devcontainer-lockfile` checks devcontainer lockfile integrity
+25. `lint:artifact-portability` checks AI artifact references stay portable across distributions
+26. `lint:asset-docs` confirms assets have documentation pages
+27. `lint:models` validates model references against the catalog
+28. `validate:devcontainer-lockfile` checks devcontainer lockfile integrity
 
 Each linter outputs results to `logs/` for inspection. Run individual linters for faster
 feedback during development:

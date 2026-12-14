@@ -41,6 +41,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+Import-Module PowerShell-Yaml -ErrorAction Stop
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/LintingHelpers.psm1') -Force
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
@@ -62,15 +63,16 @@ function Get-SkillFrontmatter {
     Parses YAML frontmatter from a SKILL.md file.
 
     .DESCRIPTION
-    Extracts single-line key-value pairs between --- delimiters using regex.
-    Does not support multiline YAML scalars. Does not depend on the
-    PowerShell-Yaml module.
+    Extracts and parses the YAML frontmatter block between leading --- delimiters
+    using PowerShell-Yaml, supporting multiline scalars (for example folded or
+    literal descriptions), typed booleans (for example disable-model-invocation),
+    and nested mappings.
 
     .PARAMETER Path
     Absolute path to the SKILL.md file.
 
     .OUTPUTS
-    [hashtable] Parsed frontmatter key-value pairs, or $null if no frontmatter found.
+    [hashtable] Parsed frontmatter key-value pairs, or $null if no valid frontmatter is found.
 
     .EXAMPLE
     $fm = Get-SkillFrontmatter -Path '/repo/.github/skills/my-skill/SKILL.md'
@@ -93,34 +95,34 @@ function Get-SkillFrontmatter {
         return $null
     }
 
-    # Match frontmatter block between --- delimiters
-    if ($content -notmatch '(?s)^---\r?\n(.+?)\r?\n---') {
+    # Match leading frontmatter block between --- delimiters
+    if ($content -notmatch '(?s)^---\r?\n(.*?)\r?\n---(?:\r?\n|\z)') {
         return $null
     }
 
     $frontmatterBlock = $Matches[1]
-    $result = @{}
-
-    # Split into lines and parse key-value pairs
-    $lines = $frontmatterBlock -split '\r?\n'
-    foreach ($line in $lines) {
-        # Match key: value or key: 'value with spaces'
-        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$') {
-            $key = $Matches[1].Trim()
-            $value = $Matches[2].Trim()
-
-            # Strip surrounding single or double quotes
-            if (($value.StartsWith("'") -and $value.EndsWith("'")) -or
-                ($value.StartsWith('"') -and $value.EndsWith('"'))) {
-                $value = $value.Substring(1, $value.Length - 2)
-            }
-
-            $result[$key] = $value
-        }
+    if ([string]::IsNullOrWhiteSpace($frontmatterBlock)) {
+        return $null
     }
 
-    if ($result.Count -eq 0) {
+    try {
+        $parsed = ConvertFrom-Yaml -Yaml $frontmatterBlock -ErrorAction Stop
+    }
+    catch {
         return $null
+    }
+
+    if ($parsed -isnot [System.Collections.IDictionary] -or $parsed.Count -eq 0) {
+        return $null
+    }
+
+    $result = @{}
+    foreach ($key in $parsed.Keys) {
+        $value = $parsed[$key]
+        if ($value -is [string]) {
+            $value = $value.Trim()
+        }
+        $result[[string]$key] = $value
     }
 
     return $result
@@ -247,7 +249,7 @@ function Test-SecurityModelStructure {
     [string[]] Conformance errors (empty when the file conforms).
 
     .EXAMPLE
-    $errs = Test-SecurityModelStructure -Path '/repo/.github/skills/jira/jira/SECURITY.md' -RelativePath 'jira/jira'
+    $errs = Test-SecurityModelStructure -Path '/repo/.github/plugins/delivery/skills/backlog/backlog/SECURITY.md' -RelativePath 'backlog/backlog'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -302,7 +304,7 @@ function Get-SkillScriptFile {
     [System.IO.FileInfo[]] Shipped non-test script files.
 
     .EXAMPLE
-    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi-plan')
+    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi')
     #>
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo[]])]
@@ -442,7 +444,7 @@ function Test-SkillSecurityClassification {
     [string[]] Classification errors (empty when the skill conforms).
 
     .EXAMPLE
-    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi-plan' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi-plan'
+    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -646,7 +648,7 @@ function Test-SkillDirectory {
     [PSCustomObject] Validation result with SkillName, SkillPath, IsValid, Errors, and Warnings.
 
     .EXAMPLE
-    $dir = Get-Item '.github/skills/video-to-gif'
+    $dir = Get-Item '.github/plugins/planning/skills/media/presentation-media-production'
     $result = Test-SkillDirectory -Directory $dir -RepoRoot '/repo'
     #>
     [CmdletBinding()]
@@ -714,9 +716,14 @@ function Test-SkillDirectory {
         }
     }
 
-    # Detect Python skill by pyproject.toml presence
-    $pyprojectPath = Join-Path -Path $Directory.FullName -ChildPath 'pyproject.toml'
-    $isPythonSkill = Test-Path $pyprojectPath -PathType Leaf
+    # Discover all Python project roots (adjacent or nested pyproject.toml) within the skill directory
+    $pyprojectFiles = @(Get-ChildItem -LiteralPath $Directory.FullName -Filter 'pyproject.toml' -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $relToSkill = [System.IO.Path]::GetRelativePath($Directory.FullName, $_.FullName) -replace '\\', '/'
+            $relToSkill -notmatch '(^|/)(node_modules|\.venv|\.pytest_cache|\.ruff_cache|__pycache__)/'
+        } |
+        Sort-Object FullName)
+    $isPythonSkill = $pyprojectFiles.Count -gt 0
 
     # Check scripts/ subdirectory contains at least one recognized script file
     $scriptsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'scripts'
@@ -728,11 +735,13 @@ function Test-SkillDirectory {
         }
     }
 
-    # Validate pyproject.toml contents for Python skills
-    if ($isPythonSkill) {
-        $testsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'tests'
+    # Validate pyproject.toml contents for every discovered Python project root
+    foreach ($pyprojectFile in $pyprojectFiles) {
+        $projectRoot = $pyprojectFile.Directory.FullName
+        $projectRelPath = [System.IO.Path]::GetRelativePath($RepoRoot, $projectRoot) -replace '\\', '/'
+        $testsDirPath = Join-Path -Path $projectRoot -ChildPath 'tests'
         $hasTestsDir = Test-Path $testsDirPath -PathType Container
-        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectPath -HasTestsDir $hasTestsDir -RelativePath $relativePath
+        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectFile.FullName -HasTestsDir $hasTestsDir -RelativePath $projectRelPath
         foreach ($err in $pyResult.Errors) { $errors.Add($err) }
         foreach ($warn in $pyResult.Warnings) { $warnings.Add($warn) }
     }

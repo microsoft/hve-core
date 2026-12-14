@@ -28,6 +28,9 @@ export const VECTOR_BY_PERSPECTIVE = Object.freeze({
 });
 export const perspectiveVector = (perspective) => VECTOR_BY_PERSPECTIVE[perspective] ?? null;
 export const REVIEWER_DECISIONS = ['selected', 'suggested', 'not-needed'];
+export const PREFERENCE_TARGETS = ['current-session', 'new-session', 'coordinator'];
+export const PREFERENCE_SUBAGENTS = ['auto', 'use', 'none'];
+export const PREFERENCE_SCOPES = [...REVIEW_PERSPECTIVES, 'capture', 'review', 'outcome'];
 export const WORK_STATES = ['pending', 'in_progress', 'completed', 'blocked', 'unavailable', 'skipped', 'stale'];
 export const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -156,6 +159,23 @@ function reviewerChoices(value, areaIds) {
         }
     }
     check(new Set(value.map((entry) => entry.perspective)).size === value.length, 'Record each reviewer once.');
+}
+
+/** Optional ephemeral per-vector or per-stage execution preferences for the current session or coordinator. */
+function reviewPreferences(value) {
+    check(value !== null && typeof value === 'object' && !Array.isArray(value), 'reviewPreferences must be an object.');
+    for (const [scopeKey, entry] of Object.entries(value)) {
+        enumeration(scopeKey, PREFERENCE_SCOPES, 'preference scope');
+        object(entry, [], `reviewPreferences.${scopeKey}`, ['target', 'subagents', 'model', 'note']);
+        if (entry.target !== undefined) enumeration(entry.target, PREFERENCE_TARGETS, 'preference target');
+        if (entry.subagents !== undefined) enumeration(entry.subagents, PREFERENCE_SUBAGENTS, 'preference subagents');
+        if (entry.model !== undefined && entry.model !== null) {
+            check(entry.subagents !== 'none', 'Model cannot be set when subagents is none.');
+            bounded(entry.model, 'preference model', 120);
+            check(!/[\n\r\u2028\u2029]/.test(entry.model), 'preference model must be one line.');
+        }
+        if (entry.note !== undefined && entry.note !== null) bounded(entry.note, 'preference note', 500);
+    }
 }
 
 /** A change map of boxes, parts, and links checked against the snapshot and the recorded reasons. */
@@ -462,7 +482,7 @@ export function outcome(state) {
 
 export function validateState(state, snapshot) {
     validateSnapshot(snapshot);
-    object(state, ['schemaVersion', 'reviewId', 'snapshotId', 'revision', 'status', 'snapshotPath', 'areas', 'workItems', 'findings', 'limitations', 'artifacts', 'outcome'], 'state', ['scope', 'context', 'reasons', 'changeMap', 'reviewers']);
+    object(state, ['schemaVersion', 'reviewId', 'snapshotId', 'revision', 'status', 'snapshotPath', 'areas', 'workItems', 'findings', 'limitations', 'artifacts', 'outcome'], 'state', ['scope', 'context', 'reasons', 'changeMap', 'reviewers', 'reviewPreferences']);
     version(state);
     check(state.reviewId === snapshot.reviewId && state.snapshotId === snapshot.snapshotId, 'State and snapshot identities differ.');
     integer(state.revision, 'revision');
@@ -516,6 +536,7 @@ export function validateState(state, snapshot) {
     if (own(state, 'reasons')) reasons(state.reasons, snapshot);
     if (own(state, 'changeMap')) changeMap(state.changeMap, snapshot, new Set((state.reasons ?? []).map((reason) => reason.id)));
     if (own(state, 'reviewers')) reviewerChoices(state.reviewers, areas);
+    if (own(state, 'reviewPreferences')) reviewPreferences(state.reviewPreferences);
     check(state.status === execution(state), 'State status disagrees with evidence.');
     check(state.outcome === outcome(state), 'Review outcome disagrees with coverage or finding dispositions.');
     return state;

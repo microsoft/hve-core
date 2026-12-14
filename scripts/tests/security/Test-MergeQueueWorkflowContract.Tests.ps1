@@ -9,8 +9,6 @@ BeforeDiscovery {
         @{ Workflow = 'asset-docs-validation.yml'; Job = 'validate' }
         @{ Workflow = 'docusaurus-tests.yml'; Job = 'detect-changes' }
         @{ Workflow = 'docusaurus-tests.yml'; Job = 'docusaurus' }
-        @{ Workflow = 'eval-validation.yml'; Job = 'content-moderation' }
-        @{ Workflow = 'eval-validation.yml'; Job = 'eval-validation' }
         @{ Workflow = 'frontmatter-validation.yml'; Job = 'frontmatter-validation' }
         @{ Workflow = 'fuzz-tests.yml'; Job = 'fuzz' }
         @{ Workflow = 'gitleaks-scan.yml'; Job = 'scan' }
@@ -791,48 +789,6 @@ jobs:
         $WorkflowText | Should -Match '\$params\[''BaseBranch''\] = \$env:INPUT_BASE_SHA'
     }
 
-    It 'Bypasses the eval range artifact and forces unprivileged linting in full mode' {
-        $WorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml'
-        $Workflow = Get-Content -Raw -Path $WorkflowPath | ConvertFrom-Yaml
-        $EvalSteps = @($Workflow['jobs']['eval-validation']['steps'])
-        $GenerateStep = $EvalSteps | Where-Object { $_['name'] -eq 'Generate immutable eval change set' }
-        $UploadStep = $EvalSteps | Where-Object { $_['name'] -eq 'Upload immutable eval change set' }
-        $DetectStep = $EvalSteps | Where-Object { $_['name'] -eq 'Detect eval-relevant changes' }
-
-        $GenerateStep['if'] | Should -BeExactly "inputs.change-mode == 'range'"
-        $UploadStep['if'] | Should -BeExactly "inputs.change-mode == 'range'"
-        $DetectStep['run'] | Should -Match "INPUT_CHANGE_MODE -eq 'full'"
-        $DetectStep['run'] | Should -Match '\$relevant = \$true'
-    }
-
-    It 'Moderates content in both modes with a full-scope manifest when no range exists' {
-        $WorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml'
-        $Workflow = Get-Content -Raw -Path $WorkflowPath | ConvertFrom-Yaml
-        $ModerationJob = $Workflow['jobs']['content-moderation']
-        $ModerationSteps = @($ModerationJob['steps'])
-        $DownloadStep = $ModerationSteps | Where-Object { $_['name'] -eq 'Download immutable eval change set' }
-        $ManifestStep = $ModerationSteps | Where-Object { $_['id'] -eq 'artifact-manifest' }
-
-        $ModerationJob.Contains('if') | Should -BeFalse
-        $DownloadStep['if'] | Should -BeExactly "inputs.change-mode == 'range'"
-        $ManifestStep['env']['INPUT_CHANGE_MODE'] | Should -BeExactly '${{ inputs.change-mode }}'
-        $ManifestStep['run'] | Should -Match "(?s)'range' \{\s+pwsh [^}]*-ChangeSetPath logs/eval-change-set\.json"
-        $ManifestStep['run'] | Should -Match "(?s)'full' \{\s+pwsh [^}]*-AllTracked"
-        $ManifestStep['run'] | Should -Match "default \{ throw 'Unsupported change mode\.' \}"
-    }
-
-    It 'Fails agent-eval selection before any code runs when no verified range exists' {
-        $WorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml'
-        $Workflow = Get-Content -Raw -Path $WorkflowPath | ConvertFrom-Yaml
-        $FirstStep = @($Workflow['jobs']['agent-plan']['steps'])[0]
-
-        $FirstStep.Contains('uses') | Should -BeFalse
-        $FirstStep.Contains('if') | Should -BeFalse
-        $FirstStep['env']['INPUT_CHANGE_MODE'] | Should -BeExactly '${{ inputs.change-mode }}'
-        $FirstStep['run'] | Should -Match 'INPUT_CHANGE_MODE\}" != ''range'''
-        $FirstStep['run'] | Should -Match 'exit 1'
-    }
-
     It 'Scopes gitleaks to exact SHAs in range mode and to candidate history in full mode' {
         $WorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/gitleaks-scan.yml'
         $WorkflowText = Get-Content -Raw -Path $WorkflowPath
@@ -861,11 +817,8 @@ jobs:
     }
 }
 
-Describe 'Eval credential boundary' -Tag 'Unit' {
+Describe 'Credential boundary helpers' -Tag 'Unit' {
     BeforeAll {
-        $script:EvalWorkflowPath = Join-Path $PSScriptRoot '../../../.github/workflows/eval-validation.yml'
-        $script:EvalWorkflow = Get-Content -Raw -Path $script:EvalWorkflowPath | ConvertFrom-Yaml
-        $script:CallerSecretExpression = [string]$script:AggregateWorkflow['jobs']['eval-validation']['secrets']['copilot-github-token']
         $script:MergeGroupResolver = New-WorkflowEventResolver -Scenario @{ EventName = 'merge_group' }
     }
 
@@ -884,26 +837,6 @@ Describe 'Eval credential boundary' -Tag 'Unit' {
         It 'Rejects unsupported syntax instead of guessing' {
             { Invoke-WorkflowExpression -Expression 'github.event.commits[0]' -Resolver $script:MergeGroupResolver } | Should -Throw
             { Invoke-WorkflowExpression -Expression "contains(github.ref, 'main')" -Resolver $script:MergeGroupResolver } | Should -Throw
-        }
-    }
-
-    Context 'Caller boundary' {
-        It 'Passes the custom eval token under the trusted-event allowlist only' {
-            $Expected = '${{ (github.event_name == ''workflow_dispatch'' || (github.event_name == ''pull_request'' && github.event.pull_request.head.repo.full_name == github.repository)) && secrets.COPILOT_GITHUB_TOKEN || '''' }}'
-
-            $script:CallerSecretExpression | Should -BeExactly $Expected
-        }
-
-        It 'Passes the custom eval token for <Name>' -ForEach @($script:CredentialEventScenarios | Where-Object { $_.Trusted }) {
-            $Resolver = New-WorkflowEventResolver -Scenario $_
-
-            Invoke-WorkflowExpression -Expression $script:CallerSecretExpression -Resolver $Resolver | Should -BeExactly $script:SecretSentinel
-        }
-
-        It 'Passes an empty custom eval token for <Name>' -ForEach @($script:CredentialEventScenarios | Where-Object { -not $_.Trusted }) {
-            $Resolver = New-WorkflowEventResolver -Scenario $_
-
-            Invoke-WorkflowExpression -Expression $script:CallerSecretExpression -Resolver $Resolver | Should -BeExactly ''
         }
     }
 
@@ -934,36 +867,17 @@ Describe 'Eval credential boundary' -Tag 'Unit' {
             ($Violations -join "`n") | Should -Not -Match 'unprivileged'
         }
 
-        It 'Finds every eval job that can reach the custom token and leaves unprivileged checks ungated' {
-            $Expected = @('agent-plan', 'equivalence-advisory', 'equivalence-execute', 'equivalence-fan-in', 'eval-execute', 'eval-fan-in', 'eval-report')
-
-            Get-TokenReachableJob -Workflow $script:EvalWorkflow | Should -Be $Expected
-            foreach ($JobId in @('eval-validation', 'content-moderation')) {
-                $script:EvalWorkflow['jobs'][$JobId].Contains('if') | Should -BeFalse
-            }
-            Get-CredentialGateViolation -Workflow $script:EvalWorkflow | Should -BeNullOrEmpty
-        }
-
-        It 'Skips every token-reachable eval job for <Name>' -ForEach @($script:CredentialEventScenarios | Where-Object { -not $_.Trusted }) {
-            Get-CredentialGateViolation -Workflow $script:EvalWorkflow -UntrustedScenario $_ | Should -BeNullOrEmpty
-        }
-
-        It 'Keeps every token-reachable eval job eligible for <Name>' -ForEach @($script:CredentialEventScenarios | Where-Object { $_.Trusted -and $_.EventName -eq 'pull_request' }) {
-            Get-CredentialGateViolation -Workflow $script:EvalWorkflow -TrustedScenario $_ | Should -BeNullOrEmpty
-        }
-
-        It 'Never uses the fail-open fork flag in <_>' -ForEach @('eval-validation.yml', 'agent-conformance.yml', 'pr-validation.yml') {
-            Get-Content -Raw -Path (Join-Path $script:WorkflowRoot $_) | Should -Not -Match 'head\.repo\.fork'
+        It 'Never uses the fail-open fork flag in pr-validation.yml' {
+            Get-Content -Raw -Path (Join-Path $script:WorkflowRoot 'pr-validation.yml') | Should -Not -Match 'head\.repo\.fork'
         }
     }
 }
 
 Describe 'Locked dependency audit routing' -Tag 'Unit' {
-    It 'Discovers moderation and scanner roots for audits without broadening lint or test matrices' {
+    It 'Discovers skill and scanner roots for audits without broadening lint or test matrices' {
         $fixture = Join-Path $TestDrive 'python-audit-discovery'
         foreach ($directory in @(
                 '.github/skills/example'
-                'scripts/evals/moderation'
                 'scripts/tools/pip-audit'
                 'node_modules/ignored'
                 '.venv/ignored'
@@ -990,7 +904,7 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         }
         $lines = Get-Content -LiteralPath $output
         $directories = @((($lines | Where-Object { $_ -like 'directories=*' }) -replace '^directories=', '') | ConvertFrom-Json)
-        $directories | Should -Be @('.github/skills/example', 'scripts/evals/moderation', 'scripts/tools/pip-audit')
+        $directories | Should -Be @('.github/skills/example', 'scripts/tools/pip-audit')
         $lines | Should -Contain 'has-projects=true'
         $audit = $script:AggregateWorkflow['jobs']['pip-audit']
         @($audit['needs']) | Should -Be @('change-range', 'discover-python-audit-projects')
@@ -1116,13 +1030,6 @@ Describe 'Aggregate merge-group ownership' -Tag 'Unit' {
         @($script:AggregateWorkflow['jobs']['pr-validation-success']['needs']) | Should -Contain 'change-range'
     }
 
-    It 'Gives each manual dispatch its own eval concurrency group' {
-        $EvalWorkflow = Get-Content -Raw -Path (Join-Path $script:WorkflowRoot 'eval-validation.yml') | ConvertFrom-Yaml
-
-        $EvalWorkflow['concurrency']['group'] | Should -Match "github\.event_name == 'workflow_dispatch' && github\.run_id \|\|"
-        $EvalWorkflow['concurrency']['cancel-in-progress'] | Should -BeFalse
-    }
-
     It 'Keeps release-promotion checks limited to pull requests' {
         $GateSteps = @($script:AggregateWorkflow['jobs']['gate-completeness-check']['steps'])
         $PromotionSteps = @($GateSteps | Where-Object { $_['name'] -like 'Validate * promotion intent*' })
@@ -1144,7 +1051,6 @@ Describe 'Aggregate merge-group ownership' -Tag 'Unit' {
             'dangerous-workflow-check=security-events'
             'dependency-pinning-check=security-events'
             'docusaurus-tests=id-token'
-            'eval-validation=pull-requests'
             'gitleaks-scan=security-events'
             'node-tests=id-token'
             'pester-tests=id-token'
@@ -1177,7 +1083,7 @@ Describe 'Aggregate merge-group ownership' -Tag 'Unit' {
         @($TopLevelPermissions.Keys) | Should -BeExactly @('contents')
         $TopLevelPermissions['contents'] | Should -BeExactly 'read'
         @($ActualWriteGrants | Sort-Object) | Should -BeExactly @($ExpectedWriteGrants | Sort-Object)
-        $SecretNames | Should -BeExactly @('COPILOT_GITHUB_TOKEN')
+        $SecretNames | Should -BeNullOrEmpty
         $AggregateText | Should -Not -Match 'secrets:\s*inherit'
     }
 }

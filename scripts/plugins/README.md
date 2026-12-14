@@ -3,7 +3,7 @@ title: Plugin Manifest Scripts
 description: PowerShell tooling for synchronizing and validating the HVE Core plugin manifest
 ---
 
-PowerShell tooling for synchronizing root `plugin.json` with the complete distributable HVE Core component set and validating each marketplace locator against its own manifest. Discovery remains limited to tracked package-scoped artifacts under `.github`.
+PowerShell tooling for synchronizing root `plugin.json` and focused `.github/plugins/<pkg>/plugin.json` manifests with the tracked distributable HVE Core component set and validating each marketplace locator against its own manifest. Discovery remains limited to tracked package-scoped artifacts under `.github`.
 
 ## Scripts
 
@@ -20,8 +20,8 @@ PowerShell tooling for synchronizing root `plugin.json` with the complete distri
 
 ## Source to Manifest Pipeline
 
-1. Author artifacts in `.github/` (agents, instructions, skills, canvas extensions). HVE Core no longer accepts prompt files; see [Contributing Slash Commands](../../docs/contributing/prompts.md).
-2. Stage new files with `git add`, then run `npm run plugin:sync` to derive root `plugin.json`
+1. Author artifacts in `.github/plugins/<pkg>/` (agents, instructions, skills, canvas extensions). Repository-maintainer-only artifacts live directly under `.github/{agents,instructions,skills}/` without a package segment. HVE Core no longer accepts prompt files; see [Contributing Slash Commands](../../docs/contributing/prompts.md).
+2. Stage new files with `git add`, then run `npm run plugin:sync` to derive root `plugin.json` and every focused `.github/plugins/<pkg>/plugin.json`
 3. Run `npm run plugin:validate` for non-mutating manifest validation
 4. Prepare or package the single extension separately when VSIX output is in scope
 
@@ -33,9 +33,11 @@ The script discovers these git-tracked paths under `.github/` and `.github/plugi
 * `prompts/<package>/**/*.prompt.md`, mapped to `commands`, which stays empty because HVE Core no longer accepts prompt files
 * `instructions/<package>/**/*.instructions.md`
 * `skills/<package>/<skill>/SKILL.md`, unless the top-level license has a noncommercial qualifier
-* `extensions/<package>/<extension>/extension.mjs`, declared as the package folder `.github/extensions/<package>` in the `extensions` field
+* `extensions/<package>/<extension>/extension.mjs`, declared as the package folder (for example `.github/plugins/base/extensions/hve-core`) in the `extensions` field
 
-Artifacts without a package segment are excluded from discovery. Paths are unique and ordinal-sorted. Metadata is preserved and the version follows root `package.json`.
+Artifacts without a package segment are excluded from discovery.
+Opt-in plugins (such as `.github/plugins/experimentation/` or plugins tagged with `opt-in` or `experimental`) are excluded from root `plugin.json` and VS Code extension packaging while still synced and validated against the tracked distributable inventory.
+Paths are unique and ordinal-sorted. Root manifest metadata is preserved, focused plugin manifests derive metadata from `.github/plugin/marketplace.json`, and the version follows root `package.json`.
 
 The `extensions` field appears only when at least one extension container exists. Check mode verifies that each declared container stays inside the plugin root and holds an extension folder with `extension.mjs`. The VSIX ignores `extensions` because VS Code extensions have no canvas contribution point.
 
@@ -61,9 +63,9 @@ Check mode writes nothing and exits nonzero on manifest or locator drift.
 
 ## Locator Validation
 
-The catalog at `.github/plugin/marketplace.json` includes the root All plugin. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
+The catalog at `.github/plugin/marketplace.json` includes the root All plugin (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), and opt-in `hve-experimentation`. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
 
-An additional manifest can select components from the All inventory. Its paths must resolve inside its own source directory to the same tracked components, under the same component kinds. Sync checks these manifests but writes only the root manifest. Adding a locator does not add a VSIX.
+`Sync-PluginManifest.ps1` auto-syncs both root `plugin.json` and every focused `.github/plugins/<pkg>/plugin.json` manifest from git-tracked files, deriving focused plugin metadata from `.github/plugin/marketplace.json`. Adding a locator does not add a VSIX.
 
 The Copilot CLI registration `microsoft/hve-core` tracks `main`; there are no release-channel plugin registrations. The catalog always locates the plugin root relative to the registered repository ref.
 

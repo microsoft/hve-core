@@ -1,9 +1,9 @@
 ---
 title: hve-builder
-description: "Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review."
-sidebar_position: 7
+description: "Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding."
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -23,7 +23,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Create, improve, refactor, replace, review, or validate instructions, agents, subagents, and skills. Use for Copilot customization authoring, cleanup, workflow extensions, and fresh-context review.
+Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
@@ -34,13 +34,13 @@ By default, the parent dispatches a standard read-only fresh-context subagent ag
 
 Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements; replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only.
 
-Use `vally-tests` for conformance-test authoring, and `rpi-research` only for open-ended exploration or decision-critical research gaps.
+Use `mode=conformance-tests` for Vally conformance-test authoring into explicit external or consumer target directories (in-repo `hve-core` eval-suite authoring is unavailable until the lean PR 4 Vally `>=0.23.0` rebuild). Invoke the `/rpi` skill's research phase only for open-ended exploration or decision-critical research gaps.
 
 ## Example usage
 
 Ask to add missing input-handling guidance and consolidate repeated rules in an existing skill. Without a mode argument, the skill can improve the current instructions, refactor duplication, and create a support reference only when needed. To request assessment without changes, use `mode=review,validate` or say "review and validate only; do not edit."
 
-Ask to make `rpi-research` and `rpi-plan` use an internal design-document corpus. The skill reads both workflows, notes that each selects helpers whose name or description marks them for research or planning, and creates a skill that documents where the corpus lives, how to run its indexing script, and how to cite results.
+Ask to make the `/rpi` skill's `research` and `plan` phases use an internal design-document corpus. The skill reads the workflow references, notes how each phase selects helpers whose name or description marks them for research or planning, and creates a skill that documents where the corpus lives, how to run its indexing script, and how to cite results.
 
 When the corpus is large enough that indexing would crowd out the parent's context, it can dispatch a fresh-context subagent with the skill instructions rather than creating a dedicated `.agent.md` unless tool scoping or hidden-skill preloading is required. It then runs local validation and dispatches a read-only fresh-context review subagent against the candidate.
 

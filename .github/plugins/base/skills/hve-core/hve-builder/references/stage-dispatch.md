@@ -1,5 +1,5 @@
 ---
-description: 'Dispatch contracts for rpi-research and default fresh-context review subagent execution with explicit model, reasoning_effort, and context_tier selection.'
+description: 'Dispatch contracts for the rpi research phase bridge and default fresh-context review subagent execution with explicit model, reasoning_effort, and context_tier selection.'
 ---
 <!-- markdownlint-disable-file -->
 # HVE Builder Stage Dispatch
@@ -8,17 +8,17 @@ Use this reference when dispatching isolated work from `hve-builder`. Every disp
 
 ## Explicit Subagent Parameters
 
-Pass explicit `model`, `reasoning_effort`, and `context_tier` on every subagent dispatch following the same-family routing rule in [requirements-catalog.md](requirements-catalog.md) (Section 5) and [artifact-types.md](artifact-types.md).
+Pass explicit `model`, `reasoning_effort`, and `context_tier` selected from the live subagent tool options on every subagent dispatch, following the same-family routing rule in [requirements-catalog.md](requirements-catalog.md) (Section 5) and [artifact-types.md](artifact-types.md). Never hardcode model tables.
 
-## `rpi-research` Bridge
+## `rpi` Research Phase Bridge
 
-Use `rpi-research` only for open-ended workspace exploration or decision-critical internal/external research. Keep bounded reads of known targets and supplied references inline.
+Use the `rpi` skill's research phase only for open-ended workspace exploration or decision-critical internal/external research. Keep bounded reads of known targets and supplied references inline.
 
-Pass a concise brief with topic, purpose, scope, non-goals, criteria, constraints, known context, and evidence root. Consume the primary artifact path, status, key findings, and gaps. If required `rpi-research` is unavailable, resolve to `Deferred` with the exact rerun condition rather than improvising an ungrounded substitute.
+Pass a concise brief with topic, purpose, scope, non-goals, criteria, constraints, known context, and evidence root. Consume the primary artifact path, status, key findings, and gaps. If required research is unavailable, resolve to `Deferred` with the exact rerun condition rather than improvising an ungrounded substitute.
 
 ## Fresh-Context Review Dispatch (Default Review Pass)
 
-Dispatch a standard read-only fresh-context subagent directly once the complete, mechanically valid candidate exists on disk (fall back to inline self-review only when subagent dispatch is unavailable). No dedicated `.agent.md` reviewer file is needed because the running parent supplies the review instructions and file paths directly.
+Dispatch a read-only `general-purpose` subagent directly once the complete, mechanically valid candidate exists on disk (fall back to inline self-review only when subagent dispatch is unavailable). No dedicated `.agent.md` reviewer file is needed because the running parent supplies the review instructions and file paths directly.
 
 Provide in the dispatch prompt:
 

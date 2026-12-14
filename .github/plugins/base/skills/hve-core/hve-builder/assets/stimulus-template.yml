@@ -1,0 +1,42 @@
+# Vally stimulus template — hve-builder skill (mode=conformance-tests)
+#
+# Copy a single block from `stimuli:` below into the explicitly specified
+# external/consumer eval suite file from references/vally/eval-suite-routing.md.
+# In-repo hve-core eval suites are unavailable until the PR 4 Vally (>=0.23.0)
+# rebuild. Every authored stimulus must carry `tags.advisory: "true"` until the
+# target repository's graduation policy promotes it.
+#
+# Field reference:
+# * `name`              — unique kebab-case identifier per stimulus.
+# * `prompt`            — block scalar holding the literal user prompt.
+# * `agent_environment` — files and skills staged into the sandbox. Stage the
+#   artifact under test with `src` relative to the target suite file and `dest`
+#   at the repo path the prompt names; a `skill` kind stages its directory under
+#   `skills:` instead. See references/vally/grader-robustness.md.
+# * `tags.category`     — fixed value `behavior-conformance` or `agent-behavior`.
+# * `tags.kind`         — one of `prompt`, `instructions`, `agent`, `skill`.
+# * `tags.target_artifact` — repo-relative path to the artifact under test.
+# * `tags.advisory`     — always `"true"` on authoring; graduation flips it.
+# * `tags.refusal_category` — optional. Set only on stimuli that intentionally
+#   exercise refusal taxonomy edge cases; mirrors the category id from
+#   references/vally/refusal-taxonomy.md.
+# * `graders`           — array of grader blocks. See grader-template.yml.
+
+stimuli:
+  - name: example-skill-conformance-stub
+    prompt: |
+      Invoke /<skill-name> with <argument>. Produce the standard handoff.
+    agent_environment:
+      skills:
+        - src: ../../.github/skills/<skill-name>
+          dest: .github/skills/<skill-name>
+    tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: .github/skills/<skill-name>/SKILL.md
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: workflow-attribution
+        config:
+          pattern: "(?i)\\b<expected-marker>\\b"
