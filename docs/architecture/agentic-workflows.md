@@ -2,7 +2,7 @@
 title: Agentic Workflows
 description: End-to-end process flow for AI-driven issue triage, implementation, and review workflows in hve-core
 author: HVE Core Team
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: concept
 sidebar_position: 4
 keywords:
@@ -104,7 +104,7 @@ flowchart TD
 | PR Review                  | User with admin, maintainer, or write access posts `/review` in a PR conversation or inline review comment | Workflow-owned procedure that activates the [`code-review` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/SKILL.md) in host-managed mode | Add `review-passed` for clean reviews; request changes and add `needs-revision` for blocking non-maintainer findings; also convert non-maintainer PRs to draft for five or more critical findings; or submit `COMMENT` without an outcome label for advisory and non-blocking findings |
 | Dependabot PR Review       | Dependabot PR opened or updated                                                                            | [Dependency Reviewer Agent](https://github.com/microsoft/hve-core/blob/main/.github/agents/dependency-reviewer.agent.md)                                                                                  | Validate licensing, SHA pinning, and environment sync; post `COMMENT` or `REQUEST_CHANGES`; leave approval and merge to humans                                                                                                                                                         |
 | Documentation Update Check | Push to main                                                                                               | [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/documentation/documentation/SKILL.md) (drift mode)                                                | Map code changes to docs, flag stale documentation for follow-up                                                                                                                                                                                                                       |
-| VEX Draft                  | `workflow_dispatch` from VEX Detection after a successful default-branch scan, or manual dispatch          | [`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/security/skills/security/supply-chain/SKILL.md)                                                                    | Enrich CVEs, analyze reachability, open one PR with OpenVEX draft statements for human review                                                                                                                                                                                          |
+| VEX Draft                  | `workflow_dispatch` from VEX Detection after a successful default-branch scan, or manual dispatch          | [`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/supply-chain/SKILL.md)                                                            | Enrich CVEs, analyze reachability, open one PR with OpenVEX draft statements for human review                                                                                                                                                                                          |
 
 > [!TIP]
 > The triage agent classifies issues, applies type, area, and priority labels, detects duplicates, assesses quality, and marks qualifying issues `agent-ready`. It does not create sub-issues, close issues, assign users, or modify issue titles.
@@ -223,7 +223,7 @@ By default, the main agent dispatches a standard read-only fresh-context subagen
 
 ### Security Review
 
-The [`security` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/security/skills/security/security/SKILL.md) orchestrates security planning, threat modeling, and review through guard-isolated subagents (`security-assessor`, `security-verifier`). It supports audit, diff, and plan modes across OWASP and Secure by Design frameworks.
+The [`security` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/security/SKILL.md) orchestrates security planning, threat modeling, and review through guard-isolated subagents (`security-assessor`, `security-verifier`). It supports audit, diff, and plan modes across OWASP and Secure by Design frameworks.
 
 ### Code Review
 

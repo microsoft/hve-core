@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                          |
 |-------------|--------------------------------------------------------------------------------|
 | Kind        | skill                                                                          |
-| Source      | `.github/plugins/security/skills/security/supply-chain`                        |
+| Source      | `.github/plugins/trust-and-safety/skills/security/supply-chain`                |
 | Invocation  | Invoked directly as `/supply-chain`, or loaded on demand by referencing agents |
 | Interactive | No                                                                             |
 <!-- END AUTO-GENERATED: metadata -->

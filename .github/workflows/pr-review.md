@@ -42,8 +42,8 @@ checkout:
     .github/plugins/base/skills/coding-standards/code-review/
     .github/plugins/base/skills/hve-core/hve-builder/
     .github/plugins/planning/skills/planning/architecture/references/telemetry/
-    .github/plugins/security/skills/accessibility/accessibility/SKILL.md
-    .github/plugins/security/skills/accessibility/accessibility/references/frameworks/
+    .github/plugins/trust-and-safety/skills/accessibility/accessibility/SKILL.md
+    .github/plugins/trust-and-safety/skills/accessibility/accessibility/references/frameworks/
     scripts/
     docs/
     package.json
@@ -114,7 +114,7 @@ this run:
 3. The perspective references under
    `.github/plugins/base/skills/coding-standards/code-review/references/`: `functional.md`,
    `standards.md`, `accessibility.md`, `security.md`, and `readiness.md`
-4. For accessibility, `.github/plugins/security/skills/accessibility/accessibility/SKILL.md`
+4. For accessibility, `.github/plugins/trust-and-safety/skills/accessibility/accessibility/SKILL.md`
    and only the files under its `references/frameworks/` that the changed
    surface needs
 5. For standards, the applicable instructions in the checked-out roots (including

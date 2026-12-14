@@ -9,7 +9,7 @@ import test from 'node:test';
 import { catalogDigest, materializeBoundCases, materializeExecutionJourneys, materializeMethodCells, resolveCaseCatalog } from '../../../scripts/runtime_a11y/runner/case-catalog.mjs';
 
 const root = resolve(import.meta.dirname, '../../../../../../../../..');
-const catalog = JSON.parse(readFileSync(resolve(root, '.github/plugins/security/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-cases.json'), 'utf8'));
+const catalog = JSON.parse(readFileSync(resolve(root, '.github/plugins/trust-and-safety/skills/accessibility/accessibility/scripts/runtime_a11y/screen-reader-cases.json'), 'utf8'));
 const binding = JSON.parse(readFileSync(resolve(root, 'docs/docusaurus/a11y-screen-reader.bindings.json'), 'utf8'));
 
 function copy(value) {

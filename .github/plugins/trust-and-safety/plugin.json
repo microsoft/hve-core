@@ -1,5 +1,5 @@
 {
-  "name": "hve-security",
+  "name": "hve-trust-and-safety",
   "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
   "version": "3.2.2",
   "author": {
@@ -11,6 +11,7 @@
   "license": "MIT",
   "keywords": [
     "hve",
+    "trust-and-safety",
     "security",
     "security-review",
     "sssc",

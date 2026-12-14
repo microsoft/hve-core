@@ -3,7 +3,7 @@ title: Validation Commands and CI-Owned Lanes
 description: Choose local-safe validation defaults and reproduce CI-owned documentation and runtime lanes when their prerequisites are available
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - validation
@@ -133,7 +133,7 @@ prefer a separate Linux checkout for these commands: running `uv sync` or
 checkout's Windows virtual environment or Node dependencies.
 
 ```bash
-cd .github/plugins/security/skills/accessibility/accessibility
+cd .github/plugins/trust-and-safety/skills/accessibility/accessibility
 uv sync --locked --dev
 (cd scripts/runtime_a11y && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci)
 uv run pytest -q

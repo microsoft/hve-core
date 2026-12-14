@@ -49,7 +49,7 @@ on:
 
         gate_script="$(mktemp)"
         if ! gh api -H "Accept: application/vnd.github.raw" \
-             "repos/${REPO_SLUG}/contents/.github/plugins/security/skills/security/supply-chain/scripts/vex_gate.py" \
+             "repos/${REPO_SLUG}/contents/.github/plugins/trust-and-safety/skills/security/supply-chain/scripts/vex_gate.py" \
              > "$gate_script" 2>/dev/null || [ ! -s "$gate_script" ]; then
           echo "VEX gate module unavailable; proceeding."
           exit 0
@@ -76,15 +76,15 @@ if: >-
   needs.pre_activation.outputs.vex_gate_result == 'success'
 
 imports:
-  - ../plugins/security/skills/security/supply-chain/SKILL.md
+  - ../plugins/trust-and-safety/skills/security/supply-chain/SKILL.md
 
 checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
-    .github/plugins/security/agents/security/subagents/cve-reachability-assessor.agent.md
-    .github/plugins/security/instructions/security/
+    .github/plugins/trust-and-safety/agents/security/subagents/cve-reachability-assessor.agent.md
+    .github/plugins/trust-and-safety/instructions/security/
     .github/instructions/content-policy-citation.instructions.md
-    .github/plugins/security/skills/security/supply-chain/
+    .github/plugins/trust-and-safety/skills/security/supply-chain/
     security/vex/
     scripts/
     extension/
@@ -216,7 +216,7 @@ set non-interactively.
 
 9. **Open one pull request.** Emit a single `create-pull-request` safe output.
    Populate the PR body from the scaffold at
-   `.github/plugins/security/skills/security/supply-chain/assets/pr-body-scaffold.yml`: render the
+   `.github/plugins/trust-and-safety/skills/security/supply-chain/assets/pr-body-scaffold.yml`: render the
    summary, the evidence checklist, and one CVE assessment block per finding
    (from `cve_assessment_template`) recording the drafted status, confidence
    band, code-citation evidence, upstream-bump issue link or reviewer filing

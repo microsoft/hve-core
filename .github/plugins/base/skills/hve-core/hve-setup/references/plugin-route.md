@@ -10,7 +10,7 @@ Read only the section matching the user's selected route.
 
 ## Option 1: Plugin Route
 
-The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`) and opt-in `hve-experimentation`. Choose **All or one or more focused plugins**, never both, because combining All with a focused plugin duplicates shared skills and makes bare slash-command names ambiguous.
+The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) and opt-in `hve-experimentation`. Choose **All or one or more focused plugins**, never both, because combining All with a focused plugin duplicates shared skills and makes bare slash-command names ambiguous.
 
 Slash commands and editor controls require the user, so present these steps and wait for confirmation:
 
@@ -24,7 +24,7 @@ In Copilot Chat with the Copilot harness, send these commands one at a time:
 
 Or open the Agent Customizations editor, select Plugins, add the
 microsoft/hve-core marketplace, and install hve-core (All) or any
-focused plugin (hve-base, hve-delivery, hve-planning, hve-security,
+focused plugin (hve-base, hve-delivery, hve-planning, hve-trust-and-safety,
 or opt-in hve-experimentation). Do not combine All with focused plugins.
 
 With Copilot CLI, run these commands in a terminal instead:

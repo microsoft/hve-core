@@ -14,7 +14,7 @@ keywords:
 estimated_reading_time: 7
 ---
 
-Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`), any of the four core focused topics (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`), or opt-in `hve-experimentation`. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
+Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`), any of the four core focused topics (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), or opt-in `hve-experimentation`. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
 
 ## When to Use This Method
 
@@ -217,7 +217,7 @@ Continue with follow-up questions in the same session:
 
 ### Guard-Isolated Subagents
 
-Most workflows run through consolidated skills rather than standalone top-level agents. Focused plugins (`hve-delivery`, `hve-planning`, and `hve-security`) also bundle read-only or tool-scoped subagents (such as `evidence-collector`, `security-assessor`, `privacy-control-assessor`, and `rai-governance-assessor`) that skills dispatch automatically when isolation boundaries are required.
+Most workflows run through consolidated skills rather than standalone top-level agents. Focused plugins (`hve-delivery`, `hve-planning`, and `hve-trust-and-safety`) also bundle read-only or tool-scoped subagents (such as `evidence-collector`, `security-assessor`, `privacy-control-assessor`, and `rai-governance-assessor`) that skills dispatch automatically when isolation boundaries are required.
 
 Run `copilot skill list` or `/help` in a CLI session to see every available skill in your active plugins.
 

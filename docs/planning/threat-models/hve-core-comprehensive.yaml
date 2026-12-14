@@ -2356,7 +2356,7 @@ threats:
       UserThreatDescription: >-
         A tampered PATH or host environment could cause the wrapper to invoke an unexpected gh binary or
         endpoint. Source: gh-code-scanning skill, bucket B1. Gaps: G-SUP-1, G-TLS-1. See
-        .github/plugins/security/skills/security/security/SECURITY.md.
+        .github/plugins/trust-and-safety/skills/security/security/SECURITY.md.
       source_skill: security
       bucket: B1
       gap_ids: [G-SUP-1, G-TLS-1]
@@ -2375,7 +2375,7 @@ threats:
       UserThreatDescription: >-
         A crafted branch argument could alter the requested ref context even though the endpoint path
         remains constrained. Source: gh-code-scanning skill, bucket B1. Gaps: G-TAM-1. See
-        .github/plugins/security/skills/security/security/SECURITY.md.
+        .github/plugins/trust-and-safety/skills/security/security/SECURITY.md.
       source_skill: security
       bucket: B1
       gap_ids: [G-TAM-1]

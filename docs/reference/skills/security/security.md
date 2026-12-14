@@ -14,7 +14,7 @@ keywords:
 | Field       | Value                                                                      |
 |-------------|----------------------------------------------------------------------------|
 | Kind        | skill                                                                      |
-| Source      | `.github/plugins/security/skills/security/security`                        |
+| Source      | `.github/plugins/trust-and-safety/skills/security/security`                |
 | Invocation  | Invoked directly as `/security`, or loaded on demand by referencing agents |
 | Interactive | No                                                                         |
 <!-- END AUTO-GENERATED: metadata -->

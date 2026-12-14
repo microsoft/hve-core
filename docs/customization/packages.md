@@ -2,7 +2,7 @@
 title: Managing the HVE Core Plugin Manifest
 description: Maintain the single HVE Core plugin and VSIX membership through the canonical manifest
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - marketplace
@@ -27,7 +27,7 @@ Manifests declare no `hooks` field.
 | `skills`     | Distributable skill folders                                                                                | Plugin and VSIX |
 | `extensions` | Canvas extension package folders                                                                           | Plugin only     |
 
-`.github/plugin/marketplace.json` is the marketplace catalog and single metadata source of truth for All (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`), and opt-in `hve-experimentation`. It owns locator metadata only and must not repeat component arrays or package policy. Because a fork keeps both `plugin.json` and this catalog, it can serve as its own marketplace, as described in [Distribute Your Fork](forking#distribute-your-fork).
+`.github/plugin/marketplace.json` is the marketplace catalog and single metadata source of truth for All (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. It owns locator metadata only and must not repeat component arrays or package policy. Because a fork keeps both `plugin.json` and this catalog, it can serve as its own marketplace, as described in [Distribute Your Fork](forking#distribute-your-fork).
 
 ## Add Or Change A Component
 

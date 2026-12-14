@@ -3,7 +3,7 @@ title: Security Finding Verifier
 description: "Explicit-dispatch only (invoked by the security, responsible-ai, or supply-chain skill; do not invoke autonomously): independent fresh-context read-only verification of candidate findings against repository controls and call paths to confirm, downgrade, or clear each item. Complexity: high (prefer flagship family model, high or xhigh reasoning, and long_context for cross-file mitigation tracing)."
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - agent
@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                           |
-|-------------|---------------------------------------------------------------------------------|
-| Kind        | agent                                                                           |
-| Source      | `.github/plugins/security/agents/security/subagents/security-verifier.agent.md` |
-| Invocation  | Delegated subagent, dispatched by a parent agent (not selected directly)        |
-| Interactive | No                                                                              |
+| Field       | Value                                                                                   |
+|-------------|-----------------------------------------------------------------------------------------|
+| Kind        | agent                                                                                   |
+| Source      | `.github/plugins/trust-and-safety/agents/security/subagents/security-verifier.agent.md` |
+| Invocation  | Delegated subagent, dispatched by a parent agent (not selected directly)                |
+| Interactive | No                                                                                      |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

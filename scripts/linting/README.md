@@ -2,7 +2,7 @@
 title: Linting Scripts
 description: PowerShell scripts for code quality validation and documentation checks
 author: HVE Core Team
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - powershell
@@ -911,9 +911,9 @@ The directory includes the following 14 JSON schema files (plus `schema-mapping.
 Skill-owned domain schemas live with their owning skills under `.github/plugins/`:
 
 * `adr-config.schema.json` and `adr-frontmatter.schema.json` in `.github/plugins/planning/skills/planning/architecture/assets/schemas/`
-* `rai-state.schema.json` in `.github/plugins/security/skills/rai/responsible-ai/assets/schemas/`
-* `security-state.schema.json` in `.github/plugins/security/skills/security/security/assets/schemas/`
-* `sssc-state.schema.json` in `.github/plugins/security/skills/security/supply-chain/assets/schemas/`
+* `rai-state.schema.json` in `.github/plugins/trust-and-safety/skills/rai/responsible-ai/assets/schemas/`
+* `security-state.schema.json` in `.github/plugins/trust-and-safety/skills/security/security/assets/schemas/`
+* `sssc-state.schema.json` in `.github/plugins/trust-and-safety/skills/security/supply-chain/assets/schemas/`
 
 ### Schema Mapping
 

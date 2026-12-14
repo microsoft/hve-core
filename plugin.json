@@ -20,11 +20,11 @@
   "agents": [
     ".github/plugins/delivery/agents/investigation/subagents/evidence-collector.agent.md",
     ".github/plugins/planning/agents/reporting/subagents/outlook-drafter.agent.md",
-    ".github/plugins/security/agents/privacy/subagents/privacy-control-assessor.agent.md",
-    ".github/plugins/security/agents/rai/subagents/rai-governance-assessor.agent.md",
-    ".github/plugins/security/agents/security/subagents/cve-reachability-assessor.agent.md",
-    ".github/plugins/security/agents/security/subagents/security-assessor.agent.md",
-    ".github/plugins/security/agents/security/subagents/security-verifier.agent.md"
+    ".github/plugins/trust-and-safety/agents/privacy/subagents/privacy-control-assessor.agent.md",
+    ".github/plugins/trust-and-safety/agents/rai/subagents/rai-governance-assessor.agent.md",
+    ".github/plugins/trust-and-safety/agents/security/subagents/cve-reachability-assessor.agent.md",
+    ".github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md",
+    ".github/plugins/trust-and-safety/agents/security/subagents/security-verifier.agent.md"
   ],
   "commands": [],
   "rules": [
@@ -45,7 +45,7 @@
     ".github/plugins/delivery/instructions/hve-core/markdown.instructions.md",
     ".github/plugins/delivery/instructions/hve-core/writing-style.instructions.md",
     ".github/plugins/planning/instructions/planning/telemetry-overlay.instructions.md",
-    ".github/plugins/security/instructions/security/vex-standards.instructions.md"
+    ".github/plugins/trust-and-safety/instructions/security/vex-standards.instructions.md"
   ],
   "skills": [
     ".github/plugins/base/skills/coding-standards/code-review",
@@ -65,11 +65,11 @@
     ".github/plugins/planning/skills/planning/architecture",
     ".github/plugins/planning/skills/planning/requirements",
     ".github/plugins/planning/skills/reporting/engagement-reporting",
-    ".github/plugins/security/skills/accessibility/accessibility",
-    ".github/plugins/security/skills/privacy/privacy",
-    ".github/plugins/security/skills/rai/responsible-ai",
-    ".github/plugins/security/skills/security/security",
-    ".github/plugins/security/skills/security/supply-chain"
+    ".github/plugins/trust-and-safety/skills/accessibility/accessibility",
+    ".github/plugins/trust-and-safety/skills/privacy/privacy",
+    ".github/plugins/trust-and-safety/skills/rai/responsible-ai",
+    ".github/plugins/trust-and-safety/skills/security/security",
+    ".github/plugins/trust-and-safety/skills/security/supply-chain"
   ],
   "extensions": [
     ".github/plugins/base/extensions/hve-core"

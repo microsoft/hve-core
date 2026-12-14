@@ -3,7 +3,7 @@ title: Privacy Control Assessor
 description: "Explicit-dispatch only (invoked by the privacy or code-review skill; do not invoke autonomously): read-only architecture, configuration, and code review for data-minimization, retention, consent, and privacy-by-design technical controls. Complexity: medium to high (use medium reasoning for diff/single-principle checks; high reasoning with long_context for full-repo or multi-document data-flow reviews)."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - agent
@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                                 |
-|-------------|---------------------------------------------------------------------------------------|
-| Kind        | agent                                                                                 |
-| Source      | `.github/plugins/security/agents/privacy/subagents/privacy-control-assessor.agent.md` |
-| Invocation  | Delegated subagent, dispatched by a parent agent (not selected directly)              |
-| Interactive | No                                                                                    |
+| Field       | Value                                                                                         |
+|-------------|-----------------------------------------------------------------------------------------------|
+| Kind        | agent                                                                                         |
+| Source      | `.github/plugins/trust-and-safety/agents/privacy/subagents/privacy-control-assessor.agent.md` |
+| Invocation  | Delegated subagent, dispatched by a parent agent (not selected directly)                      |
+| Interactive | No                                                                                            |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

@@ -3,7 +3,7 @@ title: Asset reference documentation
 description: How contributors generate, author, and validate reference pages for agents, instructions, and skills
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - asset documentation
@@ -39,7 +39,7 @@ HVE Core no longer accepts prompt files, so no prompt pages exist. A reusable sl
 command is a user-invocable skill and gets a skill page.
 
 Nested paths are preserved. For example,
-`.github/plugins/security/agents/security/subagents/security-assessor.agent.md` maps to
+`.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md` maps to
 `docs/reference/agents/security/subagents/security-assessor.md`.
 
 ## Know which regions you own
