@@ -21,26 +21,27 @@ Use stable IDs, preserve canonical identifiers verbatim, and write `Unavailable 
 
 ## Six-Step Hypothesis-Test Loop
 
-1. Establish failure and evidence. Normalize inputs (accept empty sets), build an `Observed` vs `Inferred` timeline, declare a loop budget (`Unspecified` checkpoints each cycle), inspect schemas, and map upstream lineage to avoid double-counting derived views.
+1. Establish failure and evidence. Normalize inputs (accept empty sets), build an `Observed` vs `Inferred` timeline, verify onset alignment, justified comparison windows, sample-selection independence, and source coverage, declare a loop budget (`Unspecified` checkpoints each cycle), inspect schemas, and map upstream lineage to avoid double-counting derived views. Record an explicit evidence gap rather than attributing a whole-window anomaly, pre-onset excerpt, or failed collection to the incident.
 2. Form falsifiable hypotheses. Propose at least two plausible mechanisms when alternatives exist, including measurement artifacts, with predictions and disproof criteria. Rank discriminating tests and link successor IDs on revision.
-3. Execute the smallest discriminating test. Pre-register criteria in `T-nnn`. Use controls, baselines, UTC windows, deployed history, and server-side aggregation. Parameterize untrusted literals and validate identifiers against the live schema. Invoke approved tools, mark `Blocked` if unavailable, and never fabricate results. Zero rows refute a hypothesis only when query validity and coverage are verified.
+3. Execute the smallest discriminating test. Pre-register criteria in `T-nnn`. Use controls, baselines, onset-aligned UTC windows, deployed history, and server-side aggregation. Parameterize untrusted literals and validate identifiers against the live schema. Verify `A-nnn` approvals live (fail closed whenever principal, authority, source record, exact argument match, expiry, or remaining call count cannot be verified), invoke approved tools, mark `Blocked` if unavailable, and never fabricate results. Zero rows refute a hypothesis only when query validity and coverage are verified.
 4. Evaluate evidence, run statistical cohort tests when applicable, and score causal likelihood.
-   * For independent-unit affected vs unaffected cohort comparisons, read [references/statistical-testing.md](statistical-testing.md). Pre-register the significance threshold (default `p <= 0.05`), direction, and family size before inspecting outcomes. Compute Holm-Bonferroni corrections inside the approved statistical runtime only, with no mental arithmetic and no package installs.
+   * Assign unique `E-nnn` IDs (or non-overlapping starting IDs/ranges for parallel `Investigation Evidence Collector` runs) before dispatching causal scoring so collector candidates never collide on `E-CAND-01`.
+   * Before loading [references/statistical-testing.md](statistical-testing.md), confirm the pre-statistics checklist: complete invocation envelope, input-table locator with SHA-256 hash, and approved statistical runtime authority. Pre-register the significance threshold (default `p <= 0.05`), direction, and family size before inspecting outcomes. Compute Holm-Bonferroni corrections inside the approved statistical runtime only, with no mental arithmetic and no package installs.
    * Classify every `H-nnn`/`E-nnn` pair as `Exploratory` (evidence that shaped the hypothesis or test) or `Confirmatory` (held-out window, new collection, control, and pre-fixed prediction). Supporting exploratory evidence refines hypotheses and tests only. It never raises confidence, promotes a disposition, or satisfies the completion gate. Contradicting exploratory evidence lowers confidence or contributes to `Disproved` only under verified coverage, logical incompatibility, and selection independence.
-   * Dispatch a fresh `general-purpose` subagent on `references/causal-likelihood.md` (passing the exact absolute path `<Base directory>/references/causal-likelihood.md` per [SKILL.md](../SKILL.md) and withholding all statistical results) for each valid pair to produce `L-nnn`. Preserve logical contradictions even when statistics favor `H`. Continue looping while a materially new test and loop budget remain.
-5. Apply the Root-Cause Completion Gate. Mark `Ready for human sign-off` only when all six criteria pass:
-   * Criterion (a): covers the verified failure, onset, scope, and controls.
+   * Dispatch a fresh `general-purpose` subagent on `references/causal-likelihood.md` (passing the exact absolute path `<Base directory>/references/causal-likelihood.md` per [SKILL.md](../SKILL.md) and withholding all statistical results) for each valid pair to produce `L-nnn`. If a reference, collector, or scoring subagent is unavailable, record `Blocked` or mark missing causal scores `Unassessed` and never treat a skipped assessment as support. Preserve logical contradictions even when statistics favor `H`. Continue looping while a materially new test and loop budget remain.
+5. Apply the Root-Cause Completion Gate. Mark Finding status `Ready for human sign-off` with Stop state `Paused` only when all six criteria pass:
+   * Criterion (a): covers the verified failure, onset alignment, scope, and controls.
    * Criterion (b): each material causal link has mechanism evidence plus an executed discriminating test or control.
    * Criterion (c): predictions hold under verified coverage, and plausible alternatives are excluded or incorporated.
    * Criterion (d): no unresolved material contradiction or coverage gap remains.
    * Criterion (e): identifies an actionable system condition with counterfactual scope.
    * Criterion (f): every claim is traceable to primary locators and reproducible.
-   Mark `Complete` only after qualified human sign-off with AI-assisted disclosure. Separate Trigger, Root cause, Contributing factor, and Detection/response gap.
+   Mark `Complete` only after qualified human sign-off with AI-assisted disclosure is recorded. Separate Trigger, Root cause, Contributing factor, and Detection/response gap.
 6. Recommend cause-linked actions. Map Containment (with expiry), Corrective, and Preventive actions strictly to Set A findings or separately evidenced control gaps. Set B justifies only bounded tests, observation, or reversible containment. Use `Decision required` for unknowns. Never apply fixes inside read-only RCA.
 
 ## Output Contract: Set A and Set B
 
-For `mode=triage`, follow [references/operational-triage.md](operational-triage.md). For `mode=postmortem`, populate [assets/templates/rca-template.md](../assets/templates/rca-template.md) under Set A and Set B authority. On RCA completion or stop, emit sections 1 through 8 in order.
+For `mode=triage`, follow [references/operational-triage.md](operational-triage.md). For `mode=postmortem`, prefer an approved organization postmortem template when supplied and fall back to [assets/templates/rca-template.md](../assets/templates/rca-template.md) under Set A and Set B authority. On RCA completion or stop, emit sections 1 through 8 in order.
 
 ### 1. Status and Finding (Set A then Set B)
 

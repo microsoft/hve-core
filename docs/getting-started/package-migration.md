@@ -239,19 +239,19 @@ HVE Core no longer ships prompt files. Each workflow a former prompt started now
 
 ### Former prompt commands mapped to consolidated skills
 
-| Retired command                       | Replacement                                                     |
-|---------------------------------------|-----------------------------------------------------------------|
-| `/accessibility-coverage-matrix`      | `/accessibility mode=coverage`                                  |
-| `/cspell-config`                      | `/documentation mode=spell-check`                               |
-| `/dt-figma-export`                    | `/design-thinking mode=export`                                  |
-| `/engagement-report-council-critique` | `/engagement-reporting mode=council`                            |
-| `/git-commit`                         | `/git-workflow mode=commit`                                     |
-| `/git-merge`                          | `/git-workflow mode=merge` (asks for the target branch)         |
-| `/git-setup`                          | `/git-workflow mode=setup`                                      |
-| `/incident-response`                  | `/investigation` (`mode=triage`, `mode=rca`, `mode=postmortem`) |
-| `/risk-register`                      | `/requirements mode=risk-register`                              |
-| `/rpi`                                | `/rpi` (`phase=full` or `phase=<single-phase>`)                 |
-| `/synth-data-generate`                | `/data-engineering mode=synth-data`                             |
+| Retired command                       | Replacement                                                                                                                             |
+|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `/accessibility-coverage-matrix`      | `/accessibility mode=coverage`                                                                                                          |
+| `/cspell-config`                      | `/documentation mode=spell-check`                                                                                                       |
+| `/dt-figma-export`                    | `/design-thinking mode=export`                                                                                                          |
+| `/engagement-report-council-critique` | `/engagement-reporting mode=council`                                                                                                    |
+| `/git-commit`                         | `/git-workflow mode=commit`                                                                                                             |
+| `/git-merge`                          | `/git-workflow mode=merge` (asks for the target branch)                                                                                 |
+| `/git-setup`                          | `/git-workflow mode=setup`                                                                                                              |
+| `/incident-response`                  | `/investigation mode=triage` or `/investigation mode=rca` (escalate confirmed security breaches to human-led security incident command) |
+| `/risk-register`                      | `/requirements mode=risk-register`                                                                                                      |
+| `/rpi`                                | `/rpi` (`phase=full` or `phase=<single-phase>`)                                                                                         |
+| `/synth-data-generate`                | `/data-engineering mode=synth-data`                                                                                                     |
 
 ### Security and supply chain
 

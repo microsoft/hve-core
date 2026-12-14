@@ -56,7 +56,14 @@ This guide is for you if you manage infrastructure, handle incidents, deploy sys
 3. Stage 3: Product Definition. Run `/supply-chain mode=posture` or `mode=planning` to assess supply chain security of CI/CD pipelines and deployment infrastructure.
 4. Stage 6: Implementation. Write infrastructure code following your repository's `.github/instructions/` conventions and telemetry foundations. Use `/rpi phase=implement` (or `/rpi phase=full`) for approved multi-file changes.
 5. Stage 8: Delivery. Deploy infrastructure changes through CI/CD pipelines. Use `/git-workflow mode=commit` for conventional commits and `/git-workflow mode=pr-github` (or `mode=pr-ado`) for infrastructure PRs, paired with `/code-review`.
-6. Stage 9: Operations. Handle production incidents with direct `/investigation` (`mode=triage`, `mode=rca`, `mode=postmortem`), which sets `disable-model-invocation: true` so it runs only when you invoke it explicitly. Use `/rpi phase=research` for codebase and architecture exploration.
+6. Stage 9: Operations. Handle operational outages with direct
+   `/investigation mode=triage` (live triage), `/investigation mode=rca`
+   (falsifiable root cause analysis), or `/investigation mode=postmortem`, which
+   set `disable-model-invocation: true` so they run only when you invoke them
+   explicitly. Escalate confirmed security breaches, unauthorized access, or
+   credential compromise immediately to human-led security incident command
+   instead of running operational RCA. Use `/rpi` (`phase=research` or
+   `phase=full`) for codebase exploration and approved fixes.
 
 ## Starter Prompts
 

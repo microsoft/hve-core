@@ -3,7 +3,7 @@ title: Root Cause Analysis (RCA) Template
 description: Structured post-incident documentation template for root cause analysis
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - root cause analysis
@@ -27,6 +27,11 @@ This template provides a structured format for post-incident documentation, insp
 * **Severity**: {1-4}
 * **Services Affected**: {list}
 * **Incident Commander**: {Role}
+* **Finding Status**: {Complete | Ready for human sign-off | Not established}
+* **Stop State**: {Complete | Paused | Blocked | Provisional | Inconclusive}
+* **Completion Gate**: {Pass | Not met}
+* **Human Sign-Off**: {Recorded (<Role>, <UTC timestamp>) | Pending}
+* **Disclosure**: {AI-assisted draft requiring qualified human review before closure}
 
 ## Executive Summary
 
@@ -102,12 +107,14 @@ All times in UTC. Label each entry Observed or Inferred.
 
 ## Action Items
 
-| ID | Priority | Action                                | Owner  | Due Date | Status |
-|----|----------|---------------------------------------|--------|----------|--------|
-| 1  | P1       | {Immediate fix to prevent recurrence} | {Role} | {Date}   | Open   |
-| 2  | P2       | {Improve monitoring/alerting}         | {Role} | {Date}   | Open   |
-| 3  | P2       | {Update documentation/runbooks}       | {Role} | {Date}   | Open   |
-| 4  | P3       | {Long-term systemic improvement}      | {Role} | {Date}   | Open   |
+Map permanent corrective and preventive actions only to Set A root causes or separately evidenced control gaps (`E-nnn`). Set B hypotheses justify only bounded tests, observation, or time-bounded containment.
+
+| ID | Priority | Action                                | Set / Evidence (`E-nnn`) | Verification Criteria                       | Owner  | Due Date | Status |
+|----|----------|---------------------------------------|--------------------------|---------------------------------------------|--------|----------|--------|
+| 1  | P1       | {Immediate fix to prevent recurrence} | {Set A / E-nnn}          | {Observable pass criterion and test method} | {Role} | {Date}   | Open   |
+| 2  | P2       | {Improve monitoring/alerting}         | {Control gap / E-nnn}    | {Alert firing and threshold check}          | {Role} | {Date}   | Open   |
+| 3  | P2       | {Update documentation/runbooks}       | {Control gap / E-nnn}    | {Reviewed runbook dry run or checklist}     | {Role} | {Date}   | Open   |
+| 4  | P3       | {Long-term systemic improvement}      | {Set A / E-nnn}          | {End-to-end regression or load test pass}   | {Role} | {Date}   | Open   |
 
 ## Lessons Learned
 
@@ -138,9 +145,9 @@ All times in UTC. Label each entry Observed or Inferred.
 
 1. Start the document immediately when an incident is declared.
 2. Update continuously during the incident rather than relying on memory afterward.
-3. Keep the record blameless — focus on systems and processes, not individuals.
-4. Preserve Set A vs Set B authority; do not present unverified hypotheses as established root causes.
-5. Track action items with accountable owners and verification criteria.
+3. Keep the record blameless by focusing on systems and processes, not individuals.
+4. Preserve Set A vs Set B authority and never present unverified hypotheses as established root causes.
+5. Track action items with Set A or control-gap evidence references, accountable role owners, and verification criteria, and hold the report at `Ready for human sign-off` (`Paused`) until qualified human sign-off is recorded.
 
 ## References
 

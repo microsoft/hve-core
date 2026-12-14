@@ -56,7 +56,14 @@ This guide is for you if you perform security model analysis, build security pla
 4. Stage 3: Product Definition. Run `/responsible-ai mode=planning` when the project includes AI/ML components, and `/privacy mode=planning` when personal data is processed.
 5. Stage 3: Product Definition. Use `/requirements mode=risk-register` to document component-level risks with severity ratings, likelihood, and mitigation plans.
 6. Stage 7: Review. Use `/security mode=review` (or `mode=drift`), `/supply-chain mode=vex`, `/code-review vectors=security`, and `/rpi phase=review` to validate implementation against approved security requirements.
-7. Stage 9: Operations. Run formal incident triage, RCA, or postmortem analysis with direct `/investigation` (manual-only: `disable-model-invocation: true`) and update security models as the system evolves.
+7. Stage 9: Operations. Run formal operational incident triage
+   (`/investigation mode=triage`), falsifiable root cause analysis
+   (`/investigation mode=rca`), or postmortems (`/investigation mode=postmortem`)
+   via direct `/slash` invocation (`disable-model-invocation: true`), use `/rpi`
+   for codebase research and fixes, and update security models as the system
+   evolves. For confirmed security breaches, unauthorized access, or credential
+   compromise, stop operational RCA immediately and escalate to human-led
+   security incident command.
 
 ## Starter Prompts
 
@@ -74,10 +81,14 @@ in transaction inputs, and key management for encryption at rest.
 ```
 
 ```text
-/investigation mode=triage Investigate suspected customer PII exposure through
-a misconfigured storage bucket. Outline containment checks, evidence
-preservation, and falsifiable root-cause hypotheses.
+/investigation mode=rca Investigate intermittent 503 TLS handshake failures
+following a scheduled certificate rotation on the ingress gateway. Establish
+onset alignment, build falsifiable root-cause hypotheses, and verify scope
+coverage without modifying production systems.
 ```
+
+> [!IMPORTANT]
+> If triage or RCA evidence confirms or strongly indicates a security breach, customer PII exposure, unauthorized access, or credential compromise, stop operational `/investigation` immediately, preserve source-system evidence without modifying targets, and escalate to human-led security incident command.
 
 ```text
 /supply-chain mode=posture Assess this repository's supply chain security

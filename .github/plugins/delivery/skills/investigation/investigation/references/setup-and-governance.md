@@ -76,7 +76,7 @@ When a release or advisory withdraws a skill version, disable its tools, remove 
 
 The agent can misread telemetry, code, or lineage and can produce a plausible but incorrect causal account. Verify cited evidence, executed-test records, source coverage, and every completion-gate criterion rather than relying on the narrative alone. Model-elicited causal-likelihood bands are uncalibrated judgments of evidence relevance, can vary across runs or models, and are not probabilities that a cause is real.
 
-Advisory behavior-conformance stimuli exercise selected routing, disposition-authority, authorization, completion, checkpoint, and regression-corpus contracts. They do not prove runtime behavior and do not block builds while tagged advisory.
+Vally 0.23.0 offline contract checks and advisory scenarios under `evals/` exercise selected routing, disposition-authority, authorization, completion, checkpoint, and regression contracts for `investigation` and `Investigation Evidence Collector`. Offline checks validate contract structure without proving live host behavior, and advisory scenarios do not block builds while tagged advisory.
 
 ## Product Documentation
 

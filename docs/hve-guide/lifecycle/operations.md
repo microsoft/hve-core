@@ -45,7 +45,15 @@ You enter Operations after completing the final sprint delivery in [Stage 8: Del
 | `rpi`           | `/rpi phase=research`                                                                  | Investigate decision-critical operational evidence gaps                       |
 
 > [!NOTE]
-> `/investigation` sets `disable-model-invocation: true`, so Copilot does not trigger it automatically. Invoke it directly with `/investigation` (or `/hve-core:investigation` / `/hve-delivery:investigation` in VS Code). When evidence collection requires isolation, `/investigation` dispatches the read-only `evidence-collector` subagent automatically.
+> `/investigation` sets `disable-model-invocation: true`, so Copilot does not
+> trigger it automatically. Invoke it directly with `/investigation mode=triage`,
+> `/investigation mode=rca`, or `/investigation mode=postmortem` (or
+> `/hve-core:investigation` / `/hve-delivery:investigation` in VS Code). When
+> evidence collection requires isolation, `/investigation` dispatches the
+> read-only `Investigation Evidence Collector` subagent automatically. If
+> evidence confirms or strongly indicates a security breach, unauthorized
+> access, or credential compromise, stop operational triage or RCA immediately
+> and escalate to human-led security incident command.
 
 ## Role-Specific Guidance
 
@@ -98,9 +106,13 @@ envelope patterns.
 ### Operational Continuity
 
 Resume operational work from the artifacts owned by the active workflow. For
-incident response, reopen the current incident report or runbook and continue
-from its recorded status and next actions. For documentation work, resume from
-the documentation workflow's session record and target files. For HVE Builder,
+incident triage or root cause analysis, invoke `/investigation` directly again
+after compaction (because `disable-model-invocation: true` blocks model
+re-activation), reopen the isolated checkpoint or incident report, renew
+approvals, and continue from its recorded status and next actions. Escalate
+confirmed security breaches to human-led security incident command rather
+than continuing operational RCA. For documentation work, resume from the
+documentation workflow's session record and target files. For HVE Builder,
 resume from its author, review, behavior, and validation evidence.
 
 ## Stage Outputs and Next Stage
