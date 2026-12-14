@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                            |
 |-------------|----------------------------------------------------------------------------------|
 | Kind        | skill                                                                            |
-| Source      | `.github/plugins/security/skills/rai/responsible-ai`                             |
+| Source      | `.github/plugins/trust-and-safety/skills/rai/responsible-ai`                     |
 | Invocation  | Invoked directly as `/responsible-ai`, or loaded on demand by referencing agents |
 | Interactive | No                                                                               |
 <!-- END AUTO-GENERATED: metadata -->

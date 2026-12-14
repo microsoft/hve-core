@@ -3,7 +3,7 @@ title: Installing HVE Core
 description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
 estimated_reading_time: 7
@@ -192,7 +192,7 @@ See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace)
 
 ## Distribution Identity and Channels
 
-The marketplace offers All (`hve-core`), four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
+The marketplace offers All (`hve-core`), four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
 
 ## Post-Installation: Update Your .gitignore
 

@@ -3,7 +3,7 @@ title: HVE Core
 description: Complete HVE Core plugin identity, distribution channels, membership policy, and capability inventory
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - package
@@ -11,7 +11,7 @@ keywords:
   - foundation
 ---
 
-Install `hve-core` for **All**, or install one or more focused plugins if you need only their workflows. All includes every core focused plugin (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`). Opt-in experimental skills live separately in [`hve-experimentation`](hve-experimentation) and are excluded from All and the VSIX.
+Install `hve-core` for **All**, or install one or more focused plugins if you need only their workflows. All includes every core focused plugin (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Opt-in experimental skills live separately in [`hve-experimentation`](hve-experimentation) and are excluded from All and the VSIX.
 
 > [!CAUTION]
 > HVE Core evolves quickly. Evaluate these assets as adaptable engineering patterns, review changes before adoption, and use the VS Code extension or a pinned clone when reproducible, release-gated source is required. The plugin tracks `main` in both VS Code and Copilot CLI, and `main` has no release gate or release attestation.
@@ -20,14 +20,14 @@ Root `plugin.json` owns complete non-experimental membership and is the only sou
 
 ## Choose a Plugin
 
-| What you need                                                                               | Exact CLI install name         |
-|---------------------------------------------------------------------------------------------|--------------------------------|
-| All HVE Core workflows (excluding opt-in experimental skills)                               | `hve-core@hve-core`            |
-| [RPI, HVE Builder, HVE Setup, code review, and canvases](hve-base)                          | `hve-base@hve-core`            |
-| [Git workflows, backlogs, documentation, investigation, and coding standards](hve-delivery) | `hve-delivery@hve-core`        |
-| [Requirements, architecture, Design Thinking, UX, data, reporting, and media](hve-planning) | `hve-planning@hve-core`        |
-| [Security, supply chain/VEX, privacy, Responsible AI, and accessibility](hve-security)      | `hve-security@hve-core`        |
-| [Opt-in experimental skills (Mural, OTel, Caveman, Demo Setup)](hve-experimentation)        | `hve-experimentation@hve-core` |
+| What you need                                                                                  | Exact CLI install name          |
+|------------------------------------------------------------------------------------------------|---------------------------------|
+| All HVE Core workflows (excluding opt-in experimental skills)                                  | `hve-core@hve-core`             |
+| [RPI, HVE Builder, HVE Setup, code review, and canvases](hve-base)                             | `hve-base@hve-core`             |
+| [Git workflows, backlogs, documentation, investigation, and coding standards](hve-delivery)    | `hve-delivery@hve-core`         |
+| [Requirements, architecture, Design Thinking, UX, data, reporting, and media](hve-planning)    | `hve-planning@hve-core`         |
+| [Security, supply chain/VEX, privacy, Responsible AI, and accessibility](hve-trust-and-safety) | `hve-trust-and-safety@hve-core` |
+| [Opt-in experimental skills (Mural, OTel, Caveman, Demo Setup)](hve-experimentation)           | `hve-experimentation@hve-core`  |
 
 Use **All or focused plugins**, not both (except opt-in `hve-experimentation`, which can pair with either). Copilot CLI keeps independent installations. With All and a core focused plugin installed together, the same skill can appear twice and a bare invocation can be ambiguous. A qualified name such as `hve-base:rpi` selects the intended one.
 

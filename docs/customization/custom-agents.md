@@ -2,7 +2,7 @@
 title: Creating Custom Agents
 description: Build specialized agents with tool lists, preloaded skills, and subagent delegation for your team
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - agents
@@ -81,7 +81,7 @@ Walk through improving the current Security Assessor subagent using `hve-builder
 ### Step 1: Identify the target and requirements
 
 ```text
-Security Assessor target: .github/plugins/security/agents/security/subagents/security-assessor.agent.md
+Security Assessor target: .github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md
 Requirements: Preserve its read-only tool scope (`search`, `read`), return-only contract,
 and structured findings/report payload format.
 ```
@@ -90,7 +90,7 @@ and structured findings/report payload format.
 
 ```text
 Use hve-builder with mode=improve and
-targets=.github/plugins/security/agents/security/subagents/security-assessor.agent.md.
+targets=.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md.
 Preserve its existing capability-bearing frontmatter and read-only review contract.
 ```
 

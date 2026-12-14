@@ -12,7 +12,7 @@ metadata:
 
 # HVE Setup
 
-Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-security`, plus opt-in `hve-experimentation`), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
+Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, plus opt-in `hve-experimentation`), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
 
 ## Strict Reference Non-Preload Rule
 

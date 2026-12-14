@@ -3,7 +3,7 @@ title: accessibility
 description: "Accessibility planning, WCAG 2.2 / ARIA APG / COGA / Section 508 / EN 301 549 reviews, coverage matrices, runtime probes, and design-intent verification."
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - skill
@@ -14,7 +14,7 @@ keywords:
 | Field       | Value                                                                           |
 |-------------|---------------------------------------------------------------------------------|
 | Kind        | skill                                                                           |
-| Source      | `.github/plugins/security/skills/accessibility/accessibility`                   |
+| Source      | `.github/plugins/trust-and-safety/skills/accessibility/accessibility`           |
 | Invocation  | Invoked directly as `/accessibility`, or loaded on demand by referencing agents |
 | Interactive | No                                                                              |
 <!-- END AUTO-GENERATED: metadata -->

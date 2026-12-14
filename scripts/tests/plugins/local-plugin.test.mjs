@@ -42,7 +42,7 @@ function createFixtureRepo(t) {
           { name: 'hve-base', source: './.github/plugins/base', description: 'Core RPI' },
           { name: 'hve-delivery', source: './.github/plugins/delivery', description: 'Delivery' },
           { name: 'hve-planning', source: './.github/plugins/planning', description: 'Planning' },
-          { name: 'hve-security', source: './.github/plugins/security', description: 'Security' },
+          { name: 'hve-trust-and-safety', source: './.github/plugins/trust-and-safety', description: 'Trust and Safety' },
           {
             name: 'hve-experimentation',
             source: './.github/plugins/experimentation',
@@ -165,7 +165,7 @@ describe('install, uninstall, mutual exclusion, and coexistence', () => {
     const dry = installLocalPlugins({ repoRoot, pluginNames: ['all'], dryRun: true, env });
     assert.deepEqual(
       dry.selected.map((p) => p.name),
-      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-security']
+      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-trust-and-safety']
     );
     assert.equal(readJsoncFile(getUserSettingsPath(env)).exists, false);
 
@@ -174,7 +174,7 @@ describe('install, uninstall, mutual exclusion, and coexistence', () => {
     assert.equal(enabled['hve-base@hve-core-local'], true);
     assert.equal(enabled['hve-delivery@hve-core-local'], true);
     assert.equal(enabled['hve-planning@hve-core-local'], true);
-    assert.equal(enabled['hve-security@hve-core-local'], true);
+    assert.equal(enabled['hve-trust-and-safety@hve-core-local'], true);
     assert.equal(enabled['hve-experimentation@hve-core-local'], undefined);
     assert.equal(enabled['hve-core@hve-core-local'], undefined);
 
@@ -327,7 +327,7 @@ describe('CLI parsing & real hve-core catalog', () => {
     assert.ok(mp.plugins.some((p) => p.name === 'hve-core' && p.isRootBundle && !p.isOptIn));
     assert.deepEqual(
       mp.plugins.filter((p) => !p.isRootBundle && !p.isOptIn).map((p) => p.name),
-      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-security']
+      ['hve-base', 'hve-delivery', 'hve-planning', 'hve-trust-and-safety']
     );
     assert.ok(mp.plugins.some((p) => p.name === 'hve-experimentation' && !p.isRootBundle && p.isOptIn));
   });

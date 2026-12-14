@@ -94,7 +94,7 @@ jobs:
       - name: Fetch code scanning alerts
         shell: pwsh
         run: |
-          $alerts = & .github/plugins/security/skills/security/security/scripts/code-scanning/Get-CodeScanningAlerts.ps1 `
+          $alerts = & .github/plugins/trust-and-safety/skills/security/security/scripts/code-scanning/Get-CodeScanningAlerts.ps1 `
             -Owner $env:OWNER `
             -Repo $env:REPO `
             -OutputFormat Json `

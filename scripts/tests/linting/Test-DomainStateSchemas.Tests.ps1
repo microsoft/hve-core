@@ -30,10 +30,10 @@ BeforeAll {
     $script:raiFixturesDir = (Resolve-Path (Join-Path $PSScriptRoot '../fixtures/rai-state')).Path
     $script:securityFixturesDir = (Resolve-Path (Join-Path $PSScriptRoot '../fixtures/security-state')).Path
     $script:ssscFixturesDir = (Resolve-Path (Join-Path $PSScriptRoot '../fixtures/sssc-state')).Path
-    $script:raiSchemaPath = Join-Path $script:repoRoot '.github/plugins/security/skills/rai/responsible-ai/assets/schemas/rai-state.schema.json'
-    $script:securitySchemaPath = Join-Path $script:repoRoot '.github/plugins/security/skills/security/security/assets/schemas/security-state.schema.json'
-    $script:ssscSchemaPath = Join-Path $script:repoRoot '.github/plugins/security/skills/security/supply-chain/assets/schemas/sssc-state.schema.json'
-    $script:a11yWorkflowTemplatePath = Join-Path $script:repoRoot '.github/plugins/security/skills/accessibility/accessibility/references/ci/accessibility-coverage.workflow-template.yml'
+    $script:raiSchemaPath = Join-Path $script:repoRoot '.github/plugins/trust-and-safety/skills/rai/responsible-ai/assets/schemas/rai-state.schema.json'
+    $script:securitySchemaPath = Join-Path $script:repoRoot '.github/plugins/trust-and-safety/skills/security/security/assets/schemas/security-state.schema.json'
+    $script:ssscSchemaPath = Join-Path $script:repoRoot '.github/plugins/trust-and-safety/skills/security/supply-chain/assets/schemas/sssc-state.schema.json'
+    $script:a11yWorkflowTemplatePath = Join-Path $script:repoRoot '.github/plugins/trust-and-safety/skills/accessibility/accessibility/references/ci/accessibility-coverage.workflow-template.yml'
 
     $script:raiSchemaJson = Get-Content -LiteralPath $script:raiSchemaPath -Raw
     $script:securitySchemaJson = Get-Content -LiteralPath $script:securitySchemaPath -Raw

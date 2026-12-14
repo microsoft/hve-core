@@ -63,7 +63,7 @@ Check mode writes nothing and exits nonzero on manifest or locator drift.
 
 ## Locator Validation
 
-The catalog at `.github/plugin/marketplace.json` includes the root All plugin (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`), and opt-in `hve-experimentation`. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
+The catalog at `.github/plugin/marketplace.json` includes the root All plugin (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), and opt-in `hve-experimentation`. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
 
 `Sync-PluginManifest.ps1` auto-syncs both root `plugin.json` and every focused `.github/plugins/<pkg>/plugin.json` manifest from git-tracked files, deriving focused plugin metadata from `.github/plugin/marketplace.json`. Adding a locator does not add a VSIX.
 

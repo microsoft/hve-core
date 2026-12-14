@@ -12,7 +12,7 @@ updates:
   # that deck's bundle with `npm run slides:build` before merging.
   - /slides/*
   - /.github/plugins/planning/skills/media/presentation-media-production/templates/deck
-  - /.github/plugins/security/skills/accessibility/accessibility/scripts/runtime_a11y
+  - /.github/plugins/trust-and-safety/skills/accessibility/accessibility/scripts/runtime_a11y
   groups:
     npm-dependencies:
       patterns:
@@ -406,7 +406,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/security/skills/accessibility/accessibility
+  directory: /.github/plugins/trust-and-safety/skills/accessibility/accessibility
   groups:
     security-updates:
       applies-to: security-updates
@@ -427,7 +427,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/security/skills/security/security
+  directory: /.github/plugins/trust-and-safety/skills/security/security
   groups:
     security-updates:
       applies-to: security-updates
@@ -448,7 +448,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/security/skills/security/supply-chain
+  directory: /.github/plugins/trust-and-safety/skills/security/supply-chain
   groups:
     security-updates:
       applies-to: security-updates

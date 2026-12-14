@@ -14,7 +14,7 @@ keywords:
 | Field       | Value                                                                     |
 |-------------|---------------------------------------------------------------------------|
 | Kind        | skill                                                                     |
-| Source      | `.github/plugins/security/skills/privacy/privacy`                         |
+| Source      | `.github/plugins/trust-and-safety/skills/privacy/privacy`                 |
 | Invocation  | Invoked directly as `/privacy`, or loaded on demand by referencing agents |
 | Interactive | No                                                                        |
 <!-- END AUTO-GENERATED: metadata -->

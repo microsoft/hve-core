@@ -3,7 +3,7 @@ title: HVE Core Identity and Channels
 description: Choose HVE Core All or focused Copilot plugins and understand the single VS Code extension's release channels
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - packages
@@ -13,7 +13,7 @@ keywords:
 
 ## Choose Your Scope
 
-The marketplace offers `hve-core` (All), [four core focused alternatives](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-security`), and opt-in `hve-experimentation`. Install All or selected topics. You do not need a common plugin to use a focused one.
+The marketplace offers `hve-core` (All), [four core focused alternatives](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. Install All or selected topics. You do not need a common plugin to use a focused one.
 
 Root `plugin.json` lists every distributable component for All and remains the only input to `ise-hve-essentials.hve-core`. Each marketplace entry points to its own manifest. Focused plugins do not produce separate VSIX packages.
 

@@ -25,7 +25,7 @@ def test_emit_live_test_start_notice_uses_dot_and_repo_relative_paths(capsys) ->
     second = capsys.readouterr()
     assert second.err.splitlines() == [
         cli._LIVE_TEST_START_NOTICE,
-        "Run root: .github/plugins/security/skills/accessibility/"
+        "Run root: .github/plugins/trust-and-safety/skills/accessibility/"
         + "accessibility/docs/docusaurus | Journey count: 1",
         "Journeys: alpha",
     ]

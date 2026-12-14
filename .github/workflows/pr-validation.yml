@@ -374,7 +374,7 @@ jobs:
       - name: Install accessibility skill Node dependencies
         shell: bash
         env:
-          SEARCH_ROOT: .github/plugins/security/skills/accessibility/accessibility
+          SEARCH_ROOT: .github/plugins/trust-and-safety/skills/accessibility/accessibility
         run: ./scripts/ci/install-skill-node-deps.sh
 
       - name: Verify system Chrome

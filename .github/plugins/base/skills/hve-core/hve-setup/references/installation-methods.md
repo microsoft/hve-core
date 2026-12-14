@@ -56,7 +56,7 @@ For Bash: Use `set -euo pipefail`, `test -d` for existence checks, and `echo` fo
 
 Use one connection per clone. Choose the connection that matches how the user works with the clone:
 
-* **Live directory marketplace (recommended for clones)**: loads All (`hve-core`) or individual focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-security`, or opt-in `hve-experimentation`) live from the clone across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files.
+* **Live directory marketplace (recommended for clones)**: loads All (`hve-core`) or individual focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, or opt-in `hve-experimentation`) live from the clone across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files.
 * **Plugin from source**: installs a single plugin directory through VS Code's Agent Customizations editor (copies files into `~/.copilot/installed-plugins/_direct/` rather than live-reloading edits).
 * **Declared folders in `.github/copilot/settings.json`**: available only for a clone inside the project's checkout (Methods 2, 3, 4, and 6).
 

@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Templates"
 pagination_label: Templates
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - templates
@@ -22,18 +22,18 @@ Standardized templates for common documentation tasks. Each template provides a 
 
 ## Available Templates
 
-| Template                                                                                                                                                            | Purpose                                                          |
-|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| [ADR Template](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/templates/adr/adr-template-solutions.md)       | Record architecture decisions with context, options, and outcome |
-| [Code Review Output Format](full-review-output-format)                                                                                                              | Where the canonical Code Review report contract lives            |
-| [Code Review Standards Output Format](standards-review-output-format)                                                                                               | How standards findings fit the shared Code Review contract       |
-| [Engineering Fundamentals](engineering-fundamentals)                                                                                                                | Language-agnostic design principles applied to code reviews      |
-| [RAI Assessment](https://github.com/microsoft/hve-core/blob/main/.github/plugins/security/skills/rai/responsible-ai/assets/templates/rai-plan-template.md)          | RAI assessment output structure                                  |
-| [Root Cause Analysis](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/investigation/investigation/assets/templates/rca-template.md) | Investigate incidents with timeline, analysis, and action items  |
-| [Security Plan](https://github.com/microsoft/hve-core/blob/main/.github/plugins/security/skills/security/security/assets/templates/security-plan-template.md)       | Hand-authored plan with diagrams, secrets, threats, mitigations  |
-| [Skill Security Model](skill-security-model-template)                                                                                                               | Canonical structure for per-skill STRIDE security models         |
-| [SSSC Assessment](https://github.com/microsoft/hve-core/blob/main/.github/plugins/security/skills/security/supply-chain/assets/templates/sssc-plan-template.md)     | Supply chain security assessment output structure                |
-| [User Journey Map](user-journey-template)                                                                                                                           | Map user interactions across touchpoints with pain points        |
+| Template                                                                                                                                                                | Purpose                                                          |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| [ADR Template](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/templates/adr/adr-template-solutions.md)           | Record architecture decisions with context, options, and outcome |
+| [Code Review Output Format](full-review-output-format)                                                                                                                  | Where the canonical Code Review report contract lives            |
+| [Code Review Standards Output Format](standards-review-output-format)                                                                                                   | How standards findings fit the shared Code Review contract       |
+| [Engineering Fundamentals](engineering-fundamentals)                                                                                                                    | Language-agnostic design principles applied to code reviews      |
+| [RAI Assessment](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/rai/responsible-ai/assets/templates/rai-plan-template.md)      | RAI assessment output structure                                  |
+| [Root Cause Analysis](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/investigation/investigation/assets/templates/rca-template.md)     | Investigate incidents with timeline, analysis, and action items  |
+| [Security Plan](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/security/assets/templates/security-plan-template.md)   | Hand-authored plan with diagrams, secrets, threats, mitigations  |
+| [Skill Security Model](skill-security-model-template)                                                                                                                   | Canonical structure for per-skill STRIDE security models         |
+| [SSSC Assessment](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/supply-chain/assets/templates/sssc-plan-template.md) | Supply chain security assessment output structure                |
+| [User Journey Map](user-journey-template)                                                                                                                               | Map user interactions across touchpoints with pain points        |
 
 ## Usage
 
