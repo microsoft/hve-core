@@ -335,10 +335,10 @@ export const PREF_EXECUTION_PHASE = Object.freeze({
 });
 
 export const OPTIONAL_SKILL_UI = Object.freeze({
-    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi-challenger', summary: 'Grill assumptions', icon: 'question', phase: 'plan' }),
-    research: Object.freeze({ label: 'Research', skill: 'rpi-research', summary: 'Deep investigation', icon: 'search', phase: 'research' }),
-    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi-plan-critique', summary: 'Fresh-context plan check', icon: 'shield-check', phase: 'plan' }),
-    refine: Object.freeze({ label: 'Refine', skill: 'rpi-refine', summary: 'Subtractive review pass', icon: 'sliders', phase: 'review' }),
+    challenger: Object.freeze({ label: 'Challenge', skill: 'rpi', skillPhase: 'challenge', summary: 'Grill assumptions', icon: 'question', phase: 'plan' }),
+    research: Object.freeze({ label: 'Research', skill: 'rpi', skillPhase: 'research', summary: 'Deep investigation', icon: 'search', phase: 'research' }),
+    plan_critique: Object.freeze({ label: 'Critique', skill: 'rpi', skillPhase: 'critique', summary: 'Fresh-context plan check', icon: 'shield-check', phase: 'plan' }),
+    refine: Object.freeze({ label: 'Refine', skill: 'rpi', skillPhase: 'refine', summary: 'Subtractive review pass', icon: 'sliders', phase: 'review' }),
 });
 
 export const EXECUTION_TARGET_META = vocab([

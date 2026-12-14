@@ -16,21 +16,21 @@ Apply discovered extensions under strict precedence: platform safety controls â†
 
 ## Authoring Extension Subagents (Rare)
 
-Most extensions should be instructions or skills; author a dedicated `.agent.md` subagent only when it meets the rare-subagent criteria in [requirements-catalog.md](requirements-catalog.md) (Section 5).
+Most extensions should be instructions or skills (or modes/references inside an existing domain skill); author a dedicated `.agent.md` subagent only when it meets the rare-subagent criteria in [requirements-catalog.md](requirements-catalog.md) (Section 5).
 
 * **Routing `description`:** state specialization, trigger ("Use when ..."), expected inputs, and read-only/advisory return contract.
 * **Stable `name`:** unique and namespaced; parents dispatch by `name`, not file path.
 * **Model routing:** follow the static-frontmatter rule in [artifact-types.md](artifact-types.md) (omit `model` on reusable extensions unless a pinned model is required).
-* **Host registration:** ensure the subagent is not marked `disable-model-invocation: true`, and in `hve-core`, include it via `npm run plugin:sync`. Treat `tools:` as user-managed under the Tool-configuration boundary.
+* **Host registration:** set `user-invocable: false` and **omit** `disable-model-invocation` on `.agent.md` subagents (setting `disable-model-invocation: true` on an agent blocks parent invocation); in `hve-core`, register via `npm run plugin:sync`. Treat `tools:` as user-managed under the Tool-configuration boundary.
 
 ## Extending Another HVE Workflow
 
-Before authoring an extension for `rpi-research`, `rpi-plan`, `rpi-review`, or `code-review`, read the target workflow's `SKILL.md` and match its contract:
+Before authoring an extension for `rpi` (research, plan, critique, implement, review, refine, challenger, or walkthrough phases) or `code-review`, read the target workflow's `SKILL.md` and match its contract:
 
-1. **Discovery trigger:** name the phase in `description` (for example, "Use during research when ...") so the workflow knows when to load or dispatch it.
+1. **Discovery trigger:** name the phase in `description` (for example, "Use during RPI research when ...") so the workflow knows when to load or dispatch it.
 2. **Inputs & return shape:** consume the exact fields the workflow passes and return compact suggestions, pointers, or findings for the parent to verify.
 3. **Artifact ownership:** subagent extensions are advisory; the parent workflow assigns IDs, classifies evidence, and writes canonical artifacts.
-4. **Right-size by context:** use a **skill** when instructions/scripts should run in the workflow's own context; add a **subagent** only when parallel/high-volume gathering or fresh-context isolation earns dispatch cost.
+4. **Right-size by context:** use a **skill** when instructions/scripts should run in the workflow's own context; add a dedicated `.agent.md` **subagent** only when consistent instructions, explicit `tools:` scoping, or hidden `skills:` preload earns it (otherwise document a `general-purpose` subagent dispatch).
 
 Example extension skill frontmatter:
 

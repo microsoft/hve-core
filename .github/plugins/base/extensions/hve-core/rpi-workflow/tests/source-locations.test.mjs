@@ -19,7 +19,7 @@ describe('reading code evidence locations', () => {
         ]);
         assert.deepEqual(sourceLocations('src/inspections/InspectionForm.tsx (useInspectionForm)'), [{ path: 'src/inspections/InspectionForm.tsx', anchor: 'useInspectionForm' }]);
         assert.deepEqual(sourceLocations('package.json scripts'), [{ path: 'package.json', anchor: 'scripts' }]);
-        assert.deepEqual(sourceLocations('.github/skills/rpi/rpi-research/SKILL.md Flow step 3'), [{ path: '.github/skills/rpi/rpi-research/SKILL.md', anchor: 'Flow step 3' }]);
+        assert.deepEqual(sourceLocations('.github/skills/rpi/rpi/references/research.md Flow step 3'), [{ path: '.github/skills/rpi/rpi/references/research.md', anchor: 'Flow step 3' }]);
     });
 
     it('resolves a Markdown link against the artifact folder and keeps its fragment', () => {

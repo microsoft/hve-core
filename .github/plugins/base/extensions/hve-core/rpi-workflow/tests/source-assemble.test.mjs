@@ -49,7 +49,7 @@ describe('vocabulary', () => {
         assert.deepEqual(['see https://a.example/x; and more', 'https://a.example/wiki/Foo_(bar)).', 'https://a.example/p?q=1,', '(https://a.example/y)', 'no address'].map(bareUrl), ['https://a.example/x', 'https://a.example/wiki/Foo_(bar)', 'https://a.example/p?q=1', 'https://a.example/y', null]);
         assert.deepEqual(['Passed', 'Passed with notes', 'FAILED', 'Skipped', 'Unavailable', 'Not run', 'Mostly fine'].map(validationOf), ['passed', 'passed', 'failed', 'skipped', 'unavailable', 'unavailable', null]);
         assert.deepEqual(['accepted', 'Resolved', 'child loop selected', 'Defects found'].map(findingDecisionOf), ['accepted', 'resolved', null, null]);
-        assert.deepEqual(['rpi-implement', 'rpi-plan', 'Follow-up item', 'none', 'unclear'].map(routeOf), ['rpi-implement', 'rpi-plan', 'follow-up', 'none', 'none']);
+        assert.deepEqual(['implement', 'plan', 'research', 'rpi-implement', 'rpi-plan', 'rpi-research', 'Follow-up item', 'none', 'unclear'].map(routeOf), ['implement', 'plan', 'research', 'implement', 'plan', 'research', 'follow-up', 'none', 'none']);
         assert.deepEqual(['resolved', 'accepted with risk', 'superseded', 'pending'].map(critiqueDispositionOf), ['resolved', 'accepted with risk', 'superseded', 'open']);
         assert.equal(alignmentOf('pending-decision'), 'pending-decision');
         assert.deepEqual(['Complete and Ready', 'Ready: all set', 'Not ready: D2', 'Blocked'].map(readinessOf), ['ready', 'ready', 'not-ready', 'not-ready']);
@@ -98,7 +98,7 @@ describe('assembled document', () => {
         assert.deepEqual(session.implementation.validation.map((v) => v.status), ['passed', 'passed', 'unavailable']);
         assert.deepEqual(session.implementation.discoveries.map((d) => [d.id, d.kind, d.taskId]), [['DS-001', 'plan-change', null], ['DS-002', 'plan-change', 'P02-T01'], ['DS-003', 'follow-up', null]]);
         assert.equal(session.implementation.current, null, 'a completed task has no current work');
-        assert.deepEqual(session.review.findings.map((f) => [f.id, f.decision, f.route]), [['RV-001', 'resolved', 'rpi-implement'], ['RV-002', 'resolved', 'rpi-implement']]);
+        assert.deepEqual(session.review.findings.map((f) => [f.id, f.decision, f.route]), [['RV-001', 'resolved', 'implement'], ['RV-002', 'resolved', 'implement']]);
         assert.deepEqual(session.followUps.items.map((i) => [i.id, i.required, i.status]), [['FU-1', true, 'in-progress'], ['FU-2', false, 'proposed']]);
         assert.deepEqual(session.followUps.tree.tasks.map((t) => [t.id, t.depth, t.shown]), [['trail-maps', 0, true], ['trail-maps-fixes', 1, false]]);
         assert.equal(session.followUps.tree.name, 'Offline trail maps');
@@ -239,9 +239,9 @@ describe('assembled document', () => {
         assert.equal(combined.review.passes.acceptance.findings, 2);
         assert.equal(combined.review.passes.refinement.findings, 1);
         assert.deepEqual(combined.review.findings.map((f) => [f.id, f.kind, f.decision, f.route]), [
-            ['RV-001', 'acceptance', 'resolved', 'rpi-implement'],
-            ['RV-002', 'acceptance', 'resolved', 'rpi-implement'],
-            ['RF-001', 'refinement', 'accepted', 'rpi-plan'],
+            ['RV-001', 'acceptance', 'resolved', 'implement'],
+            ['RV-002', 'acceptance', 'resolved', 'implement'],
+            ['RF-001', 'refinement', 'accepted', 'plan'],
         ]);
         assert.equal(combined.review.findings[2].dimension, 'Dependencies and SDKs');
         assert.ok(combined.review.history.some((e) => e.id === 'FD-002'));

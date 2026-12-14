@@ -7,7 +7,16 @@ import { anchoredDecisions, notesFor } from './view-research.mjs';
 
 /** Review view: acceptance and refinement assessments, findings, decision history, and validation. */
 
-const ROUTE = { 'rpi-implement': 'Implement', 'rpi-plan': 'Plan', 'rpi-research': 'Research', 'follow-up': 'Follow-up', none: 'No route' };
+const ROUTE = {
+    implement: 'Implement',
+    plan: 'Plan',
+    research: 'Research',
+    'rpi-implement': 'Implement',
+    'rpi-plan': 'Plan',
+    'rpi-research': 'Research',
+    'follow-up': 'Follow-up',
+    none: 'No route',
+};
 const PARTICIPATION = {
     'agent-owned': 'The agent makes Review decisions in this session; you can question any of them.',
     'user-retained': 'You keep Review decisions in this session.',

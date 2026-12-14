@@ -927,9 +927,10 @@ export function freshContextBadges(ctx, scope) {
     const isolation = mode && ISOLATION_META[mode] ? badge(ISOLATION_META[mode], { title: ISOLATION_META[mode].tip }) : null;
     const matches = (run) => {
         const skill = String(run?.skill ?? '').toLowerCase();
-        if (scope === 'critique') return skill.includes('critique');
-        if (scope === 'refine') return skill.includes('refine');
-        return skill === 'rpi-review';
+        const phase = String(run?.phase ?? '').toLowerCase();
+        if (scope === 'critique') return skill.includes('critique') || (skill === 'rpi' && phase.includes('critique'));
+        if (scope === 'refine') return skill.includes('refine') || (skill === 'rpi' && phase.includes('refine'));
+        return skill === 'rpi-review' || (skill === 'rpi' && (phase === 'review' || phase === 'acceptance review'));
     };
     const seen = new Set();
     const runChips = [];

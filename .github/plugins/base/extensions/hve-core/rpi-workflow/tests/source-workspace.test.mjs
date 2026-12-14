@@ -443,14 +443,14 @@ describe('loading and importing a task', () => {
             '* What to remove or rework: Call retryWithBackoff directly.',
             '* Impact: Cuts 20 lines.',
             '* Resolution condition: Custom wrapper removed.',
-            '* Proposed destination: rpi-plan',
+            '* Proposed destination: plan',
             '* Smallest useful next action: Remove wrapper.',
             '',
             '## Parent Decision Record',
             '### Decision History',
             '| Event | Subject | Decision source | Status or value | Proposed destination | Final destination | Owner | More information needed | Smallest next action | Rationale |',
             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-            '| FD-001 | RF-001 | agent | accepted | rpi-plan | rpi-plan | rpi-plan | none | Remove wrapper | Simpler |',
+            '| FD-001 | RF-001 | agent | accepted | plan | plan | plan | none | Remove wrapper | Simpler |',
             '',
         ].join('\n');
         await fs.writeFile(path.join(dual, earlyRefinement), refinementText);

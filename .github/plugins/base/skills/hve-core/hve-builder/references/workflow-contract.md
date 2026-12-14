@@ -10,22 +10,23 @@ Control-flow authority for `hve-builder` runs. [requirements-catalog.md](require
 
 Modes are composable activities. Default to `create`, `improve`, and `refactor` together unless caller direction or intent narrows scope. Apply only the activities needed for the request.
 
-* **Create:** add missing artifacts inside the approved boundary when no existing owner fits.
+* **Create:** add missing artifacts inside the approved boundary when no existing owner fits (prefer extending an existing domain skill under the consolidated `<30`-skill architecture before adding a new skill).
 * **Improve:** fix defects or extend behavior after capturing the pre-edit baseline.
 * **Refactor:** simplify structure or placement while preserving behavior outside explicitly requested changes.
 * **Replace:** swap architectures or retire artifacts only within an approved replacement boundary (not part of the inferred default).
 * **Review:** assess instruction quality against the catalog and rubric. Read-only alone; never grants write authority.
 * **Validate:** run targeted mechanical checks. Alone, does not edit source or run qualitative review.
+* **Conformance-tests:** author append-only Vally conformance test stimuli (`from-artifact` or `corpus-import`) following `references/vally/overview.md` and `references/vally/author-workflow.md` with safety-lint refusal enforcement and SHA-256 dedupe.
 
 Honor narrower intent: `refactor only` preserves behavior; `review only`, `validate only`, and questions never edit source. Explicit no-edit boundaries always override inferred mutation modes.
 
 ## Lifecycle
 
 1. **Scope and baseline:** Resolve targets, modes, requirements, write boundaries, and evidence root. For existing targets in mutating modes, capture current purpose, triggers, outputs, and non-tool capability surface (`skills`, `hooks`, etc.) before editing. Treat `tools:` as opaque.
-2. **Research only when needed:** Keep bounded reads of known targets and supplied references inline. Invoke `rpi-research` via [stage-dispatch.md](stage-dispatch.md) only for open-ended workspace exploration or decision-critical gaps (`Deferred` if required `rpi-research` is unavailable).
+2. **Research only when needed:** Keep bounded reads of known targets and supplied references inline. Invoke the `rpi` skill's research phase via [stage-dispatch.md](stage-dispatch.md) only for open-ended workspace exploration or decision-critical gaps (`Deferred` if required research is unavailable).
 3. **Author:** Apply complete, coherent edits directly within the approved boundary.
 4. **Validate:** Run fast, targeted non-mutating local checks covering changed files (never heavy full-repo suites by habit). Close in-scope mechanical findings before review.
-5. **Fresh-context review (default):** Dispatch a standard read-only fresh-context subagent via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` for the calling model family. Self-review inline only when subagent dispatch is unavailable.
+5. **Fresh-context review (default):** Dispatch a read-only `general-purpose` subagent via [stage-dispatch.md](stage-dispatch.md) against the canonical disk files and `git diff`, explicitly selecting `model`, `reasoning_effort`, and `context_tier` from live tool options for the calling model family. Self-review inline only when subagent dispatch is unavailable.
 6. **Parent-owned verification & convergence:** The parent reads every cited location, verifies each finding on its own reasoning, applies accepted required corrections in one batch, and runs targeted closure plus affected checks.
 
 ## Parent-Owned Convergence
@@ -42,7 +43,7 @@ Honor narrower intent: `refactor only` preserves behavior; `review only`, `valid
 Resolve to the first matching condition against the current candidate:
 
 1. **Blocked:** target identity, scope, safety, or decision-critical evidence cannot be resolved.
-2. **Deferred:** a required stage (such as `rpi-research` or a required check) is unavailable; name the exact rerun condition.
+2. **Deferred:** a required stage (such as `rpi` research or a required check) is unavailable; name the exact rerun condition.
 3. **Revise:** required review corrections remain, validation fails, or an acceptance criterion is unmet.
 4. **Pass:** every required check and review gate passes and acceptance criteria are met.
 

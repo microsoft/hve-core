@@ -228,10 +228,10 @@ export function buildScenario(stage = 'implement', nowMs = Date.now()) {
         reviewIsolation: reached('review') ? 'fresh-subagent' : null,
         refineIsolation: reached('review') ? 'fresh-subagent' : null,
         subagentRuns: [
-            ...(reached('plan') ? [{ phase: 'Plan', skill: 'rpi-plan-critique', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true }] : []),
+            ...(reached('plan') ? [{ phase: 'Plan Critique', skill: 'rpi', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true }] : []),
             ...(reached('review') ? [
-                { phase: 'Review', skill: 'rpi-review', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true },
-                { phase: 'Review', skill: 'rpi-refine', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'medium', contextTier: 'default', isolated: true },
+                { phase: 'Review', skill: 'rpi', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'high', contextTier: 'default', isolated: true },
+                { phase: 'Refine', skill: 'rpi', agent: 'general-purpose', model: 'claude-sonnet-5', reasoningEffort: 'medium', contextTier: 'default', isolated: true },
             ] : []),
         ],
     };

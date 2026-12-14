@@ -45,7 +45,7 @@ test('schema types read as short descriptions', () => {
 });
 
 test('page and extension agent name matching agree', () => {
-    for (const value of ['hve-core:rpi-plan-critic', 'RPI Plan Critic', 'explore', null, 'a:b:C d']) {
+    for (const value of ['hve-core:dependency-reviewer', 'Dependency Reviewer', 'explore', null, 'a:b:C d']) {
         assert.equal(agentNameKey(value), libAgentNameKey(value));
     }
 });
