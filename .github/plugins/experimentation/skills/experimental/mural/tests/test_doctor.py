@@ -214,7 +214,7 @@ def test_multi_scope_command_requires_every_declared_scope(mural_module: Any) ->
 def test_caller_and_bootstrap_scope_declarations_match_exported_policy(
     mural_module: Any,
 ) -> None:
-    repo_root = pathlib.Path(__file__).parents[5]
+    repo_root = pathlib.Path(__file__).parents[7]
     skills = pathlib.Path(__file__).parents[3]
     plugins = repo_root / ".github/plugins"
     paths = [

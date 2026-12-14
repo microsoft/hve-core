@@ -2809,33 +2809,33 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
 
     It 'Applies the custom pattern only to the telemetry matrix directory' {
         $script:StaticSelection |
-            Should -Match "matrix\.directory == '\.github/skills/experimental/copilot-otel-metrics'"
+            Should -Match "matrix\.directory == '\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics'"
         $script:StaticSelection | Should -Match "\|\| ''"
     }
 
     It 'Selects the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/baseline.py' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/tests/test_local_config.py' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/uv.lock' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/pyproject.toml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/compose.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/main.bicep' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/main.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/variables.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/outputs.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/references/org-distribution.md' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/baseline.py' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/tests/test_local_config.py' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/uv.lock' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/pyproject.toml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/compose.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.bicep' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/variables.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/outputs.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/references/org-distribution.md' }
     ) {
         $Path | Should -Match $script:TelemetryStaticPattern
     }
 
     It 'Does not select the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/versions.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/deploy.sh' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/versions.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/deploy.sh' }
         @{ Path = '.github/workflows/pytest-tests.yml' }
         @{ Path = '.github/workflows/release-vsix-publish.yml' }
     ) {
@@ -2849,7 +2849,7 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
         $runtime['artifact-suffix'] | Should -Be '-runtime'
         $runtime['pre-pull-compose-file'] | Should -Be 'examples/compose.yaml'
         $runtime['pre-pull-compose-service'] | Should -Be 'otel-collector'
-        $runtime['changed-paths-pattern'] | Should -Be '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+        $runtime['changed-paths-pattern'] | Should -Be '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
     }
 }
 

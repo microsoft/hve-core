@@ -117,7 +117,7 @@ def required_scopes_for_args(args: argparse.Namespace) -> tuple[str, ...]:
 def _cwd_is_supported(cwd: pathlib.Path) -> bool:
     module_path = pathlib.Path(__file__).resolve()
     skill_root = module_path.parents[2]
-    repo_root = module_path.parents[6]
+    repo_root = module_path.parents[8]
     resolved = cwd.resolve()
     return resolved in {skill_root, skill_root / "scripts", repo_root}
 

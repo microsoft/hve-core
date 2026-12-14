@@ -299,7 +299,7 @@ jobs:
       changed-files-only: true
       # Telemetry's static tests inspect IaC and configuration as well as Python.
       # Other projects receive '' and keep pytest-tests.yml's Python-only default.
-      changed-paths-pattern: ${{ matrix.directory == '.github/skills/experimental/copilot-otel-metrics' && '^\.github/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
+      changed-paths-pattern: ${{ matrix.directory == '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics' && '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -316,10 +316,10 @@ jobs:
       change-mode: ${{ needs.change-range.outputs.mode }}
       base-sha: ${{ needs.change-range.outputs.base-sha }}
       head-sha: ${{ needs.change-range.outputs.head-sha }}
-      working-directory: .github/skills/experimental/copilot-otel-metrics
+      working-directory: .github/plugins/experimentation/skills/experimental/copilot-otel-metrics
       soft-fail: false
       changed-files-only: true
-      changed-paths-pattern: '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+      changed-paths-pattern: '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
       marker-expression: slow
       strict-runtime: true
       artifact-suffix: -runtime
