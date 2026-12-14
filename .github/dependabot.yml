@@ -468,27 +468,6 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /scripts/evals/moderation
-  groups:
-    security-updates:
-      applies-to: security-updates
-      patterns:
-      - "*"
-    version-updates:
-      applies-to: version-updates
-      patterns:
-      - "*"
-  labels:
-  - dependencies
-  - python
-  open-pull-requests-limit: 10
-  package-ecosystem: uv
-  schedule:
-    day: monday
-    interval: weekly
-- commit-message:
-    include: scope
-    prefix: chore
   directory: /scripts/tools/pip-audit
   groups:
     security-updates:

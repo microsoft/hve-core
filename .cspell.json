@@ -28,11 +28,7 @@
     ".copilot-tracking/**",
     "docs/docusaurus/build/**",
     "docs/docusaurus/coverage/**",
-    "dependency-pinning-artifacts/**",
-    "evals/results/**",
-    "vally-results/**",
-    "evals/agent-behavior/eval.yaml",
-    "plugins/**"
+    "dependency-pinning-artifacts/**"
   ],
   "ignoreRegExpList": [
     "/#.*/g",

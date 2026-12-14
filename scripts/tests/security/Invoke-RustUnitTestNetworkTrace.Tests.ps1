@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 BeforeAll {
-    $script:ScriptPath = Join-Path $PSScriptRoot '../../evals/Invoke-RustUnitTestNetworkTrace.ps1'
+    $script:ScriptPath = Join-Path $PSScriptRoot '../../security/Invoke-RustUnitTestNetworkTrace.ps1'
     . $script:ScriptPath `
         -InputPath 'unused' `
         -ProvenancePath 'unused' `

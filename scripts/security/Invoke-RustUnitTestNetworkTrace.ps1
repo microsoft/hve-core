@@ -36,7 +36,7 @@
 .PARAMETER Preview
     Validate inputs and print the planned Docker arguments without execution.
 .EXAMPLE
-    ./scripts/evals/Invoke-RustUnitTestNetworkTrace.ps1 `
+    ./scripts/security/Invoke-RustUnitTestNetworkTrace.ps1 `
         -InputPath ../generated-rust-case `
         -ProvenancePath ../generated-rust-case.provenance.json `
         -Image ghcr.io/example/rust-strace@sha256:<digest>

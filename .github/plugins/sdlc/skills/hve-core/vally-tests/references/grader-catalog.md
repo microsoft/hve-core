@@ -26,7 +26,7 @@ The `type: pairwise` grader was removed. `vally lint` rejects any stimulus that 
 
 This vocabulary reconciliation is intentional and aligns with the prose in the per-kind references ("Where the research phrasing recommended `output-matches`, the equivalent here is `regex`..."). Authors author with the skill vocabulary; the catalog and per-kind references translate to the actual CLI `type:` keyword in every emitted YAML example.
 
-Suite-level `scoring.threshold` (observed in live eval files such as [`evals/agent-behavior/eval.yaml`](../../../../../../../evals/agent-behavior/eval.yaml)) is the pass bar applied to a trial's mean grader score and is distinct from per-grader thresholds. Without a suite threshold, every grader must pass. For equally weighted boolean graders, the mean score equals the fraction passed; for scored graders it does not. Per-grader thresholds documented below apply only to grader types that support them (`prompt` and `panel` do; `output-contains` and `output-matches` do not).
+Suite-level `scoring.threshold` (observed in live eval files such as `evals/agent-behavior/eval.yaml`) is the pass bar applied to a trial's mean grader score and is distinct from per-grader thresholds. Without a suite threshold, every grader must pass. For equally weighted boolean graders, the mean score equals the fraction passed; for scored graders it does not. Per-grader thresholds documented below apply only to grader types that support them (`prompt` and `panel` do; `output-contains` and `output-matches` do not).
 
 At a suite threshold of 0.6, one miss among two equally weighted boolean graders produces 0.50 and fails the trial; one miss among three produces 0.67 and passes. Grader count is a coverage decision. Never add a redundant grader or lower a threshold merely to raise the score floor or silence an advisory.
 
@@ -238,7 +238,7 @@ No threshold applies. `contains` is a boolean grader: it returns 1.0 on match an
 
 ### Description
 
-Use this grader when the conformance check is a structural pattern: a frontmatter field shape, a naming convention, an applyTo glob form, a subagent invocation pattern, or any contract whose accept condition can be expressed as a regular expression. The skill vocabulary name maps to `type: output-matches`, a boolean grader that returns 1.0 on regex match and 0.0 on no-match. The negated form `type: output-not-matches` returns 1.0 when the regex does NOT match. This is the most heavily used grader across the live evaluation suites under [`evals/`](../../../../../../../evals/).
+Use this grader when the conformance check is a structural pattern: a frontmatter field shape, a naming convention, an applyTo glob form, a subagent invocation pattern, or any contract whose accept condition can be expressed as a regular expression. The skill vocabulary name maps to `type: output-matches`, a boolean grader that returns 1.0 on regex match and 0.0 on no-match. The negated form `type: output-not-matches` returns 1.0 when the regex does NOT match. This is the most heavily used grader across the live evaluation suites under `evals/`.
 
 ### YAML Schema
 
