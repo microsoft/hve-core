@@ -25,6 +25,8 @@ test('every manifest member has a deterministic, portable projection', async () 
     assert.equal(catalog.counts[kind], manifest[kind].length);
   }
   assert.ok(!JSON.stringify(catalog).includes(root) && !bridge.includes(root));
+  assert.match(bridge, /preserved Copilot installer workflow/);
+  assert.doesNotMatch(bridge, /## Attribution|Crafted with precision/);
   assert.ok(!files.has('AGENTS.md') && !files.has('.hve-codex/install-state.json'));
   for (const skill of catalog.skills) {
     assert.ok(files.has(skill.contentPath) && files.has(skill.entryPath));
@@ -53,7 +55,7 @@ test('canonical references resolve in a detached consumer; invalid declarations 
   const targetRoot = join(temporary, 'consumer');
   await Promise.all([mkdir(sourceRoot), mkdir(targetRoot)]);
   const skillRoot = '.github/skills/demo';
-  const rolePath = '.github/agents/demo/reader.agent.md';
+  const rolePath = '.github/plugins/base/agents/demo/reader.agent.md';
   const rulePath = '.github/instructions/demo/code.instructions.md';
   const source = async (path, text) => {
     const file = join(sourceRoot, path);
@@ -70,6 +72,7 @@ test('canonical references resolve in a detached consumer; invalid declarations 
   execFileSync('git', ['init', '-q', sourceRoot]);
   execFileSync('git', ['-C', sourceRoot, 'add', '.']);
   const projection = buildProjection({ sourceRoot });
+  assert.equal(projection.catalog.agents[0].contentPath, `.hve-codex/content/${rolePath}`);
   await installProjection({ targetRoot, projection });
   await source(rolePath, role.replace('[reader]', '[unknown]'));
   assert.throws(() => buildProjection({ sourceRoot }), /preload/);

@@ -144,12 +144,15 @@ function memberPaths(manifest, kind) {
   if (!Array.isArray(values) || values.length > MAX_COMPONENTS) {
     throw new Error(`Invalid manifest ${kind}: expected a bounded path array.`);
   }
-  const prefix = { skills: '.github/skills/', agents: '.github/agents/', rules: '.github/instructions/', extensions: '.github/extensions/' }[kind];
+  const directory = kind === 'rules' ? 'instructions' : kind;
   const seen = new Set();
   for (const value of values) {
     safePath(value);
-    if (!value.startsWith(prefix) || value.slice(prefix.length).split('/').length < (kind === 'extensions' ? 1 : 2)
-        || value.split('/').some((part) => CACHE_PARTS.has(part))) {
+    const parts = value.split('/');
+    const index = parts[1] === 'plugins' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(parts[2]) ? 3 : 1;
+    if (parts[0] !== '.github' || parts[index] !== directory
+        || parts.length - index - 1 < (kind === 'extensions' ? 1 : 2)
+        || parts.some((part) => CACHE_PARTS.has(part))) {
       throw new Error(`Expected a package-scoped ${kind} path: ${value}`);
     }
     if ((kind === 'agents' && !value.endsWith('.agent.md')) || (kind === 'rules' && !value.endsWith('.instructions.md'))) {
@@ -423,7 +426,8 @@ export function buildProjection({ sourceRoot, scope = 'project' } = {}) {
     extensions: catalog.extensions.length, roleSkills: catalog.agents.filter((agent) => agent.roleSkill).length,
     contentFiles: copyPaths.size,
   };
-  const bridge = personal ? null : `${frontmatter(readFileSync(new URL('./templates/bridge.md', import.meta.url)), 'bridge template').body}\n`;
+  const bridge = personal ? null : frontmatter(readFileSync(new URL('./templates/bridge.md', import.meta.url)), 'bridge template')
+    .body.split('\n## Attribution\n')[0].trimEnd() + '\n';
   add(RUNTIME_PATH, readFileSync(new URL('./runtime/rules.mjs', import.meta.url)));
   const serialized = `${JSON.stringify(catalog, null, 2)}\n`;
   if (Buffer.byteLength(serialized) > 16 * 1024 * 1024) throw new Error('Catalog size limit exceeded.');

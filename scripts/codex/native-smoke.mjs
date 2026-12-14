@@ -36,7 +36,8 @@ async function localProvider(projection) {
   const canonical = async file => (await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim();
   const expected = { bridge: projection.bridge?.trim() ?? 'node "${CODEX_HOME:-$HOME/.codex}/.hve-codex/runtime/rules.mjs" --path',
     skillMarker: `Read \`${skill.contentPath}\` and follow its body.`,
-    roleBody: await canonical('.github/agents/hve-core/rpi-agent.agent.md'), preloadBody: await canonical('.github/skills/rpi/rpi/SKILL.md'),
+    roleBody: await canonical('.github/plugins/base/agents/hve-core/rpi-agent.agent.md'),
+    preloadBody: await canonical('.github/plugins/base/skills/rpi/rpi/SKILL.md'),
     childTask: `Return the word ready for ${randomUUID()}. Do not call tools.` };
   assert.ok(expected.roleBody && expected.preloadBody);
   const evidence = { bootstrap: false, explicitSkill: false, role: false, preload: false, requests: 0 };

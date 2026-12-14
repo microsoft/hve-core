@@ -40,3 +40,9 @@ missing.
   because they were copied.
 * For HVE installation or updates, use the adapted `hve-core-installer` entry,
   never the preserved Copilot installer workflow.
+
+## Attribution
+
+Copilot assisted with this template. Maintainer review is pending. The HVE Core project credit follows:
+
+> 🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.
