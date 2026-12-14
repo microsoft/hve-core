@@ -211,6 +211,37 @@ def test_multi_scope_command_requires_every_declared_scope(mural_module: Any) ->
     )
 
 
+def _extract_documented_scopes(text: str) -> set[str]:
+    return set(re.findall(r"--require-scope\s+([a-z]+:(?:read|write))", text))
+
+
+def test_scope_declaration_parser_validates_against_exported_policy(
+    mural_module: Any,
+) -> None:
+    policy_scopes = {
+        scope
+        for scopes in mural_module.COMMAND_REQUIRED_SCOPES.values()
+        for scope in scopes
+    }
+    valid_doc = (
+        "Run `mural doctor --require-scope murals:write "
+        "--require-scope templates:read` before board creation."
+    )
+    invalid_doc = "Run `mural doctor --require-scope workspaces:admin`."
+
+    valid_scopes = _extract_documented_scopes(valid_doc)
+    assert valid_scopes == {"murals:write", "templates:read"}
+    assert valid_scopes <= policy_scopes
+
+    invalid_scopes = _extract_documented_scopes(invalid_doc)
+    assert invalid_scopes == set()
+
+    unknown_policy_doc = "Run `mural doctor --require-scope billing:write`."
+    unknown_scopes = _extract_documented_scopes(unknown_policy_doc)
+    assert unknown_scopes == {"billing:write"}
+    assert not (unknown_scopes <= policy_scopes)
+
+
 def test_caller_and_bootstrap_scope_declarations_match_exported_policy(
     mural_module: Any,
 ) -> None:
@@ -218,20 +249,25 @@ def test_caller_and_bootstrap_scope_declarations_match_exported_policy(
     skills = pathlib.Path(__file__).parents[3]
     plugins = repo_root / ".github/plugins"
     paths = [
+        skills / "experimental/mural/SKILL.md",
         skills / "experimental/mural/references/bootstrap.md",
-        repo_root / ".github/agents/design-thinking/dt-coach.agent.md",
         plugins
-        / "sdlc-security/skills/project-planning/rai-planner"
-        / "references/mural-board-bootstrap.md",
-        plugins / "project-planning/agents/project-planning/ux-ui-designer.agent.md",
+        / "planning/skills/design-thinking/design-thinking"
+        / "references/foundation/coaching-workflow.md",
+        plugins / "planning/skills/design-thinking/ux-design/SKILL.md",
+        plugins
+        / "security/skills/rai/responsible-ai"
+        / "references/planning/mural-board-bootstrap.md",
     ]
+    for path in paths:
+        assert path.is_file(), f"Expected caller/bootstrap path to exist: {path}"
+
+    texts = {path: path.read_text(encoding="utf-8") for path in paths}
+    for path, text in texts.items():
+        assert "--require-scope" in text, f"Missing --require-scope guidance in {path}"
+
     documented_scopes = {
-        scope
-        for path in paths
-        for scope in re.findall(
-            r"--require-scope\s+([a-z]+:(?:read|write))",
-            path.read_text(encoding="utf-8"),
-        )
+        scope for text in texts.values() for scope in _extract_documented_scopes(text)
     }
     policy_scopes = {
         scope

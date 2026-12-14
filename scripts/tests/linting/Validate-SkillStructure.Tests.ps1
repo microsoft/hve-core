@@ -1873,6 +1873,38 @@ testpaths = ["tests"]
             $result.Errors | Should -HaveCount 0
         }
 
+        It 'Validates nested scripts/<component>/pyproject.toml projects and reports missing ruff or uv.lock' {
+            $dir = New-TestSkillDirectory -SkillName 'py-nested-project' -FrontmatterContent @"
+---
+name: py-nested-project
+description: 'Skill with nested Python component projects'
+---
+# Test
+"@
+            $componentDir = Join-Path $dir.FullName 'scripts/component'
+            New-Item -ItemType Directory -Path (Join-Path $componentDir 'scripts') -Force | Out-Null
+            New-Item -ItemType Directory -Path (Join-Path $componentDir 'tests') -Force | Out-Null
+            Set-Content -Path (Join-Path $componentDir 'scripts/tool.py') -Value '# tool'
+            Set-Content -Path (Join-Path $componentDir 'tests/test_tool.py') -Value '# test'
+            Set-Content -Path (Join-Path $componentDir 'pyproject.toml') -Value @"
+[project]
+name = "nested-component"
+version = "0.0.0"
+"@
+
+            # Excluded tree pyproject.toml must be ignored
+            $venvDir = Join-Path $componentDir '.venv/pkg'
+            New-Item -ItemType Directory -Path $venvDir -Force | Out-Null
+            Set-Content -Path (Join-Path $venvDir 'pyproject.toml') -Value ''
+
+            $result = Test-SkillDirectory -Directory $dir -RepoRoot $script:PythonTestDir
+            $result.IsValid | Should -BeFalse
+            $result.Errors | Should -Contain "pyproject.toml missing [tool.ruff] section in 'py-nested-project/scripts/component' (required for lint:py)"
+            $result.Errors | Should -Contain "pyproject.toml missing [tool.pytest.ini_options] section in 'py-nested-project/scripts/component' (tests/ directory exists)"
+            $result.Warnings | Should -Contain "pyproject.toml present without committed uv.lock in 'py-nested-project/scripts/component' (required for Dependabot uv coverage)"
+            ($result.Errors | Where-Object { $_ -like '*.venv*' }) | Should -BeNullOrEmpty
+        }
+
         It 'Errors when fuzz_harness.py exists without companion fuzz config' {
             $dir = New-TestSkillDirectory -SkillName 'py-fuzz-missing-config' -FrontmatterContent @"
 ---

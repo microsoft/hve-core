@@ -60,9 +60,12 @@ LIVE_LEVELS = frozenset({"L300", "L400"})
 
 # A change under any of these paths rebuilds every level.
 SHARED_TRIGGER_PATHS = (
-    ".github/skills/experimental/hve-demo-material/",
-    ".github/skills/experimental/hve-slides/",
-    ".github/agents/experimental/hve-demo-material.agent.md",
+    ".github/plugins/planning/skills/media/presentation-media-production/SKILL.md",
+    ".github/plugins/planning/skills/media/presentation-media-production/scripts/",
+    ".github/plugins/planning/skills/media/presentation-media-production/templates/",
+    ".github/plugins/planning/skills/media/presentation-media-production/references/",
+    ".github/workflows/demo-material-author.md",
+    ".github/workflows/demo-material-render.yml",
     "docs/getting-started/tts-voiceover.md",
 )
 

@@ -12,6 +12,7 @@ updates:
   # that deck's bundle with `npm run slides:build` before merging.
   - /slides/*
   - /.github/plugins/planning/skills/media/presentation-media-production/templates/deck
+  - /.github/plugins/security/skills/accessibility/accessibility/scripts/runtime_a11y
   groups:
     npm-dependencies:
       patterns:

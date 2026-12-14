@@ -249,7 +249,7 @@ function Test-SecurityModelStructure {
     [string[]] Conformance errors (empty when the file conforms).
 
     .EXAMPLE
-    $errs = Test-SecurityModelStructure -Path '/repo/.github/skills/jira/jira/SECURITY.md' -RelativePath 'jira/jira'
+    $errs = Test-SecurityModelStructure -Path '/repo/.github/plugins/delivery/skills/backlog/backlog/SECURITY.md' -RelativePath 'backlog/backlog'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -304,7 +304,7 @@ function Get-SkillScriptFile {
     [System.IO.FileInfo[]] Shipped non-test script files.
 
     .EXAMPLE
-    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi-plan')
+    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi')
     #>
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo[]])]
@@ -444,7 +444,7 @@ function Test-SkillSecurityClassification {
     [string[]] Classification errors (empty when the skill conforms).
 
     .EXAMPLE
-    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi-plan' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi-plan'
+    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -648,7 +648,7 @@ function Test-SkillDirectory {
     [PSCustomObject] Validation result with SkillName, SkillPath, IsValid, Errors, and Warnings.
 
     .EXAMPLE
-    $dir = Get-Item '.github/skills/video-to-gif'
+    $dir = Get-Item '.github/plugins/planning/skills/media/presentation-media-production'
     $result = Test-SkillDirectory -Directory $dir -RepoRoot '/repo'
     #>
     [CmdletBinding()]
@@ -716,9 +716,14 @@ function Test-SkillDirectory {
         }
     }
 
-    # Detect Python skill by pyproject.toml presence
-    $pyprojectPath = Join-Path -Path $Directory.FullName -ChildPath 'pyproject.toml'
-    $isPythonSkill = Test-Path $pyprojectPath -PathType Leaf
+    # Discover all Python project roots (adjacent or nested pyproject.toml) within the skill directory
+    $pyprojectFiles = @(Get-ChildItem -LiteralPath $Directory.FullName -Filter 'pyproject.toml' -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $relToSkill = [System.IO.Path]::GetRelativePath($Directory.FullName, $_.FullName) -replace '\\', '/'
+            $relToSkill -notmatch '(^|/)(node_modules|\.venv|\.pytest_cache|\.ruff_cache|__pycache__)/'
+        } |
+        Sort-Object FullName)
+    $isPythonSkill = $pyprojectFiles.Count -gt 0
 
     # Check scripts/ subdirectory contains at least one recognized script file
     $scriptsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'scripts'
@@ -730,11 +735,13 @@ function Test-SkillDirectory {
         }
     }
 
-    # Validate pyproject.toml contents for Python skills
-    if ($isPythonSkill) {
-        $testsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'tests'
+    # Validate pyproject.toml contents for every discovered Python project root
+    foreach ($pyprojectFile in $pyprojectFiles) {
+        $projectRoot = $pyprojectFile.Directory.FullName
+        $projectRelPath = [System.IO.Path]::GetRelativePath($RepoRoot, $projectRoot) -replace '\\', '/'
+        $testsDirPath = Join-Path -Path $projectRoot -ChildPath 'tests'
         $hasTestsDir = Test-Path $testsDirPath -PathType Container
-        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectPath -HasTestsDir $hasTestsDir -RelativePath $relativePath
+        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectFile.FullName -HasTestsDir $hasTestsDir -RelativePath $projectRelPath
         foreach ($err in $pyResult.Errors) { $errors.Add($err) }
         foreach ($warn in $pyResult.Warnings) { $warnings.Add($warn) }
     }

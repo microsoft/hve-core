@@ -206,14 +206,16 @@ validate_args() {
   case "${LEVEL_DIR}/" in
     "${SKILL_ROOT}/"*) err "Level outputs must not be inside the skill installation." ;;
   esac
-  local current="${LEVEL_DIR}/.venv/hve-demo-material"
+  local environment_name
+  environment_name="$(basename "${PROJECT_ROOT}")"
+  local current="${LEVEL_DIR}/.venv/${environment_name}"
   while [[ "${current}" != "/" && "${current}" != "." ]]; do
     [[ ! -L "${current}" ]] || err "Refusing a symlink in the caller environment path."
     current="$(dirname "${current}")"
   done
   [[ -f "${LEVEL_DIR}/output/hve-demo-${LEVEL}.raw.mp4" ]] \
     || err "Clean raw assembly missing; reassemble hve-demo-${LEVEL}.raw.mp4 before finalizing."
-  export UV_PROJECT_ENVIRONMENT="${LEVEL_DIR}/.venv/hve-demo-material"
+  export UV_PROJECT_ENVIRONMENT="${LEVEL_DIR}/.venv/${environment_name}"
   export UV_FROZEN=true
 }
 

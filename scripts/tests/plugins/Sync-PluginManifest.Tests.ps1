@@ -993,9 +993,20 @@ Describe 'Committed repository manifest' -Tag 'Unit' {
         $result.Violations -join "`n" | Should -BeExactly ''
     }
 
-    It 'Excludes the tracked noncommercial skill' {
-        (Get-PluginComponentSet -RepoRoot $script:RepositoryRoot).skills |
-            Should -Not -Contain '.github/skills/security/owasp-docker'
+    It 'Includes no tracked skill carrying a noncommercial license in plugin.json' {
+        $committed = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'plugin.json') -Raw |
+            ConvertFrom-Json -AsHashtable
+        $committedSkills = @($committed.skills)
+        $committedSkills.Count | Should -BeGreaterThan 0
+
+        $noncommercial = @(foreach ($skillDir in $committedSkills) {
+                $skillMd = Join-Path $script:RepositoryRoot $skillDir 'SKILL.md'
+                $license = Get-SkillLicense -Path $skillMd
+                if (Test-NoncommercialLicense -License $license) {
+                    "$skillDir ($license)"
+                }
+            })
+        $noncommercial | Should -BeNullOrEmpty
     }
 }
 

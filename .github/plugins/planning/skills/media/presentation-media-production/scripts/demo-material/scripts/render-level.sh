@@ -43,7 +43,7 @@ Options:
   --narration <azure|none>      Narration mode (default: azure; CI requires none)
   --capture <live|deck-export>  Capture profile (default: the level default)
   --animation <none|characters>  Only none is supported; use the builder for characters
-  --slides-skill-root <dir>     Required trusted loaded hve-slides skill root
+  --slides-skill-root <dir>     Required trusted loaded presentation-media-production skill root
   --skip-venv-setup             Use already-restored caller-owned environments
   -h, --help                    Show this help message
 EOF
@@ -64,6 +64,9 @@ run_skill_python() {
   local script="$2"
   local environment_name
   environment_name="$(basename "${skill_root}")"
+  if [[ "${skill_root}" == "${CAPTURE_SKILL}" && ! -d "${LEVEL_DIR}/.venv/${environment_name}" && -d "${LEVEL_DIR}/.venv/vscode-playwright" ]]; then
+    environment_name="vscode-playwright"
+  fi
   local current="${LEVEL_DIR}/.venv/${environment_name}"
   while [[ "${current}" != "/" && "${current}" != "." ]]; do
     [[ ! -L "${current}" ]] || err "Refusing a symlink in the caller environment path."

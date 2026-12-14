@@ -58,7 +58,7 @@ function Test-ArtifactPathPortabilityExcludedFile {
     }
 
     $canonicalPath = $normalizedPath -replace '^\.github/plugins/[^/]+/', '.github/'
-    if ($canonicalPath -match '^\.github/skills/(?:installer/|hve-core/hve-setup/)') {
+    if ($canonicalPath -match '^\.github/skills/hve-core/hve-setup/') {
         return $true
     }
 
@@ -221,8 +221,6 @@ function Test-ArtifactPathReferenceAllowed {
     )
 
     $exactAllowedReferences = @{
-        '.github/agents/rai-planning/rai-planner.agent.md' = @('.github/skills/rai/rai-standards/SKILL.md')
-        '.github/skills/project-planning/rai-planner/references/rai-identity.md' = @('.github/skills/rai/rai-standards/SKILL.md')
         '.github/instructions/hve-core/hve-builder.instructions.md' = @('.github/')
     }
     $canonicalRelativePath = ($RelativePath -replace '\\', '/') -replace '^\.github/plugins/[^/]+/', '.github/'

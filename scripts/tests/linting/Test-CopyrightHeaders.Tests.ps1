@@ -1006,6 +1006,23 @@ Describe 'Get-FilesToCheck Exclusion Logic' -Tag 'Unit' {
         $uniqueNames = $srcFiles | Select-Object -ExpandProperty Name -Unique
         $uniqueNames.Count | Should -Be $srcFiles.Count
     }
+
+    It 'Excludes root plugins/ output while still scanning first-party scripts under .github/plugins/' {
+        $pluginRootDir = Join-Path $script:ExcludeTestRoot 'plugins/generated'
+        $githubPluginDir = Join-Path $script:ExcludeTestRoot '.github/plugins/base/scripts'
+        New-Item -ItemType Directory -Path $pluginRootDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $githubPluginDir -Force | Out-Null
+
+        $testContent = "# Copyright (c) Microsoft Corporation.`n# SPDX-License-Identifier: MIT`nWrite-Host 'test'"
+        Set-Content -Path (Join-Path $pluginRootDir 'out.ps1') -Value $testContent
+        Set-Content -Path (Join-Path $githubPluginDir 'owned.ps1') -Value $testContent
+
+        $files = Get-FilesToCheck -RootPath $script:ExcludeTestRoot -Extensions @('*.ps1') -Exclude $DefaultExcludePaths
+        $relPaths = @($files | ForEach-Object { [System.IO.Path]::GetRelativePath($script:ExcludeTestRoot, $_.FullName) -replace '\\', '/' })
+
+        $relPaths | Should -Not -Contain 'plugins/generated/out.ps1'
+        $relPaths | Should -Contain '.github/plugins/base/scripts/owned.ps1'
+    }
 }
 
 #endregion
@@ -1042,6 +1059,11 @@ Describe 'Invoke-CopyrightHeaderCheck Default Exclusions' -Tag 'Unit' {
     It 'Has default ExcludePaths including .venv and .copilot-tracking' {
         $script:DefaultExcludeValues | Should -Contain '.venv'
         $script:DefaultExcludeValues | Should -Contain '.copilot-tracking'
+    }
+
+    It 'Scopes plugins exclusion to repo root rather than excluding .github/plugins' {
+        $script:DefaultExcludeValues | Should -Contain '^plugins/'
+        $script:DefaultExcludeValues | Should -Not -Contain 'plugins'
     }
 
     It 'Invoke-CopyrightHeaderCheck function default references the shared variable' {
