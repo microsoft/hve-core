@@ -11,9 +11,14 @@ if (-not $script:SkipShellFixtureTests) {
     & $script:BashCommand -c 'command -v jq >/dev/null && command -v pwsh >/dev/null' 2>$null
     $script:SkipShellFixtureTests = $LASTEXITCODE -ne 0
 }
+$script:PythonCommand = (Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1).Source
+$script:SkipVexPythonFixtureTests = -not $script:PythonCommand
 
 BeforeAll {
     $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1).Source
+    $script:PythonCommand = (Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue |
             Select-Object -First 1).Source
     $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     $script:WorkflowDirectory = Join-Path $script:RepositoryRoot '.github/workflows'
@@ -1943,7 +1948,8 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $steps = Get-JobStepText -Document (Get-WorkflowDocument -Name 'release-vsix-publish.yml') -JobName 'validate-release'
         $verify = @($steps | Where-Object { $_ -match 'but the tag declares \$RELEASE_VERSION' })
         $verify | Should -HaveCount 1
-        foreach ($path in @('package\.json', 'package-lock\.json', 'release-please.*manifest\.json',
+        foreach ($path in @('package\.json', 'package-lock\.json',
+                'package-lock\.json:\.packages\[""\]\.version', 'release-please.*manifest\.json',
                 'extension/templates/package\.template\.json', 'plugin\.json',
                 '\.github/plugin/marketplace\.json:\.metadata\.version',
                 'length > 0 and all\(\.\[\]; \.version == \$version',
@@ -1978,6 +1984,7 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $notes | Should -Match 'SBOMs are\s+predicate payloads'
         $notes | Should -Not -Match 'All release assets include.*build-provenance'
         $notes | Should -Not -Match '<file>\.zip'
+        $notes | Should -Not -Match 'Until statements are added|carries no vulnerability assessments'
     }
 
     It 'Applies one byte-stable managed verification block across sequential reruns' -Skip:$script:SkipShellFixtureTests {
@@ -2046,6 +2053,199 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
     }
 }
 
+Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
+    BeforeAll {
+        $script:VexWorkflow = Get-WorkflowDocument -Name 'vex-detect.yml'
+        $script:VexWorkflowText = Get-WorkflowText -Name 'vex-detect.yml'
+        $step = Get-NamedJobStep -Document $script:VexWorkflow -JobName 'vex-detect' `
+            -StepName 'Diff findings against VEX document'
+        $embedded = [regex]::Match(
+            [string]$step['run'],
+            "(?ms)\Apython3 - <<'PY'\r?\n(?<Body>.*?)\r?\nPY\s*\z"
+        )
+        if (-not $embedded.Success) {
+            throw 'Unable to extract the VEX detection Python body from vex-detect.yml'
+        }
+        $script:VexDiffPython = $embedded.Groups['Body'].Value
+
+        function Invoke-VexDiffPythonFixture {
+            <#
+            .SYNOPSIS
+                Runs the workflow Python body against files in Pester TestDrive.
+            #>
+            [CmdletBinding()]
+            [OutputType([pscustomobject])]
+            param(
+                [Parameter(Mandatory = $true)]
+                [string]$Root,
+
+                [Parameter(Mandatory = $false)]
+                [string]$ScanExitCode = '0',
+
+                [Parameter(Mandatory = $false)]
+                [bool]$CreateScanFile = $true,
+
+                [Parameter(Mandatory = $false)]
+                [AllowEmptyString()]
+                [string]$ScanContent = '{"results":[]}',
+
+                [Parameter(Mandatory = $false)]
+                [bool]$CreateVexFile = $true,
+
+                [Parameter(Mandatory = $false)]
+                [AllowEmptyString()]
+                [string]$VexContent = '{"statements":[]}'
+            )
+
+            $fixture = Join-Path $Root ('vex-' + [Guid]::NewGuid().ToString('n'))
+            New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+            $scanPath = Join-Path $fixture 'osv-results.json'
+            $vexPath = Join-Path $fixture 'hve-core.openvex.json'
+            $issueBodyPath = Join-Path $fixture 'vex-issue-body.md'
+            $outputPath = Join-Path $fixture 'github-output.txt'
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            if ($CreateScanFile) {
+                [IO.File]::WriteAllText($scanPath, $ScanContent, $utf8NoBom)
+            }
+            if ($CreateVexFile) {
+                [IO.File]::WriteAllText($vexPath, $VexContent, $utf8NoBom)
+            }
+
+            $environment = @{
+                GITHUB_OUTPUT     = $outputPath
+                ISSUE_BODY_PATH   = $issueBodyPath
+                SCAN_EXIT_CODE    = $ScanExitCode
+                SCAN_RESULTS_PATH = $scanPath
+                VEX_PATH          = $vexPath
+            }
+            $previousEnvironment = @{}
+            foreach ($name in $environment.Keys) {
+                $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable(
+                    $name,
+                    [EnvironmentVariableTarget]::Process
+                )
+                [Environment]::SetEnvironmentVariable(
+                    $name,
+                    $environment[$name],
+                    [EnvironmentVariableTarget]::Process
+                )
+            }
+
+            try {
+                $output = & $script:PythonCommand -c $script:VexDiffPython 2>&1
+                $exitCode = $LASTEXITCODE
+                $githubOutput = if (Test-Path -LiteralPath $outputPath -PathType Leaf) {
+                    Get-Content -LiteralPath $outputPath -Raw -Encoding utf8
+                } else {
+                    ''
+                }
+            } finally {
+                foreach ($name in $environment.Keys) {
+                    [Environment]::SetEnvironmentVariable(
+                        $name,
+                        $previousEnvironment[$name],
+                        [EnvironmentVariableTarget]::Process
+                    )
+                }
+            }
+
+            return [pscustomobject]@{
+                ExitCode     = $exitCode
+                Output       = [string]::Join("`n", [string[]]@($output))
+                GithubOutput = $githubOutput
+            }
+        }
+    }
+
+    It 'Rejects scanner and VEX fail-open fallbacks and gates issue mutation' {
+        $failOpenFallback = 'echo ''{"results":[]}'' > /tmp/osv-results.json'
+        $script:VexWorkflowText | Should -Not -Match ([regex]::Escape($failOpenFallback))
+        $script:VexWorkflowText | Should -Not -Match 'except json\.JSONDecodeError'
+        $script:VexWorkflowText | Should -Not -Match 'except \(FileNotFoundError, json\.JSONDecodeError\)'
+
+        $fileStep = Get-NamedJobStep -Document $script:VexWorkflow -JobName 'vex-detect' `
+            -StepName 'File or update detection issue'
+        [string]$fileStep['if'] |
+            Should -BeExactly '${{ steps.diff.outputs.verified == ''true'' && steps.diff.outputs.count != '''' && steps.diff.outputs.count != ''0'' }}'
+
+        $closeStep = Get-NamedJobStep -Document $script:VexWorkflow -JobName 'vex-detect' `
+            -StepName 'Close detection issue when all vulnerabilities are triaged'
+        [string]$closeStep['if'] |
+            Should -BeExactly '${{ steps.diff.outputs.verified == ''true'' && steps.diff.outputs.count == ''0'' }}'
+
+        $diffStep = Get-NamedJobStep -Document $script:VexWorkflow -JobName 'vex-detect' `
+            -StepName 'Diff findings against VEX document'
+        [string]$diffStep['env']['SCAN_EXIT_CODE'] |
+            Should -BeExactly '${{ steps.scan.outputs.exit_code }}'
+        [string]$diffStep['run'] | Should -Not -Match '\$\{\{'
+    }
+
+    It 'Fails closed for a missing scan file' -Skip:$script:SkipVexPythonFixtureTests {
+        $result = Invoke-VexDiffPythonFixture -Root $TestDrive -CreateScanFile $false
+
+        $result.ExitCode | Should -Not -Be 0
+        $result.GithubOutput | Should -Not -Match '(?m)^verified=true\r?$'
+        $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
+    }
+
+    It 'Fails closed for <Name>' -Skip:$script:SkipVexPythonFixtureTests -ForEach @(
+        @{ Name = 'an empty scan file'; ScanContent = ''; ScanExitCode = '0' }
+        @{ Name = 'truncated scan JSON'; ScanContent = '{"results": ['; ScanExitCode = '0' }
+        @{ Name = 'malformed scan JSON'; ScanContent = 'not json'; ScanExitCode = '0' }
+        @{ Name = 'a non-object scan root'; ScanContent = '[]'; ScanExitCode = '0' }
+        @{ Name = 'a scan without results'; ScanContent = '{}'; ScanExitCode = '0' }
+        @{ Name = 'a non-list results value'; ScanContent = '{"results": null}'; ScanExitCode = '0' }
+        @{ Name = 'exit code 1 with no vulnerabilities'; ScanContent = '{"results":[]}'; ScanExitCode = '1' }
+        @{
+            Name         = 'exit code 0 with vulnerabilities'
+            ScanContent  = '{"results":[{"packages":[{"vulnerabilities":[{"id":"CVE-2026-0001"}]}]}]}'
+            ScanExitCode = '0'
+        }
+    ) {
+        $result = Invoke-VexDiffPythonFixture -Root $TestDrive `
+            -ScanContent $ScanContent -ScanExitCode $ScanExitCode
+
+        $result.ExitCode | Should -Not -Be 0
+        $result.GithubOutput | Should -Not -Match '(?m)^verified=true\r?$'
+        $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
+    }
+
+    It 'Fails closed for <Name>' -Skip:$script:SkipVexPythonFixtureTests -ForEach @(
+        @{ Name = 'a missing VEX document'; CreateVexFile = $false; VexContent = '' }
+        @{ Name = 'a malformed VEX document'; CreateVexFile = $true; VexContent = 'not json' }
+    ) {
+        $result = Invoke-VexDiffPythonFixture -Root $TestDrive `
+            -CreateVexFile $CreateVexFile -VexContent $VexContent
+
+        $result.ExitCode | Should -Not -Be 0
+        $result.GithubOutput | Should -Not -Match '(?m)^verified=true\r?$'
+        $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
+    }
+
+    It 'Reports a valid clean scan as verified' -Skip:$script:SkipVexPythonFixtureTests {
+        $result = Invoke-VexDiffPythonFixture -Root $TestDrive
+
+        $result.ExitCode | Should -Be 0
+        $result.GithubOutput | Should -Match '(?m)^verified=true\r?$'
+        $result.GithubOutput | Should -Match '(?m)^count=0\r?$'
+    }
+
+    It 'Reports only vulnerabilities without a terminal VEX statement' -Skip:$script:SkipVexPythonFixtureTests {
+        $scan = @'
+{"results":[{"source":{"path":"package-lock.json"},"packages":[{"package":{"name":"left-pad","version":"1.2.3"},"groups":[],"vulnerabilities":[{"id":"CVE-2026-0001","aliases":[]},{"id":"CVE-2026-0002","aliases":[]}]}]}]}
+'@
+        $vex = @'
+{"statements":[{"vulnerability":{"name":"CVE-2026-0002"},"status":"not_affected"}]}
+'@
+        $result = Invoke-VexDiffPythonFixture -Root $TestDrive -ScanExitCode '1' `
+            -ScanContent $scan -VexContent $vex
+
+        $result.ExitCode | Should -Be 0
+        $result.GithubOutput | Should -Match '(?m)^verified=true\r?$'
+        $result.GithubOutput | Should -Match '(?m)^count=1\r?$'
+    }
+}
+
 Describe 'Release-please ownership and promotion transforms' -Tag 'Unit' {
     It 'Versions the root manifest and every locator in <Config>' -Tag 'PluginCatalog' -ForEach @(
         @{ Config = 'release-please-config.json' }
@@ -2105,14 +2305,59 @@ Describe 'Release-please ownership and promotion transforms' -Tag 'Unit' {
         $run.Substring($finalCheckPosition) | Should -Match '-Check'
     }
 
-    It 'Stages only the Stable release-owned files and checked locator manifests' -Tag 'PluginCatalog' {
-        $run = [string](Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable.yml') `
+    It 'P01-T01 stages only release-owned files and checked locator manifests in <Workflow>' -Tag 'PluginCatalog', 'P01-T01' -ForEach @(
+        @{ Workflow = 'release-prerelease-prepare.yml' }
+        @{ Workflow = 'release-stable.yml' }
+    ) {
+        $run = [string](Get-NamedJobStep -Document (Get-WorkflowDocument -Name $Workflow) `
                 -JobName 'prepare-promotion' -StepName 'Refresh the promotion head')['run']
         $run | Should -Match 'RELEASE_OWNED_FILES=\('
         $run | Should -Match 'git add -- "\$\{RELEASE_OWNED_FILES\[@\]\}"'
         $run | Should -Match '\.plugins\[\] \| \(\.source \+ "/plugin\.json"\)'
         $run | Should -Match 'git --literal-pathspecs add -u -- "\$manifest"'
         $run | Should -Not -Match 'git add --all'
+        $stageLines = @($run -split "`n" | Where-Object {
+                $_ -match '\bgit(?:\s+--literal-pathspecs)?\s+add\b'
+            })
+        $stageLines | Should -HaveCount 2
+        $ownedFiles = [regex]::Match($run, '(?m)^\s*RELEASE_OWNED_FILES=\(.*\)\s*$')
+        $ownedFiles.Success | Should -BeTrue
+        foreach ($globCharacter in @('*', '?', '[', ']')) {
+            $ownedFiles.Value.Contains($globCharacter) | Should -BeFalse
+        }
+    }
+
+    It 'P01-T01 uses bounded promotion merges and push preconditions in <Workflow>' -Tag 'P01-T01' -ForEach @(
+        @{ Workflow = 'release-prerelease-prepare.yml' }
+        @{ Workflow = 'release-stable.yml' }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $refresh = Get-NamedJobStep -Document $document -JobName 'prepare-promotion' `
+            -StepName 'Refresh the promotion head'
+        $refreshRun = [string]$refresh['run']
+        @([regex]::Matches($refreshRun, 'scripts/release/Merge-ReleasePromotion\.ps1')) | Should -HaveCount 2
+        @([regex]::Matches($refreshRun, '-MergeKind\s+Base\b')) | Should -HaveCount 1
+        @([regex]::Matches($refreshRun, '-MergeKind\s+Source\b')) | Should -HaveCount 1
+        @([regex]::Matches($refreshRun, '-ExpectedHeadSha\b')) | Should -HaveCount 2
+        @([regex]::Matches($refreshRun, 'scripts/release/Assert-ReleasePromotionParity\.ps1')) |
+            Should -HaveCount 1
+        $refreshRun |
+            Should -Match 'echo "initial-head-sha=\$INITIAL_PROMOTION_HEAD_SHA" >> "\$GITHUB_OUTPUT"'
+
+        $push = Get-NamedJobStep -Document $document -JobName 'prepare-promotion' `
+            -StepName 'Push the promotion head'
+        [string]$push['env']['INITIAL_PROMOTION_HEAD_SHA'] |
+            Should -BeExactly '${{ steps.promote.outputs.initial-head-sha }}'
+        $pushRun = [string]$push['run']
+        $pushRun | Should -Match 'CURRENT_REMOTE_SHA=\$\(git ls-remote origin'
+        $comparePosition = $pushRun.IndexOf(
+            '"$CURRENT_REMOTE_SHA" != "$INITIAL_PROMOTION_HEAD_SHA"',
+            [System.StringComparison]::Ordinal
+        )
+        $pushPosition = $pushRun.IndexOf('push origin', [System.StringComparison]::Ordinal)
+        $comparePosition | Should -BeGreaterThan -1
+        $pushPosition | Should -BeGreaterThan $comparePosition
+        $pushRun | Should -Not -Match '--force'
     }
 
     It 'Checks out only trusted release tooling from main in <Workflow>' -Tag 'PluginCatalog' -ForEach @(
@@ -2125,6 +2370,8 @@ Describe 'Release-please ownership and promotion transforms' -Tag 'Unit' {
         $sparse = [string[]]@(([string]$step['with']['sparse-checkout']).Split("`n") |
                 ForEach-Object { $_.Trim() } | Where-Object { $_ })
         $sparse | Should -Be @(
+            'scripts/release/Assert-ReleasePromotionParity.ps1'
+            'scripts/release/Merge-ReleasePromotion.ps1'
             'scripts/release/Resolve-ReleasePromotionVersion.ps1'
             'scripts/release/Set-RepositoryVersion.ps1'
             'scripts/plugins/PluginCatalog.psm1'

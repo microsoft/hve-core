@@ -138,7 +138,14 @@ jobs:
             MANIFEST='.release-please-prerelease-manifest.json'
             CONFIG='release-please-prerelease-config.json'
           fi
-          for entry in "package.json:.version" "package-lock.json:.version" "$MANIFEST:.\".\"" "extension/templates/package.template.json:.version" "plugin.json:.version" ".github/plugin/marketplace.json:.metadata.version"; do
+          for entry in \
+            'package.json:.version' \
+            'package-lock.json:.version' \
+            'package-lock.json:.packages[""].version' \
+            "$MANIFEST:.\".\"" \
+            'extension/templates/package.template.json:.version' \
+            'plugin.json:.version' \
+            '.github/plugin/marketplace.json:.metadata.version'; do
             file=${entry%%:*}
             path=${entry#*:}
             actual=$(jq -r "$path" "$file")
@@ -526,11 +533,11 @@ jobs:
 
           ## VEX (Vulnerability Exploitability eXchange)
 
-          This release includes a foundational [OpenVEX](https://openvex.dev/) document
-          (`hve-core.openvex.json`). It establishes the signed, attested VEX artifact that future
-          releases populate with per-CVE exploitability statements. Until statements are added, the
-          document carries no vulnerability assessments and is not authoritative triage. Once
-          populated, use it alongside the SBOM to filter false positives in vulnerability scanners:
+          This release includes the signed, attested [OpenVEX](https://openvex.dev/) document
+          (`hve-core.openvex.json`) containing maintainer-reviewed exploitability statements for
+          repository dependencies. Use it alongside `dependencies.spdx.json` to inspect triaged
+          statuses (`not_affected`, `fixed`, `affected`, and `under_investigation`) in vulnerability
+          scanners:
 
           ```bash
           gh attestation verify hve-core.openvex.json --repo microsoft/hve-core \
