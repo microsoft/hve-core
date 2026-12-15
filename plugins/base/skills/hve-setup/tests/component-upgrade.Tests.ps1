@@ -260,6 +260,19 @@ BeforeAll {
         )
     }
 
+    function script:Add-RetiredLegacySkillFile {
+        param([pscustomobject]$Fixture)
+
+        $path = '.github/skills/rpi/rpi/references/obsolete.md'
+        Set-FixtureFile -Root $Fixture.Target -Relative $path -Content '# obsolete'
+        $manifest = Get-UpgradeManifest -Fixture $Fixture
+        $manifest.files[$path] = New-Entry `
+            -Component 'skills/rpi/rpi' -Content '# obsolete' -Kind 'skill'
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $Fixture.Target '.hve-tracking.json') -NoNewline
+        return $path
+    }
+
     function script:Initialize-UpgradeState {
         param([pscustomobject]$Fixture)
 
@@ -339,6 +352,8 @@ BeforeAll {
         param(
             [pscustomobject]$Fixture,
             [string[]]$Component = $Fixture.Desired,
+            [switch]$KeepExisting,
+            [string[]]$Collisions = @(),
             [switch]$PreviewUpgrade,
             [switch]$PreserveModified,
             [string[]]$AcceptModified = @(),
@@ -353,6 +368,8 @@ BeforeAll {
             SelectionName   = 'custom'
             Component       = $Component
         }
+        if ($KeepExisting) { $arguments['KeepExisting'] = $true }
+        if ($Collisions.Count -gt 0) { $arguments['Collisions'] = $Collisions }
         if ($PreviewUpgrade) { $arguments['PreviewUpgrade'] = $true }
         if ($PreserveModified) { $arguments['PreserveModified'] = $true }
         if ($AcceptModified.Count -gt 0) { $arguments['AcceptModified'] = $AcceptModified }
@@ -532,7 +549,7 @@ Describe 'component upgrade parameter and source contract' -Tag 'Unit' {
                 'agents/rpi-agent.md'
                 'rules/copilot-tracking.instructions.md'
                 'skills/rpi'
-            ) } | Should -Throw
+            ) -AcceptModified @('.github/agents/blocked.agent.md') } | Should -Throw
 
         Get-TargetSnapshot -Fixture $fixture | Should -Be $snapshot
     }
@@ -549,6 +566,8 @@ Describe 'component upgrade parameter and source contract' -Tag 'Unit' {
         New-Item -ItemType Directory `
             -Path (Join-Path $fixture.Target '.github/agents/blocked.agent.md') `
             -Force | Out-Null
+        $acceptFile = Join-Path $fixture.Root 'accept-blocked.txt'
+        Set-Content -LiteralPath $acceptFile -Value '.github/agents/blocked.agent.md' -NoNewline
         $snapshot = Get-TargetSnapshot -Fixture $fixture
 
         $output = Invoke-BashUpgrade -Fixture $fixture -Component @(
@@ -556,10 +575,192 @@ Describe 'component upgrade parameter and source contract' -Tag 'Unit' {
             'agents/rpi-agent.md'
             'rules/copilot-tracking.instructions.md'
             'skills/rpi'
-        )
+        ) -Environment @{
+            ACCEPT_MODIFIED_FILE = $acceptFile
+        }
         $LASTEXITCODE | Should -Not -Be 0 -Because $output
 
         Get-TargetSnapshot -Fixture $fixture | Should -Be $snapshot
+    }
+
+    It 'Keeps a legacy component at its original path and key with PowerShell' {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        $component = 'agents/rpi-agent.md'
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture -Component @($component) `
+            -PreviewUpgrade -KeepExisting -Collisions @($component)
+        $preview | Should -Not -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))"
+        $preview | Should -Match '(?m)^SUMMARY_LAYOUT_MIGRATIONS=0$'
+
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @($component) `
+            -KeepExisting -Collisions @($component) | Out-Null
+        Get-Content -LiteralPath (Join-Path $fixture.Target $legacyPath) -Raw |
+            Should -Be '# original agent'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $canonicalPath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].component |
+            Should -Be 'agents/hve-core/rpi-agent.md'
+    }
+
+    It 'Keeps a legacy component at its original path and key with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        $component = 'agents/rpi-agent.md'
+        $collisions = Join-Path $fixture.Root 'collisions.txt'
+        Set-Content -LiteralPath $collisions -Value $component -NoNewline
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @($component) -Environment @{
+            PREVIEW_UPGRADE = 'true'
+            KEEP_EXISTING = 'true'
+            COLLISIONS_FILE = $collisions
+        }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Not -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))"
+        $preview | Should -Match '(?m)^SUMMARY_LAYOUT_MIGRATIONS=0$'
+
+        Invoke-BashUpgrade -Fixture $fixture -Component @($component) -Environment @{
+            KEEP_EXISTING = 'true'
+            COLLISIONS_FILE = $collisions
+        } | Out-Null
+        $LASTEXITCODE | Should -Be 0
+        Get-Content -LiteralPath (Join-Path $fixture.Target $legacyPath) -Raw |
+            Should -Be '# original agent'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $canonicalPath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].component |
+            Should -Be 'agents/hve-core/rpi-agent.md'
+    }
+
+    It 'Keeps an ejected legacy component at its original path and key with PowerShell' {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        $component = 'agents/rpi-agent.md'
+        $manifest = Get-UpgradeManifest -Fixture $fixture
+        $manifest.files[$legacyPath].status = 'ejected'
+        $manifest.files[$legacyPath].ejectedAt = '2026-01-01T00:00:00Z'
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture -Component @($component) -PreviewUpgrade
+        $preview | Should -Match "DELTA=ejected\|PATH=$([regex]::Escape($legacyPath))"
+        $preview | Should -Not -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))"
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @($component) | Out-Null
+
+        Get-Content -LiteralPath (Join-Path $fixture.Target $legacyPath) -Raw |
+            Should -Be '# original agent'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $canonicalPath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].status | Should -Be 'ejected'
+    }
+
+    It 'Keeps an ejected legacy component at its original path and key with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        $component = 'agents/rpi-agent.md'
+        $manifest = Get-UpgradeManifest -Fixture $fixture
+        $manifest.files[$legacyPath].status = 'ejected'
+        $manifest.files[$legacyPath].ejectedAt = '2026-01-01T00:00:00Z'
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @($component) `
+            -Environment @{ PREVIEW_UPGRADE = 'true' }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Match "DELTA=ejected\|PATH=$([regex]::Escape($legacyPath))"
+        $preview | Should -Not -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))"
+        Invoke-BashUpgrade -Fixture $fixture -Component @($component) | Out-Null
+        $LASTEXITCODE | Should -Be 0
+
+        Get-Content -LiteralPath (Join-Path $fixture.Target $legacyPath) -Raw |
+            Should -Be '# original agent'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $canonicalPath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].status | Should -Be 'ejected'
+    }
+
+    It 'Reports and applies an unchanged same-version legacy move with PowerShell' {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        Set-FixtureFile -Root $fixture.Source `
+            -Relative 'plugins/base/agents/rpi-agent.agent.md' -Content '# original agent'
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture `
+            -Component @('agents/rpi-agent.md') -PreviewUpgrade
+        $preview | Should -Match '(?m)^VERSION_CHANGED=false$'
+        $preview | Should -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))\|PATH=$([regex]::Escape($canonicalPath))"
+        $preview | Should -Match '(?m)^UPGRADE_HAS_CHANGES=true$'
+        $preview | Should -Match '(?m)^SUMMARY_LAYOUT_MIGRATIONS=1$'
+
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @('agents/rpi-agent.md') | Out-Null
+        Test-Path -LiteralPath (Join-Path $fixture.Target $legacyPath) | Should -BeFalse
+        Get-Content -LiteralPath (Join-Path $fixture.Target $canonicalPath) -Raw |
+            Should -Be '# original agent'
+        (Get-UpgradeManifest -Fixture $fixture).files.Keys | Should -Contain $canonicalPath
+    }
+
+    It 'Reports and applies an unchanged same-version legacy move with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/agents/hve-core/rpi-agent.agent.md'
+        $canonicalPath = '.github/agents/rpi-agent.agent.md'
+        Set-FixtureFile -Root $fixture.Source `
+            -Relative 'plugins/base/agents/rpi-agent.agent.md' -Content '# original agent'
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @('agents/rpi-agent.md') `
+            -Environment @{ PREVIEW_UPGRADE = 'true' }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Match '(?m)^VERSION_CHANGED=false$'
+        $preview | Should -Match "DELTA=layout_migration\|FROM=$([regex]::Escape($legacyPath))\|PATH=$([regex]::Escape($canonicalPath))"
+        $preview | Should -Match '(?m)^UPGRADE_HAS_CHANGES=true$'
+        $preview | Should -Match '(?m)^SUMMARY_LAYOUT_MIGRATIONS=1$'
+
+        Invoke-BashUpgrade -Fixture $fixture -Component @('agents/rpi-agent.md') | Out-Null
+        $LASTEXITCODE | Should -Be 0
+        Test-Path -LiteralPath (Join-Path $fixture.Target $legacyPath) | Should -BeFalse
+        Get-Content -LiteralPath (Join-Path $fixture.Target $canonicalPath) -Raw |
+            Should -Be '# original agent'
+        (Get-UpgradeManifest -Fixture $fixture).files.Keys | Should -Contain $canonicalPath
+    }
+
+    It 'Retains a retired file inside a surviving legacy skill with PowerShell' {
+        $fixture = New-LayoutMigrationFixture
+        $obsoletePath = Add-RetiredLegacySkillFile -Fixture $fixture
+        $flatObsoletePath = '.github/skills/rpi/references/obsolete.md'
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture `
+            -Component @('skills/rpi') -PreviewUpgrade
+        $preview | Should -Match "DELTA=retired_unchanged\|PATH=$([regex]::Escape($obsoletePath))"
+        $preview | Should -Not -Match "layout_migration.*$([regex]::Escape($obsoletePath))"
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') | Out-Null
+
+        Get-Content -LiteralPath (Join-Path $fixture.Target $obsoletePath) -Raw | Should -Be '# obsolete'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $flatObsoletePath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$obsoletePath].component |
+            Should -Be 'skills/rpi/rpi'
+    }
+
+    It 'Retains a retired file inside a surviving legacy skill with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-LayoutMigrationFixture
+        $obsoletePath = Add-RetiredLegacySkillFile -Fixture $fixture
+        $flatObsoletePath = '.github/skills/rpi/references/obsolete.md'
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -Environment @{ PREVIEW_UPGRADE = 'true' }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Match "DELTA=retired_unchanged\|PATH=$([regex]::Escape($obsoletePath))"
+        $preview | Should -Not -Match "layout_migration.*$([regex]::Escape($obsoletePath))"
+        Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') | Out-Null
+        $LASTEXITCODE | Should -Be 0
+
+        Get-Content -LiteralPath (Join-Path $fixture.Target $obsoletePath) -Raw | Should -Be '# obsolete'
+        Test-Path -LiteralPath (Join-Path $fixture.Target $flatObsoletePath) | Should -BeFalse
+        (Get-UpgradeManifest -Fixture $fixture).files[$obsoletePath].component |
+            Should -Be 'skills/rpi/rpi'
     }
 
     It 'Preserves Windows drive and UNC common ancestor roots' -Skip:(-not $IsWindows) {
@@ -712,14 +913,20 @@ Describe 'component upgrade preservation and cleanup' -Tag 'Unit' {
     It 'Preserves desired modified and ejected files and never enables opt-in content' {
         $userPath = $script:fixture.SourcePaths[$script:fixture.Components.UserModified]
         $ejectedPath = $script:fixture.SourcePaths[$script:fixture.Components.Ejected]
+        $unownedPath = $script:fixture.SourcePaths[$script:fixture.Components.Unowned]
         $output = Invoke-PowerShellUpgrade -Fixture $script:fixture -PreserveModified
 
         $output | Should -Match "Skipped modified: $([regex]::Escape($userPath))"
         $output | Should -Match "Skipped ejected: $([regex]::Escape($ejectedPath))"
+        $output | Should -Match "Skipped unowned collision: $([regex]::Escape($unownedPath))"
         Get-Content -LiteralPath (Join-Path $script:fixture.Target $userPath) -Raw | Should -Be '# user edit'
         Get-Content -LiteralPath (Join-Path $script:fixture.Target $ejectedPath) -Raw | Should -Be '# user owned'
+        Get-Content -LiteralPath (Join-Path $script:fixture.Target $unownedPath) -Raw |
+            Should -Be '# unowned collision'
         Get-Content -LiteralPath (Join-Path $script:fixture.Target $script:fixture.MovedPath) -Raw |
             Should -Be '# moved and stable'
+        (Get-UpgradeManifest -Fixture $script:fixture).files.Keys |
+            Should -Not -Contain $unownedPath
         @((Get-UpgradeManifest -Fixture $script:fixture).selection.components) |
             Should -Contain $script:fixture.Components.Moved
     }
@@ -894,7 +1101,7 @@ Describe 'component upgrade rollback and idempotence' -Tag 'Unit' {
                 $fixture.Components.Created,
                 $fixture.Components.Replaced,
                 $fixture.Components.Blocked
-            )
+            ) -AcceptModified @($fixture.SourcePaths[$fixture.Components.Blocked])
         }
         catch {
             $failure = $_
@@ -925,6 +1132,50 @@ Describe 'component upgrade rollback and idempotence' -Tag 'Unit' {
         Get-TargetSnapshot -Fixture $fixture | Should -Be $snapshot
         Test-Path -LiteralPath (Join-Path $fixture.Target $fixture.RetiredPath) | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $fixture.Target $fixture.MovedPath) | Should -BeTrue
+    }
+
+    It 'Preserves a recovery manifest created by a second writer after retirement' {
+        $fixture = New-UpgradeFixture
+        Initialize-UpgradeState -Fixture $fixture
+        $quarantine = Join-Path $fixture.Target 'second-writer-quarantine'
+        $recoveryManifest = Join-Path $quarantine 'quarantine-manifest.json'
+        $trackingManifest = Join-Path $fixture.Target '.hve-tracking.json'
+        $trackingBefore = [System.IO.File]::ReadAllBytes($trackingManifest)
+        $secondWriterBytes = [System.Text.UTF8Encoding]::new($false).GetBytes('second writer manifest')
+
+        $env:HVE_TEST_SECOND_WRITER_RETIRED = [System.IO.Path]::GetFullPath(
+            (Join-Path $quarantine $fixture.RetiredPath)
+        )
+        $env:HVE_TEST_SECOND_WRITER_MANIFEST = [System.IO.Path]::GetFullPath($recoveryManifest)
+        Mock Move-Item {
+            [System.IO.File]::Move([string]$LiteralPath, [string]$Destination)
+            $destinationFull = [System.IO.Path]::GetFullPath([string]$Destination)
+            if ($destinationFull -ceq $env:HVE_TEST_SECOND_WRITER_RETIRED) {
+                [System.IO.File]::WriteAllBytes(
+                    $env:HVE_TEST_SECOND_WRITER_MANIFEST,
+                    [System.Text.UTF8Encoding]::new($false).GetBytes('second writer manifest')
+                )
+            }
+        }
+
+        $failure = $null
+        try {
+            Invoke-PowerShellUpgrade -Fixture $fixture `
+                -Component @($fixture.Components.Unchanged) `
+                -RetireUnchanged -RetirePath @($fixture.RetiredPath) `
+                -QuarantineDir $quarantine
+        }
+        catch {
+            $failure = $_
+        }
+
+        $failure | Should -Not -BeNullOrEmpty
+        $failure.Exception.Message | Should -Not -Match 'Rollback also failed'
+        [System.IO.File]::ReadAllBytes($recoveryManifest) | Should -Be $secondWriterBytes
+        [System.IO.File]::ReadAllBytes($trackingManifest) | Should -Be $trackingBefore
+        Test-Path -LiteralPath (Join-Path $fixture.Target $fixture.RetiredPath) | Should -BeTrue
+        Remove-Item Env:HVE_TEST_SECOND_WRITER_RETIRED -ErrorAction SilentlyContinue
+        Remove-Item Env:HVE_TEST_SECOND_WRITER_MANIFEST -ErrorAction SilentlyContinue
     }
 
     It 'Makes a completed clean upgrade a no-op on the second run' {
@@ -973,10 +1224,43 @@ Describe 'component upgrade PowerShell and Bash parity' -Tag 'Unit' -Skip:(-not 
                 $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Replacement],
                 $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.UserModified],
                 $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Ejected],
+                $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Unowned],
                 $script:powerShellFixture.RetiredPath,
                 $script:powerShellFixture.MovedPath)) {
             Get-Content -LiteralPath (Join-Path $script:bashFixture.Target $relative) -Raw |
                 Should -Be (Get-Content -LiteralPath (Join-Path $script:powerShellFixture.Target $relative) -Raw)
+        }
+        $unownedPath = $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Unowned]
+        Get-Content -LiteralPath (Join-Path $script:powerShellFixture.Target $unownedPath) -Raw |
+            Should -Be '# unowned collision'
+        Get-Content -LiteralPath (Join-Path $script:bashFixture.Target $unownedPath) -Raw |
+            Should -Be '# unowned collision'
+        (Get-UpgradeManifest -Fixture $script:powerShellFixture).files.Keys |
+            Should -Not -Contain $unownedPath
+        (Get-UpgradeManifest -Fixture $script:bashFixture).files.Keys |
+            Should -Not -Contain $unownedPath
+    }
+
+    It 'Overwrites unowned collisions only when explicitly accepted in both shells' {
+        $path = $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Unowned]
+        $acceptFile = Join-Path $script:bashFixture.Root 'accept-unowned.txt'
+        Set-Content -LiteralPath $acceptFile -Value $path -NoNewline
+
+        Invoke-PowerShellUpgrade -Fixture $script:powerShellFixture -PreserveModified `
+            -AcceptModified @($path) -Component @($script:powerShellFixture.Components.Unowned) |
+            Out-Null
+        Invoke-BashUpgrade -Fixture $script:bashFixture `
+            -Component @($script:bashFixture.Components.Unowned) `
+            -Environment @{
+                PRESERVE_MODIFIED = 'true'
+                ACCEPT_MODIFIED_FILE = $acceptFile
+            } | Out-Null
+        $LASTEXITCODE | Should -Be 0
+
+        foreach ($fixture in @($script:powerShellFixture, $script:bashFixture)) {
+            Get-Content -LiteralPath (Join-Path $fixture.Target $path) -Raw |
+                Should -Be $fixture.SourceContent[$fixture.Components.Unowned]
+            (Get-UpgradeManifest -Fixture $fixture).files.Keys | Should -Contain $path
         }
     }
 
@@ -1098,17 +1382,22 @@ Describe 'component upgrade PowerShell and Bash parity' -Tag 'Unit' -Skip:(-not 
         }
         $powerShellSnapshot = Get-TargetSnapshot -Fixture $script:powerShellFixture
         $bashSnapshot = Get-TargetSnapshot -Fixture $script:bashFixture
+        $blockedPath = $script:bashFixture.SourcePaths[$script:bashFixture.Components.Blocked]
+        $acceptFile = Join-Path $script:bashFixture.Root 'accept-blocked.txt'
+        Set-Content -LiteralPath $acceptFile -Value $blockedPath -NoNewline
 
         { Invoke-PowerShellUpgrade -Fixture $script:powerShellFixture -Component @(
                 $script:powerShellFixture.Components.Created,
                 $script:powerShellFixture.Components.Replaced,
                 $script:powerShellFixture.Components.Blocked
-            ) } | Should -Throw
+                ) -AcceptModified @(
+                    $script:powerShellFixture.SourcePaths[$script:powerShellFixture.Components.Blocked]
+                ) } | Should -Throw
         Invoke-BashUpgrade -Fixture $script:bashFixture -Component @(
             $script:bashFixture.Components.Created,
             $script:bashFixture.Components.Replaced,
             $script:bashFixture.Components.Blocked
-        ) | Out-Null
+        ) -Environment @{ ACCEPT_MODIFIED_FILE = $acceptFile } | Out-Null
         $LASTEXITCODE | Should -Not -Be 0
         Get-TargetSnapshot -Fixture $script:powerShellFixture | Should -Be $powerShellSnapshot
         Get-TargetSnapshot -Fixture $script:bashFixture | Should -Be $bashSnapshot
@@ -1143,5 +1432,41 @@ Describe 'component upgrade Bash syntax' -Tag 'Unit' {
         $LASTEXITCODE | Should -Be 0
         & bash -n $script:UpgradeDetectorBash
         $LASTEXITCODE | Should -Be 0
+    }
+
+    It 'Walks external quarantine paths across the filesystem root without hanging' `
+        -Skip:(-not $script:BashAvailable) {
+        $source = Get-Content -LiteralPath $script:BashScript -Raw
+        $start = $source.IndexOf('assert_absolute_path_without_link() {', [System.StringComparison]::Ordinal)
+        $end = $source.IndexOf('is_quarantine_inside_github() {', $start, [System.StringComparison]::Ordinal)
+        $definition = $source.Substring($start, $end - $start)
+        $probe = Join-Path $TestDrive 'cross-root-path-probe.sh'
+        @(
+            '#!/usr/bin/env bash'
+            'set -u'
+            'fail() { echo "$1" >&2; exit 1; }'
+            $definition
+            '('
+            '  assert_absolute_path_without_link "/mnt/archive" "/home/project" "quarantine"'
+            '  echo complete'
+            ') &'
+            'probe_pid=$!'
+            'for ((attempt = 0; attempt < 100; attempt++)); do'
+            '  if ! kill -0 "$probe_pid" 2>/dev/null; then'
+            '    wait "$probe_pid"'
+            '    exit $?'
+            '  fi'
+            '  sleep 0.02'
+            'done'
+            'kill "$probe_pid" 2>/dev/null'
+            'wait "$probe_pid" 2>/dev/null || true'
+            'echo "timed out" >&2'
+            'exit 124'
+        ) -join "`n" | Set-Content -LiteralPath $probe -NoNewline
+
+        $output = (& bash $probe 2>&1 | Out-String)
+        $LASTEXITCODE | Should -Be 0 -Because $output
+        $output | Should -Match 'complete'
+        $output | Should -Not -Match 'timed out'
     }
 }

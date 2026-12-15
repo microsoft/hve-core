@@ -1,3 +1,4 @@
+# cspell:ignore pousr baprs
 # OpenTelemetry Collector configuration for the local Copilot stack.
 #
 # The only OTLP listener published on the host. LGTM has no host OTLP mapping,

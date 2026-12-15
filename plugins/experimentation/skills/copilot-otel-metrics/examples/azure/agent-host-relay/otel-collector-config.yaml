@@ -1,3 +1,4 @@
+# cspell:ignore pousr baprs
 # OpenTelemetry Collector configuration for the per-workstation agent-host relay.
 #
 # Managed VS Code settings apply one telemetry endpoint to both the extension

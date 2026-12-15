@@ -1,3 +1,4 @@
+# cspell:ignore pousr baprs
 # OpenTelemetry Collector configuration for GitHub Copilot fleet telemetry.
 #
 # Copilot's exporter sends static headers; Azure Monitor requires rotating Entra

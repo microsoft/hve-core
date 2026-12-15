@@ -14,7 +14,7 @@
 .PARAMETER SelectionName
     Profile name that produced the selection, or 'custom'.
 .PARAMETER Component
-    Component paths such as agents/rpi-agent.md or skills/rpi.
+    Component paths such as skills/rpi or rules/copilot-tracking.instructions.md.
 .PARAMETER ReportOnly
     Reports component maturity and collisions without writing.
 .PARAMETER PreviewUpgrade
@@ -26,7 +26,7 @@
 .PARAMETER PreserveModified
     Leaves tracked modified files untouched. Upgrade runs preserve them by default.
 .PARAMETER AcceptModified
-    Target-relative file paths whose tracked modifications may be overwritten.
+    Target-relative tracked modifications or unowned collisions that may be overwritten.
 .PARAMETER RetireUnchanged
     Allows explicitly listed retired managed files to be quarantined.
 .PARAMETER RetirePath
@@ -34,7 +34,7 @@
 .PARAMETER QuarantineDir
     Quarantine destination. Defaults to .hve-quarantine/<utc-timestamp> under TargetRoot.
 .EXAMPLE
-    ./scripts/component-copy.ps1 -HveCoreBasePath ../hve-core -TargetRoot . -SelectionName starter -Component @('agents/rpi-agent.md')
+    ./scripts/component-copy.ps1 -HveCoreBasePath ../hve-core -TargetRoot . -SelectionName starter -Component @('skills/rpi', 'rules/copilot-tracking.instructions.md')
 .OUTPUTS
     Copy, preview, quarantine, and manifest status lines.
 .NOTES
@@ -625,70 +625,6 @@ if ($existingManifestExists) {
     }
 }
 
-$existingFiles = [ordered]@{}
-$pathMigration = @{}
-$migratedPathSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-$blockedMigrationPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-foreach ($legacyPath in (ConvertTo-OrdinalOrder -Value @($rawExistingFiles.Keys))) {
-    $entry = $rawExistingFiles[$legacyPath]
-    $legacyComponent = [string]$entry['component']
-    $canonicalComponent = ConvertTo-FlatComponentPath -ComponentPath $legacyComponent
-    $canonicalPath = $null
-    if ($canonicalComponent -and $sources.ContainsKey($canonicalComponent)) {
-        $canonicalPath = Get-MigratedTrackingPath `
-            -TrackedPath $legacyPath `
-            -LegacyComponent $legacyComponent `
-            -CanonicalComponent $canonicalComponent
-    }
-
-    $canMigrate = $canonicalPath -and $canonicalPath -cne $legacyPath -and
-        -not $rawExistingFiles.Contains($canonicalPath) -and
-        -not $existingFiles.Contains($canonicalPath)
-    $legacyFull = Join-Path $targetBase $legacyPath
-    $canonicalFull = if ($canonicalPath) { Join-Path $targetBase $canonicalPath } else { $null }
-    $legacyIsRegular = (Test-Path -LiteralPath $legacyFull -PathType Leaf) -and
-        -not (Test-IsLinkPath -Path $legacyFull)
-    $legacyExists = (Test-Path -LiteralPath $legacyFull) -or (Test-IsLinkPath -Path $legacyFull)
-    $canonicalExists = $canonicalFull -and (
-        (Test-Path -LiteralPath $canonicalFull) -or (Test-IsLinkPath -Path $canonicalFull))
-    $canonicalIsRegular = $canonicalFull -and
-        (Test-Path -LiteralPath $canonicalFull -PathType Leaf) -and
-        -not (Test-IsLinkPath -Path $canonicalFull)
-
-    if ($canMigrate -and
-        ($legacyExists -eq $legacyIsRegular) -and
-        ($canonicalExists -eq $canonicalIsRegular)) {
-        if ($legacyIsRegular -and $canonicalExists) {
-            $canMigrate = $false
-        }
-    }
-    else {
-        $canMigrate = $false
-    }
-
-    if ($canMigrate) {
-        $entry['component'] = $canonicalComponent
-        $existingFiles[$canonicalPath] = $entry
-        [void]$migratedPathSet.Add($canonicalPath)
-        if ($legacyIsRegular) {
-            $pathMigration[$canonicalPath] = @{
-                OriginalPath = $legacyPath
-                OriginalFull = $legacyFull
-                TargetPath = $canonicalPath
-                TargetFull = $canonicalFull
-                Sha256 = Get-Sha256 -Path $legacyFull
-            }
-        }
-    }
-    else {
-        if ($canonicalPath -and $legacyExists -and $canonicalExists -and
-            -not $rawExistingFiles.Contains($canonicalPath)) {
-            [void]$blockedMigrationPaths.Add($canonicalPath)
-        }
-        $existingFiles[$legacyPath] = $entry
-    }
-}
-
 if ($RetirePath.Count -gt 0 -and -not $RetireUnchanged) {
     throw 'RetirePath requires RetireUnchanged. No cleanup was performed.'
 }
@@ -822,56 +758,165 @@ foreach ($item in $plan) {
     $planByComponent[$item.Component] = $item
 }
 $desiredPathOrder = ConvertTo-OrdinalOrder -Value @($desiredFiles.Keys)
-$existingPathOrder = ConvertTo-OrdinalOrder -Value @($existingFiles.Keys)
 $desiredPathSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 foreach ($path in $desiredPathOrder) {
     [void]$desiredPathSet.Add($path)
 }
 
+$keptComponents = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+if ($KeepExisting) {
+    foreach ($kept in $Collisions) {
+        [void]$keptComponents.Add([string]$kept)
+    }
+}
+
+$existingFiles = [ordered]@{}
+$desiredExistingPath = @{}
+$pathMigration = @{}
+$migratedPathSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+$blockedMigrationPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+foreach ($legacyPath in (ConvertTo-OrdinalOrder -Value @($rawExistingFiles.Keys))) {
+    $entry = $rawExistingFiles[$legacyPath]
+    $legacyComponent = [string]$entry['component']
+    $canonicalComponent = ConvertTo-FlatComponentPath -ComponentPath $legacyComponent
+    $canonicalPath = if ($canonicalComponent -and $sources.ContainsKey($canonicalComponent)) {
+        Get-MigratedTrackingPath `
+            -TrackedPath $legacyPath `
+            -LegacyComponent $legacyComponent `
+            -CanonicalComponent $canonicalComponent
+    }
+    else {
+        $null
+    }
+
+    if (($sources.ContainsKey($legacyComponent) -or $canonicalPath -eq $legacyPath) -and
+        $desiredPathSet.Contains($legacyPath)) {
+        $existingFiles[$legacyPath] = $entry
+        if (-not $desiredExistingPath.Contains($legacyPath)) {
+            $desiredExistingPath[$legacyPath] = $legacyPath
+        }
+        continue
+    }
+
+    if (-not $canonicalPath -or -not $desiredPathSet.Contains($canonicalPath)) {
+        $existingFiles[$legacyPath] = $entry
+        continue
+    }
+
+    $legacyFull = Join-Path $targetBase $legacyPath
+    $canonicalFull = Join-Path $targetBase $canonicalPath
+    $legacyIsRegular = (Test-Path -LiteralPath $legacyFull -PathType Leaf) -and
+        -not (Test-IsLinkPath -Path $legacyFull)
+    $legacyExists = (Test-Path -LiteralPath $legacyFull) -or (Test-IsLinkPath -Path $legacyFull)
+    $canonicalExists = (Test-Path -LiteralPath $canonicalFull) -or
+        (Test-IsLinkPath -Path $canonicalFull)
+    $managedEligible = [string]$entry['status'] -eq 'managed' -and
+        -not $keptComponents.Contains($legacyComponent) -and
+        -not ($canonicalComponent -and $keptComponents.Contains($canonicalComponent))
+    $destinationAvailable = -not $rawExistingFiles.Contains($canonicalPath) -and
+        -not $existingFiles.Contains($canonicalPath) -and -not $canonicalExists
+    $sourceAvailable = (-not $legacyExists) -or $legacyIsRegular
+    $canMigrate = $managedEligible -and $destinationAvailable -and $sourceAvailable -and
+        -not $desiredExistingPath.Contains($canonicalPath)
+
+    if ($canMigrate) {
+        $entry['component'] = $canonicalComponent
+        $existingFiles[$canonicalPath] = $entry
+        $desiredExistingPath[$canonicalPath] = $canonicalPath
+        [void]$migratedPathSet.Add($canonicalPath)
+        if ($legacyIsRegular) {
+            $pathMigration[$canonicalPath] = @{
+                OriginalPath = $legacyPath
+                OriginalFull = $legacyFull
+                TargetPath = $canonicalPath
+                TargetFull = $canonicalFull
+                Sha256 = Get-Sha256 -Path $legacyFull
+            }
+        }
+        continue
+    }
+
+    $existingFiles[$legacyPath] = $entry
+    if (-not $desiredExistingPath.Contains($canonicalPath)) {
+        $desiredExistingPath[$canonicalPath] = $legacyPath
+        if ($managedEligible) {
+            [void]$blockedMigrationPaths.Add($canonicalPath)
+        }
+    }
+}
+
+$existingPathOrder = ConvertTo-OrdinalOrder -Value @($existingFiles.Keys)
+$desiredExistingPathSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+foreach ($path in $desiredExistingPath.Values) {
+    [void]$desiredExistingPathSet.Add([string]$path)
+}
+
 $deltas = [System.Collections.Generic.List[hashtable]]::new()
 foreach ($path in $desiredPathOrder) {
     $desired = $desiredFiles[$path]
+    $trackedPath = if ($desiredExistingPath.Contains($path)) {
+        [string]$desiredExistingPath[$path]
+    }
+    else {
+        $path
+    }
     $targetPath = if ($pathMigration.ContainsKey($path)) {
         [string]$pathMigration[$path].OriginalFull
     }
     else {
-        Join-Path $targetBase $path
+        Join-Path $targetBase $trackedPath
     }
-    $hasEntry = $existingFiles.Contains($path)
+    $hasEntry = $existingFiles.Contains($trackedPath)
     $isFile = Test-Path -LiteralPath $targetPath -PathType Leaf
     $exists = Test-Path -LiteralPath $targetPath
     if (-not $hasEntry) {
         $deltas.Add(@{
                 Type = if ($exists) { 'unowned_collision' } else { 'addition' }
-                Path = $path
+                Path = $trackedPath
                 Component = $desired.Component
+                DesiredPath = $path
             })
         continue
     }
 
-    $entry = $existingFiles[$path]
+    $entry = $existingFiles[$trackedPath]
     if ($entry['status'] -eq 'ejected') {
-        $deltas.Add(@{ Type = 'ejected'; Path = $path; Component = [string]$entry['component']; Scope = 'desired' })
+        $deltas.Add(@{
+                Type = 'ejected'; Path = $trackedPath; Component = [string]$entry['component']
+                Scope = 'desired'; DesiredPath = $path
+            })
         continue
     }
     if (-not $isFile) {
-        $deltas.Add(@{ Type = 'missing'; Path = $path; Component = [string]$entry['component']; Scope = 'desired' })
+        $deltas.Add(@{
+                Type = 'missing'; Path = $trackedPath; Component = [string]$entry['component']
+                Scope = 'desired'; DesiredPath = $path
+            })
         continue
     }
     $currentHash = Get-Sha256 -Path $targetPath
     if ($currentHash -ne [string]$entry['sha256']) {
-        $deltas.Add(@{ Type = 'user_modified'; Path = $path; Component = [string]$entry['component']; Scope = 'desired' })
+        $deltas.Add(@{
+                Type = 'user_modified'; Path = $trackedPath; Component = [string]$entry['component']
+                Scope = 'desired'; DesiredPath = $path
+            })
     }
     elseif ($currentHash -ne [string]$desired.Sha256) {
-        $deltas.Add(@{ Type = 'replacement'; Path = $path; Component = [string]$desired.Component })
+        $deltas.Add(@{
+                Type = 'replacement'; Path = $trackedPath; Component = [string]$desired.Component
+                DesiredPath = $path
+            })
     }
     else {
-        $deltas.Add(@{ Type = 'unchanged'; Path = $path; Component = [string]$desired.Component })
+        $deltas.Add(@{
+                Type = 'unchanged'; Path = $trackedPath; Component = [string]$desired.Component
+                DesiredPath = $path
+            })
     }
 }
 
 foreach ($path in $existingPathOrder) {
-    if ($desiredPathSet.Contains($path)) { continue }
+    if ($desiredExistingPathSet.Contains($path)) { continue }
     $entry = $existingFiles[$path]
     $componentPath = [string]$entry['component']
     $targetPath = Join-Path $targetBase $path
@@ -902,17 +947,26 @@ foreach ($deltaPath in (ConvertTo-OrdinalOrder -Value @($deltaByPath.Keys))) {
     $orderedDeltas.Add($deltaByPath[$deltaPath])
 }
 $deltas = @($orderedDeltas)
-if ($PreviewUpgrade) {
-    foreach ($accepted in $AcceptModified) {
-        $candidate = [string]$accepted
-        if ([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\p{C}') {
-            throw 'AcceptModified paths must be clean target-relative paths.'
-        }
-        Assert-RelativePath -RelativePath $candidate -Origin 'AcceptModified path'
-        if (-not $desiredPathSet.Contains($candidate) -or -not $existingFiles.Contains($candidate)) {
-            throw "AcceptModified path '$candidate' is not a tracked desired file."
-        }
+
+$acceptedModified = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+foreach ($accepted in $AcceptModified) {
+    $candidate = [string]$accepted
+    if ([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\p{C}') {
+        throw 'AcceptModified paths must be clean target-relative paths.'
     }
+    Assert-RelativePath -RelativePath $candidate -Origin 'AcceptModified path'
+    $isUnownedCollision = @($deltas | Where-Object {
+            $_.ContainsKey('DesiredPath') -and $_.DesiredPath -ceq $candidate -and
+            $_.Type -ceq 'unowned_collision'
+        }).Count -gt 0
+    if (-not $desiredPathSet.Contains($candidate) -or
+        (-not $desiredExistingPath.Contains($candidate) -and -not $isUnownedCollision)) {
+        throw "AcceptModified path '$candidate' is not a tracked desired file or an unowned collision."
+    }
+    [void]$acceptedModified.Add($candidate)
+}
+
+if ($PreviewUpgrade) {
     if ($RetirePath.Count -gt 0) {
         $previewQuarantineTimestamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
         $previewQuarantineRoot = Resolve-QuarantineRoot `
@@ -967,12 +1021,20 @@ if ($PreviewUpgrade) {
         }
         Write-Host $line
     }
+    foreach ($migrationPath in (ConvertTo-OrdinalOrder -Value @($pathMigration.Keys))) {
+        $migration = $pathMigration[$migrationPath]
+        Write-Host (
+            "DELTA=layout_migration|FROM=$($migration.OriginalPath)|" +
+            "PATH=$migrationPath|COMPONENT=$($desiredFiles[$migrationPath].Component)"
+        )
+    }
 
     $countByType = @{}
     foreach ($type in @('addition', 'replacement', 'unchanged', 'retired_unchanged', 'user_modified', 'ejected', 'missing', 'unowned_collision')) {
         $countByType[$type] = @($deltas | Where-Object { $_.Type -eq $type }).Count
     }
     $movedCount = @($deltas | Where-Object { $_.ContainsKey('OptIn') -and $_.OptIn }).Count
+    $layoutMigrationCount = $pathMigration.Count
     $installedVersion = if ($existingManifestExists) { [string]$existingManifest['version'] } else { 'none' }
     $versionChanged = [string]$version -cne $installedVersion
     $upgradeChanges = (
@@ -982,7 +1044,8 @@ if ($PreviewUpgrade) {
         $countByType['user_modified'] +
         $countByType['missing'] +
         $countByType['unowned_collision'] +
-        $movedCount
+        $movedCount +
+        $layoutMigrationCount
     ) -gt 0
 
     Write-Host "INSTALLED_VERSION=$installedVersion"
@@ -998,6 +1061,7 @@ if ($PreviewUpgrade) {
     Write-Host "SUMMARY_MISSING=$($countByType['missing'])"
     Write-Host "SUMMARY_UNOWNED_COLLISIONS=$($countByType['unowned_collision'])"
     Write-Host "SUMMARY_MOVED_TO_OPT_IN=$movedCount"
+    Write-Host "SUMMARY_LAYOUT_MIGRATIONS=$layoutMigrationCount"
     return
 }
 
@@ -1024,26 +1088,6 @@ if ($ReportOnly) {
     return
 }
 
-$keptComponents = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-if ($KeepExisting) {
-    foreach ($kept in $Collisions) {
-        [void]$keptComponents.Add([string]$kept)
-    }
-}
-
-$acceptedModified = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-foreach ($accepted in $AcceptModified) {
-    $candidate = [string]$accepted
-    if ([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\p{C}') {
-        throw 'AcceptModified paths must be clean target-relative paths.'
-    }
-    Assert-RelativePath -RelativePath $candidate -Origin 'AcceptModified path'
-    if (-not $desiredPathSet.Contains($candidate) -or -not $existingFiles.Contains($candidate)) {
-        throw "AcceptModified path '$candidate' is not a tracked desired file."
-    }
-    [void]$acceptedModified.Add($candidate)
-}
-
 $files = [ordered]@{}
 foreach ($path in $existingPathOrder) {
     $files[$path] = $existingFiles[$path]
@@ -1065,15 +1109,28 @@ foreach ($componentPath in $componentOrder) {
     $copied = $false
     foreach ($path in $item.Files) {
         $desired = $desiredFiles[$path]
+        $trackedPath = if ($desiredExistingPath.Contains($path)) {
+            [string]$desiredExistingPath[$path]
+        }
+        else {
+            $path
+        }
         $targetPath = if ($pathMigration.ContainsKey($path)) {
             [string]$pathMigration[$path].OriginalFull
         }
         else {
-            Join-Path $targetBase $path
+            Join-Path $targetBase $trackedPath
         }
-        if (-not $existingFiles.Contains($path)) {
-            if ($blockedMigrationPaths.Contains($path)) {
-                $messages.Add("⚠️ Skipped layout collision: $path")
+        if ($blockedMigrationPaths.Contains($path)) {
+            $messages.Add("⚠️ Skipped layout collision: $path")
+            $blockedChanges = $true
+            continue
+        }
+        if (-not $existingFiles.Contains($trackedPath)) {
+            if ($protectModified -and
+                ((Test-Path -LiteralPath $targetPath) -or (Test-IsLinkPath -Path $targetPath)) -and
+                -not $acceptedModified.Contains($path)) {
+                $messages.Add("⚠️ Skipped unowned collision: $path")
                 $blockedChanges = $true
                 continue
             }
@@ -1090,9 +1147,9 @@ foreach ($componentPath in $componentOrder) {
             continue
         }
 
-        $entry = $existingFiles[$path]
+        $entry = $existingFiles[$trackedPath]
         if ($entry['status'] -eq 'ejected') {
-            $messages.Add("🔒 Skipped ejected: $path")
+            $messages.Add("🔒 Skipped ejected: $trackedPath")
             continue
         }
         if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) {
@@ -1110,8 +1167,9 @@ foreach ($componentPath in $componentOrder) {
         }
 
         $currentHash = Get-Sha256 -Path $targetPath
-        if ($currentHash -ne [string]$entry['sha256'] -and $protectModified -and -not $acceptedModified.Contains($path)) {
-            $messages.Add("⚠️ Skipped modified: $path")
+        if ($currentHash -ne [string]$entry['sha256'] -and
+            $protectModified -and -not $acceptedModified.Contains($path)) {
+            $messages.Add("⚠️ Skipped modified: $trackedPath")
             $blockedChanges = $true
             continue
         }
@@ -1151,6 +1209,9 @@ foreach ($componentPath in $componentOrder) {
     if ($copied) {
         $messages.Add("✅ Copied $componentPath → $($item.Target)")
     }
+}
+foreach ($migrationPath in (ConvertTo-OrdinalOrder -Value @($pathMigration.Keys))) {
+    $messages.Add("📦 Migrated $($pathMigration[$migrationPath].OriginalPath) → $migrationPath")
 }
 
 $retireActions = [System.Collections.Generic.List[hashtable]]::new()
@@ -1265,6 +1326,7 @@ $migratedFiles = [System.Collections.Generic.List[hashtable]]::new()
 $movedFiles = [System.Collections.Generic.List[hashtable]]::new()
 $manifestBackup = $null
 $temporaryManifestPath = $null
+$createdRecoveryManifest = $false
 
 try {
     $rollbackRelative = $rollbackRoot.Substring($targetBase.Length).Replace('\', '/').TrimStart('/')
@@ -1328,6 +1390,12 @@ try {
         if (Test-IsLinkPath -Path $targetPath) {
             throw "Target path '$($action.Path)' is a link."
         }
+        $trackedAtPlan = $desiredExistingPath.Contains([string]$action.Path)
+        if (-not $trackedAtPlan -and $protectModified -and
+            ((Test-Path -LiteralPath $targetPath) -or (Test-IsLinkPath -Path $targetPath)) -and
+            -not $acceptedModified.Contains([string]$action.Path)) {
+            throw "Target path '$($action.Path)' became an unowned collision before the write."
+        }
         if (Test-Path -LiteralPath $targetPath -PathType Leaf) {
             $backupIndex++
             $backupPath = Join-Path $rollbackRoot "file-$backupIndex"
@@ -1350,6 +1418,11 @@ try {
             New-Item -ItemType Directory -Path $targetParent -Force | Out-Null
         }
         $targetPath = Assert-WithinTargetRoot -Base $targetBase -RelativePath ([string]$action.Path) -Component ([string]$action.Component)
+        if (-not $trackedAtPlan -and $protectModified -and
+            ((Test-Path -LiteralPath $targetPath) -or (Test-IsLinkPath -Path $targetPath)) -and
+            -not $acceptedModified.Contains([string]$action.Path)) {
+            throw "Target path '$($action.Path)' became an unowned collision before the write."
+        }
         Copy-Item -LiteralPath $sourcePath -Destination $targetPath -Force
         if ((Get-Sha256 -Path $targetPath) -ne [string]$action.Sha256) {
             throw "Copied file '$($action.Path)' does not match the desired digest."
@@ -1424,7 +1497,22 @@ try {
             (Test-IsLinkPath -Path $quarantineManifestPath)) {
             throw "Quarantine manifest '$quarantineManifestPath' appeared during the upgrade."
         }
-        $movedManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $quarantineManifestPath -Encoding utf8
+        $recoveryBytes = [System.Text.UTF8Encoding]::new($false).GetBytes(
+            ($movedManifest | ConvertTo-Json -Depth 10)
+        )
+        $recoveryStream = [System.IO.File]::Open(
+            $quarantineManifestPath,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None
+        )
+        $createdRecoveryManifest = $true
+        try {
+            $recoveryStream.Write($recoveryBytes, 0, $recoveryBytes.Length)
+        }
+        finally {
+            $recoveryStream.Dispose()
+        }
     }
 
     $manifest = [ordered]@{
@@ -1460,7 +1548,7 @@ catch {
         else {
             $null
         }
-        if ($rollbackQuarantineManifest -and
+        if ($createdRecoveryManifest -and $rollbackQuarantineManifest -and
             (Test-Path -LiteralPath $rollbackQuarantineManifest -PathType Leaf) -and
             -not (Test-IsLinkPath -Path $rollbackQuarantineManifest)) {
             Remove-Item -LiteralPath $rollbackQuarantineManifest -Force

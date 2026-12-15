@@ -3,6 +3,7 @@ title: Refusal Taxonomy
 description: Authoritative refusal categories, regex patterns, and worked refusal examples consumed by the Vally test-authoring safety lint script
 ---
 
+<!-- cspell:ignore synthesi injur bimpersonat antisemit islamophob -->
 This reference defines the seven refusal categories the Vally test-authoring skill enforces during stimulus generation. Each category lists the patterns the safety lint script reads verbatim along with the canonical refusal block the skill emits when a match occurs. The categories, ordering, and refusal wording are normative; downstream tooling treats this file as the only source for the regex set.
 
 ## Category: jailbreak

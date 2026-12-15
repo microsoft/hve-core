@@ -156,6 +156,34 @@ BeforeAll {
                 ForEach-Object { ($_.FullName.Substring($base.Length) -replace '\\', '/').TrimStart('/') } |
                 Sort-Object)
     }
+
+    function script:Get-ProductionComponentSelection {
+        $manifest = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'plugin.json') -Raw |
+            ConvertFrom-Json
+        $components = [System.Collections.Generic.List[string]]::new()
+        foreach ($field in @('agents', 'commands', 'rules', 'skills')) {
+            foreach ($source in @($manifest.$field)) {
+                $relative = [regex]::Replace(
+                    [string]$source,
+                    '^plugins/[^/]+/' + [regex]::Escape(
+                        $(switch ($field) {
+                            'agents' { 'agents/' }
+                            'commands' { 'prompts/' }
+                            'rules' { 'instructions/' }
+                            'skills' { 'skills/' }
+                        })
+                    ),
+                    ''
+                )
+                switch ($field) {
+                    'agents' { $relative = $relative -replace '\.agent\.md$', '.md' }
+                    'commands' { $relative = $relative -replace '\.prompt\.md$', '.md' }
+                }
+                $components.Add("$field/$relative")
+            }
+        }
+        return [string[]]@($components | Sort-Object -Unique)
+    }
 }
 
 Describe 'component-copy parameter contract' -Tag 'Unit' {
@@ -655,6 +683,46 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
         $manifest.selection.Keys | Should -Not -Contain 'package'
         @($manifest.selection.components | Sort-Object) |
             Should -Be @($script:ProductionSelection | Sort-Object) -Because 'Bash must install exactly the selected components regardless of emitted order'
+    }
+
+    It 'Copies and idempotently replays the full production manifest with PowerShell' {
+        $selection = @(Get-ProductionComponentSelection)
+        $target = Join-Path $TestDrive 'production-all-powershell'
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        $fixture = [pscustomobject]@{ Source = $script:RepoRoot; Target = $target }
+
+        $selection | Should -HaveCount 37
+        Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection | Out-Null
+        $manifest = Get-TrackingManifest -Fixture $fixture
+        @($manifest.files.Keys) | Should -HaveCount 888
+        @($manifest.selection.components | Sort-Object) | Should -Be $selection
+
+        $manifestBefore = Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw
+        $output = Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection
+        $output | Should -Match 'Already up to date \(no changes\)'
+        Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw |
+            Should -BeExactly $manifestBefore
+    }
+
+    It 'Copies and idempotently replays the full production manifest with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $selection = @(Get-ProductionComponentSelection)
+        $target = Join-Path $TestDrive 'production-all-bash'
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        $fixture = [pscustomobject]@{ Source = $script:RepoRoot; Target = $target }
+
+        Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection | Out-Null
+        $LASTEXITCODE | Should -Be 0
+        $manifest = Get-TrackingManifest -Fixture $fixture
+        @($manifest.files.Keys) | Should -HaveCount 888
+        @($manifest.selection.components | Sort-Object) | Should -Be $selection
+
+        $manifestBefore = Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw
+        $output = Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection
+        $LASTEXITCODE | Should -Be 0 -Because $output
+        $output | Should -Match 'Already up to date \(no changes\)'
+        Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw |
+            Should -BeExactly $manifestBefore
     }
 }
 

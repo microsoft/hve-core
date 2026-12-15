@@ -747,6 +747,41 @@ Describe 'Resolve-CanonicalArtifactPath' -Tag 'Unit' {
         Resolve-CanonicalArtifactPath -RepoRoot $repo -Path '.github/plugins/base/skills/hve-builder/SKILL.md' |
             Should -BeExactly $file
     }
+
+    It 'Resolves genuine legacy categorized path <LegacyPath>' -ForEach @(
+        @{
+            LegacyPath = '.github/plugins/base/skills/rpi/rpi/SKILL.md'
+            CanonicalPath = 'plugins/base/skills/rpi/SKILL.md'
+        }
+        @{
+            LegacyPath = '.github/plugins/base/skills/hve-core/hve-builder/SKILL.md'
+            CanonicalPath = 'plugins/base/skills/hve-builder/SKILL.md'
+        }
+        @{
+            LegacyPath = '.github/plugins/delivery/agents/investigation/subagents/evidence-collector.agent.md'
+            CanonicalPath = 'plugins/delivery/agents/evidence-collector.agent.md'
+        }
+        @{
+            LegacyPath = '.github/plugins/base/instructions/hve-core/copilot-tracking.instructions.md'
+            CanonicalPath = 'plugins/base/instructions/copilot-tracking.instructions.md'
+        }
+        @{
+            LegacyPath = '.github/skills/rpi/rpi/SKILL.md'
+            CanonicalPath = 'plugins/base/skills/rpi/SKILL.md'
+        }
+        @{
+            LegacyPath = '.github/skills/hve-core/hve-builder/SKILL.md'
+            CanonicalPath = 'plugins/base/skills/hve-builder/SKILL.md'
+        }
+    ) {
+        $repo = Join-Path $TestDrive "categorized-$($LegacyPath.GetHashCode())"
+        $file = Join-Path $repo $CanonicalPath
+        New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $file -Value '# Artifact' -Encoding UTF8
+
+        Resolve-CanonicalArtifactPath -RepoRoot $repo -Path $LegacyPath |
+            Should -BeExactly $file
+    }
 }
 
 AfterAll {

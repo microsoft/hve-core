@@ -166,8 +166,8 @@ assert_absolute_path_without_link() {
   local common="$anchor" current remainder segment
 
   while [[ "$path" != "$common" && "$path" != "$common/"* ]]; do
+    [[ "$common" != "/" ]] || break
     common=$(dirname "$common")
-    [[ "$common" != "/" || "$path" == "/"* ]] || break
   done
   current="$common"
   remainder="${path#"$common"}"
@@ -180,7 +180,11 @@ assert_absolute_path_without_link() {
       remainder=""
     fi
     [[ -n "$segment" ]] || continue
-    current="$current/$segment"
+    if [[ "$current" == "/" ]]; then
+      current="/$segment"
+    else
+      current="$current/$segment"
+    fi
     if [[ -L "$current" ]]; then
       fail "Component '$component' resolves through a link at '$current', which may write outside the approved root."
     fi
@@ -519,89 +523,6 @@ main() {
     raw_existing_paths=("${sorted_values[@]}")
   fi
 
-  local -A existing_entry=()
-  local -A existing_component=()
-  local -A existing_status=()
-  local -A existing_sha=()
-  local -A migration_original=()
-  local -A migration_sha=()
-  local -A migrated_path_set=()
-  local -A blocked_migration_paths=()
-  local -a existing_paths=()
-  local legacy_path legacy_component canonical_component canonical_path legacy_full canonical_full
-  local can_migrate legacy_safe legacy_exists canonical_safe canonical_exists
-  for legacy_path in "${raw_existing_paths[@]}"; do
-    existing_json="${raw_existing_entry[$legacy_path]}"
-    entry_status="${raw_existing_status[$legacy_path]}"
-    legacy_component="${raw_existing_component[$legacy_path]}"
-    canonical_component=$(flat_component_path "$legacy_component")
-    canonical_path=""
-    if [[ -n "$canonical_component" && -n "${sources[$canonical_component]+x}" ]]; then
-      canonical_path=$(migrated_tracking_path \
-        "$legacy_path" "$legacy_component" "$canonical_component")
-    fi
-
-    can_migrate=false
-    legacy_safe=false
-    legacy_exists=false
-    canonical_safe=false
-    canonical_exists=false
-    if [[ -n "$canonical_path" && "$canonical_path" != "$legacy_path" &&
-      -z "${raw_existing_entry[$canonical_path]+x}" &&
-      -z "${existing_entry[$canonical_path]+x}" ]]; then
-      legacy_full="$target_base/$legacy_path"
-      canonical_full="$target_base/$canonical_path"
-      if [[ -e "$legacy_full" || -L "$legacy_full" ]]; then
-        legacy_exists=true
-        if [[ -f "$legacy_full" && ! -L "$legacy_full" ]]; then
-          legacy_safe=true
-        fi
-      fi
-      if [[ -e "$canonical_full" || -L "$canonical_full" ]]; then
-        canonical_exists=true
-        if [[ -f "$canonical_full" && ! -L "$canonical_full" ]]; then
-          canonical_safe=true
-        fi
-      fi
-      if [[ "$legacy_exists" == "$legacy_safe" &&
-        "$canonical_exists" == "$canonical_safe" &&
-        ! ("$legacy_safe" == "true" && "$canonical_exists" == "true") ]]; then
-        can_migrate=true
-      fi
-    fi
-
-    if [[ "$can_migrate" == "true" ]]; then
-      existing_json=$(jq -c --arg component "$canonical_component" \
-        '.component = $component' <<<"$existing_json")
-      existing_path="$canonical_path"
-      migrated_path_set["$existing_path"]=1
-      if [[ "$legacy_safe" == "true" ]]; then
-        migration_original["$existing_path"]="$legacy_path"
-        migration_sha["$existing_path"]=$(sha256_of "$legacy_full")
-      fi
-      existing_entry["$existing_path"]="$existing_json"
-      existing_component["$existing_path"]="$canonical_component"
-      existing_status["$existing_path"]="$entry_status"
-      existing_sha["$existing_path"]="${raw_existing_sha[$legacy_path]}"
-    else
-      if [[ -n "$canonical_path" && "$legacy_exists" == "true" &&
-        "$canonical_exists" == "true" &&
-        -z "${raw_existing_entry[$canonical_path]+x}" ]]; then
-        blocked_migration_paths["$canonical_path"]=1
-      fi
-      existing_path="$legacy_path"
-      existing_entry["$existing_path"]="$existing_json"
-      existing_component["$existing_path"]="$legacy_component"
-      existing_status["$existing_path"]="$entry_status"
-      existing_sha["$existing_path"]="${raw_existing_sha[$legacy_path]}"
-    fi
-    existing_paths+=("$existing_path")
-  done
-  if (( ${#existing_paths[@]} > 0 )); then
-    sort_ordinal "${existing_paths[@]}"
-    existing_paths=("${sorted_values[@]}")
-  fi
-
   local retire_paths_file="${RETIRE_PATHS_FILE:-}"
   local retire_unchanged="${RETIRE_UNCHANGED:-false}"
   if [[ -n "$retire_paths_file" && "$retire_unchanged" != "true" ]]; then
@@ -716,50 +637,183 @@ main() {
     desired_path_set["$existing_path"]=1
   done
 
+  local -A kept_components=()
+  if [[ "${KEEP_EXISTING:-false}" == "true" && -n "${COLLISIONS_FILE:-}" &&
+    -f "${COLLISIONS_FILE}" ]]; then
+    local kept
+    while IFS= read -r kept || [[ -n "$kept" ]]; do
+      [[ -n "$kept" ]] && kept_components["$kept"]=1
+    done <"${COLLISIONS_FILE}"
+  fi
+
+  local -A existing_entry=()
+  local -A existing_component=()
+  local -A existing_status=()
+  local -A existing_sha=()
+  local -A desired_existing_path=()
+  local -A migration_original=()
+  local -A migration_sha=()
+  local -A migrated_path_set=()
+  local -A blocked_migration_paths=()
+  local -a existing_paths=()
+  local legacy_path legacy_component canonical_component canonical_path
+  local legacy_full canonical_full can_migrate legacy_safe legacy_exists
+  local canonical_exists managed_eligible destination_available source_available
+  for legacy_path in "${raw_existing_paths[@]}"; do
+    existing_json="${raw_existing_entry[$legacy_path]}"
+    entry_status="${raw_existing_status[$legacy_path]}"
+    legacy_component="${raw_existing_component[$legacy_path]}"
+    canonical_component=$(flat_component_path "$legacy_component")
+    canonical_path=""
+    if [[ -n "$canonical_component" && -n "${sources[$canonical_component]+x}" ]]; then
+      canonical_path=$(migrated_tracking_path \
+        "$legacy_path" "$legacy_component" "$canonical_component")
+    fi
+
+    if [[ (-n "${sources[$legacy_component]+x}" || "$canonical_path" == "$legacy_path") &&
+      -n "${desired_path_set[$legacy_path]+x}" ]]; then
+      existing_entry["$legacy_path"]="$existing_json"
+      existing_component["$legacy_path"]="$legacy_component"
+      existing_status["$legacy_path"]="$entry_status"
+      existing_sha["$legacy_path"]="${raw_existing_sha[$legacy_path]}"
+      existing_paths+=("$legacy_path")
+      if [[ -z "${desired_existing_path[$legacy_path]+x}" ]]; then
+        desired_existing_path["$legacy_path"]="$legacy_path"
+      fi
+      continue
+    fi
+
+    if [[ -z "$canonical_path" || -z "${desired_path_set[$canonical_path]+x}" ]]; then
+      existing_entry["$legacy_path"]="$existing_json"
+      existing_component["$legacy_path"]="$legacy_component"
+      existing_status["$legacy_path"]="$entry_status"
+      existing_sha["$legacy_path"]="${raw_existing_sha[$legacy_path]}"
+      existing_paths+=("$legacy_path")
+      continue
+    fi
+
+    legacy_full="$target_base/$legacy_path"
+    canonical_full="$target_base/$canonical_path"
+    legacy_safe=false
+    legacy_exists=false
+    canonical_exists=false
+    if [[ -e "$legacy_full" || -L "$legacy_full" ]]; then
+      legacy_exists=true
+      if [[ -f "$legacy_full" && ! -L "$legacy_full" ]]; then
+        legacy_safe=true
+      fi
+    fi
+    if [[ -e "$canonical_full" || -L "$canonical_full" ]]; then
+      canonical_exists=true
+    fi
+    managed_eligible=false
+    if [[ "$entry_status" == "managed" &&
+      -z "${kept_components[$legacy_component]+x}" &&
+      (-z "$canonical_component" || -z "${kept_components[$canonical_component]+x}") ]]; then
+      managed_eligible=true
+    fi
+    destination_available=false
+    if [[ -z "${raw_existing_entry[$canonical_path]+x}" &&
+      -z "${existing_entry[$canonical_path]+x}" &&
+      "$canonical_exists" == "false" ]]; then
+      destination_available=true
+    fi
+    source_available=false
+    if [[ "$legacy_exists" == "false" || "$legacy_safe" == "true" ]]; then
+      source_available=true
+    fi
+    can_migrate=false
+    if [[ "$managed_eligible" == "true" &&
+      "$destination_available" == "true" &&
+      "$source_available" == "true" &&
+      -z "${desired_existing_path[$canonical_path]+x}" ]]; then
+      can_migrate=true
+    fi
+
+    if [[ "$can_migrate" == "true" ]]; then
+      existing_json=$(jq -c --arg component "$canonical_component" \
+        '.component = $component' <<<"$existing_json")
+      existing_entry["$canonical_path"]="$existing_json"
+      existing_component["$canonical_path"]="$canonical_component"
+      existing_status["$canonical_path"]="$entry_status"
+      existing_sha["$canonical_path"]="${raw_existing_sha[$legacy_path]}"
+      existing_paths+=("$canonical_path")
+      desired_existing_path["$canonical_path"]="$canonical_path"
+      migrated_path_set["$canonical_path"]=1
+      if [[ "$legacy_safe" == "true" ]]; then
+        migration_original["$canonical_path"]="$legacy_path"
+        migration_sha["$canonical_path"]=$(sha256_of "$legacy_full")
+      fi
+      continue
+    fi
+
+    existing_entry["$legacy_path"]="$existing_json"
+    existing_component["$legacy_path"]="$legacy_component"
+    existing_status["$legacy_path"]="$entry_status"
+    existing_sha["$legacy_path"]="${raw_existing_sha[$legacy_path]}"
+    existing_paths+=("$legacy_path")
+    if [[ -z "${desired_existing_path[$canonical_path]+x}" ]]; then
+      desired_existing_path["$canonical_path"]="$legacy_path"
+      if [[ "$managed_eligible" == "true" ]]; then
+        blocked_migration_paths["$canonical_path"]=1
+      fi
+    fi
+  done
+  if (( ${#existing_paths[@]} > 0 )); then
+    sort_ordinal "${existing_paths[@]}"
+    existing_paths=("${sorted_values[@]}")
+  fi
+
+  local -A desired_existing_path_set=()
+  for existing_path in "${desired_existing_path[@]}"; do
+    desired_existing_path_set["$existing_path"]=1
+  done
+
   local -A delta_type=()
   local -A delta_component=()
   local -A delta_scope=()
   local -A delta_opt_in=()
   local -a delta_paths=()
-  local target_path current_hash legacy_flat_component
+  local target_path current_hash legacy_flat_component tracked_path
   for existing_path in "${desired_paths[@]}"; do
+    tracked_path="${desired_existing_path[$existing_path]:-$existing_path}"
     if [[ -n "${migration_original[$existing_path]+x}" ]]; then
       target_path="$target_base/${migration_original[$existing_path]}"
     else
-      target_path="$target_base/$existing_path"
+      target_path="$target_base/$tracked_path"
     fi
-    delta_paths+=("$existing_path")
-    delta_component["$existing_path"]="${desired_component[$existing_path]}"
-    if [[ -z "${existing_entry[$existing_path]+x}" ]]; then
+    delta_paths+=("$tracked_path")
+    delta_component["$tracked_path"]="${desired_component[$existing_path]}"
+    if [[ -z "${existing_entry[$tracked_path]+x}" ]]; then
       if [[ -e "$target_path" || -L "$target_path" ]]; then
-        delta_type["$existing_path"]="unowned_collision"
+        delta_type["$tracked_path"]="unowned_collision"
       else
-        delta_type["$existing_path"]="addition"
+        delta_type["$tracked_path"]="addition"
       fi
       continue
     fi
-    delta_component["$existing_path"]="${existing_component[$existing_path]}"
-    if [[ "${existing_status[$existing_path]}" == "ejected" ]]; then
-      delta_type["$existing_path"]="ejected"
-      delta_scope["$existing_path"]="desired"
+    delta_component["$tracked_path"]="${existing_component[$tracked_path]}"
+    if [[ "${existing_status[$tracked_path]}" == "ejected" ]]; then
+      delta_type["$tracked_path"]="ejected"
+      delta_scope["$tracked_path"]="desired"
     elif [[ ! -f "$target_path" ]]; then
-      delta_type["$existing_path"]="missing"
-      delta_scope["$existing_path"]="desired"
+      delta_type["$tracked_path"]="missing"
+      delta_scope["$tracked_path"]="desired"
     else
       current_hash=$(sha256_of "$target_path")
-      if [[ "$current_hash" != "${existing_sha[$existing_path]}" ]]; then
-        delta_type["$existing_path"]="user_modified"
-        delta_scope["$existing_path"]="desired"
+      if [[ "$current_hash" != "${existing_sha[$tracked_path]}" ]]; then
+        delta_type["$tracked_path"]="user_modified"
+        delta_scope["$tracked_path"]="desired"
       elif [[ "$current_hash" != "${desired_sha[$existing_path]}" ]]; then
-        delta_type["$existing_path"]="replacement"
+        delta_type["$tracked_path"]="replacement"
       else
-        delta_type["$existing_path"]="unchanged"
+        delta_type["$tracked_path"]="unchanged"
       fi
     fi
   done
 
   for existing_path in "${existing_paths[@]}"; do
-    [[ -z "${desired_path_set[$existing_path]+x}" ]] || continue
+    [[ -z "${desired_existing_path_set[$existing_path]+x}" ]] || continue
     target_path="$target_base/$existing_path"
     delta_paths+=("$existing_path")
     delta_component["$existing_path"]="${existing_component[$existing_path]}"
@@ -798,8 +852,10 @@ main() {
         fail "ACCEPT_MODIFIED_FILE entries must be clean target-relative paths."
       assert_relative_path "$accepted" "ACCEPT_MODIFIED_FILE"
       [[ -n "${desired_path_set[$accepted]+x}" &&
-        -n "${existing_entry[$accepted]+x}" ]] ||
-        fail "Accept-modified path '$accepted' is not a tracked desired file."
+        ( -n "${desired_existing_path[$accepted]+x}" ||
+          -z "${desired_existing_path[$accepted]+x}" &&
+            "${delta_type[$accepted]:-}" == "unowned_collision" ) ]] ||
+        fail "Accept-modified path '$accepted' is not a tracked desired file or an unowned collision."
       accepted_modified["$accepted"]=1
     done <"$accept_modified_file"
   fi
@@ -871,6 +927,13 @@ main() {
         unowned_collision) unowned_collisions=$((unowned_collisions + 1)) ;;
       esac
     done
+    local -a preview_migration_paths=()
+    sort_ordinal "${!migration_original[@]}"
+    preview_migration_paths=("${sorted_values[@]}")
+    for existing_path in "${preview_migration_paths[@]}"; do
+      echo "DELTA=layout_migration|FROM=${migration_original[$existing_path]}|PATH=$existing_path|COMPONENT=${desired_component[$existing_path]}"
+    done
+    local layout_migrations=${#preview_migration_paths[@]}
     installed_version="none"
     if [[ "$manifest_existed" == "true" ]]; then
       installed_version=$(jq -r '.version' "$manifest_path")
@@ -878,7 +941,7 @@ main() {
     version_changed=false
     [[ "$version" != "$installed_version" ]] && version_changed=true
     upgrade_changes=false
-    if ((additions + replacements + retired_unchanged + user_modified + missing + unowned_collisions + moved > 0)); then
+    if ((additions + replacements + retired_unchanged + user_modified + missing + unowned_collisions + moved + layout_migrations > 0)); then
       upgrade_changes=true
     fi
     echo "INSTALLED_VERSION=$installed_version"
@@ -894,6 +957,7 @@ main() {
     echo "SUMMARY_MISSING=$missing"
     echo "SUMMARY_UNOWNED_COLLISIONS=$unowned_collisions"
     echo "SUMMARY_MOVED_TO_OPT_IN=$moved"
+    echo "SUMMARY_LAYOUT_MIGRATIONS=$layout_migrations"
     return 0
   fi
 
@@ -927,14 +991,6 @@ main() {
     return 0
   fi
 
-  local -A kept_components=()
-  if [[ "${KEEP_EXISTING:-false}" == "true" && -n "${COLLISIONS_FILE:-}" && -f "${COLLISIONS_FILE}" ]]; then
-    local kept
-    while IFS= read -r kept; do
-      [[ -n "$kept" ]] && kept_components["$kept"]=1
-    done <"${COLLISIONS_FILE}"
-  fi
-
   local -A final_entry=()
   local -A entry_updates=()
   local -a copy_action_paths=()
@@ -957,10 +1013,11 @@ main() {
     copied=false
     for existing_path in "${desired_paths[@]}"; do
       [[ "${desired_component[$existing_path]}" == "$component" ]] || continue
+      tracked_path="${desired_existing_path[$existing_path]:-$existing_path}"
       if [[ -n "${migration_original[$existing_path]+x}" ]]; then
         target_path="$target_base/${migration_original[$existing_path]}"
       else
-        target_path="$target_base/$existing_path"
+        target_path="$target_base/$tracked_path"
       fi
       expected_entry=$(jq -nc \
         --arg component "$component" \
@@ -969,9 +1026,16 @@ main() {
         --arg ver "$version" \
         --arg sha "${desired_sha[$existing_path]}" \
         '{component: $component, kind: $kind, maturity: $maturity, version: $ver, sha256: $sha, status: "managed"}')
-      if [[ -z "${existing_entry[$existing_path]+x}" ]]; then
-        if [[ -n "${blocked_migration_paths[$existing_path]+x}" ]]; then
-          messages+=("⚠️ Skipped layout collision: $existing_path")
+      if [[ -n "${blocked_migration_paths[$existing_path]+x}" ]]; then
+        messages+=("⚠️ Skipped layout collision: $existing_path")
+        blocked_changes=true
+        continue
+      fi
+      if [[ -z "${existing_entry[$tracked_path]+x}" ]]; then
+        if [[ "$protect_modified" == "true" &&
+          (-e "$target_path" || -L "$target_path") &&
+          -z "${accepted_modified[$existing_path]+x}" ]]; then
+          messages+=("⚠️ Skipped unowned collision: $existing_path")
           blocked_changes=true
           continue
         fi
@@ -980,8 +1044,8 @@ main() {
         copied=true
         continue
       fi
-      if [[ "${existing_status[$existing_path]}" == "ejected" ]]; then
-        messages+=("🔒 Skipped ejected: $existing_path")
+      if [[ "${existing_status[$tracked_path]}" == "ejected" ]]; then
+        messages+=("🔒 Skipped ejected: $tracked_path")
         continue
       fi
       if [[ ! -f "$target_path" ]]; then
@@ -991,17 +1055,17 @@ main() {
         continue
       fi
       current_hash=$(sha256_of "$target_path")
-      if [[ "$current_hash" != "${existing_sha[$existing_path]}" &&
+      if [[ "$current_hash" != "${existing_sha[$tracked_path]}" &&
         "$protect_modified" == "true" &&
         -z "${accepted_modified[$existing_path]+x}" ]]; then
-        messages+=("⚠️ Skipped modified: $existing_path")
+        messages+=("⚠️ Skipped modified: $tracked_path")
         blocked_changes=true
         continue
       fi
-      if [[ "$current_hash" == "${existing_sha[$existing_path]}" &&
+      if [[ "$current_hash" == "${existing_sha[$tracked_path]}" &&
         "$current_hash" == "${desired_sha[$existing_path]}" ]]; then
         messages+=("⏭️ Unchanged: $existing_path")
-        canonical_existing=$(jq -cS '.' <<<"${existing_entry[$existing_path]}")
+        canonical_existing=$(jq -cS '.' <<<"${existing_entry[$tracked_path]}")
         canonical_expected=$(jq -cS '.' <<<"$expected_entry")
         metadata_changed=false
         [[ "$canonical_existing" == "$canonical_expected" ]] || metadata_changed=true
@@ -1017,6 +1081,10 @@ main() {
     if [[ "$copied" == "true" ]]; then
       messages+=("✅ Copied $component → ${plan_targets[$component]}")
     fi
+  done
+  sort_ordinal "${!migration_original[@]}"
+  for existing_path in "${sorted_values[@]}"; do
+    messages+=("📦 Migrated ${migration_original[$existing_path]} → $existing_path")
   done
 
   local -a retire_paths=()
@@ -1146,7 +1214,7 @@ main() {
     cp -p "$manifest_path" "$rollback_manifest"
   fi
 
-  local backup_index=0 target_parent missing_dir cursor
+  local backup_index=0 target_parent missing_dir cursor tracked_at_plan
   sort_ordinal "${!migration_original[@]}"
   local -a migration_paths=("${sorted_values[@]}")
   local migration_path migration_source migration_destination
@@ -1193,6 +1261,15 @@ main() {
     if [[ -L "$target_path" ]]; then
       fail "Target path '$existing_path' is a link."
     fi
+    tracked_at_plan=false
+    if [[ -n "${desired_existing_path[$existing_path]+x}" ]]; then
+      tracked_at_plan=true
+    fi
+    if [[ "$tracked_at_plan" == "false" && "$protect_modified" == "true" &&
+      (-e "$target_path" || -L "$target_path") &&
+      -z "${accepted_modified[$existing_path]+x}" ]]; then
+      fail "Target path '$existing_path' became an unowned collision before the write."
+    fi
     if [[ -f "$target_path" ]]; then
       backup_index=$((backup_index + 1))
       local backup_path="$rollback_dir/file-$backup_index"
@@ -1215,6 +1292,11 @@ main() {
     assert_within_target_root "$target_base" "$existing_path" "${desired_component[$existing_path]}" >/dev/null
     mkdir -p "$target_parent"
     target_path=$(assert_within_target_root "$target_base" "$existing_path" "${desired_component[$existing_path]}")
+    if [[ "$tracked_at_plan" == "false" && "$protect_modified" == "true" &&
+      (-e "$target_path" || -L "$target_path") &&
+      -z "${accepted_modified[$existing_path]+x}" ]]; then
+      fail "Target path '$existing_path' became an unowned collision before the write."
+    fi
     cp "${desired_source[$existing_path]}" "$target_path"
     [[ "$(sha256_of "$target_path")" == "${desired_sha[$existing_path]}" ]] ||
       fail "Copied file '$existing_path' does not match the desired digest."
@@ -1278,15 +1360,14 @@ main() {
         --arg sha "${retire_action_hashes[action_index]}" \
         '{originalPath: $original, quarantinePath: $original, sha256: $sha}' >>"$entries_file"
     done
-    local quarantine_files_json
-    quarantine_files_json=$(jq -s 'sort_by(.originalPath)' "$entries_file")
     assert_absolute_path_without_link "$quarantine_manifest" "$target_base" "quarantine manifest"
     [[ ! -e "$quarantine_manifest" && ! -L "$quarantine_manifest" ]] ||
       fail "Quarantine manifest '$quarantine_manifest' appeared during the upgrade."
     quarantine_manifest_path="$quarantine_manifest"
     jq -n --arg ts "$quarantine_timestamp" --arg ver "$version" \
-      --argjson files "$quarantine_files_json" \
-      '{timestamp: $ts, sourceVersion: $ver, files: $files}' >"$quarantine_manifest"
+      --slurpfile files "$entries_file" \
+      '{timestamp: $ts, sourceVersion: $ver, files: ($files | sort_by(.originalPath))}' \
+      >"$quarantine_manifest"
   fi
 
   entries_file="$rollback_dir/manifest.ndjson"
@@ -1298,8 +1379,7 @@ main() {
     jq -nc --arg path "$existing_path" --argjson value "${final_entry[$existing_path]}" \
       '{($path): $value}' >>"$entries_file"
   done
-  local files_json components_json installed
-  files_json=$(jq -s 'reduce .[] as $entry ({}; . * $entry) | to_entries | sort_by(.key) | from_entries' "$entries_file")
+  local components_json installed
   components_json=$(printf '%s\n' "${final_component_paths[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')
   installed=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   assert_within_target_root "$target_base" ".hve-tracking.json.$$.$RANDOM.tmp" "tracking manifest temp" >/dev/null
@@ -1307,9 +1387,14 @@ main() {
   assert_manifest_not_link "$manifest_path"
   jq -n --argjson schema "$SCHEMA_VERSION" --arg src "microsoft/hve-core" --arg ver "$version" \
     --arg inst "$installed" --arg profile "$selection_name" \
-    --argjson components "$components_json" --argjson files "$files_json" \
+    --argjson components "$components_json" --slurpfile file_entries "$entries_file" \
     '{schemaVersion: $schema, source: $src, version: $ver, installed: $inst,
-      selection: {profile: $profile, components: $components}, files: $files}' >"$manifest_temp"
+      selection: {profile: $profile, components: $components},
+      files: ($file_entries
+        | reduce .[] as $entry ({}; . * $entry)
+        | to_entries
+        | sort_by(.key)
+        | from_entries)}' >"$manifest_temp"
   assert_manifest_not_link "$manifest_path"
   assert_within_target_root "$target_base" ".hve-tracking.json" "tracking manifest" >/dev/null
   mv -f "$manifest_temp" "$manifest_path"

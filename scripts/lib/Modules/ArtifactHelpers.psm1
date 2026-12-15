@@ -626,6 +626,29 @@ function Resolve-StrictSafeMaturity {
     return $fallback
 }
 
+function Get-LegacyArtifactSubpaths {
+    param([Parameter(Mandatory)][string]$Subpath)
+
+    $candidates = [System.Collections.Generic.List[string]]::new()
+    $candidates.Add($Subpath)
+    $parts = @($Subpath -split '/')
+    $flattened = $null
+    if ($parts[0] -eq 'skills' -and
+        ($parts.Count -ge 4 -or ($parts.Count -eq 3 -and $parts[2] -notmatch '\.[^/]+$'))) {
+        $flattened = (@($parts[0]) + @($parts[2..($parts.Count - 1)])) -join '/'
+    }
+    elseif ($parts[0] -eq 'agents' -and $parts.Count -ge 4 -and $parts[2] -eq 'subagents') {
+        $flattened = (@($parts[0]) + @($parts[3..($parts.Count - 1)])) -join '/'
+    }
+    elseif ($parts[0] -in @('agents', 'prompts', 'instructions') -and $parts.Count -ge 3) {
+        $flattened = (@($parts[0]) + @($parts[2..($parts.Count - 1)])) -join '/'
+    }
+    if ($flattened -and -not $candidates.Contains($flattened)) {
+        $candidates.Add($flattened)
+    }
+    return $candidates
+}
+
 function Resolve-CanonicalArtifactPath {
     <#
     .SYNOPSIS
@@ -664,30 +687,35 @@ function Resolve-CanonicalArtifactPath {
         return $direct
     }
 
-    $canonical = $normalized -replace '^\.github/plugins/', 'plugins/'
-    if ($canonical -ne $normalized) {
-        $canonicalFull = Join-Path $RepoRoot $canonical
-        if (Test-Path -LiteralPath $canonicalFull) {
-            return $canonicalFull
-        }
-        $legacyCanonical = $normalized -replace '^\.github/plugins/[^/]+/', '.github/'
-        $legacyFull = Join-Path $RepoRoot $legacyCanonical
-        if (Test-Path -LiteralPath $legacyFull) {
-            return $legacyFull
+    if ($normalized -match '^\.github/plugins/([^/]+)/(.+)$') {
+        $pluginName = $Matches[1]
+        $subpath = $Matches[2]
+        foreach ($candidateSubpath in (Get-LegacyArtifactSubpaths -Subpath $subpath)) {
+            $candidate = Join-Path $RepoRoot "plugins/$pluginName/$candidateSubpath"
+            if (Test-Path -LiteralPath $candidate) {
+                return $candidate
+            }
+            $legacyCandidate = Join-Path $RepoRoot ".github/$candidateSubpath"
+            if (Test-Path -LiteralPath $legacyCandidate) {
+                return $legacyCandidate
+            }
         }
     }
 
     if ($normalized -match '^\.github/(.+)$') {
         $subpath = $Matches[1]
+        $candidateSubpaths = @(Get-LegacyArtifactSubpaths -Subpath $subpath)
         foreach ($pluginsDir in @(
                 (Join-Path $RepoRoot 'plugins'),
                 (Join-Path $RepoRoot '.github/plugins')
             )) {
             if (Test-Path -LiteralPath $pluginsDir -PathType Container) {
                 foreach ($pluginDir in (Get-ChildItem -LiteralPath $pluginsDir -Directory | Sort-Object Name)) {
-                    $candidate = Join-Path $pluginDir.FullName $subpath
-                    if (Test-Path -LiteralPath $candidate) {
-                        return $candidate
+                    foreach ($candidateSubpath in $candidateSubpaths) {
+                        $candidate = Join-Path $pluginDir.FullName $candidateSubpath
+                        if (Test-Path -LiteralPath $candidate) {
+                            return $candidate
+                        }
                     }
                 }
             }

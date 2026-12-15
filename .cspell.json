@@ -1,6 +1,6 @@
 {
   "version": "0.2",
-  "language": "en",
+  "language": "en,en-GB",
   "ignorePaths": [
     "node_modules/**",
     "**/node_modules/**",
@@ -10,7 +10,8 @@
     "**/vendor/**",
     "dist/**",
     "build/**",
-    "plugins/**",
+    "**/.venv/**",
+    "**/tests/corpus/**",
     ".git/**",
     "**/.terraform/**",
     "**/.terraform.lock.hcl",

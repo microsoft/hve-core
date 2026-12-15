@@ -102,7 +102,7 @@ Copilot finds agents, skills, and instructions in a project's `.github/agents`, 
 3. Review component kinds and collisions before anything is written.
 4. Choose automatic source updates or a controlled pinned version.
 
-The installer copies the full set because agents load skills and instructions by name, and a partial set can leave an agent without what it needs to start. An earlier install that recorded a smaller set keeps upgrading that set.
+The installer copies the full set because agents load skills and instructions by name, and a partial set can leave an agent without what it needs to start. When an earlier install recorded a partial profile such as `custom`, the installer does not replay that partial selection. Instead, it stops before writing, explains that partial sets can omit required dependencies, and offers either to upgrade to the full current `all` set or to skip the upgrade.
 
 Agents, instructions, and complete skill directories go under their conventional `.github/agents`, `.github/instructions`, and `.github/skills` locations, and the installer records the result in `.hve-tracking.json` (schema version 2). Once your repository has its copies, uninstall the plugin or extension so Copilot does not load HVE Core twice.
 
