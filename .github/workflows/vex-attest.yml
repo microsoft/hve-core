@@ -36,14 +36,26 @@ jobs:
       - name: Checkout VEX document
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source-ref }}
           sparse-checkout: security/vex/hve-core.openvex.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Verify VEX source commit
+      - name: Verify trusted VEX event source
         shell: bash
         env:
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$EVENT_SHA" ]; then
+            echo "::error::Checked-out VEX source $CHECKED_OUT_SOURCE does not match trusted event commit $EVENT_SHA"
+            exit 1
+          fi
+
+      - name: Checkout authorized VEX source
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
           SOURCE_REF: ${{ inputs.source-ref }}
         run: |
           set -euo pipefail
@@ -51,9 +63,13 @@ jobs:
             echo '::error::source-ref must be a full lowercase commit SHA'
             exit 1
           fi
+          if [ "$SOURCE_REF" != "$EVENT_SHA" ]; then
+            git fetch --no-tags --depth 1 origin "$SOURCE_REF"
+            git checkout --detach "$SOURCE_REF"
+          fi
           CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
           if [ "$CHECKED_OUT_SOURCE" != "$SOURCE_REF" ]; then
-            echo "::error::Checked-out VEX source $CHECKED_OUT_SOURCE does not match $SOURCE_REF"
+            echo "::error::Authorized VEX source $CHECKED_OUT_SOURCE does not match $SOURCE_REF"
             exit 1
           fi
 

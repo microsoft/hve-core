@@ -314,10 +314,10 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         }
     }
 
-    It 'Binds the explicit checkout to the authorized source before execution' {
+    It 'Binds the trusted event checkout and any authorized recovery fetch' {
         $PackageSteps = @($script:Signer['jobs']['package']['steps'])
         $Checkout = @($PackageSteps | Where-Object { [string]$_['name'] -eq 'Checkout code' })[0]
-        [string]$Checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
+        $Checkout['with'].Contains('ref') | Should -BeFalse
         [bool]$Checkout['with']['persist-credentials'] | Should -BeFalse
 
         $StepNames = [string[]]@($PackageSteps | ForEach-Object { [string]$_['name'] })
@@ -326,9 +326,15 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $VerifyIndex | Should -Be ($CheckoutIndex + 1)
 
         $Verify = $PackageSteps[$VerifyIndex]
-        [string]$Verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ inputs.source-ref }}'
+        [string]$Verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ github.sha }}'
         [string]$Verify['run'] | Should -Match 'git rev-parse HEAD'
         [string]$Verify['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EXPECTED_SOURCE'
+
+        $Select = @($PackageSteps | Where-Object { [string]$_['name'] -eq 'Checkout authorized release source' })[0]
+        [string]$Select['env']['INPUT_SOURCE_REF'] | Should -BeExactly '${{ inputs.source-ref }}'
+        [string]$Select['run'] | Should -Match 'git fetch --no-tags --depth 1 origin'
+        [string]$Select['run'] | Should -Match 'git checkout --detach'
+        [string]$Select['run'] | Should -Match 'CHECKED_OUT_SOURCE.*INPUT_SOURCE_REF'
     }
 
     It 'Keeps privileged attestation checkout-free and release-write-free' {

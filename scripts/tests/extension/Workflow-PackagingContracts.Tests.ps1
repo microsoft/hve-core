@@ -1022,8 +1022,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
     }
 }
 
-# A caller-supplied ref selects a checked-out tree only after authorization has
-# bound it to the tag commit or the exact recovery source.
+# The checkout action never derives its ref from caller inputs. A later guarded
+# git step may fetch and select an exact authorized source after source validation.
 Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
     BeforeAll {
         $script:AuthorizationEnvironment = @{
@@ -1242,14 +1242,17 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string[]]@($exceptions[0]['purl']) | Should -Be @('pkg:githubactions/astral-sh/setup-uv')
     }
 
-    It 'Verifies the authorized signer checkout before source execution' {
+    It 'Verifies the trusted signer event checkout before source execution' {
         $document = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
         $checkout = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Checkout code'
-        [string]$checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
+        $checkout['with'].Contains('ref') | Should -BeFalse
         $verify = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Verify checked-out source'
-        [string]$verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ inputs.source-ref }}'
+        [string]$verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ github.sha }}'
         [string]$verify['run'] | Should -Match 'git rev-parse HEAD'
         [string]$verify['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EXPECTED_SOURCE'
+        $select = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Checkout authorized release source'
+        [string]$select['run'] | Should -Match 'git fetch --no-tags --depth 1 origin'
+        [string]$select['run'] | Should -Match 'git checkout --detach'
     }
 
     It 'Checks out the run commit for release verification' {
@@ -2047,9 +2050,11 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         [bool]$vex['on']['workflow_call']['inputs']['source-ref']['required'] | Should -BeTrue
         $steps = @($vex['jobs']['attest']['steps'])
         $checkout = $steps | Where-Object { [string]$_['name'] -eq 'Checkout VEX document' } | Select-Object -First 1
-        [string]$checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
-        [string]($steps | Where-Object { [string]$_['name'] -eq 'Verify VEX source commit' } |
-                Select-Object -First 1)['run'] | Should -Match 'CHECKED_OUT_SOURCE.*SOURCE_REF'
+        $checkout['with'].Contains('ref') | Should -BeFalse
+        [string]($steps | Where-Object { [string]$_['name'] -eq 'Verify trusted VEX event source' } |
+                Select-Object -First 1)['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EVENT_SHA'
+        [string]($steps | Where-Object { [string]$_['name'] -eq 'Checkout authorized VEX source' } |
+                Select-Object -First 1)['run'] | Should -Match 'git checkout --detach'
     }
 
     It 'Documents source-bound subject-specific verification without a plugin ZIP instruction' {

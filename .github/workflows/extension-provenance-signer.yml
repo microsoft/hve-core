@@ -308,18 +308,40 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.source-ref }}
           persist-credentials: false
 
       - name: Verify checked-out source
         shell: bash
         env:
-          EXPECTED_SOURCE: ${{ inputs.source-ref }}
+          EXPECTED_SOURCE: ${{ github.sha }}
         run: |
           set -euo pipefail
           CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
           if [ "$CHECKED_OUT_SOURCE" != "$EXPECTED_SOURCE" ]; then
-            echo "::error::Checked-out source $CHECKED_OUT_SOURCE does not match authorized event source $EXPECTED_SOURCE"
+            echo "::error::Checked-out source $CHECKED_OUT_SOURCE does not match trusted event source $EXPECTED_SOURCE"
+            exit 1
+          fi
+
+      - name: Checkout authorized release source
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          INPUT_RECOVERY_MODE: ${{ inputs.recovery-mode }}
+          INPUT_SOURCE_REF: ${{ inputs.source-ref }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_RECOVERY_MODE" = 'false' ]; then
+            if [ "$INPUT_SOURCE_REF" != "$EVENT_SHA" ]; then
+              echo "::error::Normal package source $INPUT_SOURCE_REF does not match event commit $EVENT_SHA"
+              exit 1
+            fi
+          else
+            git fetch --no-tags --depth 1 origin "$INPUT_SOURCE_REF"
+            git checkout --detach "$INPUT_SOURCE_REF"
+          fi
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$INPUT_SOURCE_REF" ]; then
+            echo "::error::Authorized source $CHECKED_OUT_SOURCE does not match $INPUT_SOURCE_REF"
             exit 1
           fi
 
