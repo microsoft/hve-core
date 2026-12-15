@@ -1624,7 +1624,7 @@ threats:
       UserThreatDescription: >-
         Attacker directs the user to a look-alike Mural consent page to harvest credentials or coerce a
         grant. Source: mural skill, bucket B1 (browser to loopback). Gaps: G-TLS-1. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
       source_skill: mural
       bucket: B1
       gap_ids: [G-TLS-1]
@@ -1643,7 +1643,7 @@ threats:
       UserThreatDescription: >-
         Cross-AS code confusion if the skill ever supports more than one authorization server. Source:
         mural skill, bucket B2 (CLI to Mural endpoints). Gaps: no gap-register entry covers this failure
-        mode. See .github/skills/experimental/mural/SECURITY.md.
+        mode. See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
   - id: OA-3
     target_ref: comp-loopback
@@ -1659,7 +1659,7 @@ threats:
       UserThreatDescription: >-
         Co-resident process races the loopback bind to intercept the authorization code. Source: mural
         skill, bucket B1 (browser to loopback). Gaps: no gap-register entry covers this failure mode.
-        See .github/skills/experimental/mural/SECURITY.md.
+        See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-4
     asset_ids: [asset-oauth-tokens]
     target_ref: comp-tokencache
@@ -1675,7 +1675,7 @@ threats:
       UserThreatDescription: >-
         Leaked client_secret allows an attacker to impersonate the registered OAuth client. Source:
         mural skill, bucket B3 (on-disk token cache). Gaps: no gap-register entry covers this failure
-        mode. See .github/skills/experimental/mural/SECURITY.md.
+        mode. See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
   - id: OA-5
     target_ref: comp-loopback
@@ -1691,7 +1691,7 @@ threats:
       UserThreatDescription: >-
         Forged callback binds the user session to an attacker's Mural account. Source: mural skill,
         bucket B1 (browser to loopback). Gaps: no gap-register entry covers this failure mode. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-6
     target_ref: ext-mural-as
     interaction_ref: flow-08
@@ -1706,7 +1706,7 @@ threats:
       UserThreatDescription: >-
         Observed authorization code replayed at the token endpoint. Source: mural skill, bucket B2 (CLI
         to Mural endpoints). Gaps: no gap-register entry covers this failure mode. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-7
     target_ref: comp-logsink
     interaction_ref: flow-14
@@ -1721,7 +1721,7 @@ threats:
       UserThreatDescription: >-
         No structured client-side audit record for OAuth lifecycle transitions. Source: mural skill,
         bucket B3 (on-disk token cache). Gaps: G-REP-1, G-REP-2. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
       source_skill: mural
       bucket: B3
       gap_ids: [G-REP-1, G-REP-2]
@@ -1739,7 +1739,7 @@ threats:
       UserThreatDescription: >-
         A log line emits a request/response body, headers, or URL containing sensitive fields. Source:
         mural skill, bucket B3 (on-disk token cache). Gaps: G-INF-1, G-INF-4. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
       source_skill: mural
       bucket: B3
       gap_ids: [G-INF-1, G-INF-4]
@@ -1757,7 +1757,7 @@ threats:
       UserThreatDescription: >-
         Authorization code in the redirect URL leaks via Referer header, history, or extensions. Source:
         mural skill, bucket B1 (browser to loopback). Gaps: no gap-register entry covers this failure
-        mode. See .github/skills/experimental/mural/SECURITY.md.
+        mode. See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-10
     asset_ids: [asset-oauth-tokens]
     target_ref: comp-tokencache
@@ -1773,7 +1773,7 @@ threats:
       UserThreatDescription: >-
         Another local user or process reads the credential cache file. Source: mural skill, bucket B3
         (on-disk token cache). Gaps: G-INF-2, G-INF-3. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
       source_skill: mural
       bucket: B3
@@ -1793,7 +1793,7 @@ threats:
       UserThreatDescription: >-
         Exfiltrated non-rotated refresh token yields access tokens until manual revocation. Source:
         mural skill, bucket B3 (on-disk token cache). Gaps: G-EOP-2. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
   - id: OA-12
     asset_ids: [asset-oauth-tokens]
@@ -1810,7 +1810,7 @@ threats:
       UserThreatDescription: >-
         Verifier leaks or has weak entropy, enabling code exchange by an interceptor. Source: mural
         skill, bucket B2 (CLI to Mural endpoints). Gaps: no gap-register entry covers this failure mode.
-        See .github/skills/experimental/mural/SECURITY.md.
+        See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
   - id: OA-13
     target_ref: ext-mural-as
@@ -1826,7 +1826,7 @@ threats:
       UserThreatDescription: >-
         Repeated authorization requests consume the Mural rate-limit budget and lock out the user.
         Source: mural skill, bucket B2 (CLI to Mural endpoints). Gaps: no gap-register entry covers this
-        failure mode. See .github/skills/experimental/mural/SECURITY.md.
+        failure mode. See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-14
     target_ref: ext-mural-as
     interaction_ref: flow-08
@@ -1841,7 +1841,7 @@ threats:
       UserThreatDescription: >-
         Concurrent skill processes race to refresh, hammering the token endpoint. Source: mural skill,
         bucket B2 (CLI to Mural endpoints). Gaps: no gap-register entry covers this failure mode. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-15
     target_ref: ext-mural-as
     interaction_ref: flow-42
@@ -1856,7 +1856,7 @@ threats:
       UserThreatDescription: >-
         Skill requests broader scopes than required or an attacker tampers with the scope parameter.
         Source: mural skill, bucket B1 (browser to loopback). Gaps: no gap-register entry covers this
-        failure mode. See .github/skills/experimental/mural/SECURITY.md.
+        failure mode. See .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
   - id: OA-16
     target_ref: ext-mural-api
     interaction_ref: flow-09
@@ -1871,7 +1871,7 @@ threats:
       UserThreatDescription: >-
         Stolen bearer token replayed against any Mural API endpoint (no proof-of-possession). Source:
         mural skill, bucket B1 (browser to loopback). Gaps: G-EOP-1, G-EOP-2. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
       source_skill: mural
       bucket: B1
       gap_ids: [G-EOP-1, G-EOP-2]
@@ -1889,7 +1889,7 @@ threats:
       UserThreatDescription: >-
         Non-rotated refresh token plus long TTL means recovery requires manual revocation. Source: mural
         skill, bucket B1 (browser to loopback). Gaps: G-EOP-2. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
       source_skill: mural
       bucket: B1
       gap_ids: [G-EOP-2]
@@ -1907,7 +1907,7 @@ threats:
       UserThreatDescription: >-
         A compromised or unpinned dependency could alter the runtime behavior of the Mural CLI or its
         OAuth helpers. Source: mural skill, bucket B2 (CLI to Mural endpoints). Gaps: G-SUP-1. See
-        .github/skills/experimental/mural/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/mural/SECURITY.md.
         Data sensitivity: confidential (Mural OAuth tokens and client secret).
       source_skill: mural
       bucket: B2
@@ -1930,7 +1930,7 @@ threats:
         skill, bucket B1 (CLI to Jira API). Gaps: G-REP-1, G-INF-1, G-EOP-1. See
         .github/skills/jira/jira/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: jira
+      source_skill: backlog
       bucket: B1
       gap_ids: [G-REP-1, G-INF-1, G-EOP-1]
   - id: JR-2
@@ -1965,7 +1965,7 @@ threats:
         A crafted base URL retargets authenticated requests to an attacker origin. Source: jira skill,
         bucket B1 (CLI to Jira API). Gaps: G-TLS-1. See .github/skills/jira/jira/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: jira
+      source_skill: backlog
       bucket: B1
       gap_ids: [G-TLS-1]
   - id: JR-4
@@ -1984,7 +1984,7 @@ threats:
         A hostile Jira response could embed secrets that leak if echoed verbatim. Source: jira skill,
         bucket B1 (CLI to Jira API). Gaps: G-SUP-1. See .github/skills/jira/jira/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: jira
+      source_skill: backlog
       bucket: B1
       gap_ids: [G-SUP-1]
   - id: JR-5
@@ -2052,7 +2052,7 @@ threats:
         gitlab skill, bucket B1 (CLI to GitLab API). Gaps: G-REP-1, G-INF-1, G-EOP-1. See
         .github/skills/gitlab/gitlab/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: gitlab
+      source_skill: git-workflow
       bucket: B1
       gap_ids: [G-REP-1, G-INF-1, G-EOP-1]
   - id: GL-2
@@ -2088,7 +2088,7 @@ threats:
         skill, bucket B1 (CLI to GitLab API). Gaps: G-SUP-1. See
         .github/skills/gitlab/gitlab/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: gitlab
+      source_skill: git-workflow
       bucket: B1
       gap_ids: [G-SUP-1]
   - id: GL-4
@@ -2124,7 +2124,7 @@ threats:
         skill, bucket B1 (CLI to GitLab API). Gaps: G-TLS-1. See
         .github/skills/gitlab/gitlab/SECURITY.md.
         Data sensitivity: confidential (Jira and GitLab personal access tokens).
-      source_skill: gitlab
+      source_skill: git-workflow
       bucket: B1
       gap_ids: [G-TLS-1]
   - id: GL-6
@@ -2176,7 +2176,7 @@ threats:
       UserThreatDescription: >-
         An exception embedding the key or SDK context could surface it in stderr or a log. Source:
         tts-voiceover skill, bucket B2 (environment and Entra credentials). Gaps: no gap-register entry
-        covers this failure mode. See .github/skills/experimental/tts-voiceover/SECURITY.md.
+        covers this failure mode. See .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
         Data sensitivity: confidential (Speaker-notes narration content).
   - id: TT-2
     asset_ids: [asset-speaker-notes]
@@ -2193,7 +2193,7 @@ threats:
       UserThreatDescription: >-
         The composed aad# authorization value could leak via debug print or traceback. Source:
         tts-voiceover skill, bucket B2 (environment and Entra credentials). Gaps: no gap-register entry
-        covers this failure mode. See .github/skills/experimental/tts-voiceover/SECURITY.md.
+        covers this failure mode. See .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
         Data sensitivity: confidential (Speaker-notes narration content).
   - id: TT-3
     target_ref: ext-azspeech
@@ -2208,8 +2208,8 @@ threats:
       UserThreatDescription: >-
         All narration text egresses to the Azure Speech region with no classification gate. Source:
         tts-voiceover skill, bucket B2 (environment and Entra credentials). Gaps: G-INF-1. See
-        .github/skills/experimental/tts-voiceover/SECURITY.md.
-      source_skill: tts-voiceover
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
+      source_skill: presentation-media-production
       bucket: B2
       gap_ids: [G-INF-1]
   - id: TT-4
@@ -2227,7 +2227,7 @@ threats:
       UserThreatDescription: >-
         Speaker-notes text interpolated into SSML could inject markup or control elements. Source:
         tts-voiceover skill, bucket B3 (untrusted content inputs). Gaps: no gap-register entry covers
-        this failure mode. See .github/skills/experimental/tts-voiceover/SECURITY.md.
+        this failure mode. See .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
         Data sensitivity: confidential (Speaker-notes narration content).
   - id: TT-5
     asset_ids: [asset-speaker-notes]
@@ -2244,9 +2244,9 @@ threats:
       UserThreatDescription: >-
         Content YAML is parsed as data through safe_load; presentation and timing XML parsing are retired. Source:
         tts-voiceover skill, bucket B3 (untrusted inputs). See
-        .github/skills/experimental/tts-voiceover/SECURITY.md.
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
         Data sensitivity: confidential (Speaker-notes narration content).
-      source_skill: tts-voiceover
+      source_skill: presentation-media-production
       bucket: B3
       gap_ids: []
   - id: TT-6
@@ -2263,9 +2263,9 @@ threats:
       UserThreatDescription: >-
         The broad credential chain could resolve to an unintended, more-privileged identity. Source:
         tts-voiceover skill, bucket B3 (untrusted content inputs). Gaps: G-EOP-1. See
-        .github/skills/experimental/tts-voiceover/SECURITY.md.
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
         Data sensitivity: confidential (Speaker-notes narration content).
-      source_skill: tts-voiceover
+      source_skill: presentation-media-production
       bucket: B3
       gap_ids: [G-EOP-1]
   - id: TT-7
@@ -2282,8 +2282,8 @@ threats:
       UserThreatDescription: >-
         A tampered region/endpoint could direct content and credential to an attacker endpoint. Source:
         tts-voiceover skill, bucket B1 (CLI to Azure Speech API). Gaps: G-TLS-1, G-SUP-1. See
-        .github/skills/experimental/tts-voiceover/SECURITY.md.
-      source_skill: tts-voiceover
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
+      source_skill: presentation-media-production
       bucket: B1
       gap_ids: [G-TLS-1, G-SUP-1]
   - id: VG-1
@@ -2301,8 +2301,8 @@ threats:
       UserThreatDescription: >-
         A crafted video stream could exercise a decoder defect within FFmpeg or ffprobe. Source:
         video-to-gif skill, bucket B1. Gaps: G-SUP-1. See
-        .github/skills/experimental/video-to-gif/SECURITY.md.
-      source_skill: video-to-gif
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
+      source_skill: presentation-media-production
       bucket: B1
       gap_ids: [G-SUP-1]
   - id: VG-2
@@ -2319,8 +2319,8 @@ threats:
       UserThreatDescription: >-
         A pathological input or large media file could consume resources before conversion completes.
         Source: video-to-gif skill, bucket B2. Gaps: G-INF-1. See
-        .github/skills/experimental/video-to-gif/SECURITY.md.
-      source_skill: video-to-gif
+        .github/plugins/planning/skills/media/presentation-media-production/SECURITY.md.
+      source_skill: presentation-media-production
       bucket: B2
       gap_ids: [G-INF-1]
   - id: CC-1
@@ -2337,11 +2337,11 @@ threats:
       Priority: Low
       UserThreatDescription: >-
         Customer or product prose emitted into content.yaml can be exposed in downstream decks. Source:
-        customer-card-render skill, bucket B2. Gaps: G-INF-1, G-SUP-1. See
-        .github/skills/experimental/customer-card-render/SECURITY.md.
-      source_skill: customer-card-render
+        customer-card-render skill, bucket B2. Gaps: G-INF-1. See
+        .github/plugins/planning/skills/design-thinking/design-thinking/SECURITY.md.
+      source_skill: design-thinking
       bucket: B2
-      gap_ids: [G-INF-1, G-SUP-1]
+      gap_ids: [G-INF-1]
   - id: GS-1
     target_ref: comp-ghscan
     interaction_ref: flow-19
@@ -2357,8 +2357,8 @@ threats:
       UserThreatDescription: >-
         A tampered PATH or host environment could cause the wrapper to invoke an unexpected gh binary or
         endpoint. Source: gh-code-scanning skill, bucket B1. Gaps: G-SUP-1, G-TLS-1. See
-        .github/skills/github/gh-code-scanning/SECURITY.md.
-      source_skill: gh-code-scanning
+        .github/plugins/trust-and-safety/skills/security/security/SECURITY.md.
+      source_skill: security
       bucket: B1
       gap_ids: [G-SUP-1, G-TLS-1]
   - id: GS-2
@@ -2376,8 +2376,8 @@ threats:
       UserThreatDescription: >-
         A crafted branch argument could alter the requested ref context even though the endpoint path
         remains constrained. Source: gh-code-scanning skill, bucket B1. Gaps: G-TAM-1. See
-        .github/skills/github/gh-code-scanning/SECURITY.md.
-      source_skill: gh-code-scanning
+        .github/plugins/trust-and-safety/skills/security/security/SECURITY.md.
+      source_skill: security
       bucket: B1
       gap_ids: [G-TAM-1]
   - id: VX-1
@@ -2396,7 +2396,7 @@ threats:
         A hostile issue body can misdrive the gate into skip or proceed outcomes that change AI-credit
         usage. Source: vex skill, bucket B1. Gaps: G-TAM-1, G-DOS-1. See
         .github/skills/security/vex/SECURITY.md.
-      source_skill: vex
+      source_skill: supply-chain
       bucket: B1
       gap_ids: [G-TAM-1, G-DOS-1]
   - id: AX-1
@@ -2453,7 +2453,7 @@ threats:
         multi-skill security posture. Source: security-planning skill, bucket B1. Gaps: G-TAM-1,
         G-TAM-2, G-TAM-3, G-INF-1, G-DOS-1. See
         .github/skills/project-planning/security-planning/SECURITY.md.
-      source_skill: security-planning
+      source_skill: security
       bucket: B1
       gap_ids: [G-TAM-1, G-TAM-2, G-TAM-3, G-INF-1, G-DOS-1]
   # ---- copilot-otel-metrics (B1 ingest, B2 at rest, B3 helpers, B4 image supply chain,
@@ -2477,7 +2477,7 @@ threats:
         Spans reach the receiver over plaintext HTTP carrying six directly observed content attributes,
         so redirecting otlpEndpoint away from loopback sends prompt text off the machine. Source:
         copilot-otel-metrics skill, bucket B1. Gaps: G-INF-1, G-TLS-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics)).
       source_skill: copilot-otel-metrics
       bucket: B1
@@ -2500,7 +2500,7 @@ threats:
       UserThreatDescription: >-
         Any local process submits spans and metrics under the copilot-chat service name with
         attacker-chosen service_version and session_id values. Source: copilot-otel-metrics skill,
-        bucket B1. Gaps: G-SPF-1. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        bucket B1. Gaps: G-SPF-1. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics)).
       source_skill: copilot-otel-metrics
       bucket: B1
@@ -2523,7 +2523,7 @@ threats:
         Unauthenticated ingest permits volumetric flooding, and a dropped delta metric was observed
         failing an entire batched write and discarding co-batched cumulative metrics. Source:
         copilot-otel-metrics skill, bucket B1. Gaps: G-DOS-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B1
       gap_ids: [G-DOS-1]
@@ -2547,7 +2547,7 @@ threats:
         Any local user with Docker or filesystem access reads the stored corpus, and docker compose down
         preserves the volume by design. The volume backs all five services the shipped stack runs:
         Prometheus, Tempo, Loki, Pyroscope, and Grafana. Source: copilot-otel-metrics skill, bucket B2.
-        Gaps: G-INF-1, G-INF-2. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        Gaps: G-INF-1, G-INF-2. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics)).
       source_skill: copilot-otel-metrics
       bucket: B2
@@ -2566,7 +2566,7 @@ threats:
       UserThreatDescription: >-
         No Tempo retention limit is configured, so a long-running stack can exhaust host disk. Source:
         copilot-otel-metrics skill, bucket B2. Gaps: G-INF-2. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B2
       gap_ids: [G-INF-2]
@@ -2587,7 +2587,7 @@ threats:
       UserThreatDescription: >-
         Grafana ships admin/admin and the skill does not change them, so any local process authenticates
         as the Grafana administrator. Source: copilot-otel-metrics skill, bucket B2. Gaps: G-SPF-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B2
       gap_ids: [G-SPF-1]
@@ -2609,7 +2609,7 @@ threats:
         The highest privilege in the stack is reachable with published default credentials, which is
         escalation within the stack though not beyond the host user. Source: copilot-otel-metrics skill,
         bucket B2. Gaps: G-EOP-1, G-SPF-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B2
       gap_ids: [G-EOP-1, G-SPF-1]
@@ -2630,7 +2630,7 @@ threats:
         A local process binding a stack port before the container does returns fabricated results, so
         verify.py reports a healthy stack that does not exist. Source: copilot-otel-metrics skill,
         bucket B3. Gaps: G-SPF-1, G-TLS-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B3
       gap_ids: [G-SPF-1, G-TLS-1]
@@ -2652,7 +2652,7 @@ threats:
         Label values, session ids, span attributes, and trace names read back by the helpers are
         attacker-controllable, so embedded text can be acted on as instruction rather than data. Source:
         copilot-otel-metrics skill, bucket B3. Gaps: G-SPF-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B3
       gap_ids: [G-SPF-1]
@@ -2671,7 +2671,7 @@ threats:
       UserThreatDescription: >-
         validate_dashboard.py imports with overwrite true, replacing any dashboard on the same uid.
         Source: copilot-otel-metrics skill, bucket B3. Gaps: G-TAM-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B3
       gap_ids: [G-TAM-1]
@@ -2693,7 +2693,7 @@ threats:
       UserThreatDescription: >-
         The image is tag-pinned with no digest pin and no signature verification, so a republished tag
         is pulled and run without challenge. Source: copilot-otel-metrics skill, bucket B4. Gaps:
-        G-SUP-1. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        G-SUP-1. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics)).
       source_skill: copilot-otel-metrics
       bucket: B4
@@ -2716,7 +2716,7 @@ threats:
       UserThreatDescription: >-
         A compromised image holds whatever authority the daemon grants, which is root-equivalent on a
         typical developer workstation. Source: copilot-otel-metrics skill, bucket B4. Gaps: G-SUP-1,
-        G-EOP-2. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        G-EOP-2. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics)).
       source_skill: copilot-otel-metrics
       bucket: B4
@@ -2739,7 +2739,7 @@ threats:
       UserThreatDescription: >-
         A naive parse-and-reserialize destroys user comments and formatting, and a concurrent VS Code
         write can overwrite the change. Source: copilot-otel-metrics skill, bucket B5. Gaps: G-TAM-2,
-        G-REP-1. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        G-REP-1. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Editor global settings document).
       source_skill: copilot-otel-metrics
       bucket: B5
@@ -2762,7 +2762,7 @@ threats:
       UserThreatDescription: >-
         The upsert requires reading the whole settings document, so endpoints, hostnames, and any tokens
         other extensions store there enter model context. Source: copilot-otel-metrics skill, bucket B5.
-        Gaps: G-INF-4. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        Gaps: G-INF-4. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Editor global settings document).
       source_skill: copilot-otel-metrics
       bucket: B5
@@ -2785,7 +2785,7 @@ threats:
         Running a generated compose or infrastructure file would convert file-write capability into
         root-equivalent or subscription-scoped execution with no human decision in between. Source:
         copilot-otel-metrics skill, bucket B6. Gaps: G-EOP-4. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B6
       gap_ids: [G-EOP-4]
@@ -2806,7 +2806,7 @@ threats:
       UserThreatDescription: >-
         A template granting by default would create a Monitoring Reader role assignment on the workspace
         without a deliberate operator choice. Source: copilot-otel-metrics skill, bucket B7. Gaps:
-        G-EOP-3. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        G-EOP-3. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B7
       gap_ids: [G-EOP-3]
@@ -2829,7 +2829,7 @@ threats:
         Every workstation presents the same static write-side credential with no per-user binding, so
         anything holding it submits telemetry indistinguishable from a real developer's. Source:
         copilot-otel-metrics skill, bucket B7. Gaps: G-INF-3. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
         Data sensitivity: confidential (Copilot telemetry corpus (prompt content and usage metrics), Application Insights fleet ingest connection string).
       source_skill: copilot-otel-metrics
       bucket: B7
@@ -2852,7 +2852,7 @@ threats:
         No submission is attributable to a user or device, and revoking the connection string means
         recreating the component and redistributing to the whole fleet. Source: copilot-otel-metrics
         skill, bucket B7. Gaps: G-INF-3. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B7
       gap_ids: [G-INF-3]
@@ -2874,7 +2874,7 @@ threats:
         Content-bearing span attributes reach shared storage readable by any Monitoring Reader unless
         they are removed before ingestion, and the removal is defeated by deleting the processor.
         Source: copilot-otel-metrics skill, bucket B7. Gaps: G-INF-1. See
-        .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B7
       gap_ids: [G-INF-1]
@@ -2895,7 +2895,7 @@ threats:
       UserThreatDescription: >-
         The shared credential permits unbounded ingestion against a billed backend, so the practical
         denial of service is financial rather than availability. Source: copilot-otel-metrics skill,
-        bucket B7. Gaps: G-DOS-2. See .github/skills/experimental/copilot-otel-metrics/SECURITY.md.
+        bucket B7. Gaps: G-DOS-2. See .github/plugins/experimentation/skills/experimental/copilot-otel-metrics/SECURITY.md.
       source_skill: copilot-otel-metrics
       bucket: B7
       gap_ids: [G-DOS-2]

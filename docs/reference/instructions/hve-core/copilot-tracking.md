@@ -35,5 +35,10 @@ references out of production code, documentation strings, and commit messages.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When creating an RPI plan and changes log for a feature task:
+
+```text
+Write the implementation plan and changes record for the report-export task under .copilot-tracking/.
+```
+
+With `copilot-tracking.instructions.md` applied, Copilot writes `.copilot-tracking/plans/2026-12-10/report-export-plan.md` and `.copilot-tracking/changes/2026-12-10/report-export-changes.md` with `<!-- markdownlint-disable-file -->`, stable `Pxx`/`Pxx-Txx` markers, relative Markdown links to workspace files, and no `.copilot-tracking/` references leaked into production source or commit messages.

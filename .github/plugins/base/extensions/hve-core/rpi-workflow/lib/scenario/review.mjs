@@ -19,7 +19,7 @@ export const review = {
             observed: 'src/offline/outbox.ts handleResponse treats 404 as transient; the item never leaves the queue.',
             impact: 'Battery and data drain on the device, and the inspector never learns the record is gone.',
             resolution: '404 and 410 are terminal; the item moves to Needs attention with a message; a test covers both.',
-            route: 'rpi-implement', decision: 'accepted', related: ['P02-T01', 'CH-003'],
+            route: 'implement', decision: 'accepted', related: ['P02-T01', 'CH-003'],
         },
         {
             id: 'RV-002', kind: 'acceptance', severity: 'medium', title: 'The sync status chip announces every retry',
@@ -28,7 +28,7 @@ export const review = {
             observed: 'src/inspections/SyncStatus.tsx writes the attempt count into the live region.',
             impact: 'Screen reader users hear a stream of repeated announcements.',
             resolution: 'The live region changes only on state transitions; the attempt count moves to visible text outside it.',
-            route: 'rpi-implement', decision: 'accepted', related: ['P04-T01', 'CH-008'],
+            route: 'implement', decision: 'accepted', related: ['P04-T01', 'CH-008'],
         },
         {
             id: 'RV-003', kind: 'acceptance', severity: 'medium', title: 'Keep both cannot be chosen with a keyboard in conflict review',
@@ -37,7 +37,7 @@ export const review = {
             observed: 'src/inspections/ConflictReview.tsx renders Keep both as a div with a click handler.',
             impact: 'Keyboard and screen reader users cannot keep both versions.',
             resolution: 'Keep both is a native button; a keyboard test covers all three choices.',
-            route: 'rpi-implement', decision: 'accepted', related: ['P02-T03', 'CH-005'],
+            route: 'implement', decision: 'accepted', related: ['P02-T03', 'CH-005'],
         },
         {
             id: 'RF-001', kind: 'refinement', dimension: 'Dependencies and SDKs', severity: 'medium', title: 'The outbox implements custom jitter backoff when retryWithBackoff already exists',
@@ -46,7 +46,7 @@ export const review = {
             observed: 'Delete scheduleNext and call retryWithBackoff from src/net/retry.ts.',
             impact: 'Removes 64 lines of duplicate timer state and one flaky fake-timer test suite.',
             resolution: 'outbox.ts uses retryWithBackoff and the duplicate backoff helper and test file are deleted.',
-            route: 'rpi-plan', decision: 'accepted', related: ['P02-T01', 'CH-003'],
+            route: 'plan', decision: 'accepted', related: ['P02-T01', 'CH-003'],
         },
         {
             id: 'RV-004', kind: 'acceptance', severity: 'low', title: 'The migration test skips the v1 to v3 path',
@@ -55,7 +55,7 @@ export const review = {
             observed: 'tests/offline/draft-store.test.ts has no v1 to v3 case.',
             impact: 'A device that skipped an update could fail to open its drafts.',
             resolution: 'A v1 to v3 migration test passes.',
-            route: 'rpi-implement', decision: 'accepted', related: ['P01-T01', 'CH-001'],
+            route: 'implement', decision: 'accepted', related: ['P01-T01', 'CH-001'],
         },
         {
             id: 'RF-002', kind: 'refinement', dimension: 'Documents and domain language', severity: 'low', title: 'Two offline sync notes duplicate the conflict rules in different folders',
@@ -64,7 +64,7 @@ export const review = {
             observed: 'Remove docs/offline-notes.md and keep merge rules once in src/inspections/README.md.',
             impact: 'Prevents conflicting guidance when merge behavior changes later.',
             resolution: 'docs/offline-notes.md is removed and src/inspections/README.md holds the single merge table.',
-            route: 'rpi-plan', decision: 'accepted', related: ['P02-T03', 'CH-005'],
+            route: 'plan', decision: 'accepted', related: ['P02-T03', 'CH-005'],
         },
         {
             id: 'RV-005', kind: 'acceptance', severity: 'low', title: 'The README does not explain the persistent storage request',
@@ -80,15 +80,15 @@ export const review = {
         { id: 'RD-001', subject: 'Decision participation', status: 'agent-owned', owner: 'review parent', rationale: 'Review decisions are agent-owned in this session.', minutes: 16 },
         { id: 'RD-002', subject: 'Review execution', status: 'Complete', owner: 'review parent', rationale: 'Every requirement, task, and validation result was assessed.', minutes: 12 },
         { id: 'RD-003', subject: 'Outcome', status: 'Defects found', owner: 'review parent', rationale: 'Five acceptance findings inside the accepted direction; one High.', minutes: 12 },
-        { id: 'RD-004', subject: 'RV-001', status: 'accepted', owner: 'rpi-plan', rationale: 'Infinite retries break FR-002 and waste battery.', minutes: 11 },
-        { id: 'RD-005', subject: 'RV-002', status: 'accepted', owner: 'rpi-plan', rationale: 'Breaks NFR-002.', minutes: 11 },
-        { id: 'RD-006', subject: 'RV-003', status: 'accepted', owner: 'rpi-plan', rationale: 'Keyboard access is required for conflict review.', minutes: 11 },
-        { id: 'RD-007', subject: 'RV-004', status: 'accepted', owner: 'rpi-plan', rationale: 'A missing upgrade path can strand drafts.', minutes: 11 },
+        { id: 'RD-004', subject: 'RV-001', status: 'accepted', owner: 'plan', rationale: 'Infinite retries break FR-002 and waste battery.', minutes: 11 },
+        { id: 'RD-005', subject: 'RV-002', status: 'accepted', owner: 'plan', rationale: 'Breaks NFR-002.', minutes: 11 },
+        { id: 'RD-006', subject: 'RV-003', status: 'accepted', owner: 'plan', rationale: 'Keyboard access is required for conflict review.', minutes: 11 },
+        { id: 'RD-007', subject: 'RV-004', status: 'accepted', owner: 'plan', rationale: 'A missing upgrade path can strand drafts.', minutes: 11 },
         { id: 'RD-008', subject: 'RV-005', status: 'deferred', owner: 'follow-up', rationale: 'Low impact; documentation only.', minutes: 10 },
         { id: 'FD-001', subject: 'Refinement execution', status: 'Complete', owner: 'refinement parent', rationale: 'Assessed all four subtractive lenses across touched code, tests, and docs.', minutes: 10 },
-        { id: 'FD-002', subject: 'RF-001', status: 'accepted', owner: 'rpi-plan', rationale: 'Reusing retryWithBackoff removes custom timer state while fixing RV-001.', minutes: 9.5 },
-        { id: 'FD-003', subject: 'RF-002', status: 'accepted', owner: 'rpi-plan', rationale: 'Deleting the extra note keeps merge rules in one place.', minutes: 9.5 },
-        { id: 'RD-009', subject: 'Continuation', status: 'rpi-plan', owner: 'RPI Agent', rationale: 'Accepted findings RV-001 to RV-004 and RF-001 to RF-002 become a new P05 follow-up phase.', minutes: 9 },
+        { id: 'FD-002', subject: 'RF-001', status: 'accepted', owner: 'plan', rationale: 'Reusing retryWithBackoff removes custom timer state while fixing RV-001.', minutes: 9.5 },
+        { id: 'FD-003', subject: 'RF-002', status: 'accepted', owner: 'plan', rationale: 'Deleting the extra note keeps merge rules in one place.', minutes: 9.5 },
+        { id: 'RD-009', subject: 'Continuation', status: 'plan', owner: 'RPI', rationale: 'Accepted findings RV-001 to RV-004 and RF-001 to RF-002 become a new P05 follow-up phase.', minutes: 9 },
     ],
     validation: [
         { check: 'npm test', scope: 'All units', status: 'passed', summary: '214 tests' },
@@ -135,6 +135,6 @@ export const sections = {
     },
     'followup-summary': {
         title: 'Summary',
-        markdown: 'Acceptance (`rpi-review`) and refinement (`rpi-refine`) findings are reconciled. Six accepted findings feed into planning for the next loop, while three optional items remain unscheduled.',
+        markdown: 'Acceptance (`review`) and refinement (`refine`) findings are reconciled. Six accepted findings feed into planning for the next loop, while three optional items remain unscheduled.',
     },
 };

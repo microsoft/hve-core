@@ -47,6 +47,9 @@ ignore:
   - "scripts/tests/**"
   - "logs/**"
   - ".github/extensions/**/tests/**"
+  - ".github/plugins/*/extensions/**/tests/**"
+  - ".github/skills/**/tests/**"
+  - ".github/plugins/*/skills/**/tests/**"
 
 comment:
   layout: "reach,diff,flags,files"
@@ -57,13 +60,17 @@ flags:
     paths:
       - "scripts/**"
       - ".github/skills/**/scripts/**"
+      - ".github/plugins/*/skills/**/scripts/**"
     carryforward: true
   pytest:
     paths:
       - ".github/skills/**/scripts/**"
+      - ".github/plugins/*/skills/**/scripts/**"
     carryforward: true
   node:
     paths:
       - ".github/skills/**/scripts/**"
+      - ".github/plugins/*/skills/**/scripts/**"
       - ".github/extensions/**"
+      - ".github/plugins/base/extensions/**"
     carryforward: true

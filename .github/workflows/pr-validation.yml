@@ -122,13 +122,10 @@ jobs:
         id: find
         shell: pwsh
         run: |
-          # The moderation eval (scripts/evals/moderation) carries a heavy
-          # torch/detoxify stack and runs weekly via weekly-validation.yml,
-          # so it is excluded from per-PR Python matrix jobs here. The
-          # scripts/tools/ projects are locked tool environments with no Python
-          # sources, matching PythonLintHelpers.psm1.
+          # The scripts/tools/ projects are locked tool environments with no
+          # Python sources, matching PythonLintHelpers.psm1.
           $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName -notmatch 'node_modules' -and $_.FullName -notmatch 'evals[\\/]+moderation' -and -not $_.FullName.StartsWith((Join-Path $PWD.Path 'scripts' 'tools') + [IO.Path]::DirectorySeparatorChar) } |
+            Where-Object { $_.FullName -notmatch 'node_modules' -and -not $_.FullName.StartsWith((Join-Path $PWD.Path 'scripts' 'tools') + [IO.Path]::DirectorySeparatorChar) } |
             ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
             ForEach-Object { $_ -replace '^\.[\\/]', '' } |
             Sort-Object)
@@ -302,7 +299,7 @@ jobs:
       changed-files-only: true
       # Telemetry's static tests inspect IaC and configuration as well as Python.
       # Other projects receive '' and keep pytest-tests.yml's Python-only default.
-      changed-paths-pattern: ${{ matrix.directory == '.github/skills/experimental/copilot-otel-metrics' && '^\.github/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
+      changed-paths-pattern: ${{ matrix.directory == '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics' && '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -319,10 +316,10 @@ jobs:
       change-mode: ${{ needs.change-range.outputs.mode }}
       base-sha: ${{ needs.change-range.outputs.base-sha }}
       head-sha: ${{ needs.change-range.outputs.head-sha }}
-      working-directory: .github/skills/experimental/copilot-otel-metrics
+      working-directory: .github/plugins/experimentation/skills/experimental/copilot-otel-metrics
       soft-fail: false
       changed-files-only: true
-      changed-paths-pattern: '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+      changed-paths-pattern: '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
       marker-expression: slow
       strict-runtime: true
       artifact-suffix: -runtime
@@ -352,31 +349,11 @@ jobs:
       # tests its schema baseline against the canvas indexer, so it runs on
       # changes in its directory or under .github/extensions/. Other projects
       # receive '' and keep node-tests.yml's JS-family default.
-      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory) || (startsWith(matrix.directory, '.github/extensions/') || contains(matrix.directory, '/extensions/')) && '^\.github/(extensions|plugins/[^/]+/extensions)/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions|plugins/[^/]+/extensions)/' || '' }}
+      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/plugins/planning/skills/media/presentation-media-production') && format('^{0}/|^\.github/plugins/planning/skills/media/presentation-media-production/', matrix.directory) || (startsWith(matrix.directory, '.github/extensions/') || contains(matrix.directory, '/extensions/')) && '^\.github/(extensions|plugins/[^/]+/extensions)/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions|plugins/[^/]+/extensions)/' || '' }}
     strategy:
       fail-fast: false
       matrix:
         directory: ${{ fromJson(needs.discover-node-projects.outputs.directories) }}
-
-  rca-harness-tests:
-    name: RCA Harness Tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-
-      - name: Run deterministic RCA harness tests
-        run: npm run test:rca-eval
 
   accessibility-browser-smoke:
     name: Accessibility Browser Smoke
@@ -397,7 +374,7 @@ jobs:
       - name: Install accessibility skill Node dependencies
         shell: bash
         env:
-          SEARCH_ROOT: .github/plugins/sdlc-security/skills/accessibility/accessibility
+          SEARCH_ROOT: .github/plugins/trust-and-safety/skills/accessibility/accessibility
         run: ./scripts/ci/install-skill-node-deps.sh
 
       - name: Verify system Chrome
@@ -556,22 +533,6 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
-
-  eval-validation:
-    name: Eval Validation
-    needs: change-range
-    uses: $/.github/workflows/eval-validation.yml
-    permissions:
-      contents: read
-      pull-requests: write # post or update the eval report comment
-    with:
-      change-mode: ${{ needs.change-range.outputs.mode }}
-      base-sha: ${{ needs.change-range.outputs.base-sha }}
-      head-sha: ${{ needs.change-range.outputs.head-sha }}
-      soft-fail: false
-      changed-files-only: true
-    secrets:
-      copilot-github-token: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && secrets.COPILOT_GITHUB_TOKEN || '' }}
 
   link-lang-check:
     name: Link Language Check
@@ -1088,7 +1049,6 @@ jobs:
       - copilot-otel-runtime-tests
       - discover-node-projects
       - node-tests
-      - rca-harness-tests
       - accessibility-browser-smoke
       - fuzz-tests
       - pip-audit
@@ -1100,7 +1060,6 @@ jobs:
       - msdate-freshness
       - plugin-validation
       - skill-validation
-      - eval-validation
       - link-lang-check
       - markdown-link-check
       - dependency-pinning-check

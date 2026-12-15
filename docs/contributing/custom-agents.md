@@ -3,7 +3,7 @@ title: 'Contributing Agents to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot agent files to hve-core'
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - contributing
@@ -337,7 +337,7 @@ Agents reach skills and instructions by name. Choose the mechanism by when the a
 | A skill later in the workflow       | List `skill` in `tools` and name the skill in the body, so the agent activates it by name.                                                                                              |
 | A path-specific instruction file    | Name the file in the body and have the agent read it with its read tool. Copilot applies an instruction that has `applyTo` only after a matching file is read or edited in the session. |
 
-Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also count toward an agent's cold-start budget when `scripts/linting/agent-cold-start-budgets.json` lists the agent, and `npm run lint:cold-start` enforces that budget.
+Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also add directly to cold-start context, so prefer on-demand skill activation unless a skill is needed on the first turn.
 
 The Security Planner loads its identity rules this way:
 

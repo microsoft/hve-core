@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Powershell/Powershell
-description: PowerShell scripting conventions
+description: "PowerShell 7.4+ scripting, module, copyright header, CI helper, and PSScriptAnalyzer conventions"
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-05
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                                      |
-|-------------|--------------------------------------------------------------------------------------------|
-| Kind        | instruction                                                                                |
-| Source      | `.github/plugins/sdlc/instructions/coding-standards/powershell/powershell.instructions.md` |
-| Invocation  | Applied automatically to `**/*.ps1, **/*.psm1, **/*.psd1`                                  |
-| Interactive | No                                                                                         |
+| Field       | Value                                                                                          |
+|-------------|------------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                    |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/powershell/powershell.instructions.md` |
+| Invocation  | Applied automatically to `**/*.ps1, **/*.psm1, **/*.psd1`                                      |
+| Interactive | No                                                                                             |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-PowerShell scripting conventions
+PowerShell 7.4+ scripting, module, copyright header, CI helper, and PSScriptAnalyzer conventions
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

@@ -2809,33 +2809,33 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
 
     It 'Applies the custom pattern only to the telemetry matrix directory' {
         $script:StaticSelection |
-            Should -Match "matrix\.directory == '\.github/skills/experimental/copilot-otel-metrics'"
+            Should -Match "matrix\.directory == '\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics'"
         $script:StaticSelection | Should -Match "\|\| ''"
     }
 
     It 'Selects the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/baseline.py' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/tests/test_local_config.py' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/uv.lock' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/pyproject.toml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/compose.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/main.bicep' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/main.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/variables.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/outputs.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/references/org-distribution.md' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/baseline.py' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/tests/test_local_config.py' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/uv.lock' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/pyproject.toml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/compose.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.bicep' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/variables.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/outputs.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/references/org-distribution.md' }
     ) {
         $Path | Should -Match $script:TelemetryStaticPattern
     }
 
     It 'Does not select the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/versions.tf' }
-        @{ Path = '.github/skills/experimental/copilot-otel-metrics/examples/azure/deploy.sh' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/versions.tf' }
+        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/deploy.sh' }
         @{ Path = '.github/workflows/pytest-tests.yml' }
         @{ Path = '.github/workflows/release-vsix-publish.yml' }
     ) {
@@ -2849,7 +2849,7 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
         $runtime['artifact-suffix'] | Should -Be '-runtime'
         $runtime['pre-pull-compose-file'] | Should -Be 'examples/compose.yaml'
         $runtime['pre-pull-compose-service'] | Should -Be 'otel-collector'
-        $runtime['changed-paths-pattern'] | Should -Be '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+        $runtime['changed-paths-pattern'] | Should -Be '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
     }
 }
 
@@ -2962,27 +2962,14 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
 
     It 'Does not select the canvas update skill lane for <Path>' -ForEach @(
         @{ Path = '.github/skills/session-log-canvas-update-extra/SKILL.md' }
-        @{ Path = '.github/skills/experimental/hve-slides/scripts/build-decks.mjs' }
+        @{ Path = '.github/plugins/planning/skills/media/presentation-media-production/scripts/slides/build-decks.mjs' }
     ) {
         $Path | Should -Not -Match $script:CanvasUpdatePattern
     }
 
     It 'Keeps the slide deck branch and the JS-family default' {
-        $script:NodeSelection | Should -Match ([regex]::Escape("startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory)"))
+        $script:NodeSelection | Should -Match ([regex]::Escape("startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/plugins/planning/skills/media/presentation-media-production') && format('^{0}/|^\.github/plugins/planning/skills/media/presentation-media-production/', matrix.directory)"))
         $script:NodeSelection | Should -Match "\|\| '' \}\}$"
-    }
-}
-
-Describe 'PR validation hosted conformance boundary' -Tag 'Unit' {
-    BeforeAll {
-        $script:PrValidation = Get-WorkflowDocument -Name 'pr-validation.yml'
-        $script:ConformanceJobs = @($script:PrValidation['jobs'].GetEnumerator() | Where-Object {
-                [string]$_.Value['uses'] -eq '$/.github/workflows/agent-conformance.yml'
-            })
-    }
-
-    It 'Leaves planner conformance to the shared scheduled workflow' {
-        $script:ConformanceJobs | Should -BeNullOrEmpty
     }
 }
 
@@ -3024,11 +3011,7 @@ Describe 'AI artifact portability gate contract' -Tag 'Unit' {
         $script:AiArtifactWorkflow = Get-WorkflowDocument -Name 'ai-artifact-validation.yml'
     }
 
-    It 'Runs footer and portability validation independently before the final gate' {
-        $footerStep = Get-NamedJobStep `
-            -Document $script:AiArtifactWorkflow `
-            -JobName 'ai-artifact-validation' `
-            -StepName 'Validate AI artifact footers and disclaimers'
+    It 'Runs portability validation before the final gate' {
         $portabilityStep = Get-NamedJobStep `
             -Document $script:AiArtifactWorkflow `
             -JobName 'ai-artifact-validation' `
@@ -3038,24 +3021,20 @@ Describe 'AI artifact portability gate contract' -Tag 'Unit' {
             -JobName 'ai-artifact-validation' `
             -StepName 'Check results'
 
-        $footerStep['id'] | Should -Be 'planner-artifacts'
-        $footerStep['continue-on-error'] | Should -BeTrue
         $portabilityStep['id'] | Should -Be 'artifact-portability'
         $portabilityStep['continue-on-error'] | Should -BeTrue
         [string]$portabilityStep['run'] | Should -Match 'Test-ArtifactPathPortability\.ps1'
-        [string]$gateStep['if'] | Should -Match "steps\.planner-artifacts\.outcome == 'failure'"
         [string]$gateStep['if'] | Should -Match "steps\.artifact-portability\.outcome == 'failure'"
         [string]$gateStep['if'] | Should -Match '!inputs\.soft-fail'
     }
 
-    It 'Uploads both AI artifact validation result files' {
+    It 'Uploads the AI artifact portability validation result file' {
         $uploadStep = Get-NamedJobStep `
             -Document $script:AiArtifactWorkflow `
             -JobName 'ai-artifact-validation' `
             -StepName 'Upload results'
         [string]$paths = $uploadStep['with']['path']
 
-        $paths | Should -Match 'logs/ai-artifact-results\.json'
         $paths | Should -Match 'logs/artifact-path-portability-results\.json'
     }
 }

@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { captureReview } from '../../../../skills/coding-standards/code-review/scripts/lib/snapshot.mjs';
 import { schedule, updateContext } from '../../../../skills/coding-standards/code-review/scripts/lib/operations.mjs';
 import { openReview } from '../lib/model.mjs';
+import { readWorkspaceModels } from '../lib/sessions.mjs';
 import { createCanvasServer } from '../lib/server.mjs';
 import { createRegistry } from '../lib/lifecycle.mjs';
 import { invokeAction } from '../lib/actions.mjs';
@@ -153,5 +154,151 @@ describe('contained canvas transport', () => {
         t.after(() => registry.closeAll());
         await invokeAction(registry, { instanceId: 'reviewer-panel', actionName: 'focus_item', input: { kind: 'perspective', id: 'privacy' } });
         assert.deepEqual([record.focus.kind, record.focus.id], ['perspective', 'privacy']);
+    });
+
+    it('auto-connects from waiting state via get_state (pageConnected=false) and SSE, and returns clean offline focus reason', async (t) => {
+        const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-review-auto-'));
+        t.after(() => fs.rm(workspace, { recursive: true, force: true }));
+        const source = await openReview(workspace, {});
+        const record = { source, focus: null, sessions: undefined, models: undefined, sessionOptions: undefined, server: null };
+        record.server = createCanvasServer(record, { pollMs: 20, log: () => {} });
+        const registry = createRegistry();
+        await registry.open('waiting-panel', async () => record);
+        t.after(() => registry.closeAll());
+        const call = (actionName, input) => invokeAction(registry, { instanceId: 'waiting-panel', actionName, input });
+
+        const waitingState = await call('get_state', {});
+        assert.equal(waitingState.waiting, true);
+        assert.equal(waitingState.reason, 'waiting-for-review');
+        assert.equal(waitingState.pageConnected, false);
+        await assert.rejects(call('focus_item', { kind: 'file', id: 'file-1' }), /Waiting for Code Review/);
+
+        // Capture writes review-state.json while no UI page is connected -> get_state refreshes from disk & auto-connects.
+        const captured = await captureReview(workspace, { kind: 'selected', selection: [{ path: 'hello.js', startLine: 1, endLine: 1, text: 'hi();' }] });
+        const liveState = await call('get_state', {});
+        assert.equal(liveState.waiting, false);
+        assert.equal(liveState.reviewId, captured.state.reviewId);
+        assert.equal(liveState.pageConnected, false);
+
+        // focus_item while offline returns { delivered: false, reason }.
+        const offlineFocus = await call('focus_item', { kind: 'file', id: 'file-1' });
+        assert.equal(offlineFocus.delivered, false);
+        assert.match(offlineFocus.reason, /No canvas page is connected/);
+
+        // Connect an SSE subscriber -> focus_item now reports delivered: true.
+        const html = await (await fetch(record.server.url)).text();
+        const token = /name="review-token" content="([^"]+)"/.exec(html)[1];
+        const controller = new AbortController();
+        t.after(() => controller.abort());
+        const events = await fetch(`${record.server.url}api/events`, { headers: { 'X-Review-Token': token }, signal: controller.signal });
+        const reader = events.body.getReader();
+        await reader.read();
+        const onlineFocus = await call('focus_item', { kind: 'file', id: 'file-1' });
+        assert.equal(onlineFocus.delivered, true);
+        await reader.cancel();
+        controller.abort();
+    });
+
+    it('supports set_models, workspace model-catalog discovery, set_sessions, /api/sessions, and preference feedback actions', async (t) => {
+        const sessionStateRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-session-root-'));
+        const wsA = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-ws-a-'));
+        const wsB = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-ws-b-'));
+        t.after(async () => {
+            await fs.rm(sessionStateRoot, { recursive: true, force: true });
+            await fs.rm(wsA, { recursive: true, force: true });
+            await fs.rm(wsB, { recursive: true, force: true });
+        });
+        const idA = '11111111-1111-4111-8111-111111111111';
+        const idB = '22222222-2222-4222-8222-222222222222';
+        await fs.mkdir(path.join(sessionStateRoot, idA), { recursive: true });
+        await fs.mkdir(path.join(sessionStateRoot, idB), { recursive: true });
+        await fs.writeFile(path.join(sessionStateRoot, idA, 'workspace.yaml'), `cwd: ${wsA}\nsummary: Review A\nbranch: feat/a\n`);
+        await fs.writeFile(path.join(sessionStateRoot, idB, 'workspace.yaml'), `cwd: ${wsB}\nsummary: Review B\nbranch: feat/b\n`);
+        await fs.mkdir(path.join(wsA, 'scripts', 'linting'), { recursive: true });
+        await fs.writeFile(path.join(wsA, 'scripts', 'linting', 'model-catalog.json'), JSON.stringify({
+            models: [{ id: 'gpt-6.2-sol', status: 'active' }, { id: 'old-model', status: 'deprecated' }],
+        }));
+        await captureReview(wsA, { kind: 'selected', selection: [{ path: 'a.js', startLine: 1, endLine: 1, text: 'a();' }] });
+
+        const sessionOptions = { root: sessionStateRoot };
+        const source = await openReview(wsA, { session: idA }, sessionOptions);
+        const record = { source, focus: null, sessions: [idA, idB], models: ['gemini-4-neon'], sessionOptions, server: null };
+        record.server = createCanvasServer(record, { pollMs: 20, log: () => {} });
+        const registry = createRegistry();
+        await registry.open('coord-panel', async () => record);
+        t.after(() => registry.closeAll());
+
+        const call = (actionName, input) => invokeAction(registry, { instanceId: 'coord-panel', actionName, input });
+        const setRes = await call('set_models', { models: ['claude-sonnet-5.5', 'gemini-4-neon'] });
+        assert.equal(setRes.models, 2);
+        const stateSummary = await call('get_state', {});
+        assert.deepEqual(stateSummary.availableModels, ['claude-sonnet-5.5', 'gemini-4-neon', 'gpt-6.2-sol']);
+
+        const html = await (await fetch(record.server.url)).text();
+        const token = /name="review-token" content="([^"]+)"/.exec(html)[1];
+        const headers = { 'X-Review-Token': token, 'Content-Type': 'application/json' };
+        const sessionsRes = await (await fetch(`${record.server.url}api/sessions`, { headers })).json();
+        assert.deepEqual(sessionsRes.sessions.map((s) => [s.id, s.hasReview, s.waiting]), [
+            [idA, true, false],
+            [idB, false, true],
+        ]);
+
+        // Route review-pref and save-instructions via /api/feedback.
+        const prefRes = await (await fetch(`${record.server.url}api/feedback`, {
+            method: 'POST', headers,
+            body: JSON.stringify({ action: 'review-pref', input: { revision: 0, scope: 'functional', target: 'new-session', subagents: 'use', model: 'gemini-4-neon', note: 'Check edge cases' } }),
+        })).json();
+        assert.equal(prefRes.items[0].kind, 'review-pref');
+        const saveRes = await (await fetch(`${record.server.url}api/feedback`, {
+            method: 'POST', headers,
+            body: JSON.stringify({ action: 'save-instructions', input: { revision: prefRes.revision, destination: 'agents-md', summary: 'Persist functional preferences.' } }),
+        })).json();
+        assert.equal(saveRes.items[1].kind, 'save-instructions');
+
+        // Switch to waiting session B via /api/show-session.
+        const switched = await (await fetch(`${record.server.url}api/show-session`, {
+            method: 'POST', headers, body: JSON.stringify({ session: idB }),
+        })).json();
+        assert.equal(switched.waiting, true);
+        assert.equal(switched.boundSession, idB);
+
+        const setSessionsRes = await call('set_sessions', { sessions: [idA] });
+        assert.equal(setSessionsRes.sessions, 1);
+    });
+
+    it('memoizes readWorkspaceModels by real path, mtime, and size while preserving symlink checks', async (t) => {
+        const ws = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-models-cache-'));
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-models-out-'));
+        t.after(async () => {
+            await fs.rm(ws, { recursive: true, force: true });
+            await fs.rm(outside, { recursive: true, force: true });
+        });
+        const catalogDir = path.join(ws, 'scripts', 'linting');
+        const catalogPath = path.join(catalogDir, 'model-catalog.json');
+        await fs.mkdir(catalogDir, { recursive: true });
+        await fs.writeFile(catalogPath, JSON.stringify({ models: [{ id: 'gpt-6.2-sol', status: 'ga' }] }));
+
+        let reads = 0;
+        const trackedFs = {
+            readFile: async (...args) => {
+                reads += 1;
+                return fs.readFile(...args);
+            },
+        };
+        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gpt-6.2-sol']);
+        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gpt-6.2-sol']);
+        assert.equal(reads, 1, 'second unchanged read should hit the memoization cache');
+
+        // Mutating the catalog changes size/mtime and invalidates the cache immediately.
+        await fs.writeFile(catalogPath, JSON.stringify({ models: [{ id: 'gpt-6.2-sol', status: 'ga' }, { id: 'gemini-4-neon', status: 'ga' }] }));
+        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gemini-4-neon', 'gpt-6.2-sol']);
+        assert.equal(reads, 2);
+
+        // Replacing with a symlink is still rejected before cache lookup.
+        const outsideFile = path.join(outside, 'model-catalog.json');
+        await fs.writeFile(outsideFile, JSON.stringify({ models: [{ id: 'escaped-model', status: 'ga' }] }));
+        await fs.rm(catalogPath);
+        await fs.symlink(outsideFile, catalogPath);
+        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), []);
     });
 });

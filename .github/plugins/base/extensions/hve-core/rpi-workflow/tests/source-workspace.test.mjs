@@ -21,6 +21,7 @@ import {
     MAX_FILE_BYTES,
     readContained,
     readGit,
+    readWorkspaceModels,
     resolveState,
     resolveTask,
     resolveWorkspace,
@@ -309,6 +310,10 @@ describe('loading and importing a task', () => {
         assert.equal(documentName('.copilot-tracking/changes/2026-10-28/task-board-polish-changes.md', 'changes'), 'task-board-polish');
         assert.equal(documentName('.copilot-tracking/reviews/logs/2026-10-28/task-board-polish-review-3.md', 'review'), 'task-board-polish', 'a new review of the same work names it');
         assert.equal(documentName('.copilot-tracking/research/2026-10-27/old-work-research-2.md', 'research'), 'old-work-research-2', 'a trailing number stays in the name');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-walkthrough.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-walkthrough-2.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-decisions.md', 'walkthrough'), 'task-board-polish');
+        assert.equal(documentName('.copilot-tracking/walkthroughs/2026-10-28/task-board-polish-decisions-2.md', 'walkthrough'), 'task-board-polish');
         assert.equal(documentName('notes/plan.md', 'plan'), 'plan');
     });
 
@@ -438,14 +443,14 @@ describe('loading and importing a task', () => {
             '* What to remove or rework: Call retryWithBackoff directly.',
             '* Impact: Cuts 20 lines.',
             '* Resolution condition: Custom wrapper removed.',
-            '* Proposed destination: rpi-plan',
+            '* Proposed destination: plan',
             '* Smallest useful next action: Remove wrapper.',
             '',
             '## Parent Decision Record',
             '### Decision History',
             '| Event | Subject | Decision source | Status or value | Proposed destination | Final destination | Owner | More information needed | Smallest next action | Rationale |',
             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-            '| FD-001 | RF-001 | agent | accepted | rpi-plan | rpi-plan | rpi-plan | none | Remove wrapper | Simpler |',
+            '| FD-001 | RF-001 | agent | accepted | plan | plan | plan | none | Remove wrapper | Simpler |',
             '',
         ].join('\n');
         await fs.writeFile(path.join(dual, earlyRefinement), refinementText);
@@ -534,6 +539,81 @@ describe('loading and importing a task', () => {
         await assert.rejects(loadTask(brokenWorkspace, PATHS.rootState, NOW), { code: 'source_invalid' });
     });
 
+    it('suppresses ENOENT warnings for pending pre-recorded artifact_paths on active tasks and loads once created', async () => {
+        const pendingDir = path.join(tmp, 'pending-artifact');
+        await writeFixtureWorkspace(pendingDir);
+        const pendingPlan = '.copilot-tracking/plans/2026-12-11/teams-request-approval-plan.md';
+        await writeJson(pendingDir, PATHS.rootState, {
+            ...ROOT_STATE,
+            active_phase: 'Research',
+            status: 'active',
+            artifact_paths: { research: PATHS.research, plan: pendingPlan, critique: null, changes: null, review: null },
+        });
+        const ws = await resolveWorkspace([pendingDir]);
+        const beforeCreate = await loadTask(ws, PATHS.rootState, NOW);
+        assert.deepEqual(beforeCreate.warnings, [], 'no warning for pre-recorded plan not yet written');
+        assert.ok(beforeCreate.watched.includes(pendingPlan), 'pending artifact path stays watched');
+
+        await fs.mkdir(path.dirname(path.join(pendingDir, pendingPlan)), { recursive: true });
+        await fs.writeFile(path.join(pendingDir, pendingPlan), PLAN);
+        const afterCreate = await loadTask(ws, PATHS.rootState, NOW);
+        assert.deepEqual(afterCreate.warnings, []);
+        assert.ok(afterCreate.session.plan.phases.length >= 1);
+    });
+
+    it('reads active model IDs from optional scripts/linting/model-catalog.json, memoizes hits, and invalidates on edits, deletions, or symlinks', async (t) => {
+        const emptyRepo = path.join(tmp, 'no-catalog');
+        await fs.mkdir(emptyRepo, { recursive: true });
+        assert.deepEqual(await readWorkspaceModels(emptyRepo), []);
+
+        const withCatalog = path.join(tmp, 'with-catalog');
+        const catalogPath = path.join(withCatalog, 'scripts', 'linting', 'model-catalog.json');
+        await fs.mkdir(path.dirname(catalogPath), { recursive: true });
+        await fs.writeFile(catalogPath, JSON.stringify({
+            models: [
+                { id: 'gemini-4-neon', status: 'ga' },
+                { id: 'gemini-4-hydrogen', status: 'preview' },
+                { id: 'old-model-1', status: 'deprecated' },
+            ],
+        }));
+
+        let reads = 0;
+        const countingFs = {
+            readFile: (...args) => {
+                reads += 1;
+                return fs.readFile(...args);
+            },
+        };
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.equal(reads, 1, 'reads catalog once on initial load');
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
+        assert.equal(reads, 1, 'serves unchanged catalog from cache without re-reading');
+
+        // Edit catalog -> invalidates cache immediately
+        await fs.writeFile(catalogPath, JSON.stringify({
+            models: [
+                { id: 'claude-sonnet-5.5', status: 'ga' },
+                { id: 'gemini-4-carbon', status: 'ga' },
+                { id: 'retired-model', status: 'retired' },
+            ],
+        }));
+        const bumped = new Date(Date.now() + 5000);
+        await fs.utimes(catalogPath, bumped, bumped);
+        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['claude-sonnet-5.5', 'gemini-4-carbon']);
+        assert.equal(reads, 2, 're-reads catalog after modification');
+
+        // Delete catalog -> returns [] immediately
+        await fs.rm(catalogPath);
+        assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
+
+        // Replace with symlink -> trust boundary rejects immediately without serving stale cache
+        const outsideCatalog = path.join(tmp, 'outside-model-catalog.json');
+        await fs.writeFile(outsideCatalog, JSON.stringify({ models: [{ id: 'leaked-model', status: 'ga' }] }));
+        if (await symlinkOrSkip(t, outsideCatalog, catalogPath, 'file')) {
+            assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
+        }
+    });
+
     it('changes the signature when a watched file, a state in the session, or a skipped file changes', async () => {
         const loaded = await loadTask(workspace, PATHS.rootState, NOW);
         const first = await sourceSignature(workspace, loaded.watched, SESSION_KEY);
@@ -573,6 +653,42 @@ describe('loading and importing a task', () => {
         assert.equal(merged.session.scenario.userChanges, 1, 'the source update is not a user change');
         assert.match(merged.session.sections['plan-unknowns'].markdown, /45 days/);
         store.close();
+    });
+
+    it('surfaces challenge and walkthrough arrays in session.documents when present in state.json', async () => {
+        const optDir = path.join(tmp, 'optional-docs');
+        await writeFixtureWorkspace(optDir);
+        const challengePath = '.copilot-tracking/challenges/2026-01-15/trail-maps-challenge.md';
+        const walkthroughPath = '.copilot-tracking/walkthroughs/2026-01-15/trail-maps-walkthrough.md';
+        await fs.mkdir(path.dirname(path.join(optDir, challengePath)), { recursive: true });
+        await fs.mkdir(path.dirname(path.join(optDir, walkthroughPath)), { recursive: true });
+        await fs.writeFile(path.join(optDir, challengePath), '# Challenge: Tile cache scope\n\nScoped decisions.\n');
+        await fs.writeFile(path.join(optDir, walkthroughPath), '# Walkthrough: Offline sync tour\n\nGuided walk.\n');
+        await writeJson(optDir, PATHS.rootState, {
+            ...ROOT_STATE,
+            artifact_paths: { ...ROOT_STATE.artifact_paths, challenge: challengePath, walkthrough: walkthroughPath },
+            documents: {
+                challenge: [challengePath],
+                research: [PATHS.research],
+                plan: [PATHS.plan],
+                critique: [PATHS.critique],
+                changes: [PATHS.changes],
+                review: [PATHS.review],
+                walkthrough: [walkthroughPath],
+            },
+        });
+        const loaded = await loadTask(await resolveWorkspace([optDir]), PATHS.rootState, NOW);
+        assert.equal(loaded.session.documents.challenge.length, 1);
+        assert.deepEqual(
+            [loaded.session.documents.challenge[0].path, loaded.session.documents.challenge[0].title, loaded.session.documents.challenge[0].current],
+            [challengePath, 'Tile cache scope', true],
+        );
+        assert.equal(loaded.session.documents.walkthrough.length, 1);
+        assert.deepEqual(
+            [loaded.session.documents.walkthrough[0].path, loaded.session.documents.walkthrough[0].title, loaded.session.documents.walkthrough[0].current],
+            [walkthroughPath, 'Offline sync tour', true],
+        );
+        assert.ok(Array.isArray(loaded.session.documents.plan) && Array.isArray(loaded.session.documents.review));
     });
 });
 

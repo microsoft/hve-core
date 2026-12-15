@@ -1,9 +1,9 @@
 ---
 title: accessibility
-description: "Consolidated accessibility skill entrypoint for WCAG 2.2, ARIA Authoring Practices, cognitive accessibility, Section 508, EN 301 549, design intent verification, and the Accessibility Planner workflow."
-sidebar_position: 2
+description: "Accessibility planning, WCAG 2.2 / ARIA APG / COGA / Section 508 / EN 301 549 reviews, coverage matrices, runtime probes, and design-intent verification."
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - skill
@@ -11,18 +11,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                              |
-|-------------|--------------------------------------------------------------------|
-| Kind        | skill                                                              |
-| Source      | `.github/plugins/sdlc-security/skills/accessibility/accessibility` |
-| Invocation  | Loaded on demand by referencing agents                             |
-| Interactive | No                                                                 |
+| Field       | Value                                                                           |
+|-------------|---------------------------------------------------------------------------------|
+| Kind        | skill                                                                           |
+| Source      | `.github/plugins/trust-and-safety/skills/accessibility/accessibility`           |
+| Invocation  | Invoked directly as `/accessibility`, or loaded on demand by referencing agents |
+| Interactive | No                                                                              |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Consolidated accessibility skill entrypoint for WCAG 2.2, ARIA Authoring Practices, cognitive accessibility, Section 508, EN 301 549, design intent verification, and the Accessibility Planner workflow.
+Accessibility planning, WCAG 2.2 / ARIA APG / COGA / Section 508 / EN 301 549 reviews, coverage matrices, runtime probes, and design-intent verification.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

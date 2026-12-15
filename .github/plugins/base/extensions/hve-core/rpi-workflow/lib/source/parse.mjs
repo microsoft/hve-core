@@ -2,6 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 import {
+    EXECUTION_SUBAGENTS,
+    EXECUTION_TARGETS,
+    ISOLATION_MODES,
+    OPTIONAL_SKILL_DECIDED_BY,
+    OPTIONAL_SKILL_STATUSES,
+    OPTIONAL_SKILLS,
+    PHASES,
+} from '../model.mjs';
+import {
     bodyOf,
     checkboxHeading,
     codeBlocks,
@@ -190,7 +199,107 @@ function taskLink(value) {
     return { taskId, taskSlug: str(link.task_slug) ?? taskId, statePath };
 }
 
-const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement']);
+export const ARTIFACT_KINDS = Object.freeze(['research', 'plan', 'critique', 'changes', 'review', 'refinement', 'challenge', 'walkthrough']);
+
+function parseOptionalSkills(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('optional_skills is not an object.');
+        return null;
+    }
+    const parsed = {};
+    for (const key of OPTIONAL_SKILLS) {
+        const entry = raw[key];
+        if (entry === undefined || entry === null) continue;
+        if (!isObject(entry)) {
+            warnings.push(`optional_skills.${key} is not an object.`);
+            continue;
+        }
+        const statusRaw = str(entry.status)?.toLowerCase() ?? null;
+        if (statusRaw && !OPTIONAL_SKILL_STATUSES.includes(statusRaw)) {
+            warnings.push(`optional_skills.${key} has unrecognized status "${entry.status}".`);
+        }
+        const decidedRaw = str(entry.decided_by ?? entry.decidedBy)?.toLowerCase() ?? null;
+        if (decidedRaw && !OPTIONAL_SKILL_DECIDED_BY.includes(decidedRaw)) {
+            warnings.push(`optional_skills.${key} has unrecognized decided_by "${entry.decided_by ?? entry.decidedBy}".`);
+        }
+        parsed[key] = {
+            status: statusRaw && OPTIONAL_SKILL_STATUSES.includes(statusRaw) ? statusRaw : null,
+            decidedBy: decidedRaw && OPTIONAL_SKILL_DECIDED_BY.includes(decidedRaw) ? decidedRaw : null,
+            reason: str(entry.reason),
+        };
+    }
+    return parsed;
+}
+
+function parseExecutionPlan(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('execution_plan is not an object.');
+        return null;
+    }
+    const parsed = {};
+    for (const [rawKey, entry] of Object.entries(raw)) {
+        const key = labelKey(rawKey) === 'follow-up' ? 'followup' : labelKey(rawKey);
+        if (!PHASES.includes(key)) continue;
+        if (entry === undefined || entry === null) continue;
+        if (!isObject(entry)) {
+            warnings.push(`execution_plan.${rawKey} is not an object.`);
+            continue;
+        }
+        const targetRaw = str(entry.target)?.toLowerCase() ?? null;
+        if (targetRaw && !EXECUTION_TARGETS.includes(targetRaw)) {
+            warnings.push(`execution_plan.${key} has unrecognized target "${entry.target}".`);
+        }
+        const subagentsRaw = str(entry.subagents)?.toLowerCase() ?? null;
+        if (subagentsRaw && !EXECUTION_SUBAGENTS.includes(subagentsRaw)) {
+            warnings.push(`execution_plan.${key} has unrecognized subagents "${entry.subagents}".`);
+        }
+        parsed[key] = {
+            target: targetRaw && EXECUTION_TARGETS.includes(targetRaw) ? targetRaw : 'current-session',
+            subagents: subagentsRaw && EXECUTION_SUBAGENTS.includes(subagentsRaw) ? subagentsRaw : 'auto',
+            model: str(entry.model),
+            note: str(entry.note),
+        };
+    }
+    return parsed;
+}
+
+function parseExecutionMetadata(raw, warnings) {
+    if (raw === undefined || raw === null) return null;
+    if (!isObject(raw)) {
+        warnings.push('execution_metadata is not an object.');
+        return null;
+    }
+    const isolation = (field, value) => {
+        const normalized = str(value)?.toLowerCase() ?? null;
+        if (!normalized) return null;
+        if (!ISOLATION_MODES.includes(normalized)) {
+            warnings.push(`execution_metadata.${field} has unrecognized isolation mode "${value}".`);
+            return null;
+        }
+        return normalized;
+    };
+    const runsRaw = raw.subagent_runs ?? raw.subagentRuns;
+    if (runsRaw !== undefined && runsRaw !== null && !Array.isArray(runsRaw)) {
+        warnings.push('execution_metadata.subagent_runs is not a list.');
+    }
+    const subagentRuns = objects(runsRaw).map((entry) => ({
+        phase: str(entry.phase),
+        skill: str(entry.skill),
+        agent: str(entry.agent),
+        model: str(entry.model),
+        reasoningEffort: str(entry.reasoning_effort ?? entry.reasoningEffort),
+        contextTier: str(entry.context_tier ?? entry.contextTier),
+        isolated: typeof entry.isolated === 'boolean' ? entry.isolated : null,
+    }));
+    return {
+        reviewIsolation: isolation('review_isolation', raw.review_isolation ?? raw.reviewIsolation),
+        critiqueIsolation: isolation('critique_isolation', raw.critique_isolation ?? raw.critiqueIsolation),
+        refineIsolation: isolation('refine_isolation', raw.refine_isolation ?? raw.refineIsolation),
+        subagentRuns,
+    };
+}
 
 /**
  * Every document of each kind, in creation order. `artifact_paths` names the document the
@@ -247,7 +356,16 @@ export function parseState(raw) {
     })).filter((item) => item.task);
     if (!str(doc.task_id)) warnings.push('The state file has no task_id.');
     const artifacts = Object.fromEntries(ARTIFACT_KINDS.map((key) => [key, str(paths[key])]));
+    const rawDocs = isObject(doc.documents) ? doc.documents : null;
+    const declaredDocuments = ARTIFACT_KINDS.filter((key) => Boolean(artifacts[key]) || (rawDocs !== null && Object.prototype.hasOwnProperty.call(rawDocs, key)));
     const documents = documentsOf(doc.documents, artifacts, warnings);
+    const optionalSkills = parseOptionalSkills(doc.optional_skills, warnings);
+    const executionPlan = parseExecutionPlan(doc.execution_plan, warnings);
+    const executionMetadata = parseExecutionMetadata(doc.execution_metadata, warnings);
+    const rawModels = doc.available_models ?? doc.availableModels;
+    const availableModels = Array.isArray(rawModels)
+        ? [...new Set(rawModels.map(str).filter((value) => Boolean(value) && value.length <= 120))]
+        : [];
     return {
         taskId: str(doc.task_id),
         taskSlug: str(doc.task_slug) ?? str(doc.task_id),
@@ -260,6 +378,11 @@ export function parseState(raw) {
         sessionStatus: str(doc.session_status),
         artifacts,
         documents,
+        declaredDocuments,
+        optionalSkills,
+        executionPlan,
+        executionMetadata,
+        availableModels,
         decisions: objects(doc.confirmed_decisions).map((item) => ({ decision: str(item.decision) ?? '', status: str(item.status) ?? '', evidence: str(item.evidence) ?? '' })),
         blockers: objects(doc.blockers).map((item, index) => ({ id: str(item.id) ?? `B${index + 1}`, summary: str(item.summary) ?? '', resolution: str(item.resolution) ?? '' })),
         nextAction: doc.next_action && typeof doc.next_action === 'object' ? { phase: str(doc.next_action.phase), action: str(doc.next_action.action) ?? '' } : null,

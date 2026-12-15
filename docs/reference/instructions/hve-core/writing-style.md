@@ -1,9 +1,9 @@
 ---
 title: Hve Core/Writing Style
-description: "Writing style conventions for voice, tone, and language in markdown content"
-sidebar_position: 6
+description: "Writing style conventions for voice, tone, clarity, and language in Markdown content"
+sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                      |
-|-------------|----------------------------------------------------------------------------|
-| Kind        | instruction                                                                |
-| Source      | `.github/plugins/sdlc/instructions/hve-core/writing-style.instructions.md` |
-| Invocation  | Applied automatically to `**/*.md`                                         |
-| Interactive | No                                                                         |
+| Field       | Value                                                                          |
+|-------------|--------------------------------------------------------------------------------|
+| Kind        | instruction                                                                    |
+| Source      | `.github/plugins/delivery/instructions/hve-core/writing-style.instructions.md` |
+| Invocation  | Applied automatically to `**/*.md`                                             |
+| Interactive | No                                                                             |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Writing style conventions for voice, tone, and language in markdown content
+Writing style conventions for voice, tone, clarity, and language in Markdown content
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

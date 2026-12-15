@@ -3,7 +3,7 @@ title: Contributing Skills to HVE Core
 description: Requirements and standards for contributing skill packages to hve-core
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - skills
@@ -145,13 +145,13 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 
 **`disable-model-invocation`** (boolean, optional)
 
-| Property   | Value                                                                                                        |
-|------------|--------------------------------------------------------------------------------------------------------------|
-| Purpose    | Controls whether Copilot automatically loads the skill via semantic matching                                 |
-| Default    | `false`                                                                                                      |
-| When false | Copilot loads the skill automatically when the task description semantically matches the `description` field |
-| When true  | Skill loads only when a user types its `/skill-name` slash command                                           |
-| Use case   | Set `true` for skills with high token cost or niche applicability that should not load automatically         |
+| Property   | Value                                                                                                                                                                             |
+|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                              |
+| Default    | `false`                                                                                                                                                                           |
+| When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                              |
+| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload        |
+| Use case   | Reserve for strictly human-triggered skills (`investigation` and the 4 `hve-experimentation` skills) or internal `.agent.md`-preloaded skills; keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
 
@@ -199,14 +199,17 @@ Recognized metadata fields:
 
 ### Invocation Control Matrix
 
-| `user-invocable` | `disable-model-invocation` | `/` Menu | Semantic Loading | Invocation Method                                                   |
-|------------------|----------------------------|----------|------------------|---------------------------------------------------------------------|
-| `true` (default) | `false` (default)          | Yes      | Yes              | Automatic + manual                                                  |
-| `true`           | `true`                     | Yes      | No               | Manual `/skill-name` only                                           |
-| `false`          | `false`                    | No       | Yes              | Semantic match, `skills:` preload, or activation by name            |
-| `false`          | `true`                     | No       | No               | Neither the `/` menu nor the model loads it; avoid this combination |
+| `user-invocable` | `disable-model-invocation` | `/` Menu | `skill()` / Semantic Loading | Invocation Method                                                                                                   |
+|------------------|----------------------------|----------|------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `true` (default) | `false` (default)          | Yes      | Yes                          | Automatic, `skill()` from parent/coordinator or `general-purpose` subagents, and manual `/skill-name`               |
+| `true`           | `true`                     | Yes      | No (blocked)                 | Direct human `/skill-name` or `.agent.md` `skills:` preload only (`investigation` and opt-in `hve-experimentation`) |
+| `false`          | `false`                    | No       | Yes                          | Semantic match, `skills:` preload, or `skill()` activation by name                                                  |
+| `false`          | `true`                     | No       | No (blocked)                 | Hidden internal skill loaded only via `.agent.md` `skills:` preload; unreachable from `/` or `skill()`              |
 
-In VS Code, plugin installs prefix the plugin name to the slash command, so HVE Core's Research skill appears as `/hve-core:rpi-research`. Skills copied into a project's own `.github/skills` folder appear without the prefix, as `/rpi-research`.
+> [!NOTE]
+> Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it omitted (or `false`) on general core skills. When a `disable-model-invocation: true` skill (such as `investigation`) dispatches a `general-purpose` subagent, pass exact absolute file paths resolved from `<skill-context>` `Base directory` so the subagent reads references via `view` rather than calling `skill()`.
+
+In VS Code, plugin installs prefix the plugin name to the slash command, so HVE Core's RPI skill appears as `/hve-core:rpi` (or `/hve-base:rpi` for `hve-base`). Skills copied into a project's own `.github/skills` folder appear without the prefix, as `/rpi`.
 
 ### Frontmatter Example with Optional Fields
 
@@ -389,7 +392,7 @@ Bash scripts MUST:
 * Check for required dependencies
 * Handle platform differences (macOS vs Linux)
 
-See [bash.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/instructions/coding-standards/bash/bash.instructions.md) for complete standards.
+See [bash.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/instructions/coding-standards/bash/bash.instructions.md) for complete standards.
 
 ### PowerShell Scripts
 
@@ -402,7 +405,7 @@ PowerShell scripts MUST:
 * Check for required dependencies
 * Use proper error handling
 
-See [powershell.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/instructions/coding-standards/powershell/powershell.instructions.md) for complete standards.
+See [powershell.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/instructions/coding-standards/powershell/powershell.instructions.md) for complete standards.
 
 ## Unit Testing Requirements
 
@@ -423,7 +426,7 @@ Place test files in a `tests/` subdirectory within the skill directory:
 PowerShell skill scripts require Pester 6.x tests:
 
 * Use `.Tests.ps1` suffix matching the source script name
-* Follow the same conventions as `scripts/tests/` (see [Testing Architecture](../architecture/testing.md))
+* Follow the same conventions as `scripts/tests/` (see [Testing Architecture](../architecture/testing))
 * Pester configuration is defined at `scripts/tests/pester.config.ps1`; co-located skill tests run when their `tests/` directories are included in the Pester run paths (for example via CI or explicit test invocation)
 
 Minimal example:
@@ -450,7 +453,7 @@ Python skill scripts require pytest:
   * The `pip-audit.yml` workflow runs with the skill root as its working directory and reads the file from there, so a file in any other location is ignored
   * List one vulnerability ID per line (for example `PYSEC-2025-183`); blank lines and lines starting with `#` are skipped, and each remaining ID is passed to pip-audit as `--ignore-vuln`
   * Precede each ID with a `#` comment that names the advisory, explains why it is suppressed, and states the condition for removing the entry, such as an upstream fix or a changed disposition
-  * See `.github/skills/experimental/tts-voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
+  * See `.github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
 
 <!-- cspell:ignore conftest mktemp -->
 Do not commit opaque binary test fixtures such as `.pptx` or `.xlsx` files. Binary
