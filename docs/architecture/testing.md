@@ -3,7 +3,7 @@ title: Testing Architecture
 description: PowerShell Pester test infrastructure and conventions
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-13
 ms.topic: concept
 keywords:
   - testing
@@ -21,8 +21,6 @@ Test files follow a mirror pattern where each script directory has a correspondi
 
 ```text
 scripts/
-├── evals/
-│   └── *.ps1
 ├── extension/
 │   ├── Package-Extension.ps1
 │   └── Prepare-Extension.ps1
@@ -35,7 +33,6 @@ scripts/
 ├── security/
 │   └── *.ps1
 └── tests/
-    ├── evals/
     ├── extension/
     ├── lib/
     ├── linting/
@@ -71,7 +68,7 @@ Code coverage analyzes scripts in production directories while excluding test fi
 | Output path       | `logs/coverage.xml` |
 | Excluded patterns | `*.Tests.ps1`       |
 
-Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, and `tests/`, plus skill scripts under `.github/skills/` (resolved separately further down in the config).
+Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, and `tests/`, plus skill scripts under `.github/skills/` and `.github/plugins/*/skills/` (resolved separately further down in the config).
 
 When code coverage is enabled, the [pester-tests.yml](https://github.com/microsoft/hve-core/blob/main/.github/workflows/pester-tests.yml)
 workflow enforces the coverage target through its **Coverage Threshold Check** step. The step sources both the measured
@@ -167,10 +164,14 @@ AfterEach {
 
 ### npm Scripts
 
-| Command           | Description                     |
-|-------------------|---------------------------------|
-| `npm run test:ps` | Run all PowerShell Pester tests |
-| `npm run test:py` | Run all Python tests via pytest |
+| Command                       | Description                                                        |
+|-------------------------------|--------------------------------------------------------------------|
+| `npm run test:ps`             | Run all PowerShell Pester tests                                    |
+| `npm run test:py`             | Run all Python tests via pytest                                    |
+| `npm run test:extensions`     | Run Node tests for Copilot extensions and canvases                 |
+| `npm run test:slides`         | Run Node tests for `presentation-media-production` slide utilities |
+| `npm run test:code-review`    | Run Node tests for `code-review` skill and canvas                  |
+| `npm run test:a11y:contracts` | Run Node contract tests for the `accessibility` runtime runner     |
 
 ### Direct Pester Invocation
 
@@ -209,10 +210,10 @@ See [scripts/tests/README.md](https://github.com/microsoft/hve-core/blob/main/sc
 
 ## Skills Testing
 
-Skill scripts use a co-located test pattern instead of the mirror directory structure used by `scripts/`. Each skill contains its own `tests/` subdirectory:
+Skill scripts use a co-located test pattern instead of the mirror directory structure used by `scripts/`. Each skill contains its own `tests/` subdirectory under `.github/plugins/<plugin>/skills/<category>/<skill-name>/` (or `.github/skills/<skill-name>/` for repo-only skills):
 
 ```text
-.github/skills/<skill-name>/
+.github/plugins/<plugin>/skills/<category>/<skill-name>/
 ├── scripts/
 │   ├── convert.ps1
 │   └── convert.sh
@@ -224,14 +225,7 @@ Skill scripts use a co-located test pattern instead of the mirror directory stru
 
 The Pester configuration at `scripts/tests/pester.config.ps1` resolves skill scripts from the repository root for code coverage analysis. When you include a skill `tests/` directory in an `Invoke-Pester -Path` argument or test run configuration, Pester discovers the skill test files through the `.Tests.ps1` naming convention.
 
-Coverage path resolution for skills uses the repository root rather than `$scriptRoot` (which points to `scripts/`):
-
-```powershell
-$repoRoot = Split-Path $scriptRoot -Parent
-$skillScripts = Get-ChildItem -Path (Join-Path $repoRoot '.github/skills') `
-    -Include '*.ps1', '*.psm1' -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '\.Tests\.ps1$' }
-```
+Coverage path resolution for skills scans `.github/skills` and `.github/plugins/*/skills` from the repository root rather than `$scriptRoot` (which points to `scripts/`).
 
 ### Packaging Exclusion
 

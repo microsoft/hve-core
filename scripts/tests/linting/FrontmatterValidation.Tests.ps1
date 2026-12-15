@@ -1447,6 +1447,7 @@ No footer
             @{ RelativePath = '.github/workflows/workflow-notes.md' }
             @{ RelativePath = '.github/skills/example/references/reference.md' }
             @{ RelativePath = '.github/skills/example/SKILL.md' }
+            @{ RelativePath = '.github/plugins/base/skills/example/sample/assets/agent-template.md' }
         ) {
             $mockContent = @"
 ---
@@ -1483,6 +1484,10 @@ No Copilot footer here
             }
             @{
                 RelativePath = '.github/skills/example/SKILL.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
+            }
+            @{
+                RelativePath = '.github/plugins/base/skills/example/sample/assets/agent-template.md'
                 FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
             }
         ) {

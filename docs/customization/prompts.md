@@ -2,7 +2,7 @@
 title: Reusable Slash Commands
 description: Build a reusable slash command as a skill, because the Copilot harness does not load prompt files
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - slash commands
@@ -90,7 +90,7 @@ Frontmatter fields:
 * `description` (required): Says what the skill does and when to use it. Copilot compares it with the task when it decides whether to load the skill without a command.
 * `argument-hint` (optional): Shows the arguments the command expects as hint text.
 * `user-invocable` (optional): Controls whether the command appears in the `/` menu. It defaults to `true`.
-* `disable-model-invocation` (optional): Hides the skill from the model when set to `true`, so only its slash command loads it. It defaults to `false`.
+* `disable-model-invocation` (optional): Hides the skill from `<available_skills>` and blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents when set to `true`, allowing only direct human `/slash` input and `.agent.md` `skills:` preloads. It defaults to `false`.
 
 Skills also accept `license`, `compatibility`, and `metadata`. Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`; those fields belong to agents and instructions.
 
@@ -118,7 +118,9 @@ Two fields decide who can start a skill:
 | `true`           | `true`                     | Yes           | No                       |
 | `false`          | `false`                    | No            | Yes                      |
 
-Set `disable-model-invocation: true` when only a person should start the command, as HVE Core does for `git-commit` and `git-merge`. A manual-only skill runs only when you type its slash command, so an agent cannot activate it either. Leave the field unset for a skill that agents should use.
+Set `disable-model-invocation: true` only for strictly human-triggered skills (HVE Core's five distributable manual-only skills: `investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it unset on all other core skills that agents or subagents invoke.
+When a `disable-model-invocation: true` skill dispatches a `general-purpose` subagent, resolve exact absolute file paths from `<skill-context>` `Base directory` so the subagent reads references via `view` instead of calling `skill()`.
 
 Set `user-invocable: false` for a skill that supports agents and needs no command of its own. HVE Core's `disclaimer-language` skill works this way: agents preload it, and it stays out of the `/` menu.
 

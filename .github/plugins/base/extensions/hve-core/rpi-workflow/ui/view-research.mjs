@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { badge, button, chip, confidenceMeta, EVIDENCE_STATE, h, icon, idChip, PRIORITY, riskTypeMeta, timeEl } from './dom.mjs';
-import { decisionCard, decisionsRow, DECISION_ROWS, disclosure, evidenceChips, marginNote, md, mdInline, notesFor, recordSections, row, rowActions, sectionBody, table, traceStrip } from './components.mjs';
+import { decisionCard, decisionsRow, DECISION_ROWS, disclosure, evidenceChips, marginNote, md, mdInline, notesFor, recordSections, researchRequestBar, row, rowActions, sectionBody, table, traceStrip } from './components.mjs';
 import { evidenceSource } from './source-view.mjs';
 
 /** Research view: summary, unknowns, questions, findings with decision margins, alternatives, risks, and the record. */
@@ -77,6 +77,8 @@ export function renderView(ctx) {
     const readiness = research.readiness;
     const readinessBadge = readiness ? badge(readiness.status === 'ready' ? { icon: 'check-circle', label: 'Ready for planning', tone: 'success' } : { icon: 'hand', label: 'Not ready', tone: 'attention' }) : null;
     const rows = [];
+    const reqBar = researchRequestBar(ctx);
+    if (reqBar) rows.push(reqBar);
 
     if (session.sections['research-source']) {
         rows.push(row(ctx, {

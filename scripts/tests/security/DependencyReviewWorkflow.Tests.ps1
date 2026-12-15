@@ -180,7 +180,7 @@ Describe 'Dependency Review workflow contract' -Tag 'Unit' {
         [string]$Review['with']['fail-on-severity'] | Should -BeExactly 'moderate'
         [string]$Review['with']['comment-summary-in-pr'] | Should -BeExactly 'always'
         [bool]$Review['with']['license-check'] | Should -BeTrue
-        [string]$Review['with']['allow-ghsas'] | Should -Match 'GHSA-69w3-r845-3855'
+        $Review['with'].Contains('allow-ghsas') | Should -BeFalse
     }
 
     It 'Keeps continuous dependency evidence outside release and attestation paths' {

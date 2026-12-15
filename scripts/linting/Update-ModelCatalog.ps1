@@ -104,10 +104,12 @@ function Get-ModelProvider {
     # Provider prefix patterns — add new providers here as they become available.
     # Order matters: first match wins.
     $providerPatterns = @(
-        @{ Pattern = '^Claude';    Provider = 'Anthropic' }
-        @{ Pattern = '^GPT-|^o\d'; Provider = 'OpenAI' }
-        @{ Pattern = '^Gemini';    Provider = 'Google' }
-        @{ Pattern = '^Grok';      Provider = 'xAI' }
+        @{ Pattern = '^Claude';     Provider = 'Anthropic' }
+        @{ Pattern = '^GPT-|^o\d';  Provider = 'OpenAI' }
+        @{ Pattern = '^Gemini';     Provider = 'Google' }
+        @{ Pattern = '^MAI[\s-]';   Provider = 'Microsoft' }
+        @{ Pattern = '^Kimi';       Provider = 'Moonshot AI' }
+        @{ Pattern = '^Grok';       Provider = 'xAI' }
     )
 
     foreach ($entry in $providerPatterns) {
@@ -117,6 +119,31 @@ function Get-ModelProvider {
     }
 
     return 'Unknown'
+}
+
+function Get-ModelTier {
+    <#
+    .SYNOPSIS
+    Maps a model request multiplier to its catalog cost tier.
+
+    .PARAMETER Multiplier
+    Premium-request multiplier value.
+
+    .OUTPUTS
+    [string] Cost tier name: free, fast, standard, premium, or ultra.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [double]$Multiplier
+    )
+
+    if ($Multiplier -eq 0) { return 'free' }
+    if ($Multiplier -le 0.33) { return 'fast' }
+    if ($Multiplier -le 1) { return 'standard' }
+    if ($Multiplier -le 5) { return 'premium' }
+    return 'ultra'
 }
 
 function Merge-ModelData {
@@ -161,19 +188,21 @@ function Merge-ModelData {
             }
         }
 
-        # Determine tier from multiplier
-        $tier = if ($multiplier -eq 0) { 'free' }
-        elseif ($multiplier -le 0.33) { 'fast' }
-        elseif ($multiplier -le 1) { 'standard' }
-        elseif ($multiplier -le 5) { 'premium' }
-        else { 'ultra' }
+        $tier = Get-ModelTier -Multiplier $multiplier
+
+        $provider = if ($model.provider -and -not [string]::IsNullOrWhiteSpace([string]$model.provider)) {
+            [string]$model.provider
+        }
+        else {
+            Get-ModelProvider -ModelName $name
+        }
 
         $models += @{
             name       = "$name (copilot)"
             tier       = $tier
             multiplier = $multiplier
             status     = $status
-            provider   = Get-ModelProvider -ModelName $name
+            provider   = $provider
         }
     }
 
@@ -207,7 +236,7 @@ function Compare-Catalogs {
     $discoveredNames = @($Discovered | ForEach-Object { $_.name })
 
     $added = @($Discovered | Where-Object { $_.name -notin $currentNames })
-    $removed = @($Current | Where-Object { $_.name -notin $discoveredNames })
+    $removed = @($Current | Where-Object { $_.name -notin $discoveredNames -and $_.status -ne 'retiring' })
 
     $changed = @()
     foreach ($disc in $Discovered) {
@@ -272,6 +301,7 @@ function Invoke-ModelCatalogUpdate {
 
     $diff = $null
     $finalModels = $null
+    $currentCatalog = $null
 
     # Load current catalog if it exists
     if (Test-Path -Path $CatalogPath) {
@@ -295,10 +325,6 @@ function Invoke-ModelCatalogUpdate {
 
         if ($diff.added.Count -eq 0 -and $diff.removed.Count -eq 0 -and $diff.changed.Count -eq 0) {
             Write-Host "`n  No changes detected. Catalog is current." -ForegroundColor Green
-            if (-not $DryRun) {
-                $currentCatalog.lastUpdated = (Get-Date -Format 'yyyy-MM-dd')
-                $currentCatalog | ConvertTo-Json -Depth 5 | Set-Content -Path $CatalogPath -Encoding utf8
-            }
             return @{ status = 'unchanged'; diff = $diff; finalModels = $currentModels }
         }
 
@@ -306,20 +332,27 @@ function Invoke-ModelCatalogUpdate {
         $finalModels = @()
         foreach ($curr in $currentModels) {
             if ($curr.name -in @($diff.removed | ForEach-Object { $_.name })) {
-                $retiring = [PSCustomObject]@{
+                $retiringProps = [ordered]@{
                     name        = $curr.name
                     tier        = $curr.tier
                     multiplier  = $curr.multiplier
                     status      = 'retiring'
                     retiredDate = (Get-Date).AddDays(60).ToString('yyyy-MM-dd')
                 }
-                $finalModels += $retiring
+                if ($curr.PSObject.Properties['provider'] -and -not [string]::IsNullOrWhiteSpace([string]$curr.provider)) {
+                    $retiringProps['provider'] = $curr.provider
+                }
+                if ($curr.PSObject.Properties['id'] -and -not [string]::IsNullOrWhiteSpace([string]$curr.id)) {
+                    $retiringProps['id'] = $curr.id
+                }
+                $finalModels += [PSCustomObject]$retiringProps
             }
             else {
-                # Update multiplier if changed
+                # Update multiplier and tier if changed
                 $change = $diff.changed | Where-Object { $_.name -eq $curr.name }
                 if ($change) {
                     $curr.multiplier = $change.newMultiplier
+                    $curr.tier = Get-ModelTier -Multiplier $change.newMultiplier
                 }
                 $finalModels += $curr
             }
@@ -341,11 +374,8 @@ function Invoke-ModelCatalogUpdate {
     # providerAllowlist controls which providers are permitted in agent/prompt model
     # references. To allow additional providers, add them to this array.
     $allowlist = @('Anthropic', 'OpenAI')
-    if (Test-Path -Path $CatalogPath) {
-        $existingCatalog = Get-Content -Path $CatalogPath -Raw | ConvertFrom-Json
-        if ($existingCatalog.providerAllowlist) {
-            $allowlist = @($existingCatalog.providerAllowlist)
-        }
+    if ($currentCatalog -and $currentCatalog.providerAllowlist) {
+        $allowlist = @($currentCatalog.providerAllowlist)
     }
 
     $newCatalog = @{

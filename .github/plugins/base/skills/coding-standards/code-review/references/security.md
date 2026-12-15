@@ -13,7 +13,7 @@ Identify changed paths in the assigned scope that permit a concrete security fai
 
 ## Review
 
-Trace untrusted input across the assigned areas through validation, authentication, authorization, parsing, serialization, storage, external-program execution, and output. Activate a matching domain security skill only when the assigned surface warrants its specific criteria.
+Trace untrusted input across the assigned areas through validation, authentication, authorization, parsing, serialization, storage, external-program execution, and output. When an assigned surface warrants checklist evaluation against OWASP or framework security criteria inside the `security` skill, dispatch the read-only `Security Framework Assessor` subagent (which preloads `security`) with the captured diff scope and live same-family model parameters rather than loading OWASP references into the main session. For verifying candidate `FAIL` or `PARTIAL` findings against repository compensating controls, dispatch `Security Finding Verifier`.
 
 Every `security` finding requires a plausible actor, a reachable changed path, a failed or missing control, and a concrete security consequence backed by captured anchors. Check existing mitigations and counter-evidence before reporting. Do not report theoretical attacks without reachability, benign string matches, or general code-quality issues that belong in `functional`. Keep all demonstrations benign and never persist secret values.
 

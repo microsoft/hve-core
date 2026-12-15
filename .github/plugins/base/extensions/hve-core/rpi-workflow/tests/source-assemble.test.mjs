@@ -49,7 +49,7 @@ describe('vocabulary', () => {
         assert.deepEqual(['see https://a.example/x; and more', 'https://a.example/wiki/Foo_(bar)).', 'https://a.example/p?q=1,', '(https://a.example/y)', 'no address'].map(bareUrl), ['https://a.example/x', 'https://a.example/wiki/Foo_(bar)', 'https://a.example/p?q=1', 'https://a.example/y', null]);
         assert.deepEqual(['Passed', 'Passed with notes', 'FAILED', 'Skipped', 'Unavailable', 'Not run', 'Mostly fine'].map(validationOf), ['passed', 'passed', 'failed', 'skipped', 'unavailable', 'unavailable', null]);
         assert.deepEqual(['accepted', 'Resolved', 'child loop selected', 'Defects found'].map(findingDecisionOf), ['accepted', 'resolved', null, null]);
-        assert.deepEqual(['rpi-implement', 'rpi-plan', 'Follow-up item', 'none', 'unclear'].map(routeOf), ['rpi-implement', 'rpi-plan', 'follow-up', 'none', 'none']);
+        assert.deepEqual(['implement', 'plan', 'research', 'rpi-implement', 'rpi-plan', 'rpi-research', 'Follow-up item', 'none', 'unclear'].map(routeOf), ['implement', 'plan', 'research', 'implement', 'plan', 'research', 'follow-up', 'none', 'none']);
         assert.deepEqual(['resolved', 'accepted with risk', 'superseded', 'pending'].map(critiqueDispositionOf), ['resolved', 'accepted with risk', 'superseded', 'open']);
         assert.equal(alignmentOf('pending-decision'), 'pending-decision');
         assert.deepEqual(['Complete and Ready', 'Ready: all set', 'Not ready: D2', 'Blocked'].map(readinessOf), ['ready', 'ready', 'not-ready', 'not-ready']);
@@ -98,11 +98,44 @@ describe('assembled document', () => {
         assert.deepEqual(session.implementation.validation.map((v) => v.status), ['passed', 'passed', 'unavailable']);
         assert.deepEqual(session.implementation.discoveries.map((d) => [d.id, d.kind, d.taskId]), [['DS-001', 'plan-change', null], ['DS-002', 'plan-change', 'P02-T01'], ['DS-003', 'follow-up', null]]);
         assert.equal(session.implementation.current, null, 'a completed task has no current work');
-        assert.deepEqual(session.review.findings.map((f) => [f.id, f.decision, f.route]), [['RV-001', 'resolved', 'rpi-implement'], ['RV-002', 'resolved', 'rpi-implement']]);
+        assert.deepEqual(session.review.findings.map((f) => [f.id, f.decision, f.route]), [['RV-001', 'resolved', 'implement'], ['RV-002', 'resolved', 'implement']]);
         assert.deepEqual(session.followUps.items.map((i) => [i.id, i.required, i.status]), [['FU-1', true, 'in-progress'], ['FU-2', false, 'proposed']]);
         assert.deepEqual(session.followUps.tree.tasks.map((t) => [t.id, t.depth, t.shown]), [['trail-maps', 0, true], ['trail-maps-fixes', 1, false]]);
         assert.equal(session.followUps.tree.name, 'Offline trail maps');
         assert.ok(session.records.plan.some((record) => record.heading === 'Risks and Open Questions'));
+    });
+
+    it('strips redundant leading F# prefixes from research finding titles', () => {
+        const md = [
+            '# Research: Prefix strip',
+            '## Executive Summary',
+            'Summary.',
+            '## Findings',
+            '### F1: Storage quota behavior',
+            'Body one.',
+            '### F2 - Retry jitter',
+            'Body two.',
+            '### F3 — Eviction policy',
+            'Body three.',
+            '### Plain heading without prefix',
+            'Body four.',
+        ].join('\n\n');
+        const { session } = assembleSession({
+            id: 'prefix-test',
+            state: parseState(ROOT_STATE),
+            artifacts: { research: parseResearch(md) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.deepEqual(
+            session.research.findings.map((f) => [f.id, f.title]),
+            [
+                ['F1', 'Storage quota behavior'],
+                ['F2', 'Retry jitter'],
+                ['F3', 'Eviction policy'],
+                ['F4', 'Plain heading without prefix'],
+            ],
+        );
     });
 
     it('keeps decision IDs distinct per artifact and shows their own IDs', () => {
@@ -148,6 +181,46 @@ describe('assembled document', () => {
         assert.deepEqual(statuses('Plan', { research: artifacts.research, plan: artifacts.plan }), ['done', 'active', 'upcoming', 'upcoming', 'upcoming'], 'a later phase with no document has not started');
     });
 
+    it('keeps Follow-up upcoming while Review is active with no prioritized follow-ups yet', () => {
+        const state = parseState({
+            ...ROOT_STATE,
+            active_phase: 'Review',
+            status: 'active',
+            session_status: 'running',
+            prioritized_follow_ups: [],
+        });
+        const { session } = assembleSession({
+            id: 'x',
+            state,
+            artifacts: { research: parseResearch(RESEARCH), plan: parsePlan(PLAN), changes: parseChanges(CHANGES), review: parseReview(REVIEW) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.equal(session.phases.review.status, 'active');
+        assert.equal(session.phases.followup.status, 'upcoming');
+    });
+
+    it('ignores Canonical plan list boilerplate lines under changes Follow-Up Items', () => {
+        const legacyChanges = [
+            '# RPI Changes: Boilerplate check',
+            '## Completed Work',
+            '### P01-T01 change',
+            '* Related phase or task: P01-T01',
+            '* Behavior or functionality changed: Added feature.',
+            '## Follow-Up Items',
+            '* Canonical plan list: [trail-maps-plan.md](../../plans/2026-01-15/trail-maps-plan.md)',
+            '* Real follow-up item for P01-T01',
+        ].join('\n');
+        const { session } = assembleSession({
+            id: 'x',
+            state: parseState({ ...ROOT_STATE, active_phase: 'Implement', status: 'active' }),
+            artifacts: { plan: parsePlan(PLAN), changes: parseChanges(legacyChanges) },
+            statePath: PATHS.rootState,
+            now: NOW,
+        });
+        assert.deepEqual(session.implementation.discoveries.map((d) => [d.kind, d.title]), [['follow-up', 'Real follow-up item for P01-T01']]);
+    });
+
     it('unifies acceptance and refinement reviews together and works when refinement runs alone', () => {
         const state = parseState({
             ...ROOT_STATE,
@@ -166,9 +239,9 @@ describe('assembled document', () => {
         assert.equal(combined.review.passes.acceptance.findings, 2);
         assert.equal(combined.review.passes.refinement.findings, 1);
         assert.deepEqual(combined.review.findings.map((f) => [f.id, f.kind, f.decision, f.route]), [
-            ['RV-001', 'acceptance', 'resolved', 'rpi-implement'],
-            ['RV-002', 'acceptance', 'resolved', 'rpi-implement'],
-            ['RF-001', 'refinement', 'accepted', 'rpi-plan'],
+            ['RV-001', 'acceptance', 'resolved', 'implement'],
+            ['RV-002', 'acceptance', 'resolved', 'implement'],
+            ['RF-001', 'refinement', 'accepted', 'plan'],
         ]);
         assert.equal(combined.review.findings[2].dimension, 'Dependencies and SDKs');
         assert.ok(combined.review.history.some((e) => e.id === 'FD-002'));

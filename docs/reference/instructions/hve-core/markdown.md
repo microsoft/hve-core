@@ -1,9 +1,9 @@
 ---
 title: Hve Core/Markdown
-description: Markdown authoring conventions for all .md files
-sidebar_position: 5
+description: "Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files"
+sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                 |
-|-------------|-----------------------------------------------------------------------|
-| Kind        | instruction                                                           |
-| Source      | `.github/plugins/sdlc/instructions/hve-core/markdown.instructions.md` |
-| Invocation  | Applied automatically to `**/*.md`                                    |
-| Interactive | No                                                                    |
+| Field       | Value                                                                     |
+|-------------|---------------------------------------------------------------------------|
+| Kind        | instruction                                                               |
+| Source      | `.github/plugins/delivery/instructions/hve-core/markdown.instructions.md` |
+| Invocation  | Applied automatically to `**/*.md`                                        |
+| Interactive | No                                                                        |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Markdown authoring conventions for all .md files
+Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

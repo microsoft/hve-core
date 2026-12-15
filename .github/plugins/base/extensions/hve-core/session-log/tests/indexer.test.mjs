@@ -556,7 +556,7 @@ test('prompt entry helpers match exact entries and normalize agent names', () =>
     assert.equal(instructionPromptEntry(table, 'x.instructions.md').applyTo, '**/*.md');
     assert.equal(instructionPromptEntry(table, 'y.instructions.md'), null);
     assert.equal(instructionPromptEntry(table, ' '), null);
-    assert.equal(agentNameKey('hve-core:rpi-plan-critic'), agentNameKey('RPI Plan Critic'));
+    assert.equal(agentNameKey('hve-core:dependency-reviewer'), agentNameKey('Dependency Reviewer'));
     assert.equal(agentNameKey(null), '');
 });
 

@@ -312,4 +312,43 @@ Describe 'Get-ChangedTestFiles' -Tag 'Unit' {
             $content | Should -Match 'TEST_PATHS'
         }
     }
+
+    Context 'Recursive plugin skill discovery and subtree exclusions' {
+        BeforeEach {
+            $script:TempDir = Join-Path ([System.IO.Path]::GetTempPath()) "pester-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
+            $testRoot = Join-Path $script:TempDir 'scripts/tests'
+            New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+
+            $nestedTests = Join-Path $script:TempDir '.github/plugins/planning/skills/media/presentation-media-production/scripts/video/tests'
+            New-Item -ItemType Directory -Path $nestedTests -Force | Out-Null
+            New-Item -ItemType File -Path (Join-Path $nestedTests 'Invoke-AssembleVideo.Tests.ps1') -Force | Out-Null
+
+            foreach ($excluded in @('node_modules', '.venv', '.pytest_cache', '.ruff_cache', '__pycache__', 'Fixtures', 'fixtures')) {
+                $excludedDir = Join-Path $script:TempDir ".github/plugins/planning/skills/media/presentation-media-production/$excluded"
+                New-Item -ItemType Directory -Path $excludedDir -Force | Out-Null
+                New-Item -ItemType File -Path (Join-Path $excludedDir 'Invoke-AssembleVideo.Tests.ps1') -Force | Out-Null
+            }
+
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('.github/plugins/planning/skills/media/presentation-media-production/scripts/video/scripts/Invoke-AssembleVideo.ps1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+        }
+
+        AfterEach {
+            Remove-Item -Path $script:TempDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+
+        It 'Discovers nested skill test suites under plugin skills and excludes dependency, cache, and fixture trees' {
+            $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                -SkillsRoot @(
+                    (Join-Path $script:TempDir '.github/skills'),
+                    (Join-Path $script:TempDir '.github/plugins/*/skills')
+                )
+            $result.HasChanges | Should -BeTrue
+            $result.TestPaths | Should -HaveCount 1
+            $result.TestPaths[0] | Should -BeLike '*scripts*video*tests*Invoke-AssembleVideo.Tests.ps1'
+        }
+    }
 }

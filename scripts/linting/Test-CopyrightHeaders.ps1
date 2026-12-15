@@ -88,8 +88,9 @@ if (Test-Path $helpersPath) {
 Import-Module (Join-Path $PSScriptRoot "../lib/Modules/CIHelpers.psm1") -Force
 Import-Module (Join-Path $PSScriptRoot "../lib/Modules/CopyrightHeader.psm1") -Force
 
-# Canonical default exclusions shared between script-level param and Invoke-CopyrightHeaderCheck
-$DefaultExcludePaths = @('node_modules', '.git', 'vendor', 'logs', '.venv', '.copilot-tracking', 'plugins', '.docusaurus')
+# Canonical default exclusions shared between script-level param and Invoke-CopyrightHeaderCheck.
+# Root-anchored '^plugins/' excludes generated root plugin output without excluding .github/plugins/**.
+$DefaultExcludePaths = @('node_modules', '.git', 'vendor', 'logs', '.venv', '.copilot-tracking', '^plugins/', '.docusaurus')
 
 if (-not $PSBoundParameters.ContainsKey('ExcludePaths')) {
     $ExcludePaths = $DefaultExcludePaths
@@ -252,20 +253,33 @@ function Get-FilesToCheck {
     )
 
     $files = @()
+    $resolvedRoot = (Resolve-Path -LiteralPath $RootPath -ErrorAction SilentlyContinue)?.Path ?? $RootPath
 
     $excludeRegex = $null
     $validExcludes = @($Exclude | Where-Object { $_ })
     if ($validExcludes.Count -gt 0) {
-        $sepPattern = '[/\\]'
-        $excludeAlternation = ($validExcludes | ForEach-Object { [regex]::Escape($_) }) -join '|'
-        $excludeRegex = "${sepPattern}(?:${excludeAlternation})(?:${sepPattern}|$)"
+        $excludePatterns = foreach ($entry in $validExcludes) {
+            $normalized = ($entry -replace '\\', '/').TrimEnd('/')
+            if ($normalized.StartsWith('^')) {
+                $prefix = $normalized.Substring(1).TrimStart('/')
+                "^$([regex]::Escape($prefix))(?:/|$)"
+            }
+            else {
+                $segment = $normalized.TrimStart('/')
+                "(?:^|/)$([regex]::Escape($segment))(?:/|$)"
+            }
+        }
+        $excludeRegex = ($excludePatterns -join '|')
     }
 
     foreach ($ext in $Extensions) {
         $found = Get-ChildItem -Path $RootPath -Filter $ext -Recurse -File -Force -ErrorAction SilentlyContinue
 
         if ($excludeRegex) {
-            $found = $found | Where-Object { $_.FullName -notmatch $excludeRegex }
+            $found = $found | Where-Object {
+                $relPath = [System.IO.Path]::GetRelativePath($resolvedRoot, $_.FullName) -replace '\\', '/'
+                $relPath -notmatch $excludeRegex
+            }
         }
 
         $files += $found
