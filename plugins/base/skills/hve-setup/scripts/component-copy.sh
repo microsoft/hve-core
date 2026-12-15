@@ -32,8 +32,11 @@ entries_file=""
 rollback_dir=""
 rollback_manifest=""
 manifest_temp=""
+manifest_baseline_sha=""
 transaction_active=false
 manifest_existed=false
+CREATED_RECOVERY_MANIFEST=0
+PUBLISHED_TRACKING_MANIFEST=0
 
 declare -a rollback_backup_paths=()
 declare -a rollback_backup_files=()
@@ -361,7 +364,10 @@ normalize_component_path() {
 rollback_transaction() {
   local i source destination parent
   set +e
-  if [[ -n "${quarantine_manifest_path:-}" && -f "$quarantine_manifest_path" ]]; then
+  if [[ "$CREATED_RECOVERY_MANIFEST" -eq 1 &&
+    -n "${quarantine_manifest_path:-}" &&
+    -f "$quarantine_manifest_path" &&
+    ! -L "$quarantine_manifest_path" ]]; then
     rm -f "$quarantine_manifest_path"
   fi
   for ((i = ${#rollback_quarantine_sources[@]} - 1; i >= 0; i--)); do
@@ -396,11 +402,15 @@ rollback_transaction() {
       mv "$destination" "$source"
     fi
   done
-  if [[ -n "$rollback_manifest" && -f "$rollback_manifest" ]]; then
-    rm -f "$manifest_path"
-    cp -p "$rollback_manifest" "$manifest_path"
-  elif [[ "$manifest_existed" == "false" && -f "$manifest_path" && ! -L "$manifest_path" ]]; then
-    rm -f "$manifest_path"
+  if [[ "$PUBLISHED_TRACKING_MANIFEST" -eq 1 ]]; then
+    if [[ -n "$rollback_manifest" && -f "$rollback_manifest" ]]; then
+      rm -f "$manifest_path"
+      cp -p "$rollback_manifest" "$manifest_path"
+    elif [[ "$manifest_existed" == "false" &&
+      -f "$manifest_path" &&
+      ! -L "$manifest_path" ]]; then
+      rm -f "$manifest_path"
+    fi
   fi
   sort_ordinal "${rollback_created_dirs[@]}"
   for ((i = ${#sorted_values[@]} - 1; i >= 0; i--)); do
@@ -502,6 +512,7 @@ main() {
   manifest_existed=false
   if [[ -f "$manifest_path" ]]; then
     manifest_existed=true
+    manifest_baseline_sha=$(sha256_of "$manifest_path")
     existing_schema=$(jq -r '.schemaVersion // "missing"' "$manifest_path")
     if [[ "$existing_schema" != "$SCHEMA_VERSION" ]]; then
       fail "Unsupported .hve-tracking.json schemaVersion '$existing_schema' (expected $SCHEMA_VERSION). Delete .hve-tracking.json and re-run the installer for a clean reinstall."
@@ -640,9 +651,17 @@ main() {
   local -A kept_components=()
   if [[ "${KEEP_EXISTING:-false}" == "true" && -n "${COLLISIONS_FILE:-}" &&
     -f "${COLLISIONS_FILE}" ]]; then
-    local kept
+    local kept canonical_kept
     while IFS= read -r kept || [[ -n "$kept" ]]; do
-      [[ -n "$kept" ]] && kept_components["$kept"]=1
+      kept="${kept#"${kept%%[![:space:]]*}"}"
+      kept="${kept%"${kept##*[![:space:]]}"}"
+      [[ -n "$kept" ]] || continue
+      canonical_kept=$(flat_component_path "$kept")
+      if [[ -n "$canonical_kept" ]]; then
+        kept_components["$canonical_kept"]=1
+      else
+        kept_components["$kept"]=1
+      fi
     done <"${COLLISIONS_FILE}"
   fi
 
@@ -655,6 +674,7 @@ main() {
   local -A migration_sha=()
   local -A migrated_path_set=()
   local -A blocked_migration_paths=()
+  local -A blocked_migration_collision_paths=()
   local -a existing_paths=()
   local legacy_path legacy_component canonical_component canonical_path
   local legacy_full canonical_full can_migrate legacy_safe legacy_exists
@@ -708,7 +728,6 @@ main() {
     fi
     managed_eligible=false
     if [[ "$entry_status" == "managed" &&
-      -z "${kept_components[$legacy_component]+x}" &&
       (-z "$canonical_component" || -z "${kept_components[$canonical_component]+x}") ]]; then
       managed_eligible=true
     fi
@@ -756,6 +775,10 @@ main() {
       desired_existing_path["$canonical_path"]="$legacy_path"
       if [[ "$managed_eligible" == "true" ]]; then
         blocked_migration_paths["$canonical_path"]=1
+        if [[ "$canonical_exists" == "true" &&
+          -z "${raw_existing_entry[$canonical_path]+x}" ]]; then
+          blocked_migration_collision_paths["$canonical_path"]=1
+        fi
       fi
     fi
   done
@@ -765,8 +788,13 @@ main() {
   fi
 
   local -A desired_existing_path_set=()
-  for existing_path in "${desired_existing_path[@]}"; do
-    desired_existing_path_set["$existing_path"]=1
+  local -A mapped_active_paths=()
+  for existing_path in "${!desired_existing_path[@]}"; do
+    local mapped_path="${desired_existing_path[$existing_path]}"
+    desired_existing_path_set["$mapped_path"]=1
+    if [[ "$mapped_path" != "$existing_path" ]]; then
+      mapped_active_paths["$mapped_path"]=1
+    fi
   done
 
   local -A delta_type=()
@@ -776,6 +804,12 @@ main() {
   local -a delta_paths=()
   local target_path current_hash legacy_flat_component tracked_path
   for existing_path in "${desired_paths[@]}"; do
+    if [[ -n "${blocked_migration_collision_paths[$existing_path]+x}" ]]; then
+      delta_paths+=("$existing_path")
+      delta_type["$existing_path"]="unowned_collision"
+      delta_component["$existing_path"]="${desired_component[$existing_path]}"
+      continue
+    fi
     tracked_path="${desired_existing_path[$existing_path]:-$existing_path}"
     if [[ -n "${migration_original[$existing_path]+x}" ]]; then
       target_path="$target_base/${migration_original[$existing_path]}"
@@ -890,6 +924,8 @@ main() {
             fail "RetirePath '$preview_retire_path' is not tracked."
           [[ -z "${desired_path_set[$preview_retire_path]+x}" ]] ||
             fail "RetirePath '$preview_retire_path' is still desired."
+          [[ -z "${mapped_active_paths[$preview_retire_path]+x}" ]] ||
+            fail "RetirePath '$preview_retire_path' is still active as a mapped component path."
           [[ "${existing_status[$preview_retire_path]}" == "managed" ]] ||
             fail "RetirePath '$preview_retire_path' is not managed and cannot be quarantined."
           target_path="$target_base/$preview_retire_path"
@@ -994,6 +1030,8 @@ main() {
   local -A final_entry=()
   local -A entry_updates=()
   local -a copy_action_paths=()
+  local -A copy_action_expected_absent=()
+  local -A copy_action_expected_sha=()
   local -a messages=()
   local protect_modified=false
   local blocked_changes=false
@@ -1039,6 +1077,15 @@ main() {
           blocked_changes=true
           continue
         fi
+        if [[ -e "$target_path" || -L "$target_path" ]]; then
+          [[ -f "$target_path" && ! -L "$target_path" ]] ||
+            fail "Target path '$existing_path' is not a regular file."
+          copy_action_expected_absent["$existing_path"]=false
+          copy_action_expected_sha["$existing_path"]=$(sha256_of "$target_path")
+        else
+          copy_action_expected_absent["$existing_path"]=true
+          copy_action_expected_sha["$existing_path"]=""
+        fi
         copy_action_paths+=("$existing_path")
         entry_updates["$existing_path"]="$expected_entry"
         copied=true
@@ -1048,7 +1095,13 @@ main() {
         messages+=("🔒 Skipped ejected: $tracked_path")
         continue
       fi
+      [[ ! -L "$target_path" ]] ||
+        fail "Target path '$tracked_path' is a link."
       if [[ ! -f "$target_path" ]]; then
+        [[ ! -e "$target_path" ]] ||
+          fail "Target path '$tracked_path' is not a regular file."
+        copy_action_expected_absent["$existing_path"]=true
+        copy_action_expected_sha["$existing_path"]=""
         copy_action_paths+=("$existing_path")
         entry_updates["$existing_path"]="$expected_entry"
         copied=true
@@ -1074,6 +1127,8 @@ main() {
         fi
         continue
       fi
+      copy_action_expected_absent["$existing_path"]=false
+      copy_action_expected_sha["$existing_path"]="$current_hash"
       copy_action_paths+=("$existing_path")
       entry_updates["$existing_path"]="$expected_entry"
       copied=true
@@ -1126,6 +1181,8 @@ main() {
           fail "RetirePath '$retire_path' is not tracked."
         [[ -z "${desired_path_set[$retire_path]+x}" ]] ||
           fail "RetirePath '$retire_path' is still desired."
+        [[ -z "${mapped_active_paths[$retire_path]+x}" ]] ||
+          fail "RetirePath '$retire_path' is still active as a mapped component path."
         [[ "${existing_status[$retire_path]}" == "managed" ]] ||
           fail "RetirePath '$retire_path' is not managed and cannot be quarantined."
         target_path="$target_base/$retire_path"
@@ -1214,7 +1271,7 @@ main() {
     cp -p "$manifest_path" "$rollback_manifest"
   fi
 
-  local backup_index=0 target_parent missing_dir cursor tracked_at_plan
+  local backup_index=0 target_parent missing_dir cursor
   sort_ordinal "${!migration_original[@]}"
   local -a migration_paths=("${sorted_values[@]}")
   local migration_path migration_source migration_destination
@@ -1261,23 +1318,20 @@ main() {
     if [[ -L "$target_path" ]]; then
       fail "Target path '$existing_path' is a link."
     fi
-    tracked_at_plan=false
-    if [[ -n "${desired_existing_path[$existing_path]+x}" ]]; then
-      tracked_at_plan=true
-    fi
-    if [[ "$tracked_at_plan" == "false" && "$protect_modified" == "true" &&
-      (-e "$target_path" || -L "$target_path") &&
-      -z "${accepted_modified[$existing_path]+x}" ]]; then
-      fail "Target path '$existing_path' became an unowned collision before the write."
-    fi
-    if [[ -f "$target_path" ]]; then
-      backup_index=$((backup_index + 1))
-      local backup_path="$rollback_dir/file-$backup_index"
-      cp -p "$target_path" "$backup_path"
-      rollback_backup_paths+=("$target_path")
-      rollback_backup_files+=("$backup_path")
+    local backup_path=""
+    if [[ "${copy_action_expected_absent[$existing_path]}" == "true" ]]; then
+      [[ ! -e "$target_path" && ! -L "$target_path" ]] ||
+        fail "Target path '$existing_path' appeared before the write."
     else
-      rollback_created_files+=("$target_path")
+      [[ -f "$target_path" && ! -L "$target_path" ]] ||
+        fail "Target path '$existing_path' disappeared before the write."
+      [[ "$(sha256_of "$target_path")" == "${copy_action_expected_sha[$existing_path]}" ]] ||
+        fail "Target path '$existing_path' changed before the write."
+      backup_index=$((backup_index + 1))
+      backup_path="$rollback_dir/file-$backup_index"
+      cp -p "$target_path" "$backup_path"
+      [[ "$(sha256_of "$backup_path")" == "${copy_action_expected_sha[$existing_path]}" ]] ||
+        fail "Target path '$existing_path' changed while staging its rollback copy."
     fi
     target_parent=$(dirname "$target_path")
     cursor="$target_parent"
@@ -1292,12 +1346,32 @@ main() {
     assert_within_target_root "$target_base" "$existing_path" "${desired_component[$existing_path]}" >/dev/null
     mkdir -p "$target_parent"
     target_path=$(assert_within_target_root "$target_base" "$existing_path" "${desired_component[$existing_path]}")
-    if [[ "$tracked_at_plan" == "false" && "$protect_modified" == "true" &&
-      (-e "$target_path" || -L "$target_path") &&
-      -z "${accepted_modified[$existing_path]+x}" ]]; then
-      fail "Target path '$existing_path' became an unowned collision before the write."
+    if [[ "${copy_action_expected_absent[$existing_path]}" == "true" ]]; then
+      local copy_status=0 restore_noclobber=false
+      if [[ -o noclobber ]]; then
+        restore_noclobber=false
+      else
+        set -o noclobber
+        restore_noclobber=true
+      fi
+      if ! exec 9>"$target_path"; then
+        [[ "$restore_noclobber" == "false" ]] || set +o noclobber
+        fail "Target path '$existing_path' appeared before the write."
+      fi
+      [[ "$restore_noclobber" == "false" ]] || set +o noclobber
+      rollback_created_files+=("$target_path")
+      cat "${desired_source[$existing_path]}" >&9 || copy_status=$?
+      exec 9>&-
+      [[ "$copy_status" -eq 0 ]] ||
+        fail "Unable to copy source file '${desired_source_relative[$existing_path]}'."
+    else
+      [[ -f "$target_path" && ! -L "$target_path" &&
+        "$(sha256_of "$target_path")" == "${copy_action_expected_sha[$existing_path]}" ]] ||
+        fail "Target path '$existing_path' changed before the write."
+      rollback_backup_paths+=("$target_path")
+      rollback_backup_files+=("$backup_path")
+      cp "${desired_source[$existing_path]}" "$target_path"
     fi
-    cp "${desired_source[$existing_path]}" "$target_path"
     [[ "$(sha256_of "$target_path")" == "${desired_sha[$existing_path]}" ]] ||
       fail "Copied file '$existing_path' does not match the desired digest."
   done
@@ -1364,10 +1438,25 @@ main() {
     [[ ! -e "$quarantine_manifest" && ! -L "$quarantine_manifest" ]] ||
       fail "Quarantine manifest '$quarantine_manifest' appeared during the upgrade."
     quarantine_manifest_path="$quarantine_manifest"
+    local recovery_status=0 restore_recovery_noclobber=false
+    if [[ -o noclobber ]]; then
+      restore_recovery_noclobber=false
+    else
+      set -o noclobber
+      restore_recovery_noclobber=true
+    fi
+    if ! exec 9>"$quarantine_manifest"; then
+      [[ "$restore_recovery_noclobber" == "false" ]] || set +o noclobber
+      fail "Quarantine manifest '$quarantine_manifest' appeared during the upgrade."
+    fi
+    [[ "$restore_recovery_noclobber" == "false" ]] || set +o noclobber
+    CREATED_RECOVERY_MANIFEST=1
     jq -n --arg ts "$quarantine_timestamp" --arg ver "$version" \
       --slurpfile files "$entries_file" \
       '{timestamp: $ts, sourceVersion: $ver, files: ($files | sort_by(.originalPath))}' \
-      >"$quarantine_manifest"
+      >&9 || recovery_status=$?
+    exec 9>&-
+    [[ "$recovery_status" -eq 0 ]] || fail "Unable to write quarantine manifest."
   fi
 
   entries_file="$rollback_dir/manifest.ndjson"
@@ -1397,7 +1486,15 @@ main() {
         | from_entries)}' >"$manifest_temp"
   assert_manifest_not_link "$manifest_path"
   assert_within_target_root "$target_base" ".hve-tracking.json" "tracking manifest" >/dev/null
+  if [[ "$manifest_existed" == "true" ]]; then
+    [[ -f "$manifest_path" &&
+      "$(sha256_of "$manifest_path")" == "$manifest_baseline_sha" ]] ||
+      fail ".hve-tracking.json changed after transaction planning; refusing to overwrite it."
+  elif [[ -e "$manifest_path" || -L "$manifest_path" ]]; then
+    fail ".hve-tracking.json appeared after transaction planning; refusing to overwrite it."
+  fi
   mv -f "$manifest_temp" "$manifest_path"
+  PUBLISHED_TRACKING_MANIFEST=1
   manifest_temp=""
   transaction_active=false
 

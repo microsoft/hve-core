@@ -273,6 +273,72 @@ BeforeAll {
         return $path
     }
 
+    function script:New-BlockedLegacySkillFixture {
+        $fixture = New-LayoutMigrationFixture
+        $activePath = '.github/skills/rpi/rpi/SKILL.md'
+        $flatPath = '.github/skills/rpi/SKILL.md'
+        $obsoletePath = '.github/skills/rpi/rpi/references/obsolete.md'
+        $legacyNotes = '.github/skills/rpi/rpi/references/notes.md'
+        Remove-Item -LiteralPath (Join-Path $fixture.Source 'plugins/base/skills/rpi/references/notes.md') `
+            -Force
+        Remove-Item -LiteralPath (Join-Path $fixture.Target $legacyNotes) `
+            -Force -ErrorAction SilentlyContinue
+        Set-FixtureFile -Root $fixture.Target -Relative $flatPath -Content '# unowned flat'
+        Set-FixtureFile -Root $fixture.Target -Relative $obsoletePath -Content '# obsolete'
+
+        $manifest = Get-UpgradeManifest -Fixture $fixture
+        $manifest.files = [ordered]@{
+            $activePath = $manifest.files[$activePath]
+            $obsoletePath = New-Entry `
+                -Component 'skills/rpi/rpi' -Content '# obsolete' -Kind 'skill'
+        }
+        $manifest.selection.components = @('skills/rpi/rpi')
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+
+        return [pscustomobject]@{
+            Fixture      = $fixture
+            ActivePath   = $activePath
+            FlatPath     = $flatPath
+            ObsoletePath = $obsoletePath
+        }
+    }
+
+    function script:Initialize-EmptyUpgradeManifest {
+        param([pscustomobject]$Fixture)
+
+        $manifest = [ordered]@{
+            schemaVersion = 2
+            source        = 'microsoft/hve-core'
+            version       = '3.2.2'
+            installed     = '2026-01-01T00:00:00Z'
+            selection     = [ordered]@{
+                profile    = 'custom'
+                components = @()
+            }
+            files         = [ordered]@{}
+        }
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $Fixture.Target '.hve-tracking.json') -NoNewline
+    }
+
+    function script:New-BashCommandWrapper {
+        param(
+            [pscustomobject]$Fixture,
+            [string]$Name,
+            [string[]]$Body
+        )
+
+        $bin = Join-Path $Fixture.Root 'test-bin'
+        New-Item -ItemType Directory -Path $bin -Force | Out-Null
+        $wrapper = Join-Path $bin $Name
+        @('#!/usr/bin/env bash') + @($Body) |
+            Set-Content -LiteralPath $wrapper
+        & bash -c 'chmod +x "$1"' _ $wrapper
+        $LASTEXITCODE | Should -Be 0
+        return $bin
+    }
+
     function script:Initialize-UpgradeState {
         param([pscustomobject]$Fixture)
 
@@ -396,7 +462,8 @@ BeforeAll {
             'RETIRE_UNCHANGED',
             'RETIRE_PATHS_FILE',
             'QUARANTINE_DIR'
-        )
+        ) + @($Environment.Keys)
+        $keys = @($keys | Select-Object -Unique)
         $saved = @{}
         foreach ($key in $keys) {
             $saved[$key] = [System.Environment]::GetEnvironmentVariable($key)
@@ -631,6 +698,78 @@ Describe 'component upgrade parameter and source contract' -Tag 'Unit' {
         Test-Path -LiteralPath (Join-Path $fixture.Target $canonicalPath) | Should -BeFalse
         (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].component |
             Should -Be 'agents/hve-core/rpi-agent.md'
+    }
+
+    It 'Keeps a legacy skill alias without authorizing an unowned flat file with PowerShell' {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/skills/rpi/rpi/SKILL.md'
+        $canonicalPath = '.github/skills/rpi/SKILL.md'
+        Set-FixtureFile -Root $fixture.Target -Relative $canonicalPath -Content '# unowned flat'
+        $manifest = Get-UpgradeManifest -Fixture $fixture
+        $manifest.files = [ordered]@{
+            $legacyPath = $manifest.files[$legacyPath]
+        }
+        $manifest.selection.components = @('skills/rpi/rpi')
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+        $legacyBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $legacyPath))
+        $flatBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $canonicalPath))
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -PreviewUpgrade -KeepExisting -Collisions @('skills/rpi/rpi')
+        $preview | Should -Not -Match 'DELTA=layout_migration'
+
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -KeepExisting -Collisions @('skills/rpi/rpi') | Out-Null
+
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $legacyPath)) |
+            Should -Be $legacyBytes
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $canonicalPath)) |
+            Should -Be $flatBytes
+        @((Get-UpgradeManifest -Fixture $fixture).files.Keys) | Should -Be @($legacyPath)
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].component |
+            Should -Be 'skills/rpi/rpi'
+    }
+
+    It 'Keeps a legacy skill alias without authorizing an unowned flat file with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-LayoutMigrationFixture
+        $legacyPath = '.github/skills/rpi/rpi/SKILL.md'
+        $canonicalPath = '.github/skills/rpi/SKILL.md'
+        Set-FixtureFile -Root $fixture.Target -Relative $canonicalPath -Content '# unowned flat'
+        $manifest = Get-UpgradeManifest -Fixture $fixture
+        $manifest.files = [ordered]@{
+            $legacyPath = $manifest.files[$legacyPath]
+        }
+        $manifest.selection.components = @('skills/rpi/rpi')
+        $manifest | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+        $legacyBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $legacyPath))
+        $flatBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $canonicalPath))
+        $collisions = Join-Path $fixture.Root 'legacy-collisions.txt'
+        Set-Content -LiteralPath $collisions -Value 'skills/rpi/rpi' -NoNewline
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') -Environment @{
+            PREVIEW_UPGRADE = 'true'
+            KEEP_EXISTING = 'true'
+            COLLISIONS_FILE = $collisions
+        }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Not -Match 'DELTA=layout_migration'
+
+        Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') -Environment @{
+            KEEP_EXISTING = 'true'
+            COLLISIONS_FILE = $collisions
+        } | Out-Null
+        $LASTEXITCODE | Should -Be 0
+
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $legacyPath)) |
+            Should -Be $legacyBytes
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $canonicalPath)) |
+            Should -Be $flatBytes
+        @((Get-UpgradeManifest -Fixture $fixture).files.Keys) | Should -Be @($legacyPath)
+        (Get-UpgradeManifest -Fixture $fixture).files[$legacyPath].component |
+            Should -Be 'skills/rpi/rpi'
     }
 
     It 'Keeps an ejected legacy component at its original path and key with PowerShell' {
@@ -1006,6 +1145,100 @@ Describe 'component upgrade preservation and cleanup' -Tag 'Unit' {
         Get-TargetSnapshot -Fixture $script:fixture | Should -Be $snapshot
     }
 
+    It 'Refuses an active mapped legacy path while quarantining an obsolete sibling with PowerShell' {
+        $case = New-BlockedLegacySkillFixture
+        $fixture = $case.Fixture
+        $before = Get-TargetSnapshot -Fixture $fixture
+        $activeBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.ActivePath))
+        $flatBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.FlatPath))
+
+        $preview = Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -PreviewUpgrade
+        $preview | Should -Match `
+            "DELTA=unowned_collision\|PATH=$([regex]::Escape($case.FlatPath))"
+        $preview | Should -Match `
+            "DELTA=retired_unchanged\|PATH=$([regex]::Escape($case.ObsoletePath))"
+
+        { Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+                -PreviewUpgrade `
+                -RetireUnchanged `
+                -RetirePath @($case.ActivePath, $case.ObsoletePath) } |
+            Should -Throw -ExpectedMessage '*still active*'
+        { Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+                -RetireUnchanged `
+                -RetirePath @($case.ActivePath, $case.ObsoletePath) } |
+            Should -Throw -ExpectedMessage '*still active*'
+        Get-TargetSnapshot -Fixture $fixture | Should -Be $before
+
+        $quarantine = Join-Path $fixture.Target 'reviewed'
+        Invoke-PowerShellUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -RetireUnchanged -RetirePath @($case.ObsoletePath) `
+            -QuarantineDir $quarantine | Out-Null
+
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.ActivePath)) |
+            Should -Be $activeBytes
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.FlatPath)) |
+            Should -Be $flatBytes
+        Test-Path -LiteralPath (Join-Path $fixture.Target $case.ObsoletePath) | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $quarantine $case.ObsoletePath) | Should -BeTrue
+        @((Get-UpgradeManifest -Fixture $fixture).files.Keys) | Should -Be @($case.ActivePath)
+    }
+
+    It 'Refuses an active mapped legacy path while quarantining an obsolete sibling with Bash' `
+        -Skip:(-not $script:BashAvailable) {
+        $case = New-BlockedLegacySkillFixture
+        $fixture = $case.Fixture
+        $before = Get-TargetSnapshot -Fixture $fixture
+        $activeBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.ActivePath))
+        $flatBytes = [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.FlatPath))
+        $retireFile = Join-Path $fixture.Root 'retire-mixed.txt'
+        Set-Content -LiteralPath $retireFile `
+            -Value (@($case.ActivePath, $case.ObsoletePath) -join "`n") -NoNewline
+
+        $preview = Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -Environment @{ PREVIEW_UPGRADE = 'true' }
+        $LASTEXITCODE | Should -Be 0 -Because $preview
+        $preview | Should -Match `
+            "DELTA=unowned_collision\|PATH=$([regex]::Escape($case.FlatPath))"
+        $preview | Should -Match `
+            "DELTA=retired_unchanged\|PATH=$([regex]::Escape($case.ObsoletePath))"
+
+        $blockedPreview = Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -Environment @{
+                PREVIEW_UPGRADE = 'true'
+                RETIRE_UNCHANGED = 'true'
+                RETIRE_PATHS_FILE = $retireFile
+            }
+        $LASTEXITCODE | Should -Not -Be 0
+        $blockedPreview | Should -Match 'still active'
+        $blocked = Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -Environment @{
+                RETIRE_UNCHANGED = 'true'
+                RETIRE_PATHS_FILE = $retireFile
+            }
+        $LASTEXITCODE | Should -Not -Be 0
+        $blocked | Should -Match 'still active'
+        Get-TargetSnapshot -Fixture $fixture | Should -Be $before
+
+        Set-Content -LiteralPath $retireFile -Value $case.ObsoletePath -NoNewline
+        $quarantine = Join-Path $fixture.Target 'reviewed'
+        Invoke-BashUpgrade -Fixture $fixture -Component @('skills/rpi') `
+            -Environment @{
+                RETIRE_UNCHANGED = 'true'
+                RETIRE_PATHS_FILE = $retireFile
+                QUARANTINE_DIR = $quarantine
+            } | Out-Null
+        $LASTEXITCODE | Should -Be 0
+
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.ActivePath)) |
+            Should -Be $activeBytes
+        [System.IO.File]::ReadAllBytes((Join-Path $fixture.Target $case.FlatPath)) |
+            Should -Be $flatBytes
+        Test-Path -LiteralPath (Join-Path $fixture.Target $case.ObsoletePath) | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $quarantine $case.ObsoletePath) | Should -BeTrue
+        @((Get-UpgradeManifest -Fixture $fixture).files.Keys) | Should -Be @($case.ActivePath)
+    }
+
     It 'Refuses a linked retired file without changing the target' {
         $outside = Join-Path $script:fixture.Root 'outside.txt'
         Set-Content -LiteralPath $outside -Value '# outside' -NoNewline
@@ -1115,6 +1348,217 @@ Describe 'component upgrade rollback and idempotence' -Tag 'Unit' {
             Should -Be '# old replacement'
     }
 
+    It 'Does not roll back a competing file created before a PowerShell write' {
+        $fixture = New-UpgradeFixture
+        Initialize-EmptyUpgradeManifest -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Created]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $targetParent = Split-Path -Parent $targetPath
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $manifestBefore = [System.IO.File]::ReadAllBytes($manifestPath)
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes('competing writer')
+        $realNewItem = Get-Command -Name New-Item -CommandType Cmdlet
+        $env:HVE_TEST_COLLISION_PARENT = [System.IO.Path]::GetFullPath($targetParent)
+        $env:HVE_TEST_COLLISION_PATH = [System.IO.Path]::GetFullPath($targetPath)
+        Mock New-Item {
+            & $realNewItem @PesterBoundParameters
+            $createdPath = [System.IO.Path]::GetFullPath([string]$Path)
+            if ($createdPath -ceq $env:HVE_TEST_COLLISION_PARENT) {
+                [System.IO.File]::WriteAllBytes($env:HVE_TEST_COLLISION_PATH, $winnerBytes)
+            }
+        }
+
+        $failure = $null
+        try {
+            Invoke-PowerShellUpgrade -Fixture $fixture -Component @($fixture.Components.Created)
+        }
+        catch {
+            $failure = $_
+        }
+
+        $failure | Should -Not -BeNullOrEmpty
+        $failure.Exception.Message | Should -Not -Match 'Rollback also failed'
+        [System.IO.File]::ReadAllBytes($targetPath) | Should -Be $winnerBytes
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $manifestBefore
+        Remove-Item Env:HVE_TEST_COLLISION_PARENT -ErrorAction SilentlyContinue
+        Remove-Item Env:HVE_TEST_COLLISION_PATH -ErrorAction SilentlyContinue
+    }
+
+    It 'Does not roll back a competing file created before a Bash write' `
+        -Skip:(-not $script:BashAvailable -or $IsWindows) {
+        $fixture = New-UpgradeFixture
+        Initialize-EmptyUpgradeManifest -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Created]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $targetParent = Split-Path -Parent $targetPath
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $manifestBefore = [System.IO.File]::ReadAllBytes($manifestPath)
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes('competing writer')
+        $realMkdir = (& bash -c 'command -v mkdir' | Out-String).Trim()
+        $bin = New-BashCommandWrapper -Fixture $fixture -Name 'mkdir' -Body @(
+            '"$HVE_TEST_REAL_MKDIR" "$@"'
+            'status=$?'
+            'for argument in "$@"; do'
+            '  if [[ "$argument" == "$HVE_TEST_COLLISION_PARENT" &&'
+            '      ! -e "$HVE_TEST_COLLISION_PATH" ]]; then'
+            '    printf %s "$HVE_TEST_COLLISION_CONTENT" >"$HVE_TEST_COLLISION_PATH"'
+            '  fi'
+            'done'
+            'exit "$status"'
+        )
+
+        $output = Invoke-BashUpgrade -Fixture $fixture -Component @($fixture.Components.Created) `
+            -Environment @{
+                PATH = "$bin$([System.IO.Path]::PathSeparator)$env:PATH"
+                HVE_TEST_REAL_MKDIR = $realMkdir
+                HVE_TEST_COLLISION_PARENT = $targetParent
+                HVE_TEST_COLLISION_PATH = $targetPath
+                HVE_TEST_COLLISION_CONTENT = 'competing writer'
+            }
+        $LASTEXITCODE | Should -Not -Be 0 -Because $output
+        [System.IO.File]::ReadAllBytes($targetPath) | Should -Be $winnerBytes
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $manifestBefore
+    }
+
+    It 'Preserves a competing PowerShell tracking update during a failing transaction' {
+        $fixture = New-UpgradeFixture
+        Initialize-EmptyUpgradeManifest -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Created]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $targetParent = Split-Path -Parent $targetPath
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $winnerText = '{"schemaVersion":2,"source":"winner","version":"9","selection":{"profile":"winner","components":[]},"files":{}}'
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($winnerText)
+        $realNewItem = Get-Command -Name New-Item -CommandType Cmdlet
+        $env:HVE_TEST_COLLISION_PARENT = [System.IO.Path]::GetFullPath($targetParent)
+        $env:HVE_TEST_WINNING_MANIFEST = [System.IO.Path]::GetFullPath($manifestPath)
+        Mock New-Item {
+            & $realNewItem @PesterBoundParameters
+            $createdPath = [System.IO.Path]::GetFullPath([string]$Path)
+            if ($createdPath -ceq $env:HVE_TEST_COLLISION_PARENT) {
+                [System.IO.File]::WriteAllBytes($env:HVE_TEST_WINNING_MANIFEST, $winnerBytes)
+            }
+        }
+
+        { Invoke-PowerShellUpgrade -Fixture $fixture `
+                -Component @($fixture.Components.Created) } |
+            Should -Throw -ExpectedMessage '*changed after transaction planning*'
+
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $winnerBytes
+        Test-Path -LiteralPath $targetPath | Should -BeFalse
+        Remove-Item Env:HVE_TEST_COLLISION_PARENT -ErrorAction SilentlyContinue
+        Remove-Item Env:HVE_TEST_WINNING_MANIFEST -ErrorAction SilentlyContinue
+    }
+
+    It 'Preserves a competing Bash tracking update during a failing transaction' `
+        -Skip:(-not $script:BashAvailable -or $IsWindows) {
+        $fixture = New-UpgradeFixture
+        Initialize-EmptyUpgradeManifest -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Created]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $targetParent = Split-Path -Parent $targetPath
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $winnerText = '{"schemaVersion":2,"source":"winner","version":"9","selection":{"profile":"winner","components":[]},"files":{}}'
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($winnerText)
+        $realMkdir = (& bash -c 'command -v mkdir' | Out-String).Trim()
+        $bin = New-BashCommandWrapper -Fixture $fixture -Name 'mkdir' -Body @(
+            '"$HVE_TEST_REAL_MKDIR" "$@"'
+            'status=$?'
+            'for argument in "$@"; do'
+            '  if [[ "$argument" == "$HVE_TEST_COLLISION_PARENT" &&'
+            '      ! -e "$HVE_TEST_WINNING_MARKER" ]]; then'
+            '    printf %s "$HVE_TEST_WINNING_MANIFEST_CONTENT" >"$HVE_TEST_WINNING_MANIFEST"'
+            '    : >"$HVE_TEST_WINNING_MARKER"'
+            '  fi'
+            'done'
+            'exit "$status"'
+        )
+        $winnerMarker = Join-Path $fixture.Root 'winning-manifest-written'
+
+        $output = Invoke-BashUpgrade -Fixture $fixture -Component @($fixture.Components.Created) `
+            -Environment @{
+                PATH = "$bin$([System.IO.Path]::PathSeparator)$env:PATH"
+                HVE_TEST_REAL_MKDIR = $realMkdir
+                HVE_TEST_COLLISION_PARENT = $targetParent
+                HVE_TEST_WINNING_MANIFEST = $manifestPath
+                HVE_TEST_WINNING_MANIFEST_CONTENT = $winnerText
+                HVE_TEST_WINNING_MARKER = $winnerMarker
+            }
+        $LASTEXITCODE | Should -Not -Be 0 -Because $output
+        $output | Should -Match 'changed after transaction planning'
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $winnerBytes
+        Test-Path -LiteralPath $targetPath | Should -BeFalse
+    }
+
+    It 'Preserves a tracked target changed before a PowerShell replacement' {
+        $fixture = New-UpgradeFixture
+        Initialize-UpgradeState -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Replacement]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $manifestBefore = [System.IO.File]::ReadAllBytes($manifestPath)
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes('competing replacement')
+        $realCopyItem = Get-Command -Name Copy-Item -CommandType Cmdlet
+        $env:HVE_TEST_TARGET_PATH = [System.IO.Path]::GetFullPath($targetPath)
+        Mock Copy-Item {
+            & $realCopyItem @PesterBoundParameters
+            $sourceFull = [System.IO.Path]::GetFullPath([string]$LiteralPath)
+            $destinationFull = [System.IO.Path]::GetFullPath([string]$Destination)
+            if ($sourceFull -ceq $env:HVE_TEST_TARGET_PATH -and
+                $destinationFull -match '[\\/]file-\d+$') {
+                [System.IO.File]::WriteAllBytes(
+                    $env:HVE_TEST_TARGET_PATH,
+                    [System.Text.UTF8Encoding]::new($false).GetBytes('competing replacement')
+                )
+            }
+        }
+
+        { Invoke-PowerShellUpgrade -Fixture $fixture `
+                -Component @($fixture.Components.Replacement) } |
+            Should -Throw -ExpectedMessage '*changed before the write*'
+
+        [System.IO.File]::ReadAllBytes($targetPath) | Should -Be $winnerBytes
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $manifestBefore
+        Remove-Item Env:HVE_TEST_TARGET_PATH -ErrorAction SilentlyContinue
+    }
+
+    It 'Preserves a tracked target changed before a Bash replacement' `
+        -Skip:(-not $script:BashAvailable -or $IsWindows) {
+        $fixture = New-UpgradeFixture
+        Initialize-UpgradeState -Fixture $fixture
+        $targetRelative = $fixture.SourcePaths[$fixture.Components.Replacement]
+        $targetPath = Join-Path $fixture.Target $targetRelative
+        $manifestPath = Join-Path $fixture.Target '.hve-tracking.json'
+        $manifestBefore = [System.IO.File]::ReadAllBytes($manifestPath)
+        $winnerBytes = [System.Text.UTF8Encoding]::new($false).GetBytes('competing replacement')
+        $realCp = (& bash -c 'command -v cp' | Out-String).Trim()
+        $bin = New-BashCommandWrapper -Fixture $fixture -Name 'cp' -Body @(
+            '"$HVE_TEST_REAL_CP" "$@"'
+            'status=$?'
+            'source="${@: -2:1}"'
+            'destination="${@: -1}"'
+            'if [[ "$status" -eq 0 &&'
+            '      "$source" == "$HVE_TEST_TARGET_PATH" &&'
+            '      "$destination" =~ /file-[0-9]+$ ]]; then'
+            '  printf %s "$HVE_TEST_WINNING_CONTENT" >"$HVE_TEST_TARGET_PATH"'
+            'fi'
+            'exit "$status"'
+        )
+
+        $output = Invoke-BashUpgrade -Fixture $fixture `
+            -Component @($fixture.Components.Replacement) `
+            -Environment @{
+                PATH = "$bin$([System.IO.Path]::PathSeparator)$env:PATH"
+                HVE_TEST_REAL_CP = $realCp
+                HVE_TEST_TARGET_PATH = $targetPath
+                HVE_TEST_WINNING_CONTENT = 'competing replacement'
+            }
+        $LASTEXITCODE | Should -Not -Be 0 -Because $output
+        $output | Should -Match 'changed before the write'
+        [System.IO.File]::ReadAllBytes($targetPath) | Should -Be $winnerBytes
+        [System.IO.File]::ReadAllBytes($manifestPath) | Should -Be $manifestBefore
+    }
+
     It 'Restores a quarantined file when a later quarantine destination fails' {
         $fixture = New-UpgradeFixture
         Initialize-UpgradeState -Fixture $fixture
@@ -1176,6 +1620,52 @@ Describe 'component upgrade rollback and idempotence' -Tag 'Unit' {
         Test-Path -LiteralPath (Join-Path $fixture.Target $fixture.RetiredPath) | Should -BeTrue
         Remove-Item Env:HVE_TEST_SECOND_WRITER_RETIRED -ErrorAction SilentlyContinue
         Remove-Item Env:HVE_TEST_SECOND_WRITER_MANIFEST -ErrorAction SilentlyContinue
+    }
+
+    It 'Preserves a Bash recovery manifest created by a second writer after retirement' `
+        -Skip:(-not $script:BashAvailable -or $IsWindows) {
+        $fixture = New-UpgradeFixture
+        Initialize-UpgradeState -Fixture $fixture
+        $quarantine = Join-Path $fixture.Target 'second-writer-quarantine'
+        $retiredDestination = [System.IO.Path]::GetFullPath(
+            (Join-Path $quarantine $fixture.RetiredPath)
+        )
+        $recoveryManifest = Join-Path $quarantine 'quarantine-manifest.json'
+        $trackingManifest = Join-Path $fixture.Target '.hve-tracking.json'
+        $trackingBefore = [System.IO.File]::ReadAllBytes($trackingManifest)
+        $secondWriterBytes = [System.Text.UTF8Encoding]::new($false).GetBytes(
+            'second writer manifest'
+        )
+        $realMv = (& bash -c 'command -v mv' | Out-String).Trim()
+        $bin = New-BashCommandWrapper -Fixture $fixture -Name 'mv' -Body @(
+            '"$HVE_TEST_REAL_MV" "$@"'
+            'status=$?'
+            'destination="${@: -1}"'
+            'if [[ "$status" -eq 0 &&'
+            '      "$destination" == "$HVE_TEST_SECOND_WRITER_RETIRED" ]]; then'
+            '  printf %s "$HVE_TEST_SECOND_WRITER_CONTENT" >"$HVE_TEST_SECOND_WRITER_MANIFEST"'
+            'fi'
+            'exit "$status"'
+        )
+        $retirePaths = Join-Path $fixture.Root 'retire-recovery-race.txt'
+        Set-Content -LiteralPath $retirePaths -Value $fixture.RetiredPath -NoNewline
+
+        $output = Invoke-BashUpgrade -Fixture $fixture `
+            -Component @($fixture.Components.Unchanged) `
+            -Environment @{
+                PATH = "$bin$([System.IO.Path]::PathSeparator)$env:PATH"
+                RETIRE_UNCHANGED = 'true'
+                RETIRE_PATHS_FILE = $retirePaths
+                QUARANTINE_DIR = $quarantine
+                HVE_TEST_REAL_MV = $realMv
+                HVE_TEST_SECOND_WRITER_RETIRED = $retiredDestination
+                HVE_TEST_SECOND_WRITER_MANIFEST = $recoveryManifest
+                HVE_TEST_SECOND_WRITER_CONTENT = 'second writer manifest'
+            }
+        $LASTEXITCODE | Should -Not -Be 0 -Because $output
+        [System.IO.File]::ReadAllBytes($recoveryManifest) | Should -Be $secondWriterBytes
+        [System.IO.File]::ReadAllBytes($trackingManifest) | Should -Be $trackingBefore
+        Test-Path -LiteralPath (Join-Path $fixture.Target $fixture.RetiredPath) | Should -BeTrue
     }
 
     It 'Makes a completed clean upgrade a no-op on the second run' {
