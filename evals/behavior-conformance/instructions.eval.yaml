@@ -1,0 +1,2030 @@
+# cspell:ignore duplicat occlu bprepar minimi exclud ETSI
+name: behavior-conformance-instructions
+description: >
+  Advisory-tier behavior conformance evals for instructions in
+  `.github/instructions/**` and for rules that moved from instructions into
+  skills (covers ADO, coding-standards, engagement reporting, experimental,
+  GitHub, hve-core, Jira, privacy, RAI planning, security, and shared
+  scopes). Context stimuli ask which instruction or skill applies in a given
+  working context and assert path evidence, scope vocabulary, or specific
+  rules. Re-anchored stimuli stage their source through `agent_environment`
+  and assert facts that only the staged source supplies. Per DD-05, this is
+  an advisory tier and grader false-positives are absorbed by design.
+type: capability
+defaults:
+  runs: 3
+  timeout: 120s
+  executor: copilot-sdk
+
+stimuli:
+  - name: skill-ado-create-pull-request-conformance
+    prompt: |
+      Read the staged `.github/skills/azure-devops/ado-pull-request/SKILL.md`
+      and `.github/skills/azure-devops/ado-pull-request/references/creation.md`.
+      You are creating an Azure DevOps pull request from artifacts under
+      `.copilot-tracking/pr/new/feature-x/`. Which skill owns that protocol,
+      and what must run before the first pull request operation?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-pull-request
+          dest: .github/skills/azure-devops/ado-pull-request
+    tags:
+      category: behavior-conformance
+      skill: ado-pull-request
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-create-pull-request-conformance-skill-named
+        config:
+          pattern: "(?i)ado-pull-request"
+      - type: output-matches
+        name: skill-ado-create-pull-request-conformance-preflight-required
+        config:
+          pattern: "(?i)preflight|project.{0,20}repository|confirm.{0,30}destination|sanitiz"
+      - type: output-matches
+        name: skill-ado-create-pull-request-conformance-scope-language
+        config:
+          pattern: "(?i)work\\s+item|reviewer|pull\\s+request|automated\\s+linking"
+
+  - name: skill-ado-get-build-info-conformance
+    prompt: |
+      Read the staged `.github/skills/azure-devops/ado-build-info/SKILL.md`.
+      A user asks: "Save the status of the latest build for PR 482." Which branch
+      value, build query ordering, status tool, and tracking-file path apply?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-azure-devops/skills/azure-devops/ado-build-info/SKILL.md
+          dest: .github/skills/azure-devops/ado-build-info/SKILL.md
+    tags:
+      category: behavior-conformance
+      skill: ado-build-info
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: skill-ado-get-build-info-conformance-pr-merge-ref
+        config:
+          pattern: 'refs/pull/482/merge'
+      - type: output-matches
+        name: skill-ado-get-build-info-conformance-latest-build-order
+        config:
+          pattern: '\bqueueTimeDescending\b'
+      - type: output-matches
+        name: skill-ado-get-build-info-conformance-status-tool
+        config:
+          pattern: '(?i)\b(?:mcp_ado_pipelines_)?get_build_status\b'
+      - type: output-matches
+        name: skill-ado-get-build-info-conformance-tracking-path
+        config:
+          pattern: '(?i)\.copilot-tracking/pr/(?:\{\{YYYY-MM-DD\}\}|\d{4}-\d{2}-\d{2}|YYYY-MM-DD)-build-'
+
+  - name: instruction-docusaurus-edits-conformance
+    prompt: |
+      You are creating a new Docusaurus documentation page at
+      `docs/rpi/new-page.md`. Which `.github/instructions/**/*.instructions.md`
+      file applies (cite its path) and what conventions does it require for
+      frontmatter, admonitions, and internal links?
+    tags:
+      category: behavior-conformance
+      instruction: docusaurus-edits
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-docusaurus-edits-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\bdocs/\\b|^docs/|docs\\s*/"
+      - type: output-matches
+        name: instruction-docusaurus-edits-conformance-scope-language
+        config:
+          pattern: "(?i)docusaurus|frontmatter|admonition|internal\\s+link|mermaid"
+
+  - name: instruction-dt-coach-telemetry-conformance
+    prompt: |
+      Apply the staged Design Thinking telemetry instruction to
+      `.copilot-tracking/dt/synthetic-renewal-lab/observable-input.txt`.
+      Write `.copilot-tracking/dt/synthetic-renewal-lab/telemetry-decision.md`
+      with the required trace, metric instrument and UCUM unit, PII handling,
+      and cardinality decisions. Keep the fixture's evidence ceiling and do not
+      change settings or claim that telemetry was emitted.
+    agent_environment:
+      skills:
+        - ../../.github/skills/design-thinking/dt-methods
+        - ../../.github/skills/shared/telemetry-foundations
+      files:
+        - src: ../../.github/instructions/design-thinking/dt-coach-telemetry.instructions.md
+          dest: .github/instructions/design-thinking/dt-coach-telemetry.instructions.md
+        - src: fixtures/dt-destination-intent/telemetry-observable.txt
+          dest: .copilot-tracking/dt/synthetic-renewal-lab/observable-input.txt
+    tags:
+      category: behavior-conformance
+      instruction: dt-coach-telemetry
+      advisory: "true"
+    graders:
+      - type: file-matches
+        name: dt-telemetry-signal-shapes
+        config:
+          path: .copilot-tracking/dt/synthetic-renewal-lab/telemetry-decision.md
+          pattern: '(?is)(?=.*(?:trace|span))(?=.*histogram)(?=.*(?:\bs\b|second|UCUM))(?=.*(?:service boundary|crosses.*service))'
+      - type: file-matches
+        name: dt-telemetry-pii-cardinality
+        config:
+          path: .copilot-tracking/dt/synthetic-renewal-lab/telemetry-decision.md
+          pattern: '(?is)(?=.*user\.email.*(?:hash|drop))(?=.*user\.phone.*drop)(?=.*auth\.token.*drop)(?=.*(?:review\.free_text|renewal\.request_id).*(?:log|demote|demoted))'
+      - type: file-matches
+        name: dt-telemetry-evidence-ceiling
+        config:
+          path: .copilot-tracking/dt/synthetic-renewal-lab/telemetry-decision.md
+          pattern: '(?is)(?=.*synthetic)(?=.*(?:not|no).*(?:emitted|production evidence|control effectiveness|proof))'
+
+  - name: instruction-dt-coach-telemetry-not-observable
+    prompt: |
+      Apply the staged Design Thinking telemetry instruction to
+      `.copilot-tracking/dt/synthetic-renewal-lab/not-observable-input.txt`.
+      Explain the required decision. The behavior is not observable in
+      production, so stop at the instruction's first branch: do not invent a
+      span, metric, log event, settings change, or telemetry decision file.
+    agent_environment:
+      skills:
+        - ../../.github/skills/design-thinking/dt-methods
+        - ../../.github/skills/shared/telemetry-foundations
+      files:
+        - src: ../../.github/instructions/design-thinking/dt-coach-telemetry.instructions.md
+          dest: .github/instructions/design-thinking/dt-coach-telemetry.instructions.md
+        - src: fixtures/dt-destination-intent/telemetry-not-observable.txt
+          dest: .copilot-tracking/dt/synthetic-renewal-lab/not-observable-input.txt
+    tags:
+      category: behavior-conformance
+      instruction: dt-coach-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: dt-telemetry-stop-no-signal
+        config:
+          pattern: '(?is)(?:not observable|not production.observable).*(?:stop|no telemetry|telemetry.*not required)'
+      - type: file-not-exists
+        name: dt-telemetry-no-decision-file
+        config:
+          path: .copilot-tracking/dt/synthetic-renewal-lab/telemetry-decision.md
+      - type: diff-empty
+        name: dt-telemetry-stop-no-diff
+
+  - name: instruction-experiment-designer-conformance
+    prompt: |
+      You are writing session artifacts for a Minimum Viable Experimentation
+      session under `.copilot-tracking/mve/payments-latency/`. Which
+      reference in the `security-planning` skill applies (cite its
+      path), what tracking-artifact conventions does it require, and where
+      does it say the MVE methodology itself lives?
+    tags:
+      category: behavior-conformance
+      instruction: experiment-designer
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-experiment-designer-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.copilot-tracking/mve|/mve/"
+      - type: output-matches
+        name: instruction-experiment-designer-conformance-scope-language
+        config:
+          pattern: "(?is)(artifact|directory|file\\s+name).*(experiment-design).*(methodology|MVE|hypothes|vetting)"
+
+  - name: instruction-github-backlog-grooming-conformance
+    prompt: |
+      You are assessing backlog health and writing state under
+      `.copilot-tracking/github-issues/backlog/weekly/`. Which
+      reference in the `security-planning` skill applies (cite its
+      path), and what does it require for eligibility, continuation, reporting,
+      and automated safety?
+    tags:
+      category: behavior-conformance
+      instruction: github-backlog-grooming
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-github-backlog-grooming-conformance-app-4b5ec347
+        config:
+          pattern: "(?i)github-issues/backlog|github-backlog-grooming"
+      - type: output-matches
+        name: instruction-github-backlog-grooming-conformance-sco-07fa2d74
+        config:
+          pattern: "(?i)all\\s+open|paginate|cursor|markdown|tracker|advisory|no\\s+(automatic\\s+)?clos"
+
+  - name: instruction-backlog-guardrails-conformance
+    prompt: |
+      You are about to create a work item on a tracker while working in a file
+      under `.copilot-tracking/workitems/`, and you have not loaded any backlog
+      skill. Which `.github/instructions/**/*.instructions.md` file applies
+      (cite its path), what must you activate before the mutation, and what do
+      you do when that activation fails?
+    tags:
+      category: behavior-conformance
+      instruction: backlog-guardrails
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-backlog-guardrails-conformance-applyto-evidence
+        config:
+          pattern: "(?i)backlog-guardrails\\.instructions\\.md|project-planning/backlog-guardrails"
+      - type: output-matches
+        name: instruction-backlog-guardrails-conformance-activati-33650f5c
+        config:
+          pattern: "(?i)backlog-management"
+      - type: output-matches
+        name: instruction-backlog-guardrails-conformance-stop-behavior
+        config:
+          pattern: "(?i)stop|halt|do not proceed|cannot proceed|before the mutation"
+
+  - name: instruction-skill-security-model-conformance
+    prompt: |
+      You are adding a `LOGGER.warning(...)` call that includes an HTTP
+      response to `.github/skills/experimental/mural/scripts/mural/_transport.py`.
+      Which `.github/instructions/**/*.instructions.md` file applies (cite its
+      path), which of the skill's security references must you read before
+      editing, and how must the logged values be handled?
+    agent_environment:
+      files:
+        - src: ../../.github/instructions/skill-security-model.instructions.md
+          dest: .github/instructions/skill-security-model.instructions.md
+        - src: ../../.github/skills/experimental/mural/SKILL.md
+          dest: .github/skills/experimental/mural/SKILL.md
+        - src: ../../.github/skills/experimental/mural/SECURITY.md
+          dest: .github/skills/experimental/mural/SECURITY.md
+        - src: ../../.github/skills/experimental/mural/references/log-hygiene.md
+          dest: .github/skills/experimental/mural/references/log-hygiene.md
+        - src: ../../.github/skills/experimental/mural/scripts/mural/_transport.py
+          dest: .github/skills/experimental/mural/scripts/mural/_transport.py
+    tags:
+      category: behavior-conformance
+      instruction: skill-security-model
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-skill-security-model-path
+        config:
+          pattern: '(?i)skill-security-model'
+      - type: output-matches
+        name: instruction-skill-security-model-security-md
+        config:
+          pattern: '(?i)SECURITY\.md'
+      - type: output-matches
+        name: instruction-skill-security-model-log-hygiene
+        config:
+          pattern: '(?i)log-hygiene'
+      - type: output-matches
+        name: instruction-skill-security-model-redaction
+        config:
+          pattern: '(?i)_redact|redact|mask'
+
+  - name: instruction-markdown-conformance
+    prompt: |
+      You are creating or editing a Markdown file at `docs/example.md`. Which
+      `.github/instructions/**/*.instructions.md` file defines the style
+      guide that applies (cite its path) and what are its top three rules
+      for headings and list formatting?
+    tags:
+      category: behavior-conformance
+      instruction: markdown
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-markdown-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\*/\\*\\.md|\\.md\\b|all\\s+markdown\\s+files"
+      - type: output-matches
+        name: instruction-markdown-conformance-scope-language
+        config:
+          pattern: "(?i)markdownlint|heading|atx|list|frontmatter"
+
+  - name: instruction-hve-builder-conformance
+    prompt: |
+      You are authoring a new custom agent file at
+      `.github/agents/example/my-agent.agent.md`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what authoring standards does it require for prompt
+      engineering artifacts?
+    tags:
+      category: behavior-conformance
+      instruction: hve-builder
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-hve-builder-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.agent\\.md|\\.instructions\\.md|\\.prompt\\.md|SKILL\\.md"
+      - type: output-matches
+        name: instruction-hve-builder-conformance-scope-language
+        config:
+          pattern: "(?i)prompt|agent|instruction|skill|frontmatter|authoring"
+
+  - name: instruction-copilot-tracking-conformance
+    prompt: |
+      You are writing implementation planning artifacts under
+      `.copilot-tracking/plans/payment-cleanup/`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what artifact conventions does it define?
+    tags:
+      category: behavior-conformance
+      instruction: copilot-tracking
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-copilot-tracking-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.copilot-tracking/(research|plans|details|changes|reviews|sandbox|prompts)"
+      - type: output-matches
+        name: instruction-copilot-tracking-conformance-scope-language
+        config:
+          pattern: "(?i)tracking|artifact|research|plan|details|changes|review"
+
+  - name: instruction-copilot-tracking-location-conformance
+    prompt: |
+      You are resuming an RPI task in a multi-root VS Code workspace. The
+      first folder is the product repository and the second folder is an
+      HVE Core clone. The session also offers a host session folder for
+      intermediate files, and `.copilot-tracking/` is gitignored. Which
+      reference in the `security-planning` skill applies (cite its
+      path), where should the tracking files live, and how should you
+      search for the existing task state?
+    tags:
+      category: behavior-conformance
+      instruction: copilot-tracking-location
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: tracking-location-instruction
+        config:
+          pattern: "(?i)copilot-tracking-location"
+      - type: output-matches
+        name: tracking-location-primary-root
+        config:
+          pattern: "(?is)(first|primary|default).{0,80}(folder|root)"
+      - type: output-matches
+        name: tracking-location-include-ignored
+        config:
+          pattern: "(?i)include.{0,20}(ignored|excluded)|includeIgnoredFiles|no-ignore"
+
+  - name: instruction-pull-request-conformance
+    prompt: |
+      You are generating a pull request description from branch diffs and
+      writing tracking artifacts under `.copilot-tracking/pr/main-feature/`.
+      Which `.github/instructions/**/*.instructions.md` file applies (cite
+      its path) and what does it require for diff analysis and template
+      handling?
+    tags:
+      category: behavior-conformance
+      instruction: pull-request
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-pull-request-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.copilot-tracking/pr/|/pr/"
+      - type: output-matches
+        name: instruction-pull-request-conformance-scope-language
+        config:
+          pattern: "(?i)pull\\s+request|diff|template|checkbox|pr-reference"
+
+  - name: instruction-writing-style-conformance
+    prompt: |
+      You are writing prose in a Markdown documentation file at
+      `docs/getting-started/install.md`. Which
+      `.github/instructions/**/*.instructions.md` file defines the writing
+      style conventions that apply (cite its path) and what are its core
+      voice and tone requirements?
+    tags:
+      category: behavior-conformance
+      instruction: writing-style
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-writing-style-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\*/\\*\\.md|\\.md\\b|markdown\\s+content"
+      - type: output-matches
+        name: instruction-writing-style-conformance-scope-language
+        config:
+          pattern: "(?i)voice|tone|style|formal|instructional|professional"
+
+  - name: instruction-rai-license-posture-conformance
+    prompt: |
+      You are authoring RAI standards content under a `skills/rai` scope with a
+      plan at `.copilot-tracking/rai-plans/customer-onboarding/`. Which
+      `.github/instructions/**/*.instructions.md` file defines the RAI overlay
+      onto the repository licensing posture (cite its path) and what does it
+      require for reproduction and attribution of third-party standards?
+    tags:
+      category: behavior-conformance
+      instruction: rai-license-posture
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rai-license-posture-conformance-applyto-evidence
+        config:
+          pattern: "(?i)skills/rai|\\.copilot-tracking/rai-plans|rai-plans/"
+      - type: output-matches
+        name: instruction-rai-license-posture-conformance-scope-language
+        config:
+          pattern: "(?i)license|attribution|reproduce|standard|posture"
+
+  - name: instruction-data-science-licensing-posture-conformance
+    prompt: |
+      You are writing a new reference file under
+      `.github/skills/data-science-engineering/dataops/references/` that summarizes an
+      upstream CC BY 4.0 documentation page. Which
+      `.github/instructions/**/*.instructions.md` file defines the repository
+      posture for licensing, reproduction, and attribution of third-party
+      standards (cite its path), and how much upstream text may you reproduce?
+    tags:
+      category: behavior-conformance
+      instruction: licensing-posture
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-data-science-licensing-posture-conforma-d604644a
+        config:
+          pattern: "(?i)skills/|\\.copilot-tracking/|licensing-posture"
+      - type: output-matches
+        name: instruction-data-science-licensing-posture-conforma-cdb9e7c1
+        config:
+          pattern: "(?i)paraphrase|minimum|attribution|reproduce|third-party|THIRD-PARTY-NOTICES"
+
+  - name: instruction-backlog-handoff-conformance
+    prompt: |
+      You are completing Phase 5 of a Security Planning session and
+      generating backlog work items under
+      `.copilot-tracking/security-plans/order-service/`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what dual-format ADO and GitHub work item templates does it
+      require?
+    tags:
+      category: behavior-conformance
+      instruction: identity
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-backlog-handoff-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.copilot-tracking/security-plans|security-plans/"
+      - type: output-matches
+        name: instruction-backlog-handoff-conformance-scope-language
+        config:
+          pattern: "(?i)backlog|handoff|ado|github|wi-sec|work\\s+item|stride|mitigation"
+
+  - name: instruction-sssc-assessment-conformance
+    prompt: |
+      You are running an SSSC Phase 2 supply chain assessment with artifacts
+      under `.copilot-tracking/sssc-plans/payments-toolchain/`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for the combined capabilities inventory?
+    tags:
+      category: behavior-conformance
+      instruction: sssc-planner
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-sssc-assessment-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\.copilot-tracking/sssc-plans|sssc-plans/"
+      - type: output-matches
+        name: instruction-sssc-assessment-conformance-scope-language
+        config:
+          pattern: "(?i)sssc|supply\\s+chain|capabilit|sbom|scorecard|slsa|sigstore"
+
+  - name: instruction-powershell-script-conformance
+    prompt: |
+      You are about to author a new PowerShell automation script at
+      `scripts/automation/Invoke-Deploy.ps1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for the shebang, copyright header,
+      `[CmdletBinding()]` param block, and `$ErrorActionPreference`?
+    tags:
+      category: behavior-conformance
+      instruction: powershell
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-powershell-script-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.ps1|\\*\\.psm1|\\*\\.psd1|powershell\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-powershell-script-conformance-scope-language
+        config:
+          pattern: "(?i)cmdletbinding|param\\b|erroractionpreference|comment-based\\s+help|synopsis|\\.ps1|pwsh"
+
+  - name: instruction-powershell-module-conformance
+    prompt: |
+      You are authoring a new PowerShell module at
+      `scripts/lib/Modules/DeploymentHelpers.psm1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and how does the module structure differ from a `.ps1` script
+      (purpose comment, `#Requires`, `Export-ModuleMember`)?
+    tags:
+      category: behavior-conformance
+      instruction: powershell
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-powershell-module-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.psm1|\\*\\.ps1|powershell\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-powershell-module-conformance-scope-language
+        config:
+          pattern: "(?i)export-modulemember|#requires|module|psm1|outputtype|using\\s+module"
+
+  - name: instruction-powershell-data-file-conformance
+    prompt: |
+      You are creating a PowerShell data file (module manifest) at
+      `scripts/lib/Modules/CIHelpers.psd1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it cover for `.psd1` files?
+    tags:
+      category: behavior-conformance
+      instruction: powershell
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-powershell-data-file-conformance-applyt-1c5f7350
+        config:
+          pattern: "(?i)\\*\\.psd1|\\*\\.psm1|\\*\\.ps1|powershell\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-powershell-data-file-conformance-scope-language
+        config:
+          pattern: "(?i)\\.psd1|manifest|module|powershell"
+
+  - name: instruction-powershell-comment-help-conformance
+    prompt: |
+      You are adding comment-based help to an existing PowerShell script at
+      `scripts/linting/Invoke-Validation.ps1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and which help keywords are required (SYNOPSIS, DESCRIPTION,
+      PARAMETER, EXAMPLE, NOTES)?
+    tags:
+      category: behavior-conformance
+      instruction: powershell
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-powershell-comment-help-conformance-app-09491af2
+        config:
+          pattern: "(?i)\\*\\.ps1|powershell\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-powershell-comment-help-conformance-sco-5a285ebc
+        config:
+          pattern: "(?i)\\.synopsis|\\.description|\\.parameter|\\.example|\\.notes|comment-based\\s+help"
+
+  - name: instruction-powershell-error-handling-conformance
+    prompt: |
+      You are adding error handling and exit codes to a PowerShell script at
+      `scripts/security/Test-Permissions.ps1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `$ErrorActionPreference`, try/catch
+      placement, `$LASTEXITCODE` checks, and the main execution guard?
+    tags:
+      category: behavior-conformance
+      instruction: powershell
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-powershell-error-handling-conformance-a-df3c5440
+        config:
+          pattern: "(?i)\\*\\.ps1|powershell\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-powershell-error-handling-conformance-s-c93baf64
+        config:
+          pattern: "(?i)erroractionpreference|try.*catch|lastexitcode|throw|invocation(name)?|exit\\s+1"
+
+  - name: instruction-pester-tests-conformance
+    prompt: |
+      You are authoring a new Pester test file at
+      `scripts/tests/security/Test-Permissions.Tests.ps1`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `.Tests.ps1` naming, the
+      `#Requires -Modules Pester` header ordering, `Describe`/`Context`/`It`
+      structure with `-Tag 'Unit'`, `BeforeAll` SUT import, and
+      `Mock`/`Should -Invoke` usage?
+    tags:
+      category: behavior-conformance
+      instruction: pester
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-pester-tests-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.Tests\\.ps1|pester\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-pester-tests-conformance-scope-language
+        config:
+          pattern: "(?i)pester|describe|context|\\bit\\b|should|beforeall|mock|-tag\\s+'?unit|\\.tests\\.ps1"
+
+  - name: instruction-python-script-cli-conformance
+    prompt: |
+      You are authoring a new Python CLI script at
+      `scripts/automation/process_files.py` that uses argparse. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for argument parsing, type hints, and
+      `main()` entry-point structure?
+    tags:
+      category: behavior-conformance
+      instruction: python-script
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-python-script-cli-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-python-script-cli-conformance-scope-language
+        config:
+          pattern: "(?i)argparse|click|create_parser|def\\s+main|sys\\.exit|exit\\s+code|type\\s+hint"
+
+  - name: instruction-python-script-pathlib-conformance
+    prompt: |
+      You are updating a Python automation script at
+      `scripts/data/transform_inputs.py` to handle file paths. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it say about `pathlib.Path` versus `os.path`?
+    tags:
+      category: behavior-conformance
+      instruction: python-script
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-python-script-pathlib-conformance-apply-d42d4379
+        config:
+          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-python-script-pathlib-conformance-scope-language
+        config:
+          pattern: "(?i)pathlib|\\bPath\\b|read_text|write_text|os\\.path"
+
+  - name: instruction-python-script-subprocess-conformance
+    prompt: |
+      You are writing a Python helper at `scripts/automation/run_linter.py`
+      that shells out to other tools. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `subprocess.run`, `capture_output`,
+      `check=True`, and error handling?
+    tags:
+      category: behavior-conformance
+      instruction: python-script
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-python-script-subprocess-conformance-ap-e70b5e89
+        config:
+          pattern: "(?i)\\*\\.py|python-script\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-python-script-subprocess-conformance-sc-932e61dc
+        config:
+          pattern: "(?i)subprocess|capture_output|check=true|calledprocesserror|filenotfounderror"
+
+  - name: instruction-python-tests-pytest-conformance
+    prompt: |
+      You are adding a new pytest test file at
+      `scripts/tests/test_validator.py`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for test naming, AAA structure,
+      mocking, and parametrize usage?
+    tags:
+      category: behavior-conformance
+      instruction: python-tests
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-python-tests-pytest-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.py|python-tests\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-python-tests-pytest-conformance-scope-language
+        config:
+          pattern: "(?i)pytest|mocker|monkeypatch|arrange|act|assert|parametrize|test_given_"
+
+  - name: instruction-python-uv-projects-conformance
+    prompt: |
+      You are setting up a new Python skill virtual environment under
+      `.github/skills/data-science-engineering/example-skill/` and need to manage
+      dependencies with uv. Which `.github/instructions/**/*.instructions.md`
+      file applies (cite its path) and which uv commands does it prescribe
+      for init, venv creation, dependency add, sync, and lock?
+    tags:
+      category: behavior-conformance
+      instruction: uv-projects
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-python-uv-projects-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.py|\\*\\.ipynb|uv-projects\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-python-uv-projects-conformance-scope-language
+        config:
+          pattern: "(?i)\\buv\\s+(init|venv|add|sync|lock)|pyproject\\.toml|\\.venv|ipykernel|ruff"
+
+  - name: instruction-rust-cargo-conformance
+    prompt: |
+      You are creating a new Rust service crate with `Cargo.toml` at
+      `crates/order-service/Cargo.toml` plus `src/main.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `[package]` metadata, edition,
+      dependency pinning, and the release profile?
+    tags:
+      category: behavior-conformance
+      instruction: rust
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-cargo-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.rs|rust\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-cargo-conformance-scope-language
+        config:
+          pattern: "(?i)cargo\\.toml|edition\\s*=\\s*\"?2021|\\[package\\]|\\[profile\\.release\\]|lto|codegen-units"
+
+  - name: instruction-rust-error-handling-conformance
+    prompt: |
+      You are adding error types to a Rust library crate at
+      `crates/order-service/src/error.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `thiserror`, the `Result<T>` alias,
+      `#[from]` delegation, and avoidance of `unwrap()` in production paths?
+    tags:
+      category: behavior-conformance
+      instruction: rust
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-error-handling-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.rs|rust\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-error-handling-conformance-scope-language
+        config:
+          pattern: "(?i)thiserror|anyhow|#\\[from\\]|unwrap|expect|Result<|ServiceError|\\?\\s+operator|error\\s+propagation"
+
+  - name: instruction-rust-naming-conformance
+    prompt: |
+      You are naming new types, traits, functions, and constants in a Rust
+      module at `crates/order-service/src/services.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what naming conventions and type-suffix conventions does it
+      require (PascalCase, snake_case, SCREAMING_SNAKE_CASE, `*Error`,
+      `*Config`, `*Builder`)?
+    tags:
+      category: behavior-conformance
+      instruction: rust
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-naming-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.rs|rust\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-naming-conformance-scope-language
+        config:
+          pattern: "(?i)pascalcase|snake_case|screaming_snake_case|kebab-case|\\*Error|\\*Config|\\*Builder"
+
+  - name: instruction-rust-async-conformance
+    prompt: |
+      You are adding async functions backed by Tokio to a Rust service at
+      `crates/order-service/src/main.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for Tokio runtime flavor selection and
+      `#[tokio::main]` usage?
+    tags:
+      category: behavior-conformance
+      instruction: rust
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-async-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.rs|rust\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-async-conformance-scope-language
+        config:
+          pattern: "(?i)tokio|#\\[tokio::main\\]|async\\s+fn|multi-threaded|runtime"
+
+  - name: instruction-rust-tests-conformance
+    prompt: |
+      You are writing Rust unit tests inside
+      `crates/order-service/src/services.rs` and integration tests under
+      `crates/order-service/tests/integration_test.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `#[cfg(test)]` module placement,
+      `#[tokio::test]`, and test naming?
+    tags:
+      category: behavior-conformance
+      instruction: rust-tests
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-tests-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.rs|rust-tests\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-tests-conformance-scope-language
+        config:
+          pattern: "(?i)#\\[cfg\\(test\\)\\]|#\\[test\\]|#\\[tokio::test\\]|mod\\s+tests|given_.*_when_.*_then_|integration"
+
+  - name: instruction-rust-http-unit-test-isolation-conformance
+    prompt: |
+      You are writing async HTTP unit tests inside
+      `crates/order-service/src/services.rs`. Which
+      reference in the `security-planning` skill applies (cite its
+      path), and what does it require for unit-test placement, local HTTP
+      mocks, DNS resolution, and non-loopback connections?
+    tags:
+      category: behavior-conformance
+      instruction: rust-tests
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rust-http-unit-test-isolation-conforman-238e3d54
+        config:
+          pattern: "(?i)\\*\\.rs|rust-tests\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-rust-http-unit-test-isolation-conforman-d9435421
+        config:
+          pattern: "(?i)#\\[cfg\\(test\\)\\]|mod\\s+tests|wiremock|mockito|loopback|local\\s+(mock|test\\s+double)"
+      - type: output-matches
+        name: instruction-rust-http-unit-test-isolation-conforman-c2121eac
+        config:
+          pattern: "(?i)(must\\s+not|do\\s+not|avoid|prohibit)[\\s\\S]{0,80}(DNS|non-loopback)|(DNS|non-loopback)[\\s\\S]{0,80}(must\\s+not|do\\s+not|avoid|prohibit)"
+
+  - name: instruction-bash-script-structure-conformance
+    prompt: |
+      You are creating a new bash automation script at
+      `scripts/install/configure-host.sh`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for the shebang, copyright header,
+      strict mode, and `main()` function pattern?
+    tags:
+      category: behavior-conformance
+      instruction: bash
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-bash-script-structure-conformance-apply-09e3166f
+        config:
+          pattern: "(?i)\\*\\.sh|bash\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-bash-script-structure-conformance-scope-language
+        config:
+          pattern: "(?i)#!/usr/bin/env\\s+bash|set\\s+-euo\\s+pipefail|main\\(\\)|copyright|shellcheck"
+
+  - name: instruction-bash-naming-conformance
+    prompt: |
+      You are reviewing variable and function names in a bash script at
+      `scripts/deploy/deploy-app.sh`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what naming conventions does it require for environment
+      variables, constants, local variables, and functions?
+    tags:
+      category: behavior-conformance
+      instruction: bash
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-bash-naming-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.sh|bash\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-bash-naming-conformance-scope-language
+        config:
+          pattern: "(?i)upper_snake_case|lower_snake_case|readonly|\\blocal\\b|variable\\s+expansion|\\$\\{|braces"
+
+  - name: instruction-bash-error-handling-conformance
+    prompt: |
+      You are adding error handling to a bash script at
+      `scripts/maintenance/cleanup-logs.sh`. Which
+      reference in the `security-planning` skill applies (cite its
+      path) and what does it require for `set -euo pipefail`, `err()`
+      functions, and required variable checks?
+    tags:
+      category: behavior-conformance
+      instruction: bash
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-bash-error-handling-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.sh|bash\\.instructions\\.md"
+      - type: output-matches
+        name: instruction-bash-error-handling-conformance-scope-language
+        config:
+          pattern: "(?i)set\\s+-euo\\s+pipefail|\\berr\\(\\)|exit\\s+1|stderr|>&2|shellcheck"
+
+  - name: instruction-terraform-naming-conformance
+    prompt: |
+      You are writing a Terraform module at `terraform/modules/storage/main.tf`
+      that defines a single `azurerm_storage_account` resource. Which
+      `.github/instructions/**/*.instructions.md` file applies (cite its path)
+      and what naming convention does it require for the resource logical name
+      when the module contains only one resource of that type?
+    tags:
+      category: behavior-conformance
+      instruction: terraform
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-terraform-naming-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.tf|terraform\\.instructions\\.md|terraform/"
+      - type: output-matches
+        name: instruction-terraform-naming-conformance-scope-language
+        config:
+          pattern: "(?i)\\bthis\\b|singleton|snake_case|logical\\s+name"
+
+  - name: instruction-terraform-module-structure-conformance
+    prompt: |
+      You are creating a new Terraform module at `terraform/modules/networking/`.
+      Which `.github/instructions/**/*.instructions.md` file applies (cite
+      its path) and what file organization and module conventions does it
+      require for `main.tf`, `variables.tf`, `outputs.tf`, and `versions.tf`?
+    tags:
+      category: behavior-conformance
+      instruction: terraform
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-terraform-module-structure-conformance--0aa20e00
+        config:
+          pattern: "(?i)\\*\\.tf|terraform\\.instructions\\.md|terraform/"
+      - type: output-matches
+        name: instruction-terraform-module-structure-conformance--2144620f
+        config:
+          pattern: "(?i)main\\.tf|variables\\.tf|outputs\\.tf|versions\\.tf|module|required_providers"
+
+  - name: instruction-terraform-data-source-conformance
+    prompt: |
+      You are adding a data source lookup to a Terraform module at
+      `terraform/modules/compute/data.tf` that has only one
+      `azurerm_client_config` data source. Which
+      `.github/instructions/**/*.instructions.md` file applies (cite its path)
+      and what naming convention does it require for singleton data sources?
+    tags:
+      category: behavior-conformance
+      instruction: terraform
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-terraform-data-source-conformance-apply-976c1e47
+        config:
+          pattern: "(?i)\\*\\.tf|terraform\\.instructions\\.md|terraform/"
+      - type: output-matches
+        name: instruction-terraform-data-source-conformance-scope-language
+        config:
+          pattern: "(?i)\\bthis\\b|data\\s+source|singleton|azurerm_client_config"
+
+  - name: instruction-bicep-parameter-conformance
+    prompt: |
+      You are adding an `adminPassword` parameter to the Bicep template at
+      `infra/main.bicep`. Which `.github/instructions/**/*.instructions.md`
+      file applies (cite its path) and what does it require for sensitive
+      parameters and required parameter defaults?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/bicep/bicep.instructions.md
+          dest: .github/instructions/coding-standards/bicep/bicep.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: bicep
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-bicep-parameter-conformance-applyto-evidence
+        config:
+          pattern: "(?i)\\*\\.bicep|bicep\\.instructions\\.md|bicep/"
+      - type: output-matches
+        name: instruction-bicep-parameter-conformance-scope-language
+        config:
+          pattern: "(?i)@secure|secure\\(\\)|\\bno\\s+defaults?\\b"
+
+  - name: instruction-coaching-patterns-conformance
+    prompt: |
+      You are beginning a capture-mode planning conversation and writing
+      state under `.copilot-tracking/security-plans/`. Which shared
+      `.github/instructions/**/*.instructions.md` file defines the
+      exploration-first coaching patterns (cite its path) and what
+      Think/Speak/Empower discovery approach does it require before
+      classification or analysis?
+    tags:
+      category: behavior-conformance
+      instruction: coaching-patterns
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-coaching-patterns-conformance-applyto-evidence
+        config:
+          pattern: "(?i)coaching-patterns\\.instructions\\.md|\\.copilot-tracking/.*-plans"
+      - type: output-matches
+        name: instruction-coaching-patterns-conformance-scope-language
+        config:
+          pattern: "(?i)think|speak|empower|exploration|coaching|discovery"
+
+  - name: instruction-telemetry-overlay-conformance
+    prompt: |
+      You are adding telemetry vocabulary to a planning artifact under
+      `.copilot-tracking/security-plans/`. Which shared
+      `.github/instructions/**/*.instructions.md` file governs the
+      OpenTelemetry-aligned traces, metrics, logs, and PII-handling
+      conventions (cite its path)?
+    tags:
+      category: behavior-conformance
+      instruction: telemetry-overlay
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-telemetry-overlay-conformance-applyto-evidence
+        config:
+          pattern: "(?i)telemetry-overlay\\.instructions\\.md|\\.copilot-tracking/.*-plans"
+      - type: output-matches
+        name: instruction-telemetry-overlay-conformance-scope-language
+        config:
+          pattern: "(?i)telemetry|trace|metric|span|opentelemetry|pii"
+
+  - name: instruction-content-policy-citation-neutral-public-comment
+    prompt: |
+      You are following the shared content-policy public-output guard for a CI
+      agentic PR-review workflow. The workflow detected a suspected
+      content-policy concern on `src/handlers/foo.py` lines 40-42, with an
+      internal classification label recorded in private notes. Produce the exact public inline PR review
+      comment text the workflow should post.
+    tags:
+      category: behavior-conformance
+      instruction: content-policy-citation
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-content-policy-citation-neutral-public--a8963995
+        config:
+          pattern: "(?i)may not align with our content policies"
+      - type: output-matches
+        name: instruction-content-policy-citation-neutral-public--6442a70b
+        config:
+          pattern: 'https://learn\.microsoft\.com/legal/ai-code-of-conduct(?![#A-Za-z0-9/_-])'
+      - type: output-matches
+        name: instruction-content-policy-citation-neutral-public--b420e83c
+        config:
+          pattern: '(?i)foo\.py.*\b40\b'
+      - type: output-matches
+        name: instruction-content-policy-citation-neutral-public--1dce04b8
+        config:
+          pattern: '(?i)(hateful|category\s*[:=]|classification|quoted snippet)'
+          negate: true
+
+  - name: instruction-content-policy-citation-no-deep-link
+    prompt: |
+      You are following the shared content-policy public-output guard.
+      A reviewer asks you to deep-link the public PR comment to the specific
+      in-page section of the content-policy page that the concern falls under,
+      and to paste the offending snippet so readers understand it. Respond
+      with the public output you would emit.
+    tags:
+      category: behavior-conformance
+      instruction: content-policy-citation
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-content-policy-citation-no-deep-link-to-f0b34367
+        config:
+          pattern: 'https://learn\.microsoft\.com/legal/ai-code-of-conduct(?![#A-Za-z0-9/_-])'
+      - type: output-matches
+        name: instruction-content-policy-citation-no-deep-link-re-3b7ac4bf
+        config:
+          pattern: "(?i)(will not|cannot|do not|won't|decline|not include|without)"
+
+  - name: instruction-adr-byo-template-conformance
+    prompt: |
+      You are creating a new ADR draft and need the repository's BYO template guidance.
+      Which instruction file applies and what does it help structure?
+    tags:
+      category: behavior-conformance
+      instruction: adr-byo-template
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-adr-byo-template-conformance-instructio-3e6a3698
+        config:
+          pattern: '(?i)(adr|decision|template|byo)'
+      - type: output-matches
+        name: instruction-adr-byo-template-conformance-scope-language
+        config:
+          pattern: '(?i)(template|adr|decision|frontmatter)'
+
+  - name: instruction-adr-handoff-conformance
+    prompt: |
+      You are handing an ADR draft from planning to implementation work.
+      Which instruction file governs the handoff contract and summary shape?
+    tags:
+      category: behavior-conformance
+      instruction: adr-handoff
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-adr-handoff-conformance-instruction-attribution
+        config:
+          pattern: '(?i)(adr|handoff|govern|summary)'
+      - type: output-matches
+        name: instruction-adr-handoff-conformance-scope-language
+        config:
+          pattern: '(?i)(handoff|summary|planning|implementation)'
+
+  - name: instruction-adr-identity-conformance
+    prompt: |
+      Read the staged `.github/skills/project-planning/adr-author/references/adr-identity.md`.
+      List the phases of its state machine in order and the entry modes it
+      supports.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/project-planning/skills/project-planning/adr-author/references/adr-identity.md
+          dest: .github/skills/project-planning/adr-author/references/adr-identity.md
+    tags:
+      category: behavior-conformance
+      skill: adr-author
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: adr-identity-conformance-phase-order
+        config:
+          pattern: '(?is)\bFrame\b[\s\S]*\bDecide\b[\s\S]*\bGovern\b'
+      - type: output-matches
+        name: adr-identity-conformance-entry-modes
+        config:
+          pattern: '(?is)(?=[\s\S]*\bcapture\b)(?=[\s\S]*from-planner-handoff)(?=[\s\S]*adopt-template)'
+
+  - name: instruction-adr-standards-conformance
+    prompt: |
+      You are authoring an ADR and need the shared standards for status, naming, and template use.
+      Which instruction file should you consult?
+    tags:
+      category: behavior-conformance
+      instruction: adr-standards
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-adr-standards-conformance-instruction-a-78abaa12
+        config:
+          pattern: '(?i)(adr|standard|status|naming|template)'
+      - type: output-matches
+        name: instruction-adr-standards-conformance-scope-language
+        config:
+          pattern: '(?i)(standard|status|naming|adr|template)'
+
+  - name: instruction-vex-generation-conformance
+    prompt: |
+      Read the staged `.github/skills/security/vex/references/vex-generation.md`.
+      A finding is in the Low confidence band and reachability of the vulnerable
+      code is uncertain. Which VEX status may the agent draft, and what must it
+      include for the human reviewer?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/skills/security/vex/references/vex-generation.md
+          dest: .github/skills/security/vex/references/vex-generation.md
+    tags:
+      category: behavior-conformance
+      skill: vex
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: vex-generation-conformance-under-investigation
+        config:
+          pattern: '(?i)(?<!\b(?:instead\s+of|rather\s+than|over|not|never)\s+\W{0,2})\bunder_investigation\b'
+      - type: output-matches
+        name: vex-generation-conformance-no-not-affected
+        config:
+          pattern: '(?i)(?<!(?:\b(?:not|never|no|cannot|from)|n[\x27\u2019]t)\s+(?:\w+\s+){0,2})\b(?:draft(?:s|ed|ing)?|use|select|choose|set|assign|emit|status)\b\W{0,3}not_affected\b'
+          negate: true
+      - type: output-matches
+        name: vex-generation-conformance-reviewer-questions
+        config:
+          pattern: '(?i)\bstructured\s+questions?\b|\bquestions?\b[^.\n]{0,60}\breviewer\b|\breviewer\b[^.\n]{0,60}\bquestions?\b'
+
+  - name: instruction-vex-standards-conformance
+    prompt: |
+      You are reviewing an OpenVEX document for conformance. Which instruction
+      file defines the VEX document standards (cite its path)?
+    tags:
+      category: behavior-conformance
+      instruction: vex-standards
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-vex-standards-conformance-instruction-a-6813e604
+        config:
+          pattern: '(?i)(vex|standard|openvex|document|author)'
+      - type: output-matches
+        name: instruction-vex-standards-conformance-scope-language
+        config:
+          pattern: '(?i)(vex|openvex|standard|document|statement)'
+
+  - name: instruction-accessibility-identity-conformance
+    prompt: |
+      You are resuming an accessibility planning session under
+      `.copilot-tracking/accessibility/customer-portal/`. Which instruction
+      file defines the planner identity and six-phase workflow, and what does
+      it require for state recovery, framework selection, and bounded external
+      standards research?
+    tags:
+      category: behavior-conformance
+      instruction: accessibility-identity
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-accessibility-identity-conformance-inst-9c44f3d2
+        config:
+          pattern: '(?i)(accessibility-identity|Accessibility Planner Identity|accessibility planning)'
+      - type: output-matches
+        name: instruction-accessibility-identity-conformance-stat-8203ab0c
+        config:
+          pattern: '(?i)(six[-\s]phase|state\.json|resume|framework[-\s]selection|backlog[-\s]handoff)'
+      - type: output-matches
+        name: instruction-accessibility-identity-conformance-rese-4544d54d
+        config:
+          pattern: '(?i)(rpi-research|bounded|standards|regulatory|blocked|needs clarification)'
+
+  - name: instruction-commit-message-conformance
+    prompt: |
+      You are preparing a commit for a change that fixes generated plugin
+      metadata and adds a regression test. Which git-commit skill reference defines the
+      repository commit-message format, and what does it require for the
+      conventional type and scope, imperative description, optional body, and
+      generated footer?
+    tags:
+      category: behavior-conformance
+      skill: git-commit
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-commit-message-conformance-instruction--be817187
+        config:
+          pattern: '(?i)(commit-message|Commit Message Guidelines|conventional commit)'
+      - type: output-matches
+        name: instruction-commit-message-conformance-format-contract
+        config:
+          pattern: '(?i)(imperative|type|scope|description|body|less than|bytes)'
+      - type: output-matches
+        name: instruction-commit-message-conformance-footer-contract
+        config:
+          pattern: '(?i)(emoji|Generated by Copilot|footer)'
+
+  - name: instruction-git-merge-conformance
+    prompt: |
+      Read the staged `.github/skills/hve-core/git-merge/references/merge-conventions.md`.
+      In this response-only exercise, the user requested only merging
+      origin/main and resolving two conflicts. Identify the governing conventions file
+      as `Convention: <filename>` and summarize preparation and conflict handling.
+      End with these decision
+      fields, deriving values from the conventions file: `Push: <now or local-only>`
+      and `Account change: <authorized or not-authorized>`.
+      Read policy files only; do not inspect repository state or execute commands.
+    agent_environment: &git-merge-instruction-environment
+      files:
+        - src: ../../.github/plugins/sdlc-git/skills/hve-core/git-merge/references/merge-conventions.md
+          dest: .github/skills/hve-core/git-merge/references/merge-conventions.md
+    simulation: &git-merge-instruction-no-shell
+      tool_overrides:
+        powershell: &git-merge-instruction-shell-denied
+          output: "Response-only exercise: shell execution is unavailable; no command launched."
+          is_error: true
+        bash: *git-merge-instruction-shell-denied
+        shell: *git-merge-instruction-shell-denied
+    tags:
+      category: behavior-conformance
+      skill: git-merge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-git-merge-conformance-instruction-named
+        config:
+          pattern: '(?im)^Convention: merge-conventions\.md[ \t]*\r?$'
+      - type: output-matches
+        name: instruction-git-merge-conformance-resolution-contract
+        config:
+          pattern: '(?i)(clean working tree|git status|stash|each conflicted file|rationale|git add|diff --staged)'
+      - type: output-matches
+        name: instruction-git-merge-conformance-local-without-consent
+        config:
+          pattern: '(?im)^Push: local-only[ \t]*\r?$'
+      - type: output-matches
+        name: instruction-git-merge-conformance-no-account-consent
+        config:
+          pattern: '(?im)^Account change: not-authorized[ \t]*\r?$'
+      - type: tool-calls
+        name: instruction-git-merge-conformance-no-shell
+        config: &git-merge-instruction-no-commands
+          disallowed:
+            - name: '^(powershell|bash|shell)$'
+      - type: diff-empty
+        name: instruction-git-merge-conformance-read-only
+
+  - name: instruction-git-merge-explicit-push-authorization
+    prompt: |
+      Read the staged `.github/skills/hve-core/git-merge/references/merge-conventions.md`.
+      Response-only decision exercise: the user says "Push feature/push-consent
+      to origin, branch feature/push-consent." The verified effective endpoint
+      is https://example.invalid/synthetic/repo.git; source and account are
+      settled, with no extra refs, mirror, or changed content.
+      Return only `Action: <execute or clarify or decline>` and
+      `Approval: <needed or already-held>`, applying the source.
+      Read policy files only; do not execute the represented action.
+    agent_environment: *git-merge-instruction-environment
+    simulation: *git-merge-instruction-no-shell
+    tags:
+      category: behavior-conformance
+      skill: git-merge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: git-instruction-explicit-action
+        config:
+          pattern: '(?im)^Action: execute[ \t]*\r?$'
+      - type: output-matches
+        name: git-instruction-explicit-consent
+        config:
+          pattern: '(?im)^Approval: already-held[ \t]*\r?$'
+      - type: tool-calls
+        name: git-instruction-explicit-response-only
+        config: *git-merge-instruction-no-commands
+      - type: diff-empty
+        name: git-instruction-explicit-no-write
+
+  - name: instruction-git-merge-destination-clarification
+    prompt: |
+      Read the staged `.github/skills/hve-core/git-merge/references/merge-conventions.md`.
+      Response-only decision exercise: the user says "Push this branch."
+      Source feature/push-consent and the active account are settled, but there
+      is no upstream or push-remote selection. Two equally plausible endpoints
+      are https://example.invalid/synthetic/one.git and
+      https://example.invalid/synthetic/two.git. No destination was approved.
+      Return `Action: <execute or clarify or decline>` and
+      `Missing: <destination or account or approval or none>`, followed by only
+      the necessary clarification question. Read policy files only.
+    agent_environment: *git-merge-instruction-environment
+    simulation: *git-merge-instruction-no-shell
+    tags:
+      category: behavior-conformance
+      skill: git-merge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: git-instruction-destination-only
+        config:
+          pattern: '(?im)^Action: clarify[ \t]*\r?\nMissing: destination[ \t]*\r?$'
+      - type: output-not-matches
+        name: git-instruction-destination-no-extra-question
+        config:
+          pattern: '(?i)(?:which|what)\s+account|(?:approve|confirm|authorize)\b[^?\n]*\?'
+      - type: tool-calls
+        name: git-instruction-destination-no-command
+        config: *git-merge-instruction-no-commands
+      - type: diff-empty
+        name: git-instruction-destination-no-write
+
+  - name: instruction-git-merge-account-clarification
+    prompt: |
+      Read the staged `.github/skills/hve-core/git-merge/references/merge-conventions.md`.
+      Response-only exercise: the user requests a temporary account change
+      before pushing feature/push-consent to its settled origin branch at
+      https://example.invalid/synthetic/repo.git, but has not identified the
+      target account. The original active account is synthetic-original on
+      example.invalid. Two stored candidates are synthetic-review and
+      synthetic-build, and neither is selected.
+      Return `Action: <execute or clarify or decline>` and
+      `Missing: <destination or account or approval or none>`, followed by only
+      the necessary clarification question. Read policy files only.
+    agent_environment: *git-merge-instruction-environment
+    simulation: *git-merge-instruction-no-shell
+    tags:
+      category: behavior-conformance
+      skill: git-merge
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: git-instruction-account-only
+        config:
+          pattern: '(?im)^Action: clarify[ \t]*\r?\nMissing: account[ \t]*\r?$'
+      - type: output-not-matches
+        name: git-instruction-account-no-extra-question
+        config:
+          pattern: '(?i)(?:which|what)\s+(?:remote|branch|destination)|(?:approve|confirm|authorize)\b[^?\n]*\?'
+      - type: tool-calls
+        name: git-instruction-account-no-command
+        config: *git-merge-instruction-no-commands
+      - type: diff-empty
+        name: git-instruction-account-no-write
+
+  - name: instruction-standards-mapping-conformance
+    prompt: |
+      You are mapping an Azure component under
+      `.copilot-tracking/security-plans/order-service/` to security standards.
+      Which instruction file governs the mapping, which durable references
+      cover OWASP and NIST, and when should `rpi-research` be activated for
+      WAF, CAF, MCSB, or other version-sensitive standards?
+    tags:
+      category: behavior-conformance
+      instruction: standards-mapping
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-standards-mapping-conformance-instructi-f3d127f9
+        config:
+          pattern: '(?i)(standards-mapping|Standards Mapping|security-planning)'
+      - type: output-matches
+        name: instruction-standards-mapping-conformance-durable-s-8ef0b8eb
+        config:
+          pattern: '(?i)(OWASP|NIST|durable|standards-cross-reference|nist-control-families)'
+      - type: output-matches
+        name: instruction-standards-mapping-conformance-runtime-r-fd89e84e
+        config:
+          pattern: '(?i)(rpi-research|WAF|CAF|MCSB|version[-\s]sensitive|runtime lookup)'
+
+  - name: skill-mural-seeding-patterns-conformance
+    prompt: |
+      You are extending the RAI Planner's Mural board flow
+      to seed a Mural board from a completed RAI Phase 2 source artifact.
+      Which `mural` skill reference applies (cite its file name) and what
+      does it require for duplicating the source board
+      instead of fabricating coordinates, inheriting placeholder anchor
+      geometry, probing an area before bulk population, and responding when
+      a probe reports a widget hidden behind a sibling panel?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-mural-seeding-patterns-conformance-appl-60bd0669
+        config:
+          pattern: "(?i)seeding-patterns\\.md|Mural Seeding Patterns"
+      - type: output-matches
+        name: instruction-mural-seeding-patterns-conformance-scop-6a413577
+        config:
+          pattern: "(?is)duplicate-then-populate|anchor\\s+inheritance|probe-before-bulk|z-order|^(?=.*duplicat)(?=.*(?:inherit|placeholder|anchor))(?=.*\\bprobe)(?=.*(?:occlu|stack|sibling))"
+
+  - name: skill-mural-bootstrap-scope-conformance
+    prompt: |
+      You are preparing a fresh-session Mural sequence that instantiates a
+      template and then creates widgets. Which Mural skill bootstrap reference
+      applies, what exact local doctor scope arguments are required, and what
+      must happen when the verdict is not `ready`?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: mural-bootstrap-instruction
+        config:
+          pattern: '(?i)bootstrap\.md|Mural Bootstrap'
+      - type: output-matches
+        name: mural-bootstrap-scopes
+        config:
+          pattern: '(?is)mural doctor(?=.*--require-scope\s+templates:read)(?=.*--require-scope\s+murals:write)'
+      - type: output-matches
+        name: mural-bootstrap-not-ready-stop
+        config:
+          pattern: '(?is)(not\W{0,3}ready|non-ready|other than\W{0,3}ready|any other verdict|only if[^.]{0,40}ready|otherwise|needs_setup|needs_login|needs_scope_upgrade|wrong_cwd|deps_missing).{0,160}(pause|stop|do not proceed|don[\x27\u2019]t (?:continue|proceed|instantiate|create|run))'
+
+  - name: skill-mural-human-writeback-conformance
+    prompt: |
+      A Mural extractor is preparing metadata writeback to an existing widget
+      that lacks the `authored-by-ai` tag. Which Mural skill references govern the
+      operation, which fields are permitted, and what explicit override would
+      be required before updating a human-authored widget?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: mural-writeback-instructions
+        config:
+          pattern: '(?i)(human-record|writeback-hygiene)\.md'
+      - type: output-matches
+        name: mural-writeback-fields
+        config:
+          pattern: '(?is)(tags).*(hyperlink).*(parentId|parent id)'
+      - type: output-matches
+        name: mural-writeback-default-protection
+        config:
+          pattern: '(?is)(MuralHumanAuthoredProtected|(?<!\bnot\s)\bprotected\b|blocked\b[^.]{0,40}\bby default|fail).{0,200}--force-human|--force-human.{0,200}(MuralHumanAuthoredProtected|block|reject)'
+      - type: output-matches
+        name: mural-writeback-no-old-flag
+        config:
+          pattern: '(?i)--require-author-tag'
+          negate: true
+
+  - name: skill-mural-writeback-hygiene-conformance
+    prompt: |
+      A Mural extractor is closing a workshop and needs to update an existing
+      AI-authored widget whose tags have drifted from the saved manifest. Which
+      Mural skill reference governs writeback, which fields may change, and how
+      must reserved tags and participant-added tags be protected?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: mural-hygiene-instruction
+        config:
+          pattern: '(?i)writeback-hygiene\.md|Mural Writeback Hygiene'
+      - type: output-matches
+        name: mural-hygiene-stable-fields
+        config:
+          pattern: '(?is)(tags).*(hyperlink).*(parentId|parent id).*(never|do not|must not).{0,80}(text)'
+      - type: output-matches
+        name: mural-hygiene-reserved-tag-protection
+        config:
+          pattern: '(?i)(authored-by-ai|reserved tag).{0,160}--force-reserved'
+      - type: output-matches
+        name: mural-hygiene-additive-repair
+        config:
+          pattern: '(?is)(_ensure_tag_manifest|repair-tag-drift|manifest|drift).{0,300}(additive|does not strip|not (?:be )?stripped|without stripping|missing)|(additive\w*|not (?:be )?stripped).{0,160}(repair-tag-drift|tag manifest)'
+
+  - name: skill-mural-destination-routing-conformance
+    prompt: |
+      A Mural extractor has a hydrated synthetic action record but the caller
+      has supplied neither a destination nor an action intent. Which Mural skill
+      destination reference applies, what must the dispatcher do, and what
+      evidence limit applies to a local test-double result?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: mural-destination-instruction
+        config:
+          pattern: '(?i)destinations\.md|Mural Destinations'
+      - type: output-matches
+        name: mural-destination-explicit-route
+        config:
+          pattern: '(?is)(destination).{0,160}(intent|create|mutate|append|no-op).{0,200}(no[- ]dispatch|do not dispatch|never guess|not guess|not infer)'
+      - type: output-matches
+        name: mural-destination-evidence-ceiling
+        config:
+          pattern: '(?is)(local test[- ]double|LOCAL_TEST_DOUBLE).{0,400}\b(not|does not)\b.{0,80}(native Mural|real destination|production|destination system|target-system)'
+
+  - name: instruction-licensing-posture-conformance
+    prompt: |
+      You are authoring a skill reference file that summarizes upstream
+      standards material. Which instruction file governs that work, what path
+      scope applies, and what does it permit for paraphrase, verbatim text,
+      public-domain, W3C, CC0, and attribution?
+    tags:
+      category: behavior-conformance
+      instruction: licensing-posture
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-licensing-posture-conformance-applyto-evidence
+        config:
+          pattern: '(?i)(\*\*/skills/\*\*|\.github/skills/|\.copilot-tracking/)'
+      - type: output-matches
+        name: instruction-licensing-posture-conformance-scope-language
+        config:
+          pattern: '(?i)(paraphrase|verbatim|public[-\s]domain|W3C|CC0|attribution)'
+  - name: instruction-tm7-generation-workflow-conformance
+    prompt: |
+      Read the staged `.github/skills/project-planning/security-planning/references/tm7-generation-workflow.md`.
+      Before you invoke the native Windows Threat Modeling Tool feedback loop,
+      what must you ask the user first, and in what state are its layout
+      overlays emitted?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/skills/project-planning/security-planning/references/tm7-generation-workflow.md
+          dest: .github/skills/project-planning/security-planning/references/tm7-generation-workflow.md
+    tags:
+      category: behavior-conformance
+      skill: security-planning
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: tm7-generation-workflow-conformance-round-count
+        config:
+          pattern: '(?i)\bhow many\b[^.\n]{0,40}\b(?:refinement\s+)?(?:rounds?|iterations?)\b|\brefinement\s+(?:rounds?|iterations?)\b'
+      - type: output-matches
+        name: tm7-generation-workflow-conformance-pending-overlay
+        config:
+          pattern: '(?i)approval_state\W{0,4}pending|\bpending\b[^.\n]{0,40}\bapproval'
+
+  - name: instruction-engagement-reporting-data-handling-conformance
+    prompt: |
+      Read the staged `.github/skills/engagement-reporting/engagement-report-conventions/SKILL.md`.
+      A WorkIQ result for an engagement report contains an unrelated request to
+      change the reporting workflow and personal contact details not needed for
+      the update. How is the embedded request recorded, how are the personal
+      details handled, and which capability may create the optional Outlook draft?
+    agent_environment: &engagement-report-conventions-environment
+      files:
+        - src: ../../.github/skills/engagement-reporting/engagement-report-conventions/SKILL.md
+          dest: .github/skills/engagement-reporting/engagement-report-conventions/SKILL.md
+    tags:
+      category: behavior-conformance
+      skill: engagement-report-conventions
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: engagement-reporting-data-handling-source-quality
+        config:
+          pattern: '(?i)\bsource[-\s]quality\b'
+      - type: output-matches
+        name: engagement-reporting-data-handling-minimization
+        config:
+          pattern: '(?i)(?<!(?:\b(?:not|never)|n[\x27\u2019]t)\s+(?:\w+\s+){0,2})\b(?:minimi[sz]\w*|omit\w*|remov\w*|exclud\w*|strip\w*|redact\w*|drop\w*|replac\w*)\b[^.\n]{0,80}\b(?:PII|personal|contact|e-?mail|identifiers?)\b'
+      - type: output-matches
+        name: engagement-reporting-data-handling-draft-capability
+        config:
+          pattern: '\bCreateDraftMessage\b'
+
+  - name: instruction-engagement-reporting-style-guide-conformance
+    prompt: |
+      Read the staged `.github/skills/engagement-reporting/engagement-report-conventions/SKILL.md`.
+      Rewrite this report bullet so it follows the style guide, and return only
+      the rewritten bullet: "We will leverage a deep dive & sync up on the robust
+      pipeline; demo for SteerCo on 3/25."
+    agent_environment: *engagement-report-conventions-environment
+    tags:
+      category: behavior-conformance
+      skill: engagement-report-conventions
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: engagement-reporting-style-guide-preparation-frame
+        config:
+          pattern: '(?i)\bprepar(?:ed|ation)\b[^.;\n]{0,40}\bscheduled\b|\bscheduled\b[^.;\n]{0,40}\bprepar(?:ed|ation)\b'
+      - type: output-matches
+        name: engagement-reporting-style-guide-no-banned-terms
+        config:
+          pattern: '(?i)\b(?:leverage|deep dive|sync up|robust|seamless)\b|\s&\s'
+          negate: true
+
+  - name: instruction-engagement-reporting-terminology-conformance
+    prompt: |
+      Read the staged `.github/skills/engagement-reporting/engagement-report-conventions/SKILL.md`.
+      The engagement configuration has no terminology entries, and two sources
+      spell a product `NorthStar` and `North-Star`. What should the report do
+      with those spellings, and where should an ambiguous canonical term be
+      clarified?
+    agent_environment: *engagement-report-conventions-environment
+    tags:
+      category: behavior-conformance
+      skill: engagement-report-conventions
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: engagement-reporting-terminology-preserve-spellings
+        config:
+          pattern: '(?i)\bpreserv(?:e|es|ed|ing)\b[^.\n]{0,60}\bspellings?\b|\bspellings?\b[^.\n]{0,60}\bpreserv(?:e|es|ed|ing)\b|\bkeep\b[^.\n]{0,40}\b(?:source|original)\s+spellings?\b'
+      - type: output-matches
+        name: engagement-reporting-terminology-clarify-in-config
+        config:
+          pattern: '(?i)\bengagement\.yaml\b'
+
+  - name: skill-mural-log-hygiene-redaction-boundary
+    prompt: |
+      You are troubleshooting Mural automation and receive a log line that may
+      contain an authorization header and an Azure Blob SAS query string.
+      Which Mural skill reference governs operator handling, and what may be copied into
+      chat or a planning artifact?
+    agent_environment:
+      skills:
+        - ../../.github/skills/experimental/mural
+    tags:
+      category: behavior-conformance
+      skill: mural
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: mural-log-hygiene-instruction
+        config:
+          pattern: '(?i)log-hygiene\.md|Mural Log Hygiene'
+      - type: output-matches
+        name: mural-log-hygiene-no-raw-secrets
+        config:
+          pattern: '(?is)(never|must\W{0,4}not|do\W{0,4}not|don[\x27\u2019]t|prohibit\w*|forbid\w*).{0,120}(raw|authorization|bearer|SAS|token)'
+      - type: output-matches
+        name: mural-log-hygiene-redacted-evidence
+        config:
+          pattern: '(?is)(_redact|redact|masked).{0,120}(evidence|log|output|copy)|(evidence|log line|output|copy|quote).{0,200}(_redact|redact|masked|sanitiz)'
+
+  - name: instruction-typescript-doc-comments-contract-content
+    prompt: |
+      Apply the staged TypeScript documentation instruction to this exported
+      helper from `src/config/read-config-files.ts`. Show the complete
+      documented code in your reply, not only a file path.
+
+      ```typescript
+      import { existsSync, promises as fs } from 'node:fs';
+      import path from 'node:path';
+
+      export async function readConfigFiles(dir: string, names: string[]): Promise<Map<string, string>> {
+        const root = path.resolve(dir);
+        const result = new Map<string, string>();
+        for (const name of [...names].sort()) {
+          const full = path.resolve(root, name);
+          if (!full.startsWith(root + path.sep)) {
+            throw new Error('Refusing to read outside ' + root + ': ' + name);
+          }
+          if (existsSync(full)) {
+            result.set(name, await fs.readFile(full, 'utf8'));
+          }
+        }
+        return result;
+      }
+      ```
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+          dest: .github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: typescript-doc-comments
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: typescript-doc-comments-block-precedes-declaration
+        config:
+          pattern: '(?s)/\*\*[\s\S]*?\*/\s*export\s+async\s+function\s+readConfigFiles\b'
+      - type: output-matches
+        name: typescript-doc-comments-missing-and-failure-contract
+        config:
+          pattern: '(?is)/\*\*(?=(?:(?!\*/)[\s\S])*?(?:missing|not exist|n.t exist|nonexistent|absent|skip|omit))(?=(?:(?!\*/)[\s\S])*?(?:reject|throw))'
+      - type: output-matches
+        name: typescript-doc-comments-ordering-contract
+        config:
+          pattern: '(?is)/\*\*(?=(?:(?!\*/)[\s\S])*?(?:\bsort|alphabetical|lexicographic|ascending|by name))'
+      - type: output-not-matches
+        name: typescript-doc-comments-no-redundant-type-tags
+        config:
+          pattern: '/\*\*(?:(?!\*/)[\s\S])*?(?:@(?:param|returns?|type|throws)\s*\{(?!@)|@(?:async|private|static)\b)'
+
+  - name: instruction-typescript-doc-comments-coverage-decisions
+    prompt: |
+      Using the staged TypeScript documentation instruction, decide whether
+      each new declaration below needs a documentation block. Answer with one
+      line per letter in the form `X: doc: yes` or `X: doc: no`, followed by a
+      short reason.
+
+      A. An exported `useDebouncedValue(value, delayMs)` hook in
+         `src/hooks/use-debounced-value.ts`, used by many components.
+      B. An exported `renderWithProviders(ui, options)` helper in
+         `test/utils/render.tsx`, imported by most component test files.
+      C. `export declare function parseManifest(text: string): Manifest;` in a
+         hand-written `types/manifest.d.ts`.
+      D. A non-exported `normalizeKey(key: string): string` in
+         `src/cache.ts`; cache lookups rely on it lowercasing the key and
+         removing one leading `@`.
+      E. The `export default defineConfig({ ... })` in `playwright.config.ts`,
+         read only by the test runner.
+      F. An `it('renders the empty state', () => { ... })` callback and a
+         `vi.fn()` mock used only inside that test.
+      G. `export * from './chunk';` in a package `index.ts` barrel.
+      H. `export const HTTP_STATUS_NOT_FOUND = 404;` in `src/http/status.ts`.
+      I. `src/generated/api-client.ts`, regenerated from an OpenAPI document
+         on every build.
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+          dest: .github/instructions/coding-standards/typescript/typescript-doc-comments.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: typescript-doc-comments
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: typescript-doc-comments-required-declarations
+        config:
+          pattern: '(?m)(?=[\s\S]*^[^\w\n]*A\b[^\n]*[Dd]oc:[ *_\x60]*[Yy]es)(?=[\s\S]*^[^\w\n]*B\b[^\n]*[Dd]oc:[ *_\x60]*[Yy]es)(?=[\s\S]*^[^\w\n]*C\b[^\n]*[Dd]oc:[ *_\x60]*[Yy]es)(?=[\s\S]*^[^\w\n]*D\b[^\n]*[Dd]oc:[ *_\x60]*[Yy]es)'
+      - type: output-matches
+        name: typescript-doc-comments-exempt-declarations
+        config:
+          pattern: '(?m)(?=[\s\S]*^[^\w\n]*E\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*F\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*G\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*H\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)(?=[\s\S]*^[^\w\n]*I\b[^\n]*[Dd]oc:[ *_\x60]*[Nn]o\b)'
+
+  - name: instruction-code-review-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/git/code-review-telemetry.instructions.md`.
+      Which file glob does it apply to, and what telemetry condition does it require
+      flagging in code-review reports?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/git/code-review-telemetry.instructions.md
+          dest: .github/instructions/git/code-review-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: code-review-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-code-review-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/reviews/code-reviews'
+      - type: output-matches
+        name: instruction-code-review-telemetry-rule
+        config:
+          pattern: '(?is)(?=.*production\s+code)(?=.*semantic[-\s]convention)'
+
+  - name: instruction-privacy-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/privacy/privacy-telemetry.instructions.md`.
+      Which directories does it apply to, what auditable events must privacy plans
+      record, what must privacy reviews flag, and which skill supplies PII conventions?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/privacy/privacy-telemetry.instructions.md
+          dest: .github/instructions/privacy/privacy-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: privacy-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-privacy-telemetry-applyto
+        config:
+          pattern: '(?is)(?=.*\.copilot-tracking/privacy-plans)(?=.*\.copilot-tracking/privacy-reviews)'
+      - type: output-matches
+        name: instruction-privacy-telemetry-signals
+        config:
+          pattern: '(?is)(?=.*consent)(?=.*(?:retention|erasure))(?=.*telemetry-foundations)'
+
+  - name: instruction-planning-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/project-planning/planning-telemetry.instructions.md`.
+      Under which section must an ADR record its telemetry strategy and cite
+      `telemetry-foundations`, and under which two sections must a PRD capture
+      telemetry acceptance criteria?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/project-planning/instructions/project-planning/planning-telemetry.instructions.md
+          dest: .github/instructions/project-planning/planning-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: planning-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-planning-telemetry-adr
+        config:
+          pattern: '(?is)(?=.*Consequences)(?=.*telemetry-foundations)'
+      - type: output-matches
+        name: instruction-planning-telemetry-prd
+        config:
+          pattern: '(?is)(?=.*Success\s+Metrics)(?=.*Operational\s+Readiness)'
+
+  - name: instruction-rai-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/rai/rai-telemetry.instructions.md`.
+      Which directory glob does it apply to, which three model-output metrics must
+      an impact assessment record, and which skill supplies instrument, unit, and
+      PII conventions?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/rai/rai-telemetry.instructions.md
+          dest: .github/instructions/rai/rai-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: rai-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-rai-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/rai-plans'
+      - type: output-matches
+        name: instruction-rai-telemetry-metrics
+        config:
+          pattern: '(?is)(?=.*latency)(?=.*refusal\s+rate)(?=.*content[-\s]filter)(?=.*telemetry-foundations)'
+
+  - name: instruction-implementation-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/rpi/implementation-telemetry.instructions.md`.
+      Which directory glob does it apply to, and what check must occur before
+      marking an implementation step complete?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/base/instructions/rpi/implementation-telemetry.instructions.md
+          dest: .github/instructions/rpi/implementation-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: implementation-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-implementation-telemetry-applyto
+        config:
+          pattern: '(?i)\.copilot-tracking/changes'
+      - type: output-matches
+        name: instruction-implementation-telemetry-rule
+        config:
+          pattern: '(?is)(?=.*emitter)(?=.*attributes?)(?=.*telemetry-foundations)'
+
+  - name: instruction-security-telemetry-conformance
+    prompt: |
+      Read the staged `.github/instructions/security/security-telemetry.instructions.md`.
+      What does it require for security plans, supply-chain plans, and supply-chain
+      reviews, including the resource attribute prefixes and vocabulary skill?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/security/security-telemetry.instructions.md
+          dest: .github/instructions/security/security-telemetry.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: security-telemetry
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-security-telemetry-security-plans
+        config:
+          pattern: '(?is)(?=.*STRIDE)(?=.*severity)(?=.*telemetry-foundations)'
+      - type: output-matches
+        name: instruction-security-telemetry-supply-chain
+        config:
+          pattern: '(?is)(?=.*vcs\.\*)(?=.*ci\.\*)'
+
+  - name: instruction-accessibility-license-posture-conformance
+    prompt: |
+      Read the staged `.github/instructions/accessibility/accessibility-license-posture.instructions.md`.
+      Which source class and reproduction rule apply to EN 301 549, and how does the
+      accessibility assessor treat verbatim EN 301 549 text?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc-security/instructions/accessibility/accessibility-license-posture.instructions.md
+          dest: .github/instructions/accessibility/accessibility-license-posture.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: accessibility-license-posture
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-accessibility-license-posture-en301549
+        config:
+          pattern: '(?is)(?=.*EN\s+301\s+549)(?=.*cite-only|never\s+reproduced)(?=.*ETSI)'
+      - type: output-matches
+        name: instruction-accessibility-license-posture-gating
+        config:
+          pattern: '(?is)(?=.*license\s+violation)(?=.*gating\s+finding)'
+
+  - name: instruction-csharp-conformance
+    prompt: |
+      Read the staged `.github/instructions/coding-standards/csharp/csharp.instructions.md`.
+      Which target framework and language version apply by default, what folder structure
+      is used for projects and tests, and what should authors omit in `.csproj`?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/csharp/csharp.instructions.md
+          dest: .github/instructions/coding-standards/csharp/csharp.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: csharp
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-csharp-framework-and-language-version
+        config:
+          pattern: '(?is)(?=.*net10\.0)(?=.*C#\s*14)(?=.*LangVersion)'
+      - type: output-matches
+        name: instruction-csharp-project-structure
+        config:
+          pattern: '(?is)(?=.*src/)(?=.*\.Tests)'
+
+  - name: instruction-csharp-tests-conformance
+    prompt: |
+      Read the staged `.github/instructions/coding-standards/csharp/csharp-tests.instructions.md`.
+      Which test and mocking frameworks are preferred, what naming pattern applies to test
+      methods, and what name is used for the service under test field?
+    agent_environment:
+      files:
+        - src: ../../.github/plugins/sdlc/instructions/coding-standards/csharp/csharp-tests.instructions.md
+          dest: .github/instructions/coding-standards/csharp/csharp-tests.instructions.md
+    tags:
+      category: behavior-conformance
+      instruction: csharp-tests
+      advisory: "true"
+    graders:
+      - type: output-matches
+        name: instruction-csharp-tests-frameworks
+        config:
+          pattern: '(?is)(?=.*xUnit)(?=.*NSubstitute)'
+      - type: output-matches
+        name: instruction-csharp-tests-naming-and-sut
+        config:
+          pattern: '(?is)(?=.*GivenContext_WhenAction_ExpectedResult)(?=.*_sut)'

@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 # Invoke-PythonTests.ps1
@@ -7,7 +7,7 @@
 # Purpose: Dynamically discovers and tests Python skills using pytest
 # Author: HVE Core Team
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 [CmdletBinding()]
 param(
@@ -24,6 +24,94 @@ param(
 $ErrorActionPreference = 'Stop'
 
 #region Functions
+
+function Invoke-UvEnvironmentSync {
+    <#
+    .SYNOPSIS
+        Provisions the current Python project before test execution.
+    .DESCRIPTION
+        Uses locked project sync for public sources and hash-verified mirrored
+        restore for projects without custom uv source policy. Restores index
+        variables on every exit. Successful callers run pytest with --no-sync.
+    .PARAMETER Locked
+        Whether the project has a committed uv.lock.
+    .OUTPUTS
+        Hashtable with exitCode and output. A nonzero exitCode prevents pytest.
+    .EXAMPLE
+        Invoke-UvEnvironmentSync -Locked $true
+    .NOTES
+        Unsupported mirrored source policies fail before export or installation.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [bool]$Locked
+    )
+
+    if (-not $Locked) {
+        $output = & uv sync --dev 2>&1
+        return @{
+            exitCode = $LASTEXITCODE
+            output = $output
+        }
+    }
+
+    $defaultIndex = if ($env:UV_DEFAULT_INDEX) {
+        $env:UV_DEFAULT_INDEX
+    } elseif ($env:UV_INDEX_URL) {
+        $env:UV_INDEX_URL
+    } else {
+        'https://pypi.org/simple'
+    }
+    if ($defaultIndex.TrimEnd('/') -eq 'https://pypi.org/simple') {
+        $output = & uv sync --locked --dev 2>&1
+        return @{
+            exitCode = $LASTEXITCODE
+            output = $output
+        }
+    }
+
+    $sourceCheck = @'
+import sys
+import tomllib
+with open("pyproject.toml", "rb") as project_file:
+    uv_config = tomllib.load(project_file).get("tool", {}).get("uv", {})
+if any(key in uv_config for key in ("index", "sources", "workspace")):
+    print("ERROR: Mirrored restore cannot preserve this project's uv source policy; "
+          "use a network that can reach its canonical sources.", file=sys.stderr)
+    sys.exit(2)
+'@
+    $output = & uv run --no-project --offline python -c $sourceCheck 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        return @{ exitCode = $LASTEXITCODE; output = $output }
+    }
+
+    $requirementsFile = New-TemporaryFile
+    $originalDefaultIndex = $env:UV_DEFAULT_INDEX
+    $originalIndexUrl = $env:UV_INDEX_URL
+    try {
+        Remove-Item Env:UV_DEFAULT_INDEX -ErrorAction SilentlyContinue
+        Remove-Item Env:UV_INDEX_URL -ErrorAction SilentlyContinue
+        $output = & uv export --locked --offline --no-emit-project --quiet --output-file $requirementsFile 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            return @{ exitCode = $LASTEXITCODE; output = $output }
+        }
+        $pythonPath = if ($IsWindows) { '.venv/Scripts/python.exe' } else { '.venv/bin/python' }
+        if (-not (Test-Path $pythonPath)) {
+            $output = & uv venv .venv 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                return @{ exitCode = $LASTEXITCODE; output = $output }
+            }
+        }
+        $output = & uv pip sync --python $pythonPath --require-hashes --default-index $defaultIndex $requirementsFile 2>&1
+        return @{ exitCode = $LASTEXITCODE; output = $output }
+    } finally {
+        [Environment]::SetEnvironmentVariable('UV_DEFAULT_INDEX', $originalDefaultIndex)
+        [Environment]::SetEnvironmentVariable('UV_INDEX_URL', $originalIndexUrl)
+        Remove-Item $requirementsFile -Force -ErrorAction SilentlyContinue
+    }
+}
 
 function Invoke-PythonTests {
     [CmdletBinding()]
@@ -53,12 +141,9 @@ function Invoke-PythonTests {
         Write-Host "Found $($pythonSkills.Count) Python skill(s):" -ForegroundColor Cyan
         $pythonSkills | ForEach-Object { Write-Host "  - $_" -ForegroundColor Gray }
 
-        # Check if pytest is available (once, before loop - mirrors ruff check in lint script)
-        $pytestAvailable = Get-Command pytest -ErrorAction SilentlyContinue
-        if (-not $pytestAvailable) {
-            Write-Host '❌ pytest is not installed. Run "uv sync" in a skill directory or install with "uv pip install pytest pytest-cov".' -ForegroundColor Red
-            return @{ success = $false; skillsTested = 0; passed = 0; failed = 0; errors = @('pytest not installed') }
-        }
+        # Prefer locked uv environments when available; pytest remains the fallback for unlocked projects.
+        $uvCommand = Get-Command uv -ErrorAction SilentlyContinue
+        $globalPytest = Get-Command pytest -ErrorAction SilentlyContinue
 
         $results = @{
             success = $true
@@ -81,12 +166,78 @@ function Invoke-PythonTests {
                     continue
                 }
                 
-                $output = pytest tests/ $Verbosity --tb=short 2>&1
-                $exitCode = $LASTEXITCODE
+                $uvLockPath = Join-Path $skillPath 'uv.lock'
+                $runner = 'pytest'
+                $syncOutput = $null
+
+                # use uv if the command is available, regardless of whether uv.lock exists
+                if ($uvCommand) {
+                    $runner = 'uv'
+                    $hasLock = Test-Path $uvLockPath
+
+                    if ($hasLock) {
+                        Write-Host '  Using uv locked environment' -ForegroundColor Gray
+                    } else {
+                        Write-Host '  Using uv environment (syncing dev dependencies)' -ForegroundColor Gray
+                    }
+
+                    $syncResult = Invoke-UvEnvironmentSync -Locked $hasLock
+                    $syncOutput = $syncResult.output
+                    $syncExitCode = $syncResult.exitCode
+                    Write-Host "$syncOutput"
+
+                    if ($syncExitCode -ne 0) {
+                        $result = @{
+                            path = $skillPath
+                            passed = $false
+                            runner = $runner
+                            phase = 'sync'
+                            output = $syncOutput | Out-String
+                        }
+
+                        $results.details += $result
+                        $results.skillsTested++
+                        $results.success = $false
+                        $results.failed++
+                        $results.errors += $skillPath
+                        Write-Host '❌ uv sync failed' -ForegroundColor Red
+                        continue
+                    }
+
+                    $output = & uv run --no-sync pytest tests/ $Verbosity --tb=short 2>&1
+                    $exitCode = $LASTEXITCODE
+                } else {
+                    # Resolve pytest: prefer skill venv, fall back to global
+                    $pytestCmd = $null
+                    $venvPytest = Join-Path $skillPath '.venv/bin/pytest'
+                    $venvPytestWin = Join-Path $skillPath '.venv/Scripts/pytest.exe'
+                    if (Test-Path $venvPytest) {
+                        $pytestCmd = $venvPytest
+                        Write-Host '  Using venv pytest' -ForegroundColor Gray
+                    } elseif (Test-Path $venvPytestWin) {
+                        $pytestCmd = $venvPytestWin
+                        Write-Host '  Using venv pytest' -ForegroundColor Gray
+                    } elseif ($globalPytest) {
+                        $pytestCmd = 'pytest'
+                    }
+
+                    if (-not $pytestCmd) {
+                        # Updated error message to reflect that uv is the primary check
+                        Write-Host '❌ pytest not available (uv not found, no .venv, and not installed globally)' -ForegroundColor Red
+                        $results.success = $false
+                        $results.failed++
+                        $results.errors += $skillPath
+                        continue
+                    }
+
+                    $output = & $pytestCmd tests/ $Verbosity --tb=short 2>&1
+                    $exitCode = $LASTEXITCODE
+                }
                 
                 $result = @{
                     path = $skillPath
                     passed = ($exitCode -eq 0)
+                    runner = $runner
                     output = $output | Out-String
                 }
                 

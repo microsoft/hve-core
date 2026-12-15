@@ -1,12 +1,22 @@
-﻿# Copyright (c) Microsoft Corporation.
+﻿# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 # Validate-SkillStructure.ps1
 #
 # Purpose: Validates the structural integrity of skill directories under .github/skills/
 # Author: HVE Core Team
+#
+# .PARAMETER OutputPath
+# Output file path for validation results (default: logs/skill-validation-results.json)
+#
+# .PARAMETER SecurityClassificationPath
+# Repository-relative path to the skill security classification file that declares exempt skills
+# and pending security models (default: scripts/linting/skill-security-classification.json)
+#
+# .EXAMPLE
+# pwsh -File scripts/linting/Validate-SkillStructure.ps1 -OutputPath "custom-dir/custom-results.json"
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 [CmdletBinding()]
 param(
@@ -20,7 +30,13 @@ param(
     [switch]$ChangedFilesOnly,
 
     [Parameter(Mandatory = $false)]
-    [string]$BaseBranch = 'origin/main'
+    [string]$BaseBranch = 'origin/main',
+
+    [Parameter(Mandatory = $false)]
+    [string]$OutputPath = "logs/skill-validation-results.json",
+
+    [Parameter(Mandatory = $false)]
+    [string]$SecurityClassificationPath = 'scripts/linting/skill-security-classification.json'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,7 +45,16 @@ Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/LintingHelpers.
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
 # Recognized subdirectories within a skill directory
-$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests')
+$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests', 'templates')
+
+# Python environment directories excluded from unrecognized-subdirectory warnings in Python skills
+$script:PythonEnvironmentDirs = @('.hypothesis', '.pytest_cache', '.ruff_cache', '.venv')
+
+# Build artifact directories excluded from unrecognized-subdirectory warnings in any skill (always gitignored)
+$script:BuildArtifactDirs = @('node_modules')
+
+# Script extensions that count as shipped runtime when deciding whether a skill needs a security model
+$script:SkillScriptExtensions = @('.ps1', '.psm1', '.sh', '.py', '.js', '.mjs', '.cjs', '.ts')
 
 function Get-SkillFrontmatter {
     <#
@@ -161,11 +186,26 @@ function Test-PythonSkillConfig {
         if ($content -notmatch '\[tool\.pytest') {
             $errors.Add("pyproject.toml missing [tool.pytest.ini_options] section in '$RelativePath' (tests/ directory exists)")
         }
+
+        # When tests/ exists, [tool.ruff.lint].select must include 'I' (isort)
+        # so import-order regressions in test files cannot ship past lint:py.
+        if ($content -match '\[tool\.ruff\.lint\][\s\S]*?select\s*=\s*\[([\s\S]*?)\]') {
+            $selectArray = $Matches[1]
+            if ($selectArray -notmatch '"I"|''I''') {
+                $errors.Add("pyproject.toml [tool.ruff.lint].select must include 'I' (isort) in '$RelativePath' (tests/ directory exists)")
+            }
+        }
     }
 
     # Require ruff in dev dependencies (inline or multi-line TOML arrays)
     if ($content -notmatch '"ruff') {
         $warnings.Add("pyproject.toml does not list ruff in dev dependencies in '$RelativePath'")
+    }
+
+    # Warn when uv.lock is absent so Dependabot can resolve and patch dependencies
+    $uvLockPath = Join-Path (Split-Path $PyprojectPath -Parent) 'uv.lock'
+    if (-not (Test-Path $uvLockPath -PathType Leaf)) {
+        $warnings.Add("pyproject.toml present without committed uv.lock in '$RelativePath' (required for Dependabot uv coverage)")
     }
 
     # Fuzz harness convention check
@@ -188,6 +228,401 @@ function Test-PythonSkillConfig {
     return @{ Errors = $errors; Warnings = $warnings }
 }
 
+function Test-SecurityModelStructure {
+    <#
+    .SYNOPSIS
+    Validates that a skill's SECURITY.md follows the canonical heading structure.
+
+    .DESCRIPTION
+    Enforces the per-skill STRIDE model layout defined in
+    .github/instructions/skill-security-model.instructions.md: trust buckets are
+    top-level '## Bucket Bn' sections (there is no '## Trust Buckets' umbrella),
+    and each bucket's STRIDE categories and Risk Rating are '###' headings. Files
+    that use the umbrella, H3 buckets, or H4 STRIDE/Risk Rating headings are
+    flagged so the fleet cannot drift back to the deeper-nested variant.
+
+    .PARAMETER Path
+    Absolute path to the SECURITY.md file.
+
+    .PARAMETER RelativePath
+    Repository-relative path to the skill directory, used in messages.
+
+    .OUTPUTS
+    [string[]] Conformance errors (empty when the file conforms).
+
+    .EXAMPLE
+    $errs = Test-SecurityModelStructure -Path '/repo/.github/skills/jira/jira/SECURITY.md' -RelativePath 'jira/jira'
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$RelativePath
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $lines = @(Get-Content -Path $Path -ErrorAction SilentlyContinue)
+    if ($lines.Count -eq 0) {
+        return [string[]]@()
+    }
+
+    $strideCategories = 'Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege|Risk Rating'
+
+    if (@($lines | Where-Object { $_ -match '^## Trust Buckets\s*$' }).Count -gt 0) {
+        $errors.Add("SECURITY.md uses the deprecated '## Trust Buckets' umbrella heading in '$RelativePath'; trust buckets must be top-level '## Bucket Bn' sections (see .github/instructions/skill-security-model.instructions.md)")
+    }
+
+    if (@($lines | Where-Object { $_ -match '^### Bucket B' }).Count -gt 0) {
+        $errors.Add("SECURITY.md places trust buckets at H3 '### Bucket Bn' in '$RelativePath'; buckets must be H2 '## Bucket Bn'")
+    }
+
+    if (@($lines | Where-Object { $_ -match "^#### ($strideCategories)\s*`$" }).Count -gt 0) {
+        $errors.Add("SECURITY.md places STRIDE or Risk Rating headings at H4 in '$RelativePath'; they must be H3 '### <Category>'")
+    }
+
+    return [string[]]$errors.ToArray()
+}
+
+function Get-SkillScriptFile {
+    <#
+    .SYNOPSIS
+    Lists the shipped, non-test script files in a skill directory.
+
+    .DESCRIPTION
+    Returns files with a script extension anywhere in the skill, excluding files
+    under a tests/ directory, *.test.* and *.spec.* files, and installed
+    dependency or environment trees. These are the files the skill security
+    model rule evaluates.
+
+    .PARAMETER Directory
+    DirectoryInfo object for the skill directory.
+
+    .OUTPUTS
+    [System.IO.FileInfo[]] Shipped non-test script files.
+
+    .EXAMPLE
+    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi-plan')
+    #>
+    [CmdletBinding()]
+    [OutputType([System.IO.FileInfo[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.IO.DirectoryInfo]$Directory
+    )
+
+    $files = Get-ChildItem -LiteralPath $Directory.FullName -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $relative = [System.IO.Path]::GetRelativePath($Directory.FullName, $_.FullName) -replace '\\', '/'
+            $_.Extension -in $script:SkillScriptExtensions -and
+            $relative -notmatch '(^|/)tests/' -and
+            $_.Name -notmatch '\.(test|spec)\.' -and
+            $relative -notmatch '(^|/)(node_modules|\.venv|__pycache__)/'
+        }
+    return [System.IO.FileInfo[]]@($files)
+}
+
+function Get-SkillSecurityClassification {
+    <#
+    .SYNOPSIS
+    Loads and validates the skill security classification file.
+
+    .DESCRIPTION
+    Requires strictly valid JSON with schemaVersion 1 and a skills object whose
+    entries are either exempt with a non-empty reason or pending with a positive
+    integer issue number. Returns the valid entries keyed by skill path relative
+    to the skills root, plus every file-level error.
+
+    .PARAMETER Path
+    Absolute path to the classification file.
+
+    .OUTPUTS
+    [PSCustomObject] With Skills (hashtable) and Errors (string[]).
+
+    .EXAMPLE
+    $classification = Get-SkillSecurityClassification -Path '/repo/scripts/linting/skill-security-classification.json'
+    #>
+    [CmdletBinding()]
+    [OutputType([PSCustomObject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $skills = @{}
+    $fileName = Split-Path -Leaf $Path
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        $errors.Add("Skill security classification file not found at '$Path'")
+        return [PSCustomObject]@{ Skills = $skills; Errors = [string[]]$errors.ToArray() }
+    }
+
+    $text = Get-Content -LiteralPath $Path -Raw -Encoding utf8
+    # System.Text.Json rejects comments, trailing commas, and other input that ConvertFrom-Json tolerates.
+    try {
+        $document = [System.Text.Json.JsonDocument]::Parse($text)
+        $document.Dispose()
+    }
+    catch {
+        $errors.Add("$fileName is not strictly valid JSON: $($_.Exception.Message)")
+        return [PSCustomObject]@{ Skills = $skills; Errors = [string[]]$errors.ToArray() }
+    }
+
+    $data = $text | ConvertFrom-Json -AsHashtable
+    if ($data -isnot [System.Collections.IDictionary]) {
+        $errors.Add("$fileName must contain a JSON object")
+        return [PSCustomObject]@{ Skills = $skills; Errors = [string[]]$errors.ToArray() }
+    }
+
+    $schemaVersion = $data['schemaVersion']
+    if (-not (($schemaVersion -is [int] -or $schemaVersion -is [long]) -and $schemaVersion -eq 1)) {
+        $errors.Add("$fileName schemaVersion must be the integer 1")
+    }
+
+    if ($data['skills'] -isnot [System.Collections.IDictionary]) {
+        $errors.Add("$fileName must contain a 'skills' object")
+        return [PSCustomObject]@{ Skills = $skills; Errors = [string[]]$errors.ToArray() }
+    }
+
+    foreach ($key in $data['skills'].Keys) {
+        $entry = $data['skills'][$key]
+        if ($entry -isnot [System.Collections.IDictionary]) {
+            $errors.Add("$fileName entry '$key' must be an object")
+            continue
+        }
+        $status = $entry['status']
+        if ($status -eq 'exempt') {
+            if ($entry['reason'] -isnot [string] -or [string]::IsNullOrWhiteSpace($entry['reason'])) {
+                $errors.Add("$fileName entry '$key' is exempt but has no reason")
+                continue
+            }
+        }
+        elseif ($status -eq 'pending') {
+            $issue = $entry['issue']
+            if (-not (($issue -is [int] -or $issue -is [long]) -and $issue -gt 0)) {
+                $errors.Add("$fileName entry '$key' is pending but has no positive integer issue number")
+                continue
+            }
+        }
+        else {
+            $errors.Add("$fileName entry '$key' has status '$status'; expected 'exempt' or 'pending'")
+            continue
+        }
+        $skills[[string]$key] = $entry
+    }
+
+    return [PSCustomObject]@{ Skills = $skills; Errors = [string[]]$errors.ToArray() }
+}
+
+function Test-SkillSecurityClassification {
+    <#
+    .SYNOPSIS
+    Checks one skill against the skill security classification.
+
+    .DESCRIPTION
+    A skill that ships non-test scripts must have a SECURITY.md or a
+    classification entry. A skill that has a SECURITY.md must not also carry an
+    entry, so the classification cannot go stale after a model is added.
+
+    .PARAMETER Directory
+    DirectoryInfo object for the skill directory.
+
+    .PARAMETER SkillKey
+    Skill path relative to the skills root, using forward slashes.
+
+    .PARAMETER Classification
+    Valid classification entries keyed by skill path.
+
+    .PARAMETER RelativePath
+    Repository-relative path to the skill directory, used in messages.
+
+    .OUTPUTS
+    [string[]] Classification errors (empty when the skill conforms).
+
+    .EXAMPLE
+    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi-plan' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi-plan'
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.IO.DirectoryInfo]$Directory,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$SkillKey,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [hashtable]$Classification,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$RelativePath
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $hasModel = Test-Path -LiteralPath (Join-Path $Directory.FullName 'SECURITY.md') -PathType Leaf
+    $hasEntry = $Classification.ContainsKey($SkillKey)
+
+    if ($hasModel -and $hasEntry) {
+        $errors.Add("'$RelativePath' has a SECURITY.md but is still listed as '$($Classification[$SkillKey]['status'])' in the skill security classification; remove the entry")
+    }
+    elseif (-not $hasModel -and -not $hasEntry -and @(Get-SkillScriptFile -Directory $Directory).Count -gt 0) {
+        $errors.Add("'$RelativePath' ships scripts but has neither a SECURITY.md nor a skill security classification entry; classify it under the skill security model conventions")
+    }
+
+    return [string[]]$errors.ToArray()
+}
+
+function Get-SkillClassificationCoverageError {
+    <#
+    .SYNOPSIS
+    Checks skill security classification coverage across every skill directory.
+
+    .DESCRIPTION
+    Runs Test-SkillSecurityClassification for each skill directory under the
+    skills root, skipping directories that were already validated in this run
+    and installed dependency or virtual-environment trees. Changed-files-only
+    validation uses this so a classification change cannot pass by leaving
+    unchanged skills unchecked.
+
+    .PARAMETER SkillsRoot
+    Absolute path to the skills root directory.
+
+    .PARAMETER Classification
+    Valid classification entries keyed by skill path.
+
+    .PARAMETER RepoRoot
+    Repository root used to build repository-relative paths in messages.
+
+    .PARAMETER ExcludeDirectory
+    Full paths of skill directories already validated in this run.
+
+    .OUTPUTS
+    [string[]] Classification coverage errors (empty when every skill conforms).
+
+    .EXAMPLE
+    $errs = Get-SkillClassificationCoverageError -SkillsRoot '/repo/.github/skills' -Classification $entries -RepoRoot '/repo'
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$SkillsRoot,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [hashtable]$Classification,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]]$ExcludeDirectory = @()
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    if (-not (Test-Path -LiteralPath $SkillsRoot -PathType Container)) {
+        return [string[]]$errors.ToArray()
+    }
+
+    $skillFiles = Get-ChildItem -LiteralPath $SkillsRoot -Filter 'SKILL.md' -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '[\\/](node_modules|\.venv)[\\/]' }
+    foreach ($skillFile in $skillFiles) {
+        $directory = $skillFile.Directory
+        if ($directory.FullName -in $ExcludeDirectory) {
+            continue
+        }
+        $skillKey = [System.IO.Path]::GetRelativePath($SkillsRoot, $directory.FullName) -replace '\\', '/'
+        $relativePath = [System.IO.Path]::GetRelativePath($RepoRoot, $directory.FullName) -replace '\\', '/'
+        foreach ($err in (Test-SkillSecurityClassification -Directory $directory -SkillKey $skillKey `
+                    -Classification $Classification -RelativePath $relativePath)) {
+            $errors.Add($err)
+        }
+    }
+
+    return [string[]]$errors.ToArray()
+}
+
+function Test-NodeSkillConfig {
+    <#
+    .SYNOPSIS
+    Validates Node unit-test coverage for a skill that ships JS-family modules.
+
+    .DESCRIPTION
+    When a skill contains non-test .mjs/.cjs/.js files under scripts/, requires
+    at least one *.test.* or *.spec.* (mjs/cjs/js) unit test so shipped Node
+    logic is tested. This mirrors the Python tests/ + pytest requirement and the
+    node-tests CI job + Codecov 'node' flag, keeping Node skills at parity with
+    Python skills.
+
+    .PARAMETER SkillPath
+    Absolute path to the skill directory.
+
+    .PARAMETER RelativePath
+    Relative skill path for messages.
+
+    .OUTPUTS
+    [hashtable] With 'Errors' and 'Warnings' lists.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$SkillPath,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$RelativePath
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $warnings = [System.Collections.Generic.List[string]]::new()
+
+    $scriptsDir = Join-Path -Path $SkillPath -ChildPath 'scripts'
+    if (-not (Test-Path $scriptsDir -PathType Container)) {
+        return @{ Errors = $errors; Warnings = $warnings }
+    }
+
+    # Non-test .mjs/.cjs/.js modules under scripts/ are shippable Node logic.
+    $sourceModules = @(Get-ChildItem -Path $scriptsDir -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Extension -in @('.mjs', '.cjs', '.js') -and
+            $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js)$' -and
+            $_.FullName -notmatch 'node_modules'
+        })
+    if ($sourceModules.Count -eq 0) {
+        return @{ Errors = $errors; Warnings = $warnings }
+    }
+
+    # Test files follow the *.test.* / *.spec.* convention across the JS family.
+    $testModules = @(Get-ChildItem -Path $SkillPath -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' })
+
+    if ($testModules.Count -eq 0) {
+        $errors.Add("$RelativePath ships Node modules (scripts/**/*.{mjs,cjs,js}) but has no *.test.* / *.spec.* unit tests (required for 'node --test' + Codecov 'node' flag parity)")
+    }
+    else {
+        $underTestsDir = @($testModules | Where-Object { ($_.FullName -replace '\\', '/') -match '/tests/' })
+        if ($underTestsDir.Count -eq 0) {
+            $warnings.Add("$RelativePath - test modules should live under a tests/ directory for 'node --test' discovery")
+        }
+    }
+
+    return @{ Errors = $errors; Warnings = $warnings }
+}
+
 function Test-SkillDirectory {
     <#
     .SYNOPSIS
@@ -202,6 +637,14 @@ function Test-SkillDirectory {
 
     .PARAMETER RepoRoot
     Repository root path for computing relative paths.
+
+    .PARAMETER SecurityClassification
+    Optional valid skill security classification entries keyed by skill path.
+    When supplied, the skill is checked against the classification.
+
+    .PARAMETER SkillsRoot
+    Absolute skills root used to derive the classification key. Required when
+    SecurityClassification is supplied.
 
     .OUTPUTS
     [PSCustomObject] Validation result with SkillName, SkillPath, IsValid, Errors, and Warnings.
@@ -218,7 +661,14 @@ function Test-SkillDirectory {
 
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$RepoRoot
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [hashtable]$SecurityClassification,
+
+        [Parameter(Mandatory = $false)]
+        [string]$SkillsRoot
     )
 
     $errors = [System.Collections.Generic.List[string]]::new()
@@ -278,13 +728,21 @@ function Test-SkillDirectory {
         $allScriptFiles = Get-ChildItem -Path $scriptsDirPath -File -ErrorAction SilentlyContinue
         $hasPowerShell = @($allScriptFiles | Where-Object { $_.Extension -eq '.ps1' }).Count -gt 0
         $hasBash = @($allScriptFiles | Where-Object { $_.Extension -eq '.sh' }).Count -gt 0
-        $hasPython = @($allScriptFiles | Where-Object { $_.Extension -eq '.py' }).Count -gt 0
+        # Python files may be packaged in subdirectories (e.g., scripts/<pkg>/__init__.py); search recursively.
+        $hasPython = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -Filter '*.py' -ErrorAction SilentlyContinue).Count -gt 0
+        # Node modules (.mjs/.cjs/.js, excluding *.test.*/*.spec.*) may be packaged in subdirectories; search recursively.
+        $hasNode = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Extension -in @('.mjs', '.cjs', '.js') -and $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0
 
         if ($isPythonSkill) {
             # Python skills: require at least one .py, OR the traditional .ps1+.sh pair
             if (-not $hasPython -and -not ($hasPowerShell -and $hasBash)) {
                 $errors.Add("'scripts/' subdirectory exists but contains no .py files and no .ps1/.sh pair in '$relativePath'")
             }
+        }
+        elseif ($hasNode) {
+            # Node skills: .mjs modules are the entrypoints; test presence is
+            # enforced separately by Test-NodeSkillConfig.
         }
         else {
             # Non-Python skills: require both .ps1 and .sh
@@ -309,13 +767,41 @@ function Test-SkillDirectory {
         foreach ($warn in $pyResult.Warnings) { $warnings.Add($warn) }
     }
 
-    # Check for unrecognized subdirectories
-    $subdirs = Get-ChildItem -Path $Directory.FullName -Directory -ErrorAction SilentlyContinue
+    # Validate per-skill SECURITY.md heading structure when a model is present
+    $securityMdPath = Join-Path -Path $Directory.FullName -ChildPath 'SECURITY.md'
+    if (Test-Path $securityMdPath -PathType Leaf) {
+        $secErrors = Test-SecurityModelStructure -Path $securityMdPath -RelativePath $relativePath
+        foreach ($err in $secErrors) { $errors.Add($err) }
+    }
+
+    # Require a model or a classification entry for skills that ship scripts
+    if ($null -ne $SecurityClassification -and -not [string]::IsNullOrEmpty($SkillsRoot)) {
+        $skillKey = [System.IO.Path]::GetRelativePath($SkillsRoot, $Directory.FullName) -replace '\\', '/'
+        $classificationErrors = Test-SkillSecurityClassification -Directory $Directory -SkillKey $skillKey `
+            -Classification $SecurityClassification -RelativePath $relativePath
+        foreach ($err in $classificationErrors) { $errors.Add($err) }
+    }
+
+    # Validate Node unit-test presence for skills that ship .mjs modules
+    $nodeResult = Test-NodeSkillConfig -SkillPath $Directory.FullName -RelativePath $relativePath
+    foreach ($err in $nodeResult.Errors) { $errors.Add($err) }
+    foreach ($warn in $nodeResult.Warnings) { $warnings.Add($warn) }
+
+    # Check for unrecognized subdirectories (-Force includes dot-prefixed dirs hidden on Linux)
+    $subdirs = Get-ChildItem -Path $Directory.FullName -Directory -Force -ErrorAction SilentlyContinue
     foreach ($subdir in $subdirs) {
         if ($subdir.Name -notin $script:RecognizedSubdirectories) {
             # Python package directories (containing __init__.py) are valid in Python skills
             $initPyPath = Join-Path -Path $subdir.FullName -ChildPath '__init__.py'
             if ($isPythonSkill -and (Test-Path $initPyPath -PathType Leaf)) {
+                continue
+            }
+            # Standard Python environment directories are expected in Python skills
+            if ($isPythonSkill -and $subdir.Name -in $script:PythonEnvironmentDirs) {
+                continue
+            }
+            # Build artifact directories (e.g. node_modules) are always gitignored and not skill content
+            if ($subdir.Name -in $script:BuildArtifactDirs) {
                 continue
             }
             $warnings.Add("Unrecognized subdirectory '$($subdir.Name)' in '$relativePath' (recognized: $($script:RecognizedSubdirectories -join ', '))")
@@ -405,8 +891,11 @@ function Write-SkillValidationResults {
     .PARAMETER RepoRoot
     Repository root path for resolving the logs directory.
 
+    .PARAMETER OutputPath
+    Output file path for validation results (default: logs/skill-validation-results.json)
+
     .EXAMPLE
-    Write-SkillValidationResults -Results $results -RepoRoot '/repo'
+    Write-SkillValidationResults -Results $results -RepoRoot '/repo' -OutputPath 'custom-dir/custom-results.json'
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -416,7 +905,10 @@ function Write-SkillValidationResults {
 
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$RepoRoot
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [string]$OutputPath = "logs/skill-validation-results.json"
     )
 
     $isCI = Test-CIEnvironment
@@ -438,8 +930,8 @@ function Write-SkillValidationResults {
         foreach ($err in $result.Errors) {
             Write-Host "     ERROR: $err" -ForegroundColor Red
             if ($isCI) {
-                $skillMdRelative = "$($result.SkillPath)/SKILL.md"
-                Write-CIAnnotation -Message $err -Level Error -File $skillMdRelative
+                $annotationFile = if ($result.SkillPath -like '*.json') { $result.SkillPath } else { "$($result.SkillPath)/SKILL.md" }
+                Write-CIAnnotation -Message $err -Level Error -File $annotationFile
             }
         }
         foreach ($warn in $result.Warnings) {
@@ -462,13 +954,14 @@ function Write-SkillValidationResults {
     Write-Host "   With warnings:   $warningCount" -ForegroundColor $(if ($warningCount -gt 0) { 'Yellow' } else { 'Green' })
 
     # Write JSON results
-    $logsDir = Join-Path -Path $RepoRoot -ChildPath 'logs'
-    if (-not (Test-Path $logsDir)) {
-        New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
+    $resolvedOutputPath = Join-Path -Path $RepoRoot -ChildPath $OutputPath
+    $outputDir = Split-Path -Parent $resolvedOutputPath
+    if (-not (Test-Path $outputDir)) {
+        New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
     }
 
     $jsonOutput = @{
-        timestamp    = (Get-Date -Format 'o')
+        Timestamp    = Get-StandardTimestamp
         totalSkills  = $totalSkills
         skillErrors  = $errorCount
         skillWarnings = $warningCount
@@ -483,9 +976,8 @@ function Write-SkillValidationResults {
         })
     }
 
-    $outputPath = Join-Path -Path $logsDir -ChildPath 'skill-validation-results.json'
-    $jsonOutput | ConvertTo-Json -Depth 10 | Set-Content -Path $outputPath -Encoding UTF8
-    Write-Host "📊 Results written to: $outputPath" -ForegroundColor Cyan
+    $jsonOutput | ConvertTo-Json -Depth 10 | Set-Content -Path $resolvedOutputPath -Encoding UTF8
+    Write-Host "📊 Results written to: $resolvedOutputPath" -ForegroundColor Cyan
 }
 
 function Invoke-SkillStructureValidation {
@@ -511,11 +1003,22 @@ function Invoke-SkillStructureValidation {
     .PARAMETER BaseBranch
     Git reference for the base branch comparison when using ChangedFilesOnly.
 
+    .PARAMETER OutputPath
+    Output file path for validation results (default: logs/skill-validation-results.json)
+
+    .PARAMETER SecurityClassificationPath
+    Optional repository-relative path to the skill security classification file.
+    When supplied, the file must exist and be valid, every entry must name an
+    existing skill, and every skill that ships scripts must have a SECURITY.md
+    or an entry. File-level errors and skill coverage are checked across the
+    whole skills tree in both full and changed-files-only modes, so a
+    classification change cannot pass by leaving unchanged skills unchecked.
+
     .OUTPUTS
     [int] Exit code: 0 for success, 1 for failure.
 
     .EXAMPLE
-    $exitCode = Invoke-SkillStructureValidation -SkillsPath '.github/skills'
+    $exitCode = Invoke-SkillStructureValidation -SkillsPath '.github/skills' -OutputPath 'custom-dir/custom-results.json'
     #>
     [CmdletBinding()]
     [OutputType([int])]
@@ -530,7 +1033,13 @@ function Invoke-SkillStructureValidation {
         [switch]$ChangedFilesOnly,
 
         [Parameter(Mandatory = $false)]
-        [string]$BaseBranch = 'origin/main'
+        [string]$BaseBranch = 'origin/main',
+
+        [Parameter(Mandatory = $false)]
+        [string]$OutputPath = "logs/skill-validation-results.json",
+
+        [Parameter(Mandatory = $false)]
+        [string]$SecurityClassificationPath = ''
     )
 
     try {
@@ -540,78 +1049,78 @@ function Invoke-SkillStructureValidation {
             $repoRoot = (Get-Location).Path
         }
 
-        $fullSkillsPath = Join-Path -Path $repoRoot -ChildPath $SkillsPath
-
-        if ($ChangedFilesOnly) {
-            Write-Host "🔍 Detecting changed skill directories..." -ForegroundColor Cyan
-            $changedSkills = Get-ChangedSkillDirectories -BaseBranch $BaseBranch -SkillsPath $SkillsPath
-
-            if (@($changedSkills).Count -eq 0) {
-                Write-Host "✅ No changed skill directories found - validation complete" -ForegroundColor Green
-                return 0
-            }
+        $skillRoots = @(Join-Path $repoRoot $SkillsPath)
+        if ($SkillsPath -eq '.github/skills') {
+            $skillRoots += @(Get-Item -Path (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty FullName)
         }
 
-        if ($ChangedFilesOnly) {
-            Write-Host "Found $($changedSkills.Count) changed skill path(s) to validate" -ForegroundColor Cyan
-
-            $results = @()
-            $validatedDirs = @{}
-            foreach ($skillRelPath in $changedSkills) {
-                $candidatePath = Join-Path -Path $fullSkillsPath -ChildPath $skillRelPath
-                if (-not (Test-Path $candidatePath -PathType Container)) {
-                    Write-Host "  ⏭️  Skill '$skillRelPath' was deleted - skipping validation" -ForegroundColor DarkGray
-                    continue
-                }
-                # Find SKILL.md files at or below the changed path
-                $skillMdFiles = Get-ChildItem -Path $candidatePath -Filter 'SKILL.md' -File -Recurse -ErrorAction SilentlyContinue
-                if ($null -eq $skillMdFiles -or @($skillMdFiles).Count -eq 0) {
-                    # Check if the changed path is inside a skill directory (ancestor has SKILL.md)
-                    $searchDir = Get-Item $candidatePath
-                    while ($null -ne $searchDir -and $searchDir.FullName -ne $fullSkillsPath) {
-                        $ancestorSkillMd = Join-Path -Path $searchDir.FullName -ChildPath 'SKILL.md'
-                        if (Test-Path $ancestorSkillMd -PathType Leaf) {
-                            $skillMdFiles = @(Get-Item $ancestorSkillMd)
-                            break
-                        }
-                        $searchDir = $searchDir.Parent
-                    }
-                }
-                foreach ($skillMdFile in $skillMdFiles) {
-                    $dirKey = $skillMdFile.Directory.FullName
-                    if (-not $validatedDirs.ContainsKey($dirKey)) {
-                        $validatedDirs[$dirKey] = $true
-                        $results += Test-SkillDirectory -Directory $skillMdFile.Directory -RepoRoot $repoRoot
-                    }
+        # Load the security classification first so file-level errors surface even when no skill changed
+        $classificationEntries = $null
+        $classificationErrors = [System.Collections.Generic.List[string]]::new()
+        $classificationRelativePath = $null
+        if (-not [string]::IsNullOrWhiteSpace($SecurityClassificationPath)) {
+            $classificationFullPath = if ([System.IO.Path]::IsPathRooted($SecurityClassificationPath)) {
+                $SecurityClassificationPath
+            }
+            else {
+                Join-Path -Path $repoRoot -ChildPath $SecurityClassificationPath
+            }
+            $classificationRelativePath = [System.IO.Path]::GetRelativePath($repoRoot, $classificationFullPath) -replace '\\', '/'
+            $classification = Get-SkillSecurityClassification -Path $classificationFullPath
+            foreach ($err in $classification.Errors) { $classificationErrors.Add($err) }
+            foreach ($key in $classification.Skills.Keys) {
+                if (-not ($skillRoots | Where-Object { Test-Path -LiteralPath (Join-Path $_ $key 'SKILL.md') -PathType Leaf })) {
+                    $classificationErrors.Add("Skill security classification lists '$key', which is not a skill directory under '$SkillsPath'")
                 }
             }
-
-            if ($results.Count -eq 0) {
-                Write-Host "✅ No skill directories to validate after filtering - success" -ForegroundColor Green
-                return 0
+            if (Test-Path -LiteralPath $classificationFullPath -PathType Leaf) {
+                $classificationEntries = $classification.Skills
             }
         }
-        else {
-            if (-not (Test-Path $fullSkillsPath -PathType Container)) {
-                Write-Host "Skills directory not found at '$SkillsPath' - nothing to validate" -ForegroundColor Yellow
-                return 0
+        $results = @()
+        foreach ($skillRoot in $skillRoots) {
+            if (-not (Test-Path -LiteralPath $skillRoot -PathType Container)) { continue }
+            $candidates = @($skillRoot)
+            if ($ChangedFilesOnly) {
+                $relativeRoot = [IO.Path]::GetRelativePath($repoRoot, $skillRoot).Replace('\', '/')
+                $candidates = @(Get-ChangedSkillDirectories -BaseBranch $BaseBranch -SkillsPath $relativeRoot |
+                    ForEach-Object { Join-Path $skillRoot $_ } |
+                    Where-Object { Test-Path -LiteralPath $_ -PathType Container })
             }
-
-            $skillFiles = Get-ChildItem -Path $fullSkillsPath -Filter 'SKILL.md' -File -Recurse -ErrorAction SilentlyContinue
-            if ($null -eq $skillFiles -or @($skillFiles).Count -eq 0) {
-                Write-Host "No skill directories found under '$SkillsPath' - nothing to validate" -ForegroundColor Yellow
-                return 0
+            $validatedDirs = @()
+            foreach ($candidate in $candidates) {
+                foreach ($file in (Get-ChildItem -LiteralPath $candidate -Filter 'SKILL.md' -File -Recurse |
+                            Where-Object { $_.FullName -notmatch '[\\/](node_modules|\.venv)[\\/]' })) {
+                    $validatedDirs += $file.Directory.FullName
+                    $results += Test-SkillDirectory -Directory $file.Directory -RepoRoot $repoRoot `
+                        -SecurityClassification $classificationEntries -SkillsRoot $skillRoot
+                }
             }
-
-            Write-Host "🔍 Validating $(@($skillFiles).Count) skill directory(ies)..." -ForegroundColor Cyan
-
-            $results = @()
-            foreach ($skillFile in $skillFiles) {
-                $results += Test-SkillDirectory -Directory $skillFile.Directory -RepoRoot $repoRoot
+            if ($ChangedFilesOnly -and $null -ne $classificationEntries) {
+                foreach ($err in (Get-SkillClassificationCoverageError -SkillsRoot $skillRoot -Classification $classificationEntries `
+                            -RepoRoot $repoRoot -ExcludeDirectory $validatedDirs)) {
+                    $classificationErrors.Add($err)
+                }
             }
         }
+        if ($results.Count -eq 0 -and $classificationErrors.Count -eq 0) {
+            Write-Host 'No skill directories to validate.' -ForegroundColor Green
+            return 0
+        }
 
-        Write-SkillValidationResults -Results $results -RepoRoot $repoRoot
+        if ($classificationErrors.Count -gt 0) {
+            $classificationResult = [PSCustomObject]@{
+                SkillName = 'skill-security-classification'
+                SkillPath = $classificationRelativePath
+                IsValid   = $false
+                Errors    = [string[]]$classificationErrors.ToArray()
+                Warnings  = [string[]]@()
+            }
+            $results = @($classificationResult) + @($results)
+        }
+
+        Write-SkillValidationResults -Results $results -RepoRoot $repoRoot -OutputPath $OutputPath
 
         # Calculate exit code
         $hasErrors = @($results | Where-Object { -not $_.IsValid }).Count -gt 0
@@ -641,7 +1150,9 @@ if ($MyInvocation.InvocationName -ne '.') {
         -SkillsPath $SkillsPath `
         -WarningsAsErrors:$WarningsAsErrors `
         -ChangedFilesOnly:$ChangedFilesOnly `
-        -BaseBranch $BaseBranch
+        -BaseBranch $BaseBranch `
+        -OutputPath $OutputPath `
+        -SecurityClassificationPath $SecurityClassificationPath
     exit $exitCode
 }
 #endregion Main Execution

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 name: PR Validation
 
 on:
@@ -6,10 +8,16 @@ on:
     branches:
       - main
       - develop
+      - release/prerelease
+      - release/stable
+  merge_group:
+    types: [checks_requested]
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 # Minimal permissions for security
@@ -17,9 +25,43 @@ permissions:
   contents: read
 
 jobs:
+  change-range:
+    name: Resolve Workflow Change Range
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.resolve.outputs.mode }}
+      base-sha: ${{ steps.resolve.outputs.base-sha }}
+      head-sha: ${{ steps.resolve.outputs.head-sha }}
+    steps:
+      - name: Checkout event head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Resolve immutable change range
+        id: resolve
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || '' }}
+          HEAD_SHA: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: >-
+          ./scripts/ci/Resolve-WorkflowChangeRange.ps1
+          -EventName "$env:EVENT_NAME"
+          -BaseSha "$env:BASE_SHA"
+          -HeadSha "$env:HEAD_SHA"
+          -PullRequestHeadSha "$env:PR_HEAD_SHA"
+          -DefaultBranch "$env:DEFAULT_BRANCH"
+
   spell-check:
     name: Spell Check
-    uses: ./.github/workflows/spell-check.yml
+    uses: $/.github/workflows/spell-check.yml
     permissions:
       contents: read
     with:
@@ -27,7 +69,7 @@ jobs:
 
   markdown-lint:
     name: Markdown Lint
-    uses: ./.github/workflows/markdown-lint.yml
+    uses: $/.github/workflows/markdown-lint.yml
     permissions:
       contents: read
     with:
@@ -35,7 +77,15 @@ jobs:
 
   table-format:
     name: Table Format Check
-    uses: ./.github/workflows/table-format.yml
+    uses: $/.github/workflows/table-format.yml
+    permissions:
+      contents: read
+    with:
+      soft-fail: false
+
+  typescript-check:
+    name: TypeScript Check
+    uses: $/.github/workflows/typescript-check.yml
     permissions:
       contents: read
     with:
@@ -43,16 +93,20 @@ jobs:
 
   psscriptanalyzer:
     name: PowerShell Lint
-    uses: ./.github/workflows/ps-script-analyzer.yml
+    needs: change-range
+    uses: $/.github/workflows/ps-script-analyzer.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
 
   discover-python-projects:
     name: Discover Python Projects
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -60,7 +114,7 @@ jobs:
       has-projects: ${{ steps.find.outputs.has-projects }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -68,11 +122,19 @@ jobs:
         id: find
         shell: pwsh
         run: |
+          # The moderation eval (scripts/evals/moderation) carries a heavy
+          # torch/detoxify stack and runs weekly via weekly-validation.yml,
+          # so it is excluded from per-PR Python matrix jobs here. The
+          # scripts/tools/ projects are locked tool environments with no Python
+          # sources, matching PythonLintHelpers.psm1.
           $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName -notmatch 'node_modules' } |
+            Where-Object { $_.FullName -notmatch 'node_modules' -and $_.FullName -notmatch 'evals[\\/]+moderation' -and -not $_.FullName.StartsWith((Join-Path $PWD.Path 'scripts' 'tools') + [IO.Path]::DirectorySeparatorChar) } |
             ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
             ForEach-Object { $_ -replace '^\.[\\/]', '' } |
             Sort-Object)
+          # Reject repository-derived paths that could alter command structure downstream.
+          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
+          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
           $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
           $dirs = '[' + (($jsonItems) -join ',') + ']'
           "directories=$dirs" >> $env:GITHUB_OUTPUT
@@ -84,45 +146,140 @@ jobs:
             Write-Output "Found Python projects: $dirs"
           }
 
+  discover-python-audit-projects:
+    name: Discover Python Audit Projects
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      directories: ${{ steps.find.outputs.directories }}
+      has-projects: ${{ steps.find.outputs.has-projects }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find Python audit projects
+        id: find
+        shell: pwsh
+        run: |
+          $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
+            Where-Object { $_.FullName.Replace([IO.Path]::DirectorySeparatorChar, [char]'/') -notmatch '/(node_modules|\.venv|\.copilot-tracking)/' } |
+            ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
+            ForEach-Object { ($_ -replace '^\.[\\/]', '').Replace([IO.Path]::DirectorySeparatorChar, [char]'/') } |
+            Sort-Object)
+          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
+          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
+          $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
+          $dirs = '[' + (($jsonItems) -join ',') + ']'
+          "directories=$dirs" >> $env:GITHUB_OUTPUT
+          if ($projectList.Count -eq 0) {
+            "has-projects=false" >> $env:GITHUB_OUTPUT
+            Write-Output 'No Python audit projects found'
+          } else {
+            "has-projects=true" >> $env:GITHUB_OUTPUT
+            Write-Output "Found Python audit projects: $dirs"
+          }
+
+  discover-node-projects:
+    name: Discover Node Projects
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      directories: ${{ steps.find.outputs.directories }}
+      has-projects: ${{ steps.find.outputs.has-projects }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find Node projects
+        id: find
+        shell: pwsh
+        run: |
+          # A Node project is any skill (dir containing SKILL.md), slide deck
+          # (direct child of slides/), Copilot extension or canvas (dir under
+          # .github/extensions containing extension.mjs), or the workflow
+          # validator that ships at least one *.test.* / *.spec.* (mjs/cjs/js).
+          # The project root is the node --test working dir.
+          $candidates = @(Get-Item -Path .github/skills, .github/plugins/*/skills | Get-ChildItem -Recurse -Force -Filter SKILL.md -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch 'node_modules' } |
+            ForEach-Object { $_.DirectoryName }) +
+            @(Get-ChildItem -Path slides -Directory -Force -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }) +
+            @(Get-Item -Path .github/extensions, .github/plugins/*/extensions | Get-ChildItem -Recurse -Force -Filter extension.mjs -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch 'node_modules' } |
+            ForEach-Object { $_.DirectoryName }) +
+            @(Get-Item -Path scripts/linting/workflow-validator -Force -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName })
+          $projects = @($candidates |
+            Where-Object { @(Get-ChildItem -Path $_ -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0 } |
+            ForEach-Object { (Resolve-Path -Relative $_) -replace '^\.[\\/]', '' -replace '\\', '/' } |
+            Sort-Object -Unique)
+          # Reject repository-derived paths that could alter command structure downstream.
+          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
+          $projects = @(Assert-WorkflowProjectDirectory -Path $projects)
+          $jsonItems = $projects | ForEach-Object { $_ | ConvertTo-Json -Compress }
+          $dirs = '[' + (($jsonItems) -join ',') + ']'
+          "directories=$dirs" >> $env:GITHUB_OUTPUT
+          if ($projects.Count -eq 0) {
+            "has-projects=false" >> $env:GITHUB_OUTPUT
+            Write-Output 'No Node projects found'
+          } else {
+            "has-projects=true" >> $env:GITHUB_OUTPUT
+            Write-Output "Found Node projects: $dirs"
+          }
+
   python-lint:
     name: "Python Lint (${{ matrix.directory }})"
-    needs: discover-python-projects
+    needs: [change-range, discover-python-projects]
     if: needs.discover-python-projects.outputs.has-projects == 'true'
     strategy:
       fail-fast: false
       matrix:
         directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
-    uses: ./.github/workflows/python-lint.yml
+    uses: $/.github/workflows/python-lint.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
       working-directory: ${{ matrix.directory }}
 
   copyright-headers:
     name: Copyright Headers
-    uses: ./.github/workflows/copyright-headers.yml
+    uses: $/.github/workflows/copyright-headers.yml
     permissions:
       contents: read
     with:
       soft-fail: false
 
-  yaml-lint:
-    name: YAML Lint
-    uses: ./.github/workflows/yaml-lint.yml
+  workflow-validation-scan:
+    name: Workflow Validation Scan
+    uses: $/.github/workflows/workflow-validation-scan.yml
     permissions:
       contents: read
-    with:
-      soft-fail: false
-      changed-files-only: true
+      security-events: write # Required for SARIF upload to Security tab
+
+  zizmor-scan:
+    name: zizmor Scan
+    uses: $/.github/workflows/zizmor-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
 
   pester-tests:
     name: PowerShell Tests
-    uses: ./.github/workflows/pester-tests.yml
+    uses: $/.github/workflows/pester-tests.yml
     permissions:
       contents: read
-      id-token: write
+      id-token: write # Codecov OIDC upload in the reusable test workflow
     with:
       soft-fail: false
       changed-files-only: false
@@ -130,29 +287,148 @@ jobs:
 
   pytest:
     name: "Python Tests (${{ matrix.directory }})"
-    needs: discover-python-projects
+    needs: [change-range, discover-python-projects]
     if: needs.discover-python-projects.outputs.has-projects == 'true'
-    uses: ./.github/workflows/pytest-tests.yml
+    uses: $/.github/workflows/pytest-tests.yml
     permissions:
       contents: read
-      id-token: write
+      id-token: write # Codecov OIDC upload in the reusable test workflow
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
       changed-files-only: true
+      # Telemetry's static tests inspect IaC and configuration as well as Python.
+      # Other projects receive '' and keep pytest-tests.yml's Python-only default.
+      changed-paths-pattern: ${{ matrix.directory == '.github/skills/experimental/copilot-otel-metrics' && '^\.github/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
     strategy:
       fail-fast: false
       matrix:
         directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
 
+  copilot-otel-runtime-tests:
+    name: Copilot OTEL Runtime Tests
+    needs: change-range
+    uses: $/.github/workflows/pytest-tests.yml
+    permissions:
+      contents: read
+      id-token: write # Codecov OIDC upload in the reusable test workflow
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      working-directory: .github/skills/experimental/copilot-otel-metrics
+      soft-fail: false
+      changed-files-only: true
+      changed-paths-pattern: '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+      marker-expression: slow
+      strict-runtime: true
+      artifact-suffix: -runtime
+      pre-pull-compose-file: examples/compose.yaml
+      pre-pull-compose-service: otel-collector
+
+  node-tests:
+    name: "Node Tests (${{ matrix.directory }})"
+    needs: [change-range, discover-node-projects]
+    if: needs.discover-node-projects.outputs.has-projects == 'true'
+    uses: $/.github/workflows/node-tests.yml
+    permissions:
+      contents: read
+      id-token: write # Codecov OIDC upload in the reusable test workflow
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      working-directory: ${{ matrix.directory }}
+      soft-fail: false
+      changed-files-only: true
+      # Deck tests also read HTML, CSS and JSON sources, so each slide deck and
+      # combined authoring/rendering skill run on any change in their source
+      # or shared skill. Extension and canvas tests also read UI assets and the
+      # repository project entries beside them, so every extension runs on any
+      # change under .github/extensions/. The session-log-canvas-update skill
+      # tests its schema baseline against the canvas indexer, so it runs on
+      # changes in its directory or under .github/extensions/. Other projects
+      # receive '' and keep node-tests.yml's JS-family default.
+      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory) || (startsWith(matrix.directory, '.github/extensions/') || contains(matrix.directory, '/extensions/')) && '^\.github/(extensions|plugins/[^/]+/extensions)/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions|plugins/[^/]+/extensions)/' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: ${{ fromJson(needs.discover-node-projects.outputs.directories) }}
+
+  rca-harness-tests:
+    name: RCA Harness Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Run deterministic RCA harness tests
+        run: npm run test:rca-eval
+
+  accessibility-browser-smoke:
+    name: Accessibility Browser Smoke
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Install accessibility skill Node dependencies
+        shell: bash
+        env:
+          SEARCH_ROOT: .github/plugins/sdlc-security/skills/accessibility/accessibility
+        run: ./scripts/ci/install-skill-node-deps.sh
+
+      - name: Verify system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome_bin="$(command -v google-chrome || command -v google-chrome-stable || true)"
+          if [ -z "$chrome_bin" ]; then
+            echo "::error::No system Google Chrome found on the runner; accessibility smoke tests require it"
+            exit 1
+          fi
+          echo "Using system Chrome at: $chrome_bin"
+          "$chrome_bin" --version
+
+      - name: Run accessibility contract tests
+        run: npm run test:a11y:contracts
+
+      - name: Run accessibility browser smoke tests
+        run: npm run ci:test:a11y:smoke
+
   fuzz-tests:
     name: "Fuzz Tests (${{ matrix.directory }})"
-    needs: discover-python-projects
+    needs: [change-range, discover-python-projects]
     if: needs.discover-python-projects.outputs.has-projects == 'true'
-    uses: ./.github/workflows/fuzz-tests.yml
+    uses: $/.github/workflows/fuzz-tests.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
       changed-files-only: true
@@ -163,52 +439,106 @@ jobs:
 
   pip-audit:
     name: "pip-audit (${{ matrix.directory }})"
-    needs: discover-python-projects
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: [change-range, discover-python-audit-projects]
+    if: needs.discover-python-audit-projects.outputs.has-projects == 'true'
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
-    uses: ./.github/workflows/pip-audit.yml
+        directory: ${{ fromJson(needs.discover-python-audit-projects.outputs.directories) }}
+    uses: $/.github/workflows/pip-audit.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
       changed-files-only: true
 
   docusaurus-tests:
     name: Docusaurus Tests
-    uses: ./.github/workflows/docusaurus-tests.yml
+    needs: change-range
+    uses: $/.github/workflows/docusaurus-tests.yml
     permissions:
       contents: read
+      id-token: write # Required for Codecov OIDC in the reusable workflow
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
+      changed-files-only: true
 
   frontmatter-validation:
     name: Frontmatter Validation
-    uses: ./.github/workflows/frontmatter-validation.yml
+    needs: change-range
+    uses: $/.github/workflows/frontmatter-validation.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
       skip-footer-validation: false
       warnings-as-errors: true
 
-  msdate-freshness:
-    name: ms.date Freshness Check
-    uses: ./.github/workflows/msdate-freshness-check.yml
+  adr-consistency-validation:
+    name: ADR Consistency Validation
+    needs: change-range
+    uses: $/.github/workflows/adr-consistency-validation.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      soft-fail: false
+      changed-files-only: true
+      upload-sarif: true
+      upload-artifact: false
+
+  ai-artifact-validation:
+    name: AI Artifact Validation
+    uses: $/.github/workflows/ai-artifact-validation.yml
     permissions:
       contents: read
     with:
+      soft-fail: false
+
+  asset-docs-validation:
+    name: Asset Docs Validation
+    needs: change-range
+    uses: $/.github/workflows/asset-docs-validation.yml
+    permissions:
+      contents: read
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      soft-fail: false
+      changed-files-only: true
+
+  msdate-freshness:
+    name: ms.date Freshness Check
+    needs: change-range
+    uses: $/.github/workflows/msdate-freshness-check.yml
+    permissions:
+      contents: read
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       staleness-threshold-days: 90
       changed-files-only: true
       soft-fail: false
 
   plugin-validation:
     name: Plugin Validation
-    uses: ./.github/workflows/plugin-validation.yml
+    uses: $/.github/workflows/plugin-validation.yml
     permissions:
       contents: read
     with:
@@ -216,17 +546,36 @@ jobs:
 
   skill-validation:
     name: Skill Validation
-    uses: ./.github/workflows/skill-validation.yml
+    needs: change-range
+    uses: $/.github/workflows/skill-validation.yml
     permissions:
       contents: read
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
-      base-branch: ${{ github.event.pull_request.base.sha || format('origin/{0}', github.base_ref) }}
+
+  eval-validation:
+    name: Eval Validation
+    needs: change-range
+    uses: $/.github/workflows/eval-validation.yml
+    permissions:
+      contents: read
+      pull-requests: write # post or update the eval report comment
+    with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      soft-fail: false
+      changed-files-only: true
+    secrets:
+      copilot-github-token: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && secrets.COPILOT_GITHUB_TOKEN || '' }}
 
   link-lang-check:
     name: Link Language Check
-    uses: ./.github/workflows/link-lang-check.yml
+    uses: $/.github/workflows/link-lang-check.yml
     permissions:
       contents: read
     with:
@@ -234,84 +583,549 @@ jobs:
 
   markdown-link-check:
     name: Markdown Link Check
-    uses: ./.github/workflows/markdown-link-check.yml
+    needs: change-range
+    uses: $/.github/workflows/markdown-link-check.yml
     permissions:
       contents: read
     with:
-      soft-fail: true
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
+      soft-fail: false
+      changed-files-only: true
+      external-links-as-warnings: true
 
   dependency-pinning-check:
     name: Validate Dependency Pinning
-    uses: ./.github/workflows/dependency-pinning-scan.yml
+    uses: $/.github/workflows/dependency-pinning-scan.yml
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload to Security tab
+      security-events: write # Required for SARIF upload to Security tab
     with:
+      threshold: 100
+      dependency-types: 'github-actions,npm,pip,workflow-npm-commands,shell-downloads,setup-action-versions,python-tool-runs,container-images,install-hints'
       soft-fail: false
       upload-sarif: true
       upload-artifact: false
+
+  devcontainer-lockfile-check:
+    name: Devcontainer Lockfile Integrity
+    uses: $/.github/workflows/devcontainer-lockfile-check.yml
+    permissions:
+      contents: read
+    with:
+      soft-fail: false
 
   workflow-permissions-check:
     name: Workflow Permissions Check
-    uses: ./.github/workflows/workflow-permissions-scan.yml
+    uses: $/.github/workflows/workflow-permissions-scan.yml
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload to Security tab
+      security-events: write # Required for SARIF upload to Security tab
     with:
       soft-fail: false
       upload-sarif: true
       upload-artifact: false
+
+  workflow-runner-check:
+    name: Workflow Runner Check
+    uses: $/.github/workflows/workflow-runner-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
+    with:
+      soft-fail: false
+      upload-sarif: true
+      upload-artifact: false
+
+  dangerous-workflow-check:
+    name: Dangerous Workflow Check
+    uses: $/.github/workflows/dangerous-workflow-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
+    with:
+      soft-fail: false
+      upload-sarif: true
+      upload-artifact: false
+      poutine-soft-fail: true # Poutine runs advisory; homegrown template-injection check is the hard gate
 
   action-version-consistency-scan:
     name: Action Version Consistency Scan
-    uses: ./.github/workflows/action-version-consistency-scan.yml
+    uses: $/.github/workflows/action-version-consistency-scan.yml
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload to Security tab
+      security-events: write # Required for SARIF upload to Security tab
     with:
       soft-fail: false
       upload-sarif: true
       upload-artifact: false
+
+  tool-version-consistency-scan:
+    name: Tool Version Consistency Scan
+    uses: $/.github/workflows/tool-version-consistency-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
+
+  action-pin-provenance-scan:
+    name: Action Pin Provenance Scan
+    uses: $/.github/workflows/action-pin-provenance-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Required for SARIF upload to Security tab
 
   gitleaks-scan:
     name: Gitleaks Secret Scan
-    uses: ./.github/workflows/gitleaks-scan.yml
+    needs: change-range
+    uses: $/.github/workflows/gitleaks-scan.yml
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload to Security tab
+      security-events: write # Required for SARIF upload to Security tab
     with:
+      change-mode: ${{ needs.change-range.outputs.mode }}
+      base-sha: ${{ needs.change-range.outputs.base-sha }}
+      head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       upload-sarif: true
       upload-artifact: false
-      log-opts: '${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}'
 
   npm-audit:
     name: npm Security Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "20"
+          node-version-file: .node-version
           cache: "npm"
+
+      - name: Validate public dependency feeds
+        run: npm run lint:public-dependency-feeds
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run security audit
-        run: npm audit --audit-level=moderate
+      # Uses audit-ci with an allowlist for advisories that have no installable
+      # upstream fix. See audit-ci.json for the current allowlist.
+      - name: Audit all npm projects
+        run: npm run audit:npm
 
   codeql:
     name: CodeQL Security Analysis
-    uses: ./.github/workflows/codeql-analysis.yml
+    uses: $/.github/workflows/codeql-analysis.yml
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload to Security tab
-      actions: read
+      security-events: write # Required for SARIF upload to Security tab
+      actions: read # codeql-action reads workflow run metadata
+
+  gate-completeness-check:
+    name: PR Gate Completeness
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # The promotion checks read the pull request head through the API instead
+      # of fetching its ref, which needs this scope and nothing more.
+      pull-requests: read # read the pull request head through the API
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PowerShell modules
+        uses: $/.github/actions/setup-ps-modules
+
+      - name: Validate PR gate completeness
+        shell: pwsh
+        run: ./scripts/security/Test-PrValidationGate.ps1 -FailOnViolation
+
+      # The promotion head is the last reviewable state before release-please
+      # can consume its exact release intent, so grammar, parity, advancement,
+      # and the retained candidate record are proved while the pull request is
+      # still open. Branch rulesets decide whether this failing check blocks the
+      # merge; release-prerelease.yml independently revalidates the same intent
+      # before any tag can be created.
+      - name: Validate PreRelease promotion intent advances release/prerelease
+        if: >
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.event.pull_request.base.ref == 'release/prerelease'
+          && github.event.pull_request.head.ref == 'release-promotion--main--to--release-prerelease'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PROMOTION_HEAD: release-promotion--main--to--release-prerelease
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$HEAD_BRANCH" != "$PROMOTION_HEAD" ]; then
+            echo "::error::PreRelease promotion head $HEAD_BRANCH is not the canonical promotion head"
+            exit 1
+          fi
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::PreRelease promotion event carries an invalid pull request number"
+            exit 1
+          fi
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::PreRelease promotion event carries an invalid head SHA"
+            exit 1
+          fi
+
+          # Every read below is pinned to an immutable commit and served by the
+          # API, so no pull-request ref enters the local object store. A head
+          # that moved after the event fails rather than being proved at a
+          # later tip.
+          CURRENT_HEAD=$(gh api "/repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$CURRENT_HEAD" != "$HEAD_SHA" ]; then
+            echo "::error::PreRelease promotion head moved from $HEAD_SHA to $CURRENT_HEAD"
+            exit 1
+          fi
+
+          # release/prerelease is mutable, so it is resolved once and every later
+          # read uses the resolved commit rather than the branch name.
+          BASELINE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/prerelease" --jq '.object.sha')
+          if [[ ! "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::release/prerelease did not resolve to a commit SHA"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+
+          # A branch still on its bootstrap seed predates the PreRelease
+          # manifest. Only an explicit not-found at the exact config anchor
+          # falls back to the seed catalog; every other failure fails closed.
+          PROBE_ERR="$RUNNER_TEMP/prerelease-manifest-probe.err"
+          set +e
+          MANIFEST_JSON=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-prerelease-manifest.json?ref=$BASELINE_SHA" 2>"$PROBE_ERR")
+          MANIFEST_EXIT=$?
+          set -e
+          if [ "$MANIFEST_EXIT" -eq 0 ]; then
+            BASELINE=$(printf '%s' "$MANIFEST_JSON" | jq -r '.["."] // ""')
+          elif grep -Eq '\(HTTP 404\)' "$PROBE_ERR"; then
+            BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
+              | jq -r '.packages["."]["bootstrap-sha"] // ""')
+            if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+              echo "::error::release/prerelease carries no PreRelease manifest and its tip $BASELINE_SHA is not the bootstrap-sha anchor"
+              exit 1
+            fi
+            BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/.github/plugin/marketplace.json?ref=$BASELINE_SHA" \
+              | jq -r '
+                (.metadata.version // "") as $version
+                | [.plugins[] | (.version // "")] as $versions
+                | if ($versions | length) > 0 and ($versions | all(. == $version))
+                    then $version
+                    else ""
+                    end
+              ')
+          else
+            echo "::error::PreRelease manifest lookup at $BASELINE_SHA failed without an explicit not-found result"
+            exit 1
+          fi
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} PreRelease version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 == 0 )); then
+            echo "::error::PreRelease candidate $CANDIDATE has an even minor"
+            exit 1
+          fi
+          BASELINE_MINOR=${BASELINE#*.}
+          BASELINE_MINOR=${BASELINE_MINOR%%.*}
+          if (( 10#$BASELINE_MINOR % 2 == 0 )); then
+            echo "::error::PreRelease baseline $BASELINE has an even minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::$HEAD_BRANCH proposes $CANDIDATE but release/prerelease already carries $BASELINE"
+            exit 1
+          fi
+
+          # A tag is immutable, so a transport failure aborts under set -e
+          # instead of reporting the identity as available.
+          CANDIDATE_REF="refs/tags/prerelease-v$CANDIDATE"
+          OCCUPIED=$(git ls-remote origin "$CANDIDATE_REF")
+          if [ -n "$OCCUPIED" ]; then
+            echo "::error::$CANDIDATE_REF already exists; the PreRelease release identity is occupied"
+            exit 1
+          fi
+
+          echo "$HEAD_BRANCH advances release/prerelease from $BASELINE to $CANDIDATE"
+
+      - name: Validate Stable promotion intent advances release/stable
+        if: >
+          github.event_name == 'pull_request'
+          && github.event.pull_request.base.ref == 'release/stable'
+          && startsWith(github.head_ref, 'release-promotion--release-prerelease--to--release-stable--prerelease-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_BRANCH" =~ ^release-promotion--release-prerelease--to--release-stable--(prerelease-v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Stable promotion head $HEAD_BRANCH does not match the canonical selected-tag grammar"
+            exit 1
+          fi
+          SOURCE_TAG=${BASH_REMATCH[1]}
+          SOURCE_VERSION=${SOURCE_TAG#prerelease-v}
+          SOURCE_MINOR=${SOURCE_VERSION#*.}
+          SOURCE_MINOR=${SOURCE_MINOR%%.*}
+          if (( 10#$SOURCE_MINOR % 2 == 0 )); then
+            echo "::error::Stable promotion source $SOURCE_TAG has an even minor"
+            exit 1
+          fi
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable promotion event carries an invalid head SHA"
+            exit 1
+          fi
+
+          # Every read below is pinned to an immutable commit and served by the
+          # API, so no pull-request ref enters the local object store.
+          CURRENT_HEAD=$(gh api "/repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$CURRENT_HEAD" != "$HEAD_SHA" ]; then
+            echo "::error::Stable promotion head moved from $HEAD_SHA to $CURRENT_HEAD"
+            exit 1
+          fi
+
+          BASELINE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+          if [[ ! "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::release/stable did not resolve to a commit SHA"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$HEAD_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$BASELINE_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::$HEAD_BRANCH proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
+
+          # Annotated tags peel to a commit through the API, bounded by a hop
+          # limit and a visited set so a malformed chain cannot loop.
+          tag_object=$(gh api "/repos/$REPOSITORY/git/ref/tags/$SOURCE_TAG" --jq '.object.type + " " + .object.sha')
+          object_type=${tag_object%% *}
+          object_sha=${tag_object##* }
+          visited=''
+          SOURCE_SHA=''
+          hop=0
+          while [ "$hop" -lt 10 ]; do
+            hop=$((hop + 1))
+            if [ "$object_type" = 'commit' ]; then
+              SOURCE_SHA="$object_sha"
+              break
+            fi
+            if [ "$object_type" != 'tag' ]; then
+              echo "::error::$SOURCE_TAG resolves to unsupported object type $object_type"
+              exit 1
+            fi
+            case " $visited " in
+              *" $object_sha "*)
+                echo "::error::$SOURCE_TAG tag chain revisits $object_sha"
+                exit 1
+                ;;
+            esac
+            visited="$visited $object_sha"
+            tag_object=$(gh api "/repos/$REPOSITORY/git/tags/$object_sha" --jq '.object.type + " " + .object.sha')
+            object_type=${tag_object%% *}
+            object_sha=${tag_object##* }
+          done
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::$SOURCE_TAG did not peel to a commit within the allowed hops"
+            exit 1
+          fi
+
+          # ahead or identical means the source commit is already reachable from
+          # release/stable, which is what the previous ancestry test proved.
+          CONTAINMENT=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$BASELINE_SHA" --jq '.status')
+          if [ "$CONTAINMENT" = 'ahead' ] || [ "$CONTAINMENT" = 'identical' ]; then
+            echo "::error::$SOURCE_TAG at $SOURCE_SHA is already contained in release/stable"
+            exit 1
+          fi
+          echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE using $SOURCE_TAG"
+
+      # One-time bootstrap: the first Stable release may promote a main commit
+      # directly, only while release/stable sits at its seed and no Stable tag
+      # exists.
+      - name: Validate Stable bootstrap promotion from main
+        if: >
+          github.event_name == 'pull_request'
+          && github.event.pull_request.base.ref == 'release/stable'
+          && github.head_ref == 'release-promotion--main--to--release-stable--bootstrap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable bootstrap event carries an invalid head SHA"
+            exit 1
+          fi
+          CURRENT_HEAD=$(gh api "/repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$CURRENT_HEAD" != "$HEAD_SHA" ]; then
+            echo "::error::Stable bootstrap head moved from $HEAD_SHA to $CURRENT_HEAD"
+            exit 1
+          fi
+
+          BASELINE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+          SOURCE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          for resolved in "release/stable:$BASELINE_SHA" "main:$SOURCE_SHA"; do
+            if [[ ! "${resolved#*:}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::${resolved%%:*} did not resolve to a commit SHA"
+              exit 1
+            fi
+          done
+
+          # The seed anchor comes from main, never from the promotion head.
+          BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$SOURCE_SHA" \
+            | jq -r '.packages["."]["bootstrap-sha"] // ""')
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::release/stable has moved past its bootstrap-sha; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+          STABLE_TAGS=$(gh api --paginate "/repos/$REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          if [ -n "$STABLE_TAGS" ]; then
+            echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+
+          # The head must carry main history beyond the seed.
+          MERGE_BASE=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+          if [ "$MERGE_BASE" = "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$HEAD_BRANCH carries no main commit beyond the bootstrap seed"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$HEAD_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$BASELINE_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable bootstrap candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::$HEAD_BRANCH proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
+          echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE from main"
+
+  pr-validation-success:
+    name: PR Validation Success
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    if: always()
+    needs:
+      - change-range
+      - spell-check
+      - markdown-lint
+      - table-format
+      - typescript-check
+      - psscriptanalyzer
+      - discover-python-projects
+      - discover-python-audit-projects
+      - python-lint
+      - copyright-headers
+      - workflow-validation-scan
+      - zizmor-scan
+      - pester-tests
+      - pytest
+      - copilot-otel-runtime-tests
+      - discover-node-projects
+      - node-tests
+      - rca-harness-tests
+      - accessibility-browser-smoke
+      - fuzz-tests
+      - pip-audit
+      - docusaurus-tests
+      - frontmatter-validation
+      - adr-consistency-validation
+      - ai-artifact-validation
+      - asset-docs-validation
+      - msdate-freshness
+      - plugin-validation
+      - skill-validation
+      - eval-validation
+      - link-lang-check
+      - markdown-link-check
+      - dependency-pinning-check
+      - devcontainer-lockfile-check
+      - workflow-permissions-check
+      - workflow-runner-check
+      - dangerous-workflow-check
+      - action-version-consistency-scan
+      - tool-version-consistency-scan
+      - action-pin-provenance-scan
+      - gitleaks-scan
+      - npm-audit
+      - codeql
+      - gate-completeness-check
+    steps:
+      - name: Verify all jobs succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=$(echo "$NEEDS_JSON" | jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key')
+          if [ -n "$failed" ]; then
+            echo "The following jobs did not pass:"
+            echo "$failed"
+            exit 1
+          fi
+          echo "All PR validation jobs passed."

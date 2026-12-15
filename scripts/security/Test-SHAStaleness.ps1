@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 <#
 .SYNOPSIS
@@ -9,8 +9,8 @@
 
 .DESCRIPTION
     This script scans all SHA-pinned dependencies across GitHub Actions workflows
-    to identify stale or potentially vulnerable dependencies. It outputs results in structured formats
-    that can be consumed by CI/CD systems to generate build warnings.
+    and composite actions to identify stale or potentially vulnerable dependencies. It outputs
+    results in structured formats that can be consumed by CI/CD systems to generate build warnings.
 
     Key features:
     - Detects outdated GitHub Actions SHAs
@@ -342,9 +342,11 @@ function Get-BulkGitHubActionsStaleness {
 }
 
 function Test-GitHubActionsForStaleness {
-    Write-SecurityLog "Scanning GitHub Actions workflows for stale SHAs..." -Level Info
+    Write-SecurityLog "Scanning GitHub Actions workflows and composite actions for stale SHAs..." -Level Info
 
-    $WorkflowFiles = Get-ChildItem -Path ".github/workflows" -Filter "*.yml" -ErrorAction SilentlyContinue
+    $WorkflowFiles = @()
+    $WorkflowFiles += Get-ChildItem -Path ".github/workflows" -Filter "*.yml" -ErrorAction SilentlyContinue
+    $WorkflowFiles += Get-ChildItem -Path ".github/actions" -Filter "*.yml" -Recurse -ErrorAction SilentlyContinue
     $allActionRepos = @()
     $shaToActionMap = @{}
 
@@ -640,6 +642,49 @@ function Compare-ToolVersion {
     return $normLatest -ne $normCurrent
 }
 
+function Get-ToolLatestVersion {
+    <#
+    .SYNOPSIS
+        Returns the latest published version of a manifest tool, or $null.
+
+    .DESCRIPTION
+        Uses the tool's registry: GitHub Releases (default), PyPI, or the VS Code
+        update service. The GitHub token is sent only to the GitHub API.
+
+    .PARAMETER Tool
+        Manifest tool entry.
+
+    .PARAMETER GitHubHeaders
+        Headers for GitHub API requests.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [object]$Tool,
+
+        [Parameter(Mandatory)]
+        [hashtable]$GitHubHeaders
+    )
+
+    $plainHeaders = @{ 'Accept' = 'application/json' }
+    switch ($Tool.registry) {
+        'pypi' {
+            $response = Invoke-GitHubAPIWithRetry -Uri "https://pypi.org/pypi/$($Tool.package)/json" -Method GET -Headers $plainHeaders
+            if ($response) { return [string]$response.info.version }
+        }
+        'vscode-update' {
+            $response = Invoke-GitHubAPIWithRetry -Uri 'https://update.code.visualstudio.com/api/update/cli-linux-x64/stable/latest' -Method GET -Headers $plainHeaders
+            if ($response) { return [string]$response.productVersion }
+        }
+        default {
+            $response = Invoke-GitHubAPIWithRetry -Uri "$(Get-GitHubApiBase)/repos/$($Tool.repo)/releases/latest" -Method GET -Headers $GitHubHeaders
+            if ($response) { return ([string]$response.tag_name) -replace '^v', '' }
+        }
+    }
+    return $null
+}
+
 function Get-ToolStaleness {
     <#
     .SYNOPSIS
@@ -680,15 +725,10 @@ function Get-ToolStaleness {
         $headers['Authorization'] = "Bearer $GitHubToken"
     }
 
-    $apiBase = Get-GitHubApiBase
-
     foreach ($tool in $manifest.tools) {
-        $uri = "$apiBase/repos/$($tool.repo)/releases/latest"
-        $latestRelease = Invoke-GitHubAPIWithRetry -Uri $uri -Method GET -Headers $headers
+        $latestVersion = Get-ToolLatestVersion -Tool $tool -GitHubHeaders $headers
 
-        if ($latestRelease) {
-            $latestVersion = $latestRelease.tag_name -replace '^v', ''
-
+        if ($latestVersion) {
             $isStale = Compare-ToolVersion -Current $tool.version -Latest $latestVersion
 
             $results += [PSCustomObject]@{
@@ -722,7 +762,233 @@ function Get-ToolStaleness {
     return $results
 }
 
+function Get-PSModuleStaleness {
+    <#
+    .SYNOPSIS
+        Checks pinned PowerShell module versions against the PowerShell Gallery.
+
+    .DESCRIPTION
+        Reads the psModules array from tool-checksums.json and queries the
+        PowerShell Gallery OData API to detect when pinned modules have newer
+        versions available.
+
+    .PARAMETER ManifestPath
+        Path to the tool-checksums.json manifest file.
+
+    .EXAMPLE
+        $stale = Get-PSModuleStaleness
+        $stale | Where-Object { $_.IsStale } | ForEach-Object {
+            Write-Host "$($_.Module): $($_.CurrentVersion) -> $($_.LatestVersion)"
+        }
+
+    .NOTES
+        Requires network access to the PowerShell Gallery OData v2 API unless
+        HVE_PSGALLERY_REPOSITORY is set to a local mirror or test double.
+    #>
+    [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
+    param(
+        [Parameter()]
+        [string]$ManifestPath = (Join-Path $PSScriptRoot "tool-checksums.json")
+    )
+
+    if (-not (Test-Path $ManifestPath)) {
+        Write-Warning "Tool manifest not found: $ManifestPath"
+        return @()
+    }
+
+    $manifest = Get-Content $ManifestPath -Raw | ConvertFrom-Json
+    if (-not $manifest.psModules) {
+        return @()
+    }
+
+    $apiBase = Get-PSGalleryApiBase
+    $results = @()
+
+    foreach ($mod in $manifest.psModules) {
+        if ([string]::IsNullOrWhiteSpace($mod.name) -or [string]::IsNullOrWhiteSpace($mod.version)) {
+            $missing = @()
+            if ([string]::IsNullOrWhiteSpace($mod.name)) { $missing += 'name' }
+            if ([string]::IsNullOrWhiteSpace($mod.version)) { $missing += 'version' }
+            $errorMsg = "psModules entry missing required field(s): $($missing -join ', ')"
+            Write-Warning $errorMsg
+            $results += [PSCustomObject]@{
+                Module         = if ($mod.name) { $mod.name } else { '<unnamed>' }
+                CurrentVersion = $mod.version
+                LatestVersion  = $null
+                IsStale        = $null
+                Notes          = $mod.notes
+                Error          = $errorMsg
+            }
+            continue
+        }
+
+        $escapedName = $mod.name -replace "'", "''"
+        $uri = "$apiBase/Packages()?`$filter=Id eq '$escapedName' and IsLatestVersion"
+        try {
+            $response = Invoke-RestMethod -Uri $uri -ErrorAction Stop
+            $latestVersion = $null
+            if ($response -and $response.properties -and $response.properties.Version) {
+                $latestVersion = [string]$response.properties.Version
+            }
+            # Fallback for Atom feed-style responses (not emitted by PSGallery v2
+            # single-package queries; retained in case a mirror returns feed XML).
+            elseif ($response -and $response.entry) {
+                $entry = if ($response.entry -is [array]) { $response.entry[0] } else { $response.entry }
+                if ($entry -and $entry.properties -and $entry.properties.Version) {
+                    $latestVersion = [string]$entry.properties.Version
+                }
+            }
+
+            if (-not $latestVersion) {
+                $results += [PSCustomObject]@{
+                    Module         = $mod.name
+                    CurrentVersion = $mod.version
+                    LatestVersion  = $null
+                    IsStale        = $null
+                    Notes          = $mod.notes
+                    Error          = "PSGallery returned no version for $($mod.name)"
+                }
+                continue
+            }
+
+            $isStale = Compare-ToolVersion -Current $mod.version -Latest $latestVersion
+            $results += [PSCustomObject]@{
+                Module         = $mod.name
+                CurrentVersion = $mod.version
+                LatestVersion  = $latestVersion
+                IsStale        = $isStale
+                Notes          = $mod.notes
+                Error          = $null
+            }
+        }
+        catch {
+            $errorMsg = "Failed to check $($mod.name): $($_.Exception.Message)"
+            Write-Warning $errorMsg
+            $results += [PSCustomObject]@{
+                Module         = $mod.name
+                CurrentVersion = $mod.version
+                LatestVersion  = $null
+                IsStale        = $null
+                Notes          = $mod.notes
+                Error          = $errorMsg
+            }
+        }
+    }
+
+    return $results
+}
+
 #region Main Execution
+
+function Get-RuntimeStaleness {
+    <#
+    .SYNOPSIS
+        Checks pinned runtimes and the dated runner image for newer releases.
+
+    .DESCRIPTION
+        Node and Python are compared with the newest release on the same line
+        (major for Node, major.minor for Python) that setup-node and setup-python
+        can install; moving to a new line is a deliberate change. The runner
+        image is the newest dated Ubuntu label used by workflows, compared with
+        the newest Ubuntu image published in actions/runner-images.
+
+    .PARAMETER RepoRoot
+        Repository root holding .node-version, .python-version, and .github/workflows.
+
+    .PARAMETER GitHubToken
+        GitHub API token, sent only to the GitHub API.
+    #>
+    [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
+    param(
+        [Parameter()]
+        [string]$RepoRoot = (Join-Path $PSScriptRoot '../..'),
+
+        [Parameter()]
+        [string]$GitHubToken = $env:GITHUB_TOKEN
+    )
+
+    $plainHeaders = @{ 'Accept' = 'application/json' }
+    $githubHeaders = @{
+        'Accept'               = 'application/vnd.github+json'
+        'X-GitHub-Api-Version' = '2022-11-28'
+    }
+    if ($GitHubToken) {
+        $githubHeaders['Authorization'] = "Bearer $GitHubToken"
+    }
+
+    $results = @()
+    $newResult = {
+        param($Name, $Source, $Current, $Latest, $ErrorMessage)
+        [PSCustomObject]@{
+            Runtime        = $Name
+            Source         = $Source
+            CurrentVersion = $Current
+            LatestVersion  = $Latest
+            IsStale        = $(if ($Current -and $Latest) { Compare-ToolVersion -Current $Current -Latest $Latest } else { $null })
+            Error          = $ErrorMessage
+        }
+    }
+
+    $runtimes = @(
+        @{ Name = 'node'; File = '.node-version'; LinePattern = '^(\d+)\.' }
+        @{ Name = 'python'; File = '.python-version'; LinePattern = '^(\d+\.\d+)\.' }
+    )
+    foreach ($runtime in $runtimes) {
+        $path = Join-Path $RepoRoot $runtime.File
+        $current = if (Test-Path -LiteralPath $path) { ((Get-Content -LiteralPath $path) | Where-Object { $_.Trim() } | Select-Object -First 1).Trim() } else { $null }
+        if (-not $current -or $current -notmatch $runtime.LinePattern) {
+            $errorMsg = "Failed to check $($runtime.Name): $($runtime.File) has no X.Y.Z version"
+            Write-Warning $errorMsg
+            $results += & $newResult $runtime.Name $runtime.File $current $null $errorMsg
+            continue
+        }
+        $line = $Matches[1]
+
+        $latest = $null
+        if ($runtime.Name -eq 'node') {
+            $index = Invoke-GitHubAPIWithRetry -Uri 'https://nodejs.org/dist/index.json' -Method GET -Headers $plainHeaders
+            $latest = @($index | Where-Object { "$($_.version)" -like "v$line.*" } | Select-Object -First 1 | ForEach-Object { "$($_.version)" -replace '^v', '' })[0]
+        }
+        else {
+            $manifest = Invoke-GitHubAPIWithRetry -Uri 'https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json' -Method GET -Headers $plainHeaders
+            $latest = @($manifest | Where-Object { $_.stable -and "$($_.version)" -like "$line.*" } | Select-Object -First 1 | ForEach-Object { "$($_.version)" })[0]
+        }
+
+        if ($latest) {
+            $results += & $newResult $runtime.Name $runtime.File $current $latest $null
+        }
+        else {
+            $errorMsg = "Failed to check $($runtime.Name): no release found on the $line line"
+            Write-Warning $errorMsg
+            $results += & $newResult $runtime.Name $runtime.File $current $null $errorMsg
+        }
+    }
+
+    $workflowDir = Join-Path $RepoRoot '.github/workflows'
+    $used = @()
+    if (Test-Path -LiteralPath $workflowDir) {
+        $used = @(Get-ChildItem -LiteralPath $workflowDir -File | Where-Object { $_.Extension -in '.yml', '.yaml' } |
+                Select-String -Pattern '^\s*runs-on:\s*[''"]?ubuntu-(\d{2}\.\d{2})(?:-arm|-firewall)?[''"]?\s*(?:#.*)?$' |
+                ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object { [version]$_ } -Unique)
+    }
+    if ($used.Count -gt 0) {
+        $current = $used[-1]
+        $listing = Invoke-GitHubAPIWithRetry -Uri "$(Get-GitHubApiBase)/repos/actions/runner-images/contents/images/ubuntu" -Method GET -Headers $githubHeaders
+        $published = @($listing | ForEach-Object { if ("$($_.name)" -match '^Ubuntu(\d{2})(\d{2})-Readme\.md$') { "$($Matches[1]).$($Matches[2])" } } | Sort-Object { [version]$_ })
+        if ($published.Count -gt 0) {
+            $results += & $newResult 'ubuntu-runner-image' '.github/workflows' $current $published[-1] $null
+        }
+        else {
+            $errorMsg = 'Failed to check ubuntu-runner-image: actions/runner-images listing returned no Ubuntu images'
+            Write-Warning $errorMsg
+            $results += & $newResult 'ubuntu-runner-image' '.github/workflows' $current $null $errorMsg
+        }
+    }
+
+    return $results
+}
 
 function Invoke-SHAStalenessCheck {
     [CmdletBinding()]
@@ -797,6 +1063,75 @@ function Invoke-SHAStalenessCheck {
         if (@($errorTools).Count -gt 0) {
             Write-SecurityLog "Failed to check $(@($errorTools).Count) tool(s)" -Level Warning
         }
+    }
+
+    # Run staleness check for PowerShell modules from tool-checksums.json (psModules)
+    Write-SecurityLog "Checking PowerShell module staleness from tool-checksums.json" -Level Info
+
+    $moduleResults = @(Get-PSModuleStaleness)
+    if (@($moduleResults).Count -gt 0) {
+        $staleModules = @($moduleResults | Where-Object { $_.IsStale -eq $true })
+        if (@($staleModules).Count -gt 0) {
+            Write-SecurityLog "Found $(@($staleModules).Count) stale PowerShell module(s):" -Level Warning
+            foreach ($mod in $staleModules) {
+                Write-SecurityLog "  - $($mod.Module): $($mod.CurrentVersion) -> $($mod.LatestVersion)" -Level Warning
+
+                $script:StaleDependencies.Add([PSCustomObject]@{
+                    Type           = "PowerShellModule"
+                    File           = "scripts/security/tool-checksums.json"
+                    Name           = $mod.Module
+                    CurrentVersion = $mod.CurrentVersion
+                    LatestVersion  = $mod.LatestVersion
+                    DaysOld        = $null
+                    Severity       = "Medium"
+                    Message        = "PowerShell module has newer version available: $($mod.CurrentVersion) -> $($mod.LatestVersion)"
+                })
+            }
+        }
+        else {
+            Write-SecurityLog "All PowerShell modules are up to date" -Level Info
+        }
+
+        $errorModules = @($moduleResults | Where-Object { $null -ne $_.Error -and $_.Error -notlike 'psModules entry missing*' })
+        if (@($errorModules).Count -gt 0) {
+            Write-SecurityLog "Failed to check $(@($errorModules).Count) PowerShell module(s)" -Level Warning
+        }
+
+        $malformedModules = @($moduleResults | Where-Object { $_.Error -like 'psModules entry missing*' })
+        foreach ($bad in $malformedModules) {
+            $script:StaleDependencies.Add([PSCustomObject]@{
+                Type           = "PowerShellModule"
+                File           = "scripts/security/tool-checksums.json"
+                Name           = $bad.Module
+                CurrentVersion = $bad.CurrentVersion
+                LatestVersion  = $null
+                DaysOld        = $null
+                Severity       = "High"
+                Message        = $bad.Error
+            })
+        }
+    }
+
+    # Run staleness check for runtimes (.node-version, .python-version) and the dated runner image
+    Write-SecurityLog "Checking runtime and runner image staleness" -Level Info
+
+    $runtimeResults = @(Get-RuntimeStaleness)
+    foreach ($runtime in @($runtimeResults | Where-Object { $_.IsStale -eq $true })) {
+        Write-SecurityLog "  - $($runtime.Runtime): $($runtime.CurrentVersion) -> $($runtime.LatestVersion)" -Level Warning
+        $script:StaleDependencies.Add([PSCustomObject]@{
+            Type           = $(if ($runtime.Runtime -eq 'ubuntu-runner-image') { 'RunnerImage' } else { 'Runtime' })
+            File           = $runtime.Source
+            Name           = $runtime.Runtime
+            CurrentVersion = $runtime.CurrentVersion
+            LatestVersion  = $runtime.LatestVersion
+            DaysOld        = $null
+            Severity       = "Medium"
+            Message        = "$($runtime.Runtime) has a newer version available: $($runtime.CurrentVersion) -> $($runtime.LatestVersion)"
+        })
+    }
+    $errorRuntimes = @($runtimeResults | Where-Object { $null -ne $_.Error })
+    if (@($errorRuntimes).Count -gt 0) {
+        Write-SecurityLog "Failed to check $(@($errorRuntimes).Count) runtime(s)" -Level Warning
     }
 
     Write-SecurityOutput -Dependencies $script:StaleDependencies -OutputFormat $OutputFormat -OutputPath $OutputPath

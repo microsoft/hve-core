@@ -2,34 +2,35 @@
 title: Forking and Extending HVE Core
 description: Fork HVE Core to create a fully customized prompt engineering framework with upstream sync and Copilot-assisted adaptation
 author: Microsoft
-ms.date: 2026-02-24
+ms.date: 2026-10-31
 ms.topic: tutorial
 keywords:
   - forking
   - extending
   - upstream sync
   - customization
-estimated_reading_time: 10
+  - plugin marketplace
+estimated_reading_time: 11
 ---
 
 ## When to Fork
 
 Forking creates an independent copy of HVE Core that you fully control. Consider forking
-when in-place customization (adding instructions, creating collections, extending
+when in-place customization (adding instructions, adding package-scoped artifacts, extending
 validation) is insufficient for your needs.
 
 ### Fork when you need to
 
 * Replace core workflow agents with organization-specific versions
-* Modify the plugin generation pipeline or build system
+* Modify plugin membership, extension packaging, or the build system
 * Enforce custom governance policies that require structural changes
 * Maintain a private distribution channel with proprietary artifacts
 * Integrate with internal systems that require changes to core scripts
 
 ### Stay with in-place customization when you
 
-* Add new agents, prompts, or instructions without modifying existing ones
-* Create organization-specific collections alongside existing collections
+* Add new agents, skills, or instructions without modifying existing ones
+* Add organization-specific artifacts under your own package-scoped namespaces
 * Extend validation with custom linting scripts
 * Configure existing tools through their settings files
 
@@ -60,14 +61,22 @@ git fetch upstream
 ### Step 3: Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+If your network blocks public package registries, see
+[Install behind a restricted network](../contributing/validation#install-behind-a-restricted-network).
+Set the registry override in your environment rather than in a fork file, so the
+fork stays restorable for everyone who clones it.
 
 ### Step 4: Make initial configuration changes
 
 Update these files to reflect your organization:
 
 * `package.json`: Change the `name`, `description`, and `repository` fields
+* `plugin.json` and `.github/plugin/marketplace.json`: Point `homepage` and
+  `repository` at your fork in both files, since `npm run plugin:validate`
+  checks that the marketplace entry matches `plugin.json`
 * `README.md`: Update branding, installation instructions, and support links
 * `CONTRIBUTING.md`: Adjust contribution guidelines for your team
 * `SECURITY.md`: Point to your organization's security reporting process
@@ -75,8 +84,9 @@ Update these files to reflect your organization:
 ### Step 5: Verify the build
 
 ```bash
-npm run lint:all
-npm run plugin:generate
+npm run validate:local
+npm run plugin:sync
+npm run plugin:validate
 ```
 
 ## Seven Customization Areas
@@ -85,22 +95,34 @@ After forking, these areas provide the highest-value customization opportunities
 
 ### 1. VS Code Extensions
 
-The `extension/` directory contains packaging configuration for distributing collections
-as a VS Code extension. Modify `extension/templates/` to customize the extension manifest,
+The `extension/` directory contains packaging configuration for distributing the HVE Core component set as one VS Code extension. Modify `extension/templates/` to customize the extension manifest,
 README, and marketplace presentation. See the
 [VS Code Extension API](https://code.visualstudio.com/api) for extension packaging details.
+VS Code forwards the extension's agents and skills to Copilot sessions, but its
+instructions may not reach them and the VSIX carries no canvases. When your teams
+need the full set, distribute the fork as a plugin, as described in
+[Distribute Your Fork](#distribute-your-fork).
 
 ### 2. Copilot Paths
 
-Agent and prompt files live under `.github/agents/` and `.github/prompts/`. Restructure
-these directories to match your organization's team topology or domain boundaries. Update
-collection manifests to reflect new paths.
+Agents, skills, and instructions live in package folders under `.github/agents/`,
+`.github/skills/`, and `.github/instructions/`. Copilot discovers them at any
+folder depth, so you can reorganize the package folders to match your
+organization's team topology or domain boundaries without changing any settings.
+Keep each artifact inside a package folder, because files placed directly in
+`.github/agents/`, `.github/instructions/`, or `.github/skills/` stay out of the
+plugin. Run `npm run plugin:sync` to reflect the new paths in root `plugin.json`.
 
 ### 3. MCP Servers
 
-If your workflows depend on MCP (Model Context Protocol) servers, configure server
-definitions in `.vscode/mcp.json` or workspace settings. Fork-level changes let you
-add organization-specific MCP servers that all collections can reference.
+If your workflows depend on MCP (Model Context Protocol) servers, add them to
+`.mcp.json.sample` at the repository root. Copilot reads servers from `.mcp.json`
+at the workspace root, under a top-level `mcpServers` object, so teams copy the
+sample into their workspace as `.mcp.json`. Agents name a server's tools in their
+`tools` lists as `server/tool` or `server/*`, so keep the keys in the sample the
+same as the names your agents use. Leave out a `github` server, because Copilot
+includes one, and reference secrets as `${NAME}` environment variables instead of
+writing them into the file.
 
 ### 4. npm Scripts
 
@@ -123,6 +145,47 @@ format. Adjust version bumping strategy and changelog sections for your workflow
 GitHub Actions workflows in `.github/workflows/` define CI/CD behavior. Adjust workflow
 permissions, add organization-specific validation jobs, or integrate with internal CI
 systems.
+
+## Distribute Your Fork
+
+Your fork keeps root `plugin.json` and `.github/plugin/marketplace.json`, so
+Copilot installs it the same way it installs HVE Core. Give each person or
+repository one route, because Copilot lists each agent more than once when the
+same content arrives by two routes.
+
+| Route              | How teams use it                                                                                                                                                                         |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Plugin marketplace | Run `/plugin marketplace add <org>/hve-core` in a Copilot chat session, or `copilot plugin marketplace add <org>/hve-core` in Copilot CLI, then install the plugin from that marketplace |
+| Plugin from source | In the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the fork's Git URL or the root folder of a clone        |
+| Repository default | Commit `.github/copilot/settings.json` with your fork's `owner/repo` as the marketplace source, so the Copilot harness offers the plugin to everyone who opens that repository           |
+
+A repository default for a fork at `contoso/hve-core` looks like this:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "hve-core": {
+      "source": {
+        "source": "github",
+        "repo": "contoso/hve-core"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hve-core@hve-core": true
+  }
+}
+```
+
+The example assumes your fork keeps the marketplace name `hve-core`, the top-level
+`name` in `.github/plugin/marketplace.json`. The key under `extraKnownMarketplaces`
+must match the marketplace name, so if you rename the marketplace, use the new
+name as the key. Plugin references take the form `plugin@marketplace`, so a
+renamed marketplace also changes the `enabledPlugins` entry and install commands
+such as `/plugin install hve-core@hve-core`.
+
+[Installing HVE Core](../getting-started/install) covers each route in more
+detail, including updates and how to check that the plugin loaded.
 
 ## Upstream Sync Workflow
 
@@ -150,15 +213,17 @@ Conflicts typically occur in files you have customized. Common conflict points:
 
 * `package.json` (script modifications)
 * `.markdownlint.json` (rule adjustments)
-* Collection YAML files (added or removed artifacts)
+* Root `plugin.json` membership after artifacts are added or removed
+* `.github/plugin/marketplace.json` metadata, if you pointed it at your fork
 * Workflow files (permission or job changes)
 
 For each conflict, evaluate whether to keep your change, accept the upstream change, or
 combine both. Validate after resolution:
 
 ```bash
-npm run lint:all
-npm run plugin:generate
+npm run validate:local
+npm run plugin:sync
+npm run plugin:validate
 ```
 
 ### Files to sync vs. skip
@@ -167,9 +232,9 @@ npm run plugin:generate
 |--------------------------------------------|---------------------------------------|
 | Core scripts in `scripts/`                 | `package.json` (your custom fields)   |
 | Schema files in `scripts/linting/schemas/` | `README.md` (your branding)           |
-| Agent and prompt templates                 | `.github/workflows/` (your CI config) |
+| Agent, instruction, and skill templates    | `.github/workflows/` (your CI config) |
 | Shared instructions                        | `CONTRIBUTING.md` (your guidelines)   |
-| Documentation in `docs/`                   | Custom collection manifests           |
+| Documentation in `docs/`                   | Custom plugin membership and branding |
 
 ## Copilot-Assisted Adaptation
 
@@ -222,7 +287,7 @@ so you can identify the delta on each sync.
 When upstream deprecates an artifact, evaluate whether to:
 
 * Remove it from your fork immediately
-* Keep it with a `maturity: deprecated` tag for a transition period
+* Move it under `.github/deprecated/` for a documented transition period
 * Replace it with an organization-specific alternative
 
 ### Health checks
@@ -230,8 +295,8 @@ When upstream deprecates an artifact, evaluate whether to:
 Run the full validation suite after every sync:
 
 ```bash
-npm run lint:all
-npm run plugin:generate
+npm run validate:local
+npm run plugin:sync
 npm run plugin:validate
 ```
 
@@ -239,21 +304,25 @@ npm run plugin:validate
 
 **Fabrikam's platform team** forks HVE Core to establish org-wide Copilot governance.
 They replace the default RPI workflow agents with versions that enforce Fabrikam's code
-review policies, add custom MCP server configurations for internal APIs, and distribute
-the fork as a private VS Code extension to all engineering teams. A biweekly upstream sync
-ensures they receive new skills and security patches without disrupting their customizations.
+review policies, add their internal API servers to the fork's `.mcp.json.sample`, and
+register the fork as a plugin marketplace that every engineering repository offers
+through `.github/copilot/settings.json`. A biweekly upstream sync brings in new skills
+and security patches without disrupting their customizations.
 
 **Woodgrove Bank's compliance team** forks HVE Core to add financial regulation
 instructions and audit trail requirements. They customize the build system to include
-compliance validation scripts that check every agent and prompt for required disclaimer
+compliance validation scripts that check every agent and skill for required disclaimer
 sections. The compliance team maintains a strict monthly sync cadence, reviewing each
 upstream change against regulatory requirements before merging.
 
 ## Further Reading
 
+* [Installing HVE Core](../getting-started/install) for the plugin, repository
+  default, and clone routes your fork can use
 * [VS Code Extension API](https://code.visualstudio.com/api) for extension packaging and
   distribution
 * [docs/contributing/](../contributing/) for artifact syntax and contribution guidelines
+* [Validation Commands and CI-Owned Lanes](../contributing/validation) for local-safe defaults and separate CI lanes
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

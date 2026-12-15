@@ -1,7 +1,11 @@
 #Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 using module ..\..\security\Modules\SecurityClasses.psm1
+
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../../lib/Modules/CIHelpers.psm1') -Force
+}
 
 Describe 'DependencyViolation' -Tag 'Unit' {
     Context 'Default constructor' {
@@ -63,6 +67,9 @@ Describe 'DependencyViolation' -Tag 'Unit' {
             @{ Value = 'VersionMismatch' }
             @{ Value = 'MissingVersionComment' }
             @{ Value = 'MissingPermissions' }
+            @{ Value = 'MissingJobPermissions' }
+            @{ Value = 'ExcessiveWorkflowPermissions' }
+            @{ Value = 'BroadPermissionsScalar' }
             @{ Value = '' }
         ) {
             $v = [DependencyViolation]::new()
@@ -192,7 +199,7 @@ Describe 'ComplianceReport' -Tag 'Unit' {
         }
 
         It 'Formats Timestamp as ISO 8601 string' {
-            $script:ht['Timestamp'] | Should -Match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+            $script:ht['Timestamp'] | Should -Match (Get-StandardTimestampPattern)
         }
 
         It 'Preserves numeric values' {

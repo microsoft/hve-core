@@ -2,7 +2,7 @@
 title: Customizing with Instructions
 description: Configure Copilot behavior using copilot-instructions.md and instruction files with applyTo targeting and stacking patterns
 author: Microsoft
-ms.date: 2026-02-24
+ms.date: 2026-10-31
 ms.topic: how-to
 keywords:
   - instructions
@@ -72,15 +72,18 @@ Organization follows a collection subdirectory convention:
 .github/instructions/
 ├── coding-standards/
 │   ├── python-script.instructions.md
-│   └── typescript.instructions.md
+│   └── typescript/
+│       └── typescript-doc-comments.instructions.md
 ├── hve-core/
 │   ├── markdown.instructions.md
 │   └── writing-style.instructions.md
 └── shared/
-    └── cross-collection.instructions.md
+    └── content-policy-citation.instructions.md
 ```
 
-Every instruction file requires YAML frontmatter with `description` and `applyTo` fields:
+Every instruction file requires YAML frontmatter with at least a `description` field. The
+`applyTo` field is optional but strongly recommended when you want the instructions to
+activate automatically for matching files:
 
 ```yaml
 ---
@@ -91,34 +94,44 @@ applyTo: '**/*.py'
 
 The body contains the guidance Copilot follows when working with matched files: coding standards, naming conventions, framework-specific patterns, or operational constraints.
 
-## Accelerating with Prompt Builder
+## Authoring with HVE Builder
 
-The Prompt Builder agent automates instruction file creation and evaluation. Use its commands to generate well-structured instruction files that follow repository conventions.
-
-Create a new instruction file or improve an existing one with `/prompt-build`:
+Use `hve-builder` create or improve mode to author instruction files while
+applying repository conventions and preserving the approved write boundary:
 
 ```text
-/prompt-build files=.github/instructions/coding-standards/typescript.instructions.md promptFiles=.github/instructions/coding-standards/python-script.instructions.md
+Use hve-builder with mode=create,
+targets=.github/instructions/coding-standards/typescript/typescript.instructions.md, and
+requirements="Follow the existing Python instruction as a structural reference
+and target TypeScript source files precisely".
 ```
 
-Provide `files` for reference context (existing instruction files to use as style templates, `copilot-instructions.md` for project conventions) and `promptFiles` for the instruction files to create or update.
+Provide known reference files and project requirements during intake. HVE
+Builder keeps bounded reads of known targets local and activates `rpi-research`
+only when open-ended exploration or decision-critical research is needed.
 
-Evaluate an instruction file's quality with `/prompt-analyze`:
+Use review mode for a read-only quality assessment:
 
 ```text
-/prompt-analyze promptFiles=.github/instructions/coding-standards/python-script.instructions.md
+Use hve-builder with mode=review and
+targets=.github/instructions/coding-standards/python-script.instructions.md.
 ```
 
-The report identifies issues with structure, clarity, and consistency. Use it to validate `applyTo` patterns, frontmatter completeness, and instruction coherence before merging.
+The report identifies issues with structure, clarity, load timing, `applyTo`
+scope, frontmatter completeness, and instruction coherence.
 
-Refactor related instruction files with `/prompt-refactor`:
+Use refactor mode for behavior-preserving consolidation:
 
 ```text
-/prompt-refactor promptFiles=.github/instructions/coding-standards/*.instructions.md requirements="eliminate overlapping rules and consolidate shared patterns"
+Use hve-builder with mode=refactor,
+targets=.github/instructions/coding-standards/*.instructions.md, and
+requirements="eliminate overlapping rules and consolidate shared patterns".
 ```
 
 > [!TIP]
-> When creating instruction files, include existing instruction files in the `files` parameter. Prompt Builder uses them as style references and avoids generating rules that conflict with existing guidance.
+> When creating instruction files, supply existing instructions as known
+> references. HVE Builder uses them to preserve local conventions and avoid
+> conflicting rules.
 
 ## Targeting with applyTo
 
@@ -146,13 +159,17 @@ Narrow patterns produce more relevant guidance. Prefer `'**/*.test.ts'` over `'*
 
 ## Instruction Stacking
 
-When you edit a file that matches multiple instruction files, Copilot loads all matching files and merges their guidance. The stacking order follows specificity:
+When you edit a file that matches multiple instruction files, Copilot loads all matching files and combines their guidance. Applicable instruction sources are additive, and no source outranks another:
 
-1. **`copilot-instructions.md`** loads first as the global baseline.
-2. **Broad `applyTo` patterns** (like `'**'`) load next.
-3. **Specific `applyTo` patterns** (like `'**/*.test.py'`) layer on top.
+1. **`copilot-instructions.md`** applies as the repository-wide baseline.
+2. **Broad `applyTo` patterns** (like `'**'`) apply to every file they match.
+3. **Specific `applyTo` patterns** (like `'**/*.test.py'`) apply *alongside* the broader ones, not instead of them.
 
-When instructions conflict, the more specific file takes precedence. For example, if a global instruction says "use tabs" but a Python-specific instruction says "use 4-space indentation," the Python rule wins when editing `.py` files.
+Because the guidance is combined rather than ranked, a contradiction between two matching files is not resolved for you.
+[VS Code's guidance](https://code.visualstudio.com/docs/agent-customization/custom-instructions#_resolve-conflicting-instructions) is explicit:
+do not depend on a file order or precedence rule to resolve conflicts, and do not assume that one source overrides the others.
+Resolve contradictions at their source instead - remove the duplicate guidance, or narrow the `applyTo` patterns
+so that the two files no longer match the same file.
 
 Practical stacking example:
 
@@ -161,7 +178,7 @@ Practical stacking example:
 * Both activate when you edit any Markdown file, and their guidance combines
 
 > [!NOTE]
-> Instruction stacking is additive. Avoid placing contradictory rules in files with overlapping `applyTo` patterns. When overlap is unavoidable, the more specific pattern prevails.
+> Instruction stacking is additive. Avoid placing contradictory rules in files with overlapping `applyTo` patterns, because overlapping patterns create ambiguity that no precedence rule will settle. To see which instructions were applied to a response, expand its **References** section.
 
 ## Role Scenarios
 
@@ -175,15 +192,15 @@ Practical stacking example:
 
 ## Common Patterns
 
-| Customization Goal             | Instruction File Approach                                               |
-|--------------------------------|-------------------------------------------------------------------------|
-| Enforce a language style guide | Create `{language}.instructions.md` with `applyTo: '**/*.{ext}'`        |
-| Standardize commit messages    | Create `commit-message.instructions.md` with `applyTo: '**'`            |
-| Apply framework conventions    | Create `{framework}.instructions.md` targeting framework file patterns  |
-| Set documentation standards    | Create `writing-style.instructions.md` with `applyTo: '**/*.md'`        |
-| Enforce test patterns          | Create `test-conventions.instructions.md` with `applyTo: '**/*.test.*'` |
-| Add project-specific context   | Add a `## Project Structure` section to `copilot-instructions.md`       |
-| Scope rules to a subdirectory  | Use a path-specific glob like `applyTo: '**/src/api/**'`                |
+| Customization Goal             | Instruction File Approach                                                                                           |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| Enforce a language style guide | Create `{language}.instructions.md` with `applyTo: '**/*.{ext}'`                                                    |
+| Standardize commit messages    | Put commit conventions in a skill such as `git-commit`, because `applyTo` patterns match files, not commit messages |
+| Apply framework conventions    | Create `{framework}.instructions.md` targeting framework file patterns                                              |
+| Set documentation standards    | Create `writing-style.instructions.md` with `applyTo: '**/*.md'`                                                    |
+| Enforce test patterns          | Create `test-conventions.instructions.md` with `applyTo: '**/*.test.*'`                                             |
+| Add project-specific context   | Add a `## Project Structure` section to `copilot-instructions.md`                                                   |
+| Scope rules to a subdirectory  | Use a path-specific glob like `applyTo: '**/src/api/**'`                                                            |
 
 For full frontmatter schema, field definitions, and validation rules, see [Contributing: Instructions](../contributing/instructions.md).
 

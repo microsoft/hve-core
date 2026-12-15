@@ -1,4 +1,4 @@
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT license.
 
@@ -11,13 +11,14 @@
 BeforeAll {
     $modulePath = Join-Path $PSScriptRoot '../../security/Modules/SecurityHelpers.psm1'
     Import-Module $modulePath -Force
+    Import-Module (Join-Path $PSScriptRoot '../../lib/Modules/CIHelpers.psm1') -Force
 }
 
 Describe 'Write-SecurityLog' -Tag 'Unit' {
     Context 'Console output' {
         It 'Outputs formatted message with timestamp' {
             $output = Write-SecurityLog -Message 'Test message' -Level Info 6>&1
-            $output | Should -Match '\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \[Info\] Test message'
+            $output | Should -Match '\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\] \[Info\] Test message'
         }
 
         It 'Outputs message with Warning level' {
@@ -142,12 +143,8 @@ Describe 'New-SecurityIssue' -Tag 'Unit' {
     }
 
     It 'Sets Timestamp to current time' {
-        $before = Get-Date
         $issue = New-SecurityIssue -Type 'Test' -Severity 'Low' -Title 'Test' -Description 'Test'
-        $after = Get-Date
-        $timestamp = [datetime]::ParseExact($issue.Timestamp, 'yyyy-MM-dd HH:mm:ss', $null)
-        $timestamp | Should -BeGreaterOrEqual $before.AddSeconds(-1)
-        $timestamp | Should -BeLessOrEqual $after.AddSeconds(1)
+        $issue.Timestamp | Should -Match (Get-StandardTimestampPattern)
     }
 
     It 'Validates Severity parameter - Low' {
@@ -241,8 +238,7 @@ Describe 'Write-SecurityReport' -Tag 'Unit' {
 
         It 'Includes Timestamp in JSON' {
             $output = Write-SecurityReport -Results $script:testIssues -OutputFormat json
-            $json = $output | ConvertFrom-Json
-            $json.Timestamp | Should -Match '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
+            $output | Should -Match '"Timestamp":\s*"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z"'
         }
 
         It 'Includes Count in JSON' {
@@ -788,5 +784,115 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
             $result | Should -BeNullOrEmpty
             $script:callCount | Should -Be 1  # Unknown errors are not retried
         }
+    }
+}
+
+Describe 'ConvertTo-SecuritySarif' -Tag 'Unit' {
+    BeforeAll {
+        $script:Rules = @(
+            @{ id = 'tool/version-mismatch'; name = 'VersionMismatch'; description = 'A hard-coded version differs from the manifest'; level = 'error' }
+            @{ id = 'tool/advisory'; name = 'Advisory'; description = 'Informational'; level = 'note' }
+        )
+    }
+
+    It 'lists every rule even when there are no findings' {
+        $sarif = ConvertTo-SecuritySarif -ToolName 'hve-test' -Rules $script:Rules
+        $sarif.runs[0].tool.driver.name | Should -Be 'hve-test'
+        @($sarif.runs[0].tool.driver.rules).Count | Should -Be 2
+        @($sarif.runs[0].results).Count | Should -Be 0
+    }
+
+    It 'emits one result per finding with the rule level and a normalized path' {
+        $findings = @(
+            [pscustomobject]@{ RuleId = 'tool/version-mismatch'; Message = 'uv 0.10.8 differs'; File = '.devcontainer\scripts\on-create.sh'; Line = 161 }
+            [pscustomobject]@{ RuleId = 'tool/advisory'; Message = 'note'; File = 'a.yml' }
+        )
+        $sarif = ConvertTo-SecuritySarif -ToolName 'hve-test' -Rules $script:Rules -Findings $findings
+        $results = @($sarif.runs[0].results)
+        $results.Count | Should -Be 2
+        $results[0].level | Should -Be 'error'
+        $results[0].locations[0].physicalLocation.artifactLocation.uri | Should -Be '.devcontainer/scripts/on-create.sh'
+        $results[0].locations[0].physicalLocation.region.startLine | Should -Be 161
+        $results[1].level | Should -Be 'note'
+        $results[1].locations[0].physicalLocation.region.startLine | Should -Be 1
+    }
+
+    It 'round-trips through JSON as a SARIF 2.1.0 document' {
+        $json = ConvertTo-SecuritySarif -ToolName 'hve-test' -Rules $script:Rules | ConvertTo-Json -Depth 20
+        $doc = $json | ConvertFrom-Json
+        $doc.version | Should -Be '2.1.0'
+        $doc.runs.Count | Should -Be 1
+    }
+
+    It 'rejects a finding whose rule is not declared' {
+        $finding = [pscustomobject]@{ RuleId = 'tool/unknown'; Message = 'x'; File = 'a.yml' }
+        { ConvertTo-SecuritySarif -ToolName 'hve-test' -Rules $script:Rules -Findings @($finding) } | Should -Throw '*undeclared rule*'
+    }
+}
+
+Describe 'Get-WorkflowActionStep' -Tag 'Unit' {
+    It 'returns each matching step with its line, ref, and direct with: inputs' {
+        $content = @(
+            'jobs:'
+            '  build:'
+            '    steps:'
+            '      - name: Setup Node.js'
+            '        uses: actions/setup-node@abc123 # v7.0.0'
+            '        with:'
+            '          node-version-file: .node-version # pinned'
+            "          cache: 'npm'"
+            '          nested:'
+            '            ignored: value'
+            '      - uses: actions/setup-python@def456'
+            '        with:'
+            '          python-version: "3.12.15"'
+            '      - run: echo done'
+        ) -join "`n"
+
+        $steps = @(Get-WorkflowActionStep -Content $content -ActionPattern '^actions/setup-')
+
+        $steps | Should -HaveCount 2
+        $steps[0].Action | Should -Be 'actions/setup-node'
+        $steps[0].Ref | Should -Be 'abc123'
+        $steps[0].Line | Should -Be 5
+        $steps[0].Inputs['node-version-file'] | Should -Be '.node-version'
+        $steps[0].Inputs['cache'] | Should -Be 'npm'
+        $steps[0].Inputs.Contains('ignored') | Should -BeFalse
+        $steps[1].Line | Should -Be 11
+        $steps[1].Inputs['python-version'] | Should -Be '3.12.15'
+    }
+
+    It 'does not attribute a later step input to an earlier step' {
+        $content = @(
+            'steps:'
+            '  - uses: actions/setup-python@def456'
+            '  - uses: example/other@abc'
+            '    with:'
+            '      python-version: "3.12.15"'
+        ) -join "`n"
+
+        $steps = @(Get-WorkflowActionStep -Content $content -ActionPattern '^actions/setup-python$')
+
+        $steps | Should -HaveCount 1
+        $steps[0].Inputs.Count | Should -Be 0
+    }
+
+    It 'strips comments after a closing quote and preserves hashes inside quotes' {
+        $content = @(
+            'steps:'
+            '  - uses: actions/setup-node@abc123'
+            '    with:'
+            '      cache: "npm" # dependency cache'
+            "      registry-url: 'https://example.invalid/#packages' # registry"
+        ) -join "`n"
+
+        $steps = @(Get-WorkflowActionStep -Content $content -ActionPattern '^actions/setup-node$')
+
+        $steps[0].Inputs['cache'] | Should -Be 'npm'
+        $steps[0].Inputs['registry-url'] | Should -Be 'https://example.invalid/#packages'
+    }
+
+    It 'returns nothing when no step matches' {
+        @(Get-WorkflowActionStep -Content "steps:`n  - run: echo hi" -ActionPattern '^actions/') | Should -HaveCount 0
     }
 }

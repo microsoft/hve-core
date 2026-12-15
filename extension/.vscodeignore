@@ -6,6 +6,10 @@
 !.github/instructions/**
 !.github/agents/**
 !.github/skills/**
+!.github/plugins/*/prompts/**
+!.github/plugins/*/instructions/**
+!.github/plugins/*/agents/**
+!.github/plugins/*/skills/**
 !docs/templates/**
 !scripts/lib/Modules/CIHelpers.psm1
 !icon.png
@@ -14,8 +18,15 @@
 !LICENSE
 !CHANGELOG.md
 
-# Exclude collection-specific READMEs (only the canonical README.md ships)
+# Exclude Python/dev artifacts from skills
+**/.venv/**
+**/.ruff_cache/**
+**/.pytest_cache/**
+**/__pycache__/**
+**/*.pyc
+
+# Exclude package-specific READMEs (only the canonical README.md ships)
 README.*.md
 
-# Exclude collection-specific package templates (only the canonical package.json ships)
+# Exclude package-specific manifests (only the canonical package.json ships)
 package.*.json

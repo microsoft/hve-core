@@ -11,7 +11,7 @@ tags:
   - agents
   - security
 author: Microsoft
-ms.date: 2026-03-11
+ms.date: 2026-11-18
 ms.topic: reference
 estimated_reading_time: 7
 ---
@@ -22,9 +22,11 @@ The Security Planner is a phase-based conversational agent that produces securit
 
 ```mermaid
 flowchart TD
+  accTitle: Security Planner Agent Architecture
+  accDescr: The Security Planner reads and writes session state, generates plan files, activates research for standards questions, and follows identity, standards-mapping, and shared planner guidance.
   subgraph Agent
     SP["Security Planner"]
-    RS["Researcher Subagent"]
+    RR["rpi-research"]
   end
 
   subgraph State
@@ -34,19 +36,17 @@ flowchart TD
 
   subgraph Instructions
     I1["identity"]
-    I2["operational-buckets"]
-    I3["standards-mapping"]
-    I4["security-model"]
-    I5["backlog-handoff"]
+    I2["standards-mapping"]
+    I3["planner base (shared)"]
   end
 
-  SP -->|"delegates"| RS
+  SP -->|"activates standards research"| RR
   SP -->|"reads/writes"| SJ
   SP -->|"generates"| PF
-  SP -->|"follows"| I1 & I2 & I3 & I4 & I5
+  SP -->|"follows"| I1 & I2 & I3
 ```
 
-The agent follows five instruction files, each scoped to a specific concern. The identity instructions govern overall behavior and state management. The remaining four files provide phase-specific guidance for bucket classification, standards mapping, security model analysis, and backlog generation.
+The agent is driven by the Security Planner agent definition plus a small set of instruction files: the security identity instructions govern overall behavior and state management, the standards-mapping instructions scope the delegated standards lookups, and the shared planner base supplies the common phase-orchestration scaffold. Phase-specific guidance for bucket classification, security model analysis, and backlog generation lives in the agent definition itself.
 
 ## State Management
 
@@ -63,36 +63,47 @@ All state lives in `.copilot-tracking/security-plans/{project-slug}/state.json`.
 
 ### State Fields
 
-The state file tracks over 16 fields across scoping, analysis, and handoff concerns.
+The state file tracks 26 fields across scoping, analysis, and handoff concerns. Twenty-one are required in every state file and five are optional, appearing once the planner reaches the step that sets them.
 
-| Field                  | Type     | Description                                         |
-|------------------------|----------|-----------------------------------------------------|
-| `projectSlug`          | string   | Kebab-case project identifier                       |
-| `securityPlanFile`     | string   | Path to the main plan markdown file                 |
-| `currentPhase`         | number   | Current phase (1-6)                                 |
-| `entryMode`            | string   | `from-prd` or `capture`                             |
-| `bucketsCompleted`     | string[] | Operational buckets that have been classified       |
-| `standardsMapped`      | string[] | Buckets with completed standards mapping            |
-| `riskSurfaceStarted`   | boolean  | Whether Phase 4 threat modeling has begun           |
-| `handoffGenerated`     | object   | `{ado: boolean, github: boolean}`                   |
-| `referencesProcessed`  | string[] | Paths to PRD/BRD artifacts that were consumed       |
-| `nextActions`          | string[] | Pending actions for the current or next phase       |
-| `userPreferences`      | object   | Autonomy preference: `full`, `partial`, or `manual` |
-| `raiEnabled`           | boolean  | Whether AI/ML components were detected              |
-| `raiScope`             | string   | `none`, `lightweight`, or `full`                    |
-| `raiTier`              | string   | `none`, `basic`, `standard`, or `comprehensive`     |
-| `raiPlannerDispatched` | boolean  | Whether the RAI Planner handoff has been triggered  |
-| `aiComponents`         | string[] | List of detected AI/ML components                   |
+| Field                      | Type           | Description                                                                                                                                                                |
+|----------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `projectSlug`              | string         | Kebab-case project identifier                                                                                                                                              |
+| `securityPlanFile`         | string         | Path to the main plan markdown file                                                                                                                                        |
+| `currentPhase`             | number         | Current phase (1-6)                                                                                                                                                        |
+| `entryMode`                | string         | `from-prd` or `capture`                                                                                                                                                    |
+| `phaseGates`               | object         | Per-phase gate status; phases 1, 4, 6 are hard gates                                                                                                                       |
+| `bucketsCompleted`         | string[]       | Operational buckets that have been classified                                                                                                                              |
+| `standardsMapped`          | string[]       | Buckets with completed standards mapping                                                                                                                                   |
+| `riskSurfaceStarted`       | boolean        | Whether Phase 4 threat modeling has begun                                                                                                                                  |
+| `handoffGenerated`         | object         | `{ado: boolean, github: boolean}`                                                                                                                                          |
+| `context`                  | object         | Tech stack, deployment model, data classification, compliance                                                                                                              |
+| `referencesProcessed`      | object[]       | `referenceEntry` objects, each with `filePath`, `type`, `processedInPhase`, `sourceDescription` and `status`                                                               |
+| `nextActions`              | string[]       | Pending actions for the current or next phase                                                                                                                              |
+| `disclaimerShownAt`        | string or null | ISO 8601 time the full disclaimer was last shown, `null` until it has been shown                                                                                           |
+| `noticeLog`                | object[]       | Immutable record of every disclaimer/attribution display                                                                                                                   |
+| `userPreferences`          | object         | Autonomy preference: `guided`, `partial`, or `full`                                                                                                                        |
+| `raiEnabled`               | boolean        | Whether AI/ML components were detected                                                                                                                                     |
+| `raiScope`                 | string         | `none`, `embedded`, or `delegated`                                                                                                                                         |
+| `raiTier`                  | string         | `none`, `basic`, `standard`, or `comprehensive`                                                                                                                            |
+| `raiRecommendationShown`   | boolean        | Whether the RAI recommendation has been presented                                                                                                                          |
+| `raiPlannerDispatched`     | boolean        | Whether the user actually started the RAI Planner handoff                                                                                                                  |
+| `aiComponents`             | string[]       | List of detected AI/ML components                                                                                                                                          |
+| `dataClassificationScheme` | string         | Data-classification scheme in use; optional, defaults to the public taxonomy                                                                                               |
+| `overlayConfigPath`        | string or null | Path to an out-of-repo private overlay config; optional, and `null` or absent means the public defaults apply                                                              |
+| `completenessReview`       | object         | Phase 6 threat-model review; `status` is `PASS` or `INCOMPLETE`, and `gaps` is a `string[]`; optional                                                                      |
+| `signingRequested`         | boolean        | Whether the user requested artifact signing at handoff; optional, and nothing in the repository reads the field, so treat absent and `false` alike. `null` is not accepted |
+| `signingManifestPath`      | string or null | Path to the signing manifest; optional, and `null` when signing was not performed                                                                                          |
 
 ## Interaction Model
 
 The agent follows strict question rules during each phase:
 
-| Guardrail                             | Description                                                                                        |
-|---------------------------------------|----------------------------------------------------------------------------------------------------|
-| 3-5 questions per turn                | Enough to make progress without overwhelming the user                                              |
-| Emoji checklists                      | Questions use ❓ for pending, ✅ for answered, and ❌ for blocked items                               |
-| No phase advance without confirmation | The agent summarizes phase findings and asks for explicit approval before moving to the next phase |
+| Guardrail                 | Description                                                                                                                                                                                                                                                                                                                                                                                                                    |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 3-5 questions per turn    | Enough to make progress without overwhelming the user                                                                                                                                                                                                                                                                                                                                                                          |
+| Emoji checklists          | Questions use ❓ for pending, ✅ for answered, and ❌ for blocked items                                                                                                                                                                                                                                                                                                                                                        |
+| Hard gates                | Phases 1, 4, and 6 set `gate` to `hard`. The agent stops for explicit approval and records the time in `phaseGates.phaseN.confirmedAt`                                                                                                                                                                                                                                                                                         |
+| Summary-and-advance gates | Phases 2, 3, and 5 set `gate` to `summary-and-advance`. The agent surfaces a brief phase summary and proceeds unless the user objects, and records no confirmation time. Rules 6 and 7 of the planner Question Sequence Logic still require an explicit confirmation before every phase advance, and `phase-reference.md` annotates the phase 2 and 3 transitions the same way, so neither has been qualified for these phases |
 
 ## Session Resume
 
@@ -109,17 +120,16 @@ A five-step post-summarization recovery handles cases where conversation context
 
 * All generated files are placed under `.copilot-tracking/security-plans/{project-slug}/`.
 * The agent never modifies source code or files outside its tracking directory.
-* The Researcher Subagent is dispatched only for WAF/CAF runtime lookups during Phase 3.
-* RAI Planner handoff in Phase 6 provides the agent path and suggests the `from-security-plan` entry mode but does not force the user to continue.
+* The planner activates `rpi-research` for runtime standards and framework lookups during Phase 3, covering WAF and CAF as well as MCSB, PCI-DSS, S2C2F, SLSA, SOC 2, HIPAA, and FedRAMP when those are in scope.
+* When AI/ML components were detected, Phase 6 recommends the RAI Planner and suggests the `from-security-plan` entry mode pointed at the Security Planner `state.json`, but the handoff is marked dispatched only once the user starts it.
 
 ## Related Files
 
-| File type    | Location                                                     |
-|--------------|--------------------------------------------------------------|
-| Agent        | `.github/agents/security/security-planner.agent.md`          |
-| Prompts      | `.github/prompts/security/`                                  |
-| Instructions | `.github/instructions/security/`                             |
-| State        | `.copilot-tracking/security-plans/{project-slug}/state.json` |
+| File type    | Location                                                                  |
+|--------------|---------------------------------------------------------------------------|
+| Agent        | `.github/plugins/sdlc-security/agents/security/security-planner.agent.md` |
+| Instructions | `.github/plugins/sdlc-security/instructions/security/`                    |
+| State        | `.copilot-tracking/security-plans/{project-slug}/state.json`              |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -1,8 +1,25 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 name: Frontmatter Validation
 
 on:
   workflow_call:
     inputs:
+      change-mode:
+        description: 'Use an exact immutable range or run full validation'
+        required: false
+        type: string
+        default: full
+      base-sha:
+        description: 'Immutable base commit used in range mode'
+        required: false
+        type: string
+        default: ''
+      head-sha:
+        description: 'Immutable head commit used in range mode'
+        required: false
+        type: string
+        default: ''
       soft-fail:
         description: 'Whether to continue on frontmatter validation errors'
         required: false
@@ -35,53 +52,72 @@ permissions:
 jobs:
   frontmatter-validation:
     name: Validate Markdown Frontmatter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Verify resolved head commit
+        shell: pwsh
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.change-mode == 'range' && inputs.head-sha || inputs.change-mode != 'range' && github.sha || '' }}
+        run: |
+          $actualHeadSha = (git rev-parse HEAD).Trim()
+          if ($env:EXPECTED_HEAD_SHA -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or $actualHeadSha -cne $env:EXPECTED_HEAD_SHA) {
+            Write-Output "::error::Checked-out commit $actualHeadSha does not match the resolved head commit."
+            exit 1
+          }
 
       - name: Create logs directory
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path logs | Out-Null
 
-      - name: Install PowerShell-Yaml
-        shell: pwsh
-        run: |
-          Install-Module -Name PowerShell-Yaml -Force -Scope CurrentUser
+      - name: Setup PowerShell modules
+        uses: $/.github/actions/setup-ps-modules
 
       - name: Run Frontmatter Validation
         shell: pwsh
+        env:
+          INPUT_BASE_SHA: ${{ inputs.base-sha }}
+          INPUT_CHANGE_MODE: ${{ inputs.change-mode }}
+          INPUT_CHANGED_FILES_ONLY: ${{ inputs.changed-files-only }}
+          INPUT_SKIP_FOOTER_VALIDATION: ${{ inputs.skip-footer-validation }}
+          INPUT_WARNINGS_AS_ERRORS: ${{ inputs.warnings-as-errors }}
+          INPUT_FOOTER_EXCLUDE_PATHS: ${{ inputs.footer-exclude-paths }}
         run: |
           $params = @{}
-          
-          if ('${{ inputs.changed-files-only }}' -eq 'true') {
+
+          if ($env:INPUT_CHANGE_MODE -notin @('full', 'range')) { throw 'Unsupported change mode.' }
+          if ($env:INPUT_CHANGED_FILES_ONLY -eq 'true' -and $env:INPUT_CHANGE_MODE -eq 'range') {
+            if (-not $env:INPUT_BASE_SHA) { throw 'Range mode requires an immutable base commit ID.' }
             $params['ChangedFilesOnly'] = $true
+            $params['BaseBranch'] = $env:INPUT_BASE_SHA
           }
-          if ('${{ inputs.skip-footer-validation }}' -eq 'true') {
+          if ($env:INPUT_SKIP_FOOTER_VALIDATION -eq 'true') {
             $params['SkipFooterValidation'] = $true
           }
-          if ('${{ inputs.warnings-as-errors }}' -eq 'true') {
+          if ($env:INPUT_WARNINGS_AS_ERRORS -eq 'true') {
             $params['WarningsAsErrors'] = $true
           }
           
           # Pass footer exclude paths if provided (overrides script defaults)
-          $footerExcludeInput = '${{ inputs.footer-exclude-paths }}'
+          $footerExcludeInput = $env:INPUT_FOOTER_EXCLUDE_PATHS
           if ($footerExcludeInput -and $footerExcludeInput -ne '') {
             $params['FooterExcludePaths'] = $footerExcludeInput -split ',' | ForEach-Object { $_.Trim() }
           }
           
           & scripts/linting/Validate-MarkdownFrontmatter.ps1 @params
-        continue-on-error: true
+        continue-on-error: ${{ inputs.soft-fail }}
 
       - name: Upload frontmatter validation results
         if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v4.4.3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontmatter-validation-results
           path: logs/frontmatter-validation-results.json

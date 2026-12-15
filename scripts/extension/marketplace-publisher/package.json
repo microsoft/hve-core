@@ -1,0 +1,20 @@
+{
+  "name": "hve-core-marketplace-publisher",
+  "version": "0.0.0",
+  "description": "Minimal pinned toolchain for VS Code Marketplace publication",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@vscode/vsce": "4.1.1"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.10"
+    },
+    "@azure/identity": {
+      "@azure/msal-node": "7.1.1"
+    },
+    "fast-uri": "3.1.7",
+    "qs": "6.16.1"
+  }
+}

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
 name: SHA Staleness Check
 
 on:
@@ -26,10 +28,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sha-staleness-check-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check-staleness:
     name: Check Action SHA Staleness
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -37,7 +43,7 @@ jobs:
       has-stale: ${{ steps.staleness.outputs.has-stale }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -46,13 +52,16 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_MAX_AGE_DAYS: ${{ inputs.max-age-days }}
         run: |
-          $thresholdDays = if ('${{ inputs.max-age-days }}') { 
-            [int]'${{ inputs.max-age-days }}' 
+          $thresholdDays = if ($env:INPUT_MAX_AGE_DAYS) { 
+            [int]$env:INPUT_MAX_AGE_DAYS 
           } else { 
             30 
           }
           
+          Import-Module ./scripts/lib/Modules/CIHelpers.psm1 -Force
+
           Write-Host "Running SHA staleness check with $thresholdDays day threshold..."
           
           # Run staleness check and capture output
@@ -73,7 +82,7 @@ jobs:
             # Fire warnings for each stale dependency
             foreach ($staleDep in $report.Dependencies) {
               if ($staleDep.DaysOld -gt $thresholdDays) {
-                Write-Output "::warning file=$($staleDep.File)::Stale SHA detected: $($staleDep.Action)@$($staleDep.CurrentVersion) is $($staleDep.DaysOld) days old (latest: $($staleDep.LatestVersion))"
+                Write-CIAnnotation -Level Warning -File $staleDep.File -Message "Stale SHA detected: $($staleDep.Name)@$($staleDep.CurrentVersion) is $($staleDep.DaysOld) days old (latest: $($staleDep.LatestVersion))"
               }
             }
           } else {
@@ -90,7 +99,7 @@ jobs:
 
       - name: Upload staleness report
         if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v4.4.3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sha-staleness-results
           path: logs/sha-staleness-results.json

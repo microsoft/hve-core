@@ -1,133 +1,179 @@
 ---
 title: Understanding the RPI Workflow
-description: Learn the Research, Plan, Implement, Review workflow for transforming complex tasks into validated code
+description: Learn how Research, Plan, Implement, Review, and Follow-up guide evidence-led delivery
 sidebar_position: 1
+sidebar_label: Overview
+sidebar_custom_props:
+  accessibleName: "Overview: Understanding the RPI Workflow"
+pagination_label: Understanding the RPI Workflow
 author: Microsoft
-ms.date: 2026-02-18
+ms.date: 2026-11-13
 ms.topic: concept
 keywords:
   - rpi workflow
-  - task researcher
-  - task planner
-  - task implementor
-  - task reviewer
+  - rpi agent
+  - rpi research
+  - rpi plan
+  - rpi implement
+  - rpi review
+  - rpi refine
+  - rpi walkthrough
+  - follow-up
   - github copilot
-estimated_reading_time: 4
+estimated_reading_time: 7
 ---
 
-The RPI (Research, Plan, Implement, Review) workflow transforms complex coding tasks into validated solutions through four structured phases. Think of it as a type transformation pipeline:
+The RPI (Research, Plan, Implement, Review) lifecycle guides complex coding tasks toward verified outcomes and explicit follow-up. It keeps five concepts distinct without requiring every run to execute all of them. Start with research readiness: reuse supplied or completed evidence when it is adequate, and activate research only for a demonstrated gap.
 
-> Uncertainty → Knowledge → Strategy → Working Code → Validated Code
+> Task context and evidence → Research when needed → Plan → Implement → Review → Follow-up
 
-## Why Use RPI?
+## Why Use RPI
 
-AI coding assistants are brilliant at simple tasks and break everything they touch on complex ones. The root cause: AI can't tell the difference between investigating and implementing. When you ask for code, it writes code. It doesn't stop to verify that patterns match your existing modules or that the APIs it's calling actually exist.
+AI coding assistants can complete simple tasks quickly, but complex changes require more than plausible code. The assistant must verify existing patterns, understand dependencies, preserve decisions, and compare the result with explicit acceptance criteria.
 
 RPI solves this through a counterintuitive insight: when AI knows it cannot implement, it stops optimizing for "plausible code" and starts optimizing for "verified truth." The constraint changes the goal.
 
-### Key Benefits
+### Key benefits
 
+* Assesses evidence before opening a research stage, so adequate research is reused rather than repeated.
 * Uses verified existing patterns instead of inventing plausible ones.
-* Traces every decision to specific files and line numbers.
-* Creates research documents anyone can follow, eliminating tribal knowledge.
+* Preserves decisions, changes, validation, and review routing in durable task artifacts.
 
 > [!TIP]
-> **Want the full explanation?** See [Why the RPI Workflow Works](why-rpi.md) for the psychology, quality comparisons, and guidance on choosing between strict RPI and rpi-agent.
+> See [Why the RPI Workflow Works](why-rpi) for the psychology, quality comparisons, and entry surfaces behind the lifecycle.
 
-RPI separates concerns into distinct phases, each with its own specialized custom agent.
+RPI separates lifecycle concepts without requiring an autonomous chain of specialized task workers. Use `RPI Agent` as a user-selected lifecycle wrapper, or a direct phase skill when you need focused work.
 
-## The Four Phases
+## The Lifecycle Concepts
 
-### 🔬 Research Phase (Task Researcher)
+### 🔬 Research with rpi-research
 
-This phase transforms uncertainty into verified knowledge.
+Use `/rpi-research` only when available evidence is not adequate for requirements, acceptance criteria, dependencies, material risks, complexity, uncertainty, or a decision-critical question. Multi-file changes, new patterns, external integrations, and architecture decisions can reveal a gap, but they do not automatically require fresh research.
 
-* Investigates codebase, external APIs, and documentation
-* Documents findings with evidence and sources
-* Creates ONE recommended approach per scenario
-* Output: `{{YYYY-MM-DD}}-<topic>-research.md`
-
-### 📋 Plan Phase (Task Planner)
-
-This phase transforms knowledge into actionable strategy.
-
-* Creates coordinated planning files with checkboxes and details
-* Includes line number references for precision
-* Validates research exists before proceeding
-* Output: Plan and details files
-
-### ⚡ Implement Phase (Task Implementor)
-
-This phase transforms strategy into working code.
-
-* Executes plan task by task with verification
-* Tracks all changes in a changes log
-* Supports stop controls for review
-* Output: Working code + `{{YYYY-MM-DD}}-<topic>-changes.md`
-
-### ✅ Review Phase (Task Reviewer)
-
-This phase transforms working code into validated code.
-
-* Validates implementation against research and plan specifications
-* Checks convention compliance using instruction files
-* Runs validation commands (lint, build, test)
-* Identifies follow-up work and iteration needs
-* Output: `{{YYYY-MM-DD}}-<topic>-review.md`
-
-## The Critical Rule: Clear Context Between Phases
-
-🔴 **Always use `/clear` or start a new chat between phases.**
-
-Each custom agent has different instructions. Accumulated context causes confusion:
+Research is read-only. It searches the workspace and relevant external sources, distinguishes evidence from assumptions, evaluates alternatives, and records planning readiness. When research runs, its durable output is:
 
 ```text
-Task Researcher → /clear → Task Planner → /clear → Task Implementor → /clear → Task Reviewer
+.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md
 ```
 
-Research findings are preserved in files, not chat history. Clean context lets each agent work optimally. After clearing, open the relevant `.copilot-tracking/` artifact in your editor so the next agent can see it (for example, open the research document before invoking Task Planner).
+Reuse supplied or completed evidence when it is adequate. Record why research was reused or satisfied-and-skipped so the next phase does not repeat the investigation.
 
-For the technical explanation of why this matters, see [Context Engineering](context-engineering.md).
+### 📋 Plan with rpi-plan
+
+Use `/rpi-plan` when adequate evidence must become a sequenced, verifiable implementation strategy. Planning focuses on dependencies, acceptance criteria, boundaries, and stable work identifiers instead of changing source files.
+
+The skill creates or revises the plan and, unless you skip the critique, a critique artifact:
+
+```text
+.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md
+.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md
+```
+
+The task-centered plan uses stable `Pxx` phase IDs and `Pxx-Txx` task IDs with matching `<!-- rpi:... -->` markers. It opens with an executive summary and a Phase Checklist that starts with a change map: a Mermaid diagram of the result, grouped by where changes land, with arrows that read from each part to what it uses and each change tagged by the phases that make it, plus a Before diagram when the plan changes how parts connect. Each phase names its parts of the map in one line.
+
+Every task carries labeled `Goals:`, `Requirements:`, `Details:`, `References:`, and `Dependencies:` blocks, with backticks around code and commands and Markdown links to the files it touches. The `Requirements:` block is the checkable record for the task; how to verify it is left to the implementer.
+
+The critique runs by default and records `Pass`, `Revise`, or `Blocked` before implementation readiness. Pass `critique=skip` or ask to skip it, and planning records the critique as skipped; the plan's other readiness checks still apply.
+
+### ⚡ Implement with rpi-implement
+
+Use `/rpi-implement` to execute approved `Pxx` or `Pxx-Txx` work. Provide the dated plan, critique disposition, and exact phase or task when the execution scope is bounded.
+
+Implementation records material work and truthful validation in:
+
+```text
+.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md
+```
+
+Completion checkboxes change only after evidence exists. If implementation needs a significant departure from the approved plan, it records the discovery in the changes record, updates the affected plan tasks after the required decision, and pauses only dependent work until the plan is current. The existing critique remains historical evidence; a follow-up critique runs only when you ask for one.
+
+### ✅ Review with rpi-review and rpi-refine
+
+Review splits post-implementation assessment across two complementary skills that remain read-only with respect to the files under review and appear together in the [RPI Workflow canvas](rpi-workflow-canvas) Review view:
+
+* `/rpi-review` reconciles requirements, acceptance criteria, plan and task completion, critique dispositions, implementation-time plan updates, business-source alignment, changes, and validation evidence in one acceptance record (`RV-xxx` findings and `RD-xxx` decisions).
+* `/rpi-refine` has the main agent inspect touched code, tests, documents, domain language, conventions, SDKs and libraries, base assumptions, error boundaries, runtime performance, language versions, and configuration for what can be removed, simplified, consolidated, or redesigned in one subtractive refinement record (`RF-xxx` findings and `FD-xxx` decisions), using regular subagents only for narrow targeted lookups (or running inside a dedicated fresh-context session managed by a Project coordinator).
+
+```text
+.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md
+.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md
+```
+
+Both skills keep execution status (`Complete`, `Partial`, or `Blocked`) separate from outcome so completed execution is never mistaken for accepted work, and both can run together in `/rpi` or standalone. After a session's initial Review, repeated loops in the same session restrict additional reviews to avoid review-and-implement ping-pong, running a bounded `surface`-depth check only when a repeated loop introduces significant architectural, contract, or cross-cutting changes.
+
+### ➡️ Follow-up
+
+Follow-up does not rename or repeat another lifecycle concept. It routes defects to implementation, decision gaps to planning, evidence gaps to research, and residual work to a distinct next item.
+
+## RPI Entry Surfaces
+
+Choose the smallest entry surface that owns the next action:
+
+| Entry surface      | Use it when                                                    | Contract                                                                                                        |
+|--------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `/rpi`             | You want multi-phase RPI session coordination                  | User-invocable and model-discoverable skill that coordinates the RPI phases, session state, and workflow canvas |
+| `RPI Agent`        | You want a user-selected lifecycle wrapper in the picker       | Preloads the `rpi` skill to coordinate the applicable RPI phases with one task identity and the workflow canvas |
+| `/rpi-research`    | A demonstrated evidence gap blocks credible progress           | Produces research evidence without planning or implementation                                                   |
+| `/rpi-plan`        | Adequate evidence needs an implementation strategy             | Produces the task-centered plan and critique disposition                                                        |
+| `/rpi-implement`   | Approved work is ready to execute                              | Produces source changes, change evidence, and validation                                                        |
+| `/rpi-review`      | Implementation evidence is ready for acceptance reconciliation | Produces one acceptance review record (`RV-xxx`) and routes open work                                           |
+| `/rpi-refine`      | Completed work needs subtractive simplification and rework     | Produces one subtractive refinement record (`RF-xxx`) and routes removals or redesigns                          |
+| `/rpi-challenger`  | You want to expose assumptions before acting                   | Asks adaptive skeptical questions and records unresolved items                                                  |
+| `/rpi-walkthrough` | You want to understand code or artifacts before changing them  | Explains one segment at a time and captures requested changes when needed                                       |
+
+Select `RPI Agent` when you want a user-selected lifecycle wrapper that activates these same skills. Unless your request already says how to proceed, it asks how you want to work: end to end, automatically with check-ins, research and planning with you before it stops, or one phase at a time. `RPI Agent` is an entry surface, not an autonomous dispatcher of specialized task workers. See [Using RPI Together](using-together#manual-and-automatic-mode-in-rpi-agent) for the mode details.
+
+> [!TIP]
+> When your host shows canvases, the RPI Agent opens the [RPI Workflow canvas](rpi-workflow-canvas) beside the chat. You follow the session phase by phase there, answer the agent's decisions, and send it comments that it reads back.
+
+## Managing Context Between Lifecycle Concepts
+
+Use `/clear` or a new chat when a long lifecycle has accumulated context, you are switching concepts, or the conversation is no longer serving the task well. A context reset is a tool for clarity, not a requirement to repeat research or restart the lifecycle.
+
+Durable artifacts carry the necessary context:
+
+```text
+research, when it runs → task-centered plan → changes → review and routed follow-up
+```
+
+Resume with the same stable task ID and open or reference the relevant dated artifacts. Navigate plan sections with `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers.
+
+For the technical explanation of why this matters, see [Context Engineering](context-engineering).
 
 ## When to Use RPI
 
-| Use RPI When...                | Use Quick Edits When... |
-|--------------------------------|-------------------------|
-| Changes span multiple files    | Fixing a typo           |
-| Learning new patterns/APIs     | Adding a log statement  |
-| External dependencies involved | Refactoring < 50 lines  |
-| Requirements are unclear       | Change is obvious       |
+| Use RPI artifacts when...                                 | Use a smaller direct edit when...               |
+|-----------------------------------------------------------|-------------------------------------------------|
+| The task needs evidence, planning, or review routing      | The change is clear and isolated                |
+| Dependencies, risk, or uncertainty need explicit handling | Existing evidence and acceptance are sufficient |
+| A handoff needs durable task evidence                     | No durable lifecycle evidence is needed         |
 
-**Rule of Thumb:** If you need to understand something before implementing, use RPI.
+Use research when readiness identifies a gap. Otherwise, select the smallest lifecycle action that gives the task credible evidence and a clear owner.
 
 ## Quick Start
 
-1. **Define the problem** clearly
-2. **Research** using `/task-research <topic>` (automatically switches to Task Researcher)
-3. **Clear context** with `/clear`
-4. **Plan** using `/task-plan` (automatically switches to Task Planner)
-5. **Clear context** with `/clear`
-6. **Implement** using `/task-implement` (automatically switches to Task Implementor)
-7. **Clear context** with `/clear`
-8. **Review** using `/task-review` (automatically switches to Task Reviewer)
+1. Define the task with requirements, acceptance criteria, decisions, dependencies, and available evidence.
+2. Assess research readiness and use `/rpi-research` only if a demonstrated gap remains.
+3. Plan with `/rpi-plan` when durable planning is needed.
+4. Implement approved work with `/rpi-implement`.
+5. Review with `/rpi-review` and `/rpi-refine`, then route defects, simplifications, redesigns, evidence gaps, or residual work through Follow-up (`Pxx` follow-up phases or a separate RPI session).
 
 > [!TIP]
-> The `/task-research`, `/task-plan`, `/task-implement`, and `/task-review` prompts automatically switch to their respective custom agents, so you don't need to manually select them.
+> Select `RPI Agent` when you want a lifecycle entry surface. Use a direct phase skill when the required next action is already clear.
 
 ## Next Steps
 
-* [Task Researcher Guide](task-researcher.md) - Deep dive into research phase
-* [Task Planner Guide](task-planner.md) - Create actionable plans
-* [Task Implementor Guide](task-implementor.md) - Execute with precision
-* [Task Reviewer Guide](task-reviewer.md) - Validate implementations
-* [Using Them Together](using-together.md) - Complete workflow example
-* [Context Engineering](context-engineering.md) - Why context management matters
-* [Agents Reference](https://github.com/microsoft/hve-core/blob/main/.github/CUSTOM-AGENTS.md) - All available agents
+* [Why the RPI Workflow Works](why-rpi) - Understand why phase separation improves evidence and traceability
+* [Using RPI Together](using-together) - Follow a complete workflow example
+* [Context Engineering](context-engineering) - Why context management matters
+* [RPI Walkthrough](rpi-walkthrough) - Explore code or artifacts through a guided explanation
+* [RPI Workflow Canvas](rpi-workflow-canvas) - Follow and steer a session phase by phase beside the chat
+* [Agents Reference](../reference/agents/) - All available agents
 * [Agent Systems Catalog](../agents/) - Browse all agent families beyond RPI
 
 ## See Also
 
-* [Engineer Guide](../hve-guide/roles/engineer.md) - Role-specific guide for engineers using RPI agents
+* [Engineer Guide](../hve-guide/roles/engineer.md) - Role-specific guide for engineers using RPI
 * [Tech Lead Guide](../hve-guide/roles/tech-lead.md) - Architecture review and prompt engineering workflows
 * [Stage 6: Implementation](../hve-guide/lifecycle/implementation.md) - Where RPI fits in the project lifecycle
 

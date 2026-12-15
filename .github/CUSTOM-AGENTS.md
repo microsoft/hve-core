@@ -2,7 +2,7 @@
 title: GitHub Copilot Custom Agents
 description: Specialized AI agents for planning, research, prompt engineering, documentation, and code review workflows
 author: HVE Core Team
-ms.date: 2026-01-18
+ms.date: 2026-12-06
 ms.topic: guide
 keywords:
   - copilot
@@ -24,8 +24,8 @@ Specialized GitHub Copilot behaviors for common development workflows. Each cust
 
 **Example:**
 
-* Select "task-planner" from the dropdown
-* Type: "Create a plan to add Docker SHA validation"
+* Select "RPI Agent" from the dropdown
+* Type: "Research, plan, implement, and review Docker SHA validation"
 * Press Enter
 
 **Requirements:** GitHub Copilot subscription, VS Code with Copilot extension, proper workspace configuration (see [Getting Started](../docs/getting-started/README.md))
@@ -36,179 +36,101 @@ Select from the **agent picker dropdown** in the Chat view:
 
 ### RPI Workflow Agents
 
-The Research-Plan-Implement (RPI) workflow provides a structured approach to complex development tasks.
+The RPI lifecycle keeps Research, Plan, Implement, Review, and Follow-up distinct for complex development tasks. It begins with research readiness: supplied or completed evidence is reused when adequate, and research runs only for a demonstrated requirements, acceptance, dependency, material-risk, complexity, uncertainty, or decision-critical gap.
 
-| Agent                | Purpose                                                           | Key Constraint                                 |
-|----------------------|-------------------------------------------------------------------|------------------------------------------------|
-| **rpi-agent**        | Autonomous agent with subagent delegation for complex tasks       | Requires a subagent tool enabled               |
-| **task-researcher**  | Produces research documents with evidence-based recommendations   | Research-only; never plans or implements       |
-| **task-planner**     | Creates 3-file plan sets (plan, details, prompt)                  | Requires research first; never implements code |
-| **task-implementor** | Executes implementation plans with subagent delegation            | Requires completed plan files                  |
-| **task-reviewer**    | Validates implementation against research and plan specifications | Requires research/plan artifacts               |
+`RPI Agent` is a user-selected lifecycle wrapper that activates the matching RPI skills. It runs in manual mode by default and can switch to a confirmed automatic session that completes the remaining phases through Review. Use `/rpi-research`, `/rpi-plan`, `/rpi-implement`, and `/rpi-review` when you need a direct phase entry point.
+
+Use the self-contained `rpi-challenger` skill to interrogate a confirmed subject through adaptive skeptical questions, and `rpi-walkthrough` to understand code or RPI artifacts one segment at a time. See the [RPI Documentation](../docs/rpi/README.md) for all surfaces.
+
+| Agent         | Purpose                                                            | Key Constraint                                                                                                   |
+|---------------|--------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| **RPI Agent** | User-selected lifecycle wrapper that activates matching RPI skills | Manual by default; automatic mode requires explicit confirmation and has no fixed specialized task-worker roster |
 
 ### Documentation and Planning Agents
 
-| Agent                            | Purpose                                                                      | Key Constraint                                        |
-|----------------------------------|------------------------------------------------------------------------------|-------------------------------------------------------|
-| **adr-creation**                 | Interactive ADR coaching with guided discovery                               | Socratic coaching approach                            |
-| **brd-builder**                  | Creates Business Requirements Documents with reference integration           | Solution-agnostic requirements focus                  |
-| **doc-ops**                      | Documentation operations and maintenance                                     | Does not modify source code                           |
-| **meeting-analyst**              | Analyzes meeting transcripts to extract product requirements via work-iq-mcp | Experimental; requires work-iq-mcp EULA; transcripts may contain PII and confidential data, analysis files are unencrypted on disk |
-| **prd-builder**                  | Creates Product Requirements Documents through guided Q&A                    | Iterative questioning; state-tracked sessions         |
-| **product-manager-advisor**      | Requirements discovery, story quality, and prioritization guidance           | Principles over format; delegates to prd/brd builders |
-| **security-planner**             | STRIDE-based security model analysis with standards mapping and backlog handoff | Six-phase conversational workflow; experimental       |
-| **sssc-planner**                 | Supply chain security assessment with 6-phase workflow against OpenSSF Scorecard, SLSA, Sigstore, and SBOM | Six-phase conversational workflow; experimental       |
-| **rai-planner**                  | Responsible AI assessment with 6-phase workflow against MS RAI Standard v2 and NIST AI RMF | Six-phase conversational workflow; experimental       |
-| **system-architecture-reviewer** | Reviews system designs for trade-offs and ADR alignment                      | Scoped review; delegates security concerns            |
-| **ux-ui-designer**               | JTBD analysis, user journey mapping, and accessibility requirements          | Research artifacts only; visual design in Figma       |
-
-### Utility Agents
-
-| Agent      | Purpose                                    | Key Constraint                        |
-|------------|--------------------------------------------|---------------------------------------|
-| **memory** | Persists repository facts for future tasks | Stores only durable, actionable facts |
+| Agent                            | Purpose                                                                                                                  | Key Constraint                                                                                                                     |
+|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| **adr-creation**                 | Interactive ADR coaching with guided discovery                                                                           | Socratic coaching approach                                                                                                         |
+| **brd-builder**                  | Creates Business Requirements Documents with reference integration                                                       | Solution-agnostic requirements focus                                                                                               |
+| **documentation**                | Documentation audit, drift, authoring, and validation workflow                                                           | Uses the shared documentation skill and escalates formal assessments to planner agents                                             |
+| **meeting-analyst**              | Analyzes meeting transcripts to extract product requirements via work-iq-mcp                                             | Experimental; requires work-iq-mcp EULA; transcripts may contain PII and confidential data, analysis files are unencrypted on disk |
+| **prd-builder**                  | Creates Product Requirements Documents through guided Q&A                                                                | Iterative questioning; state-tracked sessions                                                                                      |
+| **security-planner**             | STRIDE-based security model analysis with standards mapping and backlog handoff                                          | Six-phase conversational workflow; experimental                                                                                    |
+| **sssc-planner**                 | Supply chain security assessment with 6-phase workflow against OpenSSF Scorecard, SLSA, Sigstore, and SBOM               | Six-phase conversational workflow; experimental                                                                                    |
+| **rai-planner**                  | Responsible AI assessment with 6-phase workflow against Microsoft Responsible AI Impact Assessment Guide and NIST AI RMF | Six-phase conversational workflow; experimental                                                                                    |
+| **system-architecture-reviewer** | Reviews system designs for trade-offs and ADR alignment                                                                  | Scoped review; delegates security concerns                                                                                         |
+| **ux-ui-designer**               | Routes UX work to coaching, evidence-labelled UX assets, inclusion decisions, and design intent                          | Conducts no user research; writes to Figma or Mural only after explicit confirmation                                               |
 
 ### Code and Review Agents
 
-| Agent                 | Purpose                                                          | Key Constraint                          |
-|-----------------------|------------------------------------------------------------------|-----------------------------------------|
-| **pr-review**         | 4-phase PR review with tracking artifacts                        | Review-only; never modifies code        |
-| **prompt-builder**    | Engineers and validates instruction/prompt files                 | Dual-persona system with auto-testing   |
-| **security-reviewer** | OWASP vulnerability assessment with subagent-driven verification | Delegates all reference reading to subagents |
+| Agent                 | Purpose                                                                                     | Key Constraint                                                                    |
+|-----------------------|---------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| **security-reviewer** | OWASP vulnerability assessment with subagent-driven verification                            | Delegates all reference reading to subagents                                      |
+| **code-review**       | Prioritizes functional code review through the `code-review` skill on one captured snapshot | Functional by default; non-functional vectors opt-in; posting needs human consent |
 
-### Generator Agents
+### Related Workflow Skills
 
-| Agent                       | Purpose                                            | Key Constraint                       |
-|-----------------------------|----------------------------------------------------|--------------------------------------|
-| **gen-jupyter-notebook**    | Creates structured EDA notebooks from data sources | Requires data dictionaries           |
-| **gen-streamlit-dashboard** | Develops multi-page Streamlit dashboards           | Uses Context7 for documentation      |
-| **gen-data-spec**           | Generates data dictionaries and profiles           | Produces JSON and markdown artifacts |
-| **arch-diagram-builder**    | Builds ASCII block diagrams from Azure IaC         | Parses Terraform, Bicep, ARM scripts |
+Use `hve-builder` as the canonical lifecycle for creating, improving,
+refactoring, reviewing, or validating prompts, instructions, agents,
+subagents, and skills.
 
 ### Platform Integration Agents
 
-| Agent                    | Purpose                                                    | Key Constraint                            |
-|--------------------------|------------------------------------------------------------|-------------------------------------------|
-| **github-backlog-manager** | Consolidated GitHub backlog management with community interaction | Uses MCP GitHub tools                     |
-| **ado-prd-to-wit**       | Analyzes PRDs and plans Azure DevOps work item hierarchies | Planning-only; does not create work items |
-
-### Testing Agents
-
-| Agent                        | Purpose                                     | Key Constraint                         |
-|------------------------------|---------------------------------------------|----------------------------------------|
-| **test-streamlit-dashboard** | Automated Streamlit testing with Playwright | Requires running Streamlit application |
+| Agent                  | Purpose                                                                                                | Key Constraint                                                       |
+|------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| **backlog-manager**    | Unified backlog and work management for Azure DevOps, GitHub, and Jira, plus ADO build info and sprint | Uses per-platform MCP tools and the Jira CLI; per-platform preflight |
+| **functional-planner** | Analyzes PRDs and plans Azure DevOps or Jira work-item hierarchies with selectable framework lenses    | Planning-only; never mutates a tracker                               |
 
 ## Agent Details
 
-### rpi-agent
+### RPI Agent
 
-**Creates:** Subagent research artifacts when needed:
+**Activates:** The matching RPI skills for the applicable lifecycle concepts:
 
-* `.copilot-tracking/subagent/YYYY-MM-DD/topic-research.md`
+* `rpi-research` only when research readiness identifies a demonstrated gap
+* `rpi-plan` for the parent-owned task-centered plan and independent critique
+* `rpi-implement` for direct execution and change evidence
+* `rpi-review` for one evidence-reconciliation record and outcome routing
 
-**Workflow:** Understand → Implement → Verify → Continue or Complete
+**Workflow:** Research readiness → Plan → Implement → Review → Follow-up. Research can be reused or satisfied-and-skipped when the evidence set is adequate. Follow-up routes defects to implementation, decisions to planning, evidence gaps to research, and residual work to a distinct next item.
 
-**Critical:** Requires a subagent tool enabled. Delegates MCP tools, heavy terminal commands, and complex research to subagents. Provides autonomous execution with loop guard for detecting stuck states.
+**Artifacts:** When a stage needs a durable record, the lifecycle uses one stable task ID and these marker-addressed paths:
 
-### task-researcher
+* `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`
+* `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`
+* `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`
+* `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`
+* `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`
 
-**Creates:** Single authoritative research document:
+**Modes:** When your request doesn't say how to proceed, the agent asks how you want to work: handle it end to end, keep going but check with you on unclear decisions, research and plan with you and stop before implementation, or work through each phase with you.
+Asking for "full auto" or "automatic mode" starts an automatic session without the question. Manual mode stays in the active phase until you invoke the next `/rpi-*` command or ask for the next phase. An automatic session continues through Review without routine approval prompts.
 
-* `.copilot-tracking/research/{{YYYY-MM-DD}}-topic-research.md` (primary research with evidence-based recommendations)
-* `.copilot-tracking/subagent/{{YYYY-MM-DD}}/task-research.md` (subagent research outputs when delegating)
+After Review, an automatic session offers ranked follow-up choices plus **Stop automatic session** and **Switch to manual mode**. Blockers, required human review, and destructive or externally visible actions still stop for confirmation.
 
-**Workflow:** Deep tool-based research → Document findings → Consolidate to one approach → Hand off to planner
+**Canvas:** When the host offers canvases, the agent opens the RPI Workflow canvas on its session, where you follow each phase, answer the agent's decisions, and send it input that it reads back. See the [RPI Workflow Canvas guide](../docs/rpi/rpi-workflow-canvas.md).
 
-**Critical:** Research-only specialist. Uses subagent tools. Continuously refines document. Never plans or implements.
-
-### task-planner
-
-**Creates:** Two interconnected files per task:
-
-* `.copilot-tracking/plans/{{YYYY-MM-DD}}-task-plan.instructions.md` (implementation plan with checklist items)
-* `.copilot-tracking/details/{{YYYY-MM-DD}}-task-details.md` (step-by-step execution details)
-
-**Workflow:** Validates research → Creates plan files → User implements separately
-
-**Critical:** Automatically calls task-researcher if research is missing. Treats all user input as planning requests. Never implements actual code.
-
-### task-implementor
-
-**Creates:** Change tracking logs:
-
-* `.copilot-tracking/changes/{{YYYY-MM-DD}}-task-changes.md` (chronological log with Added/Modified/Removed sections)
-
-**Workflow:** Analyze plan → Run subagents per phase → Track progress → Validate
-
-**Critical:** Requires completed plan files. Uses subagent architecture for parallel phase execution. Updates tracking artifacts after each phase.
-
-### task-reviewer
-
-**Creates:** Review validation logs:
-
-* `.copilot-tracking/reviews/{{YYYY-MM-DD}}-{{topic}}-review.md` (findings with severity levels and follow-up work)
-
-**Workflow:** Locate artifacts → Extract checklist → Validate items → Run commands → Document findings
-
-**Critical:** Review-only specialist. Validates against documentation, not assumptions. Produces findings with severity levels (Critical, Major, Minor).
-
-**Documentation:** See [Task Reviewer Guide](../docs/rpi/task-reviewer.md) for detailed usage.
-
-### prompt-builder
-
-**Creates:** Instruction files and prompt files:
-
-* `.github/instructions/{collection-id}/*.instructions.md` (coding guidelines and conventions, by convention)
-* `.github/prompts/{collection-id}/*.prompt.md` (reusable workflow prompts, by convention)
-* `.copilot-tracking/sandbox/{{YYYY-MM-DD}}-{{prompt-name}}-{{run-number}}/execution-log.md` (test execution trace)
-* `.copilot-tracking/sandbox/{{YYYY-MM-DD}}-{{prompt-name}}-{{run-number}}/evaluation-log.md` (quality validation results)
-
-**Workflow:** Research sources → Draft → Auto-validate with Prompt Tester → Iterate (up to 3 cycles)
-
-**Critical:** Dual-persona system with execution and evaluation subagents. Uses sandbox environment for testing. Links to authoritative sources.
-
-### pr-review
-
-**Creates:** Review tracking files in normalized branch folders:
-
-* `.copilot-tracking/pr/review/{normalized-branch}/in-progress-review.md` (living review document with findings)
-* `.copilot-tracking/pr/review/{normalized-branch}/pr-reference.xml` (PR metadata and diff summary, generated via the `pr-reference` skill)
-* `.copilot-tracking/pr/review/{normalized-branch}/handoff.md` (finalized comments for PR submission)
-
-**Workflow:** 4 phases (Initialize → Analyze → Collaborative Review → Finalize)
-
-**Critical:** Review-only. Never modifies code. Evaluates 8 dimensions: functional correctness, design, idioms, reusability, performance, reliability, security, documentation.
-
-### product-manager-advisor
-
-**Purpose:** Requirements discovery, story quality assurance, and prioritization guidance.
-
-**Workflow:** Discovery → Story Quality → Prioritization → Validation → Handoff
-
-**Handoffs:** Delegates to `prd-builder` for full PRDs, `brd-builder` for business requirements, `ux-ui-designer` for journey mapping, and `task-researcher` for deep research.
-
-**Critical:** Focuses on quality principles rather than prescribing issue formats. Guides teams to leverage platform-native templates (GitHub issue forms, Azure DevOps work item templates). Differentiates from `prd-builder` by focusing on the requirements discovery gate rather than document authoring.
+**Critical:** `RPI Agent` is a user-selected lifecycle wrapper, not a dispatcher for named specialized task workers. Automatic mode begins only after explicit confirmation and never infers consent from a handoff request. It may use generic bounded delegation only when it materially improves an isolated activity. Navigate durable artifacts with the task ID, `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers.
 
 ### ux-ui-designer
 
-**Purpose:** UX research artifacts including Jobs-to-be-Done analysis, user journey mapping, and accessibility requirements.
+**Purpose:** Routes UX practitioners between focused coaching (`ux-coaching`), evidence-labelled UX assets (`ux-artifacts`), concept-stage inclusion decisions, Design Intent Record guidance, and confirmed Figma or Mural publication.
 
-**Creates:** Research documentation using the [user journey template](../docs/templates/user-journey-template.md):
+**Creates:** One evidence-labelled asset per `ux-artifacts` mode. It does not fill the [user journey template](../docs/templates/user-journey-template.md):
 
-* JTBD analysis documenting user goals and current solution gaps
-* Journey maps tracing user behavior, emotions, and pain points across stages
-* Accessibility requirements integrated into journey stages
-* Design handoff sections with flow descriptions and principles
+* `frame-needs` documents current context and user needs
+* `map-journey` sequences journey stages from supplied evidence, with every row labelled Observed, Reported, or Assumed and its source
+* `sketch-structure`, `decide-inclusion`, and `prepare-handoff` record surface structure, inclusion decisions, and implementation-facing guidance
+* Technical accessibility questions route to the `accessibility` skill instead of being answered inline
 
-**Handoffs:** Delegates to `product-manager-advisor` for business alignment and `task-researcher` for technical feasibility.
+**Handoffs:** Delegates to `prd-builder` for formal product requirements and `backlog-plan` for tracked work items, and hands off to `RPI Agent`, starting with `rpi-research`, for technical feasibility research.
 
-**Critical:** Research-only. Does not generate UI designs or visual mockups. Produces artifacts that designers translate into Figma flows. Treats accessibility as a foundational constraint.
+**Critical:** Conducts no user research and never claims research occurred. Preserves the `Observed`, `Reported`, `Assumed`, and `Unresolved` evidence labels through every handoff, routes technical accessibility to `accessibility` without stating inline conformance values, leaves every human-review checkbox unchecked, and writes to Figma, FigJam, or Mural only after explicit confirmation of the exact target and change.
 
 ### prd-builder
 
 **Creates:** Product requirements documents with session state:
 
-* `docs/prds/<kebab-case-name>.md` (PRD document with requirements)
+* `docs/project-planning/<kebab-case-name>.md` (PRD document with requirements)
 * `.copilot-tracking/prd-sessions/<kebab-case-name>.state.json` (session state for resume capability)
 
 **Workflow:** Assess → Discover → Create → Build → Integrate → Validate → Finalize
@@ -219,7 +141,7 @@ The Research-Plan-Implement (RPI) workflow provides a structured approach to com
 
 **Creates:** Business requirements documents with session state:
 
-* `docs/brds/<kebab-case-name>-brd.md` (BRD document with business objectives)
+* `docs/project-planning/<kebab-case-name>-brd.md` (BRD document with business objectives)
 * `.copilot-tracking/brd-sessions/<kebab-case-name>.state.json` (session state for resume capability)
 
 **Workflow:** Assess → Discover → Create → Elicit → Integrate → Validate → Finalize
@@ -245,21 +167,21 @@ The Research-Plan-Implement (RPI) workflow provides a structured approach to com
 
 **Workflow:** Context Discovery → Review Scoping → Well-Architected Evaluation → Trade-Off Analysis → ADR Documentation → Escalation Review
 
-**Critical:** Asks questions and reviews existing artifacts (ADRs, PRDs, plans) before making assumptions. Scopes reviews to 2-3 relevant framework areas based on gathered context. Delegates security-specific reviews to `security-planner` and detailed ADR coaching to `adr-creation`. Uses `docs/templates/adr-template-solutions.md` for ADR structure.
+**Critical:** Asks questions and reviews existing artifacts (ADRs, PRDs, plans) before making assumptions. Scopes reviews to 2-3 relevant framework areas based on gathered context. Delegates security-specific reviews to `security-planner` and detailed ADR coaching to `adr-creation`. Uses `.github/plugins/project-planning/skills/project-planning/adr-author/templates/adr-template-solutions.md` for ADR structure.
 
-### doc-ops
+### documentation
 
-**Creates:** Documentation updates and maintenance artifacts:
+**Creates:** Documentation workflow session tracking and documentation updates:
 
-* `.copilot-tracking/doc-ops/{{YYYY-MM-DD}}-session.md` (session tracking for documentation operations)
+* `.copilot-tracking/documentation/{{YYYY-MM-DD}}-session.md` (session tracking for the Documentation workflow)
 
 **Workflow:**
 
-* Review existing documentation for accuracy and completeness
-* Identify gaps, inconsistencies, or outdated content
-* Apply structured documentation updates aligned with repository standards
+* Review existing documentation for scope, accuracy, and completeness
+* Identify drift, gaps, or outdated content in the requested area
+* Author or validate documentation updates using the shared documentation skill
 
-**Critical:** Operates strictly on documentation files and does not modify application or source code
+**Critical:** Uses the Documentation workflow as the canonical entry point for documentation work. It stays focused on documentation artifacts and routes formal accessibility, RAI, and security assessments to the matching planner agents.
 
 ### meeting-analyst
 
@@ -270,22 +192,11 @@ The Research-Plan-Implement (RPI) workflow provides a structured approach to com
 
 **Workflow:** Discover → Extract → Synthesize → Handoff
 
-**Critical:** Experimental. Requires the `workiq` MCP server in `.vscode/mcp.json` (not included in the installer skill or curated MCP documentation; see [official documentation](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview#install-in-vs-code) for setup). Requires `mcp_workiq_accept_eula` call before querying. Uses `mcp_workiq_ask_work_iq` for Microsoft 365 meeting data. Query budget of approximately 30 per session. Hands off to **prd-builder** for PRD creation.
+**Critical:** Experimental. Requires the `workiq` MCP server in `.mcp.json` (see [MCP Server Configuration](../docs/getting-started/mcp-configuration.md#workiq) and the [official documentation](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview#install-in-vs-code) for setup).
+Requires `mcp_workiq_accept_eula` call before querying. Uses `mcp_workiq_ask_work_iq` for Microsoft 365 meeting data. Query budget of approximately 30 per session. Hands off to **prd-builder** for PRD creation.
 
 **Data Sensitivity Warning:** Meeting transcripts retrieved by this agent may contain PII, customer confidential information, and proprietary business data. Analysis files and state files are written to `.copilot-tracking/prd-sessions/` which is gitignored by default when following HVE Core setup guidance, but the files exist **unencrypted on disk**.
 Users are responsible for verifying their repository's `.gitignore` configuration, complying with their organization's data handling policies, and deleting both the `<name>-transcript-analysis.md` and `<name>-transcript.state.json` files after the PRD handoff is complete. The agent will prompt for deletion at handoff completion, but deletion is the user's responsibility.
-
-### memory
-
-**Creates:** Repository memory records and session context:
-
-* `.copilot-tracking/memory/{{YYYY-MM-DD}}/{{short-description}}-memory.md` (session continuity context)
-* `.copilot-tracking/memory/{{YYYY-MM-DD}}/{{short-description}}-artifacts/` (optional companion files)
-* `/memories/repo/<descriptive-name>.jsonl` (durable repository facts for future tasks)
-
-**Workflow:** Identify actionable repository fact → Validate durability → Store with context → Available for future tasks
-
-**Critical:** Stores only durable, reusable facts. Does not store transient discussion, personal preferences, or speculative information.
 
 ### security-planner
 
@@ -303,21 +214,23 @@ Users are responsible for verifying their repository's `.gitignore` configuratio
 
 ### rai-planner
 
-**Creates:** Ten artifacts across 6 phases under `.copilot-tracking/rai-plans/{project-slug}/`:
+**Creates:** One consolidated `rai-plan.md` plus session state under `.copilot-tracking/rai-plans/{project-slug}/`:
 
 * `state.json` (session state for resume capability)
-* `system-definition-pack.md`, `stakeholder-impact-map.md` (Phase 1: AI System Scoping)
-* `sensitive-uses-screening.md`, `use-misuse-inventory.md` (Phase 2: Sensitive Uses Assessment)
-* `rai-standards-mapping.md` (Phase 3: RAI Standards Mapping)
-* `rai-security-model-addendum.md` (Phase 4: RAI Security Model Analysis)
-* `control-surface-catalog.md`, `evidence-register.md`, `rai-tradeoffs.md` (Phase 5: RAI Impact Assessment)
-* `rai-scorecard.md` and backlog items (Phase 6: Review and Handoff)
+* `rai-plan.md` with eight sections in phase order:
+  * `## System Definition` (with an `### AI Component Inventory` table subsection) and `## Stakeholder Impact` (Phase 1: AI System Scoping)
+  * `### Risk Classification Screening` under `## System Definition` (Phase 2: Risk Classification)
+  * `## Standards Mapping` (Phase 3: RAI Standards Mapping)
+  * `## Threat Addendum` (Phase 4: RAI Security Model Analysis)
+  * `## Control Surface Catalog`, `## Evidence Register`, `## Tradeoffs` (Phase 5: RAI Impact Assessment)
+  * `## Review Summary` (Phase 6: Review and Handoff)
+* Backlog items and `artifact-manifest.json` when signing is accepted (Phase 6: Review and Handoff)
 
-**Workflow:** Six sequential phases mapped to NIST AI RMF functions: AI System Scoping (Govern + Map) → Sensitive Uses Assessment (Map) → RAI Standards Mapping (Govern + Measure) → RAI Security Model Analysis (Measure) → RAI Impact Assessment (Manage) → Review and Handoff (Manage)
+**Workflow:** Six sequential phases mapped to NIST AI RMF functions: AI System Scoping (Govern + Map) → Risk Classification (Govern) → RAI Standards Mapping (Govern + Measure) → RAI Security Model Analysis (Measure) → RAI Impact Assessment (Manage) → Review and Handoff (Manage)
 
 **Entry Modes:** Three modes converge at Phase 2. Capture mode uses exploration-first interviewing adapted from Design Thinking research methods. From-PRD mode seeds the assessment from PRD artifacts. From-security-plan mode continues from a completed Security Planner session, inheriting AI component data and threat ID sequences.
 
-**Critical:** Evaluates AI systems against Microsoft RAI Standard v2 and NIST AI RMF 1.0. Screens for sensitive uses and restricted uses requiring escalation. Applies AI-specific threat analysis using `RAI-T-{CATEGORY}-{NNN}` format across data poisoning, model evasion, prompt injection, and bias amplification. Seven instruction files provide domain guidance. Works iteratively with up to 7 questions per turn. Maturity: experimental.
+**Critical:** Evaluates AI systems against the Microsoft Responsible AI Impact Assessment Guide and NIST AI RMF 1.0. Applies AI-specific threat analysis using dual threat ID convention (`T-RAI-{NNN}` sequential IDs and `T-{BUCKET}-AI-{NNN}` cross-references) across data poisoning, model evasion, prompt injection, and bias amplification. Seven instruction files provide domain guidance. Works iteratively with up to 7 questions per turn. Maturity: experimental.
 
 ### sssc-planner
 
@@ -351,121 +264,72 @@ Users are responsible for verifying their repository's `.gitignore` configuratio
 
 **Subagents:** Codebase Profiler, Skill Assessor, Finding Deep Verifier, Report Generator
 
-**Critical:** Orchestrator-only pattern. Delegates codebase profiling, skill assessment, adversarial finding verification, and report generation to specialized subagents. Uses OWASP skills (`owasp-agentic`, `owasp-llm`, `owasp-top-10`) for vulnerability references. Supports incremental comparison with prior scan reports.
+**Critical:** Orchestrator-only pattern. Delegates codebase profiling, skill assessment, adversarial finding verification, and report generation to specialized subagents. Uses OWASP skills (`owasp-agentic`, `owasp-llm`, `owasp-top-10`, `owasp-mcp`, `owasp-infrastructure`, `owasp-cicd`) and the `secure-by-design` skill for vulnerability and design principle references. Supports incremental comparison with prior scan reports.
 
-### gen-jupyter-notebook
+### code-review
 
-**Creates:** Exploratory data analysis notebooks:
+**Creates:** One folder per review at `.copilot-tracking/reviews/code-reviews/<date>/<review-id>/`, as defined by the `code-review` skill's `references/review-contract.md`:
 
-* `notebooks/*.ipynb` (EDA notebooks with parameterized data loading)
-* `data/processed/*.parquet` (derived datasets with semantic naming)
+* `snapshots/<snapshot-id>/snapshot.json` (immutable capture of the reviewed change)
+* `review-state.json` (scope, work items, verified vector-tagged findings, limitations, and outcome)
+* `results/<snapshot-id>/<work-id>.json` (one result per perspective or context/investigation task)
+* `review.md` (human-editable report, with a PR comment draft for PR and MR targets)
 
-**Workflow:** Context Gathering → Notebook Generation → Validation
+**Skills:** The agent preloads `code-review` and follows the same workflow as `/code-review`. All perspective and phase guidance lives under `.github/plugins/base/skills/coding-standards/code-review/references/`.
 
-**Critical:** Follows standard section layout with 13 required sections. Uses Plotly Express for interactive visualizations. References existing data dictionaries.
+**Workflow:** Resolve target → Capture snapshot → Map areas and reasons → Run functional review (inline or parallel general-purpose tasks) → Verify findings → Render report → Publish only with consent
 
-### gen-streamlit-dashboard
+**Critical:** Prioritizes functional review by default across codebase requirements, code quality and standards, unintended behaviors and side effects, refactored code paths, missed APIs/SDKs, missed abstractions, and unneeded edge-case checks.
+Non-functional review vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`) and BRD/PRD/ADR alignment remain strictly unloaded unless explicitly requested by the user (per area or across all areas).
+Orchestrates parallel `general-purpose` tasks across vectors, phases, and areas, or reports recommended sessions back to a Project coordinator when operating inside a Project. An optional Code Review canvas displays vector pills (`functional`, `security`, `rai`, `sssc`, `performance`, `privacy`) on findings and comments and lets users request non-functional reviews per area.
+Review-only: source and Git state stay read-only, and staging or posting to a PR needs explicit human consent. Maturity: experimental.
 
-**Creates:** Multi-page Streamlit applications:
+### backlog-manager
 
-* `app.py` (main entry point with page navigation)
-* `pages/*.py` (summary statistics, univariate/multivariate analysis, time series)
-* `requirements.txt` (pinned dependencies)
+**Creates:** Backlog management artifacts under `.copilot-tracking/{workitems,github-issues,jira-issues}/`
 
-**Workflow:** Project Setup → Core Dashboard Development → Advanced Features → Refinement
+**Workflow:** Platform and Intent Classification → Workflow Dispatch → Summary and Handoff
 
-**Critical:** Uses Context7 for current Streamlit documentation. Supports AutoGen chat integration when reference scripts exist.
+**Critical:** Unified across Azure DevOps, GitHub, and Jira. Resolves the target platform and runs a per-platform tool/credential preflight, delegates shared protocols to `backlog-management` and provider bindings to `ado-backlog`, `github-backlog`, and `jira`, and dispatches Azure Pipelines build info to `ado-build-info`.
+Coordinates sprint, task planning, and GitHub grooming, routes PRD planning to the functional planner, and applies `github-backlog` community-interaction guardrails for contributor-facing comments. Azure Repos pull requests use `/ado-pull-request` directly.
 
-### gen-data-spec
+### functional-planner
 
-**Creates:** Data documentation artifacts:
+**Creates:** Work item planning files under `.copilot-tracking/{workitems,jira-issues}/prds/<artifact-normalized-name>/` (planning-log.md, artifact-analysis.md, the platform plan file, handoff.md)
 
-* `outputs/data-dictionary-{{dataset}}-{{YYYY-MM-DD}}.md` (column definitions and semantics)
-* `outputs/data-profile-{{dataset}}-{{YYYY-MM-DD}}.json` (statistical profile for downstream tools)
-* `outputs/data-objectives-{{dataset}}-{{YYYY-MM-DD}}.json` (analysis goals and constraints)
-* `outputs/data-summary-{{dataset}}-{{YYYY-MM-DD}}.md` (human-readable overview)
+**Workflow:** Analyze PRD → Discover Codebase → Discover Related Work Items → Refine Hierarchy → Finalize Handoff
 
-**Workflow:** Confirm Scope → Discover Data → Sample & Infer Schema → Profile → Clarify → Emit Artifacts
-
-**Critical:** Produces machine-readable profiles for downstream consumption. Follows strict JSON schemas. Minimal clarifying questions.
-
-### arch-diagram-builder
-
-**Creates:** ASCII architecture diagrams in markdown:
-
-* Inline ASCII block diagrams embedded in markdown (pure ASCII for consistent alignment)
-* Component legend and relationship key
-
-**Workflow:** Discovery → Parsing → Relationship Mapping → Generation
-
-**Critical:** Parses Terraform, Bicep, ARM, or shell scripts. Uses pure ASCII for consistent alignment. Groups by network boundary.
-
-### github-backlog-manager
-
-**Creates:** Backlog management artifacts under `.copilot-tracking/github-issues/`
-
-**Workflow:** Issue Creation | Backlog Discovery | Triage | Community Interaction
-
-**Critical:** Uses MCP GitHub tools. Follows community interaction guidelines from `community-interaction.instructions.md` for all contributor-facing comments.
-
-### ado-prd-to-wit
-
-**Creates:** Work item planning files:
-
-* `.copilot-tracking/workitems/prds/<artifact-normalized-name>/planning-log.md` (session activity and decisions)
-* `.copilot-tracking/workitems/prds/<artifact-normalized-name>/artifact-analysis.md` (PRD parsing and extraction)
-* `.copilot-tracking/workitems/prds/<artifact-normalized-name>/work-items.md` (Epic/Feature/Story hierarchy)
-* `.copilot-tracking/workitems/prds/<artifact-normalized-name>/handoff.md` (final handoff for ADO creation)
-
-**Workflow:** Analyze PRD → Discover Codebase → Discover Related Work Items → Refine → Finalize Handoff
-
-**Critical:** Planning-only. Uses ADO MCP tools for work item discovery. Supports Epics, Features, and User Stories.
-
-### test-streamlit-dashboard
-
-**Creates:** Test reports and issue documentation:
-
-* Test results summary (pass/fail counts by category)
-* Issue registry with reproduction steps (severity-categorized findings)
-* Performance metrics (page load times, render benchmarks)
-
-**Workflow:** Environment Setup → Functional Testing → Data Validation → Performance Assessment → Issue Reporting
-
-**Critical:** Uses Playwright for browser automation. Requires running Streamlit application. Categorizes issues by severity.
+**Critical:** Strictly planning-only; never mutates a tracker. Consumes the `functional-planner` skill for the read-only PRD model, per-platform hierarchy rules (ADO Epic/Feature/Story; Jira Epic/Story/Task/Sub-task), and selectable open framework lenses (generic, Scrum, Kanban). Hands off to the `backlog-manager` for execution after user review.
 
 ## Common Workflows
 
-### Autonomous Task Completion
+### Coordinating an RPI Lifecycle
 
-1. Select **rpi-agent** from agent picker
-2. Provide your request
-3. Agent autonomously researches, implements, and verifies
-4. Review results; agent continues if more work remains
-5. Requires a subagent tool enabled in settings
+1. Select **RPI Agent** from the agent picker for the full-lifecycle entry point.
+2. Provide the task, acceptance criteria, decisions, dependencies, and any completed research.
+3. Assess research readiness before activating `rpi-research`; reuse adequate evidence instead of repeating research.
+4. Continue through the applicable phase skills and resume from the durable artifact set when a long lifecycle needs a fresh context.
 
 ### Planning a Feature
 
-1. Select **task-researcher** from agent picker and create research document
-2. Review research and provide decisions on approach
-3. Clear context or start new chat
-4. Select **task-planner** from agent picker and attach research doc
-5. Generate 3-file plan set
-6. Use `/task-implement` to execute the plan (automatically switches to **task-implementor**)
+1. Gather task context, decisions, acceptance criteria, and any completed research
+2. Use `/rpi-research` when a demonstrated planning-readiness gap remains
+3. Use `/rpi-plan` with the available evidence to create a task-centered plan and independent critique
+4. Use `/rpi-implement` to execute approved work and record change evidence
+5. Use `/rpi-review` to reconcile the implementation against the plan and route follow-up
 
 ### Code Review
 
-1. Select **pr-review** from agent picker
-2. Automatically runs 4-phase protocol
-3. Collaborate during Phase 3 (review items)
-4. Receive `handoff.md` with final PR comments
+1. Run `/code-review` with a target, or select **Code Review** from the agent picker and name the target
+2. Accept the functional-first scope summary, or add `mode=guided` and optional area-scoped non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`)
+3. Optionally set `depth=basic|standard|comprehensive`
+4. Review `review.md` under `.copilot-tracking/reviews/code-reviews/<date>/<review-id>/` before acting on findings or approving any PR posting
 
 ### Creating Instructions
 
-1. Select **prompt-builder** from agent picker
-2. Draft instruction file with conventions
-3. Auto-validates with Prompt Tester persona
-4. Iterates up to 3 times for quality
-5. Delivered to `.github/instructions/{collection-id}/` by convention
+1. Invoke `hve-builder` with the target path, reference context, and requirements
+2. Let HVE Builder resolve the create or improve mode and source-write boundary
+3. Review the independent static verdict, behavior evidence when required, validation result, and overall outcome before merging
 
 ### Creating Documentation
 
@@ -479,18 +343,16 @@ Users are responsible for verifying their repository's `.gitignore` configuratio
 
 * **Linting Exemption:** Files in `.copilot-tracking/**` are exempt from repository linting rules
 * **Agent Switching:** Clear context or start a new chat when switching between specialized agents
-* **Research First:** Task planner requires completed research; will automatically invoke researcher if missing
-* **No Implementation:** Task planner and researcher never implement actual project code. They create planning artifacts only
-* **Subagent Requirements:** Several agents require a subagent tool enabled in Copilot settings
+* **Evidence Readiness:** `rpi-plan` uses supplied or complete evidence and activates `rpi-research` only for a demonstrated readiness gap
+* **Phase Ownership:** `rpi-research` and `rpi-plan` produce evidence and planning artifacts; `rpi-implement` owns source changes
+* **RPI entry surfaces:** `RPI Agent` coordinates the same phase skills that `/rpi-research`, `/rpi-plan`, `/rpi-implement`, and `/rpi-review` run directly; neither path requires a fixed specialized task-worker roster
 
 ## Tips
 
 * Be specific in your requests for better results
 * Provide context about what you're working on
 * Review generated outputs before using
-* Chain agents together for complex tasks
-* Use the RPI workflow (Researcher → Planner → Implementor) for substantial features
-
----
+* Use the RPI lifecycle when research readiness identifies a gap or the task needs durable planning, implementation evidence, review, or follow-up routing
+* Resume long-lived work from the stable task ID and dated RPI artifacts instead of relying on conversation history
 
 🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.

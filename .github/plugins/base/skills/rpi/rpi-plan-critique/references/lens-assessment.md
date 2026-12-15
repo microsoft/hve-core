@@ -1,0 +1,53 @@
+---
+description: "Reference protocol for splitting an RPI plan critique into parallel lens assessments and merging the returns into one finding set."
+---
+
+# Lens Assessment Reference
+
+## Lenses
+
+| Lens           | Question                                                                                                                                                                                            | Reads                                                      |
+|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------|
+| Coverage       | Do the tasks cover every requirement, goal, and acceptance condition, with task `Requirements:` a reader can check?                                                                                 | Plan requirement lists and every task; requirement sources |
+| Evidence       | Are the plan's claims, decisions, `Details:`, and `References:` supported by the supplied research and evidence?                                                                                    | Plan; research and evidence                                |
+| Executability  | Can each phase run as written, including dependencies and order, tools and environments, checks that can fail, and budgets?                                                                         | Plan; evidence about tools and environments                |
+| Risk           | Are material risks, side effects, and irreversible, shared-system, or externally visible actions handled, are user decisions identified, and what material concern does the plan leave unaddressed? | Plan; risk-relevant evidence                               |
+| Reconciliation | Is each earlier finding resolved, still open, or superseded, and did the corrections introduce regressions?                                                                                         | Plan; earlier critique                                     |
+
+Run Coverage, Evidence, Executability, and Risk for an initial critique. For a follow-up critique, run Reconciliation and only the lenses whose subject the corrections changed, scoped to the changed text. When Evidence, Executability, or Risk would cover a long plan, split it by phase range, so each assignment finishes quickly. Keep Coverage whole, because it must see every task.
+
+## Dispatch
+
+Fill in this assignment for each lens, then send every dispatch to `RPI Plan Critic` in one parallel batch before reading any return:
+
+```text
+Lens: <name>. <question from the Lenses table>
+Plan: <plan path>; scope: <phases, tasks, or sections>
+Evidence: <paths the lens reads; for Reconciliation, the earlier critique path>
+Confirmed direction: the plan's User Decisions and Requirements section, plus <caller-supplied decisions, or none>
+Depth: <standard or deep>
+Severity scale: <the four definitions from Severity scale>
+```
+
+`RPI Plan Critic` defines its own reading limits and return format, so the assignment does not restate them. Leave out any list of suspected weaknesses and your own observations. The lens question and the severity scale are the whole brief, so each critic assesses the plan instead of confirming the parent's view.
+
+Omit model and reasoning-effort overrides unless the current request or applicable persistent user instructions explicitly require that value for the helper. When `RPI Plan Critic` is unavailable, give a general-purpose subagent the same assignment. Tell it to read only the plan and evidence the assignment supplies, change no files, run no validation, and dispatch no other agents. Ask it to return `Complete`, `Partial`, `Blocked`, or `Needs clarification` and, for each candidate, the location, a short quote, what it was checked against, the concern, a suggested severity, the smallest useful change, and its confidence.
+
+## Severity scale
+
+Rate each finding by its consequence for how this plan will actually run, such as a supervised test or a production change.
+
+* Critical: the plan cannot be implemented as written, or implementing it would cause harm or irreversible damage.
+* High: implementation would likely fail, miss an acceptance criterion, or cause an unintended side effect.
+* Medium: likely rework, or an unsupported claim or gap that would change a decision.
+* Low: a demonstrated minor error, such as a wrong count or citation. In `standard` depth, record a Low finding only for a demonstrated error, not for a possible improvement.
+
+## Merge the returns
+
+Merge each lens's result as it arrives, whether a critic's return or a lens you assessed yourself, and save the record before the next, so the critique record shows each lens as it lands. When you dispatch the lenses, set their rows to `in progress`.
+
+1. Read the return, and treat each concern under Outside the lens as a candidate too. Verify each candidate by finding its quote at the cited location, and check the named evidence there when the concern depends on it. Do not reassess the plan beyond the candidates.
+2. Merge a duplicate of a finding already recorded, from this lens or an earlier one, into that finding, keyed to the earliest affected ID.
+3. Record a `PC-xxx` finding only for a verified candidate, with its final severity from the scale. Reject a candidate that the cited evidence contradicts or that confirmed user direction resolves, and note the reason in Lens Assessments. Set the lens's status and save the record.
+4. When a lens returns `Partial`, `Blocked`, `Needs clarification`, or nothing, cover the gap yourself when it is small; otherwise record the unassessed boundary and set critique execution to Partial.
+5. Do not dispatch a second round of lenses for the same critique.

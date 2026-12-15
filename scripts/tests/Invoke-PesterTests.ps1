@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 # Invoke-PesterTests.ps1
@@ -7,7 +7,7 @@
 # Purpose: Pester test runner that writes summary and failure details to logs/
 # Author: HVE Core Team
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 <#
 .SYNOPSIS
@@ -27,11 +27,26 @@
 .PARAMETER CodeCoverage
     Enables JaCoCo code coverage reporting to logs/coverage.xml.
 
+.PARAMETER Tag
+    Run only tests whose Describe/Context/It blocks carry one of the supplied tags.
+    `-IncludeTag` is accepted as an alias.
+
+.PARAMETER ExcludeTag
+    Exclude tests whose blocks carry any of the supplied tags. When omitted, defaults
+    to @('Integration','Slow') to preserve historical behavior. Passing this parameter
+    (including `-ExcludeTag @()`) replaces the default rather than appending to it.
+
 .EXAMPLE
     ./scripts/tests/Invoke-PesterTests.ps1
 
 .EXAMPLE
     ./scripts/tests/Invoke-PesterTests.ps1 -TestPath "scripts/tests/linting/"
+
+.EXAMPLE
+    ./scripts/tests/Invoke-PesterTests.ps1 -Tag Unit
+
+.EXAMPLE
+    ./scripts/tests/Invoke-PesterTests.ps1 -ExcludeTag Slow
 
 .EXAMPLE
     ./scripts/tests/Invoke-PesterTests.ps1 -CI -CodeCoverage
@@ -45,7 +60,14 @@ param(
     [switch]$CI,
 
     [Parameter(Mandatory = $false)]
-    [switch]$CodeCoverage
+    [switch]$CodeCoverage,
+
+    [Parameter(Mandatory = $false)]
+    [Alias('IncludeTag')]
+    [string[]]$Tag,
+
+    [Parameter(Mandatory = $false)]
+    [string[]]$ExcludeTag
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,6 +84,25 @@ $failuresPath = Join-Path $logsDir 'pester-failures.json'
 if (-not (Test-Path $logsDir)) {
     New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
 }
+
+# Reset outputs so a run that fails before Invoke-Pester completes never leaves
+# results from an earlier run in place.
+'{}' | Out-File -FilePath $summaryPath -Encoding utf8
+'[]' | Out-File -FilePath $failuresPath -Encoding utf8
+
+# Pin Pester to the canonical version from scripts/security/ps-module-versions.json.
+# This is the single enforcement point: test files use plain `#Requires -Modules Pester`
+# and rely on the runner to import the correct version before discovery/execution.
+$pinConfigPath = Join-Path $repoRoot 'scripts/security/ps-module-versions.json'
+if (-not (Test-Path $pinConfigPath)) {
+    throw "PowerShell module pin config not found: $pinConfigPath"
+}
+$pinConfig = Get-Content -Path $pinConfigPath -Raw | ConvertFrom-Json
+$pesterVersion = $pinConfig.modules.Pester.version
+if (-not $pesterVersion) {
+    throw "Pester version not defined in $pinConfigPath"
+}
+Import-Module -Name Pester -RequiredVersion $pesterVersion -ErrorAction Stop
 
 # Build config arguments
 $configArgs = @{}
@@ -83,15 +124,29 @@ if ($TestPath) {
         $configArgs['TestPath'] = $resolvedPaths
     }
 }
+if ($Tag) {
+    $configArgs['Tag'] = $Tag
+}
+if ($PSBoundParameters.ContainsKey('ExcludeTag')) {
+    $configArgs['ExcludeTag'] = $ExcludeTag
+}
 
 $configuration = & $configScript @configArgs
 
-# Ensure PassThru and file output are enabled regardless of CI flag
+# The wrapper must write authoritative reports before choosing its exit code.
+$configuration.Run.Exit = $false
 $configuration.Run.PassThru = $true
 
 Write-Host "🧪 Running Pester tests..." -ForegroundColor Cyan
 if ($TestPath) {
     Write-Host "   Test paths: $($TestPath -join ', ')" -ForegroundColor Cyan
+}
+if ($Tag) {
+    Write-Host "   Tag filter: $($Tag -join ', ')" -ForegroundColor Cyan
+}
+if ($PSBoundParameters.ContainsKey('ExcludeTag')) {
+    $excludeDisplay = if ($ExcludeTag -and $ExcludeTag.Count -gt 0) { $ExcludeTag -join ', ' } else { '(none)' }
+    Write-Host "   ExcludeTag override: $excludeDisplay" -ForegroundColor Cyan
 }
 
 $result = Invoke-Pester -Configuration $configuration
@@ -109,6 +164,10 @@ $summary = [ordered]@{
 
 if ($CodeCoverage -and $result.CodeCoverage) {
     $summary['CoveragePercent'] = [math]::Round($result.CodeCoverage.CoveragePercent, 2)
+    $coverageTarget = $configuration.CodeCoverage.CoveragePercentTarget.Value
+    if ($null -ne $coverageTarget) {
+        $summary['CoverageTarget'] = [math]::Round([double]$coverageTarget, 2)
+    }
 }
 
 $summary | ConvertTo-Json -Depth 3 | Out-File -FilePath $summaryPath -Encoding utf8
@@ -155,7 +214,7 @@ if ($failures.Count -eq 0 -and $result.FailedCount -gt 0) {
     $failures = @(Get-FailedTests -Blocks $result.Containers)
 }
 
-$failures | ConvertTo-Json -Depth 5 | Out-File -FilePath $failuresPath -Encoding utf8
+ConvertTo-Json -InputObject @($failures) -Depth 5 | Out-File -FilePath $failuresPath -Encoding utf8
 
 # Report
 if ($result.FailedCount -gt 0) {

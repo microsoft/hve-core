@@ -1,10 +1,10 @@
 #!/usr/bin/env pwsh
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 # pester.config.ps1
 #
-# Purpose: Pester 5.x configuration for HVE-Core PowerShell testing
+# Purpose: Pester 6.x configuration for HVE-Core PowerShell testing
 # Author: HVE Core Team
 #
 
@@ -17,7 +17,14 @@ param(
     [switch]$CodeCoverage,
 
     [Parameter()]
-    [string[]]$TestPath = @("$PSScriptRoot")
+    [string[]]$TestPath = @("$PSScriptRoot"),
+
+    [Parameter()]
+    [Alias('IncludeTag')]
+    [string[]]$Tag,
+
+    [Parameter()]
+    [string[]]$ExcludeTag = @('Integration', 'Slow')
 )
 
 # Dynamically discover skill test directories when using the default TestPath.
@@ -26,8 +33,7 @@ param(
 if (-not $PSBoundParameters.ContainsKey('TestPath')) {
     $scriptRoot = Split-Path $PSScriptRoot -Parent
     $repoRoot = Split-Path $scriptRoot -Parent
-    $skillsPath = Join-Path $repoRoot '.github' 'skills'
-    if (Test-Path $skillsPath) {
+    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue)) {
         $skillTestDirs = @()
         foreach ($depth in @('*', '*/*')) {
             $pattern = Join-Path $skillsPath $depth 'tests'
@@ -49,7 +55,12 @@ $configuration.Run.PassThru = $true
 $configuration.Run.TestExtension = '.Tests.ps1'
 
 # Filter configuration
-$configuration.Filter.ExcludeTag = @('Integration', 'Slow')
+# When -ExcludeTag is omitted, the default @('Integration','Slow') applies.
+# Passing -ExcludeTag (including @()) replaces the default rather than appending.
+if ($Tag) {
+    $configuration.Filter.Tag = $Tag
+}
+$configuration.Filter.ExcludeTag = $ExcludeTag
 
 # Output configuration
 $configuration.Output.Verbosity = if ($CI.IsPresent) { 'Normal' } else { 'Detailed' }
@@ -70,7 +81,7 @@ if ($CodeCoverage.IsPresent) {
 
     # Resolve coverage paths explicitly - Join-Path with wildcards returns literal paths without file system expansion in Pester configuration
     $scriptRoot = Split-Path $PSScriptRoot -Parent
-    $coverageDirs = @('linting', 'security', 'lib', 'extension', 'plugins', 'collections', 'tests')
+    $coverageDirs = @('ci', 'linting', 'security', 'lib', 'extension', 'plugins', 'docs', 'tests')
 
     $coveragePaths = $coverageDirs | ForEach-Object {
         Get-ChildItem -Path (Join-Path $scriptRoot $_) -Include '*.ps1', '*.psm1' -Recurse -File -ErrorAction SilentlyContinue
@@ -82,8 +93,7 @@ if ($CodeCoverage.IsPresent) {
     # Skills live at .github/skills/<skill>/ or .github/skills/<collection>/<skill>/
     # so probe two fixed depths, matching test directory discovery above.
     $repoRoot = Split-Path $scriptRoot -Parent
-    $skillsPath = Join-Path $repoRoot '.github/skills'
-    if (Test-Path $skillsPath) {
+    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue)) {
         $skillRoots = @()
         foreach ($depth in @('*', '*/*')) {
             $pattern = Join-Path $skillsPath $depth 'scripts'
