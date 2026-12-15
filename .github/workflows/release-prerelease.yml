@@ -225,33 +225,20 @@ jobs:
     outputs:
       release-pr-branch: ${{ steps.release-pr.outputs.branch }}
     steps:
-      - name: Generate GitHub App Token (PR preparation)
-        id: app-token-pr
-        if: ${{ needs.validate-trigger.outputs.mode != 'managed' }}
+      - name: Generate GitHub App Token
+        id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          # Promotion runs only prepare a release PR and never create tags.
+          # The token gets only the permissions this job uses.
           permission-contents: write
           permission-pull-requests: write
-      - name: Generate GitHub App Token (managed tag creation)
-        id: app-token-managed
-        if: ${{ needs.validate-trigger.outputs.mode == 'managed' }}
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          # Managed tag creation needs workflows: write when the release branch's
-          # .github/workflows/ tree differs from main (GitHub git/refs API guard).
-          permission-contents: write
-          permission-pull-requests: write
-          permission-workflows: write
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          token: ${{ steps.app-token-managed.outputs.token || steps.app-token-pr.outputs.token }}
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-prerelease-config.json
           manifest-file: .release-please-prerelease-manifest.json
           target-branch: release/prerelease
@@ -270,7 +257,7 @@ jobs:
           EXPECTED_CHANNEL: PreRelease
           EXPECTED_SHA: ${{ github.sha }}
           EXPECTED_TAG: ${{ needs.validate-trigger.outputs.release-tag }}
-          GH_TOKEN: ${{ steps.app-token-managed.outputs.token || steps.app-token-pr.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
           ROOT_RELEASE_CREATED: ${{ steps.release.outputs.release_created }}
           ANY_RELEASE_CREATED: ${{ steps.release.outputs.releases_created }}
@@ -427,9 +414,8 @@ jobs:
   sync-release-pr:
     name: Sync Release Preparation Versions
     needs:
-      - validate-trigger
       - release-please
-    if: ${{ !cancelled() && !failure() && needs.validate-trigger.outputs.mode != 'managed' && needs.release-please.outputs.release-pr-branch != '' }}
+    if: ${{ !cancelled() && !failure() && needs.release-please.outputs.release-pr-branch != '' }}
     runs-on: ubuntu-24.04
     environment:
       name: release-governance
