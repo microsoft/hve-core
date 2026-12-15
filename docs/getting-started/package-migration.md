@@ -56,7 +56,7 @@ Follow this sequence whenever you upgrade plugins from the `microsoft/hve-core` 
 
 ### Replacing a Pinned Branch or Tag Registration
 
-There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag.
+There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. Some Copilot CLI versions (such as `0.0.407`) reject a `#ref` suffix on the marketplace source, so registrations on those client versions always follow `main`.
 
 Only when replacing an earlier pinned branch or tag registration so you track `main`:
 

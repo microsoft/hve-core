@@ -231,12 +231,19 @@ authorization, packaging, and attestation across three jobs:
    Release App principal, confirms the exact draft release and channel branch
    containment, and validates both active tag rulesets.
 2. `package` depends on `authorize` and holds only `contents: read`. It installs
-   dependencies fresh, runs channel-neutral `Prepare-Extension.ps1`, builds one
-   `.vsix` with `Package-Extension.ps1` (passing `-PreRelease` only for
-   PreRelease), verifies unpacked archive membership and SHA-256 hashes against
-   the registered core plugins and explicit support files via
-   `Test-ExtensionArchiveMembership.ps1`, generates per-VSIX and dependency
-   SPDX SBOMs, and uploads a digest-manifested attestation input artifact.
+   only the locked Marketplace publisher toolchain with lifecycle scripts disabled
+   (`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts`),
+   verifies the extracted toolchain tree digest against
+   `scripts/extension/marketplace-publisher/toolchain.sha256`, disables
+   PowerShell module caching (`enable-cache: 'false'`), runs channel-neutral
+   `Prepare-Extension.ps1`, builds one `.vsix` with `Package-Extension.ps1`
+   (passing `-PreRelease` only for PreRelease) using the pinned `vsce`
+   executable, runs unified `Test-ExtensionArchiveMembership.ps1` bound to the
+   event SHA (verifying a clean tracked checkout, committed blob bytes for the
+   independently computed expected inventory, regenerated `package.json` and
+   rendered README/changelog bytes, VSIX manifest XML, and `[Content_Types].xml`
+   in one archive walk), generates per-VSIX and dependency SPDX SBOMs, and
+   uploads a digest-manifested attestation input artifact.
 3. `attest` depends on `authorize` and `package`, receives the fixed-name VSIX
    and dependency SBOM through digest-checked transfers, and writes build
    provenance and SBOM attestations without checking out source or installing
@@ -248,10 +255,24 @@ Only `Package-Extension.ps1` accepts `-PreRelease`, and `Package-Extension.ps1 -
 still stages tracked files into `extension/` to validate staging before cleaning
 up the staged directories without invoking `vsce`.
 
-`release-vsix-publish.yml` sets `cache-mode: none`, so the post-tag producer
-and every workflow it calls, including the pinned signer, run without GitHub
-Actions cache access. Each release installs its dependencies fresh, and no
-cache written by another workflow can influence the signed VSIX.
+`setup-ps-modules` gates its module cache by event, mirroring `setup-uv`. With
+the default `enable-cache: auto`, it skips the cache on tag pushes and on
+`release`, `workflow_run`, and `pull_request_target` events, restores without
+saving on `merge_group`, and accepts `enable-cache: 'false'` to disable GitHub
+Actions cache restore and save explicitly. `Install-PSModules.ps1` verifies
+every pinned module copy against its lowercase SHA-256 content hash in
+`scripts/security/ps-module-versions.json` before import, whether installed
+fresh or restored locally.
+
+`release-vsix-publish.yml` passes `enable-cache: 'false'` to `setup-ps-modules`
+so release verification never restores or saves a module cache. Production
+`release-vsix-publish.yml` keeps the immutable signer pin
+`fc6017fd30d827d1fcc2182235709190435a44f3` (tagged `snapshot-20261207`), so the
+updated signer packaging, digest, cache-off, and source-bound archive checks
+activate in production only after an eligible signer commit lands on `main` and
+a reviewed follow-up updates the immutable pin across `release-vsix-publish.yml`,
+`extension-marketplace-publish.yml`, `scripts/security/accepted-signers.json`
+(retaining historical signers), extension tests, and verification guides.
 
 Stable releases attach the maintainer-reviewed `security/vex/hve-core.openvex.json`
 document alongside `dependencies.spdx.json` and attest both against the
@@ -283,18 +304,19 @@ and does not rebuild the extension.
 ### Required Tag Governance
 
 Tag governance is a mandatory activation prerequisite for post-tag production.
-Both tag rulesets were created on 2026-10-04 (Pacific time), are active,
-and target `refs/tags/v*` and `refs/tags/prerelease-v*`:
+Both tag rulesets are active and target `refs/tags/v*` and
+`refs/tags/prerelease-v*`. Their intended controls are:
 
-* `release-tags-creation-by-release-app` restricts creation only and grants a
-    bypass to the Release App
+* `release-tags-creation-by-release-app` restricts tag creation and grants a
+    bypass only to the Release App.
 * `release-tags-immutable` restricts updates, deletion, and force pushes with
-    no bypass
+    no bypass.
 
 No release has run under these rulesets yet. The provenance signer checks
-both rulesets before packaging, but its token cannot see bypass lists, so it
-cannot detect another actor added as a bypass. Before each release, a
-repository administrator completes this audit:
+visible rules on both rulesets before packaging, but the maintainer role cannot
+read `bypass_actors`, so API checks from non-administrators do not verify which
+actors hold bypass permission. Before each release, a repository administrator
+completes this audit:
 
 1. Open **Settings → Rules → Rulesets** for `microsoft/hve-core`.
 2. Confirm `release-tags-creation-by-release-app` is active and lists only the
@@ -578,6 +600,63 @@ publisher, which resolves the attesting workflow to the one constant both
 channels sign from. The publisher downloads the release asset, verifies its
 attestation against that signer, and publishes through Azure OIDC
 authentication.
+
+### Marketplace Approvals
+
+The publish workflow uses the `marketplace` environment. Live reads confirm
+required reviewers and the `main`, `v*`, and `prerelease-v*` deployment refs,
+while independent-review controls remain administrator-verified governance work:
+
+* Confirm the release-owner reviewer set is complete.
+* Confirm self-review prevention is enabled.
+* Confirm repository administrator bypass policy is enforced.
+
+A repository administrator must apply and re-read those settings before
+independent approval and admin bypass prevention are treated as enforced.
+
+### Publish Identity and Toolchain
+
+`extension-marketplace-publish.yml` authenticates to Azure without selecting a
+subscription (`allow-no-subscriptions: true`), and both channel callers pass
+only `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`. Keep the legacy Azure Reader role
+assignment and `AZURE_SUBSCRIPTION_ID` environment secret in place until an
+approved subscription-free publish succeeds, then remove them after separate
+owner verification.
+
+`prepare-publisher` installs `scripts/extension/marketplace-publisher/` with
+lifecycle scripts disabled (`npm ci --ignore-scripts`). Before `azure/login`,
+the no-checkout `publish` job verifies the extracted toolchain tree digest
+against `scripts/extension/marketplace-publisher/toolchain.sha256` read from the
+resolved protected `main` commit and confirms the installed `vsce` version.
+`toolchain.sha256` must exist on protected `main` before publishing with this
+workflow. Pull requests that change the publisher lockfile, helper, runtime pin,
+or consuming workflows fail the reusable `publisher-toolchain-digest` check in
+`pr-validation.yml` until the digest is recomputed on Linux x64, as described in
+the [validation guide](validation#dependency-audit-coverage).
+
+### Release Key Governance
+
+`RELEASE_APP_PRIVATE_KEY` exists only in the `release-governance` environment
+secret list and never at repository level. Every job that mints a release App
+token declares that environment. Key custody, rotation, and revocation of prior
+keys remain separately owned administrator operations following the
+[supply chain response runbook](../security/security-model#supply-chain-response-runbook).
+
+### Marketplace Release Watch
+
+`marketplace-release-watch.yml` runs hourly (minute 17 UTC) and on manual
+dispatch. Its read-only `verify-marketplace` job compares every listed
+Marketplace version of `ise-hve-essentials.hve-core` against published GitHub
+releases and verifies each new package's attestation against
+`scripts/security/accepted-signers.json`. Historical versions predating
+attestations are pinned by SHA-256 and documented reason in
+`scripts/security/marketplace-version-allowlist.json` after release-owner
+reconciliation. On a completed mismatch (when not cancelled), the separate
+`open-mismatch-issue` job (`issues: write`) opens or updates one neutral issue.
+Keep manual simulated-version drills separate from active real alerts so a drill
+never overwrites or closes a real incident issue. Escalate suspected real
+compromises privately through
+[SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md).
 
 ### Manual Fallback
 

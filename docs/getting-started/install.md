@@ -33,7 +33,7 @@ VS Code shows a session's harness at the start of its chat title. To switch, sta
 
 The `hve-core` plugin carries all four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas) and the Code Review canvas (`hve-core-code-review`). Choose [one or more focused plugins](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. Do not combine All (`hve-core`) with the core focused plugins.
 
-Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The marketplace registration follows `main`.
+Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The marketplace registration follows `main`, carries no release attestation, and does not support installer-level version pinning. For attested Marketplace release channels, install the [VS Code extension](#use-the-vs-code-extension) instead. See [Copilot Plugin limitations](methods/cli-plugins#limitations) for details.
 
 To install it in VS Code:
 

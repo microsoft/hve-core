@@ -29,7 +29,7 @@ Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick
 
 * Your team needs a pinned version → [Git Submodule](submodule)
 * Your repository should own and customize its copy → [Copy HVE Core Into Your Repository](../install#copy-hve-core-into-your-repository)
-* You want Marketplace release channels → [VS Code Extension](extension)
+* You need attested release packages or a Marketplace release channel → [VS Code Extension](extension)
 
 ## Prerequisites
 
@@ -108,7 +108,13 @@ After an update, run **Developer: Reload Window** in VS Code so new chat session
 
 ## Replace an Earlier Registration
 
-If you registered a release-channel or tag ref, such as `microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`, replace that registration so you follow `main`. The `release/prerelease` and `release/stable` branches hold extension release history and are not supported plugin sources, and a tag ref stays fixed at that tag.
+If you registered a release-channel or tag ref, such as
+`microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`,
+replace that registration so you follow `main`. The `release/prerelease` and
+`release/stable` branches hold extension release history and are not supported
+plugin sources, and a tag ref stays fixed at that tag. Some Copilot CLI versions
+(such as `0.0.407`) reject a `#ref` suffix on the marketplace source, so
+registrations on those client versions always follow the default branch, `main`.
 
 Before removing the old registration, inventory every installed plugin from that marketplace alias across user scope (`copilot plugin list`, `~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`) so you have a complete restoration plan.
 
@@ -168,7 +174,7 @@ Add `--disable-published` during `install` if you already have published `hve-co
 
 Direct local-path installation (`copilot plugin install ./path`, or **Chat: Install Plugin from Source** and the `+` button under **Plugins** in VS Code's Agent Customizations editor) is less suited for active development. Copilot CLI has deprecated direct local-path installs, and this route copies plugin files into `~/.copilot/installed-plugins/_direct/` instead of loading live edits from your checkout.
 
-For a Git URL, VS Code clones the repository and installs the plugin. A plugin installed from source in VS Code can be updated or uninstalled, but not enabled or disabled. [Peer Directory Clone](peer-clone) walks through setting up a clone that sits next to your project.
+For a Git URL, VS Code clones the repository and installs the plugin. A plugin installed from source in VS Code can be updated or uninstalled, but not enabled or disabled. For a fixed local copy, check out a reviewed tag in your clone before installing from source. A fixed local checkout stays at that ref until you check out another ref and differs from an attested Marketplace VSIX release. [Peer Directory Clone](peer-clone) walks through setting up a clone that sits next to your project.
 
 For a remote branch catalog, register `microsoft/hve-core#<branch-or-commit>` in a separate CLI profile and browse the `hve-core` marketplace. To check a local topic **without installing it**, start outside the checkout and run:
 
@@ -192,6 +198,8 @@ Each marketplace choice resolves to a different directory with its own `plugin.j
 ## Limitations
 
 * The registration follows `main`. It has no PreRelease or Stable channel and no published-release assurance.
+* Installer-level version pinning is not supported by VS Code plugin install steps, `copilot plugin install`, or `copilot plugin update`. Some Copilot CLI versions (such as `0.0.407`) reject a `#ref` suffix on marketplace sources, and any branch catalog or local tag checkout carries no release attestation.
+* For a pinned source checkout, use the [Git Submodule](submodule) method. For attested Marketplace release channels, install the [VS Code extension](extension), whose publish workflow verifies build-provenance attestations before uploading each channel's current release (the extension follows the current release of its selected channel rather than pinning an older version).
 * Installing the plugin next to another route, such as the extension or a declared clone, lists each skill and subagent more than once. Keep one route.
 * In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi` (for All) or `/hve-base:rpi` (for `hve-base`).
 

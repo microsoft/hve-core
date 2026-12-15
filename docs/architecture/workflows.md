@@ -81,6 +81,7 @@ flowchart TD
 | `security-scan.yml`                  | Push to main/develop                                                       | CodeQL security validation                                                                              |
 | `release-marketplace-stable.yml`     | Published Stable release, manual                                           | VS Code extension Marketplace publishing                                                                |
 | `release-marketplace-prerelease.yml` | Published PreRelease, manual                                               | VS Code extension pre-release publishing                                                                |
+| `marketplace-release-watch.yml`      | Hourly schedule (minute 17 UTC), manual                                    | Compares Marketplace versions with releases and verifies each new package's attestation                 |
 | `copilot-setup-steps.yml`            | Manual                                                                     | Coding agent environment setup                                                                          |
 | `devcontainer-change-log.yml`        | Push to main/develop                                                       | Logs devcontainer infrastructure file changes to the step summary                                       |
 | `devcontainer-lockfile-check.yml`    | Reusable                                                                   | Validates devcontainer lockfile integrity and SHA-256 pinning                                           |
@@ -127,6 +128,7 @@ Individual validation workflows called by orchestration workflows:
 | `gitleaks-scan.yml`                   | Secret detection scanning                                             | N/A (gitleaks direct)                                                                           |
 | `plugin-validation.yml`               | Plugin manifest, locator, and hook validation                         | `npm run plugin:validate`                                                                       |
 | `extension-marketplace-publish.yml`   | Extension marketplace publishing                                      | N/A                                                                                             |
+| `publisher-toolchain-digest.yml`      | Verify committed Marketplace publisher toolchain digest on Linux x64  | `bash scripts/extension/publisher-toolchain-digest.sh`                                          |
 | `python-lint.yml`                     | Python lint and format checks (ruff)                                  | `npm run lint:py`                                                                               |
 | `pytest-tests.yml`                    | Python unit tests                                                     | `npm run test:py`                                                                               |
 | `pip-audit.yml`                       | Python dependency auditing                                            | N/A (pip-audit direct)                                                                          |
@@ -152,7 +154,18 @@ Composite actions package reusable step sequences that workflows invoke directly
 | `setup-shellcheck` | Checksum-verified shellcheck install from the tool manifest | `uses: $/.github/actions/setup-shellcheck` |
 | `setup-zizmor`     | Checksum-verified zizmor install from the tool manifest     | `uses: $/.github/actions/setup-zizmor`     |
 
-The `setup-ps-modules` action caches modules keyed on `scripts/security/ps-module-versions.json` and retries installation with exponential backoff on PSGallery failures. Workflows that need PowerShell modules must use `uses: $/.github/actions/setup-ps-modules` instead of inline `Install-Module` steps, consistent with the convention recorded in `.github/copilot-instructions.md`.
+The `setup-ps-modules` action caches modules keyed on
+`scripts/security/ps-module-versions.json` and retries installation with
+exponential backoff on PSGallery failures. Its `enable-cache` input defaults to
+`auto`, mirroring `setup-uv`: it skips caching on tag pushes and `release`,
+`workflow_run`, and `pull_request_target` events, restores without saving on
+`merge_group`, and accepts `enable-cache: 'false'` on release-critical callers.
+Each pinned module is verified against its recorded lowercase SHA-256 content
+hash via `scripts/security/Modules/PSModuleHash.psm1` after both fresh
+installation and cache restore, before import. Workflows that need PowerShell
+modules must use `uses: $/.github/actions/setup-ps-modules` instead of inline
+`Install-Module` steps, consistent with
+`.github/instructions/workflows.instructions.md`.
 
 The `setup-uv` action installs the uv version and per-architecture SHA-256 recorded in `scripts/security/tool-checksums.json`, fails when the download or the installed version does not match, and caches the uv cache directory with `actions/cache`.
 Its default `enable-cache: auto` caches on GitHub-hosted runners except for `release`, tag `push`, `pull_request_target`, and `workflow_run` events, and `merge_group` runs restore without saving. Workflows must use it instead of `astral-sh/setup-uv`; `Test-ToolVersionConsistency.ps1` fails PR validation on any `astral-sh/setup-uv` step.
@@ -203,52 +216,64 @@ flowchart LR
 
 ### Jobs
 
-| Job                             | Reusable Workflow                     | Validates                                                    |
-|---------------------------------|---------------------------------------|--------------------------------------------------------------|
-| change-range                    | Inline                                | Immutable change range for changed-file lanes                |
-| spell-check                     | `spell-check.yml`                     | Spelling across all files                                    |
-| markdown-lint                   | `markdown-lint.yml`                   | Markdown formatting rules                                    |
-| table-format                    | `table-format.yml`                    | Markdown table structure                                     |
-| typescript-check                | `typescript-check.yml`                | TypeScript type checking                                     |
-| psscriptanalyzer                | `ps-script-analyzer.yml`              | PowerShell code quality                                      |
-| discover-node-projects          | Inline                                | Enumerates Node project directories (skills and slide decks) |
-| eval-contracts                  | `evals.yml`                           | Offline Vally 0.23.0 spec lint and behavioral contract tests |
-| python-lint                     | `python-lint.yml`                     | Python code quality, per project                             |
-| copyright-headers               | `copyright-headers.yml`               | Copyright header compliance                                  |
-| workflow-validation-scan        | `workflow-validation-scan.yml`        | Workflow parser, custom checks, and shellcheck               |
-| pester-tests                    | `pester-tests.yml`                    | PowerShell unit tests                                        |
-| pytest                          | `pytest-tests.yml`                    | Python unit tests, per project                               |
-| copilot-otel-runtime-tests      | `pytest-tests.yml`                    | Copilot OTEL runtime tests                                   |
-| node-tests                      | `node-tests.yml`                      | Node unit tests, per project (skills and slide decks)        |
-| accessibility-browser-smoke     | Inline                                | Accessibility runner contract tests, browser smoke test      |
-| fuzz-tests                      | `fuzz-tests.yml`                      | Fuzz harness runs, per project                               |
-| pip-audit                       | `pip-audit.yml`                       | Python dependency vulnerabilities                            |
-| docusaurus-tests                | `docusaurus-tests.yml`                | Documentation site build and tests                           |
-| frontmatter-validation          | `frontmatter-validation.yml`          | AI artifact metadata                                         |
-| adr-consistency-validation      | `adr-consistency-validation.yml`      | ADR consistency                                              |
-| ai-artifact-validation          | `ai-artifact-validation.yml`          | AI artifact structure                                        |
-| asset-docs-validation           | `asset-docs-validation.yml`           | Asset documentation                                          |
-| msdate-freshness                | `msdate-freshness-check.yml`          | `ms.date` freshness                                          |
-| plugin-validation               | `plugin-validation.yml`               | Plugin manifest, locator, hooks                              |
-| skill-validation                | `skill-validation.yml`                | Skill directory structure                                    |
-| link-lang-check                 | `link-lang-check.yml`                 | Link accessibility                                           |
-| markdown-link-check             | `markdown-link-check.yml`             | Broken links                                                 |
-| dependency-pinning-check        | `dependency-pinning-scan.yml`         | Dependency pinning                                           |
-| devcontainer-lockfile-check     | `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                              |
-| workflow-permissions-check      | `workflow-permissions-scan.yml`       | Workflow permission scopes                                   |
-| workflow-runner-check           | `workflow-runner-scan.yml`            | Workflow runner labels                                       |
-| dangerous-workflow-check        | `dangerous-workflow-scan.yml`         | Dangerous workflow patterns                                  |
-| action-version-consistency-scan | `action-version-consistency-scan.yml` | Action version consistency                                   |
-| tool-version-consistency-scan   | `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions                        |
-| action-pin-provenance-scan      | `action-pin-provenance-scan.yml`      | Action pins against upstream tags and history                |
-| zizmor-scan                     | `zizmor-scan.yml`                     | zizmor `pedantic` workflow audit                             |
-| gitleaks-scan                   | `gitleaks-scan.yml`                   | Secret detection                                             |
-| npm-audit                       | Inline                                | npm dependency vulnerabilities                               |
-| codeql                          | `codeql-analysis.yml`                 | Code security patterns                                       |
-| gate-completeness-check         | Inline                                | That the gate's `needs:` list covers every job               |
-| pr-validation-success           | Inline                                | Aggregates every validation job into one required check      |
+| Job                             | Reusable Workflow                     | Validates                                                                        |
+|---------------------------------|---------------------------------------|----------------------------------------------------------------------------------|
+| change-range                    | Inline (`Select-ChangedWork.ps1`)     | Immutable change range and project/job selection for changed-file lanes          |
+| osv-lockfile-gate               | Inline (`Test-OsvLockfileGate.ps1`)   | Malicious-package advisories (`MAL-`) in lockfiles before any dependency install |
+| publisher-toolchain-digest      | `publisher-toolchain-digest.yml`      | Committed Marketplace publisher toolchain digest against clean Linux x64 install |
+| spell-check                     | `spell-check.yml`                     | Spelling across all files                                                        |
+| markdown-lint                   | `markdown-lint.yml`                   | Markdown formatting rules                                                        |
+| table-format                    | `table-format.yml`                    | Markdown table structure                                                         |
+| typescript-check                | `typescript-check.yml`                | TypeScript type checking                                                         |
+| psscriptanalyzer                | `ps-script-analyzer.yml`              | PowerShell code quality                                                          |
+| discover-node-projects          | Inline                                | Enumerates Node project directories (skills and slide decks)                     |
+| eval-contracts                  | `evals.yml`                           | Offline Vally 0.23.0 spec lint and behavioral contract tests                     |
+| python-lint                     | `python-lint.yml`                     | Python code quality, per project                                                 |
+| copyright-headers               | `copyright-headers.yml`               | Copyright header compliance                                                      |
+| workflow-validation-scan        | `workflow-validation-scan.yml`        | Workflow parser, custom checks, and shellcheck                                   |
+| pester-tests                    | `pester-tests.yml`                    | PowerShell unit tests                                                            |
+| pytest                          | `pytest-tests.yml`                    | Python unit tests, per project                                                   |
+| copilot-otel-runtime-tests      | `pytest-tests.yml`                    | Copilot OTEL runtime tests                                                       |
+| node-tests                      | `node-tests.yml`                      | Node unit tests, per project (skills and slide decks)                            |
+| accessibility-browser-smoke     | Inline                                | Accessibility runner contract tests, browser smoke test                          |
+| fuzz-tests                      | `fuzz-tests.yml`                      | Fuzz harness runs, per project                                                   |
+| pip-audit                       | `pip-audit.yml`                       | Python dependency vulnerabilities                                                |
+| docusaurus-tests                | `docusaurus-tests.yml`                | Documentation site build and tests                                               |
+| frontmatter-validation          | `frontmatter-validation.yml`          | AI artifact metadata                                                             |
+| adr-consistency-validation      | `adr-consistency-validation.yml`      | ADR consistency                                                                  |
+| ai-artifact-validation          | `ai-artifact-validation.yml`          | AI artifact structure                                                            |
+| asset-docs-validation           | `asset-docs-validation.yml`           | Asset documentation                                                              |
+| msdate-freshness                | `msdate-freshness-check.yml`          | `ms.date` freshness                                                              |
+| plugin-validation               | `plugin-validation.yml`               | Plugin manifest, locator, hooks                                                  |
+| skill-validation                | `skill-validation.yml`                | Skill directory structure                                                        |
+| link-lang-check                 | `link-lang-check.yml`                 | Link accessibility                                                               |
+| markdown-link-check             | `markdown-link-check.yml`             | Broken links                                                                     |
+| dependency-pinning-check        | `dependency-pinning-scan.yml`         | Dependency pinning                                                               |
+| devcontainer-lockfile-check     | `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                                                  |
+| workflow-permissions-check      | `workflow-permissions-scan.yml`       | Workflow permission scopes                                                       |
+| workflow-runner-check           | `workflow-runner-scan.yml`            | Workflow runner labels                                                           |
+| dangerous-workflow-check        | `dangerous-workflow-scan.yml`         | Dangerous workflow patterns                                                      |
+| action-version-consistency-scan | `action-version-consistency-scan.yml` | Action version consistency                                                       |
+| tool-version-consistency-scan   | `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions                                            |
+| action-pin-provenance-scan      | `action-pin-provenance-scan.yml`      | Action pins against upstream tags and history                                    |
+| zizmor-scan                     | `zizmor-scan.yml`                     | zizmor `pedantic` workflow audit                                                 |
+| gitleaks-scan                   | `gitleaks-scan.yml`                   | Secret detection                                                                 |
+| npm-audit                       | Inline                                | npm dependency vulnerabilities                                                   |
+| codeql                          | `codeql-analysis.yml`                 | Code security patterns                                                           |
+| gate-completeness-check         | Inline                                | That the gate's `needs:` list covers every job                                   |
+| pr-validation-success           | Inline                                | Aggregates every validation job into one required check                          |
 
-The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. The `change-range` job runs `Select-ChangedWork.ps1` to preselect only affected project directories for dynamic matrix jobs (`python-lint`, `pytest`, `fuzz-tests`, `pip-audit`, `node-tests`) and to gate `eval-contracts` on eval, plugin, or linting changes while failing safe to full validation on invalid ranges or full-mode events.
+Every job that installs or restores dependencies waits for `osv-lockfile-gate`,
+enforced by `scripts/tests/security/Test-MergeQueueWorkflowContract.Tests.ps1`.
+Apart from that pre-install gate, validation jobs run in parallel so feedback
+stays fast. The `change-range` job runs `scripts/ci/Select-ChangedWork.ps1` to
+preselect affected project directories for dynamic matrix jobs (`python-lint`,
+`pytest`, `fuzz-tests`, `pip-audit`, `node-tests`), gate `eval-contracts` on
+eval, plugin, or linting changes, and select `publisher-toolchain-digest` on
+publisher, runtime, or consuming-workflow changes while failing safe to full
+validation on invalid ranges or full-mode events.
+
+Coverage uploads across `pytest-tests.yml`, `node-tests.yml`, `docusaurus-tests.yml`, and `pester-tests.yml` (separate unit and integration jobs) are isolated into five dedicated upload jobs holding `id-token: write`. Test execution jobs run with `contents: read` and no OIDC permission, uploading coverage artifacts for those isolated upload jobs to forward to Codecov without running project code, installs, or caches.
 
 For Node projects, discovery inspects skill directories under `.github/skills` and `plugins/*/skills`, extension directories under `.github/extensions` and `plugins/*/extensions`, `scripts/linting/workflow-validator`, and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`).
 While `node-tests` defaults to running only when JS-family files change, slide decks and `presentation-media-production` supply a custom `changed-paths-pattern` to also trigger on HTML, CSS, and JSON source changes.
@@ -321,12 +346,17 @@ and a best-effort dependency diff when a previous dependency SBOM is available.
 `extension-provenance-signer.yml` provides the signer path and separates duties
 across three jobs: `authorize`, `package`, and `attest`. Its `authorize` job
 runs under `release-governance` with `contents: read` to authenticate the exact
-release-tag push event, Release App principal, channel grammar, and active tag
-rulesets. Its `package` job installs dependencies and packages the extension
-with only `contents: read`. Its dependent privileged `attest` job receives the
-fixed-name VSIX and dependency SBOM through digest-checked transfers without
-installing dependencies or packaging the extension. No job both packages and
-signs.
+release-tag push event, Release App principal, channel grammar, and visible tag
+rulesets. Its `package` job runs with `contents: read`, installs the locked
+publisher toolchain with lifecycle scripts disabled, verifies the toolchain
+digest, disables PowerShell module caching, packages the extension, and runs
+unified `Test-ExtensionArchiveMembership.ps1` bound to the event SHA before
+SBOM generation. Its dependent privileged `attest` job receives the fixed-name
+VSIX and dependency SBOM through digest-checked transfers without installing
+dependencies or packaging the extension. No job both packages and signs.
+Production `release-vsix-publish.yml` stays pinned to immutable signer
+`fc6017fd30d827d1fcc2182235709190435a44f3` until a reviewed pin rotation after
+an eligible signer commit lands on `main`.
 
 Verification is cryptographic first, then semantic and fail closed. GitHub CLI
 verification authenticates the exact subject digest, signer workflow and
@@ -356,11 +386,13 @@ updated by release completion. Release branches, immutable tags, and published
 releases own release state and history.
 
 Tag governance is a mandatory activation prerequisite. Both rulesets are
-active: `release-tags-creation-by-release-app` restricts creation only and
-grants a bypass to the Release App, and `release-tags-immutable` restricts
-updates, deletion, and force pushes with no bypass. No release has run under
-them yet. The signer cannot see bypass lists, so an administrator audits them
-before each release (see the release process).
+active: `release-tags-creation-by-release-app` restricts tag creation, and
+`release-tags-immutable` restricts updates, deletion, and force pushes. The
+intended bypass policy is a creation bypass only for the Release App and no
+bypass for the immutable ruleset, but GitHub hides bypass actor lists from
+non-administrators. The signer checks the visible rules before packaging, and
+a repository administrator verifies both hidden bypass lists before each
+release (see the release process).
 
 This architecture does not establish SLSA Build Level 3. Future Stable and
 PreRelease releases still need successful runtime evidence, active governance
@@ -413,6 +445,19 @@ dispositions and acknowledgment removal conditions.
 
 The CodeQL threshold gate, the weekly code-scanning issue filer, and tracked exceptions follow the [code-scanning alert lifecycle](../security/code-scanning-alert-lifecycle.md). Alerts are resolved in code or configuration and never dismissed.
 
+### Marketplace Release Watch
+
+`marketplace-release-watch.yml` runs hourly at minute 17 UTC and on manual
+dispatch. Its read-only `verify-marketplace` job (`contents: read`,
+`attestations: read`) compares all listed Marketplace versions of
+`ise-hve-essentials.hve-core` against published GitHub releases and verifies
+each new package's attestation against `scripts/security/accepted-signers.json`
+(with historical versions pinned by SHA-256 in
+`scripts/security/marketplace-version-allowlist.json`). Verified versions are
+cached so unchanged packages are not rechecked unnecessarily. On a completed
+mismatch (when not cancelled), a separate `open-mismatch-issue` job holding
+`issues: write` opens or updates one neutral issue.
+
 ## Extension Publishing
 
 Both Marketplace entry workflows publish release assets selected by a
@@ -443,7 +488,14 @@ OIDC and `vsce`.
 
 ### Marketplace Build
 
-Both channel workflows check the catalog version and call the generic publisher for the single `hve-core` VSIX. The publisher validates inputs, downloads `hve-core-<version>.vsix`, verifies its lane-specific attestation, prepares the locked publisher toolchain from protected `main`, and publishes through Azure OIDC and `vsce`.
+Both channel workflows check the catalog version and call the generic publisher
+for the single `hve-core` VSIX. The publisher validates inputs, downloads
+`hve-core-<version>.vsix`, verifies its lane-specific attestation, prepares the
+locked publisher toolchain from protected `main` with lifecycle scripts disabled
+(`npm ci --ignore-scripts`), verifies the extracted tree digest against
+`scripts/extension/marketplace-publisher/toolchain.sha256` on protected `main`
+and checks the `vsce` version before Azure sign-in, and publishes through
+subscription-free Azure OIDC (`allow-no-subscriptions: true`) and `vsce`.
 
 Stable and PreRelease package the same root `plugin.json` membership into the same extension identity. Each selected branch or exact-tag snapshot carries its own root manifest, README, and LICENSE. The channel controls version, release source, and the VS Code Marketplace pre-release flag, not component inclusion.
 
@@ -498,7 +550,7 @@ Workflows invoke validation through npm scripts defined in `package.json`:
 | `lint:permissions`               | `Test-WorkflowPermissions.ps1`                                                    | workflow-permissions-scan.yml     |
 | `lint:ps-module-pins`            | `Test-PSModulePins.ps1`                                                           | Local                             |
 | `lint:dependency-pinning`        | `Test-DependencyPinning.ps1`                                                      | dependency-pinning-scan.yml       |
-| `audit:npm`                      | `audit-ci --config audit-ci.json`                                                 | pr-validation.yml                 |
+| `audit:npm`                      | `audit-ci --config audit-ci.json` across all 11 locked npm roots                  | pr-validation.yml                 |
 | `test:py`                        | `Invoke-PythonTests.ps1` (`uv run pytest`)                                        | pytest-tests.yml                  |
 | `test:extensions`                | `node --test` for `.github/extensions` and `plugins/*/extensions`                 | node-tests.yml                    |
 | `test:slides`                    | `node --test` for `presentation-media-production` slide tests                     | node-tests.yml                    |

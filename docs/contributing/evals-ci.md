@@ -51,13 +51,13 @@ npm --prefix evals run test:eval-contracts
 
 ## Required Secret (Funded Pilot Only)
 
-Model-backed pilot runs delegate to the `@github/copilot` CLI, which requires a GitHub credential exported as `COPILOT_GITHUB_TOKEN`.
+Model-backed pilot runs delegate to the `@github/copilot` CLI, which requires a GitHub credential exported as `COPILOT_GITHUB_TOKEN`. `.github/workflows/evals.yml` binds `COPILOT_GITHUB_TOKEN` only at the step level on the non-dry-run funded pilot execution step (`if: inputs.dry_run != true`). Offline contract checks, `npm ci` steps, baseline/case validation steps, and `--dry-run` planning runs (`if: inputs.dry_run == true`) never receive the secret.
 
 Configure the secret at the repository or organization level:
 
 * Settings -> Secrets and variables -> Actions -> New repository secret
 * Name: `COPILOT_GITHUB_TOKEN`
-* Value: a token from one of the accepted token types listed below.
+* Value: a token from one of the accepted token types listed below, confirmed by its owner to carry minimal scope.
 
 ## Token-Type Guidance
 
@@ -75,22 +75,36 @@ A GitHub App that mints an installation token in CI is the preferred target stat
 
 ## Per-Job COPILOT_HOME Isolation
 
-The `@github/copilot` CLI persists state under `COPILOT_HOME`, defaulting to `~/.copilot`. Export `COPILOT_HOME` to a job-local directory and opt out of telemetry in every funded pilot step:
+The `@github/copilot` CLI persists state under `COPILOT_HOME`, defaulting to `~/.copilot`. Export `COPILOT_HOME` to a job-local directory and opt out of telemetry in pilot steps, passing `COPILOT_GITHUB_TOKEN` only to the non-dry-run funded step:
 
 ```yaml
-env:
-  COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-  COPILOT_HOME: ${{ runner.temp }}/copilot-home
-  VALLY_TELEMETRY_OPTOUT: '1'
+- name: Run funded pilot dry run
+  if: inputs.dry_run == true
+  env:
+    COPILOT_HOME: ${{ runner.temp }}/copilot-home
+    VALLY_TELEMETRY_OPTOUT: '1'
+
+- name: Run funded pilot
+  if: inputs.dry_run != true
+  env:
+    COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+    COPILOT_HOME: ${{ runner.temp }}/copilot-home
+    VALLY_TELEMETRY_OPTOUT: '1'
 ```
 
 ## Fork PR Policy and Credential Boundary
 
-GitHub Actions does not expose repository secrets to fork pull requests. The `workflow_call` lane in `.github/workflows/evals.yml` accepts zero secrets and runs offline only. The funded pilot job runs strictly on `github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'` and never receives trigger traffic from pull requests, fork repositories, or merge groups.
+GitHub Actions does not expose repository secrets to fork pull requests. The
+`workflow_call` lane in `.github/workflows/evals.yml` accepts zero secrets and
+runs offline only. The funded pilot job enforces a direct-dispatch boundary
+(`github.event_name == 'workflow_dispatch' && github.workflow == 'Eval contracts' && github.ref == 'refs/heads/main'`),
+so neither pull requests, fork repositories, merge groups, nor a manual
+`workflow_dispatch` of `pr-validation.yml` on `main` (whose `workflow_call`
+inherits the caller's event name) can enter `funded-pilot`.
 
 ## Published Artifacts and Transcript Privacy
 
-Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories, raw corpus rows, and model logs, publishing only redacted aggregate counts.
+Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories, raw corpus rows, and model logs, publishing only redacted aggregate summaries such as `pilot-summary.json`.
 
 ## See Also
 
