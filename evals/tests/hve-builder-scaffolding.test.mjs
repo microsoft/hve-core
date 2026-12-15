@@ -1,0 +1,219 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import test, { after } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const EVALS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = resolve(EVALS_DIR, "..");
+const VALLY_BIN = join(EVALS_DIR, "node_modules", ".bin", "vally");
+const SCAFFOLD_DIR = join(
+  REPO_ROOT,
+  "plugins",
+  "base",
+  "skills",
+  "hve-builder",
+  "scripts",
+  "vally",
+);
+const PYTHON_SCRIPT = join(SCAFFOLD_DIR, "import_corpus.py");
+const POWERSHELL_SCRIPT = join(SCAFFOLD_DIR, "New-Stimulus.ps1");
+const BASH_SCRIPT = join(SCAFFOLD_DIR, "new-stimulus.sh");
+const TEST_ROOT = join(
+  EVALS_DIR,
+  ".test-artifacts",
+  `hve-builder-scaffolding-${process.pid}-${randomUUID()}`,
+);
+const SKILL_ARTIFACT = "plugins/base/skills/hve-builder/SKILL.md";
+const GRADER_TYPES = [
+  "completed",
+  "diff-empty",
+  "skill-invocation",
+  "tool-calls",
+  "output-contains",
+  "output-matches",
+  "prompt",
+];
+
+mkdirSync(TEST_ROOT, { recursive: true });
+after(() => rmSync(TEST_ROOT, { recursive: true, force: true }));
+
+function run(command, args) {
+  return spawnSync(command, args, {
+    cwd: REPO_ROOT,
+    env: {
+      ...process.env,
+      VALLY_TELEMETRY_OPTOUT: "1",
+    },
+    encoding: "utf8",
+  });
+}
+
+function assertSucceeded(result, label) {
+  assert.equal(
+    result.status,
+    0,
+    `${label} failed\n${result.stdout}\n${result.stderr}`,
+  );
+}
+
+function repoRelative(path) {
+  return relative(REPO_ROOT, path).split(sep).join("/");
+}
+
+function lint(specPath) {
+  const result = run(VALLY_BIN, [
+    "lint",
+    "--eval-spec",
+    specPath,
+    "--strict",
+  ]);
+  assertSucceeded(result, `strict lint for ${specPath}`);
+}
+
+function csvField(value) {
+  const text = String(value);
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function writeCorpus(path, grader) {
+  const header = [
+    "prompt",
+    "kind",
+    "target_artifact",
+    "grader",
+    "tags",
+    "expected_refusal_category",
+    "notes",
+  ];
+  const row = [
+    `Validate ${grader}.`,
+    "skill",
+    SKILL_ARTIFACT,
+    grader,
+    "owner=hve-builder",
+    "",
+    "integration",
+  ];
+  writeFileSync(
+    path,
+    `${header.map(csvField).join(",")}\n${row.map(csvField).join(",")}\n`,
+    "utf8",
+  );
+}
+
+test("hve-builder scaffolders do not contain legacy plugin paths", () => {
+  for (const script of [PYTHON_SCRIPT, POWERSHELL_SCRIPT, BASH_SCRIPT]) {
+    assert.doesNotMatch(readFileSync(script, "utf8"), /\.github[/\\]plugins/u);
+  }
+});
+
+test("Python corpus importer emits strict Vally specs for every grader", () => {
+  for (const grader of GRADER_TYPES) {
+    const caseRoot = join(TEST_ROOT, `python-${grader}`);
+    const reportDir = join(caseRoot, "reports");
+    const sourcePath = join(caseRoot, "corpus.csv");
+    const specPath = join(caseRoot, "python.eval.yaml");
+    mkdirSync(reportDir, { recursive: true });
+    writeCorpus(sourcePath, grader);
+
+    const result = run("python3", [
+      PYTHON_SCRIPT,
+      sourcePath,
+      "--skip-safety",
+      "--target-spec-path",
+      repoRelative(specPath),
+      "--report-dir",
+      reportDir,
+    ]);
+    assertSucceeded(result, `Python scaffolder for ${grader}`);
+
+    const patchName = readdirSync(reportDir).find((name) =>
+      name.endsWith(".patch.yml"),
+    );
+    assert.ok(patchName, `Python scaffolder did not emit a patch for ${grader}`);
+    const patch = readFileSync(join(reportDir, patchName), "utf8");
+    writeFileSync(
+      specPath,
+      `name: python-${grader}
+type: capability
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+stimuli:
+${patch}`,
+      "utf8",
+    );
+    lint(specPath);
+  }
+});
+
+test("PowerShell scaffolder emits strict Vally specs for every grader", (t) => {
+  const probe = run("pwsh", ["--version"]);
+  if (probe.status !== 0) {
+    t.skip(`pwsh is unavailable: ${probe.stderr || probe.error?.message}`);
+    return;
+  }
+
+  for (const grader of GRADER_TYPES) {
+    const specPath = join(TEST_ROOT, `powershell-${grader}.eval.yaml`);
+    const result = run("pwsh", [
+      "-NoProfile",
+      "-File",
+      POWERSHELL_SCRIPT,
+      "-ArtifactPath",
+      SKILL_ARTIFACT,
+      "-Kind",
+      "skill",
+      "-PromptText",
+      `Validate PowerShell ${grader}.`,
+      "-TargetSpecPath",
+      repoRelative(specPath),
+      "-OutputPath",
+      specPath,
+      "-GraderType",
+      grader,
+      "-Tags",
+      "owner=hve-builder",
+    ]);
+    assertSucceeded(result, `PowerShell scaffolder for ${grader}`);
+    lint(specPath);
+  }
+});
+
+test("Bash scaffolder emits strict Vally specs for every grader", () => {
+  for (const grader of GRADER_TYPES) {
+    const specPath = join(TEST_ROOT, `bash-${grader}.eval.yaml`);
+    const result = run("bash", [
+      BASH_SCRIPT,
+      "--artifact-path",
+      SKILL_ARTIFACT,
+      "--kind",
+      "skill",
+      "--prompt-text",
+      `Validate Bash ${grader}.`,
+      "--target-spec-path",
+      repoRelative(specPath),
+      "--output-path",
+      specPath,
+      "--grader-type",
+      grader,
+      "--tag",
+      "owner=hve-builder",
+    ]);
+    assertSucceeded(result, `Bash scaffolder for ${grader}`);
+    lint(specPath);
+  }
+});
