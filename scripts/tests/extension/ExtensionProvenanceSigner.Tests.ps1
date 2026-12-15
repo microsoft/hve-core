@@ -2,17 +2,20 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-$script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-    Select-Object -First 1).Source
-$script:SkipShellFixtureTests = -not $script:BashCommand
-if (-not $script:SkipShellFixtureTests) {
-    & $script:BashCommand -c 'command -v jq >/dev/null' 2>$null
-    $script:SkipShellFixtureTests = $LASTEXITCODE -ne 0
-}
+Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+$script:SkipShellFixtureTests = $script:ShellEnv.Skip
 
 BeforeAll {
-    $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1).Source
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+    $script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+    $script:BashCommand = $script:ShellEnv.BashPath
+    $script:GnuShimDir = if ($script:ShellEnv.BashPath) {
+        New-GnuToolShimDirectory -ShellEnvironment $script:ShellEnv
+    }
+    else {
+        $null
+    }
     $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     $script:SignerPath = Join-Path $script:RepositoryRoot '.github/workflows/extension-provenance-signer.yml'
     $script:SignerText = Get-Content -LiteralPath $script:SignerPath -Raw -Encoding utf8
@@ -92,7 +95,13 @@ BeforeAll {
                 if ($LASTEXITCODE -ne 0) {
                     throw 'Unable to make fixture commands executable'
                 }
-                $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$PATH"; bash ./step.sh' 2>&1
+                $ShimSegment = if ($script:GnuShimDir) {
+                    "$(Format-UnixPathForBash -Path $script:GnuShimDir):"
+                }
+                else {
+                    ''
+                }
+                $Output = & $script:BashCommand -c "source ./environment.sh; export PATH=`"`$PWD/bin:$ShimSegment`$PATH`"; bash ./step.sh" 2>&1
                 return [pscustomobject]@{
                     ExitCode = $LASTEXITCODE
                     Output   = [string]::Join("`n", [string[]]@($Output))
@@ -469,5 +478,11 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.ExitCode | Should -Not -Be 0
             $Result.Output | Should -Match $Error
         }
+    }
+}
+
+AfterAll {
+    if ($script:GnuShimDir -and (Test-Path -LiteralPath $script:GnuShimDir)) {
+        Remove-Item -LiteralPath $script:GnuShimDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

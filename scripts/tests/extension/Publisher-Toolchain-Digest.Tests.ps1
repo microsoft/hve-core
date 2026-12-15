@@ -2,46 +2,30 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# Digest cases run the bash implementations, which need Git Bash or Linux bash.
-$script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1).Source
-$script:SkipShellTests = -not $script:BashCommand
-if (-not $script:SkipShellTests) {
-    $null = & $script:BashCommand -c `
-        "command -v find >/dev/null && command -v sha256sum >/dev/null && command -v sort >/dev/null && command -v readlink >/dev/null && find . -maxdepth 0 -printf '%p' >/dev/null && printf test | sort -z >/dev/null && printf test | sha256sum >/dev/null && readlink --version >/dev/null" `
-        2>$null
-    $script:SkipShellTests = $LASTEXITCODE -ne 0
-}
+# Digest cases run the bash implementations, which need Bash 4+ and GNU coreutils/findutils.
+Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+$script:DigestShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('find', 'sha256sum', 'sort', 'readlink')
+$script:SkipShellTests = $script:DigestShellEnv.Skip
+$script:RawApiShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+$script:SkipRawApiTests = $script:RawApiShellEnv.Skip
 
 BeforeAll {
     Import-Module PowerShell-Yaml -ErrorAction Stop
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
 
-    $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1).Source
+    $script:DigestShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('find', 'sha256sum', 'sort', 'readlink')
+    $script:BashCommand = $script:DigestShellEnv.BashPath
+    $script:GnuShimDir = if ($script:DigestShellEnv.BashPath) {
+        New-GnuToolShimDirectory -ShellEnvironment $script:DigestShellEnv
+    }
+    else {
+        $null
+    }
     $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     $script:DigestScript = Join-Path $script:RepositoryRoot 'scripts/extension/publisher-toolchain-digest.sh'
     $script:CommittedDigestPath = Join-Path $script:RepositoryRoot 'scripts/extension/marketplace-publisher/toolchain.sha256'
     $script:PublishWorkflowPath = Join-Path $script:RepositoryRoot '.github/workflows/extension-marketplace-publish.yml'
     $script:DigestWorkflowPath = Join-Path $script:RepositoryRoot '.github/workflows/publisher-toolchain-digest.yml'
-
-    function ConvertTo-BashPath {
-        <#
-        .SYNOPSIS
-        Converts a Windows path to the forward-slash form that bash accepts.
-        .PARAMETER Path
-        Path to convert.
-        .OUTPUTS
-        [string] Forward-slash path.
-        #>
-        [CmdletBinding()]
-        [OutputType([string])]
-        param(
-            [Parameter(Mandatory = $true)]
-            [string]$Path
-        )
-
-        return $Path -replace '\\', '/'
-    }
 
     function Invoke-DigestScript {
         <#
@@ -64,14 +48,23 @@ BeforeAll {
             [string]$ExpectedFile
         )
 
-        $arguments = @((ConvertTo-BashPath -Path $script:DigestScript), (ConvertTo-BashPath -Path $Root))
+        $arguments = @((Format-UnixPathForBash -Path $script:DigestScript), (Format-UnixPathForBash -Path $Root))
         if ($ExpectedFile) {
-            $arguments += @('--expected', (ConvertTo-BashPath -Path $ExpectedFile))
+            $arguments += @('--expected', (Format-UnixPathForBash -Path $ExpectedFile))
         }
-        $output = & $script:BashCommand @arguments 2>&1
-        return [pscustomobject]@{
-            ExitCode = $LASTEXITCODE
-            Output   = [string]::Join("`n", [string[]]@($output))
+        $previousPath = $env:PATH
+        if ($script:GnuShimDir) {
+            $env:PATH = "$script:GnuShimDir$([IO.Path]::PathSeparator)$previousPath"
+        }
+        try {
+            $output = & $script:BashCommand @arguments 2>&1
+            return [pscustomobject]@{
+                ExitCode = $LASTEXITCODE
+                Output   = [string]::Join("`n", [string[]]@($output))
+            }
+        }
+        finally {
+            $env:PATH = $previousPath
         }
     }
 
@@ -142,14 +135,18 @@ BeforeAll {
 
         $stepPath = Join-Path $WorkingDirectory 'step.sh'
         [IO.File]::WriteAllText($stepPath, ($Body -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
+        $effectiveEnvironment = @{} + $Environment
+        if ($script:GnuShimDir -and -not $effectiveEnvironment.ContainsKey('PATH')) {
+            $effectiveEnvironment['PATH'] = "$script:GnuShimDir$([IO.Path]::PathSeparator)$env:PATH"
+        }
         $previousEnvironment = @{}
-        foreach ($name in $Environment.Keys) {
+        foreach ($name in $effectiveEnvironment.Keys) {
             $existing = [Environment]::GetEnvironmentVariable($name)
             $previousEnvironment[$name] = [pscustomobject]@{
                 Exists = $null -ne $existing
                 Value = $existing
             }
-            Set-Item -Path "Env:$name" -Value ([string]$Environment[$name])
+            Set-Item -Path "Env:$name" -Value ([string]$effectiveEnvironment[$name])
         }
         try {
             Push-Location -LiteralPath $WorkingDirectory
@@ -163,7 +160,7 @@ BeforeAll {
                 Pop-Location
             }
         } finally {
-            foreach ($name in $Environment.Keys) {
+            foreach ($name in $effectiveEnvironment.Keys) {
                 if ($previousEnvironment[$name].Exists) {
                     Set-Item -Path "Env:$name" -Value $previousEnvironment[$name].Value
                 }
@@ -172,6 +169,12 @@ BeforeAll {
                 }
             }
         }
+    }
+}
+
+AfterAll {
+    if ($script:GnuShimDir -and (Test-Path -LiteralPath $script:GnuShimDir)) {
+        Remove-Item -LiteralPath $script:GnuShimDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -357,10 +360,7 @@ Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
         $rejected.Output | Should -Match 'does not match the committed digest'
     }
 
-    It 'Rejects malformed raw API digest bytes' `
-        -Skip:(-not $script:BashCommand -or -not (
-            Get-Command jq -CommandType Application -ErrorAction SilentlyContinue
-        )) {
+    It 'Rejects malformed raw API digest bytes' -Skip:$script:SkipRawApiTests {
         $publish = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
         $step = @($publish['jobs']['validate-inputs']['steps'] |
                 Where-Object { $_['name'] -eq 'Validate publication inputs' }) |
@@ -397,6 +397,9 @@ esac
             [Text.UTF8Encoding]::new($false)
         )
         chmod +x $fakeGh
+        $pathEntries = @($bin)
+        if ($script:GnuShimDir) { $pathEntries += $script:GnuShimDir }
+        $pathEntries += $env:PATH
         $environment = @{
             GH_TOKEN = 'fixture-token'
             INPUT_TAG = 'v2.4.6'
@@ -404,7 +407,7 @@ esac
             REPOSITORY = 'microsoft/hve-core'
             RUNNER_TEMP = $runnerTemp
             GITHUB_OUTPUT = Join-Path $root 'github-output'
-            PATH = "$bin$([IO.Path]::PathSeparator)$env:PATH"
+            PATH = ($pathEntries -join [IO.Path]::PathSeparator)
             TOOLCHAIN_RESPONSE = $responsePath
         }
 

@@ -125,12 +125,13 @@ function Get-ChangedTestFilesCore {
             continue
         }
 
-        # Map source file to test file by name convention
+        # Map source file to test files by name convention (exact or split suffix)
         $fileName = [System.IO.Path]::GetFileNameWithoutExtension($file)
         $testFileName = "$fileName.Tests.ps1"
+        $splitTestPattern = "$fileName.*.Tests.ps1"
 
         foreach ($candidate in $allDiscoveredTests) {
-            if ($candidate.Name -eq $testFileName) {
+            if ($candidate.Name -eq $testFileName -or $candidate.Name -like $splitTestPattern) {
                 $testPaths += $candidate.FullName
             }
         }
