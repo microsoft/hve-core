@@ -2,12 +2,11 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
+    $script:DiscoveryShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+    $script:AssetShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('pwsh')
     $script:WorkflowDirectory = Get-PackagingWorkflowDirectory
 }
 
@@ -63,7 +62,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $discovery | Should -Match 'absent after exactly 12'
     }
 
-    It 'Discovers the exact draft after bounded absence retries' -Skip:$script:SkipShellFixtureTests {
+    It 'Discovers the exact draft after bounded absence retries' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -81,7 +81,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.GithubOutput | Should -Match 'release-state=draft'
     }
 
-    It 'Classifies an exact published PreRelease without rebuilding artifacts' -Skip:$script:SkipShellFixtureTests {
+    It 'Classifies an exact published PreRelease without rebuilding artifacts' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -99,7 +100,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.GithubOutput | Should -Match 'release-state=published'
     }
 
-    It 'Fails release discovery immediately on an API error' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery immediately on an API error' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @('[[]]') -ApiFailureAttempt 1 -Environment @{
@@ -114,7 +116,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'Release discovery API failed on attempt 1'
     }
 
-    It 'Fails release discovery on a malformed API response' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery on a malformed API response' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @('{"not":"an-array"}') -Environment @{
@@ -129,7 +132,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'malformed response on attempt 1'
     }
 
-    It 'Fails release discovery when slurped pagination returns no pages' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery when slurped pagination returns no pages' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @('[]') -Environment @{
@@ -144,7 +148,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'malformed response on attempt 1'
     }
 
-    It 'Fails release discovery when a later slurped page is malformed' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery when a later slurped page is malformed' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @('[[ ],{"not":"a-page"}]') -Environment @{
@@ -159,7 +164,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'malformed response on attempt 1'
     }
 
-    It 'Finds an exact release on page two' -Skip:$script:SkipShellFixtureTests {
+    It 'Finds an exact release on page two' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -177,7 +183,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.GithubOutput | Should -Match 'release-id=123'
     }
 
-    It 'Fails release discovery when a tag matches multiple releases' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery when a tag matches multiple releases' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -194,7 +201,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'matches 2 GitHub releases'
     }
 
-    It 'Fails release discovery when the release target differs from the tag source' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery when the release target differs from the tag source' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $release = '[{"id":123,"tag_name":"v3.4.0","target_commitish":"2222222222222222222222222222222222222222","draft":true,"prerelease":false}]'
@@ -209,7 +217,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'release target .* does not match tag event commit'
     }
 
-    It 'Fails release discovery when channel and prerelease state disagree' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery when channel and prerelease state disagree' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -225,7 +234,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'prerelease state true does not match Stable'
     }
 
-    It 'Repairs and verifies a still-draft PreRelease prerelease flag' -Skip:$script:SkipShellFixtureTests {
+    It 'Repairs and verifies a still-draft PreRelease prerelease flag' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -246,11 +256,12 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.GithubOutput | Should -Match 'release-state=draft'
     }
 
-    It 'Rejects failed still-draft PreRelease recheck <Name>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects failed still-draft PreRelease recheck <Name>' -ForEach @(
         @{ Name = 'published state'; Draft = $false; PreRelease = $true; Target = '1111111111111111111111111111111111111111' }
         @{ Name = 'prerelease state'; Draft = $true; PreRelease = $false; Target = '1111111111111111111111111111111111111111' }
         @{ Name = 'target state'; Draft = $true; PreRelease = $true; Target = '2222222222222222222222222222222222222222' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -274,7 +285,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'failed prerelease flag verification'
     }
 
-    It 'Does not patch a published PreRelease with the wrong prerelease flag' -Skip:$script:SkipShellFixtureTests {
+    It 'Does not patch a published PreRelease with the wrong prerelease flag' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -291,7 +303,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'Published .* prerelease state false does not match PreRelease'
     }
 
-    It 'Does not patch a Stable draft marked as a PreRelease' -Skip:$script:SkipShellFixtureTests {
+    It 'Does not patch a Stable draft marked as a PreRelease' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -308,7 +321,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'prerelease state true does not match Stable'
     }
 
-    It 'Fails release discovery after exactly twelve absent observations' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails release discovery after exactly twelve absent observations' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DiscoveryShellEnv) { return }
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
         $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @('[[]]') -Environment @{
@@ -350,7 +364,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         [string]$script:ReleaseProducer['jobs']['validate-release']['permissions']['attestations'] | Should -BeExactly 'read'
     }
 
-    It 'Executes published verification with the validated source SHA' -Skip:$script:SkipShellFixtureTests {
+    It 'Executes published verification with the validated source SHA' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AssetShellEnv) { return }
         $step = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
             -StepName 'Verify published release assets'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -378,7 +393,8 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'ExpectedSignerSha a2f0596280bff57996c534091194cbc92e73a472'
     }
 
-    It 'Fails published verification when the source SHA binding is absent' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails published verification when the source SHA binding is absent' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AssetShellEnv) { return }
         $step = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
             -StepName 'Verify published release assets'
         $version = '3.4.0'

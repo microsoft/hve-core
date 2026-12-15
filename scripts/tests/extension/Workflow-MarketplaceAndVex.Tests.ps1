@@ -2,17 +2,11 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-$script:PythonCommand = (Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1).Source
-$script:SkipVexPythonFixtureTests = -not $script:PythonCommand
-
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
-    $script:PythonCommand = (Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1).Source
+    $script:ReleaseNotesShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('python3')
+    $script:PythonCommand = $script:ReleaseNotesShellEnv.Tools['python3']
     $script:PackagingWorkflow = Get-PackagingWorkflowList
 }
 
@@ -231,7 +225,8 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $notes | Should -Not -Match 'Until statements are added|carries no vulnerability assessments'
     }
 
-    It 'Applies one byte-stable managed verification block across sequential reruns' -Skip:$script:SkipShellFixtureTests {
+    It 'Applies one byte-stable managed verification block across sequential reruns' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ReleaseNotesShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-vsix-publish.yml') `
             -JobName 'append-verification-notes' -StepName 'Append verification section to release notes'
         $initial = "Release-please prose.`n`nMaintainer prose.`n"
@@ -247,7 +242,8 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $twice.EditCount | Should -Be 2
     }
 
-    It 'Replaces one managed block while preserving surrounding prose exactly' -Skip:$script:SkipShellFixtureTests {
+    It 'Replaces one managed block while preserving surrounding prose exactly' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ReleaseNotesShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-vsix-publish.yml') `
             -JobName 'append-verification-notes' -StepName 'Append verification section to release notes'
         $prefix = "Before managed block.`n`n"
@@ -261,19 +257,21 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $result.Body | Should -Not -Match '>old<'
     }
 
-    It 'Rejects malformed managed marker state <Name> before editing' -Skip:$script:SkipShellFixtureTests -ForEach @(
-        @{ Name = 'lone start'; Body = 'before<!-- hve-core:verification:start -->after' }
-        @{ Name = 'lone end'; Body = 'before<!-- hve-core:verification:end -->after' }
-        @{ Name = 'reversed'; Body = '<!-- hve-core:verification:end --><!-- hve-core:verification:start -->' }
-        @{ Name = 'unknown marker'; Body = '<!-- hve-core:verification:begin --><!-- hve-core:verification:end -->' }
-        @{ Name = 'nested markers'; Body = '<!-- hve-core:verification:start --><!-- hve-core:verification:start --><!-- hve-core:verification:end --><!-- hve-core:verification:end -->' }
-        @{ Name = 'duplicate pairs'; Body = '<!-- hve-core:verification:start --><!-- hve-core:verification:end --><!-- hve-core:verification:start --><!-- hve-core:verification:end -->' }
+    It 'Rejects malformed managed marker state <Name> before editing' -ForEach @(
+        @{ Name = 'lone start'; Body = 'before<!-- hve-core:verification:start -->after'; ExpectedError = 'verification markers are malformed: start=1, end=0' }
+        @{ Name = 'lone end'; Body = 'before<!-- hve-core:verification:end -->after'; ExpectedError = 'verification markers are malformed: start=0, end=1' }
+        @{ Name = 'reversed'; Body = '<!-- hve-core:verification:end --><!-- hve-core:verification:start -->'; ExpectedError = 'verification markers are reversed' }
+        @{ Name = 'unknown marker'; Body = '<!-- hve-core:verification:begin --><!-- hve-core:verification:end -->'; ExpectedError = 'unknown verification marker' }
+        @{ Name = 'nested markers'; Body = '<!-- hve-core:verification:start --><!-- hve-core:verification:start --><!-- hve-core:verification:end --><!-- hve-core:verification:end -->'; ExpectedError = 'verification markers are malformed: start=2, end=2' }
+        @{ Name = 'duplicate pairs'; Body = '<!-- hve-core:verification:start --><!-- hve-core:verification:end --><!-- hve-core:verification:start --><!-- hve-core:verification:end -->'; ExpectedError = 'verification markers are malformed: start=2, end=2' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ReleaseNotesShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-vsix-publish.yml') `
             -JobName 'append-verification-notes' -StepName 'Append verification section to release notes'
         $result = Invoke-ReleaseNotesShellStep -Body ([string]$step['run']) -InitialBody $Body
 
-        $result.ExitCode | Should -Not -Be @(0)
+        [int[]]$result.ExitCode | Should -Be @(1)
+        $result.Output | Should -Match $ExpectedError
         $result.EditCount | Should -Be 0
         $result.Body | Should -BeExactly $Body
     }
@@ -424,7 +422,8 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
         [string]$diffStep['run'] | Should -Not -Match '\$\{\{'
     }
 
-    It 'Fails closed for a missing scan file' -Skip:$script:SkipVexPythonFixtureTests {
+    It 'Fails closed for a missing scan file' {
+        if (-not $script:PythonCommand) { if ($IsLinux) { throw 'Missing required python3 interpreter' }; Set-ItResult -Skipped -Because 'Missing required python3 interpreter'; return }
         $result = Invoke-VexDiffPythonFixture -Root $TestDrive -CreateScanFile $false
 
         $result.ExitCode | Should -Not -Be 0
@@ -432,7 +431,7 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
         $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
     }
 
-    It 'Fails closed for <Name>' -Skip:$script:SkipVexPythonFixtureTests -ForEach @(
+    It 'Fails closed for <Name>' -ForEach @(
         @{ Name = 'an empty scan file'; ScanContent = ''; ScanExitCode = '0' }
         @{ Name = 'truncated scan JSON'; ScanContent = '{"results": ['; ScanExitCode = '0' }
         @{ Name = 'malformed scan JSON'; ScanContent = 'not json'; ScanExitCode = '0' }
@@ -446,6 +445,7 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
             ScanExitCode = '0'
         }
     ) {
+        if (-not $script:PythonCommand) { if ($IsLinux) { throw 'Missing required python3 interpreter' }; Set-ItResult -Skipped -Because 'Missing required python3 interpreter'; return }
         $result = Invoke-VexDiffPythonFixture -Root $TestDrive `
             -ScanContent $ScanContent -ScanExitCode $ScanExitCode
 
@@ -454,10 +454,11 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
         $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
     }
 
-    It 'Fails closed for <Name>' -Skip:$script:SkipVexPythonFixtureTests -ForEach @(
+    It 'Fails closed for <Name>' -ForEach @(
         @{ Name = 'a missing VEX document'; CreateVexFile = $false; VexContent = '' }
         @{ Name = 'a malformed VEX document'; CreateVexFile = $true; VexContent = 'not json' }
     ) {
+        if (-not $script:PythonCommand) { if ($IsLinux) { throw 'Missing required python3 interpreter' }; Set-ItResult -Skipped -Because 'Missing required python3 interpreter'; return }
         $result = Invoke-VexDiffPythonFixture -Root $TestDrive `
             -CreateVexFile $CreateVexFile -VexContent $VexContent
 
@@ -466,7 +467,8 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
         $result.GithubOutput | Should -Not -Match '(?m)^count=0\r?$'
     }
 
-    It 'Reports a valid clean scan as verified' -Skip:$script:SkipVexPythonFixtureTests {
+    It 'Reports a valid clean scan as verified' {
+        if (-not $script:PythonCommand) { if ($IsLinux) { throw 'Missing required python3 interpreter' }; Set-ItResult -Skipped -Because 'Missing required python3 interpreter'; return }
         $result = Invoke-VexDiffPythonFixture -Root $TestDrive
 
         $result.ExitCode | Should -Be 0
@@ -474,7 +476,8 @@ Describe 'VEX detection fail-closed contract' -Tag 'Unit', 'VexDetection' {
         $result.GithubOutput | Should -Match '(?m)^count=0\r?$'
     }
 
-    It 'Reports only vulnerabilities without a terminal VEX statement' -Skip:$script:SkipVexPythonFixtureTests {
+    It 'Reports only vulnerabilities without a terminal VEX statement' {
+        if (-not $script:PythonCommand) { if ($IsLinux) { throw 'Missing required python3 interpreter' }; Set-ItResult -Skipped -Because 'Missing required python3 interpreter'; return }
         $scan = @'
 {"results":[{"source":{"path":"package-lock.json"},"packages":[{"package":{"name":"left-pad","version":"1.2.3"},"groups":[],"vulnerabilities":[{"id":"CVE-2026-0001","aliases":[]},{"id":"CVE-2026-0002","aliases":[]}]}]}]}
 '@

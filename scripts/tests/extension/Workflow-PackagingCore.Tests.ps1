@@ -2,12 +2,10 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
+    $script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
     $script:RepositoryRoot = Get-PackagingRepositoryRoot
     $script:WorkflowDirectory = Get-PackagingWorkflowDirectory
 }
@@ -135,7 +133,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
             Should -BeLessThan $names.IndexOf('Install packaging toolchain')
     }
 
-    It 'Accepts a source-ref equal to the run commit before checkout' -Skip:$script:SkipShellFixtureTests {
+    It 'Accepts a source-ref equal to the run commit before checkout' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'package' -StepName 'Validate source ref'
         $result = Invoke-WorkflowShellStep -Body ([string]$step['run']) -TemplateVersion '3.3.0' -Environment @{
@@ -145,7 +144,7 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.ExitCode | Should -Be 0
     }
 
-    It 'Rejects malformed source-ref <SourceRef> before checkout' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects malformed source-ref <SourceRef> before checkout' -ForEach @(
         @{ SourceRef = '' }
         @{ SourceRef = '-branch' }
         @{ SourceRef = 'bad..ref' }
@@ -156,6 +155,7 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         @{ SourceRef = 'ABCDEF1111111111111111111111111111111111' }
         @{ SourceRef = '2222222222222222222222222222222222222222' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'package' -StepName 'Validate source ref'
         $result = Invoke-WorkflowShellStep -Body ([string]$step['run']) -TemplateVersion '3.3.0' -Environment @{
@@ -166,7 +166,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'source-ref'
     }
 
-    It 'Fails a committed template version mismatch in extension-provenance-signer.yml' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails a committed template version mismatch in extension-provenance-signer.yml' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'package' -StepName 'Validate packaging inputs'
         $result = Invoke-WorkflowShellStep -Body ([string]$step['run']) -TemplateVersion '3.3.0' -Environment @{
@@ -178,7 +179,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'is 3\.3\.0 but the caller requested 3\.5\.0'
     }
 
-    It 'Fails a blank version in extension-provenance-signer.yml' -Skip:$script:SkipShellFixtureTests {
+    It 'Fails a blank version in extension-provenance-signer.yml' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'package' -StepName 'Validate packaging inputs'
         $result = Invoke-WorkflowShellStep -Body ([string]$step['run']) -TemplateVersion '3.3.0' -Environment @{

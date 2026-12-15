@@ -2,18 +2,12 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-# Digest cases run the bash implementations, which need Bash 4+ and GNU coreutils/findutils.
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:DigestShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('find', 'sha256sum', 'sort', 'readlink')
-$script:SkipShellTests = $script:DigestShellEnv.Skip
-$script:RawApiShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
-$script:SkipRawApiTests = $script:RawApiShellEnv.Skip
-
 BeforeAll {
     Import-Module PowerShell-Yaml -ErrorAction Stop
     Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
 
     $script:DigestShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('find', 'sha256sum', 'sort', 'readlink')
+    $script:RawApiShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
     $script:BashCommand = $script:DigestShellEnv.BashPath
     $script:GnuShimDir = if ($script:DigestShellEnv.BashPath) {
         New-GnuToolShimDirectory -ShellEnvironment $script:DigestShellEnv
@@ -139,16 +133,16 @@ BeforeAll {
         if ($script:GnuShimDir -and -not $effectiveEnvironment.ContainsKey('PATH')) {
             $effectiveEnvironment['PATH'] = "$script:GnuShimDir$([IO.Path]::PathSeparator)$env:PATH"
         }
-        $previousEnvironment = @{}
-        foreach ($name in $effectiveEnvironment.Keys) {
-            $existing = [Environment]::GetEnvironmentVariable($name)
-            $previousEnvironment[$name] = [pscustomobject]@{
-                Exists = $null -ne $existing
-                Value = $existing
-            }
-            Set-Item -Path "Env:$name" -Value ([string]$effectiveEnvironment[$name])
-        }
+        $previousEnvironment = [ordered]@{}
         try {
+            foreach ($name in $effectiveEnvironment.Keys) {
+                $existing = [Environment]::GetEnvironmentVariable($name)
+                $previousEnvironment[$name] = [pscustomobject]@{
+                    Exists = $null -ne $existing
+                    Value  = $existing
+                }
+                Set-Item -Path "Env:$name" -Value ([string]$effectiveEnvironment[$name])
+            }
             Push-Location -LiteralPath $WorkingDirectory
             try {
                 $output = & $script:BashCommand ./step.sh 2>&1
@@ -160,7 +154,7 @@ BeforeAll {
                 Pop-Location
             }
         } finally {
-            foreach ($name in $effectiveEnvironment.Keys) {
+            foreach ($name in $previousEnvironment.Keys) {
                 if ($previousEnvironment[$name].Exists) {
                     Set-Item -Path "Env:$name" -Value $previousEnvironment[$name].Value
                 }
@@ -184,7 +178,8 @@ Describe 'Publisher toolchain digest script' -Tag 'Unit' {
         New-ToolchainFixture -Root $script:Tree
     }
 
-    It 'Prints one SHA-256 digest that is the same on every run' -Skip:$script:SkipShellTests {
+    It 'Prints one SHA-256 digest that is the same on every run' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $first = Invoke-DigestScript -Root $script:Tree
         $second = Invoke-DigestScript -Root $script:Tree
         $first.ExitCode | Should -Be 0
@@ -192,32 +187,41 @@ Describe 'Publisher toolchain digest script' -Tag 'Unit' {
         $second.Output | Should -BeExactly $first.Output
     }
 
-    It 'Gives the same digest for trees built in reverse creation order' -Skip:$script:SkipShellTests {
+    It 'Gives the same digest for trees built in reverse creation order' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $reversed = Join-Path $TestDrive 'reversed'
         New-ToolchainFixture -Root $reversed -ReverseOrder
         (Invoke-DigestScript -Root $reversed).Output |
             Should -BeExactly (Invoke-DigestScript -Root $script:Tree).Output
     }
 
-    It 'Changes when file content changes' -Skip:$script:SkipShellTests {
+    It 'Changes when file content changes' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $before = (Invoke-DigestScript -Root $script:Tree).Output
         Add-Content -LiteralPath (Join-Path $script:Tree 'node_modules/alpha/index.js') -Value '// changed'
         (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
     }
 
-    It 'Changes when a file is renamed' -Skip:$script:SkipShellTests {
+    It 'Changes when a file is renamed' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $before = (Invoke-DigestScript -Root $script:Tree).Output
         Rename-Item -LiteralPath (Join-Path $script:Tree 'node_modules/beta/index.js') -NewName 'main.js'
         (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
     }
 
-    It 'Ignores npm''s hidden lockfile' -Skip:$script:SkipShellTests {
+    It 'Ignores npm''s hidden lockfile' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $before = (Invoke-DigestScript -Root $script:Tree).Output
         Set-Content -LiteralPath (Join-Path $script:Tree 'node_modules/.package-lock.json') -Value '{"lockfileVersion":3,"packages":{}}' -NoNewline
         (Invoke-DigestScript -Root $script:Tree).Output | Should -BeExactly $before
     }
 
-    It 'Covers symbolic link targets' -Skip:($script:SkipShellTests -or $IsWindows) {
+    It 'Covers symbolic link targets' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Symbolic link target fixture requires a Unix host'
+            return
+        }
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $bin = Join-Path $script:Tree 'node_modules/.bin'
         New-Item -ItemType Directory -Path $bin -Force | Out-Null
         New-Item -ItemType SymbolicLink -Path (Join-Path $bin 'tool') -Target '../alpha/index.js' | Out-Null
@@ -227,7 +231,8 @@ Describe 'Publisher toolchain digest script' -Tag 'Unit' {
         (Invoke-DigestScript -Root $script:Tree).Output | Should -Not -BeExactly $before
     }
 
-    It 'Fails closed when node_modules is absent' -Skip:$script:SkipShellTests {
+    It 'Fails closed when node_modules is absent' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         Remove-Item -LiteralPath (Join-Path $script:Tree 'node_modules') -Recurse -Force
         $result = Invoke-DigestScript -Root $script:Tree
         $result.ExitCode | Should -Be 1
@@ -239,14 +244,17 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
     BeforeEach {
         $script:Tree = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
         New-ToolchainFixture -Root $script:Tree
-        $script:Digest = (Invoke-DigestScript -Root $script:Tree).Output
+        if ($script:DigestShellEnv.CanRun) {
+            $script:Digest = (Invoke-DigestScript -Root $script:Tree).Output
+        }
         $script:Committed = Join-Path $TestDrive ([guid]::NewGuid().ToString('n') + '.sha256')
     }
 
     It 'Passes when the committed digest matches the tree <Name>' -ForEach @(
         @{ Name = 'without a trailing LF'; Suffix = '' }
         @{ Name = 'with one trailing LF'; Suffix = "`n" }
-    ) -Skip:$script:SkipShellTests {
+    ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         [IO.File]::WriteAllText(
             $script:Committed,
             "$($script:Digest)$Suffix",
@@ -255,7 +263,8 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         (Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed).ExitCode | Should -Be 0
     }
 
-    It 'Fails and reports both digests when the committed digest differs' -Skip:$script:SkipShellTests {
+    It 'Fails and reports both digests when the committed digest differs' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         [IO.File]::WriteAllText(
             $script:Committed,
             ('0' * 64),
@@ -267,7 +276,8 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         $result.Output | Should -Match $script:Digest
     }
 
-    It 'Rejects a committed value that is not a SHA-256 digest' -Skip:$script:SkipShellTests {
+    It 'Rejects a committed value that is not a SHA-256 digest' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         [IO.File]::WriteAllText(
             $script:Committed,
             'not-a-digest',
@@ -278,7 +288,8 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         $result.Output | Should -Match 'does not hold a SHA-256 digest'
     }
 
-    It 'Rejects whitespace outside one optional trailing newline' -Skip:$script:SkipShellTests {
+    It 'Rejects whitespace outside one optional trailing newline' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         [IO.File]::WriteAllText($script:Committed, "$($script:Digest)`n`n", [Text.UTF8Encoding]::new($false))
 
         $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
@@ -287,7 +298,8 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         $result.Output | Should -Match 'does not hold a SHA-256 digest'
     }
 
-    It 'Rejects a trailing NUL byte' -Skip:$script:SkipShellTests {
+    It 'Rejects a trailing NUL byte' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $digestBytes = [Text.Encoding]::ASCII.GetBytes($script:Digest)
         $nulBytes = [byte[]]::new($digestBytes.Length + 1)
         [Array]::Copy($digestBytes, $nulBytes, $digestBytes.Length)
@@ -299,7 +311,8 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         $result.Output | Should -Match 'does not hold a SHA-256 digest'
     }
 
-    It 'Rejects an uppercase digest' -Skip:$script:SkipShellTests {
+    It 'Rejects an uppercase digest' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         [IO.File]::WriteAllText($script:Committed, $script:Digest.ToUpperInvariant(), [Text.UTF8Encoding]::new($false))
 
         $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
@@ -335,14 +348,12 @@ Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
             }) | Should -HaveCount 1
     }
 
-    It 'Accepts the extracted toolchain only when it matches the committed digest' -Skip:$script:SkipShellTests {
+    It 'Accepts the extracted toolchain only when it matches the committed digest' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:DigestShellEnv) { return }
         $publish = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
         $step = @($publish['jobs']['publish']['steps'] | Where-Object { $_['name'] -eq 'Verify publisher toolchain digest' }) |
             Select-Object -First 1
-        if (-not $step) {
-            Set-ItResult -Skipped -Because 'extension-marketplace-publish.yml is updated by a later port wave'
-            return
-        }
+        $step | Should -Not -BeNullOrEmpty
         $body = [string]$step['run']
 
         $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
@@ -360,7 +371,8 @@ Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
         $rejected.Output | Should -Match 'does not match the committed digest'
     }
 
-    It 'Rejects malformed raw API digest bytes' -Skip:$script:SkipRawApiTests {
+    It 'Rejects malformed raw API digest bytes' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:RawApiShellEnv) { return }
         $publish = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
         $step = @($publish['jobs']['validate-inputs']['steps'] |
                 Where-Object { $_['name'] -eq 'Validate publication inputs' }) |

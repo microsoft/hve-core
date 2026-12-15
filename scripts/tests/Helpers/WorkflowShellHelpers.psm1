@@ -199,29 +199,73 @@ function Resolve-GnuToolCommand {
     return $null
 }
 
-function Get-WorkflowShellEnvironment {
+function Resolve-Sha256SumSpec {
     <#
     .SYNOPSIS
-    Probes Bash 4+ and required workflow-step CLI utilities and computes skip metadata.
-    .DESCRIPTION
-    Resolves Bash 4+ and each requested utility. On Linux hosts, Skip is always $false
-    so missing tools fail loudly in CI rather than skipping tests silently. On macOS
-    and Windows hosts, Skip is $true only when one or more required tools are unavailable,
-    and SkipReason names the missing tools explicitly.
-    .PARAMETER RequiredTools
-    Required CLI tools alongside Bash 4+ (supported: jq, pwsh, find, sha256sum, sort, readlink).
-    .PARAMETER IsLinuxHost
-    Overrides Linux host detection for deterministic unit testing.
-    .PARAMETER BashPathOverride
-    Optional explicit Bash path override for deterministic unit testing.
+    Resolves sha256sum via native GNU/system sha256sum or shasum -a 256 fallback.
+    .PARAMETER BashPath
+    Optional resolved Bash executable path used to locate sibling Git Bash utilities on Windows.
     .OUTPUTS
-    [pscustomobject] Environment object with BashPath, Tools, MissingTools, CanRun, Skip, and SkipReason.
+    [pscustomobject] Spec with Path and PrefixArgs, or $null when unavailable.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $false)]
-        [ValidateSet('jq', 'pwsh', 'find', 'sha256sum', 'sort', 'readlink')]
+        [string]$BashPath
+    )
+
+    $native = Resolve-GnuToolCommand -ToolName 'sha256sum' -BashPath $BashPath
+    if ($native) {
+        return [pscustomobject]@{
+            Path       = $native
+            PrefixArgs = [string[]]@()
+        }
+    }
+
+    $shasumCandidates = Get-UniqueCandidatePaths -CommandNames @('shasum') -LiteralPaths @('/usr/bin/shasum')
+    foreach ($candidate in $shasumCandidates) {
+        try {
+            $null = 'test' | & $candidate -a 256 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                return [pscustomobject]@{
+                    Path       = $candidate
+                    PrefixArgs = [string[]]@('-a', '256')
+                }
+            }
+        }
+        catch {
+            continue
+        }
+    }
+
+    return $null
+}
+
+function Get-WorkflowShellEnvironment {
+    <#
+    .SYNOPSIS
+    Probes Bash 4+ and required workflow-step CLI utilities and computes skip metadata.
+    .DESCRIPTION
+    Resolves Bash 4+ and each requested utility, including shasum -a 256 fallback for
+    sha256sum before deciding whether to skip. On Linux hosts, Skip is always $false
+    so missing tools fail loudly in CI rather than skipping tests silently. On macOS
+    and Windows hosts, Skip is $true only when one or more required tools are unavailable,
+    and SkipReason names the missing tools explicitly.
+    .PARAMETER RequiredTools
+    Required CLI tools alongside Bash 4+ (supported: jq, pwsh, python3, find, sha256sum, sort, readlink).
+    .PARAMETER IsLinuxHost
+    Overrides Linux host detection for deterministic unit testing.
+    .PARAMETER BashPathOverride
+    Optional explicit Bash path override for deterministic unit testing.
+    .OUTPUTS
+    [pscustomobject] Environment object with BashPath, Tools, ToolArgs, MissingTools, CanRun, Skip, and SkipReason.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('jq', 'pwsh', 'python3', 'find', 'sha256sum', 'sort', 'readlink')]
         [string[]]$RequiredTools = @('jq', 'pwsh', 'find', 'sha256sum'),
 
         [Parameter(Mandatory = $false)]
@@ -241,13 +285,52 @@ function Get-WorkflowShellEnvironment {
     }
 
     $tools = [ordered]@{}
+    $toolArgs = [ordered]@{}
     $missing = [System.Collections.Generic.List[string]]::new()
     if (-not $bashPath) {
         $missing.Add('bash (>= 4)')
     }
 
-    $gnuToolSet = @('find', 'sha256sum', 'sort', 'readlink')
+    $gnuToolSet = @('find', 'sort', 'readlink')
     foreach ($tool in ($RequiredTools | Select-Object -Unique)) {
+        if ($tool -eq 'sha256sum') {
+            $shaSpec = Resolve-Sha256SumSpec -BashPath $bashPath
+            if ($shaSpec) {
+                $tools['sha256sum'] = $shaSpec.Path
+                $toolArgs['sha256sum'] = [string[]]@($shaSpec.PrefixArgs)
+            }
+            else {
+                $missing.Add('sha256sum')
+            }
+            continue
+        }
+
+        if ($tool -eq 'python3') {
+            $resolvedPython = $null
+            if ($bashPath) {
+                try {
+                    $shellPython = (& $bashPath -c 'command -v python3' 2>$null | Select-Object -First 1)
+                    if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace([string]$shellPython)) {
+                        $resolvedPython = ([string]$shellPython).Trim()
+                    }
+                }
+                catch {
+                    $resolvedPython = $null
+                }
+            }
+            if (-not $resolvedPython) {
+                $resolvedPython = (Get-Command -Name 'python3' -CommandType Application -ErrorAction SilentlyContinue |
+                        Select-Object -First 1).Source
+            }
+            if ($resolvedPython) {
+                $tools['python3'] = $resolvedPython
+            }
+            else {
+                $missing.Add('python3')
+            }
+            continue
+        }
+
         $resolved = if ($gnuToolSet -contains $tool) {
             Resolve-GnuToolCommand -ToolName $tool -BashPath $bashPath
         }
@@ -270,16 +353,69 @@ function Get-WorkflowShellEnvironment {
         ''
     }
     else {
-        "Missing required workflow shell tools: $($missing -join ', '). Install on macOS with: brew install bash findutils coreutils jq"
+        "Missing required workflow shell tools: $($missing -join ', '). Install on macOS with: brew install bash findutils coreutils jq python3"
     }
 
     return [pscustomobject]@{
         BashPath     = $bashPath
         Tools        = $tools
+        ToolArgs     = $toolArgs
         MissingTools = [string[]]@($missing)
         CanRun       = $canRun
         Skip         = $skip
         SkipReason   = $skipReason
+    }
+}
+
+function Test-SkipWorkflowShellFixture {
+    <#
+    .SYNOPSIS
+    Handles skip or fail-loud prerequisite checks inside a Pester It block.
+    .DESCRIPTION
+    Calls Set-ItResult -Skipped -Because with the explicit missing-tool reason on
+    non-Linux hosts when required tools are absent. Throws immediately on Linux
+    when required tools are missing so CI failures stay explicit.
+    .PARAMETER ShellEnvironment
+    Object returned by Get-WorkflowShellEnvironment.
+    .OUTPUTS
+    [bool] $true when the test was marked skipped and the caller should return.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$ShellEnvironment
+    )
+
+    if ($ShellEnvironment.Skip) {
+        Set-ItResult -Skipped -Because $ShellEnvironment.SkipReason
+        return $true
+    }
+    if (-not $ShellEnvironment.CanRun) {
+        throw $ShellEnvironment.SkipReason
+    }
+    return $false
+}
+
+function Invoke-ChmodExecutable {
+    <#
+    .SYNOPSIS
+    Marks the specified POSIX shim files executable on Unix hosts.
+    .PARAMETER Paths
+    Exact file paths created by this call to mark executable.
+    .OUTPUTS
+    [void]
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$Paths
+    )
+
+    & chmod +x @Paths
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to mark GNU tool shims executable (exit $LASTEXITCODE)"
     }
 }
 
@@ -290,8 +426,9 @@ function New-GnuToolShimDirectory {
     .DESCRIPTION
     Populates a temporary or caller-supplied directory with POSIX wrapper scripts
     that delegate bash, find, sha256sum, sort, and readlink to the verified executables
-    in ShellEnvironment. Prepending this directory behind any fixture-specific bin
-    directory lets Ubuntu workflow-step Bash fixtures run cleanly on macOS.
+    in ShellEnvironment. Refuses to overwrite colliding wrapper names in an existing
+    directory, sets executable mode only on files created by this call, and rolls back
+    created directories or files if any write or chmod step fails.
     .PARAMETER ShellEnvironment
     Object returned by Get-WorkflowShellEnvironment.
     .PARAMETER Path
@@ -317,44 +454,80 @@ function New-GnuToolShimDirectory {
         $Path
     }
 
-    New-Item -ItemType Directory -Path $shimDir -Force | Out-Null
-
-    $mappings = [ordered]@{}
+    $planned = [ordered]@{}
     if ($ShellEnvironment.BashPath) {
-        $mappings['bash'] = [string]$ShellEnvironment.BashPath
-    }
-    foreach ($toolName in @('find', 'sha256sum', 'sort', 'readlink')) {
-        if ($ShellEnvironment.Tools -and $ShellEnvironment.Tools.Contains($toolName)) {
-            $mappings[$toolName] = [string]$ShellEnvironment.Tools[$toolName]
+        $planned['bash'] = [pscustomobject]@{
+            Target     = [string]$ShellEnvironment.BashPath
+            PrefixArgs = [string[]]@()
         }
     }
 
-    if (-not $mappings.Contains('sha256sum') -and (Test-Path -LiteralPath '/usr/bin/shasum' -PathType Leaf)) {
-        $shasumShim = "#!/bin/sh`nexec '/usr/bin/shasum' -a 256 `"`$@`"`n"
-        [IO.File]::WriteAllText((Join-Path $shimDir 'sha256sum'), $shasumShim, [Text.UTF8Encoding]::new($false))
+    $toolArgs = if ($ShellEnvironment.PSObject.Properties['ToolArgs'] -and $ShellEnvironment.ToolArgs) {
+        $ShellEnvironment.ToolArgs
+    }
+    else {
+        @{}
     }
 
-    $createdFiles = [System.Collections.Generic.List[string]]::new()
-    foreach ($entry in $mappings.GetEnumerator()) {
-        $unixTarget = Format-UnixPathForBash -Path $entry.Value
-        $escapedTarget = $unixTarget.Replace("'", "'""'""'")
-        $wrapper = "#!/bin/sh`nexec '$escapedTarget' `"`$@`"`n"
-        $shimFile = Join-Path $shimDir $entry.Key
-        [IO.File]::WriteAllText($shimFile, $wrapper, [Text.UTF8Encoding]::new($false))
-        $createdFiles.Add($shimFile)
-    }
-
-    if (-not $IsWindows -and ($createdFiles.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $shimDir 'sha256sum') -PathType Leaf))) {
-        $allShims = @(Get-ChildItem -LiteralPath $shimDir -File | Select-Object -ExpandProperty FullName)
-        if ($allShims.Count -gt 0) {
-            & chmod +x @allShims
-            if ($LASTEXITCODE -ne 0) {
-                throw "Failed to mark GNU tool shims executable in $shimDir"
+    foreach ($toolName in @('find', 'sha256sum', 'sort', 'readlink')) {
+        if ($ShellEnvironment.Tools -and $ShellEnvironment.Tools.Contains($toolName)) {
+            $prefixArgs = if ($toolArgs.Contains($toolName)) { [string[]]@($toolArgs[$toolName]) } else { [string[]]@() }
+            $planned[$toolName] = [pscustomobject]@{
+                Target     = [string]$ShellEnvironment.Tools[$toolName]
+                PrefixArgs = $prefixArgs
             }
         }
     }
 
-    return $shimDir
+    $dirExisted = Test-Path -LiteralPath $shimDir -PathType Container
+    if ($dirExisted) {
+        foreach ($wrapperName in $planned.Keys) {
+            $candidateFile = Join-Path $shimDir $wrapperName
+            if (Test-Path -LiteralPath $candidateFile) {
+                throw "Refusing to overwrite existing shim '$wrapperName' in '$shimDir'"
+            }
+        }
+    }
+
+    $createdDir = $false
+    $createdFiles = [System.Collections.Generic.List[string]]::new()
+    try {
+        if (-not $dirExisted) {
+            New-Item -ItemType Directory -Path $shimDir -Force | Out-Null
+            $createdDir = $true
+        }
+
+        foreach ($entry in $planned.GetEnumerator()) {
+            $unixTarget = Format-UnixPathForBash -Path $entry.Value.Target
+            $escapedTarget = $unixTarget.Replace("'", "'""'""'")
+            $argFragment = ''
+            if ($entry.Value.PrefixArgs.Count -gt 0) {
+                $escapedArgs = @($entry.Value.PrefixArgs | ForEach-Object { "'" + ([string]$_).Replace("'", "'""'""'") + "'" })
+                $argFragment = ' ' + ($escapedArgs -join ' ')
+            }
+            $wrapper = "#!/bin/sh`nexec '$escapedTarget'$argFragment `"`$@`"`n"
+            $shimFile = Join-Path $shimDir $entry.Key
+            [IO.File]::WriteAllText($shimFile, $wrapper, [Text.UTF8Encoding]::new($false))
+            $createdFiles.Add($shimFile)
+        }
+
+        if (-not $IsWindows -and $createdFiles.Count -gt 0) {
+            Invoke-ChmodExecutable -Paths @($createdFiles)
+        }
+
+        return $shimDir
+    }
+    catch {
+        if ($createdDir) {
+            Remove-Item -LiteralPath $shimDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        else {
+            foreach ($createdFile in $createdFiles) {
+                Remove-Item -LiteralPath $createdFile -Force -ErrorAction SilentlyContinue
+            }
+        }
+        throw
+    }
 }
 
 Export-ModuleMember -Function @(
@@ -363,4 +536,5 @@ Export-ModuleMember -Function @(
     'New-GnuToolShimDirectory'
     'Resolve-Bash4Command'
     'Resolve-GnuToolCommand'
+    'Test-SkipWorkflowShellFixture'
 )

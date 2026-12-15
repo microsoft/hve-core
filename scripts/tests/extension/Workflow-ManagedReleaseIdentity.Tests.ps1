@@ -2,12 +2,10 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
+    $script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
 }
 
 Describe 'Managed release identity postconditions' -Tag 'Unit' {
@@ -51,7 +49,7 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         [string]$sync['run'] | Should -Match 'is not a managed release preparation branch'
     }
 
-    It 'Rejects unsuffixed and arbitrary managed branches in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects unsuffixed and arbitrary managed branches in <Workflow>' -ForEach @(
         @{
             Workflow       = 'release-prerelease.yml'
             ManagedBranch  = 'release-please--branches--release/prerelease--components--prerelease'
@@ -63,6 +61,7 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
             UnsuffixedHead = 'release-please--branches--release/stable'
         }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name $Workflow
         $capture = [string](Get-NamedJobStep -Document $document -JobName 'release-please' `
                 -StepName 'Capture release preparation branch')['run']
@@ -131,10 +130,11 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $run | Should -Not -Match '/releases/tags/'
     }
 
-    It 'Accepts exact current-run creation in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Accepts exact current-run creation in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; Channel = 'PreRelease'; Tag = 'prerelease-v3.5.0'; Draft = $true; PreRelease = $false }
         @{ Workflow = 'release-stable-publish.yml'; Channel = 'Stable'; Tag = 'v3.4.0'; Draft = $true; PreRelease = $false }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name $Workflow
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -161,10 +161,11 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.ExitCode | Should -Be 0
     }
 
-    It 'Accepts an exact completed rerun in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Accepts an exact completed rerun in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; Channel = 'PreRelease'; Tag = 'prerelease-v3.5.0'; PreRelease = $true }
         @{ Workflow = 'release-stable-publish.yml'; Channel = 'Stable'; Tag = 'v3.4.0'; PreRelease = $false }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name $Workflow
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -191,7 +192,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.ExitCode | Should -Be 0
     }
 
-    It 'Finds an exact managed draft on page two' -Skip:$script:SkipShellFixtureTests {
+    It 'Finds an exact managed draft on page two' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -213,7 +215,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.ExitCode | Should -Be 0
     }
 
-    It 'Rejects a zero-match managed release discovery' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects a zero-match managed release discovery' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -234,7 +237,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'returned match count 0'
     }
 
-    It 'Rejects a duplicate managed release discovery' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects a duplicate managed release discovery' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -256,10 +260,11 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'returned match count 2'
     }
 
-    It 'Rejects a managed release whose target differs in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects a managed release whose target differs in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; Channel = 'PreRelease'; Tag = 'prerelease-v3.5.0' }
         @{ Workflow = 'release-stable-publish.yml'; Channel = 'Stable'; Tag = 'v3.4.0' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name $Workflow
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -287,10 +292,11 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'does not target managed merge'
     }
 
-    It 'Rejects a published release with the wrong channel state in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects a published release with the wrong channel state in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; Channel = 'PreRelease'; Tag = 'prerelease-v3.5.0'; PreRelease = $false }
         @{ Workflow = 'release-stable-publish.yml'; Channel = 'Stable'; Tag = 'v3.4.0'; PreRelease = $true }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name $Workflow
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -317,10 +323,11 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.ExitCode | Should -Not -Be 0
     }
 
-    It 'Rejects a managed release with a <Name> id' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects a managed release with a <Name> id' -ForEach @(
         @{ Name = 'missing'; IdJson = '' }
         @{ Name = 'non-numeric'; IdJson = '"107"' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -343,7 +350,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'release has an invalid id'
     }
 
-    It 'Rejects a malformed slurped release page' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects a malformed slurped release page' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -364,7 +372,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'malformed response'
     }
 
-    It 'Rejects a managed release list API error' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects a managed release list API error' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -385,7 +394,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.Output | Should -Match 'release lookup API failed'
     }
 
-    It 'Rejects tag API failures without using the tag release endpoint' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects tag API failures without using the tag release endpoint' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
@@ -405,7 +415,8 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $result.ExitCode | Should -Not -Be 0
     }
 
-    It 'Rejects inconsistent current-run output cardinality' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects inconsistent current-run output cardinality' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'

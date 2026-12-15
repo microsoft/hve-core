@@ -89,10 +89,12 @@ if ($CodeCoverage.IsPresent) {
     $scriptRoot = Split-Path $PSScriptRoot -Parent
     $coverageDirs = @('ci', 'linting', 'security', 'lib', 'extension', 'plugins', 'docs', 'tests')
 
+    # Exclude test files and test-only helper/mock/fixture modules under scripts/tests/.
     $coveragePaths = $coverageDirs | ForEach-Object {
         Get-ChildItem -Path (Join-Path $scriptRoot $_) -Include '*.ps1', '*.psm1' -Recurse -File -ErrorAction SilentlyContinue
     } | Where-Object {
-        $_.FullName -notmatch '\.Tests\.ps1$'
+        $_.FullName -notmatch '\.Tests\.ps1$' -and
+        $_.FullName -notmatch '[\\/]tests[\\/].*\.psm1$'
     } | Select-Object -ExpandProperty FullName
 
     # Resolve skill script coverage paths recursively from repo root, excluding

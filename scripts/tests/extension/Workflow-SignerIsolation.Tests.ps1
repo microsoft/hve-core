@@ -2,12 +2,11 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-
 BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
+    $script:AuthShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+    $script:AttestShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'find', 'sha256sum')
     $script:RepositoryRoot = Get-PackagingRepositoryRoot
     $script:WorkflowDirectory = Get-PackagingWorkflowDirectory
 }
@@ -112,7 +111,8 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $newSignerCallers | Should -HaveCount 1
     }
 
-    It 'Accepts the exact Release App and active tag rulesets before packaging' -Skip:$script:SkipShellFixtureTests {
+    It 'Accepts the exact Release App and active tag rulesets before packaging' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $result = Invoke-ReleaseAuthorizationShellStep -Body ([string]$step['run']) `
@@ -122,7 +122,8 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $result.Output | Should -Not -Match 'bypass list not visible'
     }
 
-    It 'Accepts hidden bypass lists when the app reports its own bypass state' -Skip:$script:SkipShellFixtureTests {
+    It 'Accepts hidden bypass lists when the app reports its own bypass state' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $creation = $script:CreationRuleset -replace ',"bypass_actors":\[[^\]]*\]', ''
@@ -137,7 +138,8 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $result.Output | Should -Match '::notice::release-tags-immutable: bypass list not visible to this token'
     }
 
-    It 'Rejects an unexpected release actor before packaging' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects an unexpected release actor before packaging' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $environment = @{} + $script:AuthorizationEnvironment
@@ -149,13 +151,14 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $result.Output | Should -Match 'expected Release App principal'
     }
 
-    It 'Rejects invalid exact draft release state <Name> before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects invalid exact draft release state <Name> before packaging' -ForEach @(
         @{ Name = 'absent'; Releases = '[]' }
         @{ Name = 'duplicate'; Releases = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false},{"id":202,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false}]' }
         @{ Name = 'wrong target'; Releases = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"2222222222222222222222222222222222222222","draft":true,"prerelease":false}]' }
         @{ Name = 'published'; Releases = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":false,"prerelease":false}]' }
         @{ Name = 'wrong channel'; Releases = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":true}]' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $result = Invoke-ReleaseAuthorizationShellStep -Body ([string]$step['run']) `
@@ -166,7 +169,8 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $result.Output | Should -Match 'Exact draft release identity does not match'
     }
 
-    It 'Rejects a release commit outside the expected channel branch' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects a release commit outside the expected channel branch' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $result = Invoke-ReleaseAuthorizationShellStep -Body ([string]$step['run']) `
@@ -177,7 +181,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $result.Output | Should -Match 'not contained in the expected release/stable branch'
     }
 
-    It 'Rejects invalid governance state <Name> before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects invalid governance state <Name> before packaging' -ForEach @(
         @{ Name = 'missing ruleset'; List = '[{"id":101,"name":"release-tags-creation-by-release-app"}]'; Creation = $null; Immutable = $null; Error = 'match count 0' }
         @{ Name = 'inactive creation'; List = $null; Creation = '{"id":101,"name":"release-tags-creation-by-release-app","target":"tag","enforcement":"evaluate","conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"creation"}]}'; Immutable = $null; Error = 'exact active release-tag creation boundary' }
         @{ Name = 'excluded tag'; List = $null; Creation = '{"id":101,"name":"release-tags-creation-by-release-app","target":"tag","enforcement":"active","conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":["refs/tags/v3.4.0"]}},"rules":[{"type":"creation"}]}'; Immutable = $null; Error = 'exact active release-tag creation boundary' }
@@ -188,6 +192,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         @{ Name = 'visible immutable bypass actor'; List = $null; Creation = $null; Immutable = '{"id":102,"name":"release-tags-immutable","target":"tag","source_type":"Repository","source":"microsoft/hve-core","enforcement":"active","current_user_can_bypass":"never","bypass_actors":[{"actor_id":1,"actor_type":"User","bypass_mode":"always"}],"conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"},{"type":"non_fast_forward"}]}'; Error = 'exact active release-tag immutability boundary' }
         @{ Name = 'mutable allocation'; List = $null; Creation = $null; Immutable = '{"id":102,"name":"release-tags-immutable","target":"tag","enforcement":"active","conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'; Error = 'exact active release-tag immutability boundary' }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AuthShellEnv) { return }
         $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'extension-provenance-signer.yml') `
             -JobName 'authorize' -StepName 'Authenticate release principal and governance'
         $result = Invoke-ReleaseAuthorizationShellStep -Body ([string]$step['run']) `
@@ -317,14 +322,15 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         @($script:ProvenanceSteps | Where-Object { $_ -match 'inputs do not match the immutable release event identity' }) | Should -HaveCount 1
     }
 
-    It 'Accepts only the exact fixed attestation input and local digests' -Skip:$script:SkipShellFixtureTests {
+    It 'Accepts only the exact fixed attestation input and local digests' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AttestShellEnv) { return }
         $step = Get-NamedJobStep -Document $script:ProvenanceDocument -JobName 'attest' `
             -StepName 'Validate fixed attestation input'
         $result = Invoke-AttestationInputShellStep -Body ([string]$step['run'])
         $result.ExitCode | Should -Be 0
     }
 
-    It 'Rejects forged attestation manifest field <Name>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+    It 'Rejects forged attestation manifest field <Name>' -ForEach @(
         @{ Name = 'source SHA'; Mutate = { param($Manifest) $Manifest.sourceSha = '2222222222222222222222222222222222222222' } }
         @{ Name = 'release tag'; Mutate = { param($Manifest) $Manifest.releaseTag = 'v3.6.0' } }
         @{ Name = 'channel'; Mutate = { param($Manifest) $Manifest.channel = 'PreRelease' } }
@@ -334,6 +340,7 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         @{ Name = 'duplicate'; Mutate = { param($Manifest) $Manifest.files[1] = $Manifest.files[0] } }
         @{ Name = 'unknown policy'; Mutate = { param($Manifest) $Manifest['unexpected'] = 'value' } }
     ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AttestShellEnv) { return }
         $step = Get-NamedJobStep -Document $script:ProvenanceDocument -JobName 'attest' `
             -StepName 'Validate fixed attestation input'
         $result = Invoke-AttestationInputShellStep -Body ([string]$step['run']) -ManifestMutation $Mutate
@@ -341,7 +348,8 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         $result.Output | Should -Match 'manifest does not match frozen attestation policy'
     }
 
-    It 'Rejects an extra attestation input file before signing' -Skip:$script:SkipShellFixtureTests {
+    It 'Rejects an extra attestation input file before signing' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:AttestShellEnv) { return }
         $step = Get-NamedJobStep -Document $script:ProvenanceDocument -JobName 'attest' `
             -StepName 'Validate fixed attestation input'
         $result = Invoke-AttestationInputShellStep -Body ([string]$step['run']) -ExtraFile 'alias.vsix'

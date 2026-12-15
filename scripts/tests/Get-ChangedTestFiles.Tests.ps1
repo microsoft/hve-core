@@ -118,6 +118,166 @@ Describe 'Get-ChangedTestFiles' -Tag 'Unit' {
         }
     }
 
+    Context 'Literal stem matching with wildcard bracket characters' {
+        BeforeEach {
+            $script:TempDir = Join-Path ([System.IO.Path]::GetTempPath()) "pester-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
+            $testDir = Join-Path $script:TempDir 'scripts/tests'
+            New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+            New-Item -ItemType File -Path (Join-Path $testDir 'A[1].Core.Tests.ps1') -Force | Out-Null
+            New-Item -ItemType File -Path (Join-Path $testDir 'A1.Core.Tests.ps1') -Force | Out-Null
+            New-Item -ItemType File -Path (Join-Path $testDir 'A[1.Core.Tests.ps1') -Force | Out-Null
+        }
+
+        AfterEach {
+            Remove-Item -Path $script:TempDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+
+        It 'Matches bracketed stems literally without wildcard expansion' {
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('scripts/linting/A[1].ps1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+            $result.HasChanges | Should -BeTrue
+            @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf }) | Should -Be @('A[1].Core.Tests.ps1')
+        }
+
+        It 'Handles an unmatched opening bracket without throwing WildcardPatternException' {
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('scripts/linting/A[1.ps1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+            $result.HasChanges | Should -BeTrue
+            @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf }) | Should -Be @('A[1.Core.Tests.ps1')
+        }
+
+        It 'Includes a directly changed bracketed test file via LiteralPath' {
+            $relPath = 'scripts/tests/A[1].Core.Tests.ps1'
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @($relPath)
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            Push-Location -LiteralPath $script:TempDir
+            try {
+                $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                    -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                    -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+                $result.HasChanges | Should -BeTrue
+                @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf }) | Should -Be @('A[1].Core.Tests.ps1')
+            }
+            finally {
+                Pop-Location
+            }
+        }
+    }
+
+    Context 'Helper module changes resolve direct and transitive test consumers' {
+        BeforeEach {
+            $script:TempDir = Join-Path ([System.IO.Path]::GetTempPath()) "pester-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
+            $helpersDir = Join-Path $script:TempDir 'scripts/tests/Helpers'
+            $extDir = Join-Path $script:TempDir 'scripts/tests/extension'
+            $lintDir = Join-Path $script:TempDir 'scripts/tests/linting'
+            New-Item -ItemType Directory -Path $helpersDir, $extDir, $lintDir -Force | Out-Null
+
+            Set-Content -LiteralPath (Join-Path $helpersDir 'WorkflowShellHelpers.psm1') -Value '# shell helper'
+            Set-Content -LiteralPath (Join-Path $helpersDir 'WorkflowShellHelpers.Tests.ps1') -Value "Import-Module (Join-Path `$PSScriptRoot 'WorkflowShellHelpers.psm1') -Force"
+
+            Set-Content -LiteralPath (Join-Path $extDir 'WorkflowPackagingTestHelpers.psm1') -Value "Import-Module (Join-Path `$PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force"
+            Set-Content -LiteralPath (Join-Path $extDir 'Workflow-PackagingCore.Tests.ps1') -Value @"
+Import-Module (Join-Path `$PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+Import-Module (Join-Path `$PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force
+"@
+            Set-Content -LiteralPath (Join-Path $extDir 'Workflow-PoutineAndGates.Tests.ps1') -Value "Import-Module (Join-Path `$PSScriptRoot 'WorkflowPackagingTestHelpers.psm1') -Force"
+            Set-Content -LiteralPath (Join-Path $extDir 'Publisher-Toolchain-Digest.Tests.ps1') -Value "Import-Module (Join-Path `$PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force"
+            Set-Content -LiteralPath (Join-Path $extDir 'Unrelated.Tests.ps1') -Value '# unrelated'
+
+            Set-Content -LiteralPath (Join-Path $lintDir 'SkillStructureTestHelpers.psm1') -Value '# skill helper'
+            Set-Content -LiteralPath (Join-Path $lintDir 'Validate-SkillStructure.FrontmatterAndDirectory.Tests.ps1') -Value "Import-Module (Join-Path `$PSScriptRoot 'SkillStructureTestHelpers.psm1') -Force"
+            Set-Content -LiteralPath (Join-Path $lintDir 'Validate-SkillStructure.NodeAndPython.Tests.ps1') -Value "Import-Module (Join-Path `$PSScriptRoot 'SkillStructureTestHelpers.psm1') -Force"
+            Set-Content -LiteralPath (Join-Path $lintDir 'Validate-SkillStructure.SecurityModel.Tests.ps1') -Value '# no helper import'
+        }
+
+        AfterEach {
+            Remove-Item -Path $script:TempDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+
+        It 'Selects all direct consumers when WorkflowPackagingTestHelpers.psm1 changes alone' {
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('scripts/tests/extension/WorkflowPackagingTestHelpers.psm1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            Push-Location -LiteralPath $script:TempDir
+            try {
+                $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                    -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                    -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+                $result.HasChanges | Should -BeTrue
+                @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf }) | Should -Be @(
+                    'Workflow-PackagingCore.Tests.ps1'
+                    'Workflow-PoutineAndGates.Tests.ps1'
+                )
+            }
+            finally {
+                Pop-Location
+            }
+        }
+
+        It 'Selects all direct consumers when SkillStructureTestHelpers.psm1 changes alone' {
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('scripts/tests/linting/SkillStructureTestHelpers.psm1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            Push-Location -LiteralPath $script:TempDir
+            try {
+                $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                    -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                    -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+                $result.HasChanges | Should -BeTrue
+                @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf }) | Should -Be @(
+                    'Validate-SkillStructure.FrontmatterAndDirectory.Tests.ps1'
+                    'Validate-SkillStructure.NodeAndPython.Tests.ps1'
+                )
+            }
+            finally {
+                Pop-Location
+            }
+        }
+
+        It 'Selects direct and transitive consumers deduplicated when WorkflowShellHelpers.psm1 changes alone' {
+            Mock git {
+                $global:LASTEXITCODE = 0
+                return @('scripts/tests/Helpers/WorkflowShellHelpers.psm1')
+            } -ParameterFilter { $args[0] -eq 'diff' }
+
+            Push-Location -LiteralPath $script:TempDir
+            try {
+                $result = Get-ChangedTestFilesCore -BaseBranch 'main' `
+                    -TestRoot (Join-Path $script:TempDir 'scripts/tests') `
+                    -SkillsRoot (Join-Path $script:TempDir 'nonexistent/skills')
+                $result.HasChanges | Should -BeTrue
+                @($result.TestPaths | ForEach-Object { Split-Path -Path $_ -Leaf } | Sort-Object) | Should -Be @(
+                    'Publisher-Toolchain-Digest.Tests.ps1'
+                    'Workflow-PackagingCore.Tests.ps1'
+                    'Workflow-PoutineAndGates.Tests.ps1'
+                    'WorkflowShellHelpers.Tests.ps1'
+                )
+            }
+            finally {
+                Pop-Location
+            }
+        }
+    }
+
     Context 'Source file without matching test' {
         BeforeEach {
             $script:TempDir = Join-Path ([System.IO.Path]::GetTempPath()) "pester-$([Guid]::NewGuid().ToString('N').Substring(0,8))"

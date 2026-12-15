@@ -7,27 +7,36 @@
 
 #Requires -Version 7.4
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+if (-not (Get-Module -Name 'WorkflowShellHelpers')) {
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Global
+}
 
 $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $script:WorkflowDirectory = Join-Path $script:RepositoryRoot '.github/workflows'
-$script:CachedShellEnvironment = $null
+$script:CachedShellEnvironments = @{}
 
 function Get-CachedWorkflowShellEnvironment {
     <#
     .SYNOPSIS
-    Returns the cached Bash 4+ and GNU tool environment for workflow-step fixtures.
+    Returns the cached Bash 4+ and required tool environment for workflow-step fixtures.
+    .PARAMETER RequiredTools
+    Required tools for the calling fixture group.
     .OUTPUTS
     [pscustomobject] Resolved WorkflowShellEnvironment object.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param()
+    param(
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('jq', 'pwsh', 'python3', 'find', 'sha256sum', 'sort', 'readlink')]
+        [string[]]$RequiredTools = @('jq')
+    )
 
-    if ($null -eq $script:CachedShellEnvironment) {
-        $script:CachedShellEnvironment = Get-WorkflowShellEnvironment -RequiredTools @('jq', 'pwsh', 'find', 'sha256sum')
+    $key = (($RequiredTools | Select-Object -Unique | Sort-Object) -join ',')
+    if (-not $script:CachedShellEnvironments.ContainsKey($key)) {
+        $script:CachedShellEnvironments[$key] = Get-WorkflowShellEnvironment -RequiredTools $RequiredTools
     }
-    return $script:CachedShellEnvironment
+    return $script:CachedShellEnvironments[$key]
 }
 
 function Get-PackagingRepositoryRoot {
@@ -193,6 +202,8 @@ function Invoke-BashFixtureStep {
     Environment variables supplied to the step, including blank values.
     .PARAMETER Setup
     Optional fixture setup callback receiving the fixture path.
+    .PARAMETER RequiredTools
+    Required tools for this fixture step.
     .OUTPUTS
     [pscustomobject] Exit code, output, workflow output, and attempt count.
     #>
@@ -206,18 +217,22 @@ function Invoke-BashFixtureStep {
         [hashtable]$Environment,
 
         [Parameter(Mandatory = $false)]
-        [scriptblock]$Setup
+        [scriptblock]$Setup,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('jq', 'pwsh', 'python3', 'find', 'sha256sum', 'sort', 'readlink')]
+        [string[]]$RequiredTools = @('jq')
     )
 
-    $shellEnv = Get-CachedWorkflowShellEnvironment
-    if (-not $shellEnv.BashPath) {
+    $shellEnv = Get-CachedWorkflowShellEnvironment -RequiredTools $RequiredTools
+    if (-not $shellEnv.CanRun) {
         throw $shellEnv.SkipReason
     }
 
     $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString('n'))
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
     try {
-        $gnuShimDir = New-GnuToolShimDirectory -ShellEnvironment $shellEnv -Path (Join-Path $fixture 'gnu-bin')
+        $null = New-GnuToolShimDirectory -ShellEnvironment $shellEnv -Path (Join-Path $fixture 'gnu-bin')
         if ($Setup) {
             & $Setup $fixture
         }
@@ -238,8 +253,7 @@ function Invoke-BashFixtureStep {
                     throw 'Unable to make fixture commands executable'
                 }
             }
-            $unixShimDir = Format-UnixPathForBash -Path $gnuShimDir
-            $output = & $shellEnv.BashPath -c "source ./environment.sh; export PATH=`"`$PWD/bin:${unixShimDir}:`$PATH`"; bash ./step.sh" 2>$null
+            $output = & $shellEnv.BashPath -c 'source ./environment.sh; export PATH="$PWD/bin:$PWD/gnu-bin:$PATH"; bash ./step.sh' 2>$null
             $exitCode = $LASTEXITCODE
             $githubOutputPath = Join-Path $fixture 'github-output.txt'
             $attemptCountPath = Join-Path $fixture 'attempt-count.txt'
@@ -476,7 +490,7 @@ function Invoke-AttestationInputShellStep {
         SOURCE_SHA           = '1111111111111111111111111111111111111111'
         VERSION              = '3.4.0'
         VSIX_NAME            = 'hve-core-3.4.0.vsix'
-    } -Setup $setup
+    } -Setup $setup -RequiredTools @('jq', 'find', 'sha256sum')
 }
 
 function Invoke-ReleaseDiscoveryShellStep {
@@ -619,7 +633,10 @@ function Invoke-ReleaseAssetShellStep {
         [hashtable]$Environment
     )
 
-    $shellEnv = Get-CachedWorkflowShellEnvironment
+    $shellEnv = Get-CachedWorkflowShellEnvironment -RequiredTools @('pwsh')
+    if (-not $shellEnv.CanRun) {
+        throw $shellEnv.SkipReason
+    }
     $setup = {
         param($FixturePath)
         $binDirectory = Join-Path $FixturePath 'bin'
@@ -718,7 +735,7 @@ printf 'pwsh %s\n' "$*"
     $fixtureEnvironment['MOCK_EXPECTED_ASSET_ENDPOINT'] = "/repos/$($Environment['REPOSITORY'])/releases/$($Environment['RELEASE_ID'])/assets?per_page=100"
     $fixtureEnvironment['MOCK_REAL_PWSH'] = (& $shellEnv.BashPath -c 'command -v pwsh').Trim()
     $fixtureEnvironment['RUNNER_TEMP'] = '.'
-    return Invoke-BashFixtureStep -Body $Body -Environment $fixtureEnvironment -Setup $setup
+    return Invoke-BashFixtureStep -Body $Body -Environment $fixtureEnvironment -Setup $setup -RequiredTools @('pwsh')
 }
 
 function Invoke-ManagedReleaseIdentityShellStep {
@@ -833,15 +850,15 @@ function Invoke-ReleaseNotesShellStep {
         [int]$RunCount = 1
     )
 
-    $shellEnv = Get-CachedWorkflowShellEnvironment
-    if (-not $shellEnv.BashPath) {
+    $shellEnv = Get-CachedWorkflowShellEnvironment -RequiredTools @('python3')
+    if (-not $shellEnv.CanRun) {
         throw $shellEnv.SkipReason
     }
 
     $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString('n'))
     New-Item -ItemType Directory -Path (Join-Path $fixture 'bin') -Force | Out-Null
     try {
-        $gnuShimDir = New-GnuToolShimDirectory -ShellEnvironment $shellEnv -Path (Join-Path $fixture 'gnu-bin')
+        $null = New-GnuToolShimDirectory -ShellEnvironment $shellEnv -Path (Join-Path $fixture 'gnu-bin')
         [IO.File]::WriteAllText((Join-Path $fixture 'step.sh'), ($Body -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
         [IO.File]::WriteAllText((Join-Path $fixture 'release-body.md'), $InitialBody, [Text.UTF8Encoding]::new($false))
         [IO.File]::WriteAllText((Join-Path $fixture 'edit-count.txt'), '0', [Text.UTF8Encoding]::new($false))
@@ -874,12 +891,19 @@ exit 1
         Push-Location -LiteralPath $fixture
         try {
             & $shellEnv.BashPath -c 'chmod +x ./bin/gh'
-            $unixShimDir = Format-UnixPathForBash -Path $gnuShimDir
+            if ($LASTEXITCODE -ne 0) {
+                throw 'Unable to make release-notes fixture gh mock executable'
+            }
             $exitCodes = [System.Collections.Generic.List[int]]::new()
+            $capturedOutput = [System.Collections.Generic.List[string]]::new()
             for ($run = 1; $run -le $RunCount; $run++) {
-                $null = & $shellEnv.BashPath -c "export PATH=`"`$PWD/bin:${unixShimDir}:`$PATH`"; export GH_TOKEN=fixture-token REPOSITORY=microsoft/hve-core TAG=v3.4.0 MOCK_RELEASE_BODY=`"`$PWD/release-body.md`" MOCK_EDIT_COUNT=`"`$PWD/edit-count.txt`"; bash ./step.sh" 2>$null
-                $exitCodes.Add($LASTEXITCODE)
-                if ($LASTEXITCODE -ne 0) { break }
+                $runOutput = & $shellEnv.BashPath -c 'export PATH="$PWD/bin:$PWD/gnu-bin:$PATH"; export GH_TOKEN=fixture-token REPOSITORY=microsoft/hve-core TAG=v3.4.0 MOCK_RELEASE_BODY="$PWD/release-body.md" MOCK_EDIT_COUNT="$PWD/edit-count.txt"; bash ./step.sh' 2>&1
+                $exitCode = $LASTEXITCODE
+                foreach ($line in @($runOutput)) {
+                    $capturedOutput.Add([string]$line)
+                }
+                $exitCodes.Add($exitCode)
+                if ($exitCode -ne 0) { break }
             }
             $releaseBody = Get-Content -LiteralPath './release-body.md' -Raw -Encoding utf8
             # Windows fixture files use CRLF even though the workflow step runs on Linux.
@@ -888,6 +912,7 @@ exit 1
             }
             return [pscustomobject]@{
                 ExitCode  = [int[]]$exitCodes
+                Output    = [string]::Join("`n", [string[]]@($capturedOutput))
                 Body      = $releaseBody
                 EditCount = [int](Get-Content -LiteralPath './edit-count.txt' -Raw -Encoding utf8)
             }

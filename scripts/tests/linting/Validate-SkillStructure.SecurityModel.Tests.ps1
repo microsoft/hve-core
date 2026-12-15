@@ -8,6 +8,11 @@ BeforeAll {
 
     $script:TempTestDir = Join-Path ([System.IO.Path]::GetTempPath()) "SkillStructureTests_$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $script:TempTestDir -Force | Out-Null
+
+    # Isolate negative validation runs from ambient CI environment variables so
+    # passing negative tests never emit live GitHub Actions error annotations.
+    Mock Test-CIEnvironment { return $false }
+    Mock Write-CIAnnotation {}
 }
 
 AfterAll {

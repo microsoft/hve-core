@@ -2,10 +2,6 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
-$script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
-$script:SkipShellFixtureTests = $script:ShellEnv.Skip
-
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
     $script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
@@ -95,13 +91,24 @@ BeforeAll {
                 if ($LASTEXITCODE -ne 0) {
                     throw 'Unable to make fixture commands executable'
                 }
-                $ShimSegment = if ($script:GnuShimDir) {
-                    "$(Format-UnixPathForBash -Path $script:GnuShimDir):"
+                $PreviousShimEnv = [Environment]::GetEnvironmentVariable('HVE_GNU_SHIM_DIR')
+                try {
+                    if ($script:GnuShimDir) {
+                        $env:HVE_GNU_SHIM_DIR = Format-UnixPathForBash -Path $script:GnuShimDir
+                        $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$HVE_GNU_SHIM_DIR:$PATH"; bash ./step.sh' 2>&1
+                    }
+                    else {
+                        $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$PATH"; bash ./step.sh' 2>&1
+                    }
                 }
-                else {
-                    ''
+                finally {
+                    if ($null -ne $PreviousShimEnv) {
+                        $env:HVE_GNU_SHIM_DIR = $PreviousShimEnv
+                    }
+                    else {
+                        Remove-Item -Path Env:HVE_GNU_SHIM_DIR -ErrorAction SilentlyContinue
+                    }
                 }
-                $Output = & $script:BashCommand -c "source ./environment.sh; export PATH=`"`$PWD/bin:$ShimSegment`$PATH`"; bash ./step.sh" 2>&1
                 return [pscustomobject]@{
                     ExitCode = $LASTEXITCODE
                     Output   = [string]::Join("`n", [string[]]@($Output))
@@ -419,17 +426,19 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $script:ImmutableRuleset = '{"id":102,"name":"release-tags-immutable","target":"tag","source_type":"Repository","source":"microsoft/hve-core","enforcement":"active","current_user_can_bypass":"never","bypass_actors":[],"conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"},{"type":"non_fast_forward"}]}'
         }
 
-        It 'Accepts the exact Release App, release, containment, and governance state' -Skip:$script:SkipShellFixtureTests {
+        It 'Accepts the exact Release App, release, containment, and governance state' {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
             $Result.ExitCode | Should -Be 0
         }
 
-        It 'Rejects invalid <Name> identity or caller input before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> identity or caller input before packaging' -ForEach @(
             @{ Name = 'actor'; Key = 'EVENT_ACTOR'; Value = 'octocat'; Error = 'expected Release App principal' }
             @{ Name = 'source'; Key = 'INPUT_SOURCE_REF'; Value = '2222222222222222222222222222222222222222'; Error = 'immutable release event identity' }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Environment = @{} + $script:AuthorizationEnvironment
             $Environment[$Key] = $Value
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
@@ -439,10 +448,11 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match $Error
         }
 
-        It 'Rejects invalid <Name> release discovery before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> release discovery before packaging' -ForEach @(
             @{ Name = 'absent release'; Releases = '[]'; Error = 'Exact draft release identity' }
             @{ Name = 'malformed release pages'; Releases = '{"malformed":true}'; Error = 'malformed response' }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset `
@@ -451,7 +461,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match $Error
         }
 
-        It 'Rejects a release commit outside its channel branch' -Skip:$script:SkipShellFixtureTests {
+        It 'Rejects a release commit outside its channel branch' {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset `
@@ -460,7 +471,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match 'not contained in the expected release/stable branch'
         }
 
-        It 'Rejects invalid <Name> governance discovery before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> governance discovery before packaging' -ForEach @(
             @{
                 Name = 'missing ruleset'
                 List = '[{"id":101,"name":"release-tags-creation-by-release-app"}]'
@@ -472,6 +483,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
                 Error = 'malformed response'
             }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $List `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
