@@ -1,6 +1,6 @@
 ---
 description: 'Adopter recipe for accessibility evidence composition: inputs, workflow variables, completeness exits, retention, trust anchor, and recomposition'
-ms.date: 2026-09-17
+ms.date: 2026-12-15
 ---
 
 # Evidence composition adoption

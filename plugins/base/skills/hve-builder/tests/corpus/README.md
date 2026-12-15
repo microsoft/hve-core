@@ -2,7 +2,7 @@
 title: Fuzz Corpus Seeds
 description: Seed inputs for coverage-guided fuzzing with the Atheris fuzz harness
 author: Microsoft
-ms.date: 2026-09-16
+ms.date: 2026-12-15
 ms.topic: reference
 keywords:
   - fuzz
@@ -35,7 +35,7 @@ array position:
 ## Usage
 
 ```bash
-cd .github/skills/vally-tests
+cd plugins/base/skills/hve-builder
 uv sync --group fuzz --group dev
 uv run python tests/fuzz_harness.py tests/corpus/
 ```
