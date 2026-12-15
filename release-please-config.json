@@ -63,8 +63,7 @@
           "path": ".github/plugin/marketplace.json",
           "jsonpath": "$.plugins[*].version"
         }
-      ],
-      "release-as": "4.0.0"
+      ]
     }
   }
 }
