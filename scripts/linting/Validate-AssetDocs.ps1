@@ -11,9 +11,8 @@
 .DESCRIPTION
     Enforces the "documentation as a required artifact" contract for every
     documentable GenAI asset (agent, prompt, instruction, skill). Modeled on
-    Validate-SkillStructure.ps1 and Validate-PlannerArtifacts.ps1, it runs five
-    checks and writes a JSON summary, exiting non-zero when any error-level
-    finding is present:
+    Validate-SkillStructure.ps1, it runs five checks and writes a JSON summary,
+    exiting non-zero when any error-level finding is present:
 
     1. Coverage    - every asset has a docs page (error under -FailOnMissing).
     2. Orphans     - every docs/reference page maps to an existing asset.

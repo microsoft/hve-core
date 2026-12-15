@@ -9,7 +9,7 @@ import path from 'node:path';
 import { buildTraces, ModelError } from '../model.mjs';
 import { assembleSession, lineageStatusOf, mergeImport, withoutDispositions } from './assemble.mjs';
 import { titleOf, parseDocument } from './markdown.mjs';
-import { artifactKind, parseArtifact, parseState } from './parse.mjs';
+import { ARTIFACT_KINDS, artifactKind, parseArtifact, parseState } from './parse.mjs';
 import { buildTree, humanizeSlug } from './tree.mjs';
 import { checkWorkspacePath, FileError, resolveWorkspaceFile } from '../workspace-files.mjs';
 
@@ -26,6 +26,49 @@ export class SourceError extends ModelError {}
 export const TRACKING_DIR = '.copilot-tracking';
 export const SESSIONS_DIR = 'rpi-sessions';
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_MODEL_CATALOG_BYTES = 512 * 1024;
+const MAX_MODEL_CATALOG_CACHE = 32;
+const MODEL_CATALOG_REL = path.join('scripts', 'linting', 'model-catalog.json');
+/** @type {Map<string, string[]>} */
+const MODEL_CATALOG_CACHE = new Map();
+
+/**
+ * Optionally reads active model IDs from `<root>/scripts/linting/model-catalog.json` when present
+ * as a small regular file inside the workspace root; silently returns `[]` otherwise.
+ * Trust-boundary checks run before memoization, and the cache key includes `realTarget`, `mtimeMs`,
+ * and `size` so edits, deletions, or symlink replacements invalidate immediately.
+ *
+ * @param {string | null | undefined} root
+ * @param {{ fs?: Partial<typeof fs> }} [options]
+ * @returns {Promise<string[]>}
+ */
+export async function readWorkspaceModels(root, options = {}) {
+    if (typeof root !== 'string' || !path.isAbsolute(root)) return [];
+    const api = options.fs ? { ...fs, ...options.fs } : fs;
+    const target = path.join(root, MODEL_CATALOG_REL);
+    try {
+        const stat = await api.lstat(target);
+        if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_MODEL_CATALOG_BYTES) return [];
+        const realRoot = await api.realpath(root);
+        const realTarget = await api.realpath(target);
+        if (!inside(realRoot, realTarget)) return [];
+        const key = `${realTarget}\0${stat.mtimeMs}\0${stat.size}`;
+        const cached = MODEL_CATALOG_CACHE.get(key);
+        if (cached) return [...cached];
+        const raw = JSON.parse(await api.readFile(realTarget, 'utf8'));
+        const list = Array.isArray(raw?.models) ? raw.models : [];
+        const models = [...new Set(list
+            .filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() && !/^(deprecated|retired)$/i.test(String(entry.status ?? '')))
+            .map((entry) => entry.id.trim()))];
+        if (MODEL_CATALOG_CACHE.size >= MAX_MODEL_CATALOG_CACHE) {
+            MODEL_CATALOG_CACHE.delete(MODEL_CATALOG_CACHE.keys().next().value);
+        }
+        MODEL_CATALOG_CACHE.set(key, models);
+        return [...models];
+    } catch {
+        return [];
+    }
+}
 const MAX_STATE_FILES = 2000;
 const STATE_FILE_RE = /-state\.json$/;
 const ARTIFACT_KEYS = ['research', 'plan', 'critique', 'changes', 'review', 'refinement'];
@@ -39,6 +82,66 @@ const inside = (base, target) => {
 };
 
 /**
+ * Inspects candidate workspace directories for a real (non-symlinked) `.copilot-tracking` folder.
+ * Distinguishes an absent `.copilot-tracking` folder (`ENOENT`) in an existing real directory
+ * (`kind: 'waiting'`) from a symlinked/non-directory tracking path or missing candidate
+ * (`kind: 'unavailable'`).
+ *
+ * @param {(string | null | undefined)[]} candidates
+ * @param {{ fs?: Partial<typeof fs> }} [options]
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string } | { kind: 'unavailable', tried: string[], hasInvalidTracking: boolean }>}
+ */
+export async function inspectTrackingCandidates(candidates, options = {}) {
+    const api = options.fs ? { ...fs, ...options.fs } : fs;
+    const tried = [];
+    let hasInvalidTracking = false;
+    let waiting = null;
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || !path.isAbsolute(candidate) || tried.includes(candidate)) continue;
+        tried.push(candidate);
+        const tracking = path.join(candidate, TRACKING_DIR);
+        let stat = null;
+        let enoent = false;
+        try {
+            stat = await api.lstat(tracking);
+        } catch (error) {
+            enoent = error?.code === 'ENOENT';
+        }
+        if (stat?.isDirectory()) {
+            const root = await api.realpath(candidate);
+            return { kind: 'ready', workspace: { root, tracking: await api.realpath(tracking) } };
+        }
+        if (stat) {
+            hasInvalidTracking = true;
+            continue;
+        }
+        if (enoent && !waiting) {
+            const dirStat = await api.stat(candidate).catch(() => null);
+            if (dirStat?.isDirectory()) {
+                const realRoot = await api.realpath(candidate).catch(() => null);
+                if (realRoot) waiting = { kind: 'waiting', workspaceRoot: realRoot, detail: tracking };
+            }
+        }
+    }
+    if (!hasInvalidTracking && waiting) return waiting;
+    return { kind: 'unavailable', tried, hasInvalidTracking };
+}
+
+/**
+ * Inspects candidate workspace roots, distinguishing an absent `.copilot-tracking` folder in an
+ * existing real workspace directory (`kind: 'waiting'`) from symlinked/non-directory tracking paths
+ * or non-existent candidates (which throw `SourceError('source_unavailable', ...)`).
+ *
+ * @param {(string | null | undefined)[]} candidates Usually the open request's working directory, then the process working directory.
+ * @returns {Promise<{ kind: 'ready', workspace: { root: string, tracking: string } } | { kind: 'waiting', workspaceRoot: string, detail: string }>}
+ */
+export async function inspectWorkspace(candidates) {
+    const result = await inspectTrackingCandidates(candidates);
+    if (result.kind === 'ready' || result.kind === 'waiting') return result;
+    throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${result.tried.length ? result.tried.join(' or ') : 'the session working directory'}.`);
+}
+
+/**
  * Resolves the workspace root: the first candidate that contains a real (not linked)
  * `.copilot-tracking` folder.
  *
@@ -46,16 +149,9 @@ const inside = (base, target) => {
  * @returns {Promise<{ root: string, tracking: string }>}
  */
 export async function resolveWorkspace(candidates) {
-    const tried = [];
-    for (const candidate of candidates) {
-        if (typeof candidate !== 'string' || !path.isAbsolute(candidate) || tried.includes(candidate)) continue;
-        tried.push(candidate);
-        const stat = await fs.lstat(path.join(candidate, TRACKING_DIR)).catch(() => null);
-        if (stat?.isDirectory()) {
-            const root = await fs.realpath(candidate);
-            return { root, tracking: await fs.realpath(path.join(root, TRACKING_DIR)) };
-        }
-    }
+    const result = await inspectWorkspace(candidates);
+    if (result.kind === 'ready') return result.workspace;
+    const tried = [...new Set(candidates.filter((candidate) => typeof candidate === 'string' && path.isAbsolute(candidate)))];
     throw new SourceError('source_unavailable', `No ${TRACKING_DIR} folder was found in ${tried.length ? tried.join(' or ') : 'the session working directory'}.`);
 }
 
@@ -444,6 +540,10 @@ const MAX_SOURCE_CHECKS = 200;
 
 /** Whether a cited location is a readable file, a folder, missing, outside the workspace, or hidden. */
 async function locationStatus(root, target) {
+    const normalized = typeof target === 'string' ? target.trim().replace(/\\/g, '/') : '';
+    if (normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized)) {
+        return 'outside';
+    }
     try {
         checkWorkspacePath(target);
     } catch (error) {
@@ -464,7 +564,9 @@ async function locationStatus(root, target) {
 
 /**
  * Marks each code evidence location with its status and returns one problem per evidence ID
- * that cites a path missing from the workspace, checking at most 200 locations.
+ * that cites a plain local path missing from the workspace, checking at most 200 locations.
+ * Cross-repo (`repo`-prefixed) and external (`outside`) citations are marked `external` without warnings;
+ * missing local-looking paths inside an evidence item that already cites an external repo inherit that repo.
  *
  * @param {{ root: string }} workspace
  * @param {any} session assembled canvas document
@@ -473,12 +575,26 @@ export async function checkSourceLocations(workspace, session) {
     const problems = [];
     let checks = 0;
     for (const item of session.research?.evidence ?? []) {
+        const locations = item.locations ?? [];
+        const itemRepo = locations.find((location) => typeof location.repo === 'string' && location.repo.trim())?.repo.trim() ?? null;
         const missing = [];
-        for (const location of item.locations ?? []) {
+        for (const location of locations) {
             if (checks >= MAX_SOURCE_CHECKS) return problems;
+            if (typeof location.repo === 'string' && location.repo.trim()) {
+                location.status = 'external';
+                continue;
+            }
             checks += 1;
-            location.status = await locationStatus(workspace.root, location.path);
-            if (location.status === 'missing' || location.status === 'outside') missing.push(location.path);
+            const status = await locationStatus(workspace.root, location.path);
+            if (status === 'outside') {
+                location.status = 'external';
+            } else if (status === 'missing' && itemRepo) {
+                location.repo = itemRepo;
+                location.status = 'external';
+            } else {
+                location.status = status;
+                if (status === 'missing') missing.push(location.path);
+            }
         }
         if (missing.length) {
             const named = missing.length > 2 ? `${missing.slice(0, -1).join(', ')}, and ${missing.at(-1)}` : missing.join(' and ');
@@ -491,9 +607,9 @@ export async function checkSourceLocations(workspace, session) {
 /** The phase that shows each kind of document the canvas offers to switch between; critiques show with their plan. */
 const DOCUMENT_PHASES = Object.freeze({ research: 'research', plan: 'plan', changes: 'implement', review: 'review' });
 
-/** The files a task's view reads: its state, the current work's documents, and every document the state lists. */
+/** The files a task's view reads: its state, the current work's documents, optional skill pointers, and every document the state lists. */
 function watchedFiles(statePath, state) {
-    return [...new Set([statePath, ...ARTIFACT_KEYS.map((key) => state.artifacts[key]), ...ARTIFACT_KEYS.flatMap((key) => state.documents[key])].filter(Boolean))];
+    return [...new Set([statePath, ...ARTIFACT_KINDS.map((key) => state.artifacts[key]), ...ARTIFACT_KINDS.flatMap((key) => state.documents[key] ?? [])].filter(Boolean))];
 }
 
 /**
@@ -533,7 +649,11 @@ const NAME_SUFFIX = Object.freeze({
     changes: /-changes$/,
     review: /-review(?:-\d+)?$/,
     refinement: /-refinement(?:-review)?(?:-\d+)?$/,
+    challenge: /-challenge(?:-\d+)?$/,
+    walkthrough: /-(?:walkthrough|decisions)(?:-\d+)?$/,
 });
+
+const OPTIONAL_DOC_KEYS = Object.freeze(['challenge', 'walkthrough']);
 
 const REVIEW_PASS_SUFFIX = Object.freeze({
     review: /-review(?:-(\d+))?$/,
@@ -592,6 +712,57 @@ function repeatedIdWarnings(session) {
 }
 
 /**
+ * Reads optional skill documents (`challenge` and `walkthrough`) declared in state.json so
+ * `session.documents` surfaces them alongside core phase documents without affecting core snapshots.
+ *
+ * @param {{ root: string, tracking: string }} workspace
+ * @param {ReturnType<typeof parseState>} state
+ * @param {string[]} warnings
+ */
+async function readOptionalDocuments(workspace, state, warnings) {
+    const out = {};
+    const declared = new Set(state.declaredDocuments ?? []);
+    const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+    for (const key of OPTIONAL_DOC_KEYS) {
+        const list = state.documents[key] ?? [];
+        if (!list.length && !declared.has(key)) continue;
+        const entries = [];
+        for (const [index, target] of list.entries()) {
+            const n = index + 1;
+            const current = target === state.artifacts[key];
+            try {
+                const file = await readContained(workspace, target);
+                const rawTitle = titleOf(parseDocument(file.text.slice(0, 4096))).replace(/^[^:]*:\s*/, '').trim();
+                entries.push({ n, path: file.path, name: documentName(file.path, key), title: rawTitle || null, updatedAt: iso(file.mtimeMs), current });
+            } catch (error) {
+                if (current && error instanceof SourceError && error.code === 'source_not_found' && String(state.status ?? '').trim().toLowerCase() !== 'completed') {
+                    continue;
+                }
+                const message = error instanceof Error ? error.message : 'could not be read.';
+                warnings.push(message.includes(target) ? message : `${target}: ${message}`);
+                entries.push({ n, path: target, name: documentName(target, key), title: null, updatedAt: null, current, missing: true });
+            }
+        }
+        out[key] = entries;
+    }
+    return out;
+}
+
+const ARTIFACT_PHASE_RANK = Object.freeze({ research: 0, plan: 1, critique: 1, changes: 2, review: 3, refinement: 3 });
+const ACTIVE_PHASE_RANK = Object.freeze({ research: 0, plan: 1, implement: 2, review: 3, followup: 4, 'follow-up': 4 });
+
+/** True when a not-yet-written pre-recorded `artifact_paths.<key>` belongs to the current or an upcoming phase on a non-completed task. */
+function isPendingArtifact(state, key) {
+    if (String(state.status ?? '').trim().toLowerCase() === 'completed') return false;
+    const artifactRank = ARTIFACT_PHASE_RANK[key];
+    if (artifactRank === undefined) return true;
+    const activeKey = String(state.activePhase ?? '').trim().toLowerCase();
+    const activeRank = ACTIVE_PHASE_RANK[activeKey] ?? 0;
+    if (key === 'research' && activeRank <= 1) return true;
+    return artifactRank >= activeRank;
+}
+
+/**
  * Reads a task's state, the current work's artifacts, and every other document the state lists,
  * and assembles its canvas document: the current work's document of each kind, with each other
  * research document, plan, changes record, and review as a snapshot in `documents`, by phase.
@@ -614,6 +785,9 @@ export async function loadTask(workspace, statePath, now) {
         try {
             file = await readContained(workspace, target);
         } catch (error) {
+            if (error instanceof SourceError && error.code === 'source_not_found' && isPendingArtifact(self.state, key)) {
+                continue;
+            }
             const message = error instanceof Error ? error.message : 'could not be read.';
             warnings.push(message.includes(target) ? message : `${target}: ${message}`);
             continue;
@@ -653,7 +827,8 @@ export async function loadTask(workspace, statePath, now) {
         now,
     };
     const assembled = assembleSession({ ...input, findingOffset });
-    assembled.session.documents = earlierDocuments({ state: self.state, artifacts, files, earlier, input, findingOffset, findingsBefore });
+    const optionalDocs = await readOptionalDocuments(workspace, self.state, warnings);
+    assembled.session.documents = { ...earlierDocuments({ state: self.state, artifacts, files, earlier, input, findingOffset, findingsBefore }), ...optionalDocs };
     const sourceProblems = await checkSourceLocations(workspace, assembled.session);
     assembled.session.source.warnings = [...warnings, ...assembled.session.source.warnings, ...repeatedIdWarnings(assembled.session), ...sourceProblems, ...tree.warnings, ...skippedWarning(scan.skipped)];
     const watched = watchedFiles(self.path, self.state);
@@ -842,8 +1017,8 @@ export function createFollower(options) {
         return { ...result, loaded };
     }
 
-    async function recordFailure(error) {
-        imported = pending ?? imported;
+    async function recordFailure(error, signature) {
+        imported = signature ?? imported;
         const message = `The session files could not be read; showing the last good version. ${error instanceof Error ? error.message : ''}`.trim();
         log(message);
         if (!documentId) return;
@@ -866,7 +1041,7 @@ export function createFollower(options) {
             await load(signature);
             return true;
         } catch (error) {
-            await recordFailure(error);
+            await recordFailure(error, signature);
             return false;
         } finally {
             pending = null;
@@ -890,6 +1065,28 @@ export function createFollower(options) {
                 const self = await loadState(workspace, statePath);
                 watched = watchedFiles(self.path, self.state);
                 return load(await sourceSignature(workspace, watched, sessionKey));
+            });
+        },
+
+        /**
+         * Re-checks watched files and immediately re-imports if anything changed on disk,
+         * so callers like get_state never see stale snapshots when polling is inactive.
+         */
+        refreshIfChanged() {
+            return serial(async () => {
+                const signature = await sourceSignature(workspace, watched, sessionKey);
+                if (signature === imported) return false;
+                try {
+                    const self = await loadState(workspace, statePath);
+                    watched = watchedFiles(self.path, self.state);
+                    const freshSignature = await sourceSignature(workspace, watched, sessionKey);
+                    await load(freshSignature);
+                    pending = null;
+                    return true;
+                } catch (error) {
+                    await recordFailure(error, signature);
+                    return false;
+                }
             });
         },
 

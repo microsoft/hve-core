@@ -186,6 +186,10 @@ describe('IDs and headings', () => {
         assert.deepEqual(severityHeading('RV-011 [Low]: Storage gaps'), { id: 'RV-011', severity: 'low', title: 'Storage gaps' });
         assert.equal(severityHeading('PC-001 [Urgent]: x'), null);
         assert.equal(plainText('Use **`store.update`** and [the guide](https://example.com/g), _please_.'), 'Use store.update and the guide, please.');
+        assert.equal(plainText('Reject `--`-prefixed flags safely'), 'Reject `--`-prefixed flags safely', 'does not fuse -- with -prefixed into ---prefixed');
+        assert.equal(plainText('Reject `` `--` ``-prefixed flags safely'), 'Reject `--`-prefixed flags safely', 'handles multi-backtick spans cleanly');
+        assert.equal(plainText('Call `__init__` with `_flag_` and `[a](b)`'), 'Call __init__ with _flag_ and [a](b)', 'preserves literal code tokens inside backticks');
+        assert.equal(plainText('Handle `foo-`-bar cleanly'), 'Handle `foo-`-bar cleanly', 'keeps backticks when trailing punctuation fuses with adjacent punctuation');
     });
 });
 

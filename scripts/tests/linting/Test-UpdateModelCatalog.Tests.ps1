@@ -208,6 +208,23 @@ Describe 'Merge-ModelData' -Tag 'Unit' {
             $result[0].tier | Should -Be 'standard'
         }
     }
+
+    Context 'provider resolution' {
+        It 'Maps MAI and Kimi prefixes and prefers explicit provider over prefix inference' {
+            $release = @(
+                @{ name = 'MAI Code 2'; release_status = 'GA' }
+                @{ name = 'MAI-Code-1.1-Flash'; release_status = 'GA' }
+                @{ name = 'Kimi K3'; release_status = 'GA' }
+                @{ name = 'Custom Model'; provider = 'PartnerCo'; release_status = 'GA' }
+            )
+            $mult = @(@{ model = 'MAI Code 2'; new_multiplier = 1 })
+            $result = @(Merge-ModelData -ReleaseStatus $release -Multipliers $mult)
+            $result[0].provider | Should -Be 'Microsoft'
+            $result[1].provider | Should -Be 'Microsoft'
+            $result[2].provider | Should -Be 'Moonshot AI'
+            $result[3].provider | Should -Be 'PartnerCo'
+        }
+    }
 }
 
 #endregion Merge-ModelData Tests
@@ -326,6 +343,20 @@ Describe 'Compare-Catalogs' -Tag 'Unit' {
             $result.changed | Should -HaveCount 0
         }
     }
+
+    Context 'when removed model is already retiring' {
+        It 'Ignores already-retiring models instead of re-reporting them as removed' {
+            $current = @(
+                [PSCustomObject]@{ name = 'Model A (copilot)'; multiplier = 1; status = 'ga' }
+                [PSCustomObject]@{ name = 'Old Model (copilot)'; multiplier = 1; status = 'retiring' }
+            )
+            $discovered = @(
+                [PSCustomObject]@{ name = 'Model A (copilot)'; multiplier = 1; status = 'ga' }
+            )
+            $result = Compare-Catalogs -Current $current -Discovered $discovered
+            $result.removed | Should -HaveCount 0
+        }
+    }
 }
 
 #endregion Compare-Catalogs Tests
@@ -410,9 +441,9 @@ Describe 'Invoke-ModelCatalogUpdate' -Tag 'Unit' {
             $script:UnchangedResult.status | Should -Be 'unchanged'
         }
 
-        It 'Updates lastUpdated timestamp in file' {
+        It 'Does not modify lastUpdated when no model changes are detected' {
             $written = Get-Content $script:UnchangedPath -Raw | ConvertFrom-Json
-            $written.lastUpdated | Should -Be (Get-Date -Format 'yyyy-MM-dd')
+            $written.lastUpdated | Should -Be '2026-01-01'
         }
     }
 
@@ -510,6 +541,28 @@ Describe 'Invoke-ModelCatalogUpdate' -Tag 'Unit' {
             [datetime]::Parse($retiring.retiredDate) | Should -BeGreaterThan (Get-Date)
         }
 
+        It 'Preserves provider and id on newly retiring models' {
+            $retireMetaPath = Join-Path $script:CatalogDir 'removed-meta-catalog.json'
+            @{
+                lastUpdated = '2026-01-01'
+                source      = 'https://example.com'
+                models      = @(
+                    @{ id = 'model-a'; name = 'Model A (copilot)'; tier = 'standard'; multiplier = 1; status = 'ga'; provider = 'OpenAI' }
+                    @{ id = 'model-b'; name = 'Model B (copilot)'; tier = 'premium'; multiplier = 3; status = 'ga'; provider = 'Anthropic' }
+                )
+            } | ConvertTo-Json -Depth 5 | Set-Content -Path $retireMetaPath -Encoding utf8
+
+            $result = Invoke-ModelCatalogUpdate `
+                -ReleaseStatus @(@{ name = 'Model A'; provider = 'OpenAI'; release_status = 'GA' }) `
+                -Multipliers @(@{ model = 'Model A'; new_multiplier = 1 }) `
+                -CatalogPath $retireMetaPath
+
+            $retiring = $result.finalModels | Where-Object { $_.name -eq 'Model B (copilot)' }
+            $retiring.status | Should -Be 'retiring'
+            $retiring.provider | Should -Be 'Anthropic'
+            $retiring.id | Should -Be 'model-b'
+        }
+
         It 'Keeps non-removed models unchanged' {
             $kept = $script:RemovedResult.finalModels | Where-Object {
                 if ($_ -is [hashtable]) { $_['name'] -eq 'Model A (copilot)' }
@@ -545,6 +598,12 @@ Describe 'Invoke-ModelCatalogUpdate' -Tag 'Unit' {
             $script:ChangedResult.diff.changed | Should -HaveCount 1
             $script:ChangedResult.diff.changed[0].oldMultiplier | Should -Be 1
             $script:ChangedResult.diff.changed[0].newMultiplier | Should -Be 5
+        }
+
+        It 'Updates tier when multiplier changes' {
+            $updated = $script:ChangedResult.finalModels | Where-Object { $_.name -eq 'Model A (copilot)' }
+            $updated.multiplier | Should -Be 5
+            $updated.tier | Should -Be 'premium'
         }
     }
 

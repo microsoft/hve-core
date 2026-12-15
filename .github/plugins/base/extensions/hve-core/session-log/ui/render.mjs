@@ -1426,8 +1426,8 @@ export function renderCompactions(list, count, agent, ctx) {
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 /**
- * Normalizes an agent name, ID, display name, or type for matching, so `hve-core:rpi-plan-critic`
- * matches `RPI Plan Critic`.
+ * Normalizes an agent name, ID, display name, or type for matching, so `hve-core:dependency-reviewer`
+ * matches `Dependency Reviewer`.
  *
  * @param {unknown} value
  * @returns {string}

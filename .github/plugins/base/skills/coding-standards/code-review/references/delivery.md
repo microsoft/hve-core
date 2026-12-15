@@ -21,8 +21,9 @@ Do not include confidence scores or labels in any output or emission payload.
 ## Interactive publication
 
 Before native staging or posting, identify the available capability and what it
-actually does. Staging a draft is not submission. Ask before an externally
-visible action; the canvas and local helper cannot perform it.
+actually does. Staging a draft is not submission. Ask via the host's question
+tool before an externally visible action; the canvas and local helper cannot
+perform it.
 
 1. Resolve any claimed owner acknowledgment in a business-alignment finding
    through the integrations reference before proposing the final event.

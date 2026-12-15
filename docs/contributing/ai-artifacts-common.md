@@ -3,7 +3,7 @@ title: 'AI Artifacts Common Standards'
 description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - contributing
@@ -548,7 +548,7 @@ When filing issues against hve-core, use Conventional Commit-style title prefixe
 
 ### Reference
 
-See the [commit message conventions in the `git-commit` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md) for the complete list of types and scopes.
+See the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md) for the complete list of types and scopes.
 
 ## Getting Help
 
@@ -556,11 +556,11 @@ When contributing AI artifacts:
 
 ### Review Examples
 
-| Artifact Type | Location                                                                                                                                                         |
-|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Agents        | Files in `.github/agents/{package-id}/` (the conventional location)                                                                                              |
-| Instructions  | Files in `.github/instructions/{package-id}/` (the conventional location)                                                                                        |
-| Skills        | Folders in `.github/skills/{package-id}/{skill-name}/` (the conventional location); user-invocable skills such as `git-commit` show how a slash command is built |
+| Artifact Type | Location                                                                                                                                                                           |
+|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Agents        | Guard-isolated subagents in `.github/plugins/<pkg>/agents/<collection>/subagents/` (and repo-only agents in `.github/agents/`)                                                     |
+| Instructions  | Files in `.github/plugins/<pkg>/instructions/<collection>/` (and repo-only instructions in `.github/instructions/`)                                                                |
+| Skills        | Folders in `.github/plugins/<pkg>/skills/<collection>/<skill-name>/` (and repo-only skills in `.github/skills/`); user-invocable skills such as `git-workflow` show slash commands |
 
 ### Check Repository Standards
 
@@ -576,10 +576,10 @@ When contributing AI artifacts:
 
 ### Common Resources
 
-* [Contributing Custom Agents](custom-agents.md) - Agent configurations
-* [Contributing Skills](skills.md) - Skill packages and slash commands
-* [Contributing Slash Commands](prompts.md) - Why reusable slash commands are contributed as skills
-* [Contributing Instructions](instructions.md) - Technology standards
+* [Contributing Custom Agents](custom-agents) - Agent configurations
+* [Contributing Skills](skills) - Skill packages and slash commands
+* [Contributing Slash Commands](prompts) - Why reusable slash commands are contributed as skills
+* [Contributing Instructions](instructions) - Technology standards
 * [Pull Request Template](https://github.com/microsoft/hve-core/blob/main/.github/PULL_REQUEST_TEMPLATE.md) - Submission checklist
 
 ---

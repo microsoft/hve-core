@@ -16,10 +16,11 @@ export const EXECUTION = {
 };
 
 export const STAGE_STATUS = {
-    done: { label: 'Done', icon: 'check-circle', tone: 'success' },
-    active: { label: 'In progress', icon: 'active', tone: 'accent' },
-    upcoming: { label: 'Not started', icon: 'circle', tone: 'muted' },
-    blocked: { label: 'Needs attention', icon: 'alert', tone: 'danger' },
+    done: { label: 'Done', icon: 'check-circle', tone: 'success', tip: 'Completed' },
+    repeating: { label: 'Updating', icon: 'check-slash', tone: 'success', tip: 'Completed earlier — reopened for requested non-functional review' },
+    active: { label: 'In progress', icon: 'active', tone: 'accent', tip: 'In progress' },
+    upcoming: { label: 'Not started', icon: 'circle', tone: 'muted', tip: 'Not started yet' },
+    blocked: { label: 'Needs attention', icon: 'alert', tone: 'danger', tip: 'Blocked or needs attention' },
 };
 
 export const SEVERITY = {
@@ -93,7 +94,25 @@ export const PERSPECTIVE = Object.freeze({
 export const FEEDBACK_KIND = {
     comment: 'Comment', 'review-next': 'Review next', explain: 'Explain', investigate: 'Investigate',
     dispute: 'Dispute finding', draft: 'Comment draft', 'add-reviewer': 'Add reviewer',
+    'disable-reviewer': 'Disable reviewer', 'review-pref': 'Review preference', 'save-instructions': 'Save preferences',
 };
+
+export const PREF_TARGET_META = Object.freeze({
+    'current-session': Object.freeze({ label: 'This session', short: null, icon: 'nodes', tone: 'muted' }),
+    'new-session': Object.freeze({ label: 'New session', short: 'New session', icon: 'nodes', tone: 'accent' }),
+    coordinator: Object.freeze({ label: 'Coordinator', short: 'Coordinator', icon: 'nodes', tone: 'accent' }),
+});
+
+export const PREF_SUBAGENT_META = Object.freeze({
+    auto: Object.freeze({ label: 'Auto subagents', short: 'Auto subagents', icon: 'sparkle', tone: 'muted' }),
+    use: Object.freeze({ label: 'Always subagents', short: 'Always subagents', icon: 'sparkle', tone: 'accent' }),
+    none: Object.freeze({ label: 'No subagents', short: 'No subagents', icon: 'dash-circle', tone: 'muted' }),
+});
+
+export const PREF_GROUPS = Object.freeze([
+    Object.freeze({ id: 'functional', label: 'Core functional', keys: Object.freeze(['functional', 'standards', 'readiness']) }),
+    Object.freeze({ id: 'non-functional', label: 'Opt-in non-functional', keys: Object.freeze(['security', 'rai', 'sssc', 'performance', 'privacy', 'accessibility']) }),
+]);
 
 const ATTENTION = new Set(['blocked', 'unavailable', 'skipped', 'stale']);
 const RETAINED = new Set(['proposed', 'accepted', 'disputed', 'deferred']);
@@ -126,9 +145,17 @@ export function fileStats(file) {
 /** Derives the stage rail from recorded state only; nothing infers where the agent is. */
 export function stages(view) {
     const required = (view.workItems ?? []).filter((item) => item.required);
+    const nonFunctionalSet = new Set(REVIEWERS.filter((entry) => entry.group === 'non-functional').map((entry) => entry.perspective));
+    const functionalWork = required.filter((item) => !nonFunctionalSet.has(item.perspective));
+    const nonFunctionalWork = required.filter((item) => nonFunctionalSet.has(item.perspective));
+    const functionalDone = functionalWork.length > 0 && functionalWork.every((item) => item.status === 'completed');
+    const pendingNfRequests = (view.feedback?.items ?? []).some((item) => item.kind === 'add-reviewer'
+        && nonFunctionalSet.has(item.target?.id) && item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status));
+    const openNfWork = nonFunctionalWork.some((item) => ['pending', 'in_progress'].includes(item.status));
     const proposed = view.findings.filter((finding) => finding.disposition === 'proposed').length;
     let review = 'upcoming';
     if (required.some((item) => ATTENTION.has(item.status))) review = 'blocked';
+    else if (functionalDone && (openNfWork || pendingNfRequests)) review = 'repeating';
     else if (required.length && required.every((item) => item.status === 'completed') && proposed === 0) review = 'done';
     else if (required.length || view.findings.length) review = 'active';
     let outcome = 'upcoming';
@@ -136,9 +163,12 @@ export function stages(view) {
     else if (view.status === 'incomplete') outcome = 'blocked';
     const reviewed = view.areas.filter((area) => area.status === 'reviewed').length;
     const checking = proposed ? `, ${proposed} being checked` : '';
+    const detail = review === 'repeating'
+        ? `${reviewed} of ${view.areas.length} areas reviewed — updating for requested non-functional review`
+        : view.areas.length ? `${reviewed} of ${view.areas.length} areas reviewed${checking}` : 'Not scheduled';
     return [
         { id: 'capture', label: 'Capture', icon: 'file', status: view.stale ? 'blocked' : 'done', detail: `${view.files.length} ${view.files.length === 1 ? 'file' : 'files'}` },
-        { id: 'review', label: 'Review', icon: 'code', status: review, detail: view.areas.length ? `${reviewed} of ${view.areas.length} areas reviewed${checking}` : 'Not scheduled' },
+        { id: 'review', label: 'Review', icon: 'code', status: review, detail },
         { id: 'outcome', label: 'Outcome', icon: 'flag', status: outcome, detail: (OUTCOME[view.stale ? 'none' : view.outcome ?? 'none'] ?? OUTCOME.none).label },
     ];
 }
@@ -339,6 +369,7 @@ export function findingsFor(view, { reasonId = null, areaId = null, vector = nul
             (!area || area.fileIds.includes(anchor.fileId)) && (!reasonId || matchesReason(anchor)))));
 }
 
+/** @type {[string, RegExp][]} */
 const COMMENT_VECTOR_PATTERNS = [
     ['security', /\b(xss|csrf|sqli|injection|cve-\d+|auth(?:entication|orization)|privilege escalation|secret|credential|exploit|vulnerability)\b/i],
     ['sssc', /\b(supply[- ]chain|\bsssc\b|sbom|slsa|sigstore|cosign|sha[- ]?pin|lockfile|provenance|checksum)\b/i],
@@ -726,4 +757,253 @@ export function safeWebUrl(value) {
     } catch {
         return null;
     }
+}
+
+/** Alphanumeric filter for Model combobox suggestions; empty query returns the full sorted list. */
+export function filterModels(models, query) {
+    const list = Array.isArray(models) ? models : [];
+    const needle = String(query ?? '').trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((model) => model.toLowerCase().includes(needle));
+}
+
+/**
+ * Circle status icon vocabulary for a perspective in the Review preferences pill strip:
+ * - dotted circle: opt-in vector not scheduled/requested (or disabled)
+ * - solid circle: scheduled (pending) or requested
+ * - active dot: running
+ * - green check: completed on all scheduled areas
+ * - green circle-with-slash: completed earlier on some areas, expanding/updating with newly requested areas
+ * - alert: blocked/stale/unavailable
+ */
+export function vectorCircleStatus(view, perspective) {
+    const entry = REVIEWERS.find((item) => item.perspective === perspective);
+    const work = (view.workItems ?? []).filter((item) => item.perspective === perspective && item.status !== 'stale');
+    const feedbackItems = (view.feedback?.items ?? []).filter((item) => item.target?.kind === 'perspective'
+        && item.target?.id === perspective && item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status));
+    const pendingAdd = feedbackItems.find((item) => item.kind === 'add-reviewer') ?? null;
+    const pendingDisable = feedbackItems.find((item) => item.kind === 'disable-reviewer') ?? null;
+    if (work.some((item) => ATTENTION.has(item.status))) return { icon: 'alert', tone: 'danger', label: 'Needs attention', tip: 'Blocked or stale work' };
+    const completed = work.filter((item) => item.status === 'completed');
+    const open = work.filter((item) => ['pending', 'in_progress'].includes(item.status));
+    if (completed.length && (open.length || pendingAdd)) {
+        return { icon: 'check-slash', tone: 'success', label: 'Updating', tip: 'Completed earlier — expanding to newly requested areas' };
+    }
+    if (work.length && completed.length === work.length) {
+        return { icon: 'check-circle', tone: 'success', label: 'Completed', tip: 'Completed on scheduled areas' };
+    }
+    if (work.some((item) => item.status === 'in_progress')) {
+        return { icon: 'active', tone: 'accent', label: 'In progress', tip: 'Running now' };
+    }
+    if (work.length || pendingAdd) {
+        return { icon: 'circle', tone: 'muted', label: pendingAdd ? 'Requested' : 'Scheduled', tip: pendingAdd ? 'Requested — queued for the agent' : 'Scheduled, not started yet' };
+    }
+    if (pendingDisable) {
+        return { icon: 'dash-circle', tone: 'muted', label: 'Disabled', tip: 'Disabled for this review' };
+    }
+    return {
+        icon: entry?.group === 'non-functional' ? 'dash-circle' : 'circle',
+        tone: 'muted',
+        label: entry?.group === 'non-functional' ? 'Optional (off)' : 'Not scheduled',
+        tip: entry?.group === 'non-functional' ? 'Opt-in non-functional vector (off unless requested)' : 'Not scheduled yet',
+    };
+}
+
+/** Resolves effective execution preference for a vector/stage: queued/sent `review-pref` > saved `reviewPreferences` > defaults. */
+export function effectiveReviewPref(view, scope) {
+    const items = (view.feedback?.items ?? []).filter((item) => item.kind === 'review-pref'
+        && item.pref?.scope === scope && item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status));
+    const pending = items.find((item) => item.status === 'queued') ?? items.at(-1) ?? null;
+    if (pending?.pref) {
+        return {
+            target: pending.pref.target ?? 'current-session',
+            subagents: pending.pref.subagents ?? 'auto',
+            model: pending.pref.subagents === 'none' ? null : (pending.pref.model ?? null),
+            note: pending.pref.note ?? null,
+            source: pending.status === 'queued' ? 'pending' : 'sent',
+            itemId: pending.id,
+        };
+    }
+    const saved = view.reviewPreferences?.[scope];
+    if (saved) {
+        const subagents = saved.subagents ?? 'auto';
+        return {
+            target: saved.target ?? 'current-session',
+            subagents,
+            model: subagents === 'none' ? null : (saved.model ?? null),
+            note: saved.note ?? null,
+            source: 'active',
+            itemId: null,
+        };
+    }
+    return { target: 'current-session', subagents: 'auto', model: null, note: null, source: 'default', itemId: null };
+}
+
+/**
+ * Collects active and pending review preferences (reviewer toggles, execution overrides, and save-instructions)
+ * for the collapsible Review preferences drawer and its summary badge. When `draftOverride` is supplied, its
+ * edited scope replaces any active/pending line for that scope so at most one line is emitted per scope.
+ */
+export function collectReviewPreferences(view, draftOverride = null) {
+    const items = [];
+    const lines = [];
+    const scopesWithOverrides = new Set();
+    const feedback = (view.feedback?.items ?? []).filter((item) => item.target?.snapshotId === view.snapshotId && ['queued', 'sent'].includes(item.status));
+    const areaTitle = (areaId) => (view.areas ?? []).find((area) => area.id === areaId)?.title ?? areaId;
+
+    for (const entry of REVIEWERS) {
+        const scope = entry.perspective;
+        const vec = VECTOR[entry.vector] ?? VECTOR.functional;
+        const reqs = feedback.filter((item) => (item.kind === 'add-reviewer' || item.kind === 'disable-reviewer') && item.target?.id === scope);
+        for (const req of reqs) {
+            scopesWithOverrides.add(scope);
+            const verb = req.kind === 'add-reviewer' ? 'Request' : 'Disable';
+            const areaChips = (req.areaIds ?? []).map(areaTitle);
+            const chips = [verb, ...(areaChips.length ? areaChips : ['All areas'])];
+            items.push({
+                kind: req.kind,
+                id: req.id,
+                scope,
+                badgeLabel: entry.label,
+                icon: vec.icon,
+                tone: req.kind === 'add-reviewer' ? 'user' : 'muted',
+                chips,
+                note: req.text || null,
+                status: req.status === 'queued' ? 'pending' : 'sent',
+                undoable: req.status === 'queued',
+            });
+            lines.push(`${entry.label}: ${verb}${areaChips.length ? ` (${areaChips.join(', ')})` : ''}`);
+        }
+
+        const prefItems = feedback.filter((item) => item.kind === 'review-pref' && item.pref?.scope === scope);
+        const pendingPref = prefItems.find((item) => item.status === 'queued') ?? prefItems.at(-1) ?? null;
+        const savedPref = view.reviewPreferences?.[scope] ?? null;
+        const chipsOf = (pref) => {
+            const list = [];
+            if (pref.target && pref.target !== 'current-session') list.push(PREF_TARGET_META[pref.target]?.label ?? pref.target);
+            if (pref.subagents && pref.subagents !== 'auto') list.push(PREF_SUBAGENT_META[pref.subagents]?.label ?? pref.subagents);
+            if (pref.subagents !== 'none' && pref.model?.trim?.()) list.push(`Model: ${pref.model.trim()}`);
+            return list;
+        };
+        let scopeLine = null;
+        if (pendingPref?.pref) {
+            scopesWithOverrides.add(scope);
+            const chips = chipsOf(pendingPref.pref);
+            const note = pendingPref.pref.note || null;
+            const summary = [...chips, ...(note ? [note] : [])].join(', ') || 'Updated';
+            items.push({
+                kind: 'review-pref',
+                id: pendingPref.id,
+                scope,
+                badgeLabel: entry.label,
+                icon: vec.icon,
+                tone: vec.tone,
+                chips: chips.length ? chips : ['Default settings'],
+                note,
+                status: pendingPref.status === 'queued' ? 'pending' : 'sent',
+                undoable: pendingPref.status === 'queued',
+            });
+            scopeLine = `${entry.label}: ${summary}`;
+        } else if (savedPref) {
+            const chips = chipsOf(savedPref);
+            const note = savedPref.note || null;
+            if (chips.length || note) {
+                scopesWithOverrides.add(scope);
+                items.push({
+                    kind: 'pref-active',
+                    id: null,
+                    scope,
+                    badgeLabel: entry.label,
+                    icon: vec.icon,
+                    tone: vec.tone,
+                    chips,
+                    note,
+                    status: 'active',
+                    undoable: false,
+                });
+                scopeLine = `${entry.label}: ${[...chips, ...(note ? [note] : [])].join(', ')}`;
+            }
+        }
+        if (draftOverride && draftOverride.scope === scope) {
+            const draftChips = chipsOf(draftOverride);
+            const draftNote = draftOverride.note?.trim() || null;
+            const draftParts = [...draftChips, ...(draftNote ? [draftNote] : [])];
+            scopeLine = draftParts.length ? `${entry.label}: ${draftParts.join(', ')}` : null;
+        }
+        if (scopeLine) lines.push(scopeLine);
+    }
+
+    for (const dest of ['agents-md', 'code-review-skill']) {
+        const save = feedback.find((item) => item.kind === 'save-instructions' && item.destination === dest);
+        if (!save) continue;
+        const label = dest === 'agents-md' ? 'Save to AGENTS.md' : 'Save to Code Review skill';
+        items.push({
+            kind: 'save-instructions',
+            id: save.id,
+            scope: null,
+            destination: dest,
+            badgeLabel: label,
+            icon: dest === 'agents-md' ? 'file' : 'sparkle',
+            tone: 'accent',
+            chips: [],
+            note: save.text || null,
+            status: save.status === 'queued' ? 'pending' : 'sent',
+            undoable: save.status === 'queued',
+        });
+    }
+
+    const pendingCount = items.filter((entry) => entry.status === 'pending').length;
+    const activeCount = items.filter((entry) => entry.status === 'active').length;
+    return { items, lines, pendingCount, activeCount, scopesWithOverrides };
+}
+
+/**
+ * Clickable active/pending preference badges for the context bar so users can see active overrides
+ * at a glance and click straight into the corresponding Review preferences field.
+ */
+export function contextPreferenceBadges(view, scope = 'functional') {
+    const pref = effectiveReviewPref(view, scope);
+    const label = PERSPECTIVE[scope] ?? scope;
+    const badges = [];
+    if (pref.target && pref.target !== 'current-session') {
+        const meta = PREF_TARGET_META[pref.target];
+        badges.push({
+            key: 'target', scope, focusField: 'target',
+            icon: meta?.icon ?? 'nodes', tone: 'accent',
+            label: meta?.short ?? pref.target,
+            title: `${label} execution: ${meta?.label ?? pref.target} — click to edit`,
+        });
+    }
+    if ((pref.subagents && pref.subagents !== 'auto') || (pref.subagents !== 'none' && pref.model)) {
+        const meta = PREF_SUBAGENT_META[pref.subagents] ?? PREF_SUBAGENT_META.auto;
+        const focusField = pref.subagents !== 'none' && pref.model ? 'model' : 'subagents';
+        const tipParts = [
+            `${label} subagents: ${meta.label}`,
+            pref.subagents !== 'none' && pref.model ? `Preferred model: ${pref.model}` : null,
+            'Click to edit',
+        ].filter(Boolean);
+        badges.push({
+            key: 'subagents', scope, focusField,
+            icon: meta.icon, tone: pref.subagents === 'none' ? 'muted' : 'accent',
+            label: meta.short,
+            title: tipParts.join(' · '),
+        });
+    }
+    if (pref.note) {
+        badges.push({
+            key: 'note', scope, focusField: 'note',
+            icon: 'pencil', tone: 'user',
+            label: 'Custom instruction',
+            title: `${label} instruction: ${pref.note} — click to edit`,
+        });
+    }
+    return badges;
+}
+
+/** Builds a concise summary of active/pending/draft preferences for `save-instructions`. */
+export function buildSaveSummary(view, draft = null) {
+    const summary = collectReviewPreferences(view, draft);
+    return summary.lines.length
+        ? `Save these Code Review preferences permanently: ${summary.lines.join('; ')}.`
+        : 'Save the current Code Review preferences as durable defaults for future reviews.';
 }

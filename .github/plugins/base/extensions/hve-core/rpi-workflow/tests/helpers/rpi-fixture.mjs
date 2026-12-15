@@ -102,11 +102,11 @@ export const STALE_STATE = {
 export const RESEARCH = `<!-- markdownlint-disable-file -->
 # Task Research: Offline trail maps
 
-| Field              | Value                    |
-|--------------------|--------------------------|
-| Date               | ${DAY}                   |
-| Researcher / agent | rpi-research (RPI Agent) |
-| Output mode        | convergence              |
+| Field              | Value              |
+|--------------------|--------------------|
+| Date               | ${DAY}             |
+| Researcher / agent | rpi (research)     |
+| Output mode        | convergence        |
 
 ## Executive Summary
 
@@ -530,7 +530,7 @@ export const REVIEW = `<!-- markdownlint-disable-file -->
   * src/storage/tiles.ts ignores \`QuotaExceededError\`.
 * Impact: The map shows holes.
 * Resolution condition: The user sees why the download stopped.
-* Proposed destination: rpi-implement
+* Proposed destination: implement
 * Smallest useful next action: Catch the error.
 
 <!-- rpi:review id=RV-002 -->
@@ -541,7 +541,7 @@ export const REVIEW = `<!-- markdownlint-disable-file -->
 * Observed behavior and evidence: It takes three seconds.
 * Impact: The map looks broken.
 * Resolution condition: Under one second on the test device.
-* Proposed destination: rpi-implement
+* Proposed destination: implement
 * Smallest useful next action: Index tiles by zoom.
 
 ## Parent Decision Record
@@ -560,9 +560,9 @@ export const REVIEW = `<!-- markdownlint-disable-file -->
 |-------|---------|-----------------|-----------------|----------------------|-------------------|-------|-------------------------|----------------------|-----------|
 | RD-001 | Review execution | agent | Complete | none | none | review parent | none | Record outcome | All requirements assessed |
 | RD-002 | Outcome | agent | Defects found | none | none | review parent | none | Return | Two defects |
-| RD-003 | RV-001 | agent | accepted | rpi-implement | rpi-implement | child loop | none | Catch the error | Breaks FR-001 |
-| RD-004 | RV-002 | agent | accepted | rpi-implement | rpi-implement | child loop | none | Index tiles | Breaks FR-002 |
-| RD-005 | RV-001 to RV-002 | agent | resolved | none | none | RPI Agent | none | None | Child ${CHILD_TASK} fixed both |
+| RD-003 | RV-001 | agent | accepted | implement | implement | child loop | none | Catch the error | Breaks FR-001 |
+| RD-004 | RV-002 | agent | accepted | implement | implement | child loop | none | Index tiles | Breaks FR-002 |
+| RD-005 | RV-001 to RV-002 | agent | resolved | none | none | RPI | none | None | Child ${CHILD_TASK} fixed both |
 
 ## Validation Evidence
 
@@ -613,8 +613,8 @@ export const REFINEMENT = `<!-- markdownlint-disable-file -->
 * What to remove or rework: Delete custom timer state and call \`retryWithBackoff\`.
 * Impact: Removes 48 lines of timer state.
 * Resolution condition: \`tiles.ts\` delegates retries to \`retryWithBackoff\`.
-* Proposed destination: rpi-plan
-* Smallest useful next action: Add a follow-up phase in \`rpi-plan\`.
+* Proposed destination: plan
+* Smallest useful next action: Add a follow-up phase in \`plan\`.
 
 ## Parent Decision Record
 
@@ -629,7 +629,7 @@ export const REFINEMENT = `<!-- markdownlint-disable-file -->
 | Event | Subject | Decision source | Status or value | Proposed destination | Final destination | Owner | More information needed | Smallest next action | Rationale |
 |-------|---------|-----------------|-----------------|----------------------|-------------------|-------|-------------------------|----------------------|-----------|
 | FD-001 | Review execution | agent | Complete | none | none | refinement parent | none | Record outcome | All lenses assessed |
-| FD-002 | RF-001 | agent | accepted | rpi-plan | rpi-plan | rpi-plan | none | Plan P03 | Removes duplicate timer logic |
+| FD-002 | RF-001 | agent | accepted | plan | plan | plan | none | Plan P03 | Removes duplicate timer logic |
 
 ## Validation Evidence
 

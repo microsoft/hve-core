@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Getting Started with HVE Core"
 pagination_label: Getting Started with HVE Core
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: tutorial
 keywords:
   - github copilot
@@ -36,10 +36,9 @@ This guide walks you through four steps, each building on the last:
 
 > [!TIP]
 > Already comfortable with AI-assisted development? Skip to
-> [First Full Workflow](first-workflow) or select
-> [RPI Agent](https://github.com/microsoft/hve-core/blob/main/.github/CUSTOM-AGENTS.md#rpi-agent)
-> or run `/rpi` for a coordinated lifecycle, or use `/rpi-research`, `/rpi-plan`,
-> `/rpi-implement`, and `/rpi-review` for direct phase work.
+> [First Full Workflow](first-workflow) or invoke
+> [`/rpi`](../reference/skills/rpi/) for either a single phase
+> (`phase=research`, `plan`, `implement`, `review`) or a full resumable lifecycle.
 
 Need installation help? The [Installation Guide](install) covers every
 route. The quickest is the
@@ -87,7 +86,7 @@ Copy the scripts you need to your project's `scripts/` directory and adjust path
 
 * Start the journey: [Your First Interaction](first-interaction)
 * Learn the [RPI Workflow](../rpi/) for complex tasks
-* Browse [available agents](https://github.com/microsoft/hve-core/blob/main/.github/CUSTOM-AGENTS.md) for the full catalog
+* Browse [available agents](../reference/agents/) for the full catalog
 
 ## Design Thinking Path
 

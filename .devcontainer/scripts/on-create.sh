@@ -88,7 +88,6 @@ sync_python_environments() {
       -type d \( \
         -name node_modules -o \
         -path "${repo_root}/plugins" -o \
-        -path "${repo_root}/scripts/evals/moderation" -o \
         -path "${repo_root}/scripts/tools" \
       \) -prune -o \
       -type f -name pyproject.toml -print0
@@ -267,18 +266,6 @@ main() {
   if ! sync_python_environments "."; then
     echo "ERROR: One or more Python environment installations failed" >&2
     exit 1
-  fi
-
-  echo "Syncing Python environment for moderation eval..."
-  if sync_python_project "scripts/evals/moderation"; then
-    :
-  else
-    local sync_status=$?
-    if (( sync_status == 2 )); then
-      echo "WARNING: Moderation is unavailable: its explicit source policy cannot be preserved behind this mirror." >&2
-    else
-      return "${sync_status}"
-    fi
   fi
 
   echo "System dependencies installed successfully"
