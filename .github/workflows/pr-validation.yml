@@ -1131,31 +1131,95 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          failed=$(echo "$NEEDS_JSON" | jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key')
-          if [ -n "$failed" ]; then
-            echo "The following jobs did not pass:"
-            echo "$failed"
-            exit 1
-          fi
-          osv_result="$(echo "$NEEDS_JSON" | jq -r '.["osv-lockfile-gate"].result // ""')"
-          if [ "$osv_result" != "success" ]; then
-            echo "::error::osv-lockfile-gate must succeed before install-dependent validation can pass; result was '$osv_result'."
-            exit 1
-          fi
-          check_selected_job() {
+          require_selector_boolean() {
+            name="$1"
+            value="$2"
+            case "$value" in
+              true|false) ;;
+              *)
+                echo "::error::$name must be literally 'true' or 'false'; received '$value'."
+                exit 1
+                ;;
+            esac
+          }
+          require_job_result() {
             job="$1"
             expected="$2"
-            result="$(echo "$NEEDS_JSON" | jq -r --arg job "$job" '.[$job].result // ""')"
-            if [ "$expected" = "true" ] && [ "$result" != "success" ]; then
-              echo "::error::$job was preselected but finished with result '$result'."
+            if ! result="$(printf '%s' "$NEEDS_JSON" | jq -er --arg job "$job" \
+              'if has($job) then .[$job].result else empty end')"; then
+              echo "::error::$job is missing from the PR validation needs context."
+              exit 1
+            fi
+            if [ "$result" != "$expected" ]; then
+              echo "::error::$job must finish with result '$expected'; result was '$result'."
               exit 1
             fi
           }
-          check_selected_job python-lint "$HAS_PYTHON_LINT"
-          check_selected_job pytest "$HAS_PYTEST"
-          check_selected_job fuzz-tests "$HAS_FUZZ"
-          check_selected_job pip-audit "$HAS_PIP_AUDIT"
-          check_selected_job node-tests "$HAS_NODE_TESTS"
-          check_selected_job eval-contracts "$HAS_EVAL_CONTRACTS"
-          check_selected_job publisher-toolchain-digest "$HAS_PUBLISHER_DIGEST"
+          check_selector_job() {
+            job="$1"
+            selected="$2"
+            expected="skipped"
+            if [ "$selected" = "true" ]; then
+              expected="success"
+            fi
+            require_job_result "$job" "$expected"
+          }
+
+          require_selector_boolean HAS_PYTHON_LINT "$HAS_PYTHON_LINT"
+          require_selector_boolean HAS_PYTEST "$HAS_PYTEST"
+          require_selector_boolean HAS_FUZZ "$HAS_FUZZ"
+          require_selector_boolean HAS_PIP_AUDIT "$HAS_PIP_AUDIT"
+          require_selector_boolean HAS_NODE_TESTS "$HAS_NODE_TESTS"
+          require_selector_boolean HAS_EVAL_CONTRACTS "$HAS_EVAL_CONTRACTS"
+          require_selector_boolean HAS_PUBLISHER_DIGEST "$HAS_PUBLISHER_DIGEST"
+
+          required_jobs=(
+            change-range
+            osv-lockfile-gate
+            spell-check
+            markdown-lint
+            table-format
+            typescript-check
+            psscriptanalyzer
+            copyright-headers
+            workflow-validation-scan
+            zizmor-scan
+            pester-tests
+            copilot-otel-runtime-tests
+            discover-node-projects
+            accessibility-browser-smoke
+            docusaurus-tests
+            frontmatter-validation
+            adr-consistency-validation
+            ai-artifact-validation
+            asset-docs-validation
+            msdate-freshness
+            plugin-validation
+            skill-validation
+            link-lang-check
+            markdown-link-check
+            dependency-pinning-check
+            devcontainer-lockfile-check
+            workflow-permissions-check
+            workflow-runner-check
+            dangerous-workflow-check
+            action-version-consistency-scan
+            tool-version-consistency-scan
+            action-pin-provenance-scan
+            gitleaks-scan
+            npm-audit
+            codeql
+            gate-completeness-check
+          )
+          for job in "${required_jobs[@]}"; do
+            require_job_result "$job" "success"
+          done
+
+          check_selector_job python-lint "$HAS_PYTHON_LINT"
+          check_selector_job pytest "$HAS_PYTEST"
+          check_selector_job fuzz-tests "$HAS_FUZZ"
+          check_selector_job pip-audit "$HAS_PIP_AUDIT"
+          check_selector_job node-tests "$HAS_NODE_TESTS"
+          check_selector_job eval-contracts "$HAS_EVAL_CONTRACTS"
+          check_selector_job publisher-toolchain-digest "$HAS_PUBLISHER_DIGEST"
           echo "All PR validation jobs passed."

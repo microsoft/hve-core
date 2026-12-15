@@ -52,7 +52,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  group: eval-contracts-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
 permissions: {}
@@ -81,14 +81,14 @@ jobs:
       - name: Lint eval specs
         id: spec-lint
         working-directory: evals
-        continue-on-error: ${{ github.event_name == 'workflow_call' && inputs.soft-fail }}
+        continue-on-error: ${{ inputs.soft-fail == true }}
         env:
           VALLY_TELEMETRY_OPTOUT: "1"
         run: npm run lint:eval-specs
       - name: Test eval contracts
         id: contract-tests
         working-directory: evals
-        continue-on-error: ${{ github.event_name == 'workflow_call' && inputs.soft-fail }}
+        continue-on-error: ${{ inputs.soft-fail == true }}
         env:
           VALLY_TELEMETRY_OPTOUT: "1"
         run: npm run test:eval-contracts

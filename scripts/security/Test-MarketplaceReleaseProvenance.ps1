@@ -113,7 +113,8 @@ $script:VersionPattern = '^\d+\.\d+\.\d+$'
 $script:Sha256Pattern = '^[0-9a-f]{64}$'
 $script:CommitPattern = '^[0-9a-f]{40}$'
 $script:SignerWorkflowPattern = '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$'
-$script:MissingAttestationPattern = 'HTTP 404|No attestations? (?:found|processing results)|no attestations? were verified'
+$script:OperationalAttestationErrorPattern = 'TUF|failed to initialize|initialization|network|transport|connection|TLS|timed? out|timeout|context deadline'
+$script:MissingAttestationPattern = '(?:/attestations?(?:/|\b)[^\r\n]*(?:HTTP\s+)?404|(?:HTTP\s+)?404[^\r\n]*/attestations?(?:/|\b)|No attestations? (?:found|processing results)|no attestations? were verified)'
 $script:AttestationMismatchPattern = 'verifying with issuer|Sigstore verification failed|Policy verification failed|expected (?:SourceRepositoryOwnerURI|SourceRepositoryURI|Issuer|BuildSignerDigest|SourceRepositoryDigest|SourceRepositoryRef) to be .+ got .+'
 $script:IssueTitle = 'Marketplace verification mismatch'
 $script:CheckLabels = @{
@@ -279,7 +280,9 @@ function Read-WatchState {
         Write-Warning 'Ignoring verification state whose root JSON value is not an object.'
         return $state
     }
-    if ($document['schemaVersion'] -ne 1 -or
+    $schemaVersion = $document['schemaVersion']
+    $isIntegerSchema = $schemaVersion -is [int] -or $schemaVersion -is [long]
+    if (-not $isIntegerSchema -or [long]$schemaVersion -ne 1 -or
         $document['verified'] -isnot [System.Collections.IDictionary]) {
         Write-Warning 'Ignoring verification state with an unsupported schema or verified map.'
         return $state
@@ -639,6 +642,7 @@ function Get-GitHubReleaseIndex {
             Draft      = [bool]$release.draft
             Prerelease = [bool]$release.prerelease
             AssetNames = $assetNames
+            AssetSet   = $assetSet
         }
     }
     return $index
@@ -685,7 +689,16 @@ function Resolve-ReleaseForVersion {
         $result.Reason = "release $tag channel differs from the Marketplace channel"
         return $result
     }
-    if ($release.AssetNames -cnotcontains $assetName) {
+    $assetSet = $release.AssetSet
+    if ($null -eq $assetSet) {
+        $assetSet = [System.Collections.Generic.HashSet[string]]::new(
+            [System.StringComparer]::Ordinal
+        )
+        foreach ($releaseAssetName in @($release.AssetNames)) {
+            [void]$assetSet.Add([string]$releaseAssetName)
+        }
+    }
+    if (-not $assetSet.Contains($assetName)) {
         $result.Reason = "release $tag has no $assetName asset"
         return $result
     }
@@ -939,7 +952,18 @@ function Test-PackageAttestation {
                 }
             }
             $text = ($output | Out-String).Trim()
-            if ($text -match $script:MissingAttestationPattern) {
+            if ($text -match $script:OperationalAttestationErrorPattern) {
+                $verificationError = $true
+                if (-not $verificationErrorDetail) {
+                    $verificationErrorDetail = if ([string]::IsNullOrWhiteSpace($text)) {
+                        'gh attestation verify produced no output.'
+                    }
+                    else {
+                        $text
+                    }
+                }
+            }
+            elseif ($text -match $script:MissingAttestationPattern) {
                 $detail = 'no attestation exists for this package digest'
             }
             elseif ($text -match $script:AttestationMismatchPattern) {
@@ -967,6 +991,35 @@ function Test-PackageAttestation {
         SignerDigest   = ''
         Detail         = $detail
     }
+}
+
+function Test-AcceptedSignerPair {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SignerWorkflow,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SignerDigest,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$AcceptedSigners
+    )
+
+    $comparer = [System.StringComparer]::Ordinal
+    foreach ($signer in $AcceptedSigners) {
+        if (-not $comparer.Equals([string]$signer.SignerWorkflow, $SignerWorkflow)) {
+            continue
+        }
+        foreach ($digest in @($signer.Digests)) {
+            if ($comparer.Equals([string]$digest, $SignerDigest)) {
+                return $true
+            }
+        }
+    }
+    return $false
 }
 
 function Set-VersionMismatch {
@@ -1069,6 +1122,7 @@ function Invoke-MarketplaceVersionCheck {
     }
 
     if ($Allowlist.ContainsKey($versionNumber)) {
+        [void]$State.Remove($versionNumber)
         $pinned = [string]$Allowlist[$versionNumber].VsixSha256
         $effectiveDigest = $marketplaceDigest
         if (-not $effectiveDigest) {
@@ -1085,6 +1139,12 @@ function Invoke-MarketplaceVersionCheck {
         return $outcome
     }
 
+    $resolution = Resolve-ReleaseForVersion -Version $Version -ReleaseIndex $ReleaseIndex
+    $outcome.ReleaseTag = $resolution.Tag
+    if (-not $resolution.Matched) {
+        return Set-VersionMismatch -Outcome $outcome -Check 'release-match' -Detail $resolution.Reason
+    }
+
     if ($State.ContainsKey($versionNumber)) {
         $record = $State[$versionNumber]
         $sameChannelAndTag = (
@@ -1092,34 +1152,36 @@ function Invoke-MarketplaceVersionCheck {
             [string]$record['releaseTag'] -ceq $canonicalTag
         )
         $samePolicy = [string]$record['policySha256'] -ceq $policySha256
-        $effectiveDigest = $marketplaceDigest
         $recorded = [string]$record['marketplaceSha256']
-        if ($sameChannelAndTag -and $samePolicy -and -not $effectiveDigest) {
-            $package = Save-MarketplacePackageDigest -ExtensionId $ExtensionId `
-                -Version $versionNumber -Path $marketplacePath -ExpectedSha256 $recorded
-            $effectiveDigest = $package.Sha256
-        }
-        if ($sameChannelAndTag -and $samePolicy -and $effectiveDigest -cne $recorded) {
-            $source = if ($marketplaceDigest) { 'Marketplace records' } else { 'downloaded bytes hash to' }
-            return Set-VersionMismatch -Outcome $outcome -Check 'verified-digest' -Detail "$source '$effectiveDigest' but verification recorded '$recorded'"
-        }
-        if ($sameChannelAndTag -and $samePolicy -and $effectiveDigest) {
-            $verificationKey = Get-WatchVerificationKey -Version $versionNumber -Channel $channel `
-                -ReleaseTag $canonicalTag -MarketplaceSha256 $effectiveDigest `
-                -PolicySha256 $policySha256
-            if ([string]$record['verificationKey'] -ceq $verificationKey) {
+        $acceptedSigner = Test-AcceptedSignerPair `
+            -SignerWorkflow ([string]$record['signerWorkflow']) `
+            -SignerDigest ([string]$record['signerDigest']) `
+            -AcceptedSigners $AcceptedSigners
+        $verificationKey = Get-WatchVerificationKey -Version $versionNumber -Channel $channel `
+            -ReleaseTag $canonicalTag -MarketplaceSha256 $recorded `
+            -PolicySha256 $policySha256
+        $validBaseline = $sameChannelAndTag -and $samePolicy -and $acceptedSigner -and
+            [string]$record['verificationKey'] -ceq $verificationKey
+
+        if ($validBaseline) {
+            $effectiveDigest = $marketplaceDigest
+            if (-not $effectiveDigest) {
+                $package = Save-MarketplacePackageDigest -ExtensionId $ExtensionId `
+                    -Version $versionNumber -Path $marketplacePath -ExpectedSha256 $recorded
+                $effectiveDigest = $package.Sha256
+            }
+            if ($effectiveDigest -cne $recorded) {
+                $source = if ($marketplaceDigest) { 'Marketplace records' } else { 'downloaded bytes hash to' }
+                return Set-VersionMismatch -Outcome $outcome -Check 'verified-digest' -Detail "$source '$effectiveDigest' but verification recorded '$recorded'"
+            }
+            if ($effectiveDigest) {
                 $outcome.Outcome = 'previously-verified'
                 $outcome.Method = [string]$record['method']
                 $outcome.ReleaseTag = [string]$record['releaseTag']
                 return $outcome
             }
         }
-    }
-
-    $resolution = Resolve-ReleaseForVersion -Version $Version -ReleaseIndex $ReleaseIndex
-    $outcome.ReleaseTag = $resolution.Tag
-    if (-not $resolution.Matched) {
-        return Set-VersionMismatch -Outcome $outcome -Check 'release-match' -Detail $resolution.Reason
+        [void]$State.Remove($versionNumber)
     }
 
     try {

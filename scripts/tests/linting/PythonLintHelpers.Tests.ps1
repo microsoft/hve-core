@@ -67,8 +67,8 @@ Describe 'Get-PythonSkill' -Tag 'Unit' {
             $result = Get-PythonSkill -RepoRoot $repo
 
             $result.Count | Should -Be 2
-            ($result -join ';') | Should -Match 'plugins[\\/]trust-and-safety[\\/]skills[\\/]supply-chain'
-            ($result -join ';') | Should -Match '\.github[\\/]skills[\\/]security[\\/]vex$'
+            $result | Should -Contain $skill
+            $result | Should -Contain $pluginSkill
         }
 
         It 'Includes root directories whose names merely contain plugins' {

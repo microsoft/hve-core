@@ -124,6 +124,11 @@ function Test-OsvLockfileGate {
     }
 
     try {
+        $options = [System.Text.Json.JsonDocumentOptions]::new()
+        $options.AllowTrailingCommas = $false
+        $options.CommentHandling = [System.Text.Json.JsonCommentHandling]::Disallow
+        $jsonDocument = [System.Text.Json.JsonDocument]::Parse($text, $options)
+        $jsonDocument.Dispose()
         $document = ConvertFrom-Json -InputObject $text -AsHashtable -NoEnumerate -ErrorAction Stop
     }
     catch {
@@ -169,9 +174,21 @@ function Test-OsvLockfileGate {
                 return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex groups must be an array."
             }
 
-            $packageName = if ($package['package'] -is [System.Collections.IDictionary] -and
-                $package['package']['name'] -is [string]) {
-                '{0}@{1}' -f $package['package']['name'], $package['package']['version']
+            $packageIdentity = $package['package']
+            if ($package.ContainsKey('package')) {
+                if ($packageIdentity -isnot [System.Collections.IDictionary]) {
+                    return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex package identity must be an object."
+                }
+                foreach ($field in @('name', 'ecosystem', 'purl')) {
+                    if ($packageIdentity.ContainsKey($field) -and $packageIdentity[$field] -isnot [string]) {
+                        return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex package identity $field must be a string."
+                    }
+                }
+            }
+
+            $packageName = if ($packageIdentity -is [System.Collections.IDictionary] -and
+                $packageIdentity['name'] -is [string]) {
+                '{0}@{1}' -f $packageIdentity['name'], $packageIdentity['version']
             }
             else {
                 ''
@@ -237,9 +254,7 @@ function Test-OsvLockfileGate {
                     if ($groupIdentifier -isnot [string] -or [string]::IsNullOrWhiteSpace($groupIdentifier)) {
                         return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex group $groupIndex id $groupIdIndex must be a nonblank string."
                     }
-                    if ($referencedIdentifiers.Add($groupIdentifier)) {
-                        $advisoryCount++
-                    }
+                    [void]$referencedIdentifiers.Add($groupIdentifier)
                     $entries.Add([pscustomobject]@{
                             Identifier = $groupIdentifier
                             Source     = $sourcePath

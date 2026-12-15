@@ -90,6 +90,26 @@ Describe 'Test-OsvLockfileGate' -Tag 'Unit' {
             $verdict.Passed | Should -BeFalse
             $verdict.Reason | Should -Match 'exited 0'
         }
+
+        It 'Counts one vulnerability without counting an unrelated ordinary group identifier' {
+            $path = New-OsvDocument -Document @{
+                results = @(
+                    @{
+                        packages = @(
+                            @{
+                                vulnerabilities = @(@{ id = 'GHSA-aaaa-bbbb-cccc' })
+                                groups = @(@{ ids = @('OSV-2026-0001') })
+                            }
+                        )
+                    }
+                )
+            }
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 1
+
+            $verdict.Passed | Should -BeTrue
+            $verdict.AdvisoryCount | Should -Be 1
+        }
     }
 
     Context 'when the scan is clean' {
@@ -142,6 +162,21 @@ Describe 'Test-OsvLockfileGate' -Tag 'Unit' {
             $verdict.Passed | Should -BeFalse
         }
 
+        It 'Fails when exit code 1 lists only an ordinary group identifier' {
+            $path = New-OsvDocument -Document @{
+                results = @(@{
+                        packages = @(@{
+                                groups = @(@{ ids = @('OSV-2026-0002') })
+                            })
+                    })
+            }
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 1
+
+            $verdict.Passed | Should -BeFalse
+            $verdict.Reason | Should -Match 'lists no advisories'
+        }
+
         It 'Fails when the result file is missing' {
             $verdict = Test-OsvLockfileGate -ResultPath (Join-Path $TestDrive 'absent-results.json') -ScannerExitCode 0
 
@@ -161,6 +196,19 @@ Describe 'Test-OsvLockfileGate' -Tag 'Unit' {
 
         It 'Fails when the output is not parseable JSON' {
             $verdict = Test-OsvLockfileGate -ResultPath (Join-Path $script:FixtureRoot 'invalid-unparsable.json') -ScannerExitCode 0
+
+            $verdict.Passed | Should -BeFalse
+            $verdict.Reason | Should -Match 'not valid JSON'
+        }
+
+        It 'Fails strict JSON containing <Kind>' -ForEach @(
+            @{ Kind = 'a trailing comma'; Json = '{"results":[],"metadata":{},}' }
+            @{ Kind = 'a comment'; Json = '{"results":[] /* unsupported */}' }
+        ) {
+            $path = Join-Path $TestDrive "$([guid]::NewGuid().ToString('N')).json"
+            Set-Content -LiteralPath $path -Value $Json -Encoding utf8NoBOM -NoNewline
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 0
 
             $verdict.Passed | Should -BeFalse
             $verdict.Reason | Should -Match 'not valid JSON'
@@ -207,6 +255,32 @@ Describe 'Test-OsvLockfileGate' -Tag 'Unit' {
 
             $verdict.Passed | Should -BeFalse
             $verdict.Reason | Should -Match 'package 0 must be an object'
+        }
+
+        It 'Fails when the nested package identity is a string' {
+            $path = New-OsvDocument -Document @{
+                results = @(@{
+                        packages = @(@{ package = 'example-package' })
+                    })
+            }
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 0
+
+            $verdict.Passed | Should -BeFalse
+            $verdict.Reason | Should -Match 'package identity must be an object'
+        }
+
+        It 'Fails when a supplied package identity field is not a string' {
+            $path = New-OsvDocument -Document @{
+                results = @(@{
+                        packages = @(@{ package = @{ name = 42 } })
+                    })
+            }
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 0
+
+            $verdict.Passed | Should -BeFalse
+            $verdict.Reason | Should -Match 'identity name must be a string'
         }
 
         It 'Fails when a vulnerability record is not an object' {

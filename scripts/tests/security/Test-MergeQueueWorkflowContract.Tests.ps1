@@ -1008,17 +1008,129 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         [string]$verify['env']['HAS_NODE_TESTS'] | Should -BeExactly '${{ needs.change-range.outputs.has-node-tests }}'
         [string]$verify['env']['HAS_EVAL_CONTRACTS'] | Should -BeExactly '${{ needs.change-range.outputs.has-eval-contracts }}'
         [string]$verify['env']['HAS_PUBLISHER_DIGEST'] | Should -BeExactly '${{ needs.change-range.outputs.has-publisher-digest }}'
-        [string]$verify['run'] | Should -Match 'result != "success" and \.value\.result != "skipped"'
-        [string]$verify['run'] | Should -Match '"\$expected" = "true".*"\$result" != "success"'
-        [string]$verify['run'] | Should -Match 'check_selected_job eval-contracts "\$HAS_EVAL_CONTRACTS"'
-        [string]$verify['run'] | Should -Match 'check_selected_job publisher-toolchain-digest "\$HAS_PUBLISHER_DIGEST"'
-        [string]$verify['run'] | Should -Match "(?s)osv_result.*osv-lockfile-gate.*success"
         @($gate['needs']) | Should -Not -Contain 'discover-python-projects'
         @($gate['needs']) | Should -Not -Contain 'discover-python-audit-projects'
         @($gate['needs']) | Should -Contain 'eval-contracts'
         @($gate['needs']) | Should -Contain 'osv-lockfile-gate'
         @($gate['needs']) | Should -Contain 'publisher-toolchain-digest'
         @($gate['needs']) | Should -Contain 'gate-completeness-check'
+    }
+
+    It 'Executes the aggregate result gate against fail-closed synthetic needs' {
+        $gate = $script:AggregateWorkflow['jobs']['pr-validation-success']
+        $verify = @($gate['steps'] | Where-Object { $_['name'] -eq 'Verify all jobs succeeded' })[0]
+        $stepBody = [string]$verify['run']
+        $selectorJobs = [ordered]@{
+            'python-lint'                = 'HAS_PYTHON_LINT'
+            'pytest'                     = 'HAS_PYTEST'
+            'fuzz-tests'                 = 'HAS_FUZZ'
+            'pip-audit'                  = 'HAS_PIP_AUDIT'
+            'node-tests'                 = 'HAS_NODE_TESTS'
+            'eval-contracts'             = 'HAS_EVAL_CONTRACTS'
+            'publisher-toolchain-digest' = 'HAS_PUBLISHER_DIGEST'
+        }
+
+        function New-GateNeeds {
+            $needs = [ordered]@{}
+            foreach ($job in @($gate['needs'])) {
+                $result = if ($selectorJobs.Contains($job)) { 'skipped' } else { 'success' }
+                $needs[$job] = [ordered]@{ result = $result }
+            }
+            return $needs
+        }
+
+        function Invoke-GateStep {
+            param(
+                [Parameter(Mandatory)]
+                [System.Collections.IDictionary]$Needs,
+                [hashtable]$FlagOverrides = @{}
+            )
+
+            $flags = [ordered]@{
+                HAS_PYTHON_LINT     = 'false'
+                HAS_PYTEST          = 'false'
+                HAS_FUZZ            = 'false'
+                HAS_PIP_AUDIT       = 'false'
+                HAS_NODE_TESTS      = 'false'
+                HAS_EVAL_CONTRACTS  = 'false'
+                HAS_PUBLISHER_DIGEST = 'false'
+            }
+            foreach ($key in $FlagOverrides.Keys) {
+                $flags[$key] = [string]$FlagOverrides[$key]
+            }
+            $variables = [ordered]@{
+                NEEDS_JSON = ($Needs | ConvertTo-Json -Depth 5 -Compress)
+            }
+            foreach ($key in $flags.Keys) {
+                $variables[$key] = [string]$flags[$key]
+            }
+
+            $previous = @{}
+            try {
+                foreach ($key in $variables.Keys) {
+                    $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+                    [Environment]::SetEnvironmentVariable($key, [string]$variables[$key], 'Process')
+                }
+                $output = @(& bash -c $stepBody 2>&1)
+                return [pscustomobject]@{
+                    ExitCode = $LASTEXITCODE
+                    Output   = $output -join "`n"
+                }
+            }
+            finally {
+                foreach ($key in $previous.Keys) {
+                    [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process')
+                }
+            }
+        }
+
+        (Invoke-GateStep -Needs (New-GateNeeds)).ExitCode | Should -Be 0
+
+        foreach ($job in @($gate['needs'])) {
+            $needs = New-GateNeeds
+            [void]$needs.Remove($job)
+            (Invoke-GateStep -Needs $needs).ExitCode | Should -Not -Be 0
+        }
+
+        $needs = New-GateNeeds
+        $needs['osv-lockfile-gate'].result = 'skipped'
+        (Invoke-GateStep -Needs $needs).ExitCode | Should -Not -Be 0
+
+        $needs = New-GateNeeds
+        $needs['pester-tests'].result = 'skipped'
+        (Invoke-GateStep -Needs $needs).ExitCode | Should -Not -Be 0
+
+        $needs = New-GateNeeds
+        [void]$needs.Remove('pester-tests')
+        (Invoke-GateStep -Needs $needs).ExitCode | Should -Not -Be 0
+
+        (Invoke-GateStep -Needs (New-GateNeeds) -FlagOverrides @{ HAS_PYTEST = '' }).ExitCode |
+            Should -Not -Be 0
+
+        $needs = New-GateNeeds
+        $blocked = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        [void]$blocked.Add('change-range')
+        do {
+            $added = $false
+            foreach ($jobEntry in $script:AggregateWorkflow['jobs'].GetEnumerator()) {
+                if ($jobEntry.Key -ceq 'pr-validation-success' -or $blocked.Contains([string]$jobEntry.Key)) {
+                    continue
+                }
+                if (@($jobEntry.Value['needs']) | Where-Object { $blocked.Contains([string]$_) }) {
+                    [void]$blocked.Add([string]$jobEntry.Key)
+                    $added = $true
+                }
+            }
+        } while ($added)
+        foreach ($job in $blocked) {
+            if ($needs.Contains($job)) {
+                $needs[$job].result = 'skipped'
+            }
+        }
+        (Invoke-GateStep -Needs $needs).ExitCode | Should -Not -Be 0
+
+        (Invoke-GateStep -Needs (New-GateNeeds) -FlagOverrides @{ HAS_PYTEST = 'true' }).ExitCode |
+            Should -Not -Be 0
     }
 
     It 'Fails fuzz validation closed when results are invalid or non-zero' {
@@ -1064,25 +1176,59 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         [string]$audit['run'] | Should -Match '(?s)finally\s*\{.*Remove-Item'
     }
 
-    It 'Includes every independently locked npm project in the audit aggregate' {
-        $package = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../../package.json') | ConvertFrom-Json
-        $expected = @(
-            'audit:npm:root'
-            'audit:npm:docs'
-            'audit:npm:workflow-validator'
-            'audit:npm:publisher'
-            'audit:npm:deck-template'
-            'audit:npm:runtime-a11y'
-            'audit:npm:scanner'
-            'audit:npm:slides-hve-updates'
-            'audit:npm:slides-rai-planner'
-            'audit:npm:slides-rpi-with-hve'
-            'audit:npm:evals'
-        )
-        foreach ($scriptName in $expected) {
-            $package.scripts.'audit:npm' | Should -Match ([regex]::Escape("npm run $scriptName"))
-            $package.scripts.PSObject.Properties.Name | Should -Contain $scriptName
+    It 'Audits every tracked npm lock root exactly once' {
+        $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+        $package = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'package.json') |
+            ConvertFrom-Json
+        $trackedLocks = @(git -C $repositoryRoot ls-files -- 'package-lock.json' '**/package-lock.json')
+        $LASTEXITCODE | Should -Be 0
+        $expectedRoots = @($trackedLocks | ForEach-Object {
+                $separator = $_.LastIndexOf('/')
+                if ($separator -lt 0) { '.' } else { $_.Substring(0, $separator) }
+            } | Sort-Object -CaseSensitive -Unique)
+
+        $segments = @([string]$package.scripts.'audit:npm' -split '\s*&&\s*')
+        $destinations = [System.Collections.Generic.List[string]]::new()
+        foreach ($segment in $segments) {
+            $match = [regex]::Match($segment, '^\s*npm\s+run\s+(?<name>[A-Za-z0-9:_-]+)\s*$')
+            $match.Success | Should -BeTrue -Because "unsupported audit:npm sub-command '$segment'"
+            $scriptName = $match.Groups['name'].Value
+            $command = [string]$package.scripts.PSObject.Properties[$scriptName].Value
+            $command | Should -Not -BeNullOrEmpty -Because "missing npm script '$scriptName'"
+            $command | Should -Match '(^|\s)audit-ci(\s|$)' `
+                -Because "$scriptName must invoke audit-ci"
+
+            $directoryMatches = [regex]::Matches(
+                $command,
+                '(?:^|\s)--directory(?:=|\s+)(?:"(?<double>[^"]+)"|''(?<single>[^'']+)''|(?<plain>\S+))'
+            )
+            $directoryMatches.Count | Should -BeLessOrEqual 1 `
+                -Because "$scriptName must resolve one audit destination"
+            $directory = '.'
+            if ($directoryMatches.Count -eq 1) {
+                $directory = @(
+                    $directoryMatches[0].Groups['double'].Value
+                    $directoryMatches[0].Groups['single'].Value
+                    $directoryMatches[0].Groups['plain'].Value
+                ) | Where-Object { $_ } | Select-Object -First 1
+            }
+
+            $resolved = [System.IO.Path]::GetFullPath((Join-Path $repositoryRoot $directory))
+            $relative = [System.IO.Path]::GetRelativePath($repositoryRoot, $resolved) -replace '\\', '/'
+            $relative.StartsWith('../', [System.StringComparison]::Ordinal) | Should -BeFalse
+            Test-Path -LiteralPath (Join-Path $resolved 'package-lock.json') | Should -BeTrue `
+                -Because "$scriptName must audit a tracked npm lock root"
+            $destinations.Add($relative)
         }
+
+        $duplicateRoots = @($destinations | Group-Object -CaseSensitive | Where-Object Count -ne 1 |
+                ForEach-Object Name)
+        $missingRoots = @($expectedRoots | Where-Object { $destinations -cnotcontains $_ })
+        $unexpectedRoots = @($destinations | Where-Object { $expectedRoots -cnotcontains $_ })
+
+        $duplicateRoots | Should -BeNullOrEmpty
+        $missingRoots | Should -BeNullOrEmpty
+        $unexpectedRoots | Should -BeNullOrEmpty
     }
 }
 
@@ -1331,7 +1477,7 @@ Describe 'Publisher digest aggregate contract' -Tag 'Unit' {
         @($aggregate['needs']) | Should -Contain 'publisher-toolchain-digest'
         [string]$verify['env']['HAS_PUBLISHER_DIGEST'] |
             Should -BeExactly '${{ needs.change-range.outputs.has-publisher-digest }}'
-        [string]$verify['run'] | Should -Match 'check_selected_job publisher-toolchain-digest "\$HAS_PUBLISHER_DIGEST"'
+        [string]$verify['run'] | Should -Match 'check_selector_job publisher-toolchain-digest "\$HAS_PUBLISHER_DIGEST"'
     }
 }
 
@@ -1348,6 +1494,81 @@ Describe 'Aggregate merge-group ownership' -Tag 'Unit' {
 
         $ConcurrencyGroup | Should -BeExactly '${{ github.workflow }}-${{ github.event_name == ''workflow_dispatch'' && github.run_id || github.ref }}'
         $ConcurrencyGroup | Should -Not -Match 'pull_request'
+    }
+
+    It 'Keeps aggregate concurrency distinct from every called reusable workflow' {
+        function Expand-ConcurrencyGroup {
+            param(
+                [Parameter(Mandatory)]
+                [string]$Template,
+                [Parameter(Mandatory)]
+                [string]$EventName
+            )
+
+            $context = @{
+                github = @{
+                    workflow   = 'PR Validation'
+                    event_name = $EventName
+                    run_id     = '424242'
+                    ref        = if ($EventName -ceq 'pull_request') {
+                        'refs/pull/3665/merge'
+                    }
+                    elseif ($EventName -ceq 'merge_group') {
+                        'refs/heads/gh-readonly-queue/main/pr-3665'
+                    }
+                    else {
+                        'refs/heads/main'
+                    }
+                    event      = @{
+                        pull_request = if ($EventName -ceq 'pull_request') { @{ number = 3665 } } else { $null }
+                    }
+                }
+            }
+            $resolver = {
+                param([string]$Path)
+                $node = $context
+                foreach ($segment in $Path.Split('.')) {
+                    if ($node -isnot [System.Collections.IDictionary] -or -not $node.Contains($segment)) {
+                        return $null
+                    }
+                    $node = $node[$segment]
+                }
+                return $node
+            }.GetNewClosure()
+
+            return [regex]::Replace($Template, '\$\{\{(?<expression>.*?)\}\}', {
+                    param($match)
+                    [string](Invoke-WorkflowExpression `
+                            -Expression $match.Groups['expression'].Value -Resolver $resolver)
+                })
+        }
+
+        $calledWorkflows = @(
+            $script:AggregateWorkflow['jobs'].Values |
+                ForEach-Object { [string]$_['uses'] } |
+                Where-Object { $_ -match '^\$/\.github/workflows/.+\.yml$' } |
+                ForEach-Object { $_ -replace '^\$/\.github/workflows/', '' } |
+                Sort-Object -Unique
+        )
+        $calledWorkflows | Should -Contain 'evals.yml'
+        $calledWorkflows | Should -Contain 'publisher-toolchain-digest.yml'
+
+        $callerTemplate = [string]$script:AggregateWorkflow['concurrency']['group']
+        foreach ($eventName in @('pull_request', 'merge_group', 'workflow_dispatch')) {
+            $callerGroup = Expand-ConcurrencyGroup -Template $callerTemplate -EventName $eventName
+            foreach ($workflowName in $calledWorkflows) {
+                $workflow = Get-Content -Raw -LiteralPath (Join-Path $script:WorkflowRoot $workflowName) |
+                    ConvertFrom-Yaml
+                if (-not $workflow.Contains('concurrency') -or
+                    -not $workflow['concurrency'].Contains('group')) {
+                    continue
+                }
+                $calleeTemplate = [string]$workflow['concurrency']['group']
+                $calleeGroup = Expand-ConcurrencyGroup -Template $calleeTemplate -EventName $eventName
+                $calleeGroup | Should -Not -BeExactly $callerGroup `
+                    -Because "$workflowName must not deadlock with pr-validation.yml for $eventName"
+            }
+        }
     }
 
     It 'Exposes one resolver-owned immutable range decision' {

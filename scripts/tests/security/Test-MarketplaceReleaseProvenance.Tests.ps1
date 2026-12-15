@@ -86,7 +86,17 @@ BeforeAll {
             [bool]$Draft = $false,
             [bool]$Prerelease = $false
         )
-        [pscustomobject]@{ TagName = $Tag; Draft = $Draft; Prerelease = $Prerelease; AssetNames = $Assets }
+        $assetSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($asset in $Assets) {
+            [void]$assetSet.Add($asset)
+        }
+        [pscustomobject]@{
+            TagName = $Tag
+            Draft = $Draft
+            Prerelease = $Prerelease
+            AssetNames = $Assets
+            AssetSet = $assetSet
+        }
     }
 
     function script:New-VerifiedRecord {
@@ -204,6 +214,21 @@ Describe 'Resolve-ReleaseForVersion' -Tag 'Unit' {
         $match = Resolve-ReleaseForVersion -Version ([pscustomobject]@{ Version = '3.3.0'; IsPreRelease = $false }) -ReleaseIndex $script:ReleaseIndex
         $match.Matched | Should -BeFalse
         $match.Reason | Should -Match 'has no hve-core-3.3.0.vsix asset'
+    }
+
+    It 'Rejects an asset name altered with a soft hyphen' {
+        $softHyphen = [char]0x00ad
+        $releaseIndex = @{
+            'v3.4.0' = New-ReleaseSummary -Tag 'v3.4.0' `
+                -Assets @("hve-core-3.4.0${softHyphen}.vsix")
+        }
+
+        $match = Resolve-ReleaseForVersion `
+            -Version ([pscustomobject]@{ Version = '3.4.0'; IsPreRelease = $false }) `
+            -ReleaseIndex $releaseIndex
+
+        $match.Matched | Should -BeFalse
+        $match.Reason | Should -Match 'has no hve-core-3\.4\.0\.vsix asset'
     }
 
     It 'rejects a release on the other channel' {
@@ -337,7 +362,7 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
     It 'reports a missing attestation as not passed' {
         Mock gh {
             $global:LASTEXITCODE = 1
-            return 'Error: HTTP 404: Not Found'
+            return 'Error: GET https://api.github.com/repos/microsoft/hve-core/attestations: HTTP 404: Not Found'
         }
         $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0'
         $result.Passed | Should -BeFalse
@@ -351,6 +376,58 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         }
         { Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $script:AcceptedSigners -SourceRef 'refs/tags/v3.4.0' } |
             Should -Throw '*Attestation verification could not be completed*'
+    }
+
+    It 'Exits 1 when a local CLI double reports TUF initialization HTTP 404' {
+        $binDirectory = Join-Path $TestDrive 'attestation-bin'
+        New-Item -ItemType Directory -Path $binDirectory -Force | Out-Null
+        $ghDouble = Join-Path $binDirectory 'gh'
+        @'
+#!/bin/sh
+printf '%s\n' 'Error: failed to initialize GitHub verifier: failed to get TUF root: HTTP 404: Not Found' >&2
+exit 1
+'@ | Set-Content -LiteralPath $ghDouble -Encoding utf8NoBOM
+        & chmod +x $ghDouble
+        $driver = Join-Path $TestDrive 'invoke-attestation.ps1'
+        @'
+param(
+    [string]$SourceScript,
+    [string]$SignerWorkflow,
+    [string]$SignerDigest
+)
+. $SourceScript
+try {
+    $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' `
+        -Repository 'microsoft/hve-core' `
+        -AcceptedSigners @([pscustomobject]@{
+            SignerWorkflow = $SignerWorkflow
+            Digests = @($SignerDigest)
+        }) `
+        -SourceRef 'refs/tags/v3.4.0'
+    if ($result.Passed) { exit 0 }
+    exit 2
+}
+catch {
+    Write-Output $_.Exception.Message
+    exit 1
+}
+'@ | Set-Content -LiteralPath $driver -Encoding utf8NoBOM
+
+        $previousPath = $env:PATH
+        try {
+            $env:PATH = $binDirectory + [System.IO.Path]::PathSeparator + $previousPath
+            $output = @(& pwsh -NoProfile -File $driver `
+                    -SourceScript (Join-Path $PSScriptRoot '../../security/Test-MarketplaceReleaseProvenance.ps1') `
+                    -SignerWorkflow $script:SignerWorkflow `
+                    -SignerDigest $script:SignerDigest 2>&1)
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            $env:PATH = $previousPath
+        }
+
+        $exitCode | Should -Be 1
+        ($output -join "`n") | Should -Match 'Attestation verification could not be completed'
     }
 
     It 'throws for operational or unclassified output: <Name>' -ForEach @(
@@ -570,6 +647,12 @@ Describe 'Read-WatchState and Write-WatchState' -Tag 'Unit' {
     It 'ignores a state file with an unknown schema version' {
         $path = Join-Path $TestDrive 'future-state.json'
         Set-Content -LiteralPath $path -Value '{"schemaVersion":2,"verified":{"3.4.0":{}}}' -Encoding utf8
+        (Read-WatchState -Path $path).Count | Should -Be 0
+    }
+
+    It 'ignores a state file whose schema version is not an integer' {
+        $path = Join-Path $TestDrive 'string-schema-state.json'
+        Set-Content -LiteralPath $path -Value '{"schemaVersion":"1","verified":{}}' -Encoding utf8
         (Read-WatchState -Path $path).Count | Should -Be 0
     }
 
@@ -813,6 +896,46 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
         $result.State.ContainsKey('3.4.0') | Should -BeTrue
     }
 
+    It 'Re-resolves <Name> before accepting a cached verification' -ForEach @(
+        @{ Name = 'a deleted release'; Mutation = 'deleted' }
+        @{ Name = 'a draft release'; Mutation = 'draft' }
+        @{ Name = 'a reversed release channel'; Mutation = 'channel' }
+        @{ Name = 'a missing expected asset'; Mutation = 'asset' }
+    ) {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
+            -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
+            -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
+        $record = New-VerifiedRecord -Version $version.Version `
+            -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 $version.Sha `
+            -PolicySha256 $policySha
+        Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $tag = 'v3.4.0'
+        switch ($Mutation) {
+            'deleted' { [void]$script:ReleaseIndexPayload.Remove($tag) }
+            'draft' {
+                $script:ReleaseIndexPayload[$tag] = New-ReleaseSummary -Tag $tag `
+                    -Assets @('hve-core-3.4.0.vsix') -Draft $true
+            }
+            'channel' {
+                $script:ReleaseIndexPayload[$tag] = New-ReleaseSummary -Tag $tag `
+                    -Assets @('hve-core-3.4.0.vsix') -Prerelease $true
+            }
+            'asset' {
+                $script:ReleaseIndexPayload[$tag] = New-ReleaseSummary -Tag $tag `
+                    -Assets @('dependencies.spdx.json')
+            }
+        }
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+
+        $result = Invoke-Watch
+
+        $result.Outcomes[0].Outcome | Should -Be 'mismatch'
+        $result.Outcomes[0].FailedCheck | Should -Be 'release-match'
+        Should -Invoke Save-MarketplacePackage -Times 0 -Exactly
+        Should -Invoke Test-PackageAttestation -Times 0 -Exactly
+    }
+
     It 'reports a recorded verification whose Marketplace digest changed' {
         $version = New-ScenarioVersion -Version '3.4.0' -WithRelease -RecordedSha ('9' * 64)
         $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
@@ -825,6 +948,44 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
         $script:GalleryPayload = New-GalleryPayload -Versions @($version)
         $result = Invoke-Watch
         $result.Mismatches[0].FailedCheck | Should -Be 'verified-digest'
+    }
+
+    It 'Rechecks a cached record from an unaccepted signer pair' {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
+            -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
+            -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
+        $record = New-VerifiedRecord -Version $version.Version `
+            -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 $version.Sha `
+            -PolicySha256 $policySha
+        $record['signerDigest'] = 'f' * 40
+        Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+
+        $result = Invoke-Watch
+
+        $result.Outcomes[0].Outcome | Should -Be 'verified'
+        Should -Invoke Test-PackageAttestation -Times 1 -Exactly
+        $result.State['3.4.0'].signerDigest | Should -Be $script:SignerDigest
+    }
+
+    It 'Rechecks a stale cache key before comparing a changed stored digest' {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
+            -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
+            -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
+        $record = New-VerifiedRecord -Version $version.Version `
+            -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 $version.Sha `
+            -PolicySha256 $policySha
+        $record['marketplaceSha256'] = '8' * 64
+        Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+
+        $result = Invoke-Watch
+
+        $result.Outcomes[0].Outcome | Should -Be 'verified'
+        Should -Invoke Test-PackageAttestation -Times 1 -Exactly
+        $result.State['3.4.0'].marketplaceSha256 | Should -Be $version.Sha
     }
 
     It 'uses downloaded SHA-256 across consecutive property-free gallery runs' {
@@ -860,6 +1021,32 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
 
         $second.Outcomes[0].Outcome | Should -Be 'verified'
         Should -Invoke Save-MarketplacePackage -Times 2 -Exactly
+        Should -Invoke Test-PackageAttestation -Times 2 -Exactly
+    }
+
+    It 'Does not carry verification state across an allowlist interval' {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+        $first = Invoke-Watch
+        Write-WatchState -Path $script:StatePath -Verified $first.State
+
+        $allowlist = Write-JsonFile -Path (
+            Join-Path $TestDrive "allow-$([guid]::NewGuid()).json"
+        ) -Value @{
+            versions = @(@{
+                    version = $version.Version
+                    vsixSha256 = $version.Sha
+                    reason = 'Temporary test allowlist interval.'
+                })
+        }
+        $second = Invoke-Watch -AllowlistFile $allowlist
+        $second.Outcomes[0].Outcome | Should -Be 'allowlisted'
+        $second.State.ContainsKey($version.Version) | Should -BeFalse
+        Write-WatchState -Path $script:StatePath -Verified $second.State
+
+        $third = Invoke-Watch
+
+        $third.Outcomes[0].Outcome | Should -Be 'verified'
         Should -Invoke Test-PackageAttestation -Times 2 -Exactly
     }
 
@@ -923,6 +1110,9 @@ Describe 'New-MismatchIssueBody' -Tag 'Unit' {
                 -ExtensionId $script:ExtensionId
         } | Should -Throw '*simulated issue body write failure*'
         Test-Path -LiteralPath (Join-Path $reportDirectory 'report.json') | Should -BeFalse
+        Should -Invoke Write-WatchTextAtomically -Times 0 -Exactly -ParameterFilter {
+            (Split-Path -Leaf $Path) -ceq 'report.json'
+        }
     }
 
     It 'marks report output as a non-deliverable manual drill' {

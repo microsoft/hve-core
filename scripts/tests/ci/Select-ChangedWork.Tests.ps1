@@ -319,6 +319,18 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'pytest-dirs') | Should -BeExactly @($script:DemoMaterialProject)
     }
 
+    It 'Selects demo material pytest for its render workflow' {
+        Write-SelectorTestFile -RepoRoot $script:Fixture.RepoRoot `
+            -Path '.github/workflows/demo-material-render.yml' -Content 'name: Demo material'
+        $HeadSha = Save-SelectorCommit -RepoRoot $script:Fixture.RepoRoot `
+            -Message 'Update demo material render workflow'
+
+        $Result = Select-ChangedWork -Mode 'range' -BaseSha $script:Fixture.BaseSha `
+            -HeadSha $HeadSha -RepoRoot $script:Fixture.RepoRoot
+
+        @($Result.'pytest-dirs') | Should -BeExactly @($script:DemoMaterialProject)
+    }
+
     It 'Selects local plugin tests for <Path>' -ForEach @(
         @{ Path = 'scripts/plugins/local-plugin.mjs' }
         @{ Path = '.github/plugin/marketplace.json' }

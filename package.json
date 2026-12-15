@@ -68,7 +68,7 @@
     "validate:devcontainer-changelog": "pwsh -NoProfile -File scripts/devcontainer/Write-DevcontainerChangeLog.ps1",
     "validate:devcontainer-lockfile": "pwsh -NoProfile -File ./scripts/devcontainer/Test-DevcontainerLockfile.ps1 -FailOnViolation",
     "validate:skills": "pwsh -NoProfile -File ./scripts/linting/Validate-SkillStructure.ps1 -WarningsAsErrors",
-    "validate:gap-citations": "uv run --project plugins/trust-and-safety/skills/security python plugins/trust-and-safety/skills/security/scripts/validate_gap_citations.py --skills-root plugins",
+    "validate:gap-citations": "uv run --locked --project plugins/trust-and-safety/skills/security python plugins/trust-and-safety/skills/security/scripts/validate_gap_citations.py --skills-root plugins",
     "lint:py": "pwsh -NoProfile -File ./scripts/linting/Invoke-PythonLint.ps1 -OutputPath logs/python-lint-results.json",
     "lint:py:fix": "pwsh -NoProfile -File ./scripts/linting/Invoke-PythonLint.ps1 -Fix -OutputPath logs/python-lint-fix-results.json",
     "lint:ts": "node -e \"const { globSync } = require('node:fs'); if (globSync('scripts/**/*.mts').length) { const { spawnSync } = require('node:child_process'); const r = spawnSync('tsc', ['-p', 'tsconfig.json'], { stdio: 'inherit', shell: process.platform === 'win32' }); process.exit(r.status ?? 1); } console.log('No TypeScript sources matched scripts/**/*.mts.');\"",

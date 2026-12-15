@@ -359,7 +359,8 @@ function Select-ChangedWork {
         }
         if (($ChangedPath -clike "$Presentation/templates/*" -or
                 $ChangedPath -clike "$Presentation/scripts/*" -or
-                $ChangedPath -clike "$Presentation/references/*") -and
+                $ChangedPath -clike "$Presentation/references/*" -or
+                $ChangedPath -ceq '.github/workflows/demo-material-render.yml') -and
             $Inventory.PythonProjects -ccontains $DemoMaterial) {
             $null = $Selected.Pytest.Add($DemoMaterial)
         }
