@@ -421,13 +421,15 @@ esac
         .PARAMETER Body
         Release-discovery step run text.
         .PARAMETER Response
-        JSON responses returned by successive mocked API calls. The last response repeats.
+        JSON responses returned by successive paginated release list calls. The last response repeats.
         .PARAMETER Environment
         Expected release identity environment.
         .PARAMETER ApiFailureAttempt
-        Optional API attempt that returns a nonzero exit code.
+        Optional discovery API attempt that returns a nonzero exit code.
+        .PARAMETER RecheckJson
+        JSON returned when the exact release is read after a prerelease flag patch.
         .OUTPUTS
-        [pscustomobject] Exit code, output, workflow output, and API attempt count.
+        [pscustomobject] Exit code, output, workflow output, and discovery API attempt count.
         #>
         [CmdletBinding()]
         [OutputType([pscustomobject])]
@@ -443,7 +445,11 @@ esac
             [hashtable]$Environment,
 
             [Parameter(Mandatory = $false)]
-            [int]$ApiFailureAttempt = 0
+            [int]$ApiFailureAttempt = 0,
+
+            [Parameter(Mandatory = $false)]
+            [AllowEmptyString()]
+            [string]$RecheckJson = ''
         )
 
         $setup = {
@@ -456,19 +462,52 @@ esac
                 Set-Content -LiteralPath (Join-Path $responseDirectory "$attempt.json") `
                     -Value $Response[$responseIndex] -Encoding utf8
             }
+            [IO.File]::WriteAllText((Join-Path $FixturePath 'mock-recheck.json'), $RecheckJson, [Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllText((Join-Path $FixturePath 'mock-patch-log.txt'), '', [Text.UTF8Encoding]::new($false))
             $ghCommand = @'
 #!/usr/bin/env bash
 set -euo pipefail
-attempt=0
-if [ -f "$MOCK_COUNTER_FILE" ]; then
-  attempt=$(cat "$MOCK_COUNTER_FILE")
+if [ "$1" != 'api' ]; then
+  exit 10
 fi
-attempt=$((attempt + 1))
-printf '%s' "$attempt" > "$MOCK_COUNTER_FILE"
-if [ "$MOCK_API_FAILURE_ATTEMPT" -eq "$attempt" ]; then
-  exit 1
+if [ "${2-}" = '--paginate' ] && [ "${3-}" = '--slurp' ]; then
+  if [ "$#" -ne 4 ] || [ "$4" != "/repos/$MOCK_REPOSITORY/releases?per_page=100" ]; then
+    exit 11
+  fi
+  attempt=0
+  if [ -f "$MOCK_COUNTER_FILE" ]; then
+    attempt=$(cat "$MOCK_COUNTER_FILE")
+  fi
+  attempt=$((attempt + 1))
+  printf '%s' "$attempt" > "$MOCK_COUNTER_FILE"
+  if [ "$MOCK_API_FAILURE_ATTEMPT" -eq "$attempt" ]; then
+    exit 1
+  fi
+  cat "$MOCK_RESPONSE_DIRECTORY/$attempt.json"
+  exit 0
 fi
-cat "$MOCK_RESPONSE_DIRECTORY/$attempt.json"
+if [ "${2-}" = '--method' ] && [ "${3-}" = 'PATCH' ]; then
+  if [ "$#" -ne 6 ] || [ "$5" != '-F' ] || [ "$6" != 'prerelease=true' ]; then
+    exit 12
+  fi
+  endpoint="$4"
+  release_id="${endpoint##*/}"
+  if [[ ! "$endpoint" == "/repos/$MOCK_REPOSITORY/releases/"* ]] || [[ ! "$release_id" =~ ^[0-9]+$ ]]; then
+    exit 13
+  fi
+  printf 'PATCH %s prerelease=true
+' "$endpoint" >> ./mock-patch-log.txt
+  exit 0
+fi
+endpoint="${2-}"
+if [[ "$endpoint" == "/repos/$MOCK_REPOSITORY/releases/"* ]] && [ "$#" -eq 2 ]; then
+  release_id="${endpoint##*/}"
+  if [[ "$release_id" =~ ^[0-9]+$ ]]; then
+    cat ./mock-recheck.json
+    exit 0
+  fi
+fi
+exit 14
 '@
             [IO.File]::WriteAllText((Join-Path $binDirectory 'gh'), ($ghCommand -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
             $sleepCommand = @'
@@ -481,9 +520,11 @@ exit 0
         $fixtureEnvironment['GITHUB_OUTPUT'] = './github-output.txt'
         $fixtureEnvironment['MOCK_API_FAILURE_ATTEMPT'] = $ApiFailureAttempt
         $fixtureEnvironment['MOCK_COUNTER_FILE'] = './attempt-count.txt'
+        $fixtureEnvironment['MOCK_REPOSITORY'] = $Environment['REPOSITORY']
         $fixtureEnvironment['MOCK_RESPONSE_DIRECTORY'] = './responses'
         $fixtureEnvironment['RUNNER_TEMP'] = '.'
-        return Invoke-BashFixtureStep -Body $Body -Environment $fixtureEnvironment -Setup $setup
+        $fixtureBody = "trap 'cat ./mock-patch-log.txt 2>/dev/null || true' EXIT`n$Body"
+        return Invoke-BashFixtureStep -Body $fixtureBody -Environment $fixtureEnvironment -Setup $setup
     }
 
         function Invoke-ReleaseAssetShellStep {
@@ -625,7 +666,7 @@ printf 'pwsh %s\n' "$*"
                 .PARAMETER TagObject
                 Type and SHA returned by the mocked exact tag lookup.
                 .PARAMETER ReleaseJson
-                JSON returned by the mocked exact release lookup.
+                Paginated JSON array of release arrays returned by the mocked release list.
                 .PARAMETER FailureEndpoint
                 Optional endpoint substring whose mocked request fails.
                 .OUTPUTS
@@ -657,19 +698,34 @@ printf 'pwsh %s\n' "$*"
                         $ghCommand = @'
 #!/usr/bin/env bash
 set -euo pipefail
-endpoint="$2"
+if [ "$1" != 'api' ]; then
+    exit 10
+fi
+if [ "${2-}" = '--paginate' ] && [ "${3-}" = '--slurp' ]; then
+    endpoint="$4"
+else
+    endpoint="$2"
+fi
 if [ -n "$MOCK_FAILURE_ENDPOINT" ] && [[ "$endpoint" == *"$MOCK_FAILURE_ENDPOINT"* ]]; then
     exit 1
 fi
 case "$endpoint" in
-    */git/ref/tags/*|*/git/tags/*)
-        printf '%s\n' "$MOCK_TAG_OBJECT"
-        ;;
     */releases/tags/*)
-        printf '%s\n' "$MOCK_RELEASE_JSON"
+        exit 11
+        ;;
+    */releases?per_page=100)
+        if [ "${2-}" != '--paginate' ] || [ "${3-}" != '--slurp' ] || [ "$#" -ne 4 ]; then
+            exit 12
+        fi
+        printf '%s
+' "$MOCK_RELEASE_JSON"
+        ;;
+    */git/ref/tags/*|*/git/tags/*)
+        printf '%s
+' "$MOCK_TAG_OBJECT"
         ;;
     *)
-        exit 1
+        exit 13
         ;;
 esac
 '@
@@ -2066,6 +2122,19 @@ Describe 'Release-please ownership and promotion transforms' -Tag 'Unit' {
         }
     }
 
+    It 'Keeps matching valid bootstrap anchors in <Config>' -ForEach @(
+        @{ Config = 'release-please-config.json' }
+        @{ Config = 'release-please-prerelease-config.json' }
+    ) {
+        $path = Join-Path $script:RepositoryRoot $Config
+        $config = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
+        $topLevel = [string]$config.'bootstrap-sha'
+        $package = [string]$config.packages.'.'.'bootstrap-sha'
+        $topLevel | Should -Match '^[0-9a-f]{40}$'
+        $package | Should -Match '^[0-9a-f]{40}$'
+        $topLevel | Should -BeExactly $package
+    }
+
     It 'Creates no tag or GitHub release outside release-please in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml' }
         @{ Workflow = 'release-stable-publish.yml' }
@@ -2467,6 +2536,89 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'prerelease state true does not match Stable'
     }
 
+    It 'Repairs and verifies a still-draft PreRelease prerelease flag' -Skip:$script:SkipShellFixtureTests {
+        $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
+                -StepName 'Discover exact release')['run']
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $release = '{"id":125,"tag_name":"prerelease-v3.5.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
+        $recheck = '{"id":125,"tag_name":"prerelease-v3.5.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":true}'
+        $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @("[[$release]]") -RecheckJson $recheck -Environment @{
+            EXPECTED_CHANNEL = 'PreRelease'
+            EXPECTED_SHA     = $sourceSha
+            EXPECTED_TAG     = 'prerelease-v3.5.0'
+            GH_TOKEN         = 'fixture-token'
+            REPOSITORY       = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Be 0
+        $result.AttemptCount | Should -Be 1
+        @([regex]::Matches($result.Output, 'PATCH /repos/microsoft/hve-core/releases/125 prerelease=true')).Count |
+            Should -Be 1
+        $result.GithubOutput | Should -Match 'release-id=125'
+        $result.GithubOutput | Should -Match 'release-state=draft'
+    }
+
+    It 'Rejects failed still-draft PreRelease recheck <Name>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{ Name = 'published state'; Draft = $false; PreRelease = $true; Target = '1111111111111111111111111111111111111111' }
+        @{ Name = 'prerelease state'; Draft = $true; PreRelease = $false; Target = '1111111111111111111111111111111111111111' }
+        @{ Name = 'target state'; Draft = $true; PreRelease = $true; Target = '2222222222222222222222222222222222222222' }
+    ) {
+        $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
+                -StepName 'Discover exact release')['run']
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $release = '{"id":125,"tag_name":"prerelease-v3.5.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
+        $recheck = @{
+            id               = 125
+            tag_name         = 'prerelease-v3.5.0'
+            target_commitish = $Target
+            draft            = $Draft
+            prerelease       = $PreRelease
+        } | ConvertTo-Json -Compress
+        $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @("[[$release]]") -RecheckJson $recheck -Environment @{
+            EXPECTED_CHANNEL = 'PreRelease'
+            EXPECTED_SHA     = $sourceSha
+            EXPECTED_TAG     = 'prerelease-v3.5.0'
+            GH_TOKEN         = 'fixture-token'
+            REPOSITORY       = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'PATCH /repos/microsoft/hve-core/releases/125 prerelease=true'
+        $result.Output | Should -Match 'failed prerelease flag verification'
+    }
+
+    It 'Does not patch a published PreRelease with the wrong prerelease flag' -Skip:$script:SkipShellFixtureTests {
+        $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
+                -StepName 'Discover exact release')['run']
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $release = '{"id":126,"tag_name":"prerelease-v3.5.0","target_commitish":"' + $sourceSha + '","draft":false,"prerelease":false}'
+        $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @("[[$release]]") -Environment @{
+            EXPECTED_CHANNEL = 'PreRelease'
+            EXPECTED_SHA     = $sourceSha
+            EXPECTED_TAG     = 'prerelease-v3.5.0'
+            GH_TOKEN         = 'fixture-token'
+            REPOSITORY       = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Not -Match 'PATCH '
+        $result.Output | Should -Match 'Published .* prerelease state false does not match PreRelease'
+    }
+
+    It 'Does not patch a Stable draft marked as a PreRelease' -Skip:$script:SkipShellFixtureTests {
+        $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
+                -StepName 'Discover exact release')['run']
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $release = '{"id":127,"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":true}'
+        $result = Invoke-ReleaseDiscoveryShellStep -Body $discovery -Response @("[[$release]]") -Environment @{
+            EXPECTED_CHANNEL = 'Stable'
+            EXPECTED_SHA     = $sourceSha
+            EXPECTED_TAG     = 'v3.4.0'
+            GH_TOKEN         = 'fixture-token'
+            REPOSITORY       = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Not -Match 'PATCH '
+        $result.Output | Should -Match 'prerelease state true does not match Stable'
+    }
+
     It 'Fails release discovery after exactly twelve absent observations' -Skip:$script:SkipShellFixtureTests {
         $discovery = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
                 -StepName 'Discover exact release')['run']
@@ -2562,7 +2714,11 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
 
     It 'Reconciles draft assets before minting the publication token' {
         $publish = $script:ReleaseProducer['jobs']['publish-release']
-        [string]$publish['permissions']['contents'] | Should -BeExactly 'read'
+        [string]$publish['permissions']['contents'] | Should -BeExactly 'write'
+        [string]$script:ReleaseProducer['jobs']['verify-provenance']['permissions']['contents'] |
+            Should -BeExactly 'write'
+        [string]$script:ReleaseProducer['jobs']['extension-provenance']['permissions']['contents'] |
+            Should -BeExactly 'read'
         $stepNames = [string[]]@($publish['steps'] | ForEach-Object { [string]$_['name'] })
         $stepNames.IndexOf('Download verified extension artifact') |
             Should -BeLessThan $stepNames.IndexOf('Verify local artifacts and current draft occupancy')
@@ -2613,6 +2769,96 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
 }
 
 Describe 'Managed release identity postconditions' -Tag 'Unit' {
+    It 'Enforces the exact component-suffixed managed branch in <Workflow>' -ForEach @(
+        @{
+            Workflow       = 'release-prerelease.yml'
+            ManagedBranch  = 'release-please--branches--release/prerelease--components--prerelease'
+            UnsuffixedHead = 'release-please--branches--release/prerelease'
+        }
+        @{
+            Workflow       = 'release-stable-publish.yml'
+            ManagedBranch  = 'release-please--branches--release/stable--components--hve-core'
+            UnsuffixedHead = 'release-please--branches--release/stable'
+        }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $validateCondition = [string]$document['jobs']['validate-trigger']['if']
+        $validateCondition | Should -Match ([regex]::Escape("head-ref == '$ManagedBranch'"))
+        $validateCondition | Should -Not -Match ([regex]::Escape("head-ref == '$UnsuffixedHead'"))
+
+        if ($Workflow -eq 'release-prerelease.yml') {
+            $releaseCondition = [string]$document['jobs']['release-please']['if']
+            $releaseCondition | Should -Match ([regex]::Escape("head-ref == '$ManagedBranch'"))
+            $releaseCondition | Should -Not -Match ([regex]::Escape("head-ref == '$UnsuffixedHead'"))
+        }
+
+        $identity = Get-NamedJobStep -Document $document -JobName 'validate-trigger' `
+            -StepName 'Validate merged head identity'
+        [string]$identity['env']['MANAGED_HEAD'] | Should -BeExactly $ManagedBranch
+
+        $capture = Get-NamedJobStep -Document $document -JobName 'release-please' `
+            -StepName 'Capture release preparation branch'
+        [string]$capture['env']['MANAGED_HEAD'] | Should -BeExactly $ManagedBranch
+        [string]$capture['run'] | Should -Match '\[ "\$branch" != "\$MANAGED_HEAD" \]'
+        [string]$capture['run'] | Should -Match 'is not a managed release preparation branch'
+
+        $sync = Get-NamedJobStep -Document $document -JobName 'sync-release-pr' `
+            -StepName 'Resolve and fetch the release preparation commit'
+        [string]$sync['env']['MANAGED_HEAD'] | Should -BeExactly $ManagedBranch
+        [string]$sync['run'] | Should -Match '\[ "\$RELEASE_BRANCH" != "\$MANAGED_HEAD" \]'
+        [string]$sync['run'] | Should -Match 'is not a managed release preparation branch'
+    }
+
+    It 'Rejects unsuffixed and arbitrary managed branches in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{
+            Workflow       = 'release-prerelease.yml'
+            ManagedBranch  = 'release-please--branches--release/prerelease--components--prerelease'
+            UnsuffixedHead = 'release-please--branches--release/prerelease'
+        }
+        @{
+            Workflow       = 'release-stable-publish.yml'
+            ManagedBranch  = 'release-please--branches--release/stable--components--hve-core'
+            UnsuffixedHead = 'release-please--branches--release/stable'
+        }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $capture = [string](Get-NamedJobStep -Document $document -JobName 'release-please' `
+                -StepName 'Capture release preparation branch')['run']
+        $validCapture = Invoke-BashFixtureStep -Body $capture -Environment @{
+            GITHUB_OUTPUT = './github-output.txt'
+            MANAGED_HEAD  = $ManagedBranch
+            PRS_CREATED   = 'true'
+            RELEASE_PR    = "{" + '"headBranchName"' + ':"' + $ManagedBranch + '"}'
+            VALIDATED_MODE = 'managed'
+        }
+        $validCapture.ExitCode | Should -Be 0
+        $validCapture.GithubOutput | Should -Match "branch=$([regex]::Escape($ManagedBranch))"
+
+        $sync = [string](Get-NamedJobStep -Document $document -JobName 'sync-release-pr' `
+                -StepName 'Resolve and fetch the release preparation commit')['run']
+        foreach ($rejectedBranch in @($UnsuffixedHead, 'release-please--arbitrary-component')) {
+            $captureResult = Invoke-BashFixtureStep -Body $capture -Environment @{
+                GITHUB_OUTPUT = './github-output.txt'
+                MANAGED_HEAD  = $ManagedBranch
+                PRS_CREATED   = 'true'
+                RELEASE_PR    = "{" + '"headBranchName"' + ':"' + $rejectedBranch + '"}'
+                VALIDATED_MODE = 'managed'
+            }
+            $captureResult.ExitCode | Should -Not -Be 0
+            $captureResult.Output | Should -Match 'is not a managed release preparation branch'
+
+            $syncResult = Invoke-BashFixtureStep -Body $sync -Environment @{
+                GH_TOKEN       = 'fixture-token'
+                MANAGED_HEAD   = $ManagedBranch
+                RELEASE_BRANCH = $rejectedBranch
+                REPOSITORY     = 'microsoft/hve-core'
+                SERVER_URL     = 'https://github.com'
+            }
+            $syncResult.ExitCode | Should -Not -Be 0
+            $syncResult.Output | Should -Match 'is not a managed release preparation branch'
+        }
+    }
+
     It 'Exports a validated managed identity in <Workflow>' -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; TagPrefix = 'prerelease-v' }
         @{ Workflow = 'release-stable-publish.yml'; TagPrefix = 'v' }
@@ -2629,6 +2875,20 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         [string]$managed['run'] | Should -Match 'release-version=\$VERSION'
     }
 
+    It 'Discovers managed drafts through paginated release lists in <Workflow>' -ForEach @(
+        @{ Workflow = 'release-prerelease.yml' }
+        @{ Workflow = 'release-stable-publish.yml' }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        (Get-WorkflowText -Name $Workflow) | Should -Not -Match '/releases/tags/'
+        $run = [string](Get-NamedJobStep -Document $document `
+                -JobName 'release-please' -StepName 'Verify managed release identity')['run']
+        $run | Should -Match 'gh api --paginate --slurp "/repos/\$REPOSITORY/releases\?per_page=100"'
+        $run | Should -Match 'length > 0 and all\(\.\[\]; type == "array"\)'
+        $run | Should -Match '\[\.\[\]\[\] \| select\(\.tag_name == \$tag\)\]'
+        $run | Should -Not -Match '/releases/tags/'
+    }
+
     It 'Accepts exact current-run creation in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
         @{ Workflow = 'release-prerelease.yml'; Channel = 'PreRelease'; Tag = 'prerelease-v3.5.0'; Draft = $true; PreRelease = $false }
         @{ Workflow = 'release-stable-publish.yml'; Channel = 'Stable'; Tag = 'v3.4.0'; Draft = $true; PreRelease = $false }
@@ -2637,13 +2897,14 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
         $release = @{
+            id               = 101
             tag_name         = $Tag
             target_commitish = $sourceSha
             draft            = $Draft
             prerelease       = $PreRelease
         } | ConvertTo-Json -Compress
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $release -Environment @{
+            -ReleaseJson "[[$release]]" -Environment @{
                 CREATED_SHA          = $sourceSha
                 CREATED_TAG          = $Tag
                 EXPECTED_CHANNEL     = $Channel
@@ -2666,25 +2927,91 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
         $release = @{
+            id               = 102
             tag_name         = $Tag
             target_commitish = $sourceSha
             draft            = $false
             prerelease       = $PreRelease
         } | ConvertTo-Json -Compress
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $release -Environment @{
-                CREATED_SHA     = ''
-                CREATED_TAG     = ''
-                EXPECTED_CHANNEL = $Channel
-                EXPECTED_SHA    = $sourceSha
-                EXPECTED_TAG    = $Tag
-                GH_TOKEN        = 'fixture-token'
-                PATHS_RELEASED  = '[]'
+            -ReleaseJson "[[$release]]" -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = $Channel
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = $Tag
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
                 ROOT_RELEASE_CREATED = ''
                 ANY_RELEASE_CREATED  = 'false'
-                REPOSITORY      = 'microsoft/hve-core'
+                REPOSITORY           = 'microsoft/hve-core'
             }
         $result.ExitCode | Should -Be 0
+    }
+
+    It 'Finds an exact managed draft on page two' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $other = '{"id":100,"tag_name":"v3.2.0","target_commitish":"' + $sourceSha + '","draft":false,"prerelease":false}'
+        $match = '{"id":103,"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson "[[$other],[$match]]" -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Be 0
+    }
+
+    It 'Rejects a zero-match managed release discovery' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson '[[]]' -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'returned match count 0'
+    }
+
+    It 'Rejects a duplicate managed release discovery' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $release = '{"id":104,"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson "[[$release,$release]]" -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'returned match count 2'
     }
 
     It 'Rejects a managed release whose target differs in <Workflow>' -Skip:$script:SkipShellFixtureTests -ForEach @(
@@ -2695,23 +3022,24 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
         $release = @{
+            id               = 105
             tag_name         = $Tag
             target_commitish = '2222222222222222222222222222222222222222'
             draft            = $true
             prerelease       = $false
         } | ConvertTo-Json -Compress
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $release -Environment @{
-                CREATED_SHA     = ''
-                CREATED_TAG     = ''
-                EXPECTED_CHANNEL = $Channel
-                EXPECTED_SHA    = $sourceSha
-                EXPECTED_TAG    = $Tag
-                GH_TOKEN        = 'fixture-token'
-                PATHS_RELEASED  = '[]'
+            -ReleaseJson "[[$release]]" -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = $Channel
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = $Tag
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
                 ROOT_RELEASE_CREATED = ''
                 ANY_RELEASE_CREATED  = 'false'
-                REPOSITORY      = 'microsoft/hve-core'
+                REPOSITORY           = 'microsoft/hve-core'
             }
         $result.ExitCode | Should -Not -Be 0
         $result.Output | Should -Match 'does not target managed merge'
@@ -2725,71 +3053,133 @@ Describe 'Managed release identity postconditions' -Tag 'Unit' {
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
         $release = @{
+            id               = 106
             tag_name         = $Tag
             target_commitish = $sourceSha
             draft            = $false
             prerelease       = $PreRelease
         } | ConvertTo-Json -Compress
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $release -Environment @{
-                CREATED_SHA     = ''
-                CREATED_TAG     = ''
-                EXPECTED_CHANNEL = $Channel
-                EXPECTED_SHA    = $sourceSha
-                EXPECTED_TAG    = $Tag
-                GH_TOKEN        = 'fixture-token'
-                PATHS_RELEASED  = '[]'
+            -ReleaseJson "[[$release]]" -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = $Channel
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = $Tag
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
                 ROOT_RELEASE_CREATED = ''
                 ANY_RELEASE_CREATED  = 'false'
-                REPOSITORY      = 'microsoft/hve-core'
+                REPOSITORY           = 'microsoft/hve-core'
             }
         $result.ExitCode | Should -Not -Be 0
     }
 
-    It 'Rejects malformed or absent exact managed release state' -Skip:$script:SkipShellFixtureTests -ForEach @(
-        @{ ReleaseJson = '[]'; FailureEndpoint = ''; Error = 'malformed response' }
-        @{ ReleaseJson = '{}'; FailureEndpoint = '/releases/tags/'; Error = '' }
-        @{ ReleaseJson = '{}'; FailureEndpoint = '/git/ref/tags/'; Error = '' }
+    It 'Rejects a managed release with a <Name> id' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{ Name = 'missing'; IdJson = '' }
+        @{ Name = 'non-numeric'; IdJson = '"107"' }
     ) {
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
+        $idProperty = if ($IdJson) { '"id":' + $IdJson + ',' } else { '' }
+        $release = '[[' + '{' + $idProperty + '"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}' + ']]'
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $ReleaseJson -FailureEndpoint $FailureEndpoint -Environment @{
-                CREATED_SHA     = ''
-                CREATED_TAG     = ''
-                EXPECTED_CHANNEL = 'Stable'
-                EXPECTED_SHA    = $sourceSha
-                EXPECTED_TAG    = 'v3.4.0'
-                GH_TOKEN        = 'fixture-token'
-                PATHS_RELEASED  = '[]'
+            -ReleaseJson $release -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
                 ROOT_RELEASE_CREATED = ''
                 ANY_RELEASE_CREATED  = 'false'
-                REPOSITORY      = 'microsoft/hve-core'
+                REPOSITORY           = 'microsoft/hve-core'
             }
         $result.ExitCode | Should -Not -Be 0
-        if ($Error) {
-            $result.Output | Should -Match $Error
-        }
+        $result.Output | Should -Match 'release has an invalid id'
+    }
+
+    It 'Rejects a malformed slurped release page' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson '[[ ],{"not":"a-page"}]' -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'malformed response'
+    }
+
+    It 'Rejects a managed release list API error' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson '[[]]' -FailureEndpoint '/releases?per_page=100' -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'release lookup API failed'
+    }
+
+    It 'Rejects tag API failures without using the tag release endpoint' -Skip:$script:SkipShellFixtureTests {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        $sourceSha = '1111111111111111111111111111111111111111'
+        $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
+            -ReleaseJson '[[]]' -FailureEndpoint '/git/ref/tags/' -Environment @{
+                CREATED_SHA          = ''
+                CREATED_TAG          = ''
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[]'
+                ROOT_RELEASE_CREATED = ''
+                ANY_RELEASE_CREATED  = 'false'
+                REPOSITORY           = 'microsoft/hve-core'
+            }
+        $result.ExitCode | Should -Not -Be 0
     }
 
     It 'Rejects inconsistent current-run output cardinality' -Skip:$script:SkipShellFixtureTests {
         $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
         $step = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
         $sourceSha = '1111111111111111111111111111111111111111'
-        $release = '{"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
+        $release = '{"id":108,"tag_name":"v3.4.0","target_commitish":"' + $sourceSha + '","draft":true,"prerelease":false}'
         $result = Invoke-ManagedReleaseIdentityShellStep -Body ([string]$step['run']) -TagObject "commit $sourceSha" `
-            -ReleaseJson $release -Environment @{
-                CREATED_SHA     = $sourceSha
-                CREATED_TAG     = 'v3.4.0'
-                EXPECTED_CHANNEL = 'Stable'
-                EXPECTED_SHA    = $sourceSha
-                EXPECTED_TAG    = 'v3.4.0'
-                GH_TOKEN        = 'fixture-token'
-                PATHS_RELEASED  = '[".","other"]'
+            -ReleaseJson "[[$release]]" -Environment @{
+                CREATED_SHA          = $sourceSha
+                CREATED_TAG          = 'v3.4.0'
+                EXPECTED_CHANNEL     = 'Stable'
+                EXPECTED_SHA         = $sourceSha
+                EXPECTED_TAG         = 'v3.4.0'
+                GH_TOKEN             = 'fixture-token'
+                PATHS_RELEASED       = '[".","other"]'
                 ROOT_RELEASE_CREATED = 'true'
                 ANY_RELEASE_CREATED  = 'true'
-                REPOSITORY      = 'microsoft/hve-core'
+                REPOSITORY           = 'microsoft/hve-core'
             }
         $result.ExitCode | Should -Not -Be 0
         $result.Output | Should -Match 'unexpected managed release identity'

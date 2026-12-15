@@ -224,6 +224,8 @@ function Assert-VsixProvenancePolicy {
         Expected GitHub repository in owner/name format.
     .PARAMETER ExpectedSourceSha
         Full source commit SHA validated by the release producer.
+    .PARAMETER ExpectedSignerSha
+        Full immutable commit SHA containing the trusted signer workflow definition.
     .PARAMETER ReleaseTag
         Canonical release tag validated by the release producer.
     .OUTPUTS
@@ -248,6 +250,10 @@ function Assert-VsixProvenancePolicy {
         [string]$ExpectedSourceSha,
 
         [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[0-9a-f]{40}$')]
+        [string]$ExpectedSignerSha,
+
+        [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [string]$ReleaseTag
     )
@@ -268,8 +274,30 @@ function Assert-VsixProvenancePolicy {
     Assert-JsonObject -Value $Result -Invariant 'verification result'
     Assert-PropertySet -Value $Result -Required @('attestation', 'verificationResult') -Allowed @('attestation', 'verificationResult') -Invariant 'verification result'
     Assert-JsonObject -Value $Result.attestation -Invariant 'verified attestation'
+    Assert-PropertySet -Value $Result.attestation -Required @('bundle') -Allowed @('bundle', 'bundle_url', 'initiator') -Invariant 'verified attestation'
+    Assert-JsonObject -Value $Result.attestation.bundle -Invariant 'verified attestation bundle'
+    foreach ($OptionalAttestationField in @('bundle_url', 'initiator')) {
+        if ($Result.attestation.PSObject.Properties.Name -contains $OptionalAttestationField) {
+            $OptionalValue = $Result.attestation.$OptionalAttestationField
+            if ($OptionalValue -isnot [string]) {
+                throw "Provenance invariant failed: verified attestation $OptionalAttestationField must be a string"
+            }
+        }
+    }
+
     Assert-JsonObject -Value $Result.verificationResult -Invariant 'verificationResult'
-    Assert-PropertySet -Value $Result.verificationResult -Required @('signature', 'verifiedTimestamps', 'statement') -Allowed @('signature', 'verifiedTimestamps', 'statement') -Invariant 'verificationResult'
+    Assert-PropertySet -Value $Result.verificationResult -Required @('signature', 'verifiedTimestamps', 'statement') -Allowed @('mediaType', 'signature', 'verifiedTimestamps', 'statement', 'verifiedIdentity') -Invariant 'verificationResult'
+    Assert-JsonObject -Value $Result.verificationResult.signature -Invariant 'verificationResult signature'
+    Assert-JsonArray -Value $Result.verificationResult.verifiedTimestamps -Invariant 'verificationResult verifiedTimestamps'
+    if ($Result.verificationResult.PSObject.Properties.Name -contains 'mediaType') {
+        $MediaType = $Result.verificationResult.mediaType
+        if ($MediaType -isnot [string] -or [string]::IsNullOrWhiteSpace($MediaType)) {
+            throw 'Provenance invariant failed: verificationResult mediaType must be a nonempty string'
+        }
+    }
+    if ($Result.verificationResult.PSObject.Properties.Name -contains 'verifiedIdentity') {
+        Assert-JsonObject -Value $Result.verificationResult.verifiedIdentity -Invariant 'verificationResult verifiedIdentity'
+    }
 
     $Statement = $Result.verificationResult.statement
     Assert-JsonObject -Value $Statement -Invariant 'statement'
@@ -340,7 +368,7 @@ function Assert-VsixProvenancePolicy {
     Assert-PropertySet -Value $RunDetails -Required @('builder') -Allowed @('builder', 'metadata', 'byproducts') -Invariant 'run details'
     Assert-JsonObject -Value $RunDetails.builder -Invariant 'builder'
     Assert-PropertySet -Value $RunDetails.builder -Required @('id') -Allowed @('id') -Invariant 'builder'
-    Assert-ExactString -Actual $RunDetails.builder.id -Expected "https://github.com/$Repository/.github/workflows/release-vsix-publish.yml@refs/tags/$ReleaseTag" -Invariant 'builder identity'
+    Assert-ExactString -Actual $RunDetails.builder.id -Expected "https://github.com/$Repository/.github/workflows/extension-provenance-signer.yml@$ExpectedSignerSha" -Invariant 'builder identity'
     if ($RunDetails.PSObject.Properties.Name -contains 'metadata') {
         Assert-JsonObject -Value $RunDetails.metadata -Invariant 'run metadata'
     }
@@ -392,6 +420,17 @@ function Assert-VsixProvenanceSidecars {
     if ($Results -isnot [System.Array] -or $Results.Count -ne 1) {
         throw 'Provenance invariant failed: bundle verification must contain exactly one result'
     }
+    $AuthenticatedResult = $Results[0]
+    Assert-JsonObject -Value $AuthenticatedResult -Invariant 'authenticated verification result'
+    if (-not $AuthenticatedResult.PSObject.Properties['attestation']) {
+        throw 'Provenance invariant failed: authenticated verification result has no attestation wrapper'
+    }
+    Assert-JsonObject -Value $AuthenticatedResult.attestation -Invariant 'authenticated attestation'
+    if (-not $AuthenticatedResult.attestation.PSObject.Properties['bundle']) {
+        throw 'Provenance invariant failed: authenticated attestation has no bundle wrapper'
+    }
+    Assert-JsonObject -Value $AuthenticatedResult.attestation.bundle -Invariant 'authenticated attestation bundle'
+    Assert-JsonObject -Value $ReleasedBundle -Invariant 'released Sigstore bundle'
     if ($IntotoLines.Count -ne 1) {
         throw 'Provenance invariant failed: released in-toto sidecar must contain exactly one envelope'
     }
@@ -405,7 +444,7 @@ function Assert-VsixProvenanceSidecars {
         throw 'Provenance invariant failed: released Sigstore bundle has no DSSE envelope'
     }
 
-    $AuthenticatedBundleJson = ConvertTo-Json -InputObject $Results[0].attestation -Depth 100 -Compress
+    $AuthenticatedBundleJson = ConvertTo-Json -InputObject $AuthenticatedResult.attestation.bundle -Depth 100 -Compress
     $ReleasedBundleJson = ConvertTo-Json -InputObject $ReleasedBundle -Depth 100 -Compress
     if (-not [string]::Equals($AuthenticatedBundleJson, $ReleasedBundleJson, [System.StringComparison]::Ordinal)) {
         throw 'Provenance invariant failed: authenticated bundle differs from released Sigstore sidecar'
@@ -501,7 +540,7 @@ function Invoke-ProvenanceVerification {
             )
             $VerificationOutput = @(Invoke-ExternalCommand -Command 'gh' -Arguments $Arguments)
             $VerificationJson = $VerificationOutput -join [Environment]::NewLine
-            Assert-VsixProvenancePolicy -VerificationJson $VerificationJson -Artifact $artifact -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ReleaseTag $ReleaseTag
+            Assert-VsixProvenancePolicy -VerificationJson $VerificationJson -Artifact $artifact -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ExpectedSignerSha $ExpectedSignerSha -ReleaseTag $ReleaseTag
             Assert-VsixProvenanceSidecars -VerificationJson $VerificationJson -SigstorePath $SigstorePath -IntotoPath $IntotoPath
         }
         elseif ($artifact.Name -like '*.zip') {
