@@ -113,8 +113,8 @@ $script:VersionPattern = '^\d+\.\d+\.\d+$'
 $script:Sha256Pattern = '^[0-9a-f]{64}$'
 $script:CommitPattern = '^[0-9a-f]{40}$'
 $script:SignerWorkflowPattern = '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$'
-$script:OperationalAttestationErrorPattern = 'TUF|failed to initialize|initialization|network|transport|connection|TLS|timed? out|timeout|context deadline'
-$script:MissingAttestationPattern = '(?:/attestations?(?:/|\b)[^\r\n]*(?:HTTP\s+)?404|(?:HTTP\s+)?404[^\r\n]*/attestations?(?:/|\b)|No attestations? (?:found|processing results)|no attestations? were verified)'
+$script:OperationalAttestationErrorPattern = '\bHTTP\s+(?!404\b)\d{3}\b|TUF|failed to initialize|initialization|network|transport|connection|TLS|rate[ _-]?limit|timed? out|timeout|context deadline'
+$script:MissingAttestationPattern = '(?:\bHTTP\s+404\b|\b404\s+Not\s+Found\b|No attestations? (?:found|processing results)|no attestations? were verified)'
 $script:AttestationMismatchPattern = 'verifying with issuer|Sigstore verification failed|Policy verification failed|expected (?:SourceRepositoryOwnerURI|SourceRepositoryURI|Issuer|BuildSignerDigest|SourceRepositoryDigest|SourceRepositoryRef) to be .+ got .+'
 $script:IssueTitle = 'Marketplace verification mismatch'
 $script:CheckLabels = @{
@@ -312,12 +312,21 @@ function Read-WatchState {
                 [System.Globalization.DateTimeStyles]::RoundtripKind,
                 [ref]$verifiedAt
             )
+            $directHashConsistent = (
+                [string]$record['method'] -cne 'direct' -or
+                [string]::Equals(
+                    [string]$record['marketplaceSha256'],
+                    [string]$record['releaseAssetSha256'],
+                    [System.StringComparison]::Ordinal
+                )
+            )
             $isValid = (
                 $expectedTag -and
                 $releaseTag -ceq $expectedTag -and
                 [string]$record['marketplaceSha256'] -cmatch $script:Sha256Pattern -and
                 [string]$record['releaseAssetSha256'] -cmatch $script:Sha256Pattern -and
                 [string]$record['method'] -cin @('direct', 'content-equivalent') -and
+                $directHashConsistent -and
                 [string]$record['signerWorkflow'] -cmatch $script:SignerWorkflowPattern -and
                 [string]$record['signerDigest'] -cmatch $script:CommitPattern -and
                 [string]$record['policySha256'] -cmatch $script:Sha256Pattern -and
@@ -625,24 +634,45 @@ function Get-GitHubReleaseIndex {
         if ($index.ContainsKey($tag)) {
             throw "Tag $tag belongs to more than one release."
         }
-        $assetNames = @($release.assets | ForEach-Object { [string]$_.name })
+        $assetNames = [System.Collections.Generic.List[string]]::new()
+        $assetDigests = [System.Collections.Generic.Dictionary[string, string]]::new(
+            [System.StringComparer]::Ordinal
+        )
         $assetSet = [System.Collections.Generic.HashSet[string]]::new(
             [System.StringComparer]::Ordinal
         )
-        foreach ($assetName in $assetNames) {
+        foreach ($asset in @($release.assets)) {
+            $assetName = [string]$asset.name
             if ([string]::IsNullOrEmpty($assetName)) {
                 throw "Release $tag has an asset with no name."
             }
             if (-not $assetSet.Add($assetName)) {
                 throw "Release $tag lists asset $assetName more than once."
             }
+            $assetNames.Add($assetName)
+
+            $digestProperty = $asset.PSObject.Properties['digest']
+            if ($null -ne $digestProperty -and $null -ne $digestProperty.Value) {
+                $digest = [string]$digestProperty.Value
+                $digestMatch = [System.Text.RegularExpressions.Regex]::Match(
+                    $digest,
+                    '\Asha256:([0-9a-f]{64})\z',
+                    [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor
+                        [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+                )
+                if (-not $digestMatch.Success) {
+                    throw "Release $tag asset $assetName has an invalid digest."
+                }
+                $assetDigests[$assetName] = $digestMatch.Groups[1].Value.ToLowerInvariant()
+            }
         }
         $index[$tag] = [pscustomobject]@{
             TagName    = $tag
             Draft      = [bool]$release.draft
             Prerelease = [bool]$release.prerelease
-            AssetNames = $assetNames
+            AssetNames = [string[]]@($assetNames)
             AssetSet   = $assetSet
+            AssetDigests = $assetDigests
         }
     }
     return $index
@@ -670,7 +700,13 @@ function Resolve-ReleaseForVersion {
 
     $tag = if ($Version.IsPreRelease) { "prerelease-v$($Version.Version)" } else { "v$($Version.Version)" }
     $assetName = "hve-core-$($Version.Version).vsix"
-    $result = [pscustomobject]@{ Matched = $false; Tag = $tag; AssetName = $assetName; Reason = '' }
+    $result = [pscustomobject]@{
+        Matched = $false
+        Tag = $tag
+        AssetName = $assetName
+        AssetSha256 = ''
+        Reason = ''
+    }
 
     if (-not $ReleaseIndex.ContainsKey($tag)) {
         $legacyTag = "hve-core-v$($Version.Version)"
@@ -701,6 +737,18 @@ function Resolve-ReleaseForVersion {
     if (-not $assetSet.Contains($assetName)) {
         $result.Reason = "release $tag has no $assetName asset"
         return $result
+    }
+    if ($release.AssetDigests -is [System.Collections.IDictionary]) {
+        foreach ($assetDigestEntry in $release.AssetDigests.GetEnumerator()) {
+            if ([string]::Equals(
+                    [string]$assetDigestEntry.Key,
+                    $assetName,
+                    [System.StringComparison]::Ordinal
+                )) {
+                $result.AssetSha256 = [string]$assetDigestEntry.Value
+                break
+            }
+        }
     }
 
     $result.Matched = $true
@@ -1162,8 +1210,52 @@ function Invoke-MarketplaceVersionCheck {
             -PolicySha256 $policySha256
         $validBaseline = $sameChannelAndTag -and $samePolicy -and $acceptedSigner -and
             [string]$record['verificationKey'] -ceq $verificationKey
+        $cachedReleaseSha = [string]$record['releaseAssetSha256']
+        $releaseDigestUnchanged = (
+            -not $resolution.AssetSha256 -or
+            [string]::Equals(
+                $resolution.AssetSha256,
+                $cachedReleaseSha,
+                [System.StringComparison]::Ordinal
+            )
+        )
+        $cachedComparisonModes = @(
+            [string]$record['comparisonMode']
+            [string]$record['matchMode']
+            [string]$record['method']
+        )
+        $cachedIsDirect = $false
+        foreach ($cachedMode in $cachedComparisonModes) {
+            if ([string]::Equals(
+                    $cachedMode,
+                    'direct',
+                    [System.StringComparison]::OrdinalIgnoreCase
+                )) {
+                $cachedIsDirect = $true
+                break
+            }
+        }
+        $cachedGallerySha = [string]$record['marketplaceSha256']
+        if (-not $cachedGallerySha) {
+            $cachedGallerySha = [string]$record['gallerySha256']
+        }
+        if (-not $cachedGallerySha) {
+            $cachedGallerySha = [string]$record['sha256']
+        }
+        $directHashConsistent = (
+            -not $cachedIsDirect -or
+            (
+                $cachedGallerySha -cmatch $script:Sha256Pattern -and
+                $cachedReleaseSha -cmatch $script:Sha256Pattern -and
+                [string]::Equals(
+                    $cachedGallerySha,
+                    $cachedReleaseSha,
+                    [System.StringComparison]::Ordinal
+                )
+            )
+        )
 
-        if ($validBaseline) {
+        if ($validBaseline -and $releaseDigestUnchanged -and $directHashConsistent) {
             $effectiveDigest = $marketplaceDigest
             if (-not $effectiveDigest) {
                 $package = Save-MarketplacePackageDigest -ExtensionId $ExtensionId `

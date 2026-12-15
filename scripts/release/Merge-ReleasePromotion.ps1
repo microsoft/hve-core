@@ -220,6 +220,46 @@ function Get-OrdinalSortedString {
     return , $sorted
 }
 
+function ConvertFrom-StrictJson {
+    <#
+    .SYNOPSIS
+        Parses strict JSON into PowerShell values.
+
+    .PARAMETER Content
+        Raw JSON content.
+
+    .OUTPUTS
+        [object] Parsed JSON value.
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNull()]
+        [string]$Content
+    )
+
+    $options = [System.Text.Json.JsonDocumentOptions]::new()
+    $options.AllowTrailingCommas = $false
+    $options.CommentHandling = [System.Text.Json.JsonCommentHandling]::Disallow
+    $document = $null
+    try {
+        $document = [System.Text.Json.JsonDocument]::Parse($Content, $options)
+    }
+    finally {
+        if ($null -ne $document) {
+            $document.Dispose()
+        }
+    }
+
+    $json = ConvertFrom-Json `
+        -InputObject $Content `
+        -AsHashtable `
+        -NoEnumerate `
+        -ErrorAction Stop
+    return , $json
+}
+
 function Get-OrdinalDictionaryMember {
     <#
     .SYNOPSIS
@@ -246,7 +286,8 @@ function Get-OrdinalDictionaryMember {
     )
 
     foreach ($key in $Dictionary.Keys) {
-        if ($key -is [string] -and $key -ceq $Name) {
+        if ($key -is [string] -and
+            [string]::Equals($key, $Name, [System.StringComparison]::Ordinal)) {
             return [pscustomobject]@{
                 Found = $true
                 Value = $Dictionary[$key]
@@ -305,7 +346,8 @@ function Test-JsonValueEqual {
             if ($key -isnot [string]) {
                 return $false
             }
-            if ($IgnoreTopLevelVersion -and $key -ceq 'version') {
+            if ($IgnoreTopLevelVersion -and
+                [string]::Equals($key, 'version', [System.StringComparison]::Ordinal)) {
                 continue
             }
             $leftEntries[$key] = $Left[$key]
@@ -317,7 +359,8 @@ function Test-JsonValueEqual {
             if ($key -isnot [string]) {
                 return $false
             }
-            if ($IgnoreTopLevelVersion -and $key -ceq 'version') {
+            if ($IgnoreTopLevelVersion -and
+                [string]::Equals($key, 'version', [System.StringComparison]::Ordinal)) {
                 continue
             }
             $rightEntries[$key] = $Right[$key]
@@ -383,8 +426,8 @@ function Test-JsonEqualWithoutVersion {
     )
 
     try {
-        $baseline = $BaselineContent | ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
-        $candidate = $CandidateContent | ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
+        $baseline = ConvertFrom-StrictJson -Content $BaselineContent
+        $candidate = ConvertFrom-StrictJson -Content $CandidateContent
         if ($baseline -isnot [System.Collections.IDictionary] -or
             $candidate -isnot [System.Collections.IDictionary]) {
             return $false
@@ -435,7 +478,7 @@ function Get-CatalogFocusedManifestPaths {
         [switch]$AllowLegacy
     )
 
-    $catalog = $CatalogJsonContent | ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
+    $catalog = ConvertFrom-StrictJson -Content $CatalogJsonContent
     if ($catalog -isnot [System.Collections.IDictionary]) {
         throw 'Marketplace catalog must be a JSON object'
     }
@@ -1057,25 +1100,50 @@ function Invoke-ReleasePromotionMerge {
                 if (-not $stageState.ByPath.TryGetValue($path, [ref]$stages)) {
                     throw "Focused manifest base conflict has no unmerged stage entries: $path"
                 }
-                $incomingPath = if (Test-GitObjectPath `
+                $incomingPath = ''
+                if (Test-GitObjectPath `
                         -RepoRoot $RepoRoot `
                         -CommitSha $refSha `
                         -Path $path) {
-                    $path
+                    $incomingPath = $path
                 }
-                elseif ($stages.Contains(3) -and
-                    $path.StartsWith('plugins/', [System.StringComparison]::Ordinal)) {
+                elseif ($path.StartsWith('plugins/', [System.StringComparison]::Ordinal)) {
                     $legacyPath = ".github/$path"
-                    if (-not (Test-GitObjectPath `
+                    if (Test-GitObjectPath `
                                 -RepoRoot $RepoRoot `
                                 -CommitSha $refSha `
-                                -Path $legacyPath)) {
-                        throw "Focused manifest stage 3 has no matching base path: $path"
+                                -Path $legacyPath) {
+                        $incomingPath = $legacyPath
                     }
-                    $legacyPath
                 }
-                else {
-                    ''
+
+                if (-not $incomingPath -and $stages.Contains(3)) {
+                    $matchingIncomingPaths = [System.Collections.Generic.List[string]]::new()
+                    [string[]]$incomingFocusedPaths = Get-TreeFocusedManifestPaths `
+                        -RepoRoot $RepoRoot `
+                        -CommitSha $refSha
+                    foreach ($candidatePath in $incomingFocusedPaths) {
+                        $candidateSha = (Get-GitCommandOutput `
+                                    -RepoRoot $RepoRoot `
+                                    -Argument @(
+                                        'rev-parse'
+                                        '--verify'
+                                        "${refSha}:$candidatePath"
+                                    )).Trim()
+                        if ([string]::Equals(
+                                    $stages[3].Sha,
+                                    $candidateSha,
+                                    [System.StringComparison]::Ordinal
+                                )) {
+                                $matchingIncomingPaths.Add($candidatePath)
+                        }
+                    }
+                    if ($matchingIncomingPaths.Count -ne 1) {
+                        throw "Focused manifest stage 3 resolves to $(
+                                $matchingIncomingPaths.Count
+                        ) incoming base manifests: $path"
+                    }
+                    $incomingPath = $matchingIncomingPaths[0]
                 }
 
                 if (-not $incomingPath) {

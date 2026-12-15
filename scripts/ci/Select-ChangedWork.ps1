@@ -134,28 +134,97 @@ function Get-ChangedPathsForRange {
         $HeadSha -notmatch '^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$') {
         return $null
     }
+    $DiffBytes = [byte[]]@()
     try {
         $BaseCommit = (& git -C $RepoRoot rev-parse --verify --end-of-options "$BaseSha`^{commit}" 2>$null).Trim()
         if ($LASTEXITCODE -ne 0 -or -not $BaseCommit) { return $null }
         $HeadCommit = (& git -C $RepoRoot rev-parse --verify --end-of-options "$HeadSha`^{commit}" 2>$null).Trim()
         if ($LASTEXITCODE -ne 0 -or -not $HeadCommit) { return $null }
-        $Lines = @(& git -C $RepoRoot -c core.quotepath=false diff --name-status -M "$BaseCommit..$HeadCommit" -- 2>$null)
-        if ($LASTEXITCODE -ne 0) { return $null }
+
+        $StartInfo = [System.Diagnostics.ProcessStartInfo]::new()
+        $StartInfo.FileName = 'git'
+        $StartInfo.UseShellExecute = $false
+        $StartInfo.CreateNoWindow = $true
+        $StartInfo.RedirectStandardOutput = $true
+        $StartInfo.RedirectStandardError = $true
+        foreach ($Argument in @(
+                '-C'
+                $RepoRoot
+                '-c'
+                'core.quotepath=false'
+                'diff'
+                '--name-status'
+                '-M'
+                '-z'
+                "$BaseCommit..$HeadCommit"
+                '--'
+            )) {
+            [void]$StartInfo.ArgumentList.Add([string]$Argument)
+        }
+
+        $Process = [System.Diagnostics.Process]::new()
+        $OutputStream = [System.IO.MemoryStream]::new()
+        try {
+            $Process.StartInfo = $StartInfo
+            if (-not $Process.Start()) {
+                return $null
+            }
+            $ErrorTask = $Process.StandardError.ReadToEndAsync()
+            $Process.StandardOutput.BaseStream.CopyTo($OutputStream)
+            $Process.WaitForExit()
+            [void]$ErrorTask.GetAwaiter().GetResult()
+            if ($Process.ExitCode -ne 0) {
+                return $null
+            }
+            $DiffBytes = $OutputStream.ToArray()
+        }
+        finally {
+            $OutputStream.Dispose()
+            $Process.Dispose()
+        }
     }
     catch {
         return $null
     }
 
-    $Paths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($Line in $Lines) {
-        if ([string]::IsNullOrEmpty($Line)) { continue }
-        $Parts = ([string]$Line) -split "`t"
-        if ($Parts[0] -cmatch '^(A|M|D|T)$' -and $Parts.Count -ge 2) {
-            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Parts[1]))
+    $Fields = [System.Collections.Generic.List[string]]::new()
+    if ($DiffBytes.Length -gt 0) {
+        $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
+        $Offset = 0
+        while ($Offset -lt $DiffBytes.Length) {
+            $End = [System.Array]::IndexOf($DiffBytes, [byte]0, $Offset)
+            if ($End -lt 0 -or $End -eq $Offset) {
+                return $null
+            }
+            try {
+                $Fields.Add($Utf8.GetString($DiffBytes, $Offset, $End - $Offset))
+            }
+            catch {
+                return $null
+            }
+            $Offset = $End + 1
         }
-        elseif ($Parts[0] -cmatch '^(R|C)[0-9]+$' -and $Parts.Count -ge 3) {
-            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Parts[1]))
-            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Parts[2]))
+    }
+
+    $Paths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $Index = 0
+    while ($Index -lt $Fields.Count) {
+        $Status = $Fields[$Index]
+        $Index++
+        if ($Status -cmatch '^(A|M|D|T)$') {
+            if ($Index -ge $Fields.Count) {
+                return $null
+            }
+            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Fields[$Index]))
+            $Index++
+        }
+        elseif ($Status -cmatch '^(R|C)[0-9]{3}$') {
+            if ($Index + 1 -ge $Fields.Count) {
+                return $null
+            }
+            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Fields[$Index]))
+            $null = $Paths.Add((ConvertTo-WorkflowPosixPath -Path $Fields[$Index + 1]))
+            $Index += 2
         }
         else {
             return $null

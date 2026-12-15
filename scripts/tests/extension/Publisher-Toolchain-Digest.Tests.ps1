@@ -240,10 +240,13 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
         $script:Committed = Join-Path $TestDrive ([guid]::NewGuid().ToString('n') + '.sha256')
     }
 
-    It 'Passes when the committed digest matches the tree' -Skip:$script:SkipShellTests {
+    It 'Passes when the committed digest matches the tree <Name>' -ForEach @(
+        @{ Name = 'without a trailing LF'; Suffix = '' }
+        @{ Name = 'with one trailing LF'; Suffix = "`n" }
+    ) -Skip:$script:SkipShellTests {
         [IO.File]::WriteAllText(
             $script:Committed,
-            "$($script:Digest)`n",
+            "$($script:Digest)$Suffix",
             [Text.UTF8Encoding]::new($false)
         )
         (Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed).ExitCode | Should -Be 0
@@ -274,6 +277,18 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
 
     It 'Rejects whitespace outside one optional trailing newline' -Skip:$script:SkipShellTests {
         [IO.File]::WriteAllText($script:Committed, "$($script:Digest)`n`n", [Text.UTF8Encoding]::new($false))
+
+        $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
+
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'does not hold a SHA-256 digest'
+    }
+
+    It 'Rejects a trailing NUL byte' -Skip:$script:SkipShellTests {
+        $digestBytes = [Text.Encoding]::ASCII.GetBytes($script:Digest)
+        $nulBytes = [byte[]]::new($digestBytes.Length + 1)
+        [Array]::Copy($digestBytes, $nulBytes, $digestBytes.Length)
+        [IO.File]::WriteAllBytes($script:Committed, $nulBytes)
 
         $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
 
@@ -342,7 +357,7 @@ Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
         $rejected.Output | Should -Match 'does not match the committed digest'
     }
 
-    It 'Rejects a raw API digest containing two trailing LFs' `
+    It 'Rejects malformed raw API digest bytes' `
         -Skip:(-not $script:BashCommand -or -not (
             Get-Command jq -CommandType Application -ErrorAction SilentlyContinue
         )) {
@@ -393,14 +408,19 @@ esac
             TOOLCHAIN_RESPONSE = $responsePath
         }
 
+        [IO.File]::WriteAllText($responsePath, $digest, [Text.UTF8Encoding]::new($false))
+        $acceptedNoLf = Invoke-StepBody -Body ([string]$step['run']) `
+            -WorkingDirectory $root -Environment $environment
+        $acceptedNoLf.ExitCode | Should -Be 0 -Because $acceptedNoLf.Output
+
         [IO.File]::WriteAllText(
             $responsePath,
             "$digest`n",
             [Text.UTF8Encoding]::new($false)
         )
-        $accepted = Invoke-StepBody -Body ([string]$step['run']) `
+        $acceptedLf = Invoke-StepBody -Body ([string]$step['run']) `
             -WorkingDirectory $root -Environment $environment
-        $accepted.ExitCode | Should -Be 0 -Because $accepted.Output
+        $acceptedLf.ExitCode | Should -Be 0 -Because $acceptedLf.Output
 
         [IO.File]::WriteAllText(
             $responsePath,
@@ -412,5 +432,15 @@ esac
 
         $rejected.ExitCode | Should -Not -Be 0
         $rejected.Output | Should -Match 'Committed publisher toolchain digest is missing or malformed'
+
+        $digestBytes = [Text.Encoding]::ASCII.GetBytes($digest)
+        $nulBytes = [byte[]]::new($digestBytes.Length + 1)
+        [Array]::Copy($digestBytes, $nulBytes, $digestBytes.Length)
+        [IO.File]::WriteAllBytes($responsePath, $nulBytes)
+        $nulRejected = Invoke-StepBody -Body ([string]$step['run']) `
+            -WorkingDirectory $root -Environment $environment
+
+        $nulRejected.ExitCode | Should -Not -Be 0
+        $nulRejected.Output | Should -Match 'Committed publisher toolchain digest is missing or malformed'
     }
 }

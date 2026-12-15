@@ -100,8 +100,8 @@ function Get-ReleasePromotionJson {
     if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
         throw "Release promotion JSON file is missing: $Path"
     }
-    $json = Get-Content -LiteralPath $fullPath -Raw -ErrorAction Stop |
-        ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
+    $json = ConvertFrom-StrictJson `
+        -Content (Get-Content -LiteralPath $fullPath -Raw -ErrorAction Stop)
     if ($json -isnot [System.Collections.IDictionary]) {
         throw "Release promotion JSON must be an object: $Path"
     }
@@ -374,8 +374,7 @@ function Assert-ReleasePromotionParity {
                     -CandidateContent $workingContent)) {
             throw "Focused manifest differs from selected source beyond top-level version: $path"
         }
-        $manifest = $workingContent |
-            ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
+        $manifest = ConvertFrom-StrictJson -Content $workingContent
         $versionMember = Get-OrdinalDictionaryMember -Dictionary $manifest -Name 'version'
         Assert-ReleasePromotionVersion `
             -Path $path `

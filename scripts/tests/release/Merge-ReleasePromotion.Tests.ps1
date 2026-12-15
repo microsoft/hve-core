@@ -659,6 +659,18 @@ Describe 'Test-JsonEqualWithoutVersion' -Tag 'Unit' {
         @{ Baseline = '{"name":"fixture"}'; Candidate = '{"name":"fixture","version":"1.0.0"}' }
         @{ Baseline = '{"version":"1.0"}'; Candidate = '{"version":"1.0.0"}' }
         @{ Baseline = '{"version":1}'; Candidate = '{"version":"1.0.0"}' }
+        @{
+            Baseline = '{"version":"1.0.0","name":"fixture"}'
+            Candidate = '{"ver\u00adsion":"1.0.1","name":"fixture"}'
+        }
+        @{
+            Baseline = '{"version":"1.0.0","name":"fixture"}'
+            Candidate = '{"version":"1.0.1","name":"fixture",}'
+        }
+        @{
+            Baseline = '{"version":"1.0.0","name":"fixture"}'
+            Candidate = '{"version":"1.0.1","name":"fixture"/* comment */}'
+        }
     ) {
         Test-JsonEqualWithoutVersion `
             -BaselineContent $Baseline `
@@ -805,13 +817,13 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
         $result.Parity.FocusedManifestCount | Should -Be $fixture.SourceIds.Count
     }
 
-    It 'Refreshes an existing flat promotion from a legacy base before the selected source' {
+    It 'Refreshes an existing flat promotion across a high-similarity legacy owner rename' {
         $fixture = Initialize-FixtureRepository `
             -Root (Join-Path $TestDrive 'base-then-source-refresh') `
             -TargetConfig 'release-please-prerelease-config.json' `
             -TargetManifest '.release-please-prerelease-manifest.json' `
-            -LowSimilarity `
             -LegacyPreviousLayout
+        $fixture.RenameDetected | Should -BeTrue
         $null = Complete-FixturePromotion -Fixture $fixture
         Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
         Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
@@ -885,6 +897,15 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
         (Get-Content -LiteralPath (
                 Join-Path $fixture.RepoRoot 'plugins/base/plugin.json'
             ) -Raw | ConvertFrom-Json).version | Should -BeExactly $fixture.TargetVersion
+        Test-Path -LiteralPath (
+            Join-Path $fixture.RepoRoot 'plugins/delivery/plugin.json'
+        ) | Should -BeTrue
+        Test-Path -LiteralPath (
+            Join-Path $fixture.RepoRoot '.github/plugins/sdlc/plugin.json'
+        ) | Should -BeFalse
+        (Get-Content -LiteralPath (
+                Join-Path $fixture.RepoRoot 'plugins/delivery/plugin.json'
+            ) -Raw | ConvertFrom-Json).version | Should -BeExactly $fixture.TargetVersion
 
         $sourceHead = (Invoke-FixtureGit `
                 -Root $fixture.RepoRoot `
@@ -924,6 +945,71 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
         Get-Content -LiteralPath (
             Join-Path $fixture.RepoRoot 'README.md'
         ) -Raw | Should -Be "# Refreshed selected source`n"
+    }
+
+    It 'Rejects non-version content on an incoming high-similarity legacy owner rename' {
+        $fixture = Initialize-FixtureRepository `
+            -Root (Join-Path $TestDrive 'base-then-source-content-reject') `
+            -TargetConfig 'release-please-prerelease-config.json' `
+            -TargetManifest '.release-please-prerelease-manifest.json' `
+            -LegacyPreviousLayout
+        $fixture.RenameDetected | Should -BeTrue
+        $null = Complete-FixturePromotion -Fixture $fixture
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'commit'
+            '--quiet'
+            '-m'
+            'flat normalized promotion'
+        ) | Out-Null
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            '--quiet'
+            'main'
+        ) | Out-Null
+        Set-RepositoryVersion `
+            -RepoRoot $fixture.RepoRoot `
+            -Version '3.3.102' | Out-Null
+        Set-FixtureManifestDescription `
+            -Root $fixture.RepoRoot `
+            -Path '.github/plugins/sdlc/plugin.json' `
+            -Description 'Unauthorized incoming content'
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'commit'
+            '--quiet'
+            '-m'
+            'change legacy owner content'
+        ) | Out-Null
+        $baseSha = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            '--quiet'
+            'promotion'
+        ) | Out-Null
+        $baseHead = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+        {
+            Invoke-ReleasePromotionMerge `
+                -RepoRoot $fixture.RepoRoot `
+                -SourceRef $baseSha `
+                -MergeKind Base `
+                -TargetConfig $fixture.TargetConfig `
+                -TargetManifest $fixture.TargetManifest `
+                -ExpectedHeadSha $baseHead
+        } | Should -Throw '*base-branch content conflict*'
+
+        (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim() | Should -BeExactly $baseHead
+        [string](Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('status', '--porcelain')) | Should -BeNullOrEmpty
     }
 }
 

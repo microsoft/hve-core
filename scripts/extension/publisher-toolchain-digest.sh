@@ -61,7 +61,7 @@ tree_manifest() {
 main() {
   local root=""
   local expected_file=""
-  local digest expected expected_bytes
+  local digest expected expected_bytes expected_last_byte
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -88,6 +88,11 @@ main() {
   if [[ -n "${expected_file}" ]]; then
     [[ -f "${expected_file}" ]] || err "${expected_file} is not a regular file"
     expected_bytes="$(wc -c < "${expected_file}")"
+    if [[ "${expected_bytes}" -eq 65 ]]; then
+      expected_last_byte="$(LC_ALL=C od -An -tx1 -j 64 -N 1 "${expected_file}" | tr -d '[:space:]')"
+      [[ "${expected_last_byte}" == "0a" ]] ||
+        err "${expected_file} does not hold a SHA-256 digest"
+    fi
     expected="$(cat -- "${expected_file}")"
     [[ ("${expected_bytes}" -eq 64 || "${expected_bytes}" -eq 65) &&
       "${expected}" =~ ^[0-9a-f]{64}$ ]] ||

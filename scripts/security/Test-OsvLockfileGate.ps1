@@ -179,7 +179,7 @@ function Test-OsvLockfileGate {
                 if ($packageIdentity -isnot [System.Collections.IDictionary]) {
                     return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex package identity must be an object."
                 }
-                foreach ($field in @('name', 'ecosystem', 'purl')) {
+                foreach ($field in @('name', 'ecosystem', 'purl', 'version')) {
                     if ($packageIdentity.ContainsKey($field) -and $packageIdentity[$field] -isnot [string]) {
                         return New-OsvLockfileGateVerdict -Reason "OSV-Scanner result $resultIndex package $packageIndex package identity $field must be a string."
                     }

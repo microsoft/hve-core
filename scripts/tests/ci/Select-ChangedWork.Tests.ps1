@@ -391,6 +391,30 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'fuzz-dirs') | Should -BeExactly $Expected
     }
 
+    It 'Selects the owning Python project for a filename containing <Name>' -ForEach @(
+        @{ Name = 'a double quote'; Character = '"' }
+        @{ Name = 'a tab'; Character = "`t" }
+    ) -Skip:$IsWindows {
+        Write-SelectorTestFile `
+            -RepoRoot $script:Fixture.RepoRoot `
+            -Path "$script:PythonA/tests/fixture-$Character.py" `
+            -Content 'VALUE = 2'
+        $HeadSha = Save-SelectorCommit `
+            -RepoRoot $script:Fixture.RepoRoot `
+            -Message 'Add special Python filename'
+
+        $Result = Select-ChangedWork `
+            -Mode 'range' `
+            -BaseSha $script:Fixture.BaseSha `
+            -HeadSha $HeadSha `
+            -RepoRoot $script:Fixture.RepoRoot
+
+        $Result.'effective-mode' | Should -BeExactly 'range'
+        @($Result.'python-lint-dirs') | Should -BeExactly @($script:PythonA)
+        @($Result.'pytest-dirs') | Should -BeExactly @($script:PythonA)
+        @($Result.'fuzz-dirs') | Should -BeExactly @($script:PythonA)
+    }
+
     It 'Fails safe to full mode for an invalid or missing SHA' -ForEach @(
         @{
             Label = 'invalid'

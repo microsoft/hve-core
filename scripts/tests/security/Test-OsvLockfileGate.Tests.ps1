@@ -270,17 +270,36 @@ Describe 'Test-OsvLockfileGate' -Tag 'Unit' {
             $verdict.Reason | Should -Match 'package identity must be an object'
         }
 
-        It 'Fails when a supplied package identity field is not a string' {
+        It 'Fails when supplied package identity <Field> is not a string' -ForEach @(
+            @{ Field = 'name'; Value = 42 }
+            @{ Field = 'ecosystem'; Value = @('npm') }
+            @{ Field = 'purl'; Value = @{ package = 'example' } }
+            @{ Field = 'version'; Value = $true }
+        ) {
+            $packageIdentity = @{}
+            $packageIdentity[$Field] = $Value
             $path = New-OsvDocument -Document @{
                 results = @(@{
-                        packages = @(@{ package = @{ name = 42 } })
+                        packages = @(@{ package = $packageIdentity })
                     })
             }
 
             $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 0
 
             $verdict.Passed | Should -BeFalse
-            $verdict.Reason | Should -Match 'identity name must be a string'
+            $verdict.Reason | Should -Match "identity $Field must be a string"
+        }
+
+        It 'Accepts absent optional package identity fields' {
+            $path = New-OsvDocument -Document @{
+                results = @(@{
+                        packages = @(@{ package = @{} })
+                    })
+            }
+
+            $verdict = Test-OsvLockfileGate -ResultPath $path -ScannerExitCode 0
+
+            $verdict.Passed | Should -BeTrue
         }
 
         It 'Fails when a vulnerability record is not an object' {

@@ -84,11 +84,18 @@ BeforeAll {
             [Parameter(Mandatory)][string]$Tag,
             [string[]]$Assets = @(),
             [bool]$Draft = $false,
-            [bool]$Prerelease = $false
+            [bool]$Prerelease = $false,
+            [hashtable]$AssetDigests = @{}
         )
         $assetSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
         foreach ($asset in $Assets) {
             [void]$assetSet.Add($asset)
+        }
+        $digestMap = [System.Collections.Generic.Dictionary[string, string]]::new(
+            [System.StringComparer]::Ordinal
+        )
+        foreach ($entry in $AssetDigests.GetEnumerator()) {
+            $digestMap[[string]$entry.Key] = [string]$entry.Value
         }
         [pscustomobject]@{
             TagName = $Tag
@@ -96,6 +103,7 @@ BeforeAll {
             Prerelease = $Prerelease
             AssetNames = $Assets
             AssetSet = $assetSet
+            AssetDigests = $digestMap
         }
     }
 
@@ -251,6 +259,24 @@ Describe 'Get-GitHubReleaseIndex' -Tag 'Unit' {
         $index['prerelease-v3.5.1'].Prerelease | Should -BeTrue
     }
 
+    It 'retains the normalized digest for the exact release asset' {
+        $assetDigest = 'A' * 64
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            return @"
+[{"tag_name":"v3.4.0","draft":false,"prerelease":false,"assets":[{"name":"dependencies.spdx.json","digest":"sha256:$('1' * 64)"},{"name":"hve-core-3.4.0.vsix","digest":"sha256:$assetDigest"}]}]
+"@
+        }
+
+        $index = Get-GitHubReleaseIndex -Repository $script:Repository
+        $match = Resolve-ReleaseForVersion `
+            -Version ([pscustomobject]@{ Version = '3.4.0'; IsPreRelease = $false }) `
+            -ReleaseIndex $index
+
+        $match.Matched | Should -BeTrue
+        $match.AssetSha256 | Should -BeExactly ($assetDigest.ToLowerInvariant())
+    }
+
     It 'throws when the release listing fails' {
         Mock gh {
             $global:LASTEXITCODE = 1
@@ -378,15 +404,28 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
             Should -Throw '*Attestation verification could not be completed*'
     }
 
-    It 'Exits 1 when a local CLI double reports TUF initialization HTTP 404' {
+    It 'Exits 1 for operational local CLI output: <Name>' -ForEach @(
+        @{
+            Name = 'TUF initialization HTTP 404'
+            Output = 'Error: failed to initialize GitHub verifier: failed to get TUF root: HTTP 404: Not Found'
+        }
+        @{
+            Name = 'HTTP 503 with an attestation digest beginning in 404'
+            Output = 'Error: GET https://api.github.com/repos/microsoft/hve-core/attestations/sha256:404aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: HTTP 503: Service Unavailable'
+        }
+        @{
+            Name = 'HTTP 429 with an attestation digest beginning in 404'
+            Output = 'Error: GET https://api.github.com/repos/microsoft/hve-core/attestations/sha256:404bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb: HTTP 429: Too Many Requests'
+        }
+    ) {
         $binDirectory = Join-Path $TestDrive 'attestation-bin'
         New-Item -ItemType Directory -Path $binDirectory -Force | Out-Null
         $ghDouble = Join-Path $binDirectory 'gh'
-        @'
+        @"
 #!/bin/sh
-printf '%s\n' 'Error: failed to initialize GitHub verifier: failed to get TUF root: HTTP 404: Not Found' >&2
+printf '%s\n' '$Output' >&2
 exit 1
-'@ | Set-Content -LiteralPath $ghDouble -Encoding utf8NoBOM
+"@ | Set-Content -LiteralPath $ghDouble -Encoding utf8NoBOM
         & chmod +x $ghDouble
         $driver = Join-Path $TestDrive 'invoke-attestation.ps1'
         @'
@@ -518,12 +557,34 @@ Describe 'Marketplace release watch workflow' -Tag 'Unit' {
         $issueCondition | Should -Match ([regex]::Escape("needs.verify-marketplace.outputs.status == 'mismatch'"))
         $issueCondition | Should -Not -Match 'success\(\)'
         [string]$downloadStep['uses'] | Should -Match '^actions/download-artifact@'
-        [string]$downloadStep['with']['name'] | Should -Be ([string]$uploadStep['with']['name'])
+        [string]$uploadStep['id'] | Should -Be 'upload-report'
+        [string]$script:VerifyJob['outputs']['report-artifact-id'] |
+            Should -Be '${{ steps.upload-report.outputs.artifact-id }}'
+        [string]$downloadStep['with']['artifact-ids'] |
+            Should -Be '${{ needs.verify-marketplace.outputs.report-artifact-id }}'
         @(([string]$uploadStep['with']['path'] -split "`n") | Where-Object { $_ }) |
             Should -Contain 'logs/marketplace-release-watch/report.json'
         @(([string]$uploadStep['with']['path'] -split "`n") | Where-Object { $_ }) |
             Should -Contain 'logs/marketplace-release-watch/issue-body.md'
         [string]$uploadStep['with']['if-no-files-found'] | Should -Be 'error'
+    }
+
+    It 'downloads the verifier attempt 1 artifact when only the issue writer retries at attempt 2' {
+        $uploadStep = @($script:VerifyJob['steps']) |
+            Where-Object { [string]$_['name'] -eq 'Upload mismatch report' } |
+            Select-Object -First 1
+        $downloadStep = @($script:IssueJob['steps']) |
+            Where-Object { [string]$_['name'] -eq 'Download mismatch report' } |
+            Select-Object -First 1
+        $producerAttempt = 1
+        $consumerAttempt = 2
+
+        ([string]$uploadStep['with']['name'] -replace '\$\{\{\s*github\.run_attempt\s*\}\}', "$producerAttempt") |
+            Should -Be 'marketplace-release-watch-report-1'
+        $consumerAttempt | Should -Not -Be $producerAttempt
+        [string]$downloadStep['with']['artifact-ids'] |
+            Should -Be '${{ needs.verify-marketplace.outputs.report-artifact-id }}'
+        [string]$downloadStep['with']['artifact-ids'] | Should -Not -Match 'github\.run_attempt'
     }
 
     It 'serializes an hourly read-only comparison with only the issue writer granted write access' {
@@ -880,7 +941,7 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
     }
 
     It 'reuses a recorded verification without downloading again' {
-        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease -SameBytes
         $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
             -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
             -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
@@ -888,12 +949,55 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
             -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 $version.Sha `
             -PolicySha256 $policySha
         Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $script:ReleaseIndexPayload['v3.4.0'].AssetDigests['hve-core-3.4.0.vsix'] = $version.Sha
         $script:GalleryPayload = New-GalleryPayload -Versions @($version)
         $result = Invoke-Watch
         $result.Status | Should -Be 'ok'
         $result.Outcomes[0].Outcome | Should -Be 'previously-verified'
         Should -Invoke Save-MarketplacePackage -Times 0 -Exactly
         $result.State.ContainsKey('3.4.0') | Should -BeTrue
+    }
+
+    It 'fully re-verifies when the release asset name and gallery version are unchanged but the API digest changes' {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $releasePath = $script:ReleaseFiles['v3.4.0']
+        $cachedReleaseSha = Get-PackageSha256 -Path $releasePath
+        $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
+            -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
+            -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
+        $record = New-VerifiedRecord -Version $version.Version `
+            -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 $cachedReleaseSha `
+            -PolicySha256 $policySha
+        Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $replacementSha = ($(if ($cachedReleaseSha[0] -ceq 'a') { 'b' } else { 'a' })) +
+            $cachedReleaseSha.Substring(1)
+        $script:ReleaseIndexPayload['v3.4.0'].AssetDigests['hve-core-3.4.0.vsix'] = $replacementSha
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+
+        $result = Invoke-Watch
+
+        $result.Outcomes[0].Outcome | Should -Be 'verified'
+        Should -Invoke Save-MarketplacePackage -Times 1 -Exactly
+        Should -Invoke Test-PackageAttestation -Times 1 -Exactly
+    }
+
+    It 'discards and re-verifies an inconsistent cached direct record' {
+        $version = New-ScenarioVersion -Version '3.4.0' -WithRelease
+        $policySha = Get-WatchPolicyFingerprint -Version $version.Version `
+            -Allowlist (Read-VersionAllowlist -Path $script:AllowlistPath) `
+            -AcceptedSigners (Read-AcceptedSigner -Path $script:SignersFile)
+        $record = New-VerifiedRecord -Version $version.Version `
+            -MarketplaceSha256 $version.Sha -ReleaseAssetSha256 ('8' * 64) `
+            -PolicySha256 $policySha
+        $record['method'] = 'direct'
+        Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
+        $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+
+        $result = Invoke-Watch
+
+        $result.Outcomes[0].Outcome | Should -Be 'verified'
+        Should -Invoke Save-MarketplacePackage -Times 1 -Exactly
+        Should -Invoke Test-PackageAttestation -Times 1 -Exactly
     }
 
     It 'Re-resolves <Name> before accepting a cached verification' -ForEach @(
