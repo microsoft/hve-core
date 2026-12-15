@@ -33,10 +33,9 @@ checkout:
   sparse-checkout: |
     .github/workflows/
     .github/copilot-instructions.md
-    .github/plugins/sdlc/instructions/coding-standards/
-    .github/plugins/sdlc/instructions/hve-core/
-    .github/instructions/hve-core/
-    .github/instructions/shared/
+    .github/plugins/delivery/instructions/coding-standards/
+    .github/plugins/delivery/instructions/hve-core/
+    .github/instructions/
     scripts/
     package.json
     justfile

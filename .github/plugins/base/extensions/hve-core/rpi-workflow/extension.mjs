@@ -16,7 +16,7 @@ import { SCENARIO_ID, STAGES } from './lib/scenario.mjs';
 import { createCanvasServer } from './lib/server.mjs';
 import { resolveSessionStateRoot, resolveSessionWorkspace } from './lib/source/sessions.mjs';
 import { listRpiSessions } from './lib/source/session-list.mjs';
-import { createSourceController, MAX_SESSIONS } from './lib/sources.mjs';
+import { createSourceController, MAX_MODELS, MAX_SESSIONS } from './lib/sources.mjs';
 import { createStore } from './lib/store.mjs';
 
 /** @type {import('@github/copilot-sdk/extension').CopilotSession | null} */
@@ -62,6 +62,7 @@ const registry = createInstanceRegistry({
             getSessionId: () => record.sessionId,
             getCanvas: () => ({ handle: record.handle, instanceId: record.instanceId }),
             getSource: () => record.source,
+            getModels: () => record.models ?? [],
             getJoinedSessionId: () => joined?.sessionId ?? null,
             getEditor: () => editor,
             switchTask: (ref, options) => sources.switchToTask(record, ref, options),
@@ -118,6 +119,7 @@ const canvas = createCanvas({
             scenario: { type: 'string', enum: [SCENARIO_ID], description: 'Sample session to show; the canvas ships one.' },
             stage: { type: 'string', enum: [...STAGES], description: 'Stage of the sample session to show when opening.' },
             sessions: { type: 'array', items: { type: 'string' }, maxItems: MAX_SESSIONS, description: 'Copilot session IDs (UUIDs) of the sessions this conversation started; the picker lists them first, with Show here and Open in new panel. Applied on every open, and it combines with the other inputs. Alone, it changes nothing else: the canvas opens as it would with an empty input.' },
+            models: { type: 'array', items: { type: 'string' }, maxItems: MAX_MODELS, description: 'Optional list of model IDs available from the agent/subagent tool for the Workflow preferences Model combobox, sorted alphanumerically. Never required; the user can always type any model ID freely.' },
         },
         additionalProperties: false,
     },

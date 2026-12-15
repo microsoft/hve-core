@@ -18,7 +18,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
 ## Inputs
 
 * `action` (optional): `list` (default), `marketplace:add`, `marketplace:remove`, `install`, or `uninstall`.
-* `plugin` (optional): one or more catalog plugin names (`hve-base`, `hve-sdlc`, `hve-project-planning`, `hve-sdlc-git`, `hve-sdlc-azure-devops`, `hve-sdlc-security`, `hve-core`) or `all`. `install all` selects focused non-root plugins only; `uninstall all` removes all `*@<alias>` entries.
+* `plugin` (optional): one or more catalog plugin names (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, opt-in `hve-experimentation`, `hve-core`) or `all`. `install all` selects focused non-root plugins only; `uninstall all` removes all `*@<alias>` entries.
 * `scope` (optional): `user` (default for `install` and `uninstall`), `repo`, or `all` (default for `marketplace:remove`).
 * `target` (optional): target repository directory for `--scope repo` or `list` (defaults to this repository root).
 * Additional flags supported by `scripts/plugins/local-plugin.mjs`: `--alias <name>` (defaults to `hve-core-local`; rejects published `hve-core`), `--disable-published`, `--restore-published`, `--suppress-in-repo` (with `--scope user`), `--force`, `--dry-run`, and `--json` (for `list`).

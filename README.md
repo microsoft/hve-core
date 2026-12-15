@@ -2,7 +2,7 @@
 title: HVE Core
 description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: overview
 keywords:
   - hypervelocity engineering
@@ -76,16 +76,16 @@ HVE Core provides structured workflow building blocks:
 
 ## Navigate This Repository
 
-| Goal                         | Go here                                                            |
-|------------------------------|--------------------------------------------------------------------|
-| Getting Started              | [docs/getting-started/README.md](docs/getting-started/README.md)   |
-| Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md) |
-| Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                           |
-| Browse docs by topic         | [docs/README.md](docs/README.md)                                   |
-| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)               |
-| Explore agents               | [.github/CUSTOM-AGENTS.md](.github/CUSTOM-AGENTS.md)               |
-| Explore instructions         | [.github/instructions/README.md](.github/instructions/README.md)   |
-| Explore skills               | [.github/skills/](.github/skills/)                                 |
+| Goal                         | Go here                                                                        |
+|------------------------------|--------------------------------------------------------------------------------|
+| Getting Started              | [docs/getting-started/README.md](docs/getting-started/README.md)               |
+| Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md)             |
+| Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                                       |
+| Browse docs by topic         | [docs/README.md](docs/README.md)                                               |
+| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)                           |
+| Explore agents               | [docs/reference/agents/README.md](docs/reference/agents/README.md)             |
+| Explore instructions         | [docs/reference/instructions/README.md](docs/reference/instructions/README.md) |
+| Explore skills               | [docs/reference/skills/README.md](docs/reference/skills/README.md)             |
 
 ## Documentation
 
@@ -100,8 +100,8 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 | [RPI Workflow](docs/rpi/README.md)                               | Deep dive into Research, Plan, Implement, Review |
 | [RPI Workflow Canvas](docs/rpi/rpi-workflow-canvas.md)           | Follow and steer an RPI session beside the chat  |
 | [Contributing](docs/contributing/README.md)                      | Create custom agents, instructions, and skills   |
-| [Agents Reference](.github/CUSTOM-AGENTS.md)                     | All available agents                             |
-| [Instructions Reference](.github/instructions/README.md)         | All coding instructions                          |
+| [Agents Reference](docs/reference/agents/README.md)              | All available agents                             |
+| [Instructions Reference](docs/reference/instructions/README.md)  | All coding instructions                          |
 | [AI Artifacts Architecture](docs/architecture/ai-artifacts.md)   | Prompt engineering framework and artifact types  |
 | [Validation Standards](docs/contributing/ai-artifacts-common.md) | CI/CD validation pipeline and quality gates      |
 

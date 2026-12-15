@@ -90,7 +90,6 @@ safe-outputs:
       - dependencies
       - devcontainer
       - testing
-      - evals
       - linting
       - tooling
       - infrastructure

@@ -2,7 +2,7 @@
 title: Demo Material
 description: Levelled HVE Core training decks, silent CI videos, and browser slides from L100 to L400, rebuilt weekly when their source documents change
 author: Microsoft
-ms.date: 2026-10-29
+ms.date: 2026-12-13
 ms.topic: overview
 mdx:
   format: mdx
@@ -91,7 +91,7 @@ narrated production uses an AI-generated Azure AI Speech voice. During
 regeneration, a level retains its previous compatible passing files until a
 replacement passes. The published index records `narration_engine`
 and the timing basis for new renders. The
-[level contracts and sources](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/hve-demo-material/references/curriculum.md)
+[level contracts and sources](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/media/presentation-media-production/references/demo-material/curriculum.md)
 define what each level covers.
 
 ## Build Status

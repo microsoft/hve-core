@@ -3,7 +3,7 @@ title: caveman
 description: "Ultra-compressed response style that reduces output token count while preserving technical accuracy, with intensity levels and auto-clarity safety rules"
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-09-09
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                                  |
 |-------------|----------------------------------------------------------------------------------------|
 | Kind        | skill                                                                                  |
-| Source      | `.github/skills/experimental/caveman`                                                  |
+| Source      | `.github/plugins/experimentation/skills/experimental/caveman`                          |
 | Invocation  | Invoked directly as `/caveman`; model invocation is disabled, so agents do not load it |
 | Interactive | No                                                                                     |
 <!-- END AUTO-GENERATED: metadata -->

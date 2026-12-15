@@ -2,7 +2,7 @@
 title: Security Scripts
 description: PowerShell scripts for dependency pinning validation, SHA staleness monitoring, supply chain security, and centralized PS module installation
 author: HVE Core Team
-ms.date: 2026-11-24
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - powershell
@@ -261,7 +261,7 @@ reach production.
 ./scripts/security/Invoke-PipAudit.ps1 -FailOnVulnerability
 
 # Scan a specific skill directory
-./scripts/security/Invoke-PipAudit.ps1 -Path ".github/skills/experimental/tts-voiceover"
+./scripts/security/Invoke-PipAudit.ps1 -Path ".github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover"
 ```
 
 ### `Test-PublicDependencyFeeds.ps1`
@@ -669,7 +669,7 @@ Parameters take precedence over environment variables.
 # Force reinstall (troubleshooting)
 ./scripts/security/Install-PSModules.ps1 -Force -Import
 
-# Eval jobs: install only the module the eval scripts import
+# Targeted jobs: install only a specific module
 ./scripts/security/Install-PSModules.ps1 -Module PowerShell-Yaml
 ```
 

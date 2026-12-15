@@ -129,15 +129,6 @@ jobs:
           retry-on-snapshot-warnings: true
           retry-on-snapshot-warnings-timeout: 120
           fail-on-severity: moderate
-          # GHSA-69w3-r845-3855 (CVE-2026-1839): transformers Trainer
-          # arbitrary code execution via torch.load() without weights_only.
-          # The advisory states the issue only affects torch>=2.2 used with
-          # PyTorch < 2.6; the moderation eval pins torch==2.9.1 (>=2.6), so
-          # safe_globals() protection applies and the path is not exploitable.
-          # The only patched release (5.0.0rc3) is a pre-release that breaks
-          # detoxify==0.5.2, which requires transformers<5.
-          allow-ghsas: >-
-            GHSA-69w3-r845-3855
           comment-summary-in-pr: always
           license-check: true
           allow-licenses: >-
@@ -149,19 +140,11 @@ jobs:
             WTFPL, LicenseRef-scancode-unicode
           # Packages with compound SPDX expressions containing GPL or MPL
           # from bundled code; distributed licenses are permissive.
-          # @github/copilot and its platform-specific binaries (including
-          # @github/copilot-linuxmusl-arm64 and @github/copilot-linuxmusl-x64
-          # added in v1.0.63) use a non-SPDX proprietary license
-          # (LicenseRef-bad-see-license-in-license.md); it is GitHub's own
-          # CLI toolchain, pulled transitively via @github/copilot-sdk by the
-          # vally copilot-sdk executor used to run the eval suites.
           # pkg:npm/hve-core is the private root package (never published to npm).
           # pkg:pypi/certifi uses MPL-2.0 (Mozilla CA bundle).
           # pkg:pypi/charset-normalizer is MIT licensed but some older wheel
           # metadata declares a compound SPDX expression; the action treats
           # compound expressions as a mismatch against allow-licenses.
-          # pkg:pypi/tqdm reports MIT AND MPL-2.0 in the submitted moderation
-          # graph; the action treats the compound expression as a mismatch.
           # pkg:pypi/shapely declares a compound SPDX expression
           # (BSD-3-Clause AND LGPL-2.1-only); shapely's distributed code is
           # BSD-3-Clause and the LGPL component refers to bundled GEOS headers.
@@ -177,20 +160,13 @@ jobs:
           # (BSD-2-Clause AND BSD-2-Clause-Views); both components are
           # permissive BSD variants, but the action treats the compound
           # expression as a mismatch against allow-licenses.
-          # The pkg:pypi/torch ML stack below is the transitive dependency
-          # graph of the moderation eval (scripts/evals/moderation). torch
-          # resolves from the CPU-only wheel index
-          # (download.pytorch.org/whl/cpu), so the nvidia-*-cu12 CUDA runtime
-          # libraries are no longer pulled in. PyPI metadata reports
-          # "unknown" for the remaining packages so the action cannot match
-          # them against allow-licenses: torch is BSD-3-Clause; filelock is
-          # Unlicense (public domain); hf-xet, idna, and safetensors ship
-          # permissive licenses (Apache-2.0 / BSD-style) per their source
-          # repositories. pkg:pypi/regex declares a compound SPDX expression
-          # (CNRI-Python AND Apache-2.0) and is pulled transitively by
-          # transformers; CNRI-Python is a permissive PSF-style license. The
-          # moderation eval is an internal test harness, not a distributed
-          # product.
+          # pkg:pypi/filelock (Unlicense / public domain, consumed transitively
+          # by scripts/tools/pip-audit/uv.lock) and pkg:pypi/idna (BSD-3-Clause,
+          # consumed transitively by scripts/tools/pip-audit/uv.lock and
+          # .github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover/uv.lock)
+          # ship permissive licenses per their source repositories, but PyPI
+          # metadata reports "unknown" so the action cannot match them against
+          # allow-licenses.
           # The security-planning TM7 harness adds a Windows-only UI
           # Automation group. Every package below ships a permissive license
           # that already appears in allow-licenses; the action cannot match
@@ -262,7 +238,7 @@ jobs:
           # pkg:pypi/pyyaml is MIT licensed per its own source repository, but
           # its PyPI metadata declares no SPDX expression, so the action cannot
           # match it against allow-licenses. It is a direct dependency of the
-          # architecture-diagrams, data-catalog, and feasibility skills, which
+          # architecture, data-engineering, and requirements skills, which
           # parse YAML through yaml.SafeLoader.
           # pkg:npm/robust-predicates resolves as the compound expression
           # "LicenseRef-scancode-public-domain AND Unlicense", which the action
@@ -276,7 +252,6 @@ jobs:
           # package-scoped exception requires organizational approval before
           # merge and does not allow EPL-2.0 repository-wide.
           allow-dependencies-licenses: >-
-            pkg:pypi/lxml,
             pkg:pypi/typing-extensions,
             pkg:pypi/certifi,
             pkg:pypi/charset-normalizer,
@@ -287,13 +262,8 @@ jobs:
             pkg:pypi/jaraco-context,
             pkg:pypi/jaraco-functools,
             pkg:pypi/keyrings-alt,
-            pkg:pypi/torch,
             pkg:pypi/filelock,
-            pkg:pypi/hf-xet,
             pkg:pypi/idna,
-            pkg:pypi/safetensors,
-            pkg:pypi/regex,
-            pkg:pypi/tqdm,
             pkg:pypi/pywinauto,
             pkg:pypi/comtypes,
             pkg:pypi/pillow,
@@ -303,15 +273,6 @@ jobs:
             pkg:npm/elkjs,
             pkg:npm/robust-predicates,
             pkg:npm/lunr-languages,
-            pkg:npm/%40github/copilot,
-            pkg:npm/%40github/copilot-darwin-arm64,
-            pkg:npm/%40github/copilot-darwin-x64,
-            pkg:npm/%40github/copilot-linux-arm64,
-            pkg:npm/%40github/copilot-linux-x64,
-            pkg:npm/%40github/copilot-win32-arm64,
-            pkg:npm/%40github/copilot-win32-x64,
-            pkg:npm/%40github/copilot-linuxmusl-arm64,
-            pkg:npm/%40github/copilot-linuxmusl-x64,
             pkg:npm/lightningcss,
             pkg:npm/lightningcss-android-arm64,
             pkg:npm/lightningcss-darwin-arm64,

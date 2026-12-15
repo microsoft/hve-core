@@ -6,9 +6,10 @@ import fs from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { REVIEW_PERSPECTIVES } from '../../../../skills/coding-standards/code-review/scripts/lib/model.mjs';
 import {
-    areaNonFunctional, arrivals, boardLanes, commentVector, DISPOSITION, feedbackState, feedbackVector, fileAnnotations, fileLabel, fileStats,
-    findingGroups, findingsFor, findingVectors, hidingNarrowing, hunkAnnotations, needsYou, NOT_EXPLAINED, perspectiveProgress, reasonCoverage,
-    reasonFiles, resolveFocus, REVIEWERS, reviewFlow, safeWebUrl, stageFor, stages, targetPresent, targetSummary, VECTOR, vectorCounts,
+    areaNonFunctional, arrivals, boardLanes, buildSaveSummary, collectReviewPreferences, commentVector, contextPreferenceBadges, DISPOSITION,
+    effectiveReviewPref, feedbackState, feedbackVector, fileAnnotations, fileLabel, fileStats, filterModels, findingGroups, findingsFor,
+    findingVectors, hidingNarrowing, hunkAnnotations, needsYou, NOT_EXPLAINED, perspectiveProgress, reasonCoverage, reasonFiles, resolveFocus,
+    REVIEWERS, reviewFlow, safeWebUrl, STAGE_STATUS, stageFor, stages, targetPresent, targetSummary, VECTOR, vectorCircleStatus, vectorCounts,
 } from '../ui/views.mjs';
 import { segmented } from '../ui/dom.mjs';
 
@@ -480,5 +481,120 @@ describe('canvas card containment and segmented controls', () => {
         assert.equal(secondInput.dataset.key, 'nf-scope-all');
         secondInput.listeners.get('change')();
         assert.equal(selected, 'all');
+    });
+});
+
+describe('modernized shell, circle status, and Review preferences helpers', () => {
+    it('starts with the left navigator collapsed, overloads Live, folds shortcuts into Appearance, and seals sticky headers', async () => {
+        const html = await fs.readFile(new URL('../ui/index.html', import.meta.url), 'utf8');
+        const css = await fs.readFile(new URL('../ui/styles.css', import.meta.url), 'utf8');
+        assert.match(html, /id="navToggle"[^>]*aria-expanded="false"/);
+        assert.match(html, /class="workspace nav-hidden" id="workspace"/);
+        assert.match(html, /id="navigator"[^>]*\binert\b/);
+        assert.equal(html.includes('id="needsBtn"'), false, 'standalone Needs you button is removed');
+        assert.equal(html.includes('id="shortcutsBtn"'), false, 'standalone Shortcuts button is removed');
+        assert.match(html, /id="liveBtn"[\s\S]*?id="liveNeedsCount"[^>]*aria-hidden="true"/);
+        assert.match(html, /id="appearanceMenu"[\s\S]*?id="shortcutSwitch"[\s\S]*?id="openShortcutsBtn"/);
+        assert.match(html, /id="steerPrefs"[\s\S]*?id="steerTitle"/);
+        assert.match(html, /id="sourcePopover"/);
+        assert.match(html, /id="waitingView"/);
+        assert.match(html, /id="i-check-slash"/);
+        assert.match(css, /\.context-bar\s*\{[\s\S]*?top:\s*-1px/);
+        assert.match(css, /\.context-bar::before\s*\{/);
+        assert.match(css, /\.board-dock::before\s*\{/);
+        assert.match(css, /\.live-btn\[data-mode="needs"\]\s+\.live-needs-count\s*\{\s*display:\s*none;/);
+        assert.match(css, /@media \(max-width: 719px\)[\s\S]*?\.live-btn\[data-mode="needs"\]\s+\.live-needs-count\s*\{\s*display:\s*inline-flex;/);
+        assert.match(css, /\.model-combo\.is-disabled\s+\.model-combo-input/);
+        assert.match(css, /\.btn-action\s*\{/);
+
+        const appJs = await fs.readFile(new URL('../ui/app.mjs', import.meta.url), 'utf8');
+        assert.match(appJs, /ui\.modelComboTimer\s*=\s*window\.setTimeout/);
+        assert.match(appJs, /if \(!inputEl\.isConnected \|\| inputEl\.disabled \|\| ui\.prefDraft\?\.subagents === 'none'\) return;/);
+        assert.match(appJs, /\$\('sourcePopover'\)\.addEventListener\('focusout'/);
+        assert.match(appJs, /\$\('workspace'\)\.addEventListener\('focusin'[\s\S]*?\.review-prefs input[\s\S]*?pauseForInput\(\)/);
+        assert.match(appJs, /const disconnected = ui\.live === 'reconnecting' \|\| ui\.live === 'connecting';/);
+    });
+
+    it('derives repeating review stage and vector circle statuses cleanly', () => {
+        const view = {
+            snapshotId: 'snap-1', status: 'in_progress', outcome: null, stale: false,
+            areas: [{ id: 'a1', title: 'Auth', status: 'in_progress', fileIds: ['f1'] }, { id: 'a2', title: 'API', status: 'reviewed', fileIds: ['f2'] }],
+            files: [{ id: 'f1', hunks: [] }, { id: 'f2', hunks: [] }],
+            findings: [],
+            workItems: [
+                { id: 'f-1', perspective: 'functional', required: true, status: 'completed', areaIds: ['a1'] },
+                { id: 'f-2', perspective: 'functional', required: true, status: 'completed', areaIds: ['a2'] },
+                { id: 'sec-1', perspective: 'security', required: true, status: 'completed', areaIds: ['a1'] },
+                { id: 'sec-2', perspective: 'security', required: true, status: 'in_progress', areaIds: ['a2'] },
+            ],
+            feedback: {
+                items: [
+                    { id: 'fb-1', kind: 'add-reviewer', target: { kind: 'perspective', id: 'sssc', snapshotId: 'snap-1' }, status: 'queued', text: 'Add SSSC' },
+                ],
+                bookmarks: [],
+                seen: [],
+            },
+        };
+        const reviewStage = stages(view).find((s) => s.id === 'review');
+        assert.equal(reviewStage.status, 'repeating');
+        assert.equal(STAGE_STATUS.repeating.icon, 'check-slash');
+        assert.equal(vectorCircleStatus(view, 'functional').icon, 'check-circle');
+        assert.equal(vectorCircleStatus(view, 'security').icon, 'check-slash');
+        assert.equal(vectorCircleStatus(view, 'sssc').icon, 'circle');
+        assert.equal(vectorCircleStatus(view, 'rai').icon, 'dash-circle');
+    });
+
+    it('resolves effective preferences, clickable context badges, model filtering, and save summaries', () => {
+        const view = {
+            snapshotId: 'snap-1',
+            areas: [{ id: 'a1', title: 'Auth', fileIds: ['f1'] }],
+            reviewPreferences: {
+                functional: { target: 'new-session', subagents: 'use', model: 'gpt-6.2-sol', note: 'Trace error paths' },
+                security: { target: 'current-session', subagents: 'none', model: null, note: null },
+            },
+            feedback: {
+                items: [
+                    {
+                        id: 'fb-pref', kind: 'review-pref', status: 'queued',
+                        target: { kind: 'perspective', id: 'standards', snapshotId: 'snap-1' },
+                        pref: { scope: 'standards', target: 'coordinator', subagents: 'auto', model: null, note: 'Check JSDoc' },
+                        text: 'Standards pref',
+                    },
+                    {
+                        id: 'fb-save', kind: 'save-instructions', status: 'queued',
+                        target: { kind: 'review', id: 'rev-1', snapshotId: 'snap-1' },
+                        destination: 'agents-md', text: 'Persist preferences',
+                    },
+                ],
+                bookmarks: [],
+                seen: [],
+            },
+        };
+        assert.equal(effectiveReviewPref(view, 'functional').model, 'gpt-6.2-sol');
+        assert.equal(effectiveReviewPref(view, 'security').model, null);
+        assert.equal(effectiveReviewPref(view, 'standards').target, 'coordinator');
+        assert.equal(effectiveReviewPref(view, 'standards').source, 'pending');
+
+        const badges = contextPreferenceBadges(view, 'functional');
+        assert.deepEqual(badges.map((b) => [b.key, b.label, b.focusField]), [
+            ['target', 'New session', 'target'],
+            ['subagents', 'Always subagents', 'model'],
+            ['note', 'Custom instruction', 'note'],
+        ]);
+        assert.match(badges[1].title, /gpt-6\.2-sol/);
+        assert.match(badges[2].title, /Trace error paths/);
+
+        const collected = collectReviewPreferences(view);
+        assert.equal(collected.pendingCount, 2);
+        assert.equal(collected.activeCount, 2);
+        assert.ok(collected.scopesWithOverrides.has('functional'));
+        assert.ok(collected.scopesWithOverrides.has('standards'));
+
+        assert.deepEqual(filterModels(['claude-sonnet-5.5', 'gemini-4-neon', 'gpt-6.2-sol'], 'GEM'), ['gemini-4-neon']);
+        assert.equal(filterModels(['a', 'b'], '').length, 2);
+        assert.match(buildSaveSummary(view, { scope: 'rai', target: 'new-session', subagents: 'none', model: 'ignored', note: 'Opt-in only' }), /RAI: New session, No subagents, Opt-in only/);
+        const replaced = buildSaveSummary(view, { scope: 'functional', target: 'coordinator', subagents: 'none', model: 'ignored', note: 'Updated note' });
+        assert.equal(replaced.match(/Functional:/g)?.length, 1, 'draft override replaces existing scope line without duplicating');
+        assert.match(replaced, /Functional: Coordinator, No subagents, Updated note/);
     });
 });

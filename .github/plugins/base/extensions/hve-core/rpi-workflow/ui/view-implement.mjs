@@ -58,9 +58,22 @@ export const TASK_FILTERS = Object.freeze([
 
 const filterOf = (id) => TASK_FILTERS.find((filter) => filter.id === id) ?? TASK_FILTERS[0];
 
+/**
+ * Effective task filter: respects an explicit user choice, otherwise defaults to Done when
+ * nothing is in progress and completed tasks exist so finished plans do not open on an empty tab.
+ */
+export function effectiveTaskFilter(session, taskFilter) {
+    if (taskFilter) return filterOf(taskFilter);
+    const tasks = (session.plan?.phases ?? []).flatMap((phase) => phase.tasks ?? []);
+    const activeCount = tasks.filter((task) => laneOf(task) === 'active').length;
+    const doneCount = tasks.filter((task) => laneOf(task) === 'done').length;
+    if (activeCount === 0 && doneCount > 0) return filterOf('done');
+    return filterOf('active');
+}
+
 /** True when the filter shows a phase or task: a phase shows while any of its tasks match. */
 export function filterShows(session, filterId, id) {
-    const filter = filterOf(filterId);
+    const filter = effectiveTaskFilter(session, filterId);
     for (const phase of session.plan.phases ?? []) {
         if (phase.id === id) return phase.tasks.some(filter.match);
         const task = phase.tasks.find((candidate) => candidate.id === id);
@@ -194,7 +207,7 @@ function emptyFilter(ctx, filter, tasks) {
 /** The plan's phases and tasks, filtered, with Plan's task blocks. */
 function phasesRow(ctx, tasks) {
     const { session } = ctx.data;
-    const filter = filterOf(ctx.ui.taskFilter);
+    const filter = effectiveTaskFilter(session, ctx.ui.taskFilter);
     const done = tasks.filter((task) => task.status === 'done').length;
     const phases = session.plan.phases.map((phase) => ({ phase, shown: phase.tasks.filter(filter.match) })).filter((entry) => entry.shown.length);
     return row(ctx, {

@@ -3,7 +3,7 @@ title: copilot-otel-metrics
 description: "Set up GitHub Copilot OpenTelemetry capture: configure the VS Code export settings, generate a local Grafana stack and dashboard, or generate the Azure collector, infrastructure, and dashboard for an organization."
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-21
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -15,7 +15,7 @@ keywords:
 | Field       | Value                                                                                               |
 |-------------|-----------------------------------------------------------------------------------------------------|
 | Kind        | skill                                                                                               |
-| Source      | `.github/skills/experimental/copilot-otel-metrics`                                                  |
+| Source      | `.github/plugins/experimentation/skills/experimental/copilot-otel-metrics`                          |
 | Invocation  | Invoked directly as `/copilot-otel-metrics`; model invocation is disabled, so agents do not load it |
 | Interactive | No                                                                                                  |
 <!-- END AUTO-GENERATED: metadata -->
@@ -45,7 +45,7 @@ Reach for something else when:
 
 * You want seat-level Copilot adoption figures across an organization. The GitHub Copilot Metrics API answers that far more cheaply, though it returns no spans, tokens, or latency.
 * You want session lifecycle events rather than OTel signals. This skill covers OTel signals only.
-* You are instrumenting your own service rather than measuring Copilot. [telemetry-foundations](../shared/telemetry-foundations) carries the OpenTelemetry naming conventions for that.
+* You are instrumenting your own service rather than measuring Copilot. [`architecture`](../planning/architecture) (`mode=telemetry`) carries the OpenTelemetry naming conventions for that.
 
 ## Example usage
 
