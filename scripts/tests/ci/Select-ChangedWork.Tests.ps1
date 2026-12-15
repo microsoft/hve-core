@@ -221,6 +221,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'fuzz-dirs') | Should -BeExactly $script:ExpectedFuzzProjects
         @($Result.'pip-audit-dirs') | Should -BeExactly $script:ExpectedPipAuditProjects
         @($Result.'node-test-dirs') | Should -BeExactly $script:ExpectedNodeProjects
+        $Result.'has-eval-contracts' | Should -BeTrue
     }
 
     It 'Selects no matrices for a documentation-only range' {
@@ -235,6 +236,22 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'fuzz-dirs') | Should -BeNullOrEmpty
         @($Result.'pip-audit-dirs') | Should -BeNullOrEmpty
         @($Result.'node-test-dirs') | Should -BeNullOrEmpty
+        $Result.'has-eval-contracts' | Should -BeFalse
+    }
+
+    It 'Selects eval contracts for <Path>' -ForEach @(
+        @{ Path = 'evals/specs/example.eval.yaml' }
+        @{ Path = '.github/workflows/evals.yml' }
+        @{ Path = '.github/plugins/base/skills/example/SKILL.md' }
+        @{ Path = 'scripts/linting/Test-Example.ps1' }
+        @{ Path = 'plugin.json' }
+    ) {
+        Write-SelectorTestFile -RepoRoot $script:Fixture.RepoRoot -Path $Path -Content '# Updated'
+        $HeadSha = Save-SelectorCommit -RepoRoot $script:Fixture.RepoRoot -Message 'Update eval contract input'
+
+        $Result = Select-ChangedWork -Mode 'range' -BaseSha $script:Fixture.BaseSha -HeadSha $HeadSha -RepoRoot $script:Fixture.RepoRoot
+
+        $Result.'has-eval-contracts' | Should -BeTrue
     }
 
     It 'Selects a Node project for a package lock-only edit' {
@@ -359,6 +376,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'fuzz-dirs') | Should -BeExactly @($Full.'fuzz-dirs')
         @($Result.'pip-audit-dirs') | Should -BeExactly @($Full.'pip-audit-dirs')
         @($Result.'node-test-dirs') | Should -BeExactly @($Full.'node-test-dirs')
+        $Result.'has-eval-contracts' | Should -BeTrue
     }
 
     It 'Fails safe to full mode when the Git diff cannot be computed' {
@@ -368,6 +386,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
 
         $Result.'effective-mode' | Should -BeExactly 'full'
         @($Result.'pip-audit-dirs') | Should -BeExactly $script:ExpectedPipAuditProjects
+        $Result.'has-eval-contracts' | Should -BeTrue
     }
 
     It 'Routes pip-audit tool changes to every audit project only' {
@@ -405,6 +424,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
             [string[]]@(ConvertFrom-Json ($Line -replace '^node-test-dirs=', '')) |
                 Should -BeExactly @($script:WorkflowValidatorProject)
             Get-Content -LiteralPath $OutputPath | Should -Contain 'has-node-tests=true'
+            Get-Content -LiteralPath $OutputPath | Should -Contain 'has-eval-contracts=true'
         }
         finally {
             $env:GITHUB_ACTIONS = $PreviousGitHubActions

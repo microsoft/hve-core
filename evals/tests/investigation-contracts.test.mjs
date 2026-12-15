@@ -22,6 +22,7 @@ import {
 } from "../fixtures/investigation-mcp-double/server.mjs";
 
 const EVALS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = resolve(EVALS_DIR, "..");
 const SPEC_PATH = join(EVALS_DIR, "specs", "investigation.eval.yaml");
 const VALLY_BIN = join(EVALS_DIR, "node_modules", ".bin", "vally");
 const TEST_ROOT = join(
@@ -701,7 +702,14 @@ test("column-experiment Barnard framing preserves asymmetric cohort orientation"
     ),
     false,
   );
-  // Consolidation enables a live reference check after Workstream B merges its fix.
+  const statisticalTestingDoc = readFileSync(
+    join(
+      REPO_ROOT,
+      ".github/plugins/delivery/skills/investigation/investigation/references/statistical-testing.md",
+    ),
+    "utf8",
+  );
+  assert.equal(hasColumnExperimentBarnardFraming(statisticalTestingDoc), true);
 });
 
 test("synthetic trajectories pass and fail the real Vally investigation graders", async (t) => {

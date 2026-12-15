@@ -44,6 +44,7 @@ jobs:
       has-pip-audit: ${{ steps.select.outputs.has-pip-audit }}
       node-test-dirs: ${{ steps.select.outputs.node-test-dirs }}
       has-node-tests: ${{ steps.select.outputs.has-node-tests }}
+      has-eval-contracts: ${{ steps.select.outputs.has-eval-contracts }}
     steps:
       - name: Checkout event head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,6 +82,16 @@ jobs:
           -Mode "$env:CHANGE_MODE"
           -BaseSha "$env:BASE_SHA"
           -HeadSha "$env:HEAD_SHA"
+
+  eval-contracts:
+    name: Eval Contracts
+    needs: change-range
+    if: needs.change-range.outputs.has-eval-contracts == 'true'
+    uses: $/.github/workflows/evals.yml
+    permissions:
+      contents: read
+    with:
+      soft-fail: false
 
   spell-check:
     name: Spell Check
@@ -983,6 +994,7 @@ jobs:
     if: always()
     needs:
       - change-range
+      - eval-contracts
       - spell-check
       - markdown-lint
       - table-format
@@ -1031,6 +1043,7 @@ jobs:
           HAS_FUZZ: ${{ needs.change-range.outputs.has-fuzz }}
           HAS_PIP_AUDIT: ${{ needs.change-range.outputs.has-pip-audit }}
           HAS_NODE_TESTS: ${{ needs.change-range.outputs.has-node-tests }}
+          HAS_EVAL_CONTRACTS: ${{ needs.change-range.outputs.has-eval-contracts }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1054,4 +1067,5 @@ jobs:
           check_selected_job fuzz-tests "$HAS_FUZZ"
           check_selected_job pip-audit "$HAS_PIP_AUDIT"
           check_selected_job node-tests "$HAS_NODE_TESTS"
+          check_selected_job eval-contracts "$HAS_EVAL_CONTRACTS"
           echo "All PR validation jobs passed."

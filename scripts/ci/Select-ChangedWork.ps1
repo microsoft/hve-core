@@ -210,6 +210,7 @@ function Select-ChangedWork {
             'fuzz-dirs' = [string[]]@($Inventory.FuzzProjects)
             'pip-audit-dirs' = [string[]]@($Inventory.PipAuditProjects)
             'node-test-dirs' = [string[]]@($Inventory.NodeProjects)
+            'has-eval-contracts' = $true
         }
     }
 
@@ -229,8 +230,24 @@ function Select-ChangedWork {
         '.github/workflows/pip-audit.yml' = 'PipAudit'
         '.github/workflows/node-tests.yml' = 'Node'
     }
+    $HasEvalContracts = $false
 
     foreach ($ChangedPath in $ChangedPaths) {
+        if (@(
+                'scripts/ci/Resolve-WorkflowChangeRange.ps1'
+                'scripts/ci/Select-ChangedWork.ps1'
+                'scripts/security/Assert-WorkflowProjectDirectory.ps1'
+                '.github/workflows/pr-validation.yml'
+                '.node-version'
+                '.github/workflows/evals.yml'
+                'plugin.json'
+                '.github/plugin/marketplace.json'
+            ) -ccontains $ChangedPath -or
+            $ChangedPath -clike 'evals/*' -or
+            $ChangedPath -clike '.github/plugins/*' -or
+            $ChangedPath -clike 'scripts/linting/*') {
+            $HasEvalContracts = $true
+        }
         if (@(
                 'scripts/ci/Resolve-WorkflowChangeRange.ps1'
                 'scripts/ci/Select-ChangedWork.ps1'
@@ -357,6 +374,7 @@ function Select-ChangedWork {
         'fuzz-dirs' = [string[]]@($Selected.Fuzz | Sort-Object)
         'pip-audit-dirs' = [string[]]@($Selected.PipAudit | Sort-Object)
         'node-test-dirs' = [string[]]@($Selected.Node | Sort-Object)
+        'has-eval-contracts' = $HasEvalContracts
     }
 }
 
@@ -391,6 +409,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             Set-CIOutput -Name $Family.Directory -Value (ConvertTo-JsonStringArray -Value $Family.Values)
             Set-CIOutput -Name $Family.Has -Value (@($Family.Values).Count -gt 0).ToString().ToLowerInvariant()
         }
+        Set-CIOutput -Name 'has-eval-contracts' -Value ([bool]$Result.'has-eval-contracts').ToString().ToLowerInvariant()
         Set-CIOutput -Name 'effective-mode' -Value $Result.'effective-mode'
         Write-Output "Selected changed work in $($Result.'effective-mode') mode."
         exit 0

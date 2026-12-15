@@ -971,6 +971,15 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
             $job['with']['changed-files-only'] | Should -BeFalse
         }
 
+        [string]$script:AggregateWorkflow['jobs']['change-range']['outputs']['has-eval-contracts'] |
+            Should -BeExactly '${{ steps.select.outputs.has-eval-contracts }}'
+        $evalContracts = $script:AggregateWorkflow['jobs']['eval-contracts']
+        @($evalContracts['needs']) | Should -BeExactly @('change-range')
+        [string]$evalContracts['if'] | Should -BeExactly "needs.change-range.outputs.has-eval-contracts == 'true'"
+        [string]$evalContracts['uses'] | Should -BeExactly ('$/' + '.github/workflows/evals.yml')
+        $evalContracts['with']['soft-fail'] | Should -BeFalse
+        [string]$evalContracts['permissions']['contents'] | Should -BeExactly 'read'
+
         $script:AggregateWorkflow['jobs'].Contains('discover-python-projects') | Should -BeFalse
         $script:AggregateWorkflow['jobs'].Contains('discover-python-audit-projects') | Should -BeFalse
         $gate = $script:AggregateWorkflow['jobs']['pr-validation-success']
@@ -980,10 +989,13 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         [string]$verify['env']['HAS_FUZZ'] | Should -BeExactly '${{ needs.change-range.outputs.has-fuzz }}'
         [string]$verify['env']['HAS_PIP_AUDIT'] | Should -BeExactly '${{ needs.change-range.outputs.has-pip-audit }}'
         [string]$verify['env']['HAS_NODE_TESTS'] | Should -BeExactly '${{ needs.change-range.outputs.has-node-tests }}'
+        [string]$verify['env']['HAS_EVAL_CONTRACTS'] | Should -BeExactly '${{ needs.change-range.outputs.has-eval-contracts }}'
         [string]$verify['run'] | Should -Match 'result != "success" and \.value\.result != "skipped"'
         [string]$verify['run'] | Should -Match '"\$expected" = "true".*"\$result" != "success"'
+        [string]$verify['run'] | Should -Match 'check_selected_job eval-contracts "\$HAS_EVAL_CONTRACTS"'
         @($gate['needs']) | Should -Not -Contain 'discover-python-projects'
         @($gate['needs']) | Should -Not -Contain 'discover-python-audit-projects'
+        @($gate['needs']) | Should -Contain 'eval-contracts'
         @($gate['needs']) | Should -Contain 'gate-completeness-check'
     }
 
@@ -1042,6 +1054,7 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
             'audit:npm:slides-hve-updates'
             'audit:npm:slides-rai-planner'
             'audit:npm:slides-rpi-with-hve'
+            'audit:npm:evals'
         )
         foreach ($scriptName in $expected) {
             $package.scripts.'audit:npm' | Should -Match ([regex]::Escape("npm run $scriptName"))
