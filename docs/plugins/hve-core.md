@@ -16,7 +16,7 @@ Install `hve-core` for **All**, or install one or more focused plugins if you ne
 > [!CAUTION]
 > HVE Core evolves quickly. Evaluate these assets as adaptable engineering patterns, review changes before adoption, and use the VS Code extension or a pinned clone when reproducible, release-gated source is required. The plugin tracks `main` in both VS Code and Copilot CLI, and `main` has no release gate or release attestation.
 
-Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `.github/plugins/`, while All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
+Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `plugins/`, while All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
 
 ## Choose a Plugin
 
@@ -59,16 +59,16 @@ The full repository-relative path inventory remains machine-readable in root `pl
 
 ## Component Inventory
 
-The source conventions below are relative to `.github/` for All-only components or `.github/plugins/<topic>/` for a focused topic.
+The source conventions below are relative to `plugins/<topic>/` for a focused topic.
 
-| Component kind    | Manifest field | Source convention                                   |
-|-------------------|----------------|-----------------------------------------------------|
-| Agents            | `agents`       | `agents/<collection>/**/*.agent.md`                 |
-| Instructions      | `rules`        | `instructions/<collection>/**/*.instructions.md`    |
-| Skills            | `skills`       | `skills/<collection>/<skill>/SKILL.md`              |
-| Canvas extensions | `extensions`   | `extensions/<collection>/<extension>/extension.mjs` |
+| Component kind    | Manifest field | Source convention                      |
+|-------------------|----------------|----------------------------------------|
+| Agents            | `agents`       | `agents/<name>.agent.md`               |
+| Instructions      | `rules`        | `instructions/<name>.instructions.md`  |
+| Skills            | `skills`       | `skills/<skill>/SKILL.md`              |
+| Canvas extensions | `extensions`   | `extensions/<extension>/extension.mjs` |
 
-The `commands` field is empty. The Copilot harness does not load prompt files, so HVE Core ships none, and its slash commands are user-invocable skills. The `extensions` field lists package folders, such as `.github/plugins/base/extensions/hve-core`, and the host loads each extension folder inside them.
+The `commands` field is empty. The Copilot harness does not load prompt files, so HVE Core ships none, and its slash commands are user-invocable skills. The `extensions` field lists the extension root folder, such as `plugins/base/extensions`, and the host loads each extension folder inside it.
 
 ### Canvases
 
@@ -85,7 +85,7 @@ The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas) guide shows how to use it,
 
 Canvases are an experimental Copilot feature. They render in the GitHub Copilot app, in the Copilot CLI with experimental extensions turned on, and in VS Code when `chat.canvases.enabled` is on for a Copilot harness session.
 Ask the agent to open a canvas by name, or open it from the host's canvas list.
-See the [Session Log README](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/extensions/hve-core/session-log/README.md), the [RPI Workflow README](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/extensions/hve-core/rpi-workflow/README.md), and the [Code Review canvas guide](../agents/code-review/canvas) for actions, data, and privacy details.
+See the [Session Log README](https://github.com/microsoft/hve-core/blob/main/plugins/base/extensions/session-log/README.md), the [RPI Workflow README](https://github.com/microsoft/hve-core/blob/main/plugins/base/extensions/rpi-workflow/README.md), and the [Code Review canvas guide](../agents/code-review/canvas) for actions, data, and privacy details.
 
 ### Capability Areas
 
@@ -110,9 +110,9 @@ The complete plugin includes:
 
 ### Membership Policy
 
-`npm run plugin:sync` includes tracked package-scoped agents, instructions, skills, and canvas extensions under `.github/plugins/<topic>/` (excluding opt-in plugins such as `hve-experimentation` from root `plugin.json` and the VSIX).
-A skill is included when `<plugin>/skills/<collection>/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier.
-Extension package containers under `.github/plugins/<topic>/extensions/<package>` are included when a tracked `extension.mjs` exists.
+`npm run plugin:sync` includes tracked package-scoped agents, instructions, skills, and canvas extensions under `plugins/<topic>/` (excluding opt-in plugins such as `hve-experimentation` from root `plugin.json` and the VSIX).
+A skill is included when `plugins/<topic>/skills/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier.
+The `plugins/<topic>/extensions` root is included when any tracked `plugins/<topic>/extensions/<extension>/extension.mjs` exists.
 
 Extension folders placed directly under `.github/extensions/` are repository-only project extensions and stay out of the plugin.
 

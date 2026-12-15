@@ -127,6 +127,9 @@ BeforeAll {
         .PARAMETER LowSimilarity
             Make the sdlc to delivery rename dissimilar.
 
+        .PARAMETER Layout
+            Focused plugin directory layout to write.
+
         .OUTPUTS
             [System.Collections.Specialized.OrderedDictionary] Definition.
         #>
@@ -225,13 +228,22 @@ BeforeAll {
             [switch]$Consolidated,
 
             [Parameter(Mandatory = $false)]
-            [switch]$LowSimilarity
+            [switch]$LowSimilarity,
+
+            [Parameter(Mandatory = $false)]
+            [ValidateSet('Plugins', 'LegacyPlugins')]
+            [string]$Layout = 'Plugins'
         )
 
-        $pluginsRoot = Join-Path $Root '.github/plugins'
-        if (Test-Path -LiteralPath $pluginsRoot) {
-            Remove-Item -LiteralPath $pluginsRoot -Recurse -Force
+        foreach ($pluginsRoot in @(
+                (Join-Path $Root 'plugins')
+                (Join-Path $Root '.github/plugins')
+            )) {
+            if (Test-Path -LiteralPath $pluginsRoot) {
+                Remove-Item -LiteralPath $pluginsRoot -Recurse -Force
+            }
         }
+        $relativeRoot = if ($Layout -ceq 'LegacyPlugins') { '.github/plugins' } else { 'plugins' }
 
         $plugins = [System.Collections.Generic.List[System.Collections.IDictionary]]::new()
         $plugins.Add([ordered]@{
@@ -248,10 +260,10 @@ BeforeAll {
                 -LowSimilarity:$LowSimilarity
             Write-FixtureJson `
                 -Root $Root `
-                -Path ".github/plugins/$sourceId/plugin.json" `
+                -Path "$relativeRoot/$sourceId/plugin.json" `
                 -Value $definition
             if ($Consolidated -and $sourceId -ceq 'delivery' -and -not $LowSimilarity) {
-                $manifestPath = Join-Path $Root ".github/plugins/$sourceId/plugin.json"
+                $manifestPath = Join-Path $Root "$relativeRoot/$sourceId/plugin.json"
                 $manifestContent = Get-Content -LiteralPath $manifestPath -Raw
                 Set-Content -LiteralPath $manifestPath `
                     -Value $manifestContent.Replace('"version":', '"version" :') `
@@ -260,7 +272,7 @@ BeforeAll {
             }
             $plugins.Add([ordered]@{
                     name        = $definition.name
-                    source      = "./.github/plugins/$sourceId"
+                    source      = "./$relativeRoot/$sourceId"
                     description = $definition.description
                     version     = $Version
                 })
@@ -301,6 +313,9 @@ BeforeAll {
         .PARAMETER LowSimilarity
             Prevent Git from detecting the sdlc to delivery rename.
 
+        .PARAMETER LegacyPreviousLayout
+            Keep the promotion history on the retired .github/plugins layout.
+
         .OUTPUTS
             [pscustomobject] Commit identifiers and channel paths.
         #>
@@ -320,7 +335,10 @@ BeforeAll {
             [string]$TargetManifest,
 
             [Parameter(Mandatory = $false)]
-            [switch]$LowSimilarity
+            [switch]$LowSimilarity,
+
+            [Parameter(Mandatory = $false)]
+            [switch]$LegacyPreviousLayout
         )
 
         New-Item -ItemType Directory -Path $Root -Force | Out-Null
@@ -392,7 +410,8 @@ BeforeAll {
             -Root $Root `
             -Id $previousIds `
             -Version '3.2.2' `
-            -LowSimilarity:$LowSimilarity
+            -LowSimilarity:$LowSimilarity `
+            -Layout $(if ($LegacyPreviousLayout) { 'LegacyPlugins' } else { 'Plugins' })
         Invoke-FixtureGit -Root $Root -Argument @('add', '--all') | Out-Null
         Invoke-FixtureGit -Root $Root -Argument @('commit', '--quiet', '-m', 'previous source') | Out-Null
         $previousSha = (Invoke-FixtureGit -Root $Root -Argument @('rev-parse', 'HEAD')).Trim()
@@ -434,6 +453,7 @@ BeforeAll {
             $sourceSha
             '--'
             '.github/plugins'
+            'plugins'
         )
 
         Invoke-FixtureGit -Root $Root -Argument @('checkout', '--quiet', 'promotion') | Out-Null
@@ -664,8 +684,8 @@ Describe 'Get-CatalogFocusedManifestPaths' -Tag 'Unit' {
 {
   "plugins": [
     { "source": "." },
-    { "source": "./.github/plugins/zeta" },
-    { "source": ".github/plugins/alpha/" }
+    { "source": "./plugins/zeta" },
+    { "source": "plugins/alpha/" }
   ]
 }
 '@
@@ -673,9 +693,18 @@ Describe 'Get-CatalogFocusedManifestPaths' -Tag 'Unit' {
         [string[]]$paths = Get-CatalogFocusedManifestPaths `
             -CatalogJsonContent $catalog
         $paths | Should -Be @(
-            '.github/plugins/alpha/plugin.json'
-            '.github/plugins/zeta/plugin.json'
+            'plugins/alpha/plugin.json'
+            'plugins/zeta/plugin.json'
         )
+    }
+
+    It 'Returns legacy focused manifests only when explicitly allowed' {
+        $catalog = '{"plugins":[{"source":"."},{"source":"./.github/plugins/legacy"}]}'
+
+        { Get-CatalogFocusedManifestPaths -CatalogJsonContent $catalog } |
+            Should -Throw
+        @(Get-CatalogFocusedManifestPaths -CatalogJsonContent $catalog -AllowLegacy) |
+            Should -Be @('.github/plugins/legacy/plugin.json')
     }
 
     It 'Returns an empty array for a root-only catalog' {
@@ -690,9 +719,9 @@ Describe 'Get-CatalogFocusedManifestPaths' -Tag 'Unit' {
         @{ Catalog = '{"plugins":[{"source":""}]}' }
         @{ Catalog = '{"plugins":[{"source":"../outside"}]}' }
         @{ Catalog = '{"plugins":[{"source":"/absolute"}]}' }
-        @{ Catalog = '{"plugins":[{"source":".github\\plugins\\base"}]}' }
-        @{ Catalog = '{"plugins":[{"source":".github/plugins/base"},{"source":"./.github/plugins/base"}]}' }
-        @{ Catalog = '{"plugins":[{"source":"plugins/base"}]}' }
+        @{ Catalog = '{"plugins":[{"source":"plugins\\base"}]}' }
+        @{ Catalog = '{"plugins":[{"source":"plugins/base"},{"source":"./plugins/base"}]}' }
+        @{ Catalog = '{"plugins":[{"source":".github/plugins/base"}]}' }
     ) {
         { Get-CatalogFocusedManifestPaths -CatalogJsonContent $Catalog } |
             Should -Throw
@@ -710,18 +739,18 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
         $result = Complete-FixturePromotion -Fixture $fixture
         $result.Merge.Merged | Should -BeTrue
         $result.Merge.ReconciledManifests |
-            Should -Contain '.github/plugins/delivery/plugin.json'
+            Should -Contain 'plugins/delivery/plugin.json'
         foreach ($path in @(
-                '.github/plugins/sdlc/plugin.json'
-                '.github/plugins/project-planning/plugin.json'
-                '.github/plugins/sdlc-azure-devops/plugin.json'
-                '.github/plugins/sdlc-git/plugin.json'
-                '.github/plugins/sdlc-security/plugin.json'
+                'plugins/sdlc/plugin.json'
+                'plugins/project-planning/plugin.json'
+                'plugins/sdlc-azure-devops/plugin.json'
+                'plugins/sdlc-git/plugin.json'
+                'plugins/sdlc-security/plugin.json'
             )) {
             Test-Path -LiteralPath (Join-Path $fixture.RepoRoot $path) | Should -BeFalse
         }
         foreach ($id in $fixture.SourceIds) {
-            $path = ".github/plugins/$id/plugin.json"
+            $path = "plugins/$id/plugin.json"
             $source = Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
                 'show'
                 "$($fixture.SourceSha):$path"
@@ -746,17 +775,41 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
 
         $result = Complete-FixturePromotion -Fixture $fixture
         $result.Merge.RemovedManifests |
-            Should -Contain '.github/plugins/sdlc/plugin.json'
-        Test-Path -LiteralPath (Join-Path $fixture.RepoRoot '.github/plugins/delivery/plugin.json') |
+            Should -Contain 'plugins/sdlc/plugin.json'
+        Test-Path -LiteralPath (Join-Path $fixture.RepoRoot 'plugins/delivery/plugin.json') |
             Should -BeTrue
         $result.Parity.SourceSha | Should -BeExactly $fixture.SourceSha
+    }
+
+    It 'Removes legacy focused manifests when the selected source uses root plugins' {
+        $fixture = Initialize-FixtureRepository `
+            -Root (Join-Path $TestDrive 'legacy-layout-transition') `
+            -TargetConfig 'release-please-prerelease-config.json' `
+            -TargetManifest '.release-please-prerelease-manifest.json' `
+            -LowSimilarity `
+            -LegacyPreviousLayout
+
+        $result = Complete-FixturePromotion -Fixture $fixture
+
+        $result.Merge.Merged | Should -BeTrue
+        foreach ($id in $fixture.PreviousIds) {
+            Test-Path -LiteralPath (
+                Join-Path $fixture.RepoRoot ".github/plugins/$id/plugin.json"
+            ) | Should -BeFalse
+        }
+        foreach ($id in $fixture.SourceIds) {
+            Test-Path -LiteralPath (
+                Join-Path $fixture.RepoRoot "plugins/$id/plugin.json"
+            ) | Should -BeTrue
+        }
+        $result.Parity.FocusedManifestCount | Should -Be $fixture.SourceIds.Count
     }
 }
 
 Describe 'Focused and non-release conflict rejection' -Tag 'Unit' {
     It 'Rejects a promotion content edit on <Path>' -ForEach @(
-        @{ Path = '.github/plugins/base/plugin.json' }
-        @{ Path = '.github/plugins/project-planning/plugin.json' }
+        @{ Path = 'plugins/base/plugin.json' }
+        @{ Path = 'plugins/project-planning/plugin.json' }
     ) {
         $fixture = Initialize-FixtureRepository `
             -Root (Join-Path $TestDrive ("content-" + (Split-Path $Path -Parent).Replace('/', '-'))) `
@@ -828,7 +881,7 @@ Describe 'Source ownership and history rejection' -Tag 'Unit' {
         Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('checkout', '--quiet', 'source') | Out-Null
         Write-FixtureJson `
             -Root $fixture.RepoRoot `
-            -Path '.github/plugins/rogue/plugin.json' `
+            -Path 'plugins/rogue/plugin.json' `
             -Value ([ordered]@{
                 name        = 'rogue'
                 description = 'Unowned plugin'
@@ -862,7 +915,7 @@ Describe 'Source ownership and history rejection' -Tag 'Unit' {
             -Version '3.2.2'
         $catalog.plugins = @($catalog.plugins) + @([ordered]@{
                 name        = $definition.name
-                source      = './.github/plugins/project-planning'
+                source      = './plugins/project-planning'
                 description = $definition.description
                 version     = '3.2.2'
             })
@@ -891,7 +944,7 @@ Describe 'Source ownership and history rejection' -Tag 'Unit' {
         $fixture = $script:OwnershipFixture
         Write-FixtureJson `
             -Root $fixture.RepoRoot `
-            -Path '.github/plugins/head-only/plugin.json' `
+            -Path 'plugins/head-only/plugin.json' `
             -Value ([ordered]@{
                 name        = 'head-only'
                 description = 'Promotion-only plugin'
@@ -1029,9 +1082,27 @@ Describe 'Assert-ReleasePromotionParity rejection' -Tag 'Unit' {
     It 'Rejects a lingering retired manifest' {
         Write-FixtureJson `
             -Root $script:ParityFixture.RepoRoot `
-            -Path '.github/plugins/project-planning/plugin.json' `
+            -Path 'plugins/project-planning/plugin.json' `
             -Value (Get-FixtureFocusedDefinition `
                 -Id 'project-planning' `
+                -Version $script:ParityFixture.TargetVersion)
+        Invoke-FixtureGit -Root $script:ParityFixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        {
+            Assert-ReleasePromotionParity `
+                -RepoRoot $script:ParityFixture.RepoRoot `
+                -SourceSha $script:ParityFixture.SourceSha `
+                -TargetConfig $script:ParityFixture.TargetConfig `
+                -TargetManifest $script:ParityFixture.TargetManifest `
+                -TargetVersion $script:ParityFixture.TargetVersion
+        } | Should -Throw '*focused manifest*'
+    }
+
+    It 'Rejects a stale legacy focused manifest absent from the selected source' {
+        Write-FixtureJson `
+            -Root $script:ParityFixture.RepoRoot `
+            -Path '.github/plugins/base/plugin.json' `
+            -Value (Get-FixtureFocusedDefinition `
+                -Id 'base' `
                 -Version $script:ParityFixture.TargetVersion)
         Invoke-FixtureGit -Root $script:ParityFixture.RepoRoot -Argument @('add', '--all') | Out-Null
         {
@@ -1066,7 +1137,7 @@ Describe 'Assert-ReleasePromotionParity rejection' -Tag 'Unit' {
     It 'Rejects a focused manifest difference beyond version' {
         Set-FixtureManifestDescription `
             -Root $script:ParityFixture.RepoRoot `
-            -Path '.github/plugins/base/plugin.json' `
+            -Path 'plugins/base/plugin.json' `
             -Description 'Parity drift'
         {
             Assert-ReleasePromotionParity `

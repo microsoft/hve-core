@@ -19,7 +19,7 @@ The Copilot agent harness does not load `#file:` directives. Artifacts reach eac
 ## Rare Subagents & Model Routing
 
 * Keep dedicated `.agent.md` subagent files rare (use them only when isolation, restricted tools, or distinct persona boundaries are required).
-* Group package subagents under `<plugin>/agents/<category>/subagents/` and dispatch them by their `name` value.
+* Group package subagents under `plugins/<pkg>/agents/` and dispatch them by their `name` value.
 * Follow one subagent parameter precedence: host and explicit user restrictions first, live subagent tool options next (defaulting to the latest models in the calling model's family), and task complexity last. Pass supported `model`, `reasoning_effort`, and `context_tier` fields when permitted, and never infer an unavailable model or silently weaken isolation. See `hve-builder.instructions.md`.
 
 ## Copilot Tracking Workspace

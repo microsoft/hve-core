@@ -18,7 +18,7 @@ param(
     [string[]]$FileFilter = @('*.ps1', '*.psm1'),
 
     [Parameter(Mandatory = $false)]
-    [string[]]$SkillsRoot = @('.github/skills', '.github/plugins/*/skills'),
+    [string[]]$SkillsRoot = @('.github/skills', 'plugins/*/skills'),
 
     [Parameter(Mandatory = $false)]
     [string]$TestRoot = 'scripts/tests'
@@ -57,7 +57,7 @@ function Get-ChangedTestFilesCore {
 
         [string[]]$FileFilter = @('*.ps1', '*.psm1'),
 
-        [string[]]$SkillsRoot = @('.github/skills', '.github/plugins/*/skills'),
+        [string[]]$SkillsRoot = @('.github/skills', 'plugins/*/skills'),
 
         [string]$TestRoot = 'scripts/tests'
     )

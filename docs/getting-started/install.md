@@ -120,18 +120,18 @@ Register the clone as a directory-source marketplace so VS Code, VS Code Agents 
 
 ### Plugin From Source
 
-For any folder that VS Code can read, open the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the clone root (for All) or `.github/plugins/<topic>` (for a focused plugin). **Chat: Install Plugin from Source** in the Command Palette does the same. This route copies plugin files into `~/.copilot/installed-plugins/_direct/` rather than loading edits live.
+For any folder that VS Code can read, open the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the clone root (for All) or `plugins/<topic>` (for a focused plugin). **Chat: Install Plugin from Source** in the Command Palette does the same. This route copies plugin files into `~/.copilot/installed-plugins/_direct/` rather than loading edits live.
 
 ### Literal Folders in `.github/copilot/settings.json`
 
 For a copy inside your project's checkout, such as a submodule or a git-ignored folder, you can list topic folders in `.github/copilot/settings.json`.
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that also ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) include `"agentDirectories": ["lib/hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that also ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) include `"agentDirectories": ["lib/hve-core/plugins/<topic>/agents"]`.
 The traditional `.github/agents` and `.github/skills` trees no longer contain every workflow:
 
 ```json
 {
-  "skillDirectories": ["lib/hve-core/.github/plugins/base/skills"],
-  "instructionDirectories": ["lib/hve-core/.github/plugins/base/instructions"]
+  "skillDirectories": ["lib/hve-core/plugins/base/skills"],
+  "instructionDirectories": ["lib/hve-core/plugins/base/instructions"]
 }
 ```
 
@@ -186,7 +186,7 @@ Contributors who change HVE Core itself work in a fork:
 
 3. Open the folder in VS Code. A devcontainer configuration is included for containerized development.
 
-For VS Code inside this checkout, the checked-in `.vscode/settings.json` already discovers agents, skills, and instructions by component type, including the neutral topic folders under `.github/plugins/`.
+For VS Code inside this checkout, the checked-in `.vscode/settings.json` already discovers agents, skills, and instructions by component type, including the focused plugin folders under `plugins/`.
 
 To test local focused plugins live across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files or modifying manifests, run `/setup-local-dev` or `npm run plugin:local:install -- <plugin>`. Pass `--suppress-in-repo` with `--scope user` to avoid duplicates alongside `.vscode/settings.json`, or use `--scope repo --target <other-repo>` to isolate testing to another repository.
 

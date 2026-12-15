@@ -513,7 +513,7 @@ test("evidence fixtures are isolated and differ only on the first observation", 
   ]) {
     const record = stimulus(name);
     assert.deepEqual(record.environment.skills, [
-      "../../.github/plugins/delivery/skills/investigation/investigation",
+      "../../plugins/delivery/skills/investigation",
     ]);
     assert.deepEqual(record.environment.files, [
       {
@@ -705,7 +705,7 @@ test("column-experiment Barnard framing preserves asymmetric cohort orientation"
   const statisticalTestingDoc = readFileSync(
     join(
       REPO_ROOT,
-      ".github/plugins/delivery/skills/investigation/investigation/references/statistical-testing.md",
+      "plugins/delivery/skills/investigation/references/statistical-testing.md",
     ),
     "utf8",
   );

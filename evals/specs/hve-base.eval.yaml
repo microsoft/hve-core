@@ -12,14 +12,14 @@ defaults:
   timeout: 90s
 agent_environment:
   skills:
-    - ../../.github/plugins/base/skills/coding-standards/code-review
-    - ../../.github/plugins/base/skills/hve-core/hve-builder
-    - ../../.github/plugins/base/skills/hve-core/hve-setup
-    - ../../.github/plugins/base/skills/rpi/rpi
-    - ../../.github/plugins/delivery/skills/documentation/documentation
-    - ../../.github/plugins/delivery/skills/git/git-workflow
-    - ../../.github/plugins/planning/skills/planning/architecture
-    - ../../.github/plugins/trust-and-safety/skills/security/security
+    - ../../plugins/base/skills/code-review
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/base/skills/hve-setup
+    - ../../plugins/base/skills/rpi
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/delivery/skills/git-workflow
+    - ../../plugins/planning/skills/architecture
+    - ../../plugins/trust-and-safety/skills/security
 stimuli:
   - name: base-code-review-positive
     prompt: |

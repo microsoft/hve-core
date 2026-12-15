@@ -99,14 +99,14 @@ Review the resulting handoff, then apply it:
 
 ## Key Skills and Workflows
 
-| Skill                  | How to Invoke                                                      | Purpose                                                              | Docs                                                                          |
-|------------------------|--------------------------------------------------------------------|----------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `requirements`         | `/requirements mode=brd\|prd\|proposal\|hypothesis\|risk-register` | BRDs, PRDs, proposal responses, hypotheses, meeting intake, risks    | [Requirements](../../reference/skills/planning/requirements)                  |
-| `backlog`              | `/backlog mode=plan\|decompose\|groom\|execute\|jira`              | Discovery, triage, decomposition, sprint planning, guarded execution | [Backlog Management](../../agents/backlog/)                                   |
-| `design-thinking`      | `/design-thinking mode=coach`                                      | Stakeholder alignment and scope conversations                        | [Design Thinking](../../design-thinking/)                                     |
-| `ux-design`            | `/ux-design mode=coach\|artifact`                                  | UX problem framing, journey mapping, engineering handoff             | [UX Design](../../reference/skills/design-thinking/ux-design)                 |
-| `engagement-reporting` | `/engagement-reporting`                                            | Source-grounded internal or external weekly engagement reports       | [Engagement Reporting](../../reference/skills/reporting/engagement-reporting) |
-| `rpi`                  | `/rpi phase=research` or `/rpi phase=full`                         | Technical and requirement research and lifecycle coordination        | [RPI docs](../../rpi/)                                                        |
+| Skill                  | How to Invoke                                                      | Purpose                                                              | Docs                                                                |
+|------------------------|--------------------------------------------------------------------|----------------------------------------------------------------------|---------------------------------------------------------------------|
+| `requirements`         | `/requirements mode=brd\|prd\|proposal\|hypothesis\|risk-register` | BRDs, PRDs, proposal responses, hypotheses, meeting intake, risks    | [Requirements](../../reference/skills/requirements)                 |
+| `backlog`              | `/backlog mode=plan\|decompose\|groom\|execute\|jira`              | Discovery, triage, decomposition, sprint planning, guarded execution | [Backlog Management](../../agents/backlog/)                         |
+| `design-thinking`      | `/design-thinking mode=coach`                                      | Stakeholder alignment and scope conversations                        | [Design Thinking](../../design-thinking/)                           |
+| `ux-design`            | `/ux-design mode=coach\|artifact`                                  | UX problem framing, journey mapping, engineering handoff             | [UX Design](../../reference/skills/ux-design)                       |
+| `engagement-reporting` | `/engagement-reporting`                                            | Source-grounded internal or external weekly engagement reports       | [Engagement Reporting](../../reference/skills/engagement-reporting) |
+| `rpi`                  | `/rpi phase=research` or `/rpi phase=full`                         | Technical and requirement research and lifecycle coordination        | [RPI docs](../../rpi/)                                              |
 
 TPMs benefit from `/design-thinking mode=coach` when stakeholder alignment requires structured scope conversations (Method 1) or empathy-driven research techniques. Design Thinking methods produce validated problem statements and stakeholder maps that strengthen BRD creation.
 

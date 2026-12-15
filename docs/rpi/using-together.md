@@ -474,7 +474,7 @@ A long lifecycle can accumulate context. Resume from the durable RPI artifact se
 > [!TIP]
 > For the full explanation of how context affects the lifecycle, see [Context Engineering](context-engineering).
 
-See the [rpi skill reference](../reference/skills/rpi/) for the session state contract, phases, and modes.
+See the [rpi skill reference](../reference/skills/rpi) for the session state contract, phases, and modes.
 
 ## Related Guides
 

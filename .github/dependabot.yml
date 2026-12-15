@@ -12,8 +12,8 @@ updates:
   # starter's lockfile. A deck update changes its embedded library, so rebuild
   # that deck's bundle with `npm run slides:build` before merging.
   - /slides/*
-  - /.github/plugins/planning/skills/media/presentation-media-production/templates/deck
-  - /.github/plugins/trust-and-safety/skills/accessibility/accessibility/scripts/runtime_a11y
+  - /plugins/planning/skills/presentation-media-production/templates/deck
+  - /plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y
   groups:
     npm-dependencies:
       patterns:
@@ -71,7 +71,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/base/skills/hve-core/hve-builder
+  directory: /plugins/base/skills/hve-builder
   groups:
     security-updates:
       applies-to: security-updates
@@ -92,7 +92,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/delivery/skills/backlog/backlog/scripts/jira
+  directory: /plugins/delivery/skills/backlog/scripts/jira
   groups:
     security-updates:
       applies-to: security-updates
@@ -113,7 +113,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/delivery/skills/git/git-workflow/scripts/gitlab
+  directory: /plugins/delivery/skills/git-workflow/scripts/gitlab
   groups:
     security-updates:
       applies-to: security-updates
@@ -134,7 +134,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/experimentation/skills/experimental/copilot-otel-metrics
+  directory: /plugins/experimentation/skills/copilot-otel-metrics
   groups:
     security-updates:
       applies-to: security-updates
@@ -155,7 +155,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/experimentation/skills/experimental/mural
+  directory: /plugins/experimentation/skills/mural
   groups:
     security-updates:
       applies-to: security-updates
@@ -176,7 +176,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/data/ai-evaluation
+  directory: /plugins/planning/skills/ai-evaluation
   groups:
     security-updates:
       applies-to: security-updates
@@ -197,7 +197,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/data/data-engineering/scripts/catalog
+  directory: /plugins/planning/skills/data-engineering/scripts/catalog
   groups:
     security-updates:
       applies-to: security-updates
@@ -218,7 +218,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/data/data-engineering/scripts/dataops
+  directory: /plugins/planning/skills/data-engineering/scripts/dataops
   groups:
     security-updates:
       applies-to: security-updates
@@ -239,7 +239,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/data/data-science
+  directory: /plugins/planning/skills/data-science
   groups:
     security-updates:
       applies-to: security-updates
@@ -260,7 +260,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/design-thinking/design-thinking
+  directory: /plugins/planning/skills/design-thinking
   groups:
     security-updates:
       applies-to: security-updates
@@ -281,7 +281,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/media/presentation-media-production/scripts/capture
+  directory: /plugins/planning/skills/presentation-media-production/scripts/capture
   groups:
     security-updates:
       applies-to: security-updates
@@ -302,7 +302,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material
+  directory: /plugins/planning/skills/presentation-media-production/scripts/demo-material
   groups:
     security-updates:
       applies-to: security-updates
@@ -323,7 +323,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/media/presentation-media-production/scripts/video
+  directory: /plugins/planning/skills/presentation-media-production/scripts/video
   groups:
     security-updates:
       applies-to: security-updates
@@ -344,7 +344,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover
+  directory: /plugins/planning/skills/presentation-media-production/scripts/voiceover
   groups:
     security-updates:
       applies-to: security-updates
@@ -365,7 +365,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/planning/architecture/scripts/adr
+  directory: /plugins/planning/skills/architecture/scripts/adr
   groups:
     security-updates:
       applies-to: security-updates
@@ -386,7 +386,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/planning/skills/planning/architecture/scripts/diagrams
+  directory: /plugins/planning/skills/architecture/scripts/diagrams
   groups:
     security-updates:
       applies-to: security-updates
@@ -407,7 +407,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/trust-and-safety/skills/accessibility/accessibility
+  directory: /plugins/trust-and-safety/skills/accessibility
   groups:
     security-updates:
       applies-to: security-updates
@@ -428,7 +428,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/trust-and-safety/skills/security/security
+  directory: /plugins/trust-and-safety/skills/security
   groups:
     security-updates:
       applies-to: security-updates
@@ -449,7 +449,7 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
-  directory: /.github/plugins/trust-and-safety/skills/security/supply-chain
+  directory: /plugins/trust-and-safety/skills/supply-chain
   groups:
     security-updates:
       applies-to: security-updates

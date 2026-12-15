@@ -73,11 +73,11 @@ function Get-RepositoryProjectInventory {
 
     $SkillRoots = @(Get-Item -Path @(
             (Join-Path $RepoRoot '.github/skills')
-            (Join-Path $RepoRoot '.github/plugins/*/skills')
+            (Join-Path $RepoRoot 'plugins/*/skills')
         ) -Force -ErrorAction SilentlyContinue)
     $ExtensionRoots = @(Get-Item -Path @(
             (Join-Path $RepoRoot '.github/extensions')
-            (Join-Path $RepoRoot '.github/plugins/*/extensions')
+            (Join-Path $RepoRoot 'plugins/*/extensions')
         ) -Force -ErrorAction SilentlyContinue)
     $Candidates = @(
         @($SkillRoots | Get-ChildItem -Recurse -Force -File -Filter SKILL.md -ErrorAction SilentlyContinue |
@@ -218,10 +218,10 @@ function Select-ChangedWork {
     foreach ($Name in $FamilyProjects.Keys) {
         $Selected[$Name] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     }
-    $Otel = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics'
-    $Mural = '.github/plugins/experimentation/skills/experimental/mural'
-    $Diagrams = '.github/plugins/planning/skills/planning/architecture/scripts/diagrams'
-    $Presentation = '.github/plugins/planning/skills/media/presentation-media-production'
+    $Otel = 'plugins/experimentation/skills/copilot-otel-metrics'
+    $Mural = 'plugins/experimentation/skills/mural'
+    $Diagrams = 'plugins/planning/skills/architecture/scripts/diagrams'
+    $Presentation = 'plugins/planning/skills/presentation-media-production'
     $DemoMaterial = "$Presentation/scripts/demo-material"
     $WorkflowFamily = @{
         '.github/workflows/python-lint.yml' = 'PythonLint'
@@ -244,7 +244,7 @@ function Select-ChangedWork {
                 '.github/plugin/marketplace.json'
             ) -ccontains $ChangedPath -or
             $ChangedPath -clike 'evals/*' -or
-            $ChangedPath -clike '.github/plugins/*' -or
+            $ChangedPath -clike 'plugins/*' -or
             $ChangedPath -clike 'scripts/linting/*') {
             $HasEvalContracts = $true
         }
@@ -318,18 +318,18 @@ function Select-ChangedWork {
                 continue
             }
             $SkillRoot = $Project.StartsWith('.github/skills/', [StringComparison]::Ordinal) -or
-                $Project -cmatch '^\.github/plugins/[^/]+/skills/'
+                $Project -cmatch '^plugins/[^/]+/skills/'
             if (-not $SkillRoot -or
                 $RelativePath -cmatch '\.(mjs|cjs|js|html|css|json)$|^(templates|scripts|tests|assets)/') {
                 $null = $Selected.Node.Add($Project)
             }
         }
 
-        if ($ChangedPath -cmatch '^\.github/plugins/(planning/skills/design-thinking/(design-thinking|ux-design)|trust-and-safety/skills/rai/responsible-ai)/' -and
+        if ($ChangedPath -cmatch '^plugins/(planning/skills/(design-thinking|ux-design)|trust-and-safety/skills/responsible-ai)/' -and
             $Inventory.PythonProjects -ccontains $Mural) {
             $null = $Selected.Pytest.Add($Mural)
         }
-        if ($ChangedPath -clike '.github/plugins/planning/skills/data/data-engineering/examples/*' -and
+        if ($ChangedPath -clike 'plugins/planning/skills/data-engineering/examples/*' -and
             $Inventory.PythonProjects -ccontains $Diagrams) {
             $null = $Selected.Pytest.Add($Diagrams)
         }
@@ -352,18 +352,18 @@ function Select-ChangedWork {
             $null = $Selected.Node.Add('scripts/tests/plugins')
         }
         if ($ChangedPath -clike '.github/extensions/*' -or
-            $ChangedPath -cmatch '^\.github/plugins/[^/]+/extensions/') {
+            $ChangedPath -cmatch '^plugins/[^/]+/extensions/') {
             Add-SelectedProject -Target $Selected.Node -Project @($Inventory.NodeProjects | Where-Object {
                     $_.StartsWith('.github/extensions/', [StringComparison]::Ordinal) -or
-                    $_ -cmatch '^\.github/plugins/[^/]+/extensions/'
+                    $_ -cmatch '^plugins/[^/]+/extensions/'
                 })
             if ($Inventory.NodeProjects -ccontains '.github/skills/session-log-canvas-update') {
                 $null = $Selected.Node.Add('.github/skills/session-log-canvas-update')
             }
         }
-        if ($ChangedPath -clike '.github/plugins/base/skills/coding-standards/code-review/*' -and
-            $Inventory.NodeProjects -ccontains '.github/plugins/base/extensions/hve-core/code-review') {
-            $null = $Selected.Node.Add('.github/plugins/base/extensions/hve-core/code-review')
+        if ($ChangedPath -clike 'plugins/base/skills/code-review/*' -and
+            $Inventory.NodeProjects -ccontains 'plugins/base/extensions/code-review') {
+            $null = $Selected.Node.Add('plugins/base/extensions/code-review')
         }
     }
 

@@ -88,7 +88,7 @@ v3.2 release and the setup guides may reference outdated flags or file paths.
 ### AI Artifact Refinement
 
 ```text
-/hve-builder mode=review targets=.github/plugins/delivery/skills/investigation/investigation/SKILL.md
+/hve-builder mode=review targets=plugins/delivery/skills/investigation/SKILL.md
 Evaluate its activation, operational safeguards, output contract, and host
 compatibility.
 ```

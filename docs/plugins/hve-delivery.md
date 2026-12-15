@@ -34,7 +34,7 @@ copilot plugin install hve-delivery@hve-core
 
 In VS Code, choose `hve-delivery` in the same marketplace. Pair with [`hve-base`](hve-base) for RPI workflows, HVE Builder, and code review if useful (no companion install is required). If you already use [All](hve-core), it contains this topic.
 
-See [Git Workflow](../reference/skills/git/git-workflow), [Backlog](../reference/skills/backlog/), [Documentation](../reference/skills/documentation/), or [Investigation](../reference/skills/investigation/) for an entry point.
+See [Git Workflow](../reference/skills/git-workflow), [Backlog](../reference/skills/backlog), [Documentation](../reference/skills/documentation), or [Investigation](../reference/skills/investigation) for an entry point.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

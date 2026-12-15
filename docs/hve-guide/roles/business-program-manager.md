@@ -142,15 +142,15 @@ keyboard-only navigation support.
 
 ## Key Skills and Workflows
 
-| Skill                  | How to Invoke                                                                      | Purpose                                                          | Docs                                                                          |
-|------------------------|------------------------------------------------------------------------------------|------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `requirements`         | `/requirements mode=brd\|prd\|hypothesis\|meeting-intake\|proposal\|risk-register` | BRDs, PRDs, hypotheses, transcripts, proposals, risks            | [Requirements](../../reference/skills/planning/requirements)                  |
-| `engagement-reporting` | `/engagement-reporting mode=report\|review\|council\|distribute`                   | Source-grounded weekly status reports and Outlook draft creation | [Engagement Reporting](../../reference/skills/reporting/engagement-reporting) |
-| `backlog`              | `/backlog mode=groom\|plan`                                                        | Work item creation, refinement, and backlog coaching             | [Backlog Management](../../agents/backlog/)                                   |
-| `rpi`                  | `/rpi phase=research`                                                              | Business context and market research                             | [RPI workflow](../../rpi/)                                                    |
-| `ux-design`            | `/ux-design mode=coach\|artifact`                                                  | UX framing and journey mapping for business-facing deliverables  | [UX Design](../../reference/skills/design-thinking/ux-design)                 |
-| `design-thinking`      | `/design-thinking mode=coach`                                                      | Design Thinking coaching for user-centered program design        | [Design Thinking](../../design-thinking/)                                     |
-| `git-workflow`         | `/git-workflow mode=commit\|pr-github\|pr-ado`                                     | Conventional commits and pull requests                           | [Git Workflow](../../reference/skills/git/git-workflow)                       |
+| Skill                  | How to Invoke                                                                      | Purpose                                                          | Docs                                                                |
+|------------------------|------------------------------------------------------------------------------------|------------------------------------------------------------------|---------------------------------------------------------------------|
+| `requirements`         | `/requirements mode=brd\|prd\|hypothesis\|meeting-intake\|proposal\|risk-register` | BRDs, PRDs, hypotheses, transcripts, proposals, risks            | [Requirements](../../reference/skills/requirements)                 |
+| `engagement-reporting` | `/engagement-reporting mode=report\|review\|council\|distribute`                   | Source-grounded weekly status reports and Outlook draft creation | [Engagement Reporting](../../reference/skills/engagement-reporting) |
+| `backlog`              | `/backlog mode=groom\|plan`                                                        | Work item creation, refinement, and backlog coaching             | [Backlog Management](../../agents/backlog/)                         |
+| `rpi`                  | `/rpi phase=research`                                                              | Business context and market research                             | [RPI workflow](../../rpi/)                                          |
+| `ux-design`            | `/ux-design mode=coach\|artifact`                                                  | UX framing and journey mapping for business-facing deliverables  | [UX Design](../../reference/skills/ux-design)                       |
+| `design-thinking`      | `/design-thinking mode=coach`                                                      | Design Thinking coaching for user-centered program design        | [Design Thinking](../../design-thinking/)                           |
+| `git-workflow`         | `/git-workflow mode=commit\|pr-github\|pr-ado`                                     | Conventional commits and pull requests                           | [Git Workflow](../../reference/skills/git-workflow)                 |
 
 BPMs benefit from `/design-thinking mode=coach` when program design requires user-centered validation. Design Thinking scope conversations (Method 1) and user concepts (Method 5) help ground business requirements in validated user needs before formal BRD creation.
 

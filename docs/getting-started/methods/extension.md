@@ -38,9 +38,9 @@ The extension ships the complete non-experimental HVE Core component set from ro
 ```text
 VS Code
 ├── HVE Core extension (from the Marketplace)
-│   ├── .github/agents/         # Guard-isolated subagents forwarded to Copilot sessions
-│   ├── .github/skills/         # Consolidated skills forwarded to Copilot sessions
-│   └── .github/instructions/   # May not reach Copilot sessions
+│   ├── plugins/*/agents/         # Guard-isolated subagents forwarded to Copilot sessions
+│   ├── plugins/*/skills/         # Consolidated skills forwarded to Copilot sessions
+│   └── plugins/*/instructions/   # May not reach Copilot sessions
 └── Copilot chat sessions use the forwarded skills and subagents
 ```
 
@@ -84,14 +84,14 @@ Add `.copilot-tracking/` to your project's `.gitignore`. Skills write working fi
 
 ## What's Included
 
-The extension provides all 22 non-experimental distributable skills, 7 guard-isolated subagents, and 18 instruction files from root `plugin.json` (opt-in `hve-experimentation` is plugin-only):
+The extension provides all 22 non-experimental distributable skills, 7 guard-isolated subagents, and 8 instruction files from root `plugin.json` (opt-in `hve-experimentation` is plugin-only):
 
-| Component                | Examples                                                                                         | Reaches Copilot sessions |
-|--------------------------|--------------------------------------------------------------------------------------------------|--------------------------|
-| Core skills              | `/rpi`, `/code-review`, `/hve-builder`, `/hve-setup`                                             | Yes                      |
-| Domain skills            | `/git-workflow`, `/backlog`, `/documentation`, `/architecture`, `/requirements`, `/security`     | Yes                      |
-| Guard-isolated subagents | `evidence-collector`, `security-assessor`, `privacy-control-assessor`, `rai-governance-assessor` | Yes                      |
-| Instructions             | `markdown`, `python`, `writing-style`, `bash`, `csharp`, `terraform`, `bicep`                    | May not                  |
+| Component                | Examples                                                                                              | Reaches Copilot sessions |
+|--------------------------|-------------------------------------------------------------------------------------------------------|--------------------------|
+| Core skills              | `/rpi`, `/code-review`, `/hve-builder`, `/hve-setup`                                                  | Yes                      |
+| Domain skills            | `/git-workflow`, `/backlog`, `/documentation`, `/architecture`, `/requirements`, `/security`          | Yes                      |
+| Guard-isolated subagents | `evidence-collector`, `security-assessor`, `privacy-control-assessor`, `rai-governance-assessor`      | Yes                      |
+| Instructions             | `markdown`, `writing-style`, `copilot-tracking`, `hve-builder`, `backlog-guardrails`, `vex-standards` | May not                  |
 
 HVE Core no longer ships prompt files. [Retired Prompt Commands](../package-migration#retired-prompt-commands) maps each former prompt command to its replacement.
 

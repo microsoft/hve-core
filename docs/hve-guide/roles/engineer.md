@@ -108,12 +108,12 @@ missing edge cases, and adherence to repository standards.
 
 ## Key Skills and Workflows
 
-| Skill          | How to Invoke                                                 | Purpose                                                          | Docs                                                               |
-|----------------|---------------------------------------------------------------|------------------------------------------------------------------|--------------------------------------------------------------------|
-| `rpi`          | `/rpi phase=full` or `/rpi phase=<phase>`                     | Research, plan, critique, implement, review, refine, walkthrough | [RPI Overview](../../rpi/)                                         |
-| `code-review`  | `/code-review`                                                | Standalone functional-first PR/diff review with optional canvas  | [Code Review](../../reference/skills/coding-standards/code-review) |
-| `git-workflow` | `/git-workflow mode=commit\|merge\|pr-github\|pr-ado\|gitlab` | Commits, merges, PRs/MRs, and pipeline inspection                | [Git Workflow](../../reference/skills/git/git-workflow)            |
-| `hve-builder`  | `/hve-builder`                                                | Author, review, validate, and test Copilot customizations        | [HVE Builder](../../reference/skills/hve-core/hve-builder)         |
+| Skill          | How to Invoke                                                 | Purpose                                                          | Docs                                                |
+|----------------|---------------------------------------------------------------|------------------------------------------------------------------|-----------------------------------------------------|
+| `rpi`          | `/rpi phase=full` or `/rpi phase=<phase>`                     | Research, plan, critique, implement, review, refine, walkthrough | [RPI Overview](../../rpi/)                          |
+| `code-review`  | `/code-review`                                                | Standalone functional-first PR/diff review with optional canvas  | [Code Review](../../reference/skills/code-review)   |
+| `git-workflow` | `/git-workflow mode=commit\|merge\|pr-github\|pr-ado\|gitlab` | Commits, merges, PRs/MRs, and pipeline inspection                | [Git Workflow](../../reference/skills/git-workflow) |
+| `hve-builder`  | `/hve-builder`                                                | Author, review, validate, and test Copilot customizations        | [HVE Builder](../../reference/skills/hve-builder)   |
 
 Auto-activated HVE Core instructions cover workflow tracking, Markdown formatting, writing style, customization authoring, telemetry, and OpenVEX. Add repository-specific language rules under `.github/instructions/` when your codebase requires project-specific conventions.
 

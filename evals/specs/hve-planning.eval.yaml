@@ -12,18 +12,18 @@ defaults:
   timeout: 90s
 agent_environment:
   skills:
-    - ../../.github/plugins/planning/skills/data/ai-evaluation
-    - ../../.github/plugins/planning/skills/data/data-engineering
-    - ../../.github/plugins/planning/skills/data/data-science
-    - ../../.github/plugins/planning/skills/design-thinking/design-thinking
-    - ../../.github/plugins/planning/skills/design-thinking/ux-design
-    - ../../.github/plugins/planning/skills/media/presentation-media-production
-    - ../../.github/plugins/planning/skills/planning/architecture
-    - ../../.github/plugins/planning/skills/planning/requirements
-    - ../../.github/plugins/planning/skills/reporting/engagement-reporting
-    - ../../.github/plugins/base/skills/hve-core/hve-builder
-    - ../../.github/plugins/delivery/skills/documentation/documentation
-    - ../../.github/plugins/trust-and-safety/skills/rai/responsible-ai
+    - ../../plugins/planning/skills/ai-evaluation
+    - ../../plugins/planning/skills/data-engineering
+    - ../../plugins/planning/skills/data-science
+    - ../../plugins/planning/skills/design-thinking
+    - ../../plugins/planning/skills/ux-design
+    - ../../plugins/planning/skills/presentation-media-production
+    - ../../plugins/planning/skills/architecture
+    - ../../plugins/planning/skills/requirements
+    - ../../plugins/planning/skills/engagement-reporting
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/trust-and-safety/skills/responsible-ai
 stimuli:
   - name: plan-ai-evaluation-positive
     prompt: |

@@ -43,8 +43,7 @@ your-project/
 ├── .gitmodules            ← Defines submodule URL
 └── lib/
     └── hve-core/          ← Submodule (points to specific commit)
-        └── .github/
-            └── plugins/   ← Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
+        └── plugins/       ← Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
 ```
 
 ## Quick Start
@@ -78,12 +77,12 @@ Create `.github/copilot/settings.json` at your project root and list the submodu
 
 ```json
 {
-  "skillDirectories": ["lib/hve-core/.github/plugins/base/skills"],
-  "instructionDirectories": ["lib/hve-core/.github/plugins/base/instructions"]
+  "skillDirectories": ["lib/hve-core/plugins/base/skills"],
+  "instructionDirectories": ["lib/hve-core/plugins/base/instructions"]
 }
 ```
 
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": ["lib/hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": ["lib/hve-core/plugins/<topic>/agents"]`.
 
 For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
@@ -222,7 +221,7 @@ git submodule update --init --recursive
 * Verify the paths in `.github/copilot/settings.json` match the submodule location and are literal relative paths inside the checkout
 * Make sure the workspace folder is trusted, because declared folders load only in a trusted workspace folder
 * Reload the window with `Ctrl+Shift+P` → "Developer: Reload Window"
-* Confirm submodule content exists with `ls lib/hve-core/.github/plugins/base/skills/`
+* Confirm submodule content exists with `ls lib/hve-core/plugins/base/skills/`
 
 ### Agents appear more than once
 

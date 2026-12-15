@@ -12,15 +12,15 @@ defaults:
   timeout: 90s
 agent_environment:
   skills:
-    - ../../.github/plugins/trust-and-safety/skills/accessibility/accessibility
-    - ../../.github/plugins/trust-and-safety/skills/privacy/privacy
-    - ../../.github/plugins/trust-and-safety/skills/rai/responsible-ai
-    - ../../.github/plugins/trust-and-safety/skills/security/security
-    - ../../.github/plugins/trust-and-safety/skills/security/supply-chain
-    - ../../.github/plugins/base/skills/coding-standards/code-review
-    - ../../.github/plugins/planning/skills/data/ai-evaluation
-    - ../../.github/plugins/planning/skills/design-thinking/ux-design
-    - ../../.github/plugins/planning/skills/planning/architecture
+    - ../../plugins/trust-and-safety/skills/accessibility
+    - ../../plugins/trust-and-safety/skills/privacy
+    - ../../plugins/trust-and-safety/skills/responsible-ai
+    - ../../plugins/trust-and-safety/skills/security
+    - ../../plugins/trust-and-safety/skills/supply-chain
+    - ../../plugins/base/skills/code-review
+    - ../../plugins/planning/skills/ai-evaluation
+    - ../../plugins/planning/skills/ux-design
+    - ../../plugins/planning/skills/architecture
 stimuli:
   - name: ts-accessibility-positive
     prompt: |

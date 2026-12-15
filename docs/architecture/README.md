@@ -37,19 +37,20 @@ graph TD
 
 ## Component Summary
 
-| Component           | Location                   | Purpose                                                                   |
-|---------------------|----------------------------|---------------------------------------------------------------------------|
-| Extension           | `extension/`               | VS Code extension providing contribution points for AI artifacts          |
-| Scripts             | `scripts/`                 | PowerShell automation for linting, security validation, and manifest sync |
-| Documentation       | `docs/`                    | User guides, architecture docs, and contribution guidelines               |
-| GitHub Assets       | `.github/`                 | Workflows, instructions, agents, skills, and issue templates              |
-| Dev Container       | `.devcontainer/`           | Codespaces and local container development environment                    |
-| Frontmatter Schema  | `scripts/linting/schemas/` | JSON schemas for AI artifact validation                                   |
-| GitHub Workflows    | `.github/workflows/`       | CI/CD pipelines for validation, security, and release automation          |
-| Access Control      | `.github/CODEOWNERS`       | Path-based review requirements and ownership                              |
-| MCP Configuration   | `.mcp.json.sample`         | Sample MCP servers to copy into a workspace-root `.mcp.json`              |
-| Plugin Manifest     | `plugin.json`              | Deterministic membership for the plugin and extension                     |
-| Test Infrastructure | `scripts/tests/`           | Pester test suites with fixtures and mocks                                |
+| Component           | Location                   | Purpose                                                                                      |
+|---------------------|----------------------------|----------------------------------------------------------------------------------------------|
+| Plugins             | `plugins/`                 | Focused distributable plugin packages (`agents/`, `instructions/`, `skills/`, `extensions/`) |
+| Extension           | `extension/`               | VS Code extension providing contribution points for AI artifacts                             |
+| Scripts             | `scripts/`                 | PowerShell automation for linting, security validation, and manifest sync                    |
+| Documentation       | `docs/`                    | User guides, architecture docs, and contribution guidelines                                  |
+| GitHub Assets       | `.github/`                 | Workflows, marketplace catalog, issue templates, and repo-only AI artifacts                  |
+| Dev Container       | `.devcontainer/`           | Codespaces and local container development environment                                       |
+| Frontmatter Schema  | `scripts/linting/schemas/` | JSON schemas for AI artifact validation                                                      |
+| GitHub Workflows    | `.github/workflows/`       | CI/CD pipelines for validation, security, and release automation                             |
+| Access Control      | `.github/CODEOWNERS`       | Path-based review requirements and ownership                                                 |
+| MCP Configuration   | `.mcp.json.sample`         | Sample MCP servers to copy into a workspace-root `.mcp.json`                                 |
+| Plugin Manifest     | `plugin.json`              | Deterministic membership for the plugin and extension                                        |
+| Test Infrastructure | `scripts/tests/`           | Pester test suites with fixtures and mocks                                                   |
 
 ## Core Subsystems
 
@@ -68,7 +69,9 @@ Automation scripts handle quality assurance and development workflows. The scrip
 
 ### Plugins
 
-Root `plugin.json` defines the complete `hve-core` membership from package-scoped canonical agents, instructions, and distributable skills discovered under `.github`. `.github/plugin/marketplace.json` contains one relative locator to the repository root. Agent Plugins and the Copilot CLI install from that root and resolve its README and LICENSE, while extension preparation uses the same membership for one VSIX with extension-owned metadata.
+Root `plugin.json` defines the complete `hve-core` membership from canonical agents, instructions, distributable skills, and extensions discovered under `plugins/<pkg>/` (excluding opt-in `plugins/experimentation/`). `.github/plugin/marketplace.json` contains a locator to the repository root (`.`) for All and one locator per focused plugin (`"source": "./plugins/<pkg>"`).
+
+Agent Plugins and the Copilot CLI install from those roots and resolve the repository README and LICENSE, while extension preparation uses root `plugin.json` membership for one VSIX with extension-owned metadata.
 
 See [scripts/plugins/README.md](https://github.com/microsoft/hve-core/blob/main/scripts/plugins/README.md) for synchronization and validation commands.
 
@@ -76,19 +79,20 @@ See [scripts/plugins/README.md](https://github.com/microsoft/hve-core/blob/main/
 
 User-facing documentation guides teams through installation, configuration, and effective use of the framework. The RPI (Researcher, Planner, Implementor) methodology documentation helps teams structure their AI-assisted development workflows. Contributing guides explain how to author AI artifacts that follow project conventions.
 
-### GitHub Assets
+### GitHub Assets and Plugin Packages
 
-The `.github/` directory contains workflow definitions, issue templates, and the
-AI artifacts that define Copilot behavior. Distributable components live under
-`.github/plugins/<topic>/` (for example, `.github/plugins/base/skills/rpi/rpi/`
-and `.github/plugins/delivery/instructions/hve-core/`), while
-repository-maintainer-only files sit directly under
-`.github/{agents,instructions,skills}/`. Instruction files provide scoped
-workflow, documentation, and governance rules that Copilot applies when working
-with matching files. Guard-isolated subagents handle specialized read-only or
-draft-only tasks dispatched by owning skills.
+The `.github/` directory contains workflow definitions, issue templates, the
+marketplace catalog (`.github/plugin/marketplace.json`), and
+repository-maintainer-only AI artifacts directly under
+`.github/{agents,instructions,skills,extensions}/`. Distributable components
+live in flat plugin packages under `plugins/<pkg>/` (for example,
+`plugins/base/skills/rpi/` and `plugins/delivery/instructions/`). Instruction
+files provide scoped workflow, documentation, and governance rules that Copilot
+applies when working with matching files. Guard-isolated subagents under
+`plugins/<pkg>/agents/` handle specialized read-only or draft-only tasks
+dispatched by owning skills.
 
-Skills package executable utilities with cross-platform scripts and domain-specific guidance. Each skill is self-contained with a `SKILL.md` file describing capabilities and usage patterns. User-invocable skills also run as slash commands, such as `/rpi phase=research` or `/code-review`, giving users reusable starting points for common operations. By convention, distributable skills live under `.github/plugins/<topic>/skills/<collection>/<skill-name>/`.
+Skills package executable utilities with cross-platform scripts and domain-specific guidance. Each skill is self-contained with a `SKILL.md` file describing capabilities and usage patterns. User-invocable skills also run as slash commands, such as `/rpi phase=research` or `/code-review`, giving users reusable starting points for common operations. By convention, distributable skills live under `plugins/<pkg>/skills/<skill-name>/`.
 
 ### MCP Configuration
 

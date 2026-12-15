@@ -89,29 +89,29 @@ BeforeAll {
         )
 
         $repoRoot = (New-Item -Path $Path -ItemType Directory -Force).FullName
-        $agent = '.github/plugins/base/agents/core/subagents/fixture.agent.md'
-        $prompt = '.github/plugins/base/prompts/core/build.prompt.md'
-        $instruction = '.github/plugins/base/instructions/core/style.instructions.md'
-        $skill = '.github/plugins/base/skills/core/toolkit'
+        $agent = 'plugins/base/agents/fixture.agent.md'
+        $prompt = 'plugins/base/prompts/build.prompt.md'
+        $instruction = 'plugins/base/instructions/style.instructions.md'
+        $skill = 'plugins/base/skills/toolkit'
 
         $catalog = [ordered]@{
             name = 'fixture-catalog'
             metadata = [ordered]@{ version = '1.2.3' }
             plugins = @(
                 [ordered]@{ name = 'hve-core'; source = '.' }
-                [ordered]@{ name = 'hve-base'; source = './.github/plugins/base' }
+                [ordered]@{ name = 'hve-base'; source = './plugins/base' }
                 [ordered]@{
                     name = 'hve-experimentation'
-                    source = './.github/plugins/experimentation'
+                    source = './plugins/experimentation'
                     keywords = @('experimental', 'opt-in')
                 }
             )
         }
         Set-ArchiveFixtureFile -Path (Join-Path $repoRoot '.github/plugin/marketplace.json') `
             -Value (($catalog | ConvertTo-Json -Depth 8) + "`n")
-        Set-ArchiveFixtureFile -Path (Join-Path $repoRoot '.github/plugins/base/plugin.json') `
+        Set-ArchiveFixtureFile -Path (Join-Path $repoRoot 'plugins/base/plugin.json') `
             -Value "{`n  `"name`": `"hve-base`"`n}`n"
-        Set-ArchiveFixtureFile -Path (Join-Path $repoRoot '.github/plugins/experimentation/plugin.json') `
+        Set-ArchiveFixtureFile -Path (Join-Path $repoRoot 'plugins/experimentation/plugin.json') `
             -Value "{`n  `"name`": `"hve-experimentation`"`n}`n"
 
         Set-ArchiveFixtureFile -Path (Join-Path $repoRoot $agent) -Value @'
@@ -487,10 +487,10 @@ Describe 'Get-ExpectedExtensionMembership real repository' -Tag 'Unit' {
             Instructions = @()
         }
         foreach ($owner in @('base', 'delivery', 'planning', 'trust-and-safety')) {
-            $manifestPath = Join-Path $script:RepositoryRoot ".github/plugins/$owner/plugin.json"
+            $manifestPath = Join-Path $script:RepositoryRoot "plugins/$owner/plugin.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 |
                 ConvertFrom-Json
-            $sourceRoot = ".github/plugins/$owner"
+            $sourceRoot = "plugins/$owner"
             $componentPaths.Skills += @($manifest.skills |
                     Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
                     ForEach-Object { "$sourceRoot/$_" })
@@ -723,12 +723,12 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
     }
 
     It 'Rejects an extra core skill file allowed by the real broad inclusion rule' {
-        $extra = '.github/plugins/base/skills/core/toolkit/deliberate-extra.txt'
+        $extra = 'plugins/base/skills/toolkit/deliberate-extra.txt'
         $ignoreRules = Get-Content -LiteralPath (
-            Join-Path $script:RepositoryRoot 'extension/.vscodeignore'
+            Join-Path $script:RepositoryRoot 'extension/templates/vsix.vscodeignore'
         )
-        $ignoreRules | Should -Contain '!.github/plugins/*/skills/**'
-        $extra | Should -BeLike '.github/plugins/*/skills/*'
+        $ignoreRules | Should -Contain '!plugins/*/skills/**'
+        $extra | Should -BeLike 'plugins/*/skills/*'
 
         $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
             -Path (Join-Path $script:ArchiveFixture.RepoRoot 'extra-core.vsix') `
@@ -741,12 +741,12 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
     }
 
     It 'Rejects an experimentation skill allowed by the real broad inclusion rule' {
-        $extra = '.github/plugins/experimentation/skills/labs/probe/SKILL.md'
+        $extra = 'plugins/experimentation/skills/probe/SKILL.md'
         $ignoreRules = Get-Content -LiteralPath (
-            Join-Path $script:RepositoryRoot 'extension/.vscodeignore'
+            Join-Path $script:RepositoryRoot 'extension/templates/vsix.vscodeignore'
         )
-        $ignoreRules | Should -Contain '!.github/plugins/*/skills/**'
-        $extra | Should -BeLike '.github/plugins/*/skills/*'
+        $ignoreRules | Should -Contain '!plugins/*/skills/**'
+        $extra | Should -BeLike 'plugins/*/skills/*'
 
         $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
             -Path (Join-Path $script:ArchiveFixture.RepoRoot 'extra-opt-in.vsix') `
@@ -759,7 +759,7 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
     }
 
     It 'Rejects a tests file in an archive' {
-        $extra = '.github/plugins/base/skills/core/toolkit/tests/leak.ps1'
+        $extra = 'plugins/base/skills/toolkit/tests/leak.ps1'
         $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
             -Path (Join-Path $script:ArchiveFixture.RepoRoot 'tests.vsix') `
             -ExtraEntries @{ "extension/$extra" = 'test' }
@@ -771,7 +771,7 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
     }
 
     It 'Rejects a canvas extension file in an archive' {
-        $extra = '.github/plugins/base/extensions/hve-core/rpi/extension.mjs'
+        $extra = 'plugins/base/extensions/rpi-workflow/extension.mjs'
         $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
             -Path (Join-Path $script:ArchiveFixture.RepoRoot 'canvas.vsix') `
             -ExtraEntries @{ "extension/$extra" = 'canvas' }
@@ -926,7 +926,7 @@ Describe 'Get-ExpectedExtensionMembership fixture invariants' -Tag 'Unit' {
 
     It 'Rejects an unregistered focused plugin owner' {
         Set-ArchiveFixtureFile -Path (
-            Join-Path $script:InvariantFixture.RepoRoot '.github/plugins/rogue/plugin.json'
+            Join-Path $script:InvariantFixture.RepoRoot 'plugins/rogue/plugin.json'
         ) -Value '{"name":"rogue"}'
         Set-ArchiveFixtureIndex -RepoRoot $script:InvariantFixture.RepoRoot
 
@@ -955,14 +955,14 @@ license: CC-BY-NC-4.0
             ConvertFrom-Json -AsHashtable
         $catalog.plugins += [ordered]@{
             name = 'hve-secondary'
-            source = './.github/plugins/secondary'
+            source = './plugins/secondary'
         }
         Set-ArchiveFixtureFile -Path $script:InvariantFixture.CatalogPath `
             -Value (($catalog | ConvertTo-Json -Depth 8) + "`n")
         Set-ArchiveFixtureFile -Path (
-            Join-Path $script:InvariantFixture.RepoRoot '.github/plugins/secondary/plugin.json'
+            Join-Path $script:InvariantFixture.RepoRoot 'plugins/secondary/plugin.json'
         ) -Value '{"name":"hve-secondary"}'
-        $secondAgent = '.github/plugins/secondary/agents/other/fixture.agent.md'
+        $secondAgent = 'plugins/secondary/agents/fixture.agent.md'
         Set-ArchiveFixtureFile -Path (Join-Path $script:InvariantFixture.RepoRoot $secondAgent) -Value @'
 ---
 name: Other Fixture

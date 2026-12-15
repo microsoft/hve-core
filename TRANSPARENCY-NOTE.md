@@ -51,15 +51,15 @@ The [agent catalog](docs/reference/agents/README.md) and
 They cover software development, documentation, planning, backlog management,
 Design Thinking, and security, privacy, accessibility, and Responsible AI work.
 
-| What can happen                                                                       | What HVE Core provides                                                                          | What you should do                                                                                         | Learn more                                                                  |
-|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| A plan or review can influence a consequential decision                               | Workflows for recording evidence, assumptions, decisions, and review needs                      | Treat outputs as drafts. Ask a qualified person to check findings and make the final decision              | [Agents](docs/reference/agents/README.md)                                   |
-| An agent can edit files, run commands, or update a tracker                            | Workflow instructions for scope, approval, and delegated tasks                                  | Review the permissions you grant and the changes an agent proposes                                         | [Security model](docs/security/security-model.md)                           |
-| A tool can send data to an external service                                           | Optional API tools and guidance for configuring them                                            | Check the provider's terms, use limited credentials, and send only data you are authorized to share        | [Skills](docs/reference/skills/README.md)                                   |
-| Saved files or memory can retain sensitive context                                    | Local tracking conventions and workflows that can use Copilot memory                            | Inspect saved content, control access, and remove it when it is no longer needed                           | [Security model](docs/security/security-model.md)                           |
-| Slides, voice-over, or personas can be mistaken for authentic accounts of real people | Tools for turning authored material into media; customer cards use template-based slide content | Remove identifying details, label synthetic content, check for stereotypes, and review sharing permissions | [Design Thinking](docs/reference/skills/design-thinking/design-thinking.md) |
-| A document, issue, or web page can contain instructions that try to redirect an agent | Some workflows explicitly tell agents to treat imported content as data, not instructions       | Treat external content as untrusted and review tool actions; instruction coverage varies                   | [Security model](docs/security/security-model.md)                           |
-| The same task can produce different results across models or clients                  | Supported-client guidance and tests for selected workflows                                      | Test with the model, tools, language, and environment you plan to use                                      | [AI artifact architecture](docs/architecture/ai-artifacts.md)               |
+| What can happen                                                                       | What HVE Core provides                                                                          | What you should do                                                                                         | Learn more                                                    |
+|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| A plan or review can influence a consequential decision                               | Workflows for recording evidence, assumptions, decisions, and review needs                      | Treat outputs as drafts. Ask a qualified person to check findings and make the final decision              | [Agents](docs/reference/agents/README.md)                     |
+| An agent can edit files, run commands, or update a tracker                            | Workflow instructions for scope, approval, and delegated tasks                                  | Review the permissions you grant and the changes an agent proposes                                         | [Security model](docs/security/security-model.md)             |
+| A tool can send data to an external service                                           | Optional API tools and guidance for configuring them                                            | Check the provider's terms, use limited credentials, and send only data you are authorized to share        | [Skills](docs/reference/skills/README.md)                     |
+| Saved files or memory can retain sensitive context                                    | Local tracking conventions and workflows that can use Copilot memory                            | Inspect saved content, control access, and remove it when it is no longer needed                           | [Security model](docs/security/security-model.md)             |
+| Slides, voice-over, or personas can be mistaken for authentic accounts of real people | Tools for turning authored material into media; customer cards use template-based slide content | Remove identifying details, label synthetic content, check for stereotypes, and review sharing permissions | [Design Thinking](docs/reference/skills/design-thinking.md)   |
+| A document, issue, or web page can contain instructions that try to redirect an agent | Some workflows explicitly tell agents to treat imported content as data, not instructions       | Treat external content as untrusted and review tool actions; instruction coverage varies                   | [Security model](docs/security/security-model.md)             |
+| The same task can produce different results across models or clients                  | Supported-client guidance and tests for selected workflows                                      | Test with the model, tools, language, and environment you plan to use                                      | [AI artifact architecture](docs/architecture/ai-artifacts.md) |
 
 ## Intended uses and uses requiring extra care
 
@@ -114,9 +114,9 @@ Your Copilot plan, organization policies, and model-provider terms determine
 how that data is handled.
 
 Optional tools have separate data paths.
-[Mural](docs/reference/skills/experimental/mural.md),
-[Jira (Backlog)](docs/reference/skills/backlog/backlog.md), and
-[GitLab (Git Workflow)](docs/reference/skills/git/git-workflow.md) use configured APIs.
+[Mural](docs/reference/skills/mural.md),
+[Jira (Backlog)](docs/reference/skills/backlog.md), and
+[GitLab (Git Workflow)](docs/reference/skills/git-workflow.md) use configured APIs.
 If you use a Microsoft AI Service covered by Microsoft Product Terms, follow the
 [Code of Conduct for Microsoft AI Services](https://learn.microsoft.com/legal/ai-code-of-conduct).
 That code governs covered services; it is not HVE Core's license or a substitute
@@ -130,11 +130,11 @@ Use the credential storage and permissions documented for each tool.
 HVE Core does not include generative media models. Each media type uses a
 different path:
 
-| Media  | What HVE Core does                                                      | Service used                                                       | What leaves your machine | Learn more                                                                                    |
-|--------|-------------------------------------------------------------------------|--------------------------------------------------------------------|--------------------------|-----------------------------------------------------------------------------------------------|
-| Audio  | Turns slide speaker notes into narration, including demo-material video | Azure AI Speech neural voices in the region you configure          | Speaker-notes text       | [Presentation Media Production](docs/reference/skills/media/presentation-media-production.md) |
-| Video  | Combines slide images, screen captures, and narration                   | None; FFmpeg assembles the video locally                           | Nothing                  | [Presentation Media Production](docs/reference/skills/media/presentation-media-production.md) |
-| Images | Writes text prompts for simple stick-figure concept sketches            | None; you choose whether to paste a prompt into another image tool | Only what you paste      | [Design Thinking](docs/reference/skills/design-thinking/design-thinking.md)                   |
+| Media  | What HVE Core does                                                      | Service used                                                       | What leaves your machine | Learn more                                                                              |
+|--------|-------------------------------------------------------------------------|--------------------------------------------------------------------|--------------------------|-----------------------------------------------------------------------------------------|
+| Audio  | Turns slide speaker notes into narration, including demo-material video | Azure AI Speech neural voices in the region you configure          | Speaker-notes text       | [Presentation Media Production](docs/reference/skills/presentation-media-production.md) |
+| Video  | Combines slide images, screen captures, and narration                   | None; FFmpeg assembles the video locally                           | Nothing                  | [Presentation Media Production](docs/reference/skills/presentation-media-production.md) |
+| Images | Writes text prompts for simple stick-figure concept sketches            | None; you choose whether to paste a prompt into another image tool | Only what you paste      | [Design Thinking](docs/reference/skills/design-thinking.md)                             |
 
 For narration:
 

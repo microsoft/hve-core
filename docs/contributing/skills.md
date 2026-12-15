@@ -56,10 +56,10 @@ The following skill types will likely be rejected:
 
 ### Location
 
-Skill files are typically organized in a package subdirectory by convention:
+Distributable skill packages live directly under `plugins/<pkg>/skills/<skill-name>/` using a flat layout with no category subdirectory. Repository-maintainer-only skills live directly under `.github/skills/<skill-name>/`:
 
 ```text
-.github/skills/{package-id}/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 ├── SKILL.md                    # Main skill definition (required)
 ├── SECURITY.md                 # STRIDE model (required for executable runtimes)
 ├── scripts/                    # Executable scripts or Python package entry points (optional)
@@ -79,7 +79,7 @@ Skill files are typically organized in a package subdirectory by convention:
 ```
 
 > [!NOTE]
-> Tracked skills beneath `.github/skills/<package>/` or `.github/plugins/<topic>/skills/<package>/` are included automatically when `npm run plugin:sync` derives root `plugin.json`, unless the skill's top-level license has a noncommercial qualifier. Repository-only contributor skills placed directly under `.github/skills/<skill-name>/` (without a package subdirectory, such as `setup-local-dev`) stay excluded from plugin manifests and VSIX packaging.
+> Tracked skills under `plugins/<pkg>/skills/<skill-name>/` are included automatically when `npm run plugin:sync` derives focused `plugins/<pkg>/plugin.json` manifests and root `plugin.json` (excluding opt-in `plugins/experimentation/` and any skill whose top-level license has a noncommercial qualifier). Repository-only contributor skills directly under `.github/skills/<skill-name>/` (such as `setup-local-dev`) stay excluded from plugin manifests and VSIX packaging.
 
 The `scripts/` directory is **optional**. When present, it **MUST** contain at least one PowerShell script (and a `.sh` twin for Bash) for PowerShell/cross-platform skills, or executable modules for Python (`scripts/<package>/__init__.py`) or Node.js (`scripts/**/*.mjs`, `.cjs`, or `.js`, paired with `tests/*.test.mjs` unit tests). Skills without scripts are valid and function as documentation-driven knowledge packages.
 
@@ -246,9 +246,9 @@ This example demonstrates a skill incorporating third-party content with provena
 
 ## Plugin Manifest Registration
 
-Distributable skills must use the canonical path `.github/skills/<package>/<skill>/SKILL.md`, and the directory name must equal the skill `name`. Skills whose top-level license contains a noncommercial qualifier are not distributed.
+Distributable skills must use the canonical path `plugins/<pkg>/skills/<skill>/SKILL.md`, and the directory name must equal the skill `name`. Skills whose top-level license contains a noncommercial qualifier are not distributed, and opt-in `plugins/experimentation/` skills appear only in `plugins/experimentation/plugin.json`.
 
-Run `npm run plugin:sync` to add the repository-relative `.github/...` skill directory to the `skills` array in root `plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible skill surface changes, then run `npm run plugin:validate`, `npm run validate:skills`, and `npm run docs:generate:check`.
+Run `npm run plugin:sync` to add the repository-relative `plugins/<pkg>/skills/<skill>` directory to the `skills` array in root `plugin.json` and `skills/<skill>` to `plugins/<pkg>/plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible skill surface changes, then run `npm run plugin:validate`, `npm run validate:skills`, and `npm run docs:generate:check`.
 
 ## SKILL.md Content Structure
 
@@ -375,7 +375,7 @@ Verify the dependency is in your PATH...
 
 #### 8. Attribution Footer
 
-Do not add the standard Copilot attribution footer to `SKILL.md`. Skill definition files under `.github/skills/*/SKILL.md` must remain free of the attribution footer, and the footer should be omitted from skill documentation entirely.
+Do not add the standard Copilot attribution footer to `SKILL.md`. Skill definition files under `plugins/*/skills/*/SKILL.md` and `.github/skills/*/SKILL.md` must remain free of the attribution footer, and the footer should be omitted from skill documentation entirely.
 
 ## Script Requirements
 
@@ -416,7 +416,7 @@ All skill scripts MUST include unit tests that achieve a minimum of 80% code cov
 Place test files in a `tests/` subdirectory within the skill directory:
 
 ```text
-.github/skills/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 └── tests/
     └── <script-name>.Tests.ps1
 ```
@@ -447,13 +447,13 @@ Python skill scripts require pytest:
 * Place tests in the `tests/` subdirectory alongside PowerShell tests
 * Configure pytest and ruff in a `pyproject.toml` at the skill root
 * When a Python skill has a `tests/` directory, `[tool.ruff.lint].select` in `pyproject.toml` MUST include `"I"` so isort enforcement is active for test files
-* Commit `uv.lock` alongside `pyproject.toml` at the skill root so Dependabot can resolve and patch Python dependencies under `.github/skills/**`
+* Commit `uv.lock` alongside `pyproject.toml` at the skill root so Dependabot can resolve and patch Python dependencies under `plugins/*/skills/**`
 * `npm run validate:skills` warns when `pyproject.toml` is present without `uv.lock`, and it fails when the validation run is executed with `-WarningsAsErrors`
 * To suppress a pip-audit finding that has no available fix or that the supplier disputes, add a `pip-audit-known-vulnerabilities.txt` file at the skill root, next to `pyproject.toml`
   * The `pip-audit.yml` workflow runs with the skill root as its working directory and reads the file from there, so a file in any other location is ignored
-  * List one vulnerability ID per line (for example `PYSEC-2025-183`); blank lines and lines starting with `#` are skipped, and each remaining ID is passed to pip-audit as `--ignore-vuln`
+  * List one vulnerability ID per line (for example `PYSEC-2025-183`). Blank lines and lines starting with `#` are skipped, and each remaining ID is passed to pip-audit as `--ignore-vuln`
   * Precede each ID with a `#` comment that names the advisory, explains why it is suppressed, and states the condition for removing the entry, such as an upstream fix or a changed disposition
-  * See `.github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
+  * See `plugins/planning/skills/presentation-media-production/scripts/voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
 
 <!-- cspell:ignore conftest mktemp -->
 Do not commit opaque binary test fixtures such as `.pptx` or `.xlsx` files. Binary
@@ -535,16 +535,16 @@ The `examples/` subdirectory **SHOULD** include:
 
 Skill packages are self-contained and relocatable. The skill root directory varies by distribution context:
 
-| Context                         | Skill Root Example                                   |
-|---------------------------------|------------------------------------------------------|
-| In-repo                         | `.github/skills/<package>/<skill>/`                  |
-| Plugin (VS Code or Copilot CLI) | `<plugin-root>/.github/skills/<package>/<skill>/`    |
-| VS Code extension               | `<extension-root>/.github/skills/<package>/<skill>/` |
+| Context                         | Skill Root Example                                                                               |
+|---------------------------------|--------------------------------------------------------------------------------------------------|
+| In-repo                         | `plugins/<pkg>/skills/<skill>/`                                                                  |
+| Plugin (VS Code or Copilot CLI) | `<plugin-root>/skills/<skill>/` (focused) or `<plugin-root>/plugins/<pkg>/skills/<skill>/` (All) |
+| VS Code extension               | `<extension-root>/plugins/<pkg>/skills/<skill>/`                                                 |
 
-A workspace-root path such as `.github/skills/...` resolves against the consumer's workspace, not against the installed plugin or extension. All file references and script paths within a skill must be relative to the skill root, never repo-root-relative.
+A workspace-root path such as `plugins/<pkg>/skills/...` or `.github/skills/...` resolves against the consumer's workspace, not against the installed plugin or extension. All file references and script paths within a skill must be relative to the skill root, never repo-root-relative.
 
-* Use `./scripts/<script-name>.sh` instead of `./.github/skills/<package>/<skill>/scripts/<script-name>.sh`
-* Use `references/<reference-name>.md` instead of `.github/skills/<package>/<skill>/references/<reference-name>.md`
+* Use `./scripts/<script-name>.sh` instead of `./plugins/<pkg>/skills/<skill>/scripts/<script-name>.sh`
+* Use `references/<reference-name>.md` instead of `plugins/<pkg>/skills/<skill>/references/<reference-name>.md`
 * From files in subdirectories (such as `references/`), use `../scripts/` to reach sibling directories
 
 This rule applies to all files in the skill: SKILL.md, reference documents, assets, and code examples in documentation. Repo-root-relative paths break portability and will fail validation.

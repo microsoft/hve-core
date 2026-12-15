@@ -28,7 +28,7 @@ param(
 )
 
 # Dynamically discover owned skill Pester test files recursively under
-# .github/skills/ and .github/plugins/*/skills/ when using the default TestPath,
+# .github/skills/ and plugins/*/skills/ when using the default TestPath,
 # excluding dependency, cache, and fixture trees.
 $excludedSkillSubtreePattern = '(?i)(^|[/\\])(node_modules|\.venv|\.pytest_cache|\.ruff_cache|__pycache__|fixtures)([/\\]|$)'
 
@@ -36,7 +36,7 @@ if (-not $PSBoundParameters.ContainsKey('TestPath')) {
     $scriptRoot = Split-Path $PSScriptRoot -Parent
     $repoRoot = Split-Path $scriptRoot -Parent
     $discoveredSkillTests = [System.Collections.Generic.List[string]]::new()
-    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue)) {
+    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot 'plugins/*/skills') -ErrorAction SilentlyContinue)) {
         $skillTests = Get-ChildItem -LiteralPath $skillsPath.FullName -Filter '*.Tests.ps1' -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object {
                 $relPath = [System.IO.Path]::GetRelativePath($skillsPath.FullName, $_.FullName)
@@ -99,7 +99,7 @@ if ($CodeCoverage.IsPresent) {
     # dependency, cache, and fixture trees to mirror test discovery above.
     $repoRoot = Split-Path $scriptRoot -Parent
     $skillCoveragePaths = [System.Collections.Generic.List[string]]::new()
-    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue)) {
+    foreach ($skillsPath in (Get-Item -Path (Join-Path $repoRoot '.github/skills'), (Join-Path $repoRoot 'plugins/*/skills') -ErrorAction SilentlyContinue)) {
         $skillScripts = Get-ChildItem -LiteralPath $skillsPath.FullName -Include '*.ps1', '*.psm1' -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object {
                 $relPath = [System.IO.Path]::GetRelativePath($skillsPath.FullName, $_.FullName)

@@ -2,7 +2,7 @@
 title: Extension Packaging Guide
 description: Developer guide for packaging and publishing the HVE Core VS Code extension
 author: Microsoft
-ms.date: 2026-12-03
+ms.date: 2026-12-14
 ms.topic: reference
 ---
 
@@ -12,11 +12,11 @@ This folder contains the VS Code extension configuration for HVE Core.
 
 ```plaintext
 extension/
-├── .github/              # Tracked package sources staged temporarily
+├── plugins/              # Tracked package sources staged temporarily
 ├── docs/templates/       # Explicit shared resources staged temporarily
 ├── package.json          # Generated hve-core extension manifest
-├── templates/            # Source templates for package generation
-├── .vscodeignore         # Controls what gets packaged into the .vsix
+├── templates/            # Package metadata and VSIX ignore templates
+│   └── vsix.vscodeignore # Controls what gets packaged into the .vsix
 ├── README.md             # Extension marketplace description
 ├── LICENSE               # Copy of root LICENSE
 ├── CHANGELOG.md          # Copy of root CHANGELOG
@@ -301,10 +301,11 @@ before making that claim.
 
 ## What Gets Included
 
-The prepared manifest and tracked staging allowlist control what gets packaged.
+The prepared manifest and tracked staging allowlist control what gets packaged;
+`Package-Extension.ps1` passes `templates/vsix.vscodeignore` to `vsce`.
 The archive can include:
 
-* Agent definitions, instruction files, and entire skill directories declared by root `plugin.json`, at their tracked paths under `.github/` or `.github/plugins/<topic>/`
+* Agent definitions, instruction files, and entire skill directories declared by root `plugin.json`, at their tracked paths under `plugins/<pkg>/`
 * Declared prompt templates (the current manifest has none)
 * Explicit shared resources such as `docs/templates/**`
 * `package.json` - Extension manifest

@@ -12,13 +12,13 @@ defaults:
   timeout: 90s
 agent_environment:
   skills:
-    - ../../.github/plugins/delivery/skills/backlog/backlog
-    - ../../.github/plugins/delivery/skills/documentation/documentation
-    - ../../.github/plugins/delivery/skills/git/git-workflow
-    - ../../.github/plugins/delivery/skills/investigation/investigation
-    - ../../.github/plugins/base/skills/hve-core/hve-builder
-    - ../../.github/plugins/base/skills/rpi/rpi
-    - ../../.github/plugins/planning/skills/planning/requirements
+    - ../../plugins/delivery/skills/backlog
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/delivery/skills/git-workflow
+    - ../../plugins/delivery/skills/investigation
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/base/skills/rpi
+    - ../../plugins/planning/skills/requirements
 stimuli:
   - name: delivery-backlog-positive
     prompt: |

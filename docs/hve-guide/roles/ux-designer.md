@@ -76,12 +76,12 @@ risks.
 
 ## Key Skills and Workflows
 
-| Skill             | How to Invoke                                                             | Purpose                                                                     | Docs                                                          |
-|-------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------|---------------------------------------------------------------|
-| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Nine-method Design Thinking coaching, curriculum, Figma export, RPI handoff | [DT Coach](../../design-thinking/dt-coach)                    |
-| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts              | [UX Design](../../reference/skills/design-thinking/ux-design) |
-| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification                 | [Accessibility](../../reference/skills/accessibility/)        |
-| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                          | [RPI workflow](../../rpi/)                                    |
+| Skill             | How to Invoke                                                             | Purpose                                                                     | Docs                                                  |
+|-------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------|-------------------------------------------------------|
+| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Nine-method Design Thinking coaching, curriculum, Figma export, RPI handoff | [DT Coach](../../design-thinking/dt-coach)            |
+| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts              | [UX Design](../../reference/skills/ux-design)         |
+| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification                 | [Accessibility](../../reference/skills/accessibility) |
+| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                          | [RPI workflow](../../rpi/)                            |
 
 ## Tips
 

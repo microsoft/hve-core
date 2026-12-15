@@ -59,7 +59,7 @@ Set the two roots once per shell session:
 
 ```powershell
 $RepoRoot = (git rev-parse --show-toplevel)
-$SkillRoot = Join-Path $RepoRoot '.github/plugins/trust-and-safety/skills/accessibility/accessibility'
+$SkillRoot = Join-Path $RepoRoot 'plugins/trust-and-safety/skills/accessibility'
 ```
 
 Record the prior state before changing anything, so a later comparison can tell what this setup altered:
@@ -97,8 +97,8 @@ Paths passed to `--out` and `--run-root` are containment-checked against the rep
 
 ```powershell
 Set-Location $RepoRoot
-uv run --project .github/plugins/trust-and-safety/skills/accessibility/accessibility `
-  .github/plugins/trust-and-safety/skills/accessibility/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
+uv run --project plugins/trust-and-safety/skills/accessibility `
+  plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
   --config docs/docusaurus/a11y-runtime.config.json `
   --prerequisite-only `
   --out .copilot-tracking/accessibility/local-runs/<date>/prereq.json

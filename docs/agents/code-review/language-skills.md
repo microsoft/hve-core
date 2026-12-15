@@ -206,16 +206,16 @@ A frontend team authors `.github/skills/coding-standards/northwind/react-standar
 
 ## Reference
 
-| Resource                        | Path                                                                                     |
-|---------------------------------|------------------------------------------------------------------------------------------|
-| Standards perspective reference | `.github/plugins/base/skills/coding-standards/code-review/references/standards.md`       |
-| Review contract                 | `.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md` |
-| Standards output guidance       | [Code Review Standards Output Format](../../templates/standards-review-output-format)    |
-| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                   |
-| Engineering fundamentals        | `docs/templates/engineering-fundamentals.md`                                             |
-| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                    |
-| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                        |
-| HVE Core plugin manifest        | `plugin.json`                                                                            |
+| Resource                        | Path                                                                                  |
+|---------------------------------|---------------------------------------------------------------------------------------|
+| Standards perspective reference | `plugins/base/skills/code-review/references/standards.md`                             |
+| Review contract                 | `plugins/base/skills/code-review/references/review-contract.md`                       |
+| Standards output guidance       | [Code Review Standards Output Format](../../templates/standards-review-output-format) |
+| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                |
+| Engineering fundamentals        | `docs/templates/engineering-fundamentals.md`                                          |
+| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                 |
+| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                     |
+| HVE Core plugin manifest        | `plugin.json`                                                                         |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

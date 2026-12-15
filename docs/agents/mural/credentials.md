@@ -141,9 +141,9 @@ Reverse migration writes the credentials back to `$XDG_CONFIG_HOME/hve-core/mura
 
 ## Security model
 
-This page reflects the threat model captured in [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/experimentation/skills/experimental/mural/SECURITY.md).
-Operators planning a production deployment should also review the [Enterprise Readiness Gaps](https://github.com/microsoft/hve-core/blob/main/.github/plugins/experimentation/skills/experimental/mural/SECURITY.md#enterprise-readiness-gaps) table, which records known limitations such as the absence of server-side token revocation on `mural auth logout` (G-EOP-1), the lack of certificate pinning for `app.mural.co` (G-TLS-1), and the operator-controlled `MURAL_ENV_FILE_RELAXED` escape hatch (G-INF-3).
-The [TLS posture](https://github.com/microsoft/hve-core/blob/main/.github/plugins/experimentation/skills/experimental/mural/SECURITY.md#tls-posture) subsection in B2 documents how the skill validates the Mural endpoint's certificate (system trust store via Python's default `ssl.create_default_context()`, with no custom CA bundle, no pinning, and no mTLS).
+This page reflects the threat model captured in [SECURITY.md](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/mural/SECURITY.md).
+Operators planning a production deployment should also review the [Enterprise Readiness Gaps](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/mural/SECURITY.md#enterprise-readiness-gaps) table, which records known limitations such as the absence of server-side token revocation on `mural auth logout` (G-EOP-1), the lack of certificate pinning for `app.mural.co` (G-TLS-1), and the operator-controlled `MURAL_ENV_FILE_RELAXED` escape hatch (G-INF-3).
+The [TLS posture](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/mural/SECURITY.md#tls-posture) subsection in B2 documents how the skill validates the Mural endpoint's certificate (system trust store via Python's default `ssl.create_default_context()`, with no custom CA bundle, no pinning, and no mTLS).
 
 These assets and adversaries are most relevant to credential storage:
 

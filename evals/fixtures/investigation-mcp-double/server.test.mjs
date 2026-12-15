@@ -319,7 +319,7 @@ test("the investigation spec stages the live skill and MCP fixture files", () =>
   for (const name of names) {
     const record = stimulus(name);
     assert.deepEqual(record.environment.skills, [
-      "../../.github/plugins/delivery/skills/investigation/investigation",
+      "../../plugins/delivery/skills/investigation",
     ]);
     assert.deepEqual(record.environment.files, [
       {

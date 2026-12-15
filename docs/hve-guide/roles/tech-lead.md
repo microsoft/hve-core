@@ -81,26 +81,26 @@ virtual environment setup with uv, and testing patterns using pytest.
 ```
 
 ```text
-/hve-builder mode=review targets=.github/plugins/delivery/instructions/hve-core/writing-style.instructions.md
+/hve-builder mode=review targets=plugins/delivery/instructions/writing-style.instructions.md
 Check frontmatter schema, applyTo coverage, instruction specificity, and
 alignment with repository conventions.
 ```
 
 ```text
-/hve-builder mode=conformance-tests targets=.github/plugins/base/skills/code-review/SKILL.md
+/hve-builder mode=conformance-tests targets=plugins/base/skills/code-review/SKILL.md
 Author Vally conformance test stimuli following current hve-builder guidance.
 ```
 
 ## Key Skills and Workflows
 
-| Skill           | How to Invoke                                                                      | Purpose                                                       | Docs                                                               |
-|-----------------|------------------------------------------------------------------------------------|---------------------------------------------------------------|--------------------------------------------------------------------|
-| `architecture`  | `/architecture mode=adr\|review\|c4\|diagrams\|slo\|isa95\|telemetry`              | ADRs, Well-Architected reviews, C4, diagrams, SLOs, telemetry | [Architecture](../../reference/skills/planning/architecture)       |
-| `code-review`   | `/code-review`                                                                     | Standalone PR and diff review with optional canvas            | [Code Review](../../reference/skills/coding-standards/code-review) |
-| `rpi`           | `/rpi phase=research\|plan\|review\|refine\|full`                                  | Evidence-led research, planning, and acceptance review        | [RPI workflow](../../rpi/)                                         |
-| `hve-builder`   | `/hve-builder mode=create\|improve\|refactor\|review\|validate\|conformance-tests` | Customization authoring, review, and Vally conformance tests  | [HVE Builder](../../reference/skills/hve-core/hve-builder)         |
-| `documentation` | `/documentation mode=audit\|drift\|validate\|author\|spell-check`                  | Documentation audit, drift detection, and validation          | [Documentation](../../reference/skills/documentation/)             |
-| `git-workflow`  | `/git-workflow mode=commit\|pr-github\|pr-ado\|gitlab`                             | Commits, PRs, MRs, and pipeline checks                        | [Git Workflow](../../reference/skills/git/git-workflow)            |
+| Skill           | How to Invoke                                                                      | Purpose                                                       | Docs                                                  |
+|-----------------|------------------------------------------------------------------------------------|---------------------------------------------------------------|-------------------------------------------------------|
+| `architecture`  | `/architecture mode=adr\|review\|c4\|diagrams\|slo\|isa95\|telemetry`              | ADRs, Well-Architected reviews, C4, diagrams, SLOs, telemetry | [Architecture](../../reference/skills/architecture)   |
+| `code-review`   | `/code-review`                                                                     | Standalone PR and diff review with optional canvas            | [Code Review](../../reference/skills/code-review)     |
+| `rpi`           | `/rpi phase=research\|plan\|review\|refine\|full`                                  | Evidence-led research, planning, and acceptance review        | [RPI workflow](../../rpi/)                            |
+| `hve-builder`   | `/hve-builder mode=create\|improve\|refactor\|review\|validate\|conformance-tests` | Customization authoring, review, and Vally conformance tests  | [HVE Builder](../../reference/skills/hve-builder)     |
+| `documentation` | `/documentation mode=audit\|drift\|validate\|author\|spell-check`                  | Documentation audit, drift detection, and validation          | [Documentation](../../reference/skills/documentation) |
+| `git-workflow`  | `/git-workflow mode=commit\|pr-github\|pr-ado\|gitlab`                             | Commits, PRs, MRs, and pipeline checks                        | [Git Workflow](../../reference/skills/git-workflow)   |
 
 HVE Core ships eight workflow and governance instructions (`markdown`, `writing-style`, `hve-builder`, `copilot-tracking`, `copilot-tracking-location`, `backlog-guardrails`, `telemetry-overlay`, and `vex-standards`). Author project-specific language instructions under `.github/instructions/` with `/hve-builder` when your codebase needs local conventions.
 

@@ -19,26 +19,26 @@
     "./scripts/linting/schemas/docs-frontmatter.schema.json": [
       "docs/**/*.md"
     ],
-    "./.github/plugins/planning/skills/planning/architecture/assets/schemas/adr-config.schema.json": [
+    "./plugins/planning/skills/architecture/assets/schemas/adr-config.schema.json": [
       "**/.adr-config.yml",
       "**/.adr-config.yaml"
     ],
-    "./.github/plugins/planning/skills/planning/architecture/assets/schemas/adr-frontmatter.schema.json": [
+    "./plugins/planning/skills/architecture/assets/schemas/adr-frontmatter.schema.json": [
       "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md"
     ]
   },
   "json.schemas": [
     {
       "fileMatch": [".copilot-tracking/rai-plans/*/state.json"],
-      "url": "./.github/plugins/trust-and-safety/skills/rai/responsible-ai/assets/schemas/rai-state.schema.json"
+      "url": "./plugins/trust-and-safety/skills/responsible-ai/assets/schemas/rai-state.schema.json"
     },
     {
       "fileMatch": [".copilot-tracking/security-plans/*/state.json"],
-      "url": "./.github/plugins/trust-and-safety/skills/security/security/assets/schemas/security-state.schema.json"
+      "url": "./plugins/trust-and-safety/skills/security/assets/schemas/security-state.schema.json"
     },
     {
       "fileMatch": [".copilot-tracking/sssc-plans/*/state.json"],
-      "url": "./.github/plugins/trust-and-safety/skills/security/supply-chain/assets/schemas/sssc-state.schema.json"
+      "url": "./plugins/trust-and-safety/skills/supply-chain/assets/schemas/sssc-state.schema.json"
     },
     {
       "fileMatch": [".copilot-tracking/accessibility/*/state.json"],
@@ -47,42 +47,27 @@
   ],
   "chat.agentFilesLocations": {
     ".github/agents": true,
-    ".github/plugins/delivery/agents/investigation/subagents": true,
-    ".github/plugins/planning/agents/reporting/subagents": true,
-    ".github/plugins/trust-and-safety/agents/privacy/subagents": true,
-    ".github/plugins/trust-and-safety/agents/rai/subagents": true,
-    ".github/plugins/trust-and-safety/agents/security/subagents": true
+    "plugins/delivery/agents": true,
+    "plugins/planning/agents": true,
+    "plugins/trust-and-safety/agents": true
   },
   "chat.instructionsFilesLocations": {
     ".github/instructions": true,
-    ".github/plugins/base/instructions/hve-core": true,
-    ".github/plugins/delivery/instructions/backlog": true,
-    ".github/plugins/delivery/instructions/hve-core": true,
-    ".github/plugins/planning/instructions/planning": true,
-    ".github/plugins/trust-and-safety/instructions/security": true
+    "plugins/base/instructions": true,
+    "plugins/delivery/instructions": true,
+    "plugins/planning/instructions": true,
+    "plugins/trust-and-safety/instructions": true
   },
   "chat.agentSkillsLocations": {
-    ".github/plugins/base/skills/coding-standards": true,
-    ".github/plugins/base/skills/hve-core": true,
-    ".github/plugins/base/skills/rpi": true,
-    ".github/plugins/delivery/skills/backlog": true,
-    ".github/plugins/delivery/skills/documentation": true,
-    ".github/plugins/delivery/skills/git": true,
-    ".github/plugins/delivery/skills/investigation": true,
-    ".github/plugins/planning/skills/data": true,
-    ".github/plugins/planning/skills/design-thinking": true,
-    ".github/plugins/planning/skills/media": true,
-    ".github/plugins/planning/skills/planning": true,
-    ".github/plugins/planning/skills/reporting": true,
-    ".github/plugins/trust-and-safety/skills/accessibility": true,
-    ".github/plugins/trust-and-safety/skills/privacy": true,
-    ".github/plugins/trust-and-safety/skills/rai": true,
-    ".github/plugins/trust-and-safety/skills/security": true,
+    "plugins/base/skills": true,
+    "plugins/delivery/skills": true,
+    "plugins/planning/skills": true,
+    "plugins/trust-and-safety/skills": true,
     ".github/skills": true
   },
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
-      "file": ".github/plugins/delivery/skills/git/git-workflow/references/commit-message.md"
+      "file": "plugins/delivery/skills/git-workflow/references/commit-message.md"
     }
   ]
 }

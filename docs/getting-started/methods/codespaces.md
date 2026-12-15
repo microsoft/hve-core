@@ -143,12 +143,12 @@ Declare the clone's folders in `.github/copilot/settings.json`. If the file has 
 
 ```json
 {
-  "skillDirectories": [".hve-core/.github/plugins/base/skills"],
-  "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
+  "skillDirectories": [".hve-core/plugins/base/skills"],
+  "instructionDirectories": [".hve-core/plugins/base/instructions"]
 }
 ```
 
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/plugins/<topic>/agents"]`.
 
 For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
@@ -190,7 +190,7 @@ These examples are for the clone option and pair with the settings file from [De
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
 
-  "postCreateCommand": "if [ ! -d .hve-core ]; then git clone --depth 1 https://github.com/microsoft/hve-core.git .hve-core; fi; if [ -d .hve-core/.github/plugins/base/skills ]; then echo '✅ HVE Core ready'; else echo '⚠️ HVE Core missing'; fi",
+  "postCreateCommand": "if [ ! -d .hve-core ]; then git clone --depth 1 https://github.com/microsoft/hve-core.git .hve-core; fi; if [ -d .hve-core/plugins/base/skills ]; then echo '✅ HVE Core ready'; else echo '⚠️ HVE Core missing'; fi",
 
   "postStartCommand": "cd .hve-core && git pull --ff-only 2>/dev/null || echo 'Update skipped'"
 }
@@ -257,7 +257,7 @@ To always get the latest version on rebuild:
 For the clone option:
 
 ```bash
-ls .hve-core/.github/plugins/base/skills
+ls .hve-core/plugins/base/skills
 ```
 
 #### Check postCreateCommand ran
@@ -278,7 +278,7 @@ gh auth status
 
 If the clone exists but its skills do not appear, check `.github/copilot/settings.json`:
 
-* Use relative paths inside the checkout, such as `.hve-core/.github/plugins/base/skills`. Absolute paths such as `/workspaces/hve-core/.github/plugins/base/skills` are rejected.
+* Use relative paths inside the checkout, such as `.hve-core/plugins/base/skills`. Absolute paths such as `/workspaces/hve-core/plugins/base/skills` are rejected.
 * Trust the workspace folder. Declared folders load only in a trusted workspace.
 * Switch to the plugin defaults if you need path-specific instructions. Loading them from declared folders is not confirmed.
 

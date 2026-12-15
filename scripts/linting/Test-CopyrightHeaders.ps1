@@ -91,8 +91,8 @@ Import-Module (Join-Path $PSScriptRoot "../lib/Modules/CopyrightHeader.psm1") -F
 $script:DefaultFileExtensions = @('*.ps1', '*.psm1', '*.psd1', '*.sh', '*.py', '*.js', '*.mjs', '*.mts', '*.cjs', '*.ts', '*.tsx', '*.jsx')
 
 # Canonical default exclusions shared between script-level param and Invoke-CopyrightHeaderCheck.
-# Root-anchored '^plugins/' excludes generated root plugin output without excluding .github/plugins/**.
-$DefaultExcludePaths = @('node_modules', '.git', 'vendor', 'logs', '.venv', '.copilot-tracking', '^plugins/', '.docusaurus')
+# Focused plugin source files are first-party code and remain in the scan.
+$DefaultExcludePaths = @('node_modules', '.git', 'vendor', 'logs', '.venv', '.copilot-tracking', '.docusaurus')
 
 if (-not $PSBoundParameters.ContainsKey('ExcludePaths')) {
     $ExcludePaths = $DefaultExcludePaths

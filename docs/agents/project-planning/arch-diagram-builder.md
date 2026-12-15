@@ -11,7 +11,7 @@ keywords:
   - infrastructure as code
 ---
 
-The [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/planning/architecture/SKILL.md) is the recommended way to generate ASCII or Mermaid architecture diagrams from infrastructure source files. It is especially useful for ADRs, onboarding guides, and design reviews when you want a quick, text-based view of a system's structure.
+The [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) is the recommended way to generate ASCII or Mermaid architecture diagrams from infrastructure source files. It is especially useful for ADRs, onboarding guides, and design reviews when you want a quick, text-based view of a system's structure.
 
 ## When to Use This Skill
 

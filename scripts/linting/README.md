@@ -193,6 +193,7 @@ Purpose: Ensure consistent metadata across documentation.
 
 * Validates required frontmatter fields
 * Checks footer format and copyright notice
+* Includes focused plugin Markdown under `plugins/*/`
 * Supports changed files only mode
 * Configurable warnings-as-errors
 * Creates CI annotations for all issues
@@ -358,7 +359,7 @@ Purpose: Enforce ADR structure and content rules for architecture decision recor
 
 #### `Validate-SkillStructure.ps1`
 
-Validates the structural integrity of skill directories under `.github/skills/` and `.github/plugins/*/skills/`.
+Validates the structural integrity of skill directories under `.github/skills/` and `plugins/*/skills/`.
 
 Purpose: Ensure all skill packages comply with the agentskills.io specification and hve-core conventions.
 
@@ -379,7 +380,7 @@ Purpose: Ensure all skill packages comply with the agentskills.io specification 
 
 ##### Parameters
 
-* `-SkillsPath` (string) - Root path containing skill directories (default: `.github/skills`)
+* `-SkillsPath` (string) - Root path containing skill directories (default: `.github/skills`, with `plugins/*/skills` discovered alongside it)
 * `-WarningsAsErrors` (switch) - Treat warnings as errors
 * `-ChangedFilesOnly` (switch) - Validate only skills with changed files, plus repository-wide skill security classification coverage
 * `-BaseBranch` (string) - Git reference for changed file detection (default: `origin/main`)
@@ -509,7 +510,7 @@ Purpose: Enforce Python code quality standards across all Python skills in the r
 
 ##### Features
 
-* Discovers lint-eligible Python projects via `pyproject.toml`, excluding generated `plugins/` output, dependency trees, and the `scripts/tools/` locked tool environments, which hold no Python sources
+* Discovers lint-eligible Python projects via `pyproject.toml`, including focused plugin sources while excluding dependency trees and the `scripts/tools/` locked tool environments, which hold no Python sources
 * Resolves ruff per project: a project committing `uv.lock` must already provide a ruff binary matching the locked version, preferring its own `.venv` over a global install
 * Fails a project before running ruff when no exact-version binary is present, reporting the required version and `uv sync --locked` as the setup action; it never installs or synchronizes dependencies
 * Intentionally verifies existing environments while `Invoke-PythonTests.ps1` provisions before testing; devcontainer and coding-agent setup synchronize all lint-eligible locked projects, including `.github/hooks/shared/telemetry`
@@ -905,12 +906,12 @@ The directory includes the following 13 JSON schema files (plus `schema-mapping.
 * `root-community-frontmatter.schema.json`
 * `skill-frontmatter.schema.json`
 
-Skill-owned domain schemas live with their owning skills under `.github/plugins/`:
+Skill-owned domain schemas live with their owning skills under `plugins/`:
 
-* `adr-config.schema.json` and `adr-frontmatter.schema.json` in `.github/plugins/planning/skills/planning/architecture/assets/schemas/`
-* `rai-state.schema.json` in `.github/plugins/trust-and-safety/skills/rai/responsible-ai/assets/schemas/`
-* `security-state.schema.json` in `.github/plugins/trust-and-safety/skills/security/security/assets/schemas/`
-* `sssc-state.schema.json` in `.github/plugins/trust-and-safety/skills/security/supply-chain/assets/schemas/`
+* `adr-config.schema.json` and `adr-frontmatter.schema.json` in `plugins/planning/skills/architecture/assets/schemas/`
+* `rai-state.schema.json` in `plugins/trust-and-safety/skills/responsible-ai/assets/schemas/`
+* `security-state.schema.json` in `plugins/trust-and-safety/skills/security/assets/schemas/`
+* `sssc-state.schema.json` in `plugins/trust-and-safety/skills/supply-chain/assets/schemas/`
 
 ### Schema Mapping
 

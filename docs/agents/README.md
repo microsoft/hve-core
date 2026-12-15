@@ -18,20 +18,20 @@ estimated_reading_time: 5
 
 hve-core organizes specialized agents into functional groups. Each group combines agents, skills, and instruction files into cohesive workflows for specific engineering tasks.
 
-| Group                                     | Agents   | Complexity  | Documentation                                                                                                                                        |
-|-------------------------------------------|----------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| RPI Orchestration                         | 1        | High        | [RPI Documentation](../rpi/README.md)                                                                                                                |
-| [Code Review](#code-review)               | 3        | Medium      | [Code Review](code-review/README.md)                                                                                                                 |
-| [Backlog Management](#backlog-management) | 2 active | Very High   | [Backlog Management](backlog/README.md)                                                                                                              |
-| [Project Planning](#project-planning)     | 9        | Medium-High | [Project Planning](project-planning/README.md)                                                                                                       |
-| [Security Planning](#security-planning)   | 3 active | Very High   | [Security Planner](security/README.md), [SSSC Planner](sssc-planning/README.md)                                                                      |
-| [RAI Planning](#rai-planning)             | 1 active | Very High   | [RAI Planner](rai-planning/README.md)                                                                                                                |
-| [Data Science](#data-science)             | 5        | Medium      | Data Science                                                                                                                                         |
-| Experimental                              | 2        | Medium      | Experiment Designer                                                                                                                                  |
-| DevOps Quality                            | 1        | High        | Planned                                                                                                                                              |
-| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/documentation/documentation/SKILL.md) |
-| Infrastructure                            | 1        | Very High   | Planned                                                                                                                                              |
-| [Design Thinking](#design-thinking)       | 2        | High        | Active                                                                                                                                               |
+| Group                                     | Agents   | Complexity  | Documentation                                                                                                                  |
+|-------------------------------------------|----------|-------------|--------------------------------------------------------------------------------------------------------------------------------|
+| RPI Orchestration                         | 1        | High        | [RPI Documentation](../rpi/README.md)                                                                                          |
+| [Code Review](#code-review)               | 3        | Medium      | [Code Review](code-review/README.md)                                                                                           |
+| [Backlog Management](#backlog-management) | 2 active | Very High   | [Backlog Management](backlog/README.md)                                                                                        |
+| [Project Planning](#project-planning)     | 9        | Medium-High | [Project Planning](project-planning/README.md)                                                                                 |
+| [Security Planning](#security-planning)   | 3 active | Very High   | [Security Planner](security/README.md), [SSSC Planner](sssc-planning/README.md)                                                |
+| [RAI Planning](#rai-planning)             | 1 active | Very High   | [RAI Planner](rai-planning/README.md)                                                                                          |
+| [Data Science](#data-science)             | 5        | Medium      | Data Science                                                                                                                   |
+| Experimental                              | 2        | Medium      | Experiment Designer                                                                                                            |
+| DevOps Quality                            | 1        | High        | Planned                                                                                                                        |
+| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) |
+| Infrastructure                            | 1        | Very High   | Planned                                                                                                                        |
+| [Design Thinking](#design-thinking)       | 2        | High        | Active                                                                                                                         |
 
 ## RPI Orchestration
 

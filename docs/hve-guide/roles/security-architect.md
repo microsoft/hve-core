@@ -109,15 +109,15 @@ arguments.
 
 ## Key Skills and Workflows
 
-| Skill            | How to Invoke                                                | Purpose                                                            | Docs                                                         |
-|------------------|--------------------------------------------------------------|--------------------------------------------------------------------|--------------------------------------------------------------|
-| `security`       | `/security mode=planning\|review\|drift\|tm7\|code-scanning` | Security plans, STRIDE/TM7 models, defensive reviews, alert triage | [Security](../../reference/skills/security/)                 |
-| `supply-chain`   | `/supply-chain mode=posture\|planning\|vex`                  | OpenSSF/SLSA/SBOM posture and OpenVEX vulnerability triage         | [Supply Chain](../../reference/skills/security/supply-chain) |
-| `responsible-ai` | `/responsible-ai mode=planning\|review\|mural`               | NIST AI RMF 1.0 and EU AI Act governance and review                | [Responsible AI](../../reference/skills/rai/responsible-ai)  |
-| `privacy`        | `/privacy mode=planning\|review\|dpia\|retention`            | Data mapping, DPIA threshold gating, and Privacy by Design reviews | [Privacy](../../reference/skills/privacy/)                   |
-| `requirements`   | `/requirements mode=risk-register`                           | Component risk assessment and documentation                        | [Requirements](../../reference/skills/planning/requirements) |
-| `investigation`  | `/investigation mode=triage\|rca\|postmortem`                | Formal incident triage and RCA (direct `/slash` only)              | [Investigation](../../reference/skills/investigation/)       |
-| `rpi`            | `/rpi phase=research` or `/rpi phase=review`                 | Security-focused codebase research and plan acceptance review      | [RPI workflow](../../rpi/)                                   |
+| Skill            | How to Invoke                                                | Purpose                                                            | Docs                                                    |
+|------------------|--------------------------------------------------------------|--------------------------------------------------------------------|---------------------------------------------------------|
+| `security`       | `/security mode=planning\|review\|drift\|tm7\|code-scanning` | Security plans, STRIDE/TM7 models, defensive reviews, alert triage | [Security](../../reference/skills/security)             |
+| `supply-chain`   | `/supply-chain mode=posture\|planning\|vex`                  | OpenSSF/SLSA/SBOM posture and OpenVEX vulnerability triage         | [Supply Chain](../../reference/skills/supply-chain)     |
+| `responsible-ai` | `/responsible-ai mode=planning\|review\|mural`               | NIST AI RMF 1.0 and EU AI Act governance and review                | [Responsible AI](../../reference/skills/responsible-ai) |
+| `privacy`        | `/privacy mode=planning\|review\|dpia\|retention`            | Data mapping, DPIA threshold gating, and Privacy by Design reviews | [Privacy](../../reference/skills/privacy)               |
+| `requirements`   | `/requirements mode=risk-register`                           | Component risk assessment and documentation                        | [Requirements](../../reference/skills/requirements)     |
+| `investigation`  | `/investigation mode=triage\|rca\|postmortem`                | Formal incident triage and RCA (direct `/slash` only)              | [Investigation](../../reference/skills/investigation)   |
+| `rpi`            | `/rpi phase=research` or `/rpi phase=review`                 | Security-focused codebase research and plan acceptance review      | [RPI workflow](../../rpi/)                              |
 
 When isolation boundaries are required, these skills dispatch read-only guard-isolated subagents (`security-assessor`, `security-verifier`, `cve-reachability-assessor`, `privacy-control-assessor`, `rai-governance-assessor`, `evidence-collector`) automatically.
 

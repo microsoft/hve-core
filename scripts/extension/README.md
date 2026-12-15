@@ -128,7 +128,8 @@ registered core plugins and explicit shared support files.
 
 Purpose: Prove that a packaged VSIX contains the exact expected component and
 support bytes and no `experimentation`, test, canvas, or unexpected extra
-entries, even when `extension/.vscodeignore` allows broad directory globs.
+entries, even when `extension/templates/vsix.vscodeignore` allows broad
+directory globs.
 
 #### Parameters
 

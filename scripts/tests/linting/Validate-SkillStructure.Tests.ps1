@@ -1053,18 +1053,18 @@ description: 'A valid skill for integration testing'
         }
     }
 
-    Context 'Nested collection-based skill directories' {
-        It 'Returns 0 for a valid skill nested under a collection-id directory' {
-            $skillsDir = Join-Path $script:ValidationDir 'nested-valid'
-            $skillDir = Join-Path $skillsDir 'my-collection/my-nested-skill'
+    Context 'Focused plugin skill discovery' {
+        It 'Returns 0 for a valid flat skill below plugins/<pkg>/skills' {
+            $skillsDir = Join-Path $script:ValidationDir 'plugins/base/skills'
+            $skillDir = Join-Path $skillsDir 'my-flat-skill'
             New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
             $content = @"
 ---
-name: my-nested-skill
-description: 'A valid nested skill under a collection directory'
+name: my-flat-skill
+description: 'A valid flat focused-plugin skill'
 ---
 
-# My Nested Skill
+# My Flat Skill
 "@
             Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value $content
 
@@ -1073,7 +1073,7 @@ description: 'A valid nested skill under a collection directory'
                 return $script:ValidationDir
             } -ParameterFilter { $args[0] -eq 'rev-parse' }
 
-            $exitCode = Invoke-SkillStructureValidation -SkillsPath 'nested-valid'
+            $exitCode = Invoke-SkillStructureValidation -SkillsPath '.github/skills'
             $exitCode | Should -Be 0
         }
     }
@@ -2216,62 +2216,62 @@ Describe 'Skill security classification' -Tag 'Unit' {
     }
 
     It 'Rejects an entry whose status is neither exempt nor pending' {
-        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "ignored"}}}'
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a": {"status": "ignored"}}}'
         $result = Get-SkillSecurityClassification -Path $path
         ($result.Errors -join "`n") | Should -Match "status 'ignored'"
-        $result.Skills.ContainsKey('a/b') | Should -BeFalse
+        $result.Skills.ContainsKey('a') | Should -BeFalse
     }
 
     It 'Rejects an exempt entry without a reason' {
-        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "exempt", "reason": " "}}}'
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a": {"status": "exempt", "reason": " "}}}'
         $result = Get-SkillSecurityClassification -Path $path
         ($result.Errors -join "`n") | Should -Match 'exempt but has no reason'
     }
 
     It 'Rejects a pending entry without a positive integer issue number' {
-        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a/b": {"status": "pending", "issue": "3026"}, "a/c": {"status": "pending"}}}'
+        $path = New-ClassificationFile -Text '{"schemaVersion": 1, "skills": {"a": {"status": "pending", "issue": "3026"}, "b": {"status": "pending"}}}'
         $result = Get-SkillSecurityClassification -Path $path
         @($result.Errors | Where-Object { $_ -match 'pending but has no positive integer issue number' }).Count | Should -Be 2
     }
 
     It 'Fails a skill that ships scripts without a SECURITY.md or a classification entry' {
-        $dir = New-ClassifiedSkill -Key 'pkg/unclassified' -WithScript
+        $dir = New-ClassifiedSkill -Key 'unclassified' -WithScript
         $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{}
         $result.IsValid | Should -BeFalse
         ($result.Errors -join "`n") | Should -Match 'neither a SECURITY.md nor a skill security classification entry'
     }
 
     It 'Passes a skill that ships scripts and has a SECURITY.md' {
-        $dir = New-ClassifiedSkill -Key 'pkg/modeled' -WithScript -WithSecurityModel
+        $dir = New-ClassifiedSkill -Key 'modeled' -WithScript -WithSecurityModel
         $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{}
         ($result.Errors -join "`n") | Should -Not -Match 'classification'
     }
 
     It 'Passes a skill that ships scripts and is declared exempt' {
-        $dir = New-ClassifiedSkill -Key 'pkg/exempt' -WithScript
-        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/exempt' = @{ status = 'exempt'; reason = 'stdout only' } }
+        $dir = New-ClassifiedSkill -Key 'exempt' -WithScript
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'exempt' = @{ status = 'exempt'; reason = 'stdout only' } }
         ($result.Errors -join "`n") | Should -Not -Match 'classification'
     }
 
     It 'Passes a skill that ships scripts and has a pending model with an issue' {
-        $dir = New-ClassifiedSkill -Key 'pkg/pending' -WithScript
-        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/pending' = @{ status = 'pending'; issue = 42 } }
+        $dir = New-ClassifiedSkill -Key 'pending' -WithScript
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pending' = @{ status = 'pending'; issue = 42 } }
         ($result.Errors -join "`n") | Should -Not -Match 'classification'
     }
 
     It 'Fails a stale entry for a skill that now has a SECURITY.md' {
-        $dir = New-ClassifiedSkill -Key 'pkg/stale' -WithScript -WithSecurityModel
-        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'pkg/stale' = @{ status = 'pending'; issue = 42 } }
+        $dir = New-ClassifiedSkill -Key 'stale' -WithScript -WithSecurityModel
+        $result = Invoke-ClassifiedSkillCheck -Directory $dir -Entries @{ 'stale' = @{ status = 'pending'; issue = 42 } }
         $result.IsValid | Should -BeFalse
         ($result.Errors -join "`n") | Should -Match 'still listed as .pending.'
     }
 
     It 'Fails validation when the classification lists a path that is not a skill' {
         $repoRoot = Join-Path $script:ClassRoot 'repo-nonexistent'
-        $skillDir = Join-Path $repoRoot 'skills/pkg/real'
+        $skillDir = Join-Path $repoRoot 'skills/real'
         New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
         Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: real`ndescription: test`n---`n# S"
-        Set-Content -Path (Join-Path $repoRoot 'classification.json') -Value '{"schemaVersion": 1, "skills": {"pkg/ghost": {"status": "exempt", "reason": "gone"}}}' -NoNewline
+        Set-Content -Path (Join-Path $repoRoot 'classification.json') -Value '{"schemaVersion": 1, "skills": {"ghost": {"status": "exempt", "reason": "gone"}}}' -NoNewline
         Mock git {
             $global:LASTEXITCODE = 0
             return $repoRoot
@@ -2281,7 +2281,7 @@ Describe 'Skill security classification' -Tag 'Unit' {
 
         $exitCode | Should -Be 1
         $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
-        ($json.results | Where-Object { $_.skillName -eq 'skill-security-classification' }).errors | Should -Match "'pkg/ghost', which is not a skill directory"
+        ($json.results | Where-Object { $_.skillName -eq 'skill-security-classification' }).errors | Should -Match "'ghost', which is not a skill directory"
     }
 
     It 'Fails a missing classification file even when no skill changed' {
@@ -2304,7 +2304,7 @@ Describe 'Skill security classification' -Tag 'Unit' {
             function New-CoverageRepo {
                 param([string]$Name, [string]$ClassificationJson)
                 $root = Join-Path $script:ClassRoot $Name
-                foreach ($key in 'pkg/changed', 'other/unclassified') {
+                foreach ($key in 'changed', 'unclassified') {
                     $skillDir = Join-Path $root "skills/$key"
                     New-Item -ItemType Directory -Path (Join-Path $skillDir 'scripts') -Force | Out-Null
                     Set-Content -Path (Join-Path $skillDir 'SKILL.md') -Value "---`nname: $(Split-Path -Leaf $key)`ndescription: test`n---`n# S"
@@ -2316,7 +2316,7 @@ Describe 'Skill security classification' -Tag 'Unit' {
         }
 
         It 'Fails a skill in an unchanged collection that has no SECURITY.md or entry' {
-            $repoRoot = New-CoverageRepo -Name 'coverage-gap' -ClassificationJson '{"schemaVersion": 1, "skills": {"pkg/changed": {"status": "exempt", "reason": "stdout only"}}}'
+            $repoRoot = New-CoverageRepo -Name 'coverage-gap' -ClassificationJson '{"schemaVersion": 1, "skills": {"changed": {"status": "exempt", "reason": "stdout only"}}}'
             Mock git {
                 $global:LASTEXITCODE = 0
                 return $repoRoot
@@ -2328,11 +2328,11 @@ Describe 'Skill security classification' -Tag 'Unit' {
             $exitCode | Should -Be 1
             $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
             ($json.results | Where-Object { $_.skillName -eq 'skill-security-classification' }).errors |
-                Should -Match "'skills/other/unclassified' ships scripts but has neither"
+                Should -Match "'skills/unclassified' ships scripts but has neither"
         }
 
         It 'Passes when every skill is classified and no collection changed' {
-            $repoRoot = New-CoverageRepo -Name 'coverage-clean' -ClassificationJson '{"schemaVersion": 1, "skills": {"pkg/changed": {"status": "exempt", "reason": "stdout only"}, "other/unclassified": {"status": "pending", "issue": 42}}}'
+            $repoRoot = New-CoverageRepo -Name 'coverage-clean' -ClassificationJson '{"schemaVersion": 1, "skills": {"changed": {"status": "exempt", "reason": "stdout only"}, "unclassified": {"status": "pending", "issue": 42}}}'
             Mock git {
                 $global:LASTEXITCODE = 0
                 return $repoRoot
@@ -2345,12 +2345,12 @@ Describe 'Skill security classification' -Tag 'Unit' {
         }
 
         It 'Reports a changed skill once, on its own result rather than the classification result' {
-            $repoRoot = New-CoverageRepo -Name 'coverage-changed' -ClassificationJson '{"schemaVersion": 1, "skills": {"other/unclassified": {"status": "pending", "issue": 42}}}'
+            $repoRoot = New-CoverageRepo -Name 'coverage-changed' -ClassificationJson '{"schemaVersion": 1, "skills": {"unclassified": {"status": "pending", "issue": 42}}}'
             Mock git {
                 $global:LASTEXITCODE = 0
                 return $repoRoot
             } -ParameterFilter { $args[0] -eq 'rev-parse' }
-            Mock Get-ChangedSkillDirectories { return [string[]]@('pkg') }
+            Mock Get-ChangedSkillDirectories { return [string[]]@('changed') }
 
             $exitCode = Invoke-SkillStructureValidation -SkillsPath 'skills' -ChangedFilesOnly -SecurityClassificationPath 'classification.json' -OutputPath 'logs/results.json'
 
@@ -2358,7 +2358,7 @@ Describe 'Skill security classification' -Tag 'Unit' {
             $json = Get-Content (Join-Path $repoRoot 'logs/results.json') -Raw | ConvertFrom-Json
             $json.results | Where-Object { $_.skillName -eq 'skill-security-classification' } | Should -BeNullOrEmpty
             $allErrors = @($json.results | ForEach-Object { $_.errors })
-            @($allErrors | Where-Object { $_ -match "'skills/pkg/changed' ships scripts" }).Count | Should -Be 1
+            @($allErrors | Where-Object { $_ -match "'skills/changed' ships scripts" }).Count | Should -Be 1
         }
     }
 }

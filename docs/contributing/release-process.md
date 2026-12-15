@@ -90,7 +90,7 @@ requests carry only reviewed content:
   release-please config and manifest, `package.json`, `package-lock.json`,
   `extension/templates/package.template.json`, `plugin.json`, and
   `.github/plugin/marketplace.json`) unless the conflict is in a focused plugin
-  manifest (`.github/plugins/<pkg>/plugin.json`) whose previous promotion copy
+  manifest (`plugins/<pkg>/plugin.json`) whose previous promotion copy
   differs from its own previous source strictly in its top-level `version`
   field and whose resulting membership or deletion is confirmed by the selected
   source's `.github/plugin/marketplace.json`. Any unrelated content conflict,
@@ -323,7 +323,7 @@ prepares channel version metadata and changelog changes on its release branch:
 * Updated `package.json` and `package-lock.json` versions (both top-level
   `.version` and `packages[""].version`)
 * Updated `extension/templates/package.template.json` version
-* Updated root `plugin.json` and focused `.github/plugins/*/plugin.json` versions
+* Updated root `plugin.json` and focused `plugins/*/plugin.json` versions
 * Updated `.github/plugin/marketplace.json` metadata and plugin entry versions
 * Updated channel manifest
 * Updated `CHANGELOG.md`
@@ -393,7 +393,7 @@ git commit -m "docs: update installation guide"
 git commit -m "feat!: redesign configuration schema"
 ```
 
-For more details, see the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md).
+For more details, see the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/git-workflow/references/commit-message.md).
 
 ## For Maintainers
 

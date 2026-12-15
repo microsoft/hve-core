@@ -88,13 +88,13 @@ granularity, and GDPR privacy constraints for EU customer data.
 
 ## Key Skills and Workflows
 
-| Skill              | How to Invoke                                                                      | Purpose                                                                   | Docs                                                             |
-|--------------------|------------------------------------------------------------------------------------|---------------------------------------------------------------------------|------------------------------------------------------------------|
-| `data-science`     | `/data-science mode=coach\|feasibility\|analysis\|ml\|problem-framing\|experiment` | Coaching, feasibility studies, EDA notebooks, dashboards, ML, MVE         | [Data Science](../../reference/skills/data/data-science)         |
-| `data-engineering` | `/data-engineering mode=catalog\|dataops\|testing\|observability\|synth-data`      | `DS_CATALOG_V1` catalogs, DataOps pipelines, tests, drift, synthetic data | [Data Engineering](../../reference/skills/data/data-engineering) |
-| `ai-evaluation`    | `/ai-evaluation mode=scope\|generate\|validate\|review\|metrics`                   | AI-system evaluation dataset design and metric selection                  | [AI Evaluation](../../reference/skills/data/ai-evaluation)       |
-| `rpi`              | `/rpi phase=research` or `/rpi phase=plan`                                         | Data source research and analytics pipeline planning                      | [RPI workflow](../../rpi/)                                       |
-| `git-workflow`     | `/git-workflow mode=commit\|pr-github\|pr-ado`                                     | Conventional commits and pull requests                                    | [Git Workflow](../../reference/skills/git/git-workflow)          |
+| Skill              | How to Invoke                                                                      | Purpose                                                                   | Docs                                                        |
+|--------------------|------------------------------------------------------------------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------|
+| `data-science`     | `/data-science mode=coach\|feasibility\|analysis\|ml\|problem-framing\|experiment` | Coaching, feasibility studies, EDA notebooks, dashboards, ML, MVE         | [Data Science](../../reference/skills/data-science)         |
+| `data-engineering` | `/data-engineering mode=catalog\|dataops\|testing\|observability\|synth-data`      | `DS_CATALOG_V1` catalogs, DataOps pipelines, tests, drift, synthetic data | [Data Engineering](../../reference/skills/data-engineering) |
+| `ai-evaluation`    | `/ai-evaluation mode=scope\|generate\|validate\|review\|metrics`                   | AI-system evaluation dataset design and metric selection                  | [AI Evaluation](../../reference/skills/ai-evaluation)       |
+| `rpi`              | `/rpi phase=research` or `/rpi phase=plan`                                         | Data source research and analytics pipeline planning                      | [RPI workflow](../../rpi/)                                  |
+| `git-workflow`     | `/git-workflow mode=commit\|pr-github\|pr-ado`                                     | Conventional commits and pull requests                                    | [Git Workflow](../../reference/skills/git-workflow)         |
 
 Use repository-level instructions under `.github/instructions/` (or `pyproject.toml` and `ruff` configuration) when your team enforces project-specific Python and `uv` conventions.
 

@@ -40,7 +40,7 @@ The following agent types will likely be **rejected or closed automatically** be
 Agents that search for, gather, or discover information.
 
 * ❌ Reason: Existing agents already handle research and discovery workflows
-* ✅ Alternative: Use existing research-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing research-focused workflows under `plugins/` (such as `plugins/base/skills/rpi/`)
 
 #### Indexing or Referencing Agents
 
@@ -55,7 +55,7 @@ Agents that catalog, index, or create references to existing projects.
 Agents that plan work, break down tasks, or organize backlog items.
 
 * ❌ Reason: Existing agents already handle work planning and task organization
-* ✅ Alternative: Use existing planning-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing planning-focused workflows under `plugins/planning/` and `plugins/delivery/`
 
 #### Implementation Agents
 
@@ -78,7 +78,7 @@ These agent types are rejected because:
 When planning to submit an agent that falls into these categories:
 
 1. Question necessity: does your use case truly require a new agent, or can existing agents meet your needs?
-2. Review existing agents: examine `.github/agents/` to identify agents that already serve your purpose
+2. Review existing artifacts: examine `plugins/` and `.github/agents/` to identify agents or skills that already serve your purpose
 3. Check tool integration: verify whether the VS Code GitHub Copilot tools or MCP tools you need are already used by existing agents
 4. Consider enhancement over creation: if existing agents don't fully meet your requirements, evaluate whether your changes are generic enough to benefit all users and valuable enough to justify modifying the existing agent
 5. Propose enhancements: submit a PR to enhance an existing agent rather than creating a duplicate
@@ -107,17 +107,15 @@ Do not use a YAML array for `model` (for example, a list of fallback models). Co
 
 ### Location
 
-Agent files are typically organized in a package subdirectory by convention:
+Distributable guard-isolated subagents live directly under `plugins/<pkg>/agents/` using a flat layout with no category or `subagents/` subdirectory. Repository-maintainer-only agents live directly under `.github/agents/`:
 
 ```text
-.github/agents/{package-id}/
-├── your-agent-name.agent.md
-└── subagents/
-    └── your-subagent-name.agent.md
+plugins/<pkg>/agents/
+└── your-subagent-name.agent.md
 ```
 
 > [!NOTE]
-> Tracked agents beneath a `.github/agents/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked agents under `plugins/<pkg>/agents/` are included automatically when `npm run plugin:sync` derives focused `plugins/<pkg>/plugin.json` manifests and root `plugin.json` (excluding opt-in `plugins/experimentation/`).
 
 ### Naming Convention
 
@@ -286,7 +284,7 @@ Name the subagents an agent dispatches in its body, as [Subagents](#subagents) d
 
 ## Plugin Manifest Registration
 
-Distributable agents must use the canonical path `.github/agents/<package>/<subpath>/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json`.
+Distributable agents must use the canonical path `plugins/<pkg>/agents/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json` and adds `agents/<name>.agent.md` to `plugins/<pkg>/plugin.json`.
 
 Ensure every subagent the agent dispatches is also eligible for manifest inclusion. Update `docs/plugins/hve-core.md` when the user-visible agent surface changes, then run `npm run plugin:sync`, `npm run plugin:validate`, and `npm run docs:generate:check`.
 
@@ -323,7 +321,7 @@ At session start, before phase work, activate the `planner-identity` skill and r
 
 ## Subagents
 
-Subagents take isolated work from a parent agent. Place them under `.github/agents/{package-id}/subagents/` and set `user-invocable: false` so they stay out of the agent picker.
+Subagents take isolated work from a parent agent or skill. Place distributable subagents directly under `plugins/<pkg>/agents/` and set `user-invocable: false` so they stay out of the agent picker.
 
 * A parent starts a subagent with the `task` tool, which the `agent` alias grants. VS Code's Local harness called this tool `runSubagent`.
 * The parent names each subagent in its body by the subagent's `name` value. The tool dispatches by name, so nesting depth does not matter.
@@ -584,7 +582,7 @@ All checks **MUST** pass before merge.
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `.github/agents/{package-id}/` (the conventional location for agent files).
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `plugins/<pkg>/agents/` (such as `plugins/trust-and-safety/agents/` and `plugins/delivery/agents/`).
 
 ---
 

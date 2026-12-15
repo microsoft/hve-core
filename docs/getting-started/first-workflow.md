@@ -267,7 +267,7 @@ The four single-phase runs above separate research, planning, implementation,
 and review so you can inspect the evidence each phase produces.
 
 For day-to-day multi-phase work, invoke
-[`/rpi phase=full`](../reference/skills/rpi/) (`/hve-core:rpi phase=full` in
+[`/rpi phase=full`](../reference/skills/rpi) (`/hve-core:rpi phase=full` in
 VS Code with All, or `/hve-base:rpi phase=full` with `hve-base`). It
 coordinates the complete resumable lifecycle (Plan, Implement, Review, and
 Follow-up, plus optional Challenge, Research, Critique, and Refine) from one

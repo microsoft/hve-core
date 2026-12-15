@@ -20,7 +20,7 @@ estimated_reading_time: 7
 ---
 
 HVE Core delivers VEX (Vulnerability Exploitability eXchange) through the consolidated
-[`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/supply-chain/SKILL.md)
+[`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/SKILL.md)
 (`mode=vex`, dispatching `CVE Reachability Assessor` and `Security Finding Verifier`) and the
 `vex-detect` and `vex-draft` workflows (automated detection and drafting). Together they turn scanner
 noise into accountable answers: scanning dependencies for known vulnerabilities, enriching each from
@@ -98,7 +98,7 @@ The agent classifies each finding into a confidence band, and each band constrai
 | High                           | Vulnerable symbol on a reachable path    | `affected` with a remediation note                          |
 | Medium / Low / Vendor-disputed | Reachability ambiguous or undeterminable | `under_investigation` only                                  |
 
-The authoritative routing rules and forbidden-transition list live in the `supply-chain` skill. See the [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/supply-chain/references/vex/vex-generation.md).
+The authoritative routing rules and forbidden-transition list live in the `supply-chain` skill. See the [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/references/vex/vex-generation.md).
 
 ## Output
 

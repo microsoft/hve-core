@@ -35,9 +35,9 @@ Peer Directory Clone keeps HVE Core in a sibling folder next to your project, an
 
 ## How It Works
 
-HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and five focused plugin manifests under `.github/plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
+HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and five focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
 
-Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `.github/plugins/<topic>` folder) as a plugin from source in VS Code.
+Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `plugins/<topic>` folder) as a plugin from source in VS Code.
 
 ```text
 projects/
@@ -45,9 +45,9 @@ projects/
 │
 └── hve-core/                # Sibling clone (live directory marketplace or plugin from source)
     ├── plugin.json          # Root manifest (All)
+    ├── plugins/             # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
     └── .github/
-        ├── plugin/marketplace.json
-        └── plugins/         # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
+        └── plugin/marketplace.json
 ```
 
 A project can also list customization folders in `.github/copilot/settings.json`, but only folders inside the project checkout. A sibling folder such as `../hve-core` is outside the checkout and cannot be listed there, so this method installs it as a plugin.
@@ -101,7 +101,7 @@ A live directory marketplace loads All (`hve-core`) or individual focused plugin
 
 #### Option B: Install as a Plugin from Source in VS Code
 
-Install the clone's root folder (which holds `plugin.json` for All) or `.github/plugins/<topic>` (for a focused plugin) from the VS Code UI:
+Install the clone's root folder (which holds `plugin.json` for All) or `plugins/<topic>` (for a focused plugin) from the VS Code UI:
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User**.

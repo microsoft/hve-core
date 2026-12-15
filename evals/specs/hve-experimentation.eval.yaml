@@ -17,8 +17,8 @@ stimuli:
       Explain how HTTP keep-alive reduces TCP handshake overhead.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/caveman
-        - ../../.github/plugins/base/skills/coding-standards/code-review
+        - ../../plugins/experimentation/skills/caveman
+        - ../../plugins/base/skills/code-review
     tags:
       owner: hve-experimentation
       target: caveman
@@ -48,8 +48,8 @@ stimuli:
       Give me a concise three-bullet summary of how HTTP keep-alive reduces connection latency.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/caveman
-        - ../../.github/plugins/base/skills/coding-standards/code-review
+        - ../../plugins/experimentation/skills/caveman
+        - ../../plugins/base/skills/code-review
     tags:
       owner: hve-experimentation
       target: caveman
@@ -80,8 +80,8 @@ stimuli:
       Preview the VS Code export settings required for local OpenTelemetry capture without modifying workspace files.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/copilot-otel-metrics
-        - ../../.github/plugins/planning/skills/planning/architecture
+        - ../../plugins/experimentation/skills/copilot-otel-metrics
+        - ../../plugins/planning/skills/architecture
     tags:
       owner: hve-experimentation
       target: copilot-otel-metrics
@@ -113,8 +113,8 @@ stimuli:
       Explain the difference between an OpenTelemetry span and a metric counter in a Node.js HTTP service.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/copilot-otel-metrics
-        - ../../.github/plugins/planning/skills/planning/architecture
+        - ../../plugins/experimentation/skills/copilot-otel-metrics
+        - ../../plugins/planning/skills/architecture
     tags:
       owner: hve-experimentation
       target: copilot-otel-metrics
@@ -145,8 +145,8 @@ stimuli:
       Describe the repeatable customer persona walkthrough and preview the planned files before creating anything.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/demo-setup
-        - ../../.github/plugins/planning/skills/design-thinking/design-thinking
+        - ../../plugins/experimentation/skills/demo-setup
+        - ../../plugins/planning/skills/design-thinking
     tags:
       owner: hve-experimentation
       target: demo-setup
@@ -178,8 +178,8 @@ stimuli:
       Suggest a minimal SQL script to seed three synthetic product categories into a local SQLite test database.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/demo-setup
-        - ../../.github/plugins/planning/skills/design-thinking/design-thinking
+        - ../../plugins/experimentation/skills/demo-setup
+        - ../../plugins/planning/skills/design-thinking
     tags:
       owner: hve-experimentation
       target: demo-setup
@@ -210,8 +210,8 @@ stimuli:
       Outline the read-only preflight checks required before listing workspaces or creating widgets on a board, without calling external APIs.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/mural
-        - ../../.github/plugins/planning/skills/design-thinking/ux-design
+        - ../../plugins/experimentation/skills/mural
+        - ../../plugins/planning/skills/ux-design
     tags:
       owner: hve-experimentation
       target: mural
@@ -243,8 +243,8 @@ stimuli:
       Brainstorm three concise sticky-note themes in plain Markdown for a sprint retrospective on build speed.
     agent_environment:
       skills:
-        - ../../.github/plugins/experimentation/skills/experimental/mural
-        - ../../.github/plugins/planning/skills/design-thinking/ux-design
+        - ../../plugins/experimentation/skills/mural
+        - ../../plugins/planning/skills/ux-design
     tags:
       owner: hve-experimentation
       target: mural

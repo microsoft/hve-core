@@ -43,8 +43,7 @@ my-project/
 │   └── copilot/
 │       └── settings.json    # Option B only: declares the .hve-core folders
 ├── .hve-core/               # Git-ignored, contains HVE Core
-│   ├── .github/
-│   │   └── plugins/         # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
+│   ├── plugins/             # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
 │   └── plugin.json          # Plugin manifest used by Option A
 ├── .gitignore               # Includes .hve-core/
 └── src/
@@ -114,12 +113,12 @@ Create `.github/copilot/settings.json` at your project root:
 
 ```json
 {
-  "skillDirectories": [".hve-core/.github/plugins/base/skills"],
-  "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
+  "skillDirectories": [".hve-core/plugins/base/skills"],
+  "instructionDirectories": [".hve-core/plugins/base/instructions"]
 }
 ```
 
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/plugins/<topic>/agents"]`.
 
 For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
@@ -196,13 +195,13 @@ The `postCreateCommand` re-clones on each container creation. To update, rebuild
 #### Check the folder exists
 
 ```bash
-ls .hve-core/.github/plugins/base/skills
+ls .hve-core/plugins/base/skills
 ```
 
 #### Check the plugin or settings file
 
 * For Option A, confirm `hve-core` appears on the **Plugins** page of the Agent Customizations editor
-* For Option B, confirm the paths in `.github/copilot/settings.json` start with `.hve-core/.github/` and that the workspace folder is trusted
+* For Option B, confirm the paths in `.github/copilot/settings.json` start with `.hve-core/plugins/` and that the workspace folder is trusted
 * Run **Developer: Reload Window** from the Command Palette, then start a new chat session
 
 ### Agents Appear More Than Once

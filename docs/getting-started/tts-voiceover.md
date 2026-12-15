@@ -34,7 +34,7 @@ This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML
 ### Install Dependencies
 
 ```bash
-cd .github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover
+cd plugins/planning/skills/presentation-media-production/scripts/voiceover
 uv sync
 ```
 
@@ -144,7 +144,7 @@ content/
 
 ## Related Resources
 
-* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/media/presentation-media-production/SKILL.md): Full skill reference with parameters and SSML template details
+* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/presentation-media-production/SKILL.md): Full skill reference with parameters and SSML template details
 * [Contributing Skills](../contributing/skills): Guidelines for contributing skills to HVE Core
 
 ---

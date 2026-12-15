@@ -58,10 +58,7 @@ projects/
 │   └── .gitignore                 # Lists .hve-core/
 │
 └── hve-core/                      # Peer directory on HOST
-    └── .github/
-        ├── agents/
-        ├── instructions/
-        └── skills/
+    └── plugins/                   # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
 
 Inside Container (after rebuild):
 /workspaces/
@@ -181,12 +178,12 @@ After the rebuild, create `.github/copilot/settings.json` in your project, or ad
 
 ```json
 {
-  "skillDirectories": [".hve-core/.github/plugins/base/skills"],
-  "instructionDirectories": [".hve-core/.github/plugins/base/instructions"]
+  "skillDirectories": [".hve-core/plugins/base/skills"],
+  "instructionDirectories": [".hve-core/plugins/base/instructions"]
 }
 ```
 
-This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/.github/plugins/<topic>/agents"]`.
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/plugins/<topic>/agents"]`.
 
 For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
 
@@ -212,7 +209,7 @@ How this route behaves inside a container is not confirmed, so check that `hve-c
 
 ```bash
 # From the project folder
-ls .hve-core/.github/plugins/base/skills
+ls .hve-core/plugins/base/skills
 ```
 
 ## Complete Devcontainer Example
@@ -258,7 +255,7 @@ Every container that uses the mount sees the new files without a rebuild. Run **
 
 ```bash
 # On host, not in container
-ls /path/to/projects/hve-core/.github
+ls /path/to/projects/hve-core/plugins
 ```
 
 ### Container Fails to Start
@@ -278,12 +275,12 @@ ls /path/to/projects/hve-core/.github
 
 ```bash
 # Inside container, from the project folder
-ls .hve-core/.github/plugins/base/skills
+ls .hve-core/plugins/base/skills
 ```
 
 #### Check the settings file
 
-Declared paths must be relative folders inside the checkout, such as `.hve-core/.github/plugins/base/skills`. Absolute container paths such as `/workspaces/hve-core/.github/plugins/base/skills` are rejected. The workspace folder must also be trusted.
+Declared paths must be relative folders inside the checkout, such as `.hve-core/plugins/base/skills`. Absolute container paths such as `/workspaces/hve-core/plugins/base/skills` are rejected. The workspace folder must also be trusted.
 
 ### Path-Specific Instructions Not Applied
 

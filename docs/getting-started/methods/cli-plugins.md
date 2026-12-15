@@ -173,7 +173,7 @@ For a Git URL, VS Code clones the repository and installs the plugin. A plugin i
 For a remote branch catalog, register `microsoft/hve-core#<branch-or-commit>` in a separate CLI profile and browse the `hve-core` marketplace. To check a local topic **without installing it**, start outside the checkout and run:
 
 ```bash
-copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/delivery skill list --json
+copilot --plugin-dir /absolute/path/to/hve-core/plugins/delivery skill list --json
 ```
 
 Check `source: "plugin"` and its path. Point `--plugin-dir` at the repository root to test All. VS Code uses separate workspace location settings inside the `hve-core` checkout, and those settings do not configure the standalone CLI.

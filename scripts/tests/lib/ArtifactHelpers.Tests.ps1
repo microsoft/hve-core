@@ -403,6 +403,11 @@ Describe 'Get-ArtifactKey' -Tag 'Unit' {
             Should -BeExactly 'security/vex/rules'
     }
 
+    It 'Strips the package root from plugin instructions' {
+        Get-ArtifactKey -Kind 'instruction' -Path 'plugins/base/instructions/hve-builder.instructions.md' |
+            Should -BeExactly 'hve-builder'
+    }
+
     Context 'when the kind has no dedicated rule' {
         It 'Strips a suffix matching the kind' {
             Get-ArtifactKey -Kind 'chatmode' -Path '.github/chatmodes/demo/planner.chatmode.md' | Should -BeExactly 'planner'
@@ -592,6 +597,7 @@ Describe 'Artifact path predicates' -Tag 'Unit' {
             @{ Path = '.github/prompts/ado/commit.prompt.md' }
             @{ Path = '.github/hooks/hve-core/hooks.json' }
             @{ Path = '.github/skills/rpi/rpi-plan' }
+            @{ Path = 'plugins/base/skills/rpi' }
         ) {
             Test-HveCoreRepoRelativePath -Path $Path | Should -BeFalse
         }
@@ -614,6 +620,10 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
             '.github/skills/demo/packaged-skill/SKILL.md'
             '.github/hooks/demo/hooks.json'
             '.github/hooks/demo/extra.json'
+            'plugins/demo/agents/plugin.agent.md'
+            'plugins/demo/prompts/plugin.prompt.md'
+            'plugins/demo/instructions/plugin.instructions.md'
+            'plugins/demo/skills/plugin-skill/SKILL.md'
         )
 
         # Sentinels that discovery must exclude; each one would otherwise match a discovery glob.
@@ -625,6 +635,8 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
             '.github/skills/orphan-skill/SKILL.md'
             '.github/skills/demo/deprecated/retired-skill/SKILL.md'
             '.github/hooks/demo/nested/implementation.json'
+            'plugins/demo/agents/nested/not-flat.agent.md'
+            'plugins/demo/skills/topic/not-flat/SKILL.md'
         )
 
         foreach ($relativePath in ($script:IncludedPaths + $script:SentinelPaths)) {
@@ -638,15 +650,15 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
     }
 
     It 'Plants every sentinel on disk so exclusions are not vacuous' {
-        $script:SentinelPaths | Should -HaveCount 7
+        $script:SentinelPaths | Should -HaveCount 9
         foreach ($relativePath in $script:SentinelPaths) {
             Test-Path -LiteralPath (Join-Path $script:DiscoveryRoot $relativePath) |
                 Should -BeTrue -Because "sentinel '$relativePath' must exist for its exclusion to be meaningful"
         }
     }
 
-    It 'Returns exactly the six distributable artifacts' {
-        $script:Discovered | Should -HaveCount 6
+    It 'Returns exactly the distributable artifacts' {
+        $script:Discovered | Should -HaveCount 10
     }
 
     It 'Returns the distributable paths in canonical form' {
@@ -657,6 +669,10 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
                 '.github/instructions/demo/packaged.instructions.md'
                 '.github/prompts/demo/packaged.prompt.md'
                 '.github/skills/demo/packaged-skill'
+                'plugins/demo/agents/plugin.agent.md'
+                'plugins/demo/instructions/plugin.instructions.md'
+                'plugins/demo/prompts/plugin.prompt.md'
+                'plugins/demo/skills/plugin-skill'
             ) -join "`n")
     }
 
@@ -666,6 +682,10 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
         @{ Path = '.github/instructions/demo/packaged.instructions.md'; Kind = 'instruction' }
         @{ Path = '.github/skills/demo/packaged-skill'; Kind = 'skill' }
         @{ Path = '.github/hooks/demo/hooks.json'; Kind = 'hook' }
+        @{ Path = 'plugins/demo/agents/plugin.agent.md'; Kind = 'agent' }
+        @{ Path = 'plugins/demo/prompts/plugin.prompt.md'; Kind = 'prompt' }
+        @{ Path = 'plugins/demo/instructions/plugin.instructions.md'; Kind = 'instruction' }
+        @{ Path = 'plugins/demo/skills/plugin-skill'; Kind = 'skill' }
     ) {
         $match = @($script:Discovered | Where-Object { $_.path -eq $Path })
         $match | Should -HaveCount 1
@@ -693,10 +713,39 @@ Describe 'Get-ArtifactFiles' -Tag 'Unit' {
         @($script:Discovered | Where-Object { $_.kind -eq 'hook' }) | Should -HaveCount 2
     }
 
+    It 'Excludes non-flat plugin component <Path>' -ForEach @(
+        @{ Path = 'plugins/demo/agents/nested/not-flat.agent.md' }
+        @{ Path = 'plugins/demo/skills/topic/not-flat' }
+    ) {
+        $script:DiscoveredPaths | Should -Not -Contain $Path
+    }
+
     It 'Returns nothing for a repository without a .github directory' {
         $emptyRoot = Join-Path $TestDrive 'empty-repo'
         New-Item -ItemType Directory -Path $emptyRoot -Force | Out-Null
         @(Get-ArtifactFiles -RepoRoot $emptyRoot) | Should -HaveCount 0
+    }
+}
+
+Describe 'Resolve-CanonicalArtifactPath' -Tag 'Unit' {
+    It 'Resolves a focused plugin path from the root plugins directory' {
+        $repo = Join-Path $TestDrive 'canonical-repo'
+        $file = Join-Path $repo 'plugins/base/skills/hve-builder/SKILL.md'
+        New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $file -Value '# Skill' -Encoding UTF8
+
+        Resolve-CanonicalArtifactPath -RepoRoot $repo -Path 'plugins/base/skills/hve-builder/SKILL.md' |
+            Should -BeExactly $file
+    }
+
+    It 'Maps a legacy package path to the root plugins location' {
+        $repo = Join-Path $TestDrive 'legacy-repo'
+        $file = Join-Path $repo 'plugins/base/skills/hve-builder/SKILL.md'
+        New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $file -Value '# Skill' -Encoding UTF8
+
+        Resolve-CanonicalArtifactPath -RepoRoot $repo -Path '.github/plugins/base/skills/hve-builder/SKILL.md' |
+            Should -BeExactly $file
     }
 }
 

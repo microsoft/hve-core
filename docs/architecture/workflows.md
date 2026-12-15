@@ -250,7 +250,7 @@ flowchart LR
 
 The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. The `change-range` job runs `Select-ChangedWork.ps1` to preselect only affected project directories for dynamic matrix jobs (`python-lint`, `pytest`, `fuzz-tests`, `pip-audit`, `node-tests`) and to gate `eval-contracts` on eval, plugin, or linting changes while failing safe to full validation on invalid ranges or full-mode events.
 
-For Node projects, discovery inspects skill directories under `.github/skills` and `.github/plugins/*/skills`, extension directories under `.github/extensions` and `.github/plugins/*/extensions`, `scripts/linting/workflow-validator`, and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`).
+For Node projects, discovery inspects skill directories under `.github/skills` and `plugins/*/skills`, extension directories under `.github/extensions` and `plugins/*/extensions`, `scripts/linting/workflow-validator`, and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`).
 While `node-tests` defaults to running only when JS-family files change, slide decks and `presentation-media-production` supply a custom `changed-paths-pattern` to also trigger on HTML, CSS, and JSON source changes.
 
 The validation jobs are not the merge gate: `pr-validation-success` lists every one of them in its `needs:` and is the single check branch protection requires, so it fails if any of them fails or is skipped. `gate-completeness-check` runs `Test-PrValidationGate.ps1 -FailOnViolation` to enforce that the `needs:` list stays in sync with the job set, so a newly added job cannot silently bypass the gate.
@@ -351,7 +351,7 @@ Both channels publish their draft with a release GitHub App token. The
 resulting `published` event triggers a separate Marketplace workflow, which
 consumes only the VSIX from that published GitHub release and does not rebuild.
 Main is not part of either release completion graph. It remains a ref-less
-development-tip channel sourced from canonical `.github` content and is not
+development-tip channel sourced from canonical `plugins/` content and is not
 updated by release completion. Release branches, immutable tags, and published
 releases own release state and history.
 
@@ -368,7 +368,7 @@ evidence, platform assurance mapping, and qualified human review before making
 that claim.
 
 The `microsoft/hve-core` plugin registration sources canonical content from
-`.github` through the main catalog. An explicit marketplace refresh and plugin
+`plugins/` through the main catalog. An explicit marketplace refresh and plugin
 update are required for that catalog, which has no release gate or release
 attestation. Each push to `main` publishes an unattested dependency SBOM,
 described in
@@ -500,7 +500,7 @@ Workflows invoke validation through npm scripts defined in `package.json`:
 | `lint:dependency-pinning`        | `Test-DependencyPinning.ps1`                                                      | dependency-pinning-scan.yml       |
 | `audit:npm`                      | `audit-ci --config audit-ci.json`                                                 | pr-validation.yml                 |
 | `test:py`                        | `Invoke-PythonTests.ps1` (`uv run pytest`)                                        | pytest-tests.yml                  |
-| `test:extensions`                | `node --test` for `.github/extensions` and `.github/plugins/*/extensions`         | node-tests.yml                    |
+| `test:extensions`                | `node --test` for `.github/extensions` and `plugins/*/extensions`                 | node-tests.yml                    |
 | `test:slides`                    | `node --test` for `presentation-media-production` slide tests                     | node-tests.yml                    |
 | `test:code-review`               | `node --test` for `code-review` skill and canvas tests                            | node-tests.yml                    |
 | `test:a11y:contracts`            | `node --test` for `accessibility` runtime runner contract tests                   | pr-validation.yml                 |
@@ -516,7 +516,7 @@ Extension preparation is channel-neutral: only `Package-Extension.ps1` accepts `
 `npm run lint:py` runs the same command set as `python-lint.yml`: `ruff check` followed by the non-mutating `ruff format --check`. Execution conditions still differ in three ways:
 
 * Provisioning: the hosted lane runs `uv sync --locked` itself. The local lint runner intentionally verifies rather than provisions, while `test:py` provisions before testing. A locked project without the exact ruff version fails before ruff executes and reports `uv sync --locked` as the setup action. Devcontainer and coding-agent setup synchronize every lint-eligible project with `uv sync --locked`.
-* Project scope: local discovery covers directories containing a `pyproject.toml` under `.github/plugins/**/skills/**` and `.github/skills/**` except dependency trees and the `scripts/tools/` locked tool environments, which hold no Python sources. The per-PR and weekly matrices also skip `scripts/tools/`.
+* Project scope: local discovery covers directories containing a `pyproject.toml` under `plugins/*/skills/**` and `.github/skills/**` except dependency trees and the `scripts/tools/` locked tool environments, which hold no Python sources. The per-PR and weekly matrices also skip `scripts/tools/`.
 * Execution gate: the hosted lane defaults to running only when a pull request changes `.py` or `.pyi` files, while the local lane always scans every discovered project.
 
 ## Related Documentation

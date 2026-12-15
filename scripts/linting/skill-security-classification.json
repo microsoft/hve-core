@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
   "skills": {
-    "data/ai-evaluation": {
+    "ai-evaluation": {
       "status": "exempt",
       "reason": "Validates an operator-authored evaluation dataset with strict JSON and CSV parsers and writes only to stdout; no network, credentials, or subprocess."
     },
-    "data/data-engineering": {
+    "data-engineering": {
       "status": "pending",
       "issue": 3027
     },
-    "data/data-science": {
+    "data-science": {
       "status": "exempt",
       "reason": "Validates an operator-authored feasibility study and handoff with a SafeLoader-based YAML loader under a 5 MB input cap and writes only to stdout; no network, credentials, or subprocess."
     },
-    "hve-core/hve-builder": {
+    "hve-builder": {
       "status": "exempt",
       "reason": "Reads operator-authored artifacts and a corpus that follows the shipped template, runs a fixed safety-lint script, and writes only to its declared eval output paths; no network or credentials."
     },
-    "planning/architecture": {
+    "architecture": {
       "status": "exempt",
       "reason": "Reads operator-supplied ADR templates/records and DS_CATALOG_V1 catalogs under a 5 MB cap, writes ADRs within declared allow-roots or ERDs to stdout, and reports redacted previews only; no network or subprocess."
     }

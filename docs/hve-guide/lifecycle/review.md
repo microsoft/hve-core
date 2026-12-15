@@ -115,7 +115,7 @@ each open item.
 Review a Copilot customization artifact with `/hve-builder`:
 
 ```text
-/hve-builder mode=review targets=.github/plugins/base/skills/rpi/rpi/SKILL.md
+/hve-builder mode=review targets=plugins/base/skills/rpi/SKILL.md
 Evaluate activation, lifecycle routing, review requirements, and host
 compatibility.
 ```

@@ -13,7 +13,7 @@ keywords:
 ---
 
 The standards perspective has no report template of its own. It writes the shared Code Review worker result under the `functional` vector, and Code Review renders every active perspective into one `review.md`.
-The `code-review` [review contract](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md) defines the result and finding fields, and [`code-review/references/standards.md`](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/references/standards.md) defines how standards criteria are selected and cited.
+The `code-review` [review contract](https://github.com/microsoft/hve-core/blob/main/plugins/base/skills/code-review/references/review-contract.md) defines the result and finding fields, and [`code-review/references/standards.md`](https://github.com/microsoft/hve-core/blob/main/plugins/base/skills/code-review/references/standards.md) defines how standards criteria are selected and cited.
 
 ## How standards results use the contract
 

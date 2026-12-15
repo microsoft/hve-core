@@ -80,7 +80,7 @@ function assertSafeManifestReference(pluginDir, reference, label) {
 }
 
 function readPluginManifest(repoRoot, pluginName) {
-  const pluginDir = resolve(repoRoot, ".github", "plugins", pluginName);
+  const pluginDir = resolve(repoRoot, "plugins", pluginName);
   const manifestPath = join(pluginDir, "plugin.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   if (!isRecord(manifest)) {

@@ -110,15 +110,15 @@ automatic failover, and encryption at rest.
 
 ## Key Skills and Workflows
 
-| Skill           | How to Invoke                                                    | Purpose                                                             | Docs                                                               |
-|-----------------|------------------------------------------------------------------|---------------------------------------------------------------------|--------------------------------------------------------------------|
-| `investigation` | `/investigation mode=triage\|rca\|postmortem`                    | Formal incident triage, RCA, and postmortems (direct `/slash` only) | [Investigation](../../reference/skills/investigation/)             |
-| `rpi`           | `/rpi phase=research\|plan\|implement\|review\|full`             | Structured infrastructure investigation, planning, and delivery     | [RPI workflow](../../rpi/)                                         |
-| `code-review`   | `/code-review`                                                   | Pull request review for infrastructure changes with optional canvas | [Code Review](../../reference/skills/coding-standards/code-review) |
-| `security`      | `/security mode=planning\|review\|drift\|tm7`                    | Infrastructure security planning and threat modeling                | [Security](../../reference/skills/security/)                       |
-| `supply-chain`  | `/supply-chain mode=posture\|planning\|vex`                      | Supply chain security assessment and OpenVEX triage                 | [Supply Chain](../../reference/skills/security/supply-chain)       |
-| `architecture`  | `/architecture mode=slo\|telemetry\|review`                      | SLO budgets, load testing, and OpenTelemetry foundations            | [Architecture](../../reference/skills/planning/architecture)       |
-| `git-workflow`  | `/git-workflow mode=commit\|merge\|pr-github\|pr-ado\|build-ado` | Conventional commits, merges, PRs, and build status                 | [Git Workflow](../../reference/skills/git/git-workflow)            |
+| Skill           | How to Invoke                                                    | Purpose                                                             | Docs                                                  |
+|-----------------|------------------------------------------------------------------|---------------------------------------------------------------------|-------------------------------------------------------|
+| `investigation` | `/investigation mode=triage\|rca\|postmortem`                    | Formal incident triage, RCA, and postmortems (direct `/slash` only) | [Investigation](../../reference/skills/investigation) |
+| `rpi`           | `/rpi phase=research\|plan\|implement\|review\|full`             | Structured infrastructure investigation, planning, and delivery     | [RPI workflow](../../rpi/)                            |
+| `code-review`   | `/code-review`                                                   | Pull request review for infrastructure changes with optional canvas | [Code Review](../../reference/skills/code-review)     |
+| `security`      | `/security mode=planning\|review\|drift\|tm7`                    | Infrastructure security planning and threat modeling                | [Security](../../reference/skills/security)           |
+| `supply-chain`  | `/supply-chain mode=posture\|planning\|vex`                      | Supply chain security assessment and OpenVEX triage                 | [Supply Chain](../../reference/skills/supply-chain)   |
+| `architecture`  | `/architecture mode=slo\|telemetry\|review`                      | SLO budgets, load testing, and OpenTelemetry foundations            | [Architecture](../../reference/skills/architecture)   |
+| `git-workflow`  | `/git-workflow mode=commit\|merge\|pr-github\|pr-ado\|build-ado` | Conventional commits, merges, PRs, and build status                 | [Git Workflow](../../reference/skills/git-workflow)   |
 
 Add repository-owned IaC instructions under `.github/instructions/` when your organization enforces custom Terraform, Bicep, or shell deployment rules alongside HVE Core's telemetry and security skills.
 

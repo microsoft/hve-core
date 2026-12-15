@@ -177,11 +177,12 @@ function Get-WorkingFocusedManifestPaths {
         '-z'
         '--'
         '.github/plugins'
+        'plugins'
     )
     [string[]]$trackedEntries = Get-NulDelimitedValue -Content $trackedOutput
     $tracked = @(
         $trackedEntries |
-            Where-Object { $_ -cmatch '^\.github/plugins/[^/]+/plugin\.json$' }
+            Where-Object { $_ -cmatch '^(?:plugins/[^/]+|\.github/plugins/[^/]+)/plugin\.json$' }
     )
     foreach ($path in $tracked) {
         if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $path) -PathType Leaf)) {
@@ -190,12 +191,16 @@ function Get-WorkingFocusedManifestPaths {
     }
 
     $disk = [System.Collections.Generic.List[string]]::new()
-    $pluginsRoot = Join-Path $RepoRoot '.github/plugins'
-    if (Test-Path -LiteralPath $pluginsRoot -PathType Container) {
-        foreach ($directory in (Get-ChildItem -LiteralPath $pluginsRoot -Directory -Force)) {
-            $manifest = Join-Path $directory.FullName 'plugin.json'
-            if (Test-Path -LiteralPath $manifest -PathType Leaf) {
-                $disk.Add(".github/plugins/$($directory.Name)/plugin.json")
+    foreach ($root in @(
+            [pscustomobject]@{ Relative = 'plugins'; Full = (Join-Path $RepoRoot 'plugins') }
+            [pscustomobject]@{ Relative = '.github/plugins'; Full = (Join-Path $RepoRoot '.github/plugins') }
+        )) {
+        if (Test-Path -LiteralPath $root.Full -PathType Container) {
+            foreach ($directory in (Get-ChildItem -LiteralPath $root.Full -Directory -Force)) {
+                $manifest = Join-Path $directory.FullName 'plugin.json'
+                if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+                    $disk.Add("$($root.Relative)/$($directory.Name)/plugin.json")
+                }
             }
         }
     }

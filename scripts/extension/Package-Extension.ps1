@@ -238,9 +238,9 @@ function Get-PreparedSourceRoots {
 
     $roots = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $propertyShape = [ordered]@{
-        chatAgents       = '^\.github/(?:plugins/[^/]+/)?agents/[^/]+/.+\.agent\.md$'
-        chatPromptFiles  = '^\.github/(?:plugins/[^/]+/)?prompts/[^/]+/.+\.prompt\.md$'
-        chatInstructions = '^\.github/(?:plugins/[^/]+/)?instructions/[^/]+/.+\.instructions\.md$'
+        chatAgents       = '^plugins/[^/]+/agents/[^/]+\.agent\.md$'
+        chatPromptFiles  = '^plugins/[^/]+/prompts/[^/]+\.prompt\.md$'
+        chatInstructions = '^plugins/[^/]+/instructions/[^/]+\.instructions\.md$'
     }
     foreach ($property in $propertyShape.Keys) {
         foreach ($item in @($PackageJson.contributes.$property)) {
@@ -255,7 +255,7 @@ function Get-PreparedSourceRoots {
     foreach ($skill in @($PackageJson.contributes.chatSkills)) {
         if ($skill.path) {
             $path = ([string]$skill.path -replace '^\./', '')
-            if (-not (Test-PreparedContributionPath -Path $path -Shape '^\.github/(?:plugins/[^/]+/)?skills/[^/]+/[^/]+/SKILL\.md$')) {
+            if (-not (Test-PreparedContributionPath -Path $path -Shape '^plugins/[^/]+/skills/[^/]+/SKILL\.md$')) {
                 throw "Prepared chatSkills contribution '$path' is not a contained artifact path."
             }
             [void]$roots.Add(((Split-Path -Parent $path) -replace '\\', '/'))
@@ -341,7 +341,7 @@ function Get-VscePackageArguments {
         [Parameter(Mandatory = $false)] [switch]$PreRelease
     )
 
-    $arguments = @('package', '--no-dependencies')
+    $arguments = @('package', '--no-dependencies', '--ignoreFile', 'templates/vsix.vscodeignore')
     if ($PreRelease) { $arguments += '--pre-release' }
     return [string[]]$arguments
 }
@@ -428,7 +428,7 @@ function Remove-PackagingArtifacts {
         [Parameter(Mandatory = $true)] [string]$ExtensionDirectory
     )
 
-    foreach ($directory in @('.github', 'docs', 'scripts')) {
+    foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
         $path = Join-Path $ExtensionDirectory $directory
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }

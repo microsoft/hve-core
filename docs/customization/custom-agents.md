@@ -34,14 +34,12 @@ description: "Reviews pull request changes for style, correctness, and security 
 
 More complex agents add `tools`, `skills`, `model`, and invocation fields such as `user-invocable` and `disable-model-invocation`. See the [Frontmatter Reference](#frontmatter-reference) section for the complete field set.
 
-Agent files live in `.github/agents/{package-id}/`. Subagents go in a `subagents/` subdirectory within their package folder. Copilot discovers `.github/agents` at any folder depth, so these folders need no settings:
+In a consumer repository, agent files live under `.github/agents/`. Copilot discovers `.github/agents` at any folder depth, so these folders need no settings (in HVE Core itself, distributable guard-isolated subagents live directly under `plugins/<pkg>/agents/` with a flat layout):
 
 ```text
 .github/agents/
-├── contoso/
-│   ├── code-reviewer.agent.md
-│   └── subagents/
-│       └── security-checker.agent.md
+├── code-reviewer.agent.md
+└── security-checker.agent.md
 ```
 
 ## Loading Skills and Instructions
@@ -81,7 +79,7 @@ Walk through improving the current Security Assessor subagent using `hve-builder
 ### Step 1: Identify the target and requirements
 
 ```text
-Security Assessor target: .github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md
+Security Assessor target: plugins/trust-and-safety/agents/security-assessor.agent.md
 Requirements: Preserve its read-only tool scope (`search`, `read`), return-only contract,
 and structured findings/report payload format.
 ```
@@ -90,7 +88,7 @@ and structured findings/report payload format.
 
 ```text
 Use hve-builder with mode=improve and
-targets=.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md.
+targets=plugins/trust-and-safety/agents/security-assessor.agent.md.
 Preserve its existing capability-bearing frontmatter and read-only review contract.
 ```
 

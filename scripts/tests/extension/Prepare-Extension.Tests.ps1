@@ -72,10 +72,10 @@ BeforeAll {
             name        = 'hve-core'
             description = 'Manifest fixture description advertises live canvases and plugin combinations'
             version     = '9.9.9'
-            agents      = @('.github/agents/labs/gamma.agent.md', '.github/agents/core/alpha.agent.md')
-            commands    = @('.github/prompts/core/build.prompt.md')
-            rules       = @('.github/instructions/core/style.instructions.md')
-            skills      = @('.github/skills/labs/probe', '.github/skills/core/toolkit')
+            agents      = @('plugins/base/agents/gamma.agent.md', 'plugins/base/agents/alpha.agent.md')
+            commands    = @('plugins/base/prompts/build.prompt.md')
+            rules       = @('plugins/base/instructions/style.instructions.md')
+            skills      = @('plugins/base/skills/probe', 'plugins/base/skills/toolkit')
             hooks       = '.github/hooks/core/session.json'
         }
     }
@@ -112,11 +112,11 @@ Describe 'Prepare-Extension component projection' -Tag 'Unit' {
         $script:Components = @(Get-PluginComponent -Manifest ([pscustomobject](Get-PluginManifestFixture)))
     }
 
-    It 'Maps <Field> entries to kind <Kind> under .github' -ForEach @(
-        @{ Field = 'agents'; Kind = 'agent'; Expected = @('.github/agents/labs/gamma.agent.md', '.github/agents/core/alpha.agent.md') }
-        @{ Field = 'commands'; Kind = 'prompt'; Expected = @('.github/prompts/core/build.prompt.md') }
-        @{ Field = 'rules'; Kind = 'instruction'; Expected = @('.github/instructions/core/style.instructions.md') }
-        @{ Field = 'skills'; Kind = 'skill'; Expected = @('.github/skills/labs/probe', '.github/skills/core/toolkit') }
+    It 'Maps <Field> entries to kind <Kind> under plugins' -ForEach @(
+        @{ Field = 'agents'; Kind = 'agent'; Expected = @('plugins/base/agents/gamma.agent.md', 'plugins/base/agents/alpha.agent.md') }
+        @{ Field = 'commands'; Kind = 'prompt'; Expected = @('plugins/base/prompts/build.prompt.md') }
+        @{ Field = 'rules'; Kind = 'instruction'; Expected = @('plugins/base/instructions/style.instructions.md') }
+        @{ Field = 'skills'; Kind = 'skill'; Expected = @('plugins/base/skills/probe', 'plugins/base/skills/toolkit') }
     ) {
         @($script:Components | Where-Object { $_.Kind -eq $Kind } | ForEach-Object { $_.SourcePath }) | Should -Be $Expected
     }
@@ -131,8 +131,8 @@ Describe 'Prepare-Extension component projection' -Tag 'Unit' {
     }
 
     It 'Skips empty manifest fields' {
-        $manifest = [pscustomobject]@{ agents = @('.github/agents/core/alpha.agent.md'); commands = @(); rules = $null; skills = @('') }
-        @(Get-PluginComponent -Manifest $manifest).SourcePath | Should -Be @('.github/agents/core/alpha.agent.md')
+        $manifest = [pscustomobject]@{ agents = @('plugins/base/agents/alpha.agent.md'); commands = @(); rules = $null; skills = @('') }
+        @(Get-PluginComponent -Manifest $manifest).SourcePath | Should -Be @('plugins/base/agents/alpha.agent.md')
     }
 
     It 'Rejects malformed <Field> path <Path>' -ForEach @(
@@ -158,22 +158,22 @@ Describe 'Prepare-Extension contributions' -Tag 'Unit' {
 
     It 'Emits the exact agent contribution inventory sorted by name' {
         @($script:Contributions.Agents.name) | Should -Be @('alpha', 'gamma')
-        @($script:Contributions.Agents.path) | Should -Be @('./.github/agents/core/alpha.agent.md', './.github/agents/labs/gamma.agent.md')
+        @($script:Contributions.Agents.path) | Should -Be @('./plugins/base/agents/alpha.agent.md', './plugins/base/agents/gamma.agent.md')
     }
 
     It 'Emits the exact prompt contribution inventory' {
         @($script:Contributions.Prompts.name) | Should -Be @('build')
-        @($script:Contributions.Prompts.path) | Should -Be @('./.github/prompts/core/build.prompt.md')
+        @($script:Contributions.Prompts.path) | Should -Be @('./plugins/base/prompts/build.prompt.md')
     }
 
     It 'Suffixes instruction contribution names and keeps canonical paths' {
         @($script:Contributions.Instructions.name) | Should -Be @('style-instructions')
-        @($script:Contributions.Instructions.path) | Should -Be @('./.github/instructions/core/style.instructions.md')
+        @($script:Contributions.Instructions.path) | Should -Be @('./plugins/base/instructions/style.instructions.md')
     }
 
     It 'Points skill contributions at the SKILL.md entry file' {
         @($script:Contributions.Skills.name) | Should -Be @('probe', 'toolkit')
-        @($script:Contributions.Skills.path) | Should -Be @('./.github/skills/labs/probe/SKILL.md', './.github/skills/core/toolkit/SKILL.md')
+        @($script:Contributions.Skills.path) | Should -Be @('./plugins/base/skills/probe/SKILL.md', './plugins/base/skills/toolkit/SKILL.md')
     }
 
     It 'Exposes exactly the four VS Code contribution buckets' {
@@ -291,7 +291,7 @@ Describe 'Prepare-Extension one-package preparation' -Tag 'Unit' {
     }
 
     It 'Partitions chat agents from non-user-invocable subagents' {
-        $gammaPath = Join-Path $script:Fixture.RepoRoot '.github/agents/labs/gamma.agent.md'
+        $gammaPath = Join-Path $script:Fixture.RepoRoot 'plugins/base/agents/gamma.agent.md'
         Set-FixtureFile -Path $gammaPath -Value @'
 ---
 name: Gamma Agent
@@ -410,10 +410,10 @@ Describe 'Prepare-Extension real repository projection' -Tag 'Unit' {
             Instructions = @()
         }
         foreach ($owner in @('base', 'delivery', 'planning', 'trust-and-safety')) {
-            $manifestPath = Join-Path $script:RealRepositoryRoot ".github/plugins/$owner/plugin.json"
+            $manifestPath = Join-Path $script:RealRepositoryRoot "plugins/$owner/plugin.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 |
                 ConvertFrom-Json
-            $sourceRoot = ".github/plugins/$owner"
+            $sourceRoot = "plugins/$owner"
             $componentPaths.Skills += @($manifest.skills |
                     Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
                     ForEach-Object { "$sourceRoot/$_" })

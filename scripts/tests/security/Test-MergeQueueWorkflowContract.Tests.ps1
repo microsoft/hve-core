@@ -883,6 +883,7 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
         $fixture = Join-Path $TestDrive 'selector-audit-discovery'
         foreach ($directory in @(
                 '.github/skills/example'
+                'plugins/base/skills/example'
                 'scripts/tools/pip-audit'
                 'node_modules/ignored'
                 '.venv/ignored'
@@ -895,9 +896,9 @@ Describe 'Locked dependency audit routing' -Tag 'Unit' {
 
         $result = Select-ChangedWork -Mode 'full' -BaseSha '' -HeadSha '' -RepoRoot $fixture
 
-        @($result.'pip-audit-dirs') | Should -BeExactly @('.github/skills/example', 'scripts/tools/pip-audit')
-        @($result.'python-lint-dirs') | Should -BeExactly @('.github/skills/example')
-        @($result.'pytest-dirs') | Should -BeExactly @('.github/skills/example')
+        @($result.'pip-audit-dirs') | Should -BeExactly @('.github/skills/example', 'plugins/base/skills/example', 'scripts/tools/pip-audit')
+        @($result.'python-lint-dirs') | Should -BeExactly @('.github/skills/example', 'plugins/base/skills/example')
+        @($result.'pytest-dirs') | Should -BeExactly @('.github/skills/example', 'plugins/base/skills/example')
         @($result.'fuzz-dirs') | Should -BeNullOrEmpty
     }
 

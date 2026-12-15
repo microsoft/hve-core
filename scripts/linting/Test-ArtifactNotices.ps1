@@ -126,7 +126,7 @@ function Get-ArtifactNoticeSkillDirectories {
         [string]$RepoRoot
     )
 
-    $pluginsRoot = Join-Path $RepoRoot '.github/plugins'
+    $pluginsRoot = Join-Path $RepoRoot 'plugins'
     if (-not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) {
         return @()
     }
@@ -137,7 +137,7 @@ function Get-ArtifactNoticeSkillDirectories {
         if (Test-ArtifactNoticeExcludedPath -RelativePath $relativePath) {
             continue
         }
-        if ($relativePath -notmatch '^\.github/plugins/[^/]+/skills/.+/SKILL\.md$') {
+        if ($relativePath -notmatch '^plugins/[^/]+/skills/[^/]+/SKILL\.md$') {
             continue
         }
         $directories.Add($skillFile.Directory)
@@ -167,7 +167,7 @@ function Get-ArtifactNoticeReviewMarkdownFiles {
     )
 
     $roots = @(
-        (Join-Path $RepoRoot '.github/plugins'),
+        (Join-Path $RepoRoot 'plugins'),
         (Join-Path $RepoRoot 'docs/templates')
     )
     $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
@@ -207,7 +207,7 @@ function Get-ArtifactNoticePromptMarkdownFiles {
         [string]$RepoRoot
     )
 
-    $pluginsRoot = Join-Path $RepoRoot '.github/plugins'
+    $pluginsRoot = Join-Path $RepoRoot 'plugins'
     if (-not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) {
         return @()
     }
@@ -456,7 +456,7 @@ function Test-SkillDisclaimerNotice {
     $findings = [System.Collections.Generic.List[object]]::new()
     foreach ($skillName in $RequiredDisclaimerSkills) {
         if (-not $skillRoots.ContainsKey($skillName)) {
-            $expectedPath = ".github/plugins/*/skills/**/$skillName/SKILL.md"
+            $expectedPath = "plugins/*/skills/$skillName/SKILL.md"
             $findings.Add((New-ArtifactNoticeFinding `
                         -File $expectedPath `
                         -Line 1 `

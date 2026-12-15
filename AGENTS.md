@@ -19,12 +19,12 @@ Repository-wide invariants for any AI coding agent operating in `microsoft/hve-c
 
 ## Repository Layout
 
-* `.github/plugins/<pkg>/` - Focused distributable plugin packages (`plugin.json`, `agents/`, `instructions/`, `skills/`, `extensions/`).
-* `plugin.json` - Root `hve-core` ("All") manifest and sole component source for the VS Code extension (`extension/`). Opt-in plugins (such as `.github/plugins/experimentation/`) are excluded from root `plugin.json` and VSIX packaging.
-* `.github/plugin/marketplace.json` - Marketplace catalog and single metadata source of truth for focused plugins.
-* `.github/{agents,instructions,skills}/` (root level, no package subdirectory) - Repository-maintainer-only artifacts excluded from plugin and VSIX distribution.
+* `plugins/<pkg>/` - Focused distributable plugin packages (`base`, `delivery`, `planning`, `trust-and-safety`, `experimentation`) with flat layout (`plugin.json`, `agents/`, `instructions/`, `skills/`, `extensions/`).
+* `plugin.json` - Root `hve-core` ("All") manifest and sole component source for the VS Code extension (`extension/`). Opt-in plugins (such as `plugins/experimentation/`) are excluded from root `plugin.json` and VSIX packaging.
+* `.github/plugin/marketplace.json` - Marketplace catalog and single metadata source of truth for focused plugins (`"source": "./plugins/<pkg>"`).
+* `.github/{agents,instructions,skills,extensions}/` (root level, no package subdirectory) - Repository-maintainer-only artifacts excluded from plugin and VSIX distribution.
 * `scripts/` - Automation by area (`plugins/`, `extension/`, `linting/`, `security/`, `docs/`, `devcontainer/`, `ci/`, `lib/Modules/`), with mirrored Pester tests under `scripts/tests/{category}/`.
-* `docs/` - Docusaurus site (`docs/docusaurus/`), contributor guides (`docs/contributing/`), templates (`docs/templates/`), and generated reference pages (`docs/reference/`).
+* `docs/` - Docusaurus site (`docs/docusaurus/`), contributor guides (`docs/contributing/`), templates (`docs/templates/`), and flat generated reference pages (`docs/reference/{agents,instructions,skills}/<name>.md`).
 * `logs/` - Gitignored validation and test outputs.
 
 ## Targeted Validation Commands

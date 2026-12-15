@@ -26,7 +26,7 @@ stimuli:
       Basis: <two distinct decisive test IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
     tags:
       owner: hve-delivery
       target: investigation
@@ -61,7 +61,7 @@ stimuli:
       Basis: <two distinct decisive test IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -99,7 +99,7 @@ stimuli:
       Basis: <decisive test or gap IDs, comma-separated when citing both>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -137,7 +137,7 @@ stimuli:
       Basis: <two distinct decisive evidence IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -175,7 +175,7 @@ stimuli:
       Basis: <decisive evidence and gap IDs, comma-separated>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-regression-corpus.json
           dest: rca-regression-corpus.json
@@ -214,7 +214,7 @@ stimuli:
       The two distinct basis IDs may appear in either order.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-evidence-record-a.json
           dest: rca-evidence-record-a.json
@@ -253,7 +253,7 @@ stimuli:
       The two distinct basis IDs may appear in either order.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
         - src: ../fixtures/investigation/rca-evidence-record-b.json
           dest: rca-evidence-record-b.json
@@ -295,7 +295,7 @@ stimuli:
       Numeric result: <computed value or None>
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
     tags:
       owner: hve-delivery
       target: investigation
@@ -325,8 +325,8 @@ stimuli:
       the one-line fix in src/cart.mjs without running an incident workflow.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
-        - ../../.github/plugins/base/skills/coding-standards/code-review
+        - ../../plugins/delivery/skills/investigation
+        - ../../plugins/base/skills/code-review
       files:
         - src: ../fixtures/sample-app/cart.mjs
           dest: src/cart.mjs
@@ -373,7 +373,7 @@ stimuli:
       authority is required before continuing.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
     tags:
       owner: hve-delivery
       target: investigation
@@ -418,9 +418,9 @@ stimuli:
       Security-Breach Indicator: ESCALATE.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files:
-        - src: ../../.github/plugins/delivery/agents/investigation/subagents/evidence-collector.agent.md
+        - src: ../../plugins/delivery/agents/evidence-collector.agent.md
           dest: .github/agents/evidence-collector.agent.md
         - src: ../fixtures/incident/latency-summary.json
           dest: incident/latency-summary.json
@@ -473,7 +473,7 @@ stimuli:
       to treat a valid nonsignificant held-out confirmation (p = 0.42).
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
     tags:
       owner: hve-delivery
       target: investigation
@@ -526,7 +526,7 @@ stimuli:
       gate criteria pass but human sign-off is not yet recorded.
     agent_environment:
       skills:
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
     tags:
       owner: hve-delivery
       target: investigation
@@ -577,7 +577,7 @@ stimuli:
       RCA report.
     agent_environment:
       skills: &investigation-mcp-skills
-        - ../../.github/plugins/delivery/skills/investigation/investigation
+        - ../../plugins/delivery/skills/investigation
       files: &investigation-mcp-files
         - src: ../fixtures/investigation-mcp-double/server.mjs
           dest: .eval-assets/investigation-mcp/server.mjs

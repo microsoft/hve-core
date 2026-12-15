@@ -32,7 +32,7 @@ The following agent types will likely be **rejected or closed automatically** be
 Agents that search for, gather, or discover information.
 
 * ❌ Reason: Existing agents already handle research and discovery workflows
-* ✅ Alternative: Use existing research-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing research-focused workflows under `plugins/` (such as `plugins/base/skills/rpi/`)
 
 #### Indexing or Referencing Agents
 
@@ -47,7 +47,7 @@ Agents that catalog, index, or create references to existing projects.
 Agents that plan work, break down tasks, or organize backlog items.
 
 * ❌ Reason: Existing agents already handle work planning and task organization
-* ✅ Alternative: Use existing planning-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing planning-focused workflows under `plugins/planning/` and `plugins/delivery/`
 
 #### Implementation Agents
 
@@ -70,7 +70,7 @@ These agent types are rejected because:
 When planning to submit an agent that falls into these categories:
 
 1. Question necessity: does your use case truly require a new agent, or can existing agents meet your needs?
-2. Review existing agents: examine `.github/agents/` to identify agents that already serve your purpose
+2. Review existing artifacts: examine `plugins/` and `.github/agents/` to identify agents or skills that already serve your purpose
 3. Check tool integration: verify whether the VS Code GitHub Copilot tools or MCP tools you need are already used by existing agents
 4. Consider enhancement over creation: if existing agents don't fully meet your requirements, evaluate whether your changes are generic enough to benefit all users and valuable enough to justify modifying the existing agent
 5. Propose enhancements: submit a PR to enhance an existing agent rather than creating a duplicate
@@ -103,15 +103,16 @@ Omit `model` to inherit the invoking parent's model for subagents or the active 
 
 ## Plugin Membership
 
-Root `plugin.json` is the distribution authority for All and the single VSIX. `npm run plugin:sync` derives repository-relative membership from tracked files under `.github/` and `.github/plugins/<topic>/`:
+Root `plugin.json` is the distribution authority for All and the single VSIX. `npm run plugin:sync` derives repository-relative membership from tracked files under `plugins/<pkg>/` (excluding opt-in `plugins/experimentation/` from root `plugin.json`):
 
-* Agents under `agents/<collection>/**/*.agent.md`
-* Instructions under `instructions/<collection>/**/*.instructions.md`
-* Skills with `skills/<collection>/<skill>/SKILL.md` unless the skill's top-level license has a noncommercial qualifier
+* Agents under `plugins/<pkg>/agents/<name>.agent.md`
+* Instructions under `plugins/<pkg>/instructions/<name>.instructions.md`
+* Skills with `plugins/<pkg>/skills/<skill>/SKILL.md` unless the skill's top-level license has a noncommercial qualifier
+* Extensions under `plugins/<pkg>/extensions/<ext>/extension.mjs`
 
-The sync still maps prompt files under `.github/prompts/<package>/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts (including repository-only skills directly under `.github/skills/<skill>/` such as `setup-local-dev`) are excluded.
+The sync still maps prompt files under `plugins/<pkg>/prompts/` to the manifest's `commands` array, which stays empty because HVE Core no longer accepts prompt files. Root-level repository-only artifacts directly under `.github/{agents,instructions,skills,extensions}/` (such as `.github/skills/setup-local-dev/`) are excluded.
 
-The manifest declares no hooks. `.github/plugin/marketplace.json` contains an `hve-core` locator for `.` and one locator for each focused root. Each focused manifest selects descendants of that root; the catalog never repeats component recipes.
+The manifest declares no hooks. `.github/plugin/marketplace.json` contains an `hve-core` locator for `.` and one locator for each focused root (`"source": "./plugins/<pkg>"`). Each focused manifest selects descendants of that root, and the catalog never repeats component recipes.
 
 ## Extension Packaging
 
@@ -123,8 +124,8 @@ Stable and PreRelease contain the same manifest membership. Their differences ar
 
 When you add or change an artifact:
 
-1. Author the artifact under a package subdirectory of `.github/` or `.github/plugins/<topic>/`.
-2. Run `npm run plugin:sync` to update root `plugin.json`.
+1. Author the artifact under `plugins/<pkg>/{agents,instructions,skills,extensions}/` using the flat layout (no category or `subagents/` subdirectories).
+2. Run `npm run plugin:sync` to update root `plugin.json` and every focused `plugins/<pkg>/plugin.json`.
 3. Update `docs/plugins/hve-core.md` when user-visible capabilities or identity guidance changed.
 4. Run `npm run plugin:validate`.
 5. Run `npm run docs:generate:check` and the focused tests for the changed artifact kind.
@@ -504,7 +505,7 @@ When filing issues against hve-core, use Conventional Commit-style title prefixe
 
 ### Reference
 
-See the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md) for the complete list of types and scopes.
+See the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/git-workflow/references/commit-message.md) for the complete list of types and scopes.
 
 ## Getting Help
 
@@ -512,11 +513,11 @@ When contributing AI artifacts:
 
 ### Review Examples
 
-| Artifact Type | Location                                                                                                                                                                           |
-|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Agents        | Guard-isolated subagents in `.github/plugins/<pkg>/agents/<collection>/subagents/` (and repo-only agents in `.github/agents/`)                                                     |
-| Instructions  | Files in `.github/plugins/<pkg>/instructions/<collection>/` (and repo-only instructions in `.github/instructions/`)                                                                |
-| Skills        | Folders in `.github/plugins/<pkg>/skills/<collection>/<skill-name>/` (and repo-only skills in `.github/skills/`); user-invocable skills such as `git-workflow` show slash commands |
+| Artifact Type | Location                                                                                                                                                      |
+|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Agents        | Guard-isolated subagents in `plugins/<pkg>/agents/<name>.agent.md` (and repo-only agents in `.github/agents/`)                                                |
+| Instructions  | Files in `plugins/<pkg>/instructions/<name>.instructions.md` (and repo-only instructions in `.github/instructions/`)                                          |
+| Skills        | Folders in `plugins/<pkg>/skills/<skill-name>/` (and repo-only skills in `.github/skills/`). User-invocable skills such as `git-workflow` show slash commands |
 
 ### Check Repository Standards
 

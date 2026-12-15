@@ -293,7 +293,7 @@ function Test-ExtensionOptInPlugin {
         [System.Collections.IDictionary]$Locator
     )
 
-    if ($Source -ceq '.github/plugins/experimentation') {
+    if ($Source -ceq 'plugins/experimentation') {
         return $true
     }
     if ($null -ne $Locator) {
@@ -374,7 +374,7 @@ function Get-ExtensionArtifactId {
         'Agent' { return ([System.IO.Path]::GetFileName($relative) -replace '\.agent\.md$', '') }
         'Prompt' { return ([System.IO.Path]::GetFileName($relative) -replace '\.prompt\.md$', '') }
         'Instruction' {
-            return ($relative -replace '^instructions/', '' -replace '\.instructions\.md$', '')
+            return (($relative -replace '^instructions/', '' -replace '\.instructions\.md$', '') + '-instructions')
         }
         'Skill' { return [System.IO.Path]::GetFileName($relative.TrimEnd('/')) }
     }
@@ -504,11 +504,11 @@ function Get-ExpectedExtensionMembership {
             $rootEntryCount++
             continue
         }
-        if ($plugin.Source -cnotmatch '^\.github/plugins/[^/]+$') {
+        if ($plugin.Source -cnotmatch '^plugins/[^/]+$') {
             $findings += "Unsupported focused plugin source: $($plugin.Source)"
             continue
         }
-        $owner = $plugin.Source.Substring('.github/plugins/'.Length)
+        $owner = $plugin.Source.Substring('plugins/'.Length)
         [void]$registeredOwners.Add($owner)
         $ownerEntries[$owner] = $plugin
     }
@@ -518,7 +518,7 @@ function Get-ExpectedExtensionMembership {
 
     $focused = $registeredOwners.Count -gt 0
     if ($focused) {
-        $pluginDirectory = Join-Path $RepoRoot '.github/plugins'
+        $pluginDirectory = Join-Path $RepoRoot 'plugins'
         if (Test-Path -LiteralPath $pluginDirectory -PathType Container) {
             foreach ($directory in @(Get-ChildItem -LiteralPath $pluginDirectory -Directory -Force)) {
                 if (-not $registeredOwners.Contains($directory.Name)) {
@@ -529,7 +529,7 @@ function Get-ExpectedExtensionMembership {
 
         $trackedOwners = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
         foreach ($entry in $indexEntries) {
-            if ($entry.Path -match '^\.github/plugins/([^/]+)/') {
+            if ($entry.Path -match '^plugins/([^/]+)/') {
                 [void]$trackedOwners.Add($Matches[1])
             }
         }
@@ -569,9 +569,6 @@ function Get-ExpectedExtensionMembership {
     if ($focused) {
         $classificationSources = @($coreSources.Values)
     }
-    else {
-        $classificationSources = @('.github')
-    }
 
     $skillRoots = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $componentSourceByPath = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
@@ -586,22 +583,22 @@ function Get-ExpectedExtensionMembership {
             }
             $relative = $entry.Path.Substring($prefix.Length)
             switch -Regex ($relative) {
-                '^agents/[^/]+/.+\.agent\.md$' {
+                '^agents/[^/]+\.agent\.md$' {
                     [void]$agents.Add($entry.Path)
                     $componentSourceByPath[$entry.Path] = $source
                     break
                 }
-                '^prompts/[^/]+/.+\.prompt\.md$' {
+                '^prompts/[^/]+\.prompt\.md$' {
                     [void]$prompts.Add($entry.Path)
                     $componentSourceByPath[$entry.Path] = $source
                     break
                 }
-                '^instructions/[^/]+/.+\.instructions\.md$' {
+                '^instructions/[^/]+\.instructions\.md$' {
                     [void]$instructions.Add($entry.Path)
                     $componentSourceByPath[$entry.Path] = $source
                     break
                 }
-                '^skills/[^/]+/[^/]+/SKILL\.md$' {
+                '^skills/[^/]+/SKILL\.md$' {
                     $skillRoot = $entry.Path -replace '/SKILL\.md$', ''
                     $skillFile = Join-Path $RepoRoot $entry.Path
                     if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) {

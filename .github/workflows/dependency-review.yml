@@ -163,7 +163,7 @@ jobs:
           # pkg:pypi/filelock (Unlicense / public domain, consumed transitively
           # by scripts/tools/pip-audit/uv.lock) and pkg:pypi/idna (BSD-3-Clause,
           # consumed transitively by scripts/tools/pip-audit/uv.lock and
-          # .github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover/uv.lock)
+          # plugins/planning/skills/presentation-media-production/scripts/voiceover/uv.lock)
           # ship permissive licenses per their source repositories, but PyPI
           # metadata reports "unknown" so the action cannot match them against
           # allow-licenses.

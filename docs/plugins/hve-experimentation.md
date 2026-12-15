@@ -30,12 +30,12 @@ In VS Code, choose `hve-experimentation` in the same marketplace. Because this p
 
 ## Included Skills
 
-| Skill                  | Purpose                                                                                               | Reference                                                                     |
-|------------------------|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `caveman`              | Ultra-compressed prose mode that reduces output token count while preserving technical accuracy       | [Caveman](../reference/skills/experimental/caveman)                           |
-| `copilot-otel-metrics` | Configure GitHub Copilot OpenTelemetry export, local Grafana stack, or Azure collector and dashboards | [Copilot OTEL Metrics](../reference/skills/experimental/copilot-otel-metrics) |
-| `demo-setup`           | Simulate Design Thinking Coach sessions with a customer persona and scaffold a hi-fi prototype        | [Demo Setup](../reference/skills/experimental/demo-setup)                     |
-| `mural`                | Read and write Mural workspaces, rooms, murals, and widgets via the Mural REST API CLI                | [Mural](../reference/skills/experimental/mural)                               |
+| Skill                  | Purpose                                                                                               | Reference                                                        |
+|------------------------|-------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `caveman`              | Ultra-compressed prose mode that reduces output token count while preserving technical accuracy       | [Caveman](../reference/skills/caveman)                           |
+| `copilot-otel-metrics` | Configure GitHub Copilot OpenTelemetry export, local Grafana stack, or Azure collector and dashboards | [Copilot OTEL Metrics](../reference/skills/copilot-otel-metrics) |
+| `demo-setup`           | Simulate Design Thinking Coach sessions with a customer persona and scaffold a hi-fi prototype        | [Demo Setup](../reference/skills/demo-setup)                     |
+| `mural`                | Read and write Mural workspaces, rooms, murals, and widgets via the Mural REST API CLI                | [Mural](../reference/skills/mural)                               |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

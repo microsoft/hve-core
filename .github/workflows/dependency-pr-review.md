@@ -58,13 +58,13 @@ timeout-minutes: 15
 checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
-    .github/plugins/delivery/instructions/hve-core/
+    plugins/delivery/instructions/
     .github/instructions/
     .devcontainer/
     .github/workflows/copilot-setup-steps.yml
     package.json
     package-lock.json
-    .github/plugins/
+    plugins/
     .github/skills/
 
 permissions:

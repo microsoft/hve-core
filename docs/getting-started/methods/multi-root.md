@@ -46,7 +46,7 @@ The workspace file only arranges folders and holds no customization settings. Th
 │     └── Your application code                    │
 │  📁 HVE Core Fork (secondary)                    │
 │     └── plugin.json (plugin manifest)            │
-│     └── .github/plugins/                         │
+│     └── plugins/                                 │
 │     └── Org-specific customizations              │
 └──────────────────────────────────────────────────┘
          ↑
@@ -189,7 +189,7 @@ If you also keep the upstream `microsoft/hve-core` marketplace registered, regis
 
 #### Option B: Install as a Plugin from Source in VS Code
 
-Install the clone's root folder (for All) or `.github/plugins/<topic>` (for a focused plugin) from the VS Code UI:
+Install the clone's root folder (for All) or `plugins/<topic>` (for a focused plugin) from the VS Code UI:
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User**.

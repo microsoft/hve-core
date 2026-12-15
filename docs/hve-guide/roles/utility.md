@@ -58,7 +58,7 @@ example to the getting started guide.
 
 The `/presentation-media-production` skill covers standalone reveal.js slide decks (`mode=slides`), VS Code or Playwright screen capture (`mode=capture`), Azure Speech voice-overs (`mode=voiceover`), MP4 demo video assembly (`mode=video`), FFmpeg two-pass video-to-GIF conversion (`mode=gif`), and L100-L400 demo material (`mode=demo-material`).
 
-Refer to the [presentation-media-production skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/media/presentation-media-production/SKILL.md) for detailed usage, parameters, and optimization options.
+Refer to the [presentation-media-production skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/presentation-media-production/SKILL.md) for detailed usage, parameters, and optimization options.
 
 ### Git Workflows
 

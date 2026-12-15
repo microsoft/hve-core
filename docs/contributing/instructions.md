@@ -34,35 +34,38 @@ Create an instructions file when you need to:
 
 ### Location
 
-Instruction files are organized by plugin package under `.github/plugins/<topic>/instructions/<collection>/` for distributable rules, or directly under `.github/instructions/` for repository-maintainer-only rules:
+Distributable instruction files live directly under `plugins/<pkg>/instructions/` using a flat layout with no category subdirectory. Repository-maintainer-only rules live directly under `.github/instructions/`:
 
 ```text
-.github/plugins/<topic>/instructions/
-├── backlog/
-│   └── backlog-guardrails.instructions.md     # Backlog mutation guardrails
-├── hve-core/
-│   ├── markdown.instructions.md               # Markdown formatting conventions
-│   └── writing-style.instructions.md          # Voice and tone conventions
-├── planning/
-│   └── telemetry-overlay.instructions.md      # OpenTelemetry guidance
-└── security/
-    └── vex-standards.instructions.md          # OpenVEX mutation rules
+plugins/
+├── base/instructions/
+│   ├── copilot-tracking-location.instructions.md  # Tracking workspace location rules
+│   ├── copilot-tracking.instructions.md           # Tracking workflow conventions
+│   └── hve-builder.instructions.md                # Artifact authoring rules
+├── delivery/instructions/
+│   ├── backlog-guardrails.instructions.md         # Backlog mutation guardrails
+│   ├── markdown.instructions.md                   # Markdown formatting conventions
+│   └── writing-style.instructions.md              # Voice and tone conventions
+├── planning/instructions/
+│   └── telemetry-overlay.instructions.md          # OpenTelemetry guidance
+└── trust-and-safety/instructions/
+    └── vex-standards.instructions.md              # OpenVEX mutation rules
 ```
 
 > [!IMPORTANT]
-> Files placed directly at the root of `.github/instructions/` (without a plugin package directory) are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files inside `.github/plugins/<topic>/instructions/<collection>/` are eligible for distribution.
+> Files placed directly at the root of `.github/instructions/` are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files inside `plugins/<pkg>/instructions/` are eligible for distribution.
 
 <!-- markdownlint-disable-next-line MD028 -->
 
 > [!NOTE]
-> Tracked instructions beneath `.github/plugins/<topic>/instructions/<collection>/` are included automatically when `npm run plugin:sync` derives root `plugin.json` and focused manifests.
+> Tracked instructions under `plugins/<pkg>/instructions/` are included automatically when `npm run plugin:sync` derives root `plugin.json` and focused `plugins/<pkg>/plugin.json` manifests.
 
 #### Examples
 
-* `.github/plugins/delivery/instructions/hve-core/markdown.instructions.md`
-* `.github/plugins/delivery/instructions/hve-core/writing-style.instructions.md`
-* `.github/plugins/delivery/instructions/backlog/backlog-guardrails.instructions.md`
-* `.github/plugins/trust-and-safety/instructions/security/vex-standards.instructions.md`
+* `plugins/delivery/instructions/markdown.instructions.md`
+* `plugins/delivery/instructions/writing-style.instructions.md`
+* `plugins/delivery/instructions/backlog-guardrails.instructions.md`
+* `plugins/trust-and-safety/instructions/vex-standards.instructions.md`
 
 ### Naming Convention
 
@@ -139,9 +142,9 @@ lastUpdated: '2025-11-19'
 
 ## Plugin Manifest Registration
 
-Distributable instructions must use the canonical path `.github/instructions/<package>/<subpath>/<name>.instructions.md`. Root-level instructions remain repository-specific and outside plugin membership.
+Distributable instructions must use the canonical path `plugins/<pkg>/instructions/<name>.instructions.md`. Root-level instructions under `.github/instructions/` remain repository-specific and outside plugin membership.
 
-Run `npm run plugin:sync` to add the repository-relative `.github/...` path to the `rules` array in root `plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
+Run `npm run plugin:sync` to add the repository-relative `plugins/<pkg>/...` path to the `rules` array in root `plugin.json` and `instructions/<name>.instructions.md` to `plugins/<pkg>/plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
 
 ## Content Structure Standards
 
@@ -610,7 +613,7 @@ All checks **MUST** pass before merge.
 
 See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. For instructions-specific assistance:
 
-* Review existing examples in `.github/instructions/{package-id}/` (the conventional location for instruction files)
+* Review existing examples in `plugins/<pkg>/instructions/` (the canonical location for distributable instruction files)
 * Test glob patterns using file search commands
 * Use the `hve-builder` skill for authoring, review, refactoring, or validation assistance
 

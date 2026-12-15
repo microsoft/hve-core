@@ -418,6 +418,9 @@ function Get-CatalogFocusedManifestPaths {
     .PARAMETER CatalogJsonContent
         Marketplace catalog JSON content.
 
+    .PARAMETER AllowLegacy
+        Accept legacy .github/plugins source locators during a layout transition.
+
     .OUTPUTS
         [string[]] Ordinal-sorted focused plugin manifest paths.
     #>
@@ -426,7 +429,10 @@ function Get-CatalogFocusedManifestPaths {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
-        [string]$CatalogJsonContent
+        [string]$CatalogJsonContent,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$AllowLegacy
     )
 
     $catalog = $CatalogJsonContent | ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
@@ -467,7 +473,9 @@ function Get-CatalogFocusedManifestPaths {
         if ($normalized -ceq '.') {
             continue
         }
-        if ($normalized -cnotmatch '^\.github/plugins/[^/]+$') {
+        $validSource = $normalized -cmatch '^plugins/[^/]+$' -or
+            ($AllowLegacy -and $normalized -cmatch '^\.github/plugins/[^/]+$')
+        if (-not $validSource) {
             throw "Marketplace catalog plugin source is outside the focused owner set: $source"
         }
         $manifests.Add("$normalized/plugin.json")
@@ -510,11 +518,12 @@ function Get-TreeFocusedManifestPaths {
         $CommitSha
         '--'
         '.github/plugins'
+        'plugins'
     )
     [string[]]$treeEntries = Get-NulDelimitedValue -Content $output
     $paths = @(
         $treeEntries |
-            Where-Object { $_ -cmatch '^\.github/plugins/[^/]+/plugin\.json$' }
+            Where-Object { $_ -cmatch '^(?:plugins/[^/]+|\.github/plugins/[^/]+)/plugin\.json$' }
     )
     return Get-OrdinalSortedString -Value ([string[]]$paths)
 }
@@ -1026,7 +1035,7 @@ function Invoke-ReleasePromotionMerge {
             if ($releaseOwnedSet.Contains($path)) {
                 $releaseConflicts.Add($path)
             }
-            elseif ($path -cmatch '^\.github/plugins/[^/]+/plugin\.json$') {
+            elseif ($path -cmatch '^(?:plugins/[^/]+|\.github/plugins/[^/]+)/plugin\.json$') {
                 $focusedConflicts.Add($path)
             }
             else {
@@ -1045,42 +1054,66 @@ function Invoke-ReleasePromotionMerge {
         if ($MergeKind -eq 'Base') {
             foreach ($path in $focusedConflicts) {
                 $stages = $null
-                if (-not $stageState.ByPath.TryGetValue($path, [ref]$stages) -or
-                    -not $stages.Contains(1) -or
-                    -not $stages.Contains(3)) {
-                    throw "Focused manifest base conflict lacks stage 1 or stage 3: $path"
+                if (-not $stageState.ByPath.TryGetValue($path, [ref]$stages)) {
+                    throw "Focused manifest base conflict has no unmerged stage entries: $path"
                 }
-                $baseContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[1].Sha
-                $theirsContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[3].Sha
-                if (-not (Test-JsonEqualWithoutVersion `
-                            -BaselineContent $baseContent `
-                            -CandidateContent $theirsContent)) {
-                    throw "Focused manifest has a base-branch content conflict: $path"
-                }
-
-                if (Test-GitObjectPath `
-                        -RepoRoot $RepoRoot `
-                        -CommitSha $currentHeadSha `
-                        -Path $path) {
-                    [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
-                            'checkout'
-                            '--ours'
-                            '--'
-                            $path
-                        ))
-                    [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
-                            'add'
-                            '--'
-                            $path
-                        ))
-                }
-                else {
+                if (-not (Test-GitObjectPath `
+                            -RepoRoot $RepoRoot `
+                            -CommitSha $refSha `
+                            -Path $path)) {
+                    if (-not $stages.Contains(1) -or -not $stages.Contains(2)) {
+                        throw "Focused manifest base deletion lacks stage 1 or stage 2: $path"
+                    }
+                    $baseContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[1].Sha
+                    $oursContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[2].Sha
+                    if (-not (Test-JsonEqualWithoutVersion `
+                                -BaselineContent $baseContent `
+                                -CandidateContent $oursContent)) {
+                        throw "Promotion head changed retired focused manifest content beyond version: $path"
+                    }
                     [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
                             'rm'
                             '-f'
                             '--'
                             $path
                         ))
+                }
+                else {
+                    if (-not $stages.Contains(1) -or -not $stages.Contains(3)) {
+                        throw "Focused manifest base conflict lacks stage 1 or stage 3: $path"
+                    }
+                    $baseContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[1].Sha
+                    $theirsContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[3].Sha
+                    if (-not (Test-JsonEqualWithoutVersion `
+                                -BaselineContent $baseContent `
+                                -CandidateContent $theirsContent)) {
+                        throw "Focused manifest has a base-branch content conflict: $path"
+                    }
+
+                    if (Test-GitObjectPath `
+                            -RepoRoot $RepoRoot `
+                            -CommitSha $currentHeadSha `
+                            -Path $path) {
+                        [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                                'checkout'
+                                '--ours'
+                                '--'
+                                $path
+                            ))
+                        [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                                'add'
+                                '--'
+                                $path
+                            ))
+                    }
+                    else {
+                        [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                                'rm'
+                                '-f'
+                                '--'
+                                $path
+                            ))
+                    }
                 }
             }
             foreach ($path in $releaseConflicts) {
@@ -1100,7 +1133,8 @@ function Invoke-ReleasePromotionMerge {
                 -RepoRoot $RepoRoot `
                 -Object "${refSha}:$previousCatalogPath"
             [string[]]$previousCatalogFocused = Get-CatalogFocusedManifestPaths `
-                -CatalogJsonContent $previousCatalogContent
+                -CatalogJsonContent $previousCatalogContent `
+                -AllowLegacy
             [string[]]$sourceCatalogFocused = Get-CatalogFocusedManifestPaths `
                 -CatalogJsonContent $sourceCatalogContent
             [string[]]$previousTreeFocused = Get-TreeFocusedManifestPaths `

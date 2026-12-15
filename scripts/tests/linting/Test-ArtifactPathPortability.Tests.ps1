@@ -29,13 +29,13 @@ Describe 'Test-ArtifactPathPortability classification' -Tag 'Unit' {
         @{ Content = '#file:.github/instructions/shared/example.instructions.md' }
     ) {
         $repo = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content $Content
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content $Content
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
         $result.Passed | Should -BeFalse
         $result.Findings | Should -HaveCount 1
-        $result.Findings[0].File | Should -Be '.github/agents/example/fixture.agent.md'
+        $result.Findings[0].File | Should -Be 'plugins/example/agents/fixture.agent.md'
         $result.Findings[0].Line | Should -Be 1
         $result.Findings[0].Reference | Should -Match '\.github/'
         $result.Findings[0].Reason | Should -Not -BeNullOrEmpty
@@ -44,7 +44,7 @@ Describe 'Test-ArtifactPathPortability classification' -Tag 'Unit' {
     It 'Reports #file: directives outside inline code and allows inline mentions' {
         $repo = Join-Path $TestDrive 'file-directive'
         $content = "See #file:../../instructions/example.instructions.md for details.`nNever add ``#file:`` imports to agents."
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content $content
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content $content
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -73,7 +73,7 @@ Dispatch `.github/agents/**/worker.agent.md`.
 Use `.github/skills/<package>/<skill>/SKILL.md`.
 Use `.github/skills/{package}/{skill}/references/file.md`.
 '@
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content $content
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content $content
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -91,7 +91,7 @@ Use `.github/skills/{package}/{skill}/references/file.md`.
     ) {
         $repo = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         $content = "``````$Fence`n$Command`n``````"
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content $content
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content $content
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -103,7 +103,7 @@ Use `.github/skills/{package}/{skill}/references/file.md`.
 
     It 'Reports an optional dot-slash prefix outside a fence' {
         $repo = Join-Path $TestDrive 'dot-slash'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content 'Run ./.github/skills/example/scripts/Invoke-Example.ps1.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content 'Run ./.github/skills/example/scripts/Invoke-Example.ps1.'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -125,7 +125,7 @@ On Windows, use `$env:TEMP\palette.png`.
 '@
         New-PortableArtifactFixture `
             -RepoRoot $repo `
-            -RelativePath '.github/skills/example/sample/SKILL.md' `
+            -RelativePath 'plugins/example/skills/sample/SKILL.md' `
             -Content $content
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
@@ -136,26 +136,26 @@ On Windows, use `$env:TEMP\palette.png`.
 
     It 'Allows only the exact approved root reference in hve-builder instructions' {
         $repo = Join-Path $TestDrive 'exact-allowed'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/instructions/hve-core/hve-builder.instructions.md' -Content 'Root: `.github/`.'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content 'Root: `.github/`.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/base/instructions/hve-builder.instructions.md' -Content 'Root: `.github/`.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content 'Root: `.github/`.'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
         $result.Passed | Should -BeFalse
         $result.Findings | Should -HaveCount 1
-        $result.Findings[0].File | Should -Be '.github/agents/example/fixture.agent.md'
+        $result.Findings[0].File | Should -Be 'plugins/example/agents/fixture.agent.md'
     }
 }
 
 Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
     It 'Scans direct artifacts and expands skill runtime references' {
         $repo = Join-Path $TestDrive 'expanded'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/prompts/example/fixture.prompt.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/instructions/example/fixture.instructions.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/example/sample/SKILL.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/example/sample/references/nested/reference.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/skills/example/sample/assets/ignored.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/prompts/fixture.prompt.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/instructions/fixture.instructions.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/skills/sample/SKILL.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/skills/sample/references/nested/reference.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/skills/sample/assets/ignored.md'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
@@ -164,13 +164,13 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
 
     It 'Excludes repository-only, deprecated, hve-setup, Vally evidence, and hook artifacts' {
         $repo = Join-Path $TestDrive 'excluded'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/included.agent.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/included.agent.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/root.agent.md' -Content 'Read .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/deprecated/old.agent.md' -Content 'Read .github/bad.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/SKILL.md' -Content 'Read .github/bad.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-setup/references/plugin-route.md' -Content 'Read .github/bad.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-builder/SKILL.md'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/plugins/base/skills/hve-core/hve-builder/references/vally/agents.md' -Content 'Evidence: .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/base/skills/hve-setup/SKILL.md' -Content 'Read .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/base/skills/hve-setup/references/plugin-route.md' -Content 'Read .github/bad.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/base/skills/hve-builder/SKILL.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/base/skills/hve-builder/references/vally/agents.md' -Content 'Evidence: .github/bad.md'
         New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/hooks/example/hooks.json' -Content '{}'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
@@ -181,15 +181,15 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
 
     It 'Returns findings in deterministic file, line, and reference order' {
         $repo = Join-Path $TestDrive 'ordered'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/z.agent.md' -Content "Read .github/z.md.`nRead .github/a.md."
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/a.agent.md' -Content 'Read .github/b.md.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/z.agent.md' -Content "Read .github/z.md.`nRead .github/a.md."
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/a.agent.md' -Content 'Read .github/b.md.'
 
         $result = Test-ArtifactPathPortability -RepoRoot $repo
 
         @($result.Findings.File) | Should -Be @(
-            '.github/agents/example/a.agent.md'
-            '.github/agents/example/z.agent.md'
-            '.github/agents/example/z.agent.md'
+            'plugins/example/agents/a.agent.md'
+            'plugins/example/agents/z.agent.md'
+            'plugins/example/agents/z.agent.md'
         )
         @($result.Findings.Line) | Should -Be @(1, 1, 2)
     }
@@ -197,7 +197,7 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
     It 'Writes JSON and exits nonzero when findings exist' {
         $repo = Join-Path $TestDrive 'process-failure'
         $output = Join-Path $repo 'logs/result.json'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md' -Content 'Read .github/bad.md.'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md' -Content 'Read .github/bad.md.'
 
         & pwsh -NoProfile -File $script:ScriptPath -RepoRoot $repo -OutputPath $output *> $null
 
@@ -211,7 +211,7 @@ Describe 'Test-ArtifactPathPortability corpus' -Tag 'Unit' {
     It 'Writes JSON and exits zero for a portable corpus' {
         $repo = Join-Path $TestDrive 'process-success'
         $output = Join-Path $repo 'logs/result.json'
-        New-PortableArtifactFixture -RepoRoot $repo -RelativePath '.github/agents/example/fixture.agent.md'
+        New-PortableArtifactFixture -RepoRoot $repo -RelativePath 'plugins/example/agents/fixture.agent.md'
 
         & pwsh -NoProfile -File $script:ScriptPath -RepoRoot $repo -OutputPath $output *> $null
 

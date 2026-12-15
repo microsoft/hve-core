@@ -116,34 +116,45 @@ Describe 'Get-ResolvedPackageVersion' -Tag 'Unit' {
 
 Describe 'Get-VscePackageArguments' -Tag 'Unit' {
     It 'Packages without dependency resolution by default' {
-        @(Get-VscePackageArguments) | Should -Be @('package', '--no-dependencies')
+        @(Get-VscePackageArguments) | Should -Be @(
+            'package'
+            '--no-dependencies'
+            '--ignoreFile'
+            'templates/vsix.vscodeignore'
+        )
     }
 
     It 'Adds the pre-release flag for the pre-release channel' {
-        @(Get-VscePackageArguments -PreRelease) | Should -Be @('package', '--no-dependencies', '--pre-release')
+        @(Get-VscePackageArguments -PreRelease) | Should -Be @(
+            'package'
+            '--no-dependencies'
+            '--ignoreFile'
+            'templates/vsix.vscodeignore'
+            '--pre-release'
+        )
     }
 }
 
 Describe 'Test-DistributionPath' -Tag 'Unit' {
     It 'Allows distributable path <Path>' -ForEach @(
-        @{ Path = '.github/agents/core/alpha.agent.md' }
-        @{ Path = '.github/skills/core/toolkit/SKILL.md' }
-        @{ Path = '.github/skills/core/toolkit/scripts/run.py' }
+        @{ Path = 'plugins/base/agents/alpha.agent.md' }
+        @{ Path = 'plugins/base/skills/toolkit/SKILL.md' }
+        @{ Path = 'plugins/base/skills/toolkit/scripts/run.py' }
         @{ Path = 'docs/templates/example-template.md' }
-        @{ Path = '.github/skills/core/latest-tests-guide.md' }
+        @{ Path = 'plugins/base/skills/latest-tests-guide.md' }
     ) {
         Test-DistributionPath -Path $Path | Should -BeTrue
     }
 
     It 'Excludes non-distributable path <Path>' -ForEach @(
         @{ Path = 'tests/test_root.py' }
-        @{ Path = '.github/skills/core/toolkit/tests/test_toolkit.py' }
-        @{ Path = '.github/skills/core/toolkit/scripts/tests/test_deep.py' }
-        @{ Path = '.github/skills/core/toolkit/.venv/lib/site.py' }
-        @{ Path = '.github/skills/core/toolkit/node_modules/left-pad/index.js' }
-        @{ Path = '.github/skills/core/toolkit/__pycache__/toolkit.pyc' }
-        @{ Path = '.github/skills/core/toolkit/.ruff_cache/cache.json' }
-        @{ Path = '.github/skills/core/toolkit/.pytest_cache/cache.json' }
+        @{ Path = 'plugins/base/skills/toolkit/tests/test_toolkit.py' }
+        @{ Path = 'plugins/base/skills/toolkit/scripts/tests/test_deep.py' }
+        @{ Path = 'plugins/base/skills/toolkit/.venv/lib/site.py' }
+        @{ Path = 'plugins/base/skills/toolkit/node_modules/left-pad/index.js' }
+        @{ Path = 'plugins/base/skills/toolkit/__pycache__/toolkit.pyc' }
+        @{ Path = 'plugins/base/skills/toolkit/.ruff_cache/cache.json' }
+        @{ Path = 'plugins/base/skills/toolkit/.pytest_cache/cache.json' }
     ) {
         Test-DistributionPath -Path $Path | Should -BeFalse
     }
@@ -153,17 +164,17 @@ Describe 'Get-PreparedSourceRoots' -Tag 'Unit' {
     It 'Maps contribution paths to repository-relative roots' {
         $manifest = [pscustomobject]@{
             contributes = [pscustomobject]@{
-                chatAgents       = @([pscustomobject]@{ path = './.github/agents/core/alpha.agent.md' })
-                chatPromptFiles  = @([pscustomobject]@{ path = './.github/prompts/core/build.prompt.md' })
-                chatInstructions = @([pscustomobject]@{ path = './.github/instructions/core/style.instructions.md' })
-                chatSkills       = @([pscustomobject]@{ path = './.github/skills/core/toolkit/SKILL.md' })
+                chatAgents       = @([pscustomobject]@{ path = './plugins/base/agents/alpha.agent.md' })
+                chatPromptFiles  = @([pscustomobject]@{ path = './plugins/base/prompts/build.prompt.md' })
+                chatInstructions = @([pscustomobject]@{ path = './plugins/base/instructions/style.instructions.md' })
+                chatSkills       = @([pscustomobject]@{ path = './plugins/base/skills/toolkit/SKILL.md' })
             }
         }
         @(Get-PreparedSourceRoots -PackageJson $manifest) | Should -Be @(
-            '.github/agents/core/alpha.agent.md'
-            '.github/instructions/core/style.instructions.md'
-            '.github/prompts/core/build.prompt.md'
-            '.github/skills/core/toolkit'
+            'plugins/base/agents/alpha.agent.md'
+            'plugins/base/instructions/style.instructions.md'
+            'plugins/base/prompts/build.prompt.md'
+            'plugins/base/skills/toolkit'
         )
     }
 
@@ -171,18 +182,18 @@ Describe 'Get-PreparedSourceRoots' -Tag 'Unit' {
         $manifest = [pscustomobject]@{
             contributes = [pscustomobject]@{
                 chatAgents = @(
-                    [pscustomobject]@{ path = './.github/agents/core/alpha.agent.md' }
-                    [pscustomobject]@{ path = './.github/agents/core/alpha.agent.md' }
+                    [pscustomobject]@{ path = './plugins/base/agents/alpha.agent.md' }
+                    [pscustomobject]@{ path = './plugins/base/agents/alpha.agent.md' }
                 )
                 chatSkills = @(
-                    [pscustomobject]@{ path = './.github/skills/core/toolkit/SKILL.md' }
-                    [pscustomobject]@{ path = './.github/skills/core/toolkit/SKILL.md' }
+                    [pscustomobject]@{ path = './plugins/base/skills/toolkit/SKILL.md' }
+                    [pscustomobject]@{ path = './plugins/base/skills/toolkit/SKILL.md' }
                 )
             }
         }
         @(Get-PreparedSourceRoots -PackageJson $manifest) | Should -Be @(
-            '.github/agents/core/alpha.agent.md'
-            '.github/skills/core/toolkit'
+            'plugins/base/agents/alpha.agent.md'
+            'plugins/base/skills/toolkit'
         )
     }
 
@@ -194,11 +205,11 @@ Describe 'Get-PreparedSourceRoots' -Tag 'Unit' {
     It 'Derives no hook roots because hooks are plugin-only' {
         $manifest = [pscustomobject]@{
             contributes = [pscustomobject]@{
-                chatAgents = @([pscustomobject]@{ path = './.github/agents/core/alpha.agent.md' })
+                chatAgents = @([pscustomobject]@{ path = './plugins/base/agents/alpha.agent.md' })
                 chatHooks  = @([pscustomobject]@{ path = './.github/hooks/core/session.json' })
             }
         }
-        @(Get-PreparedSourceRoots -PackageJson $manifest) | Should -Be @('.github/agents/core/alpha.agent.md')
+        @(Get-PreparedSourceRoots -PackageJson $manifest) | Should -Be @('plugins/base/agents/alpha.agent.md')
     }
 }
 

@@ -39,11 +39,11 @@ Describe 'Copy-PreparedArtifacts staging' -Tag 'Unit' {
         $script:StagingFixture = New-PackagingFixtureRepo -Path (Join-Path $TestDrive 'staging-repo')
         $script:Copied = @(Copy-PreparedArtifacts -RepoRoot $script:StagingFixture.RepoRoot -ExtensionDirectory $script:StagingFixture.ExtensionDirectory)
         $script:ExpectedStaged = @(
-            '.github/agents/core/alpha.agent.md'
-            '.github/instructions/core/style.instructions.md'
-            '.github/prompts/core/build.prompt.md'
-            '.github/skills/core/toolkit/SKILL.md'
-            '.github/skills/core/toolkit/scripts/run.py'
+            'plugins/base/agents/alpha.agent.md'
+            'plugins/base/instructions/style.instructions.md'
+            'plugins/base/prompts/build.prompt.md'
+            'plugins/base/skills/toolkit/SKILL.md'
+            'plugins/base/skills/toolkit/scripts/run.py'
             'docs/templates/example-template.md'
             'scripts/lib/Modules/CIHelpers.psm1'
         )
@@ -87,7 +87,7 @@ Describe 'Copy-PreparedArtifacts staging' -Tag 'Unit' {
     }
 
     It 'Stages no hook sources' {
-        @($script:Copied | Where-Object { $_ -like '.github/hooks/*' }) | Should -HaveCount 0
+        @($script:Copied | Where-Object { $_ -like 'plugins/*/hooks/*' }) | Should -HaveCount 0
     }
 }
 
@@ -97,13 +97,13 @@ Describe 'Get-TrackedFilesForSource failures' -Tag 'Unit' {
     }
 
     It 'Throws when a prepared source has no distributable tracked files' {
-        { Get-TrackedFilesForSource -RepoRoot $script:FailureFixture.RepoRoot -SourcePath '.github/agents/absent' } |
-            Should -Throw "Prepared source '.github/agents/absent' has no distributable tracked files."
+        { Get-TrackedFilesForSource -RepoRoot $script:FailureFixture.RepoRoot -SourcePath 'plugins/base/agents/absent.agent.md' } |
+            Should -Throw "Prepared source 'plugins/base/agents/absent.agent.md' has no distributable tracked files."
     }
 
     It 'Throws when a source only contains excluded paths' {
-        { Get-TrackedFilesForSource -RepoRoot $script:FailureFixture.RepoRoot -SourcePath '.github/skills/core/toolkit/tests' } |
-            Should -Throw "Prepared source '.github/skills/core/toolkit/tests' has no distributable tracked files."
+        { Get-TrackedFilesForSource -RepoRoot $script:FailureFixture.RepoRoot -SourcePath 'plugins/base/skills/toolkit/tests' } |
+            Should -Throw "Prepared source 'plugins/base/skills/toolkit/tests' has no distributable tracked files."
     }
 
     It 'Normalizes leading and trailing path decorations' {
@@ -128,11 +128,11 @@ Describe 'Get-TrackedFilesForSource failures' -Tag 'Unit' {
     It 'Rejects a pathspec glob before staging' {
         $manifestPath = Join-Path $script:FailureFixture.ExtensionDirectory 'package.json'
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-        $manifest.contributes.chatAgents[0].path = './.github/agents/core/*.agent.md'
+        $manifest.contributes.chatAgents[0].path = './plugins/base/agents/*.agent.md'
         $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
 
         { Copy-PreparedArtifacts -RepoRoot $script:FailureFixture.RepoRoot -ExtensionDirectory $script:FailureFixture.ExtensionDirectory } |
-            Should -Throw "Prepared chatAgents contribution '.github/agents/core/*.agent.md' is not a contained artifact path."
+            Should -Throw "Prepared chatAgents contribution 'plugins/base/agents/*.agent.md' is not a contained artifact path."
     }
 
     It 'Throws when a tracked file is missing from disk' {
@@ -244,7 +244,7 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Removes every staged resource directory' {
-            foreach ($directory in @('.github', 'docs', 'scripts')) {
+            foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse -Because "$directory must be cleaned up"
             }
         }
@@ -268,7 +268,7 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Still cleans up staged directories and leaves the canonical README' {
-            foreach ($directory in @('.github', 'docs', 'scripts')) {
+            foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
             Get-Content -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'README.md') -Raw | Should -BeExactly "# Canonical README`n"
@@ -293,7 +293,7 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Removes staged directories and leaves the canonical README after failure' {
-            foreach ($directory in @('.github', 'docs', 'scripts')) {
+            foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
             Get-Content -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'README.md') -Raw | Should -BeExactly "# Canonical README`n"
@@ -314,7 +314,7 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Removes staged directories after the throw' {
-            foreach ($directory in @('.github', 'docs', 'scripts')) {
+            foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
         }
@@ -336,7 +336,13 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
 
         It 'Passes deterministic pre-release arguments to vsce' {
             @(Get-Content -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'vsce-args.txt')) |
-                Should -Be @('package', '--no-dependencies', '--pre-release')
+                Should -Be @(
+                    'package'
+                    '--no-dependencies'
+                    '--ignoreFile'
+                    'templates/vsix.vscodeignore'
+                    '--pre-release'
+                )
         }
 
         It 'Applies the development version to the manifest vsce reads' {
@@ -377,7 +383,7 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Removes staged directories while keeping the VSIX' {
-            foreach ($directory in @('.github', 'docs', 'scripts')) {
+            foreach ($directory in @('plugins', '.github', 'docs', 'scripts')) {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
             Test-Path -LiteralPath $script:SuccessResult.OutputPath -PathType Leaf | Should -BeTrue

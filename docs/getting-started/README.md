@@ -37,7 +37,7 @@ This guide walks you through four steps, each building on the last:
 > [!TIP]
 > Already comfortable with AI-assisted development? Skip to
 > [First Full Workflow](first-workflow) or invoke
-> [`/rpi`](../reference/skills/rpi/) for either a single phase
+> [`/rpi`](../reference/skills/rpi) for either a single phase
 > (`phase=research`, `phase=plan`, `phase=implement`, `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, or `phase=walkthrough`) or a full resumable lifecycle (`phase=full`). In VS Code with the plugin installed, use `/hve-core:rpi` (or `/hve-base:rpi` for the focused base plugin). For standalone code reviews of a PR, branch, or local diff, use `/code-review` (`/hve-core:code-review` in VS Code).
 
 Need installation help? The [Installation Guide](install) covers every

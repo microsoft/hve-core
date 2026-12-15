@@ -1084,21 +1084,17 @@ Describe 'Get-FilesToCheck Exclusion Logic' -Tag 'Unit' {
         $uniqueNames.Count | Should -Be $srcFiles.Count
     }
 
-    It 'Excludes root plugins/ output while still scanning first-party scripts under .github/plugins/' {
-        $pluginRootDir = Join-Path $script:ExcludeTestRoot 'plugins/generated'
-        $githubPluginDir = Join-Path $script:ExcludeTestRoot '.github/plugins/base/scripts'
+    It 'Scans first-party scripts under root plugins/' {
+        $pluginRootDir = Join-Path $script:ExcludeTestRoot 'plugins/base/scripts'
         New-Item -ItemType Directory -Path $pluginRootDir -Force | Out-Null
-        New-Item -ItemType Directory -Path $githubPluginDir -Force | Out-Null
 
         $testContent = "# Copyright (c) Microsoft Corporation.`n# SPDX-License-Identifier: MIT`nWrite-Host 'test'"
-        Set-Content -Path (Join-Path $pluginRootDir 'out.ps1') -Value $testContent
-        Set-Content -Path (Join-Path $githubPluginDir 'owned.ps1') -Value $testContent
+        Set-Content -Path (Join-Path $pluginRootDir 'owned.ps1') -Value $testContent
 
         $files = Get-FilesToCheck -RootPath $script:ExcludeTestRoot -Extensions @('*.ps1') -Exclude $DefaultExcludePaths
         $relPaths = @($files | ForEach-Object { [System.IO.Path]::GetRelativePath($script:ExcludeTestRoot, $_.FullName) -replace '\\', '/' })
 
-        $relPaths | Should -Not -Contain 'plugins/generated/out.ps1'
-        $relPaths | Should -Contain '.github/plugins/base/scripts/owned.ps1'
+        $relPaths | Should -Contain 'plugins/base/scripts/owned.ps1'
     }
 }
 
@@ -1138,8 +1134,8 @@ Describe 'Invoke-CopyrightHeaderCheck Default Exclusions' -Tag 'Unit' {
         $script:DefaultExcludeValues | Should -Contain '.copilot-tracking'
     }
 
-    It 'Scopes plugins exclusion to repo root rather than excluding .github/plugins' {
-        $script:DefaultExcludeValues | Should -Contain '^plugins/'
+    It 'Does not exclude focused plugin source files' {
+        $script:DefaultExcludeValues | Should -Not -Contain '^plugins/'
         $script:DefaultExcludeValues | Should -Not -Contain 'plugins'
     }
 

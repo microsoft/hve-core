@@ -28,7 +28,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
 * Every invocation runs `node scripts/plugins/local-plugin.mjs` directly rather than `npm run` without `--`, so npm never consumes flags such as `--dry-run`, `--json`, or `--scope`.
 * Every mutating action previews its target JSON with `--dry-run` and obtains explicit user confirmation before writing `~/.copilot/settings.json` or `<target>/.github/copilot/settings.local.json`.
 * Any external `--target` directory is confirmed by the user before writing `<target>/.github/copilot/settings.local.json`.
-* `.github/plugin/marketplace.json`, `plugin.json`, `.github/plugins/`, `.vscode/settings.json`, and `.github/extensions/` remain unchanged.
+* `.github/plugin/marketplace.json`, `plugin.json`, `plugins/`, `.vscode/settings.json`, and `.github/extensions/` remain unchanged.
 
 ## Flow
 
@@ -65,7 +65,7 @@ This skill belongs strictly to the `hve-core` repository. Keep it directly under
 
 * Invoke `node scripts/plugins/local-plugin.mjs` directly. When sharing npm commands with the user, always include `--` before flags (for example, `npm run plugin:local:install -- hve-base --dry-run`).
 * Never write to `~/.copilot/settings.json` or `<target>/.github/copilot/settings.local.json` without previewing via `--dry-run` and obtaining user confirmation first.
-* Never edit `.github/plugin/marketplace.json`, `plugin.json`, `.github/plugins/`, `.vscode/settings.json`, or `.github/extensions/`.
+* Never edit `.github/plugin/marketplace.json`, `plugin.json`, `plugins/`, `.vscode/settings.json`, or `.github/extensions/`.
 
 ## Stop Rules
 

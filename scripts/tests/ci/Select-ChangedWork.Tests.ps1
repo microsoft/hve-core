@@ -14,9 +14,9 @@ BeforeAll {
     $script:PythonA = '.github/skills/python-a'
     $script:PythonB = '.github/skills/python-b'
     $script:DeletedPython = '.github/skills/deleted-python'
-    $script:MuralProject = '.github/plugins/experimentation/skills/experimental/mural'
-    $script:DiagramsProject = '.github/plugins/planning/skills/planning/architecture/scripts/diagrams'
-    $script:PresentationProject = '.github/plugins/planning/skills/media/presentation-media-production'
+    $script:MuralProject = 'plugins/experimentation/skills/mural'
+    $script:DiagramsProject = 'plugins/planning/skills/architecture/scripts/diagrams'
+    $script:PresentationProject = 'plugins/planning/skills/presentation-media-production'
     $script:DemoMaterialProject = "$script:PresentationProject/scripts/demo-material"
     $script:PipAuditProject = 'scripts/tools/pip-audit'
     $script:WorkflowValidatorProject = 'scripts/linting/workflow-validator'
@@ -130,8 +130,8 @@ BeforeAll {
             '.github/skills/session-log-canvas-update/tests/schema.test.mjs'
             'slides/alpha/tests/deck.test.mjs'
             'slides/beta/tests/deck.test.mjs'
-            '.github/plugins/base/skills/coding-standards/code-review/tests/review.test.mjs'
-            '.github/plugins/base/extensions/hve-core/code-review/tests/review.test.mjs'
+            'plugins/base/skills/code-review/tests/review.test.mjs'
+            'plugins/base/extensions/code-review/tests/review.test.mjs'
         )
         foreach ($Path in $NodeTestFiles) {
             Write-SelectorTestFile -RepoRoot $RepoRoot -Path $Path -Content 'test("fixture", () => {})'
@@ -139,8 +139,8 @@ BeforeAll {
         foreach ($Marker in @(
                 "$script:PresentationProject/SKILL.md"
                 '.github/skills/session-log-canvas-update/SKILL.md'
-                '.github/plugins/base/skills/coding-standards/code-review/SKILL.md'
-                '.github/plugins/base/extensions/hve-core/code-review/extension.mjs'
+                'plugins/base/skills/code-review/SKILL.md'
+                'plugins/base/extensions/code-review/extension.mjs'
             )) {
             Write-SelectorTestFile -RepoRoot $RepoRoot -Path $Marker -Content '# fixture'
         }
@@ -148,8 +148,8 @@ BeforeAll {
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path "$script:WorkflowValidatorProject/src/runtime.js" -Content 'export const runtime = true'
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path "$script:PresentationProject/templates/example.html" -Content '<main></main>'
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path "$script:PresentationProject/references/example.md" -Content '# Reference'
-        Write-SelectorTestFile -RepoRoot $RepoRoot -Path '.github/plugins/planning/skills/design-thinking/ux-design/SKILL.md' -Content '# UX'
-        Write-SelectorTestFile -RepoRoot $RepoRoot -Path '.github/plugins/planning/skills/data/data-engineering/examples/northwind-catalog.md' -Content '# Catalog'
+        Write-SelectorTestFile -RepoRoot $RepoRoot -Path 'plugins/planning/skills/ux-design/SKILL.md' -Content '# UX'
+        Write-SelectorTestFile -RepoRoot $RepoRoot -Path 'plugins/planning/skills/data-engineering/examples/northwind-catalog.md' -Content '# Catalog'
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path 'scripts/plugins/local-plugin.mjs' -Content 'export {}'
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path '.github/plugin/marketplace.json' -Content '{}'
         Write-SelectorTestFile -RepoRoot $RepoRoot -Path 'README.md' -Content '# Fixture'
@@ -196,8 +196,8 @@ BeforeAll {
         $script:PipAuditProject
     ) | Sort-Object
     $script:ExpectedNodeProjects = [string[]]@(
-        '.github/plugins/base/extensions/hve-core/code-review'
-        '.github/plugins/base/skills/coding-standards/code-review'
+        'plugins/base/extensions/code-review'
+        'plugins/base/skills/code-review'
         $script:PresentationProject
         '.github/skills/session-log-canvas-update'
         $script:WorkflowValidatorProject
@@ -242,7 +242,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
     It 'Selects eval contracts for <Path>' -ForEach @(
         @{ Path = 'evals/specs/example.eval.yaml' }
         @{ Path = '.github/workflows/evals.yml' }
-        @{ Path = '.github/plugins/base/skills/example/SKILL.md' }
+        @{ Path = 'plugins/base/skills/example/SKILL.md' }
         @{ Path = 'scripts/linting/Test-Example.ps1' }
         @{ Path = 'plugin.json' }
     ) {
@@ -264,7 +264,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
     }
 
     It 'Selects Mural pytest for a caller documentation edit' {
-        $CallerPath = '.github/plugins/planning/skills/design-thinking/ux-design/SKILL.md'
+        $CallerPath = 'plugins/planning/skills/ux-design/SKILL.md'
         Write-SelectorTestFile -RepoRoot $script:Fixture.RepoRoot -Path $CallerPath -Content '# Updated UX'
         $HeadSha = Save-SelectorCommit -RepoRoot $script:Fixture.RepoRoot -Message 'Update UX guidance'
 
@@ -274,7 +274,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
     }
 
     It 'Selects architecture diagram pytest for the Northwind catalog' {
-        $CatalogPath = '.github/plugins/planning/skills/data/data-engineering/examples/northwind-catalog.md'
+        $CatalogPath = 'plugins/planning/skills/data-engineering/examples/northwind-catalog.md'
         Write-SelectorTestFile -RepoRoot $script:Fixture.RepoRoot -Path $CatalogPath -Content '# Updated catalog'
         $HeadSha = Save-SelectorCommit -RepoRoot $script:Fixture.RepoRoot -Message 'Update Northwind catalog'
 

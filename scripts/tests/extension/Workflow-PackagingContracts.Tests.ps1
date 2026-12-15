@@ -3056,33 +3056,33 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
 
     It 'Applies the custom pattern only to the telemetry matrix directory' {
         $script:StaticSelection |
-            Should -Match "matrix\.directory == '\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics'"
+            Should -Match "matrix\.directory == 'plugins/experimentation/skills/copilot-otel-metrics'"
         $script:StaticSelection | Should -Match "\|\| ''"
     }
 
     It 'Selects the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/baseline.py' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/tests/test_local_config.py' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/uv.lock' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/pyproject.toml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/compose.yaml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.bicep' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/main.tf' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/variables.tf' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/outputs.tf' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/references/org-distribution.md' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/baseline.py' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/tests/test_local_config.py' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/uv.lock' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/pyproject.toml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/otel-collector-local.yaml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/compose.yaml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/dashboards/copilot-otel.json' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/main.bicep' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/main.tf' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/variables.tf' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/outputs.tf' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/otel-collector-config.yaml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/agent-host-relay/otel-collector-config.yaml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/agent-host-relay/compose.yaml' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/references/org-distribution.md' }
     ) {
         $Path | Should -Match $script:TelemetryStaticPattern
     }
 
     It 'Does not select the non-slow telemetry run for <Path>' -ForEach @(
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/versions.tf' }
-        @{ Path = '.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/examples/azure/deploy.sh' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/versions.tf' }
+        @{ Path = 'plugins/experimentation/skills/copilot-otel-metrics/examples/azure/deploy.sh' }
         @{ Path = '.github/workflows/pytest-tests.yml' }
         @{ Path = '.github/workflows/release-vsix-publish.yml' }
     ) {
@@ -3096,7 +3096,7 @@ Describe 'Copilot OTel static test selection' -Tag 'Unit' {
         $runtime['artifact-suffix'] | Should -Be '-runtime'
         $runtime['pre-pull-compose-file'] | Should -Be 'examples/compose.yaml'
         $runtime['pre-pull-compose-service'] | Should -Be 'otel-collector'
-        $runtime['changed-paths-pattern'] | Should -Be '^\.github/plugins/experimentation/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+        $runtime['changed-paths-pattern'] | Should -Be '^plugins/experimentation/skills/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
     }
 }
 
@@ -3128,7 +3128,7 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
             return $match.Groups[1].Value
         }
 
-        $script:ExtensionPattern = Get-NodeSelectionPattern -Condition "(startsWith(matrix.directory, '.github/extensions/') || contains(matrix.directory, '/extensions/'))"
+        $script:ExtensionPattern = Get-NodeSelectionPattern -Condition "(startsWith(matrix.directory, '.github/extensions/') || startsWith(matrix.directory, 'plugins/') && contains(matrix.directory, '/extensions/'))"
         $script:CanvasUpdatePattern = Get-NodeSelectionPattern -Condition "matrix.directory == '.github/skills/session-log-canvas-update'"
 
         # Run the discovery step against a fixture tree with every candidate kind.
@@ -3144,6 +3144,8 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
                 '.github/extensions/pkg/canvas/node_modules/dep/dep.test.mjs'
                 '.github/extensions/pkg/tool-only/extension.mjs'
                 '.github/extensions/canvas/extension.mjs'
+                'plugins/base/extensions/canvas/extension.mjs'
+                'plugins/base/extensions/canvas/tests/canvas.test.mjs'
             )) {
             $path = Join-Path $fixture $file
             New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
@@ -3170,7 +3172,7 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
 
     It 'Discovers extensions that ship tests alongside skills and slide decks' {
         $script:DiscoveryExitCode | Should -Be 0
-        $script:DiscoveredDirectories | Should -Be @('.github/extensions/pkg/canvas', '.github/skills/with-tests', 'slides/deck')
+        $script:DiscoveredDirectories | Should -Be @('.github/extensions/pkg/canvas', '.github/skills/with-tests', 'plugins/base/extensions/canvas', 'slides/deck')
     }
 
     It 'Skips extension directories without tests, project entries, and dependencies' {
@@ -3181,7 +3183,7 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
 
     It 'Selects every extension lane for <Path>' -ForEach @(
         @{ Path = '.github/extensions/hve-core/session-log/lib/indexer.mjs' }
-        @{ Path = '.github/plugins/base/extensions/hve-core/session-log/lib/indexer.mjs' }
+        @{ Path = 'plugins/base/extensions/session-log/lib/indexer.mjs' }
         @{ Path = '.github/extensions/hve-core/session-log/ui/styles.css' }
         @{ Path = '.github/extensions/hve-core/session-log/ui/index.html' }
         @{ Path = '.github/extensions/hve-core/session-log/README.md' }
@@ -3202,20 +3204,20 @@ Describe 'Node test discovery and selection for Copilot extensions' -Tag 'Unit' 
         @{ Path = '.github/skills/session-log-canvas-update/assets/event-shapes.json' }
         @{ Path = '.github/skills/session-log-canvas-update/scripts/event-schema.mjs' }
         @{ Path = '.github/extensions/hve-core/session-log/lib/indexer.mjs' }
-        @{ Path = '.github/plugins/base/extensions/hve-core/session-log/lib/indexer.mjs' }
+        @{ Path = 'plugins/base/extensions/session-log/lib/indexer.mjs' }
     ) {
         $Path | Should -Match $script:CanvasUpdatePattern
     }
 
     It 'Does not select the canvas update skill lane for <Path>' -ForEach @(
         @{ Path = '.github/skills/session-log-canvas-update-extra/SKILL.md' }
-        @{ Path = '.github/plugins/planning/skills/media/presentation-media-production/scripts/slides/build-decks.mjs' }
+        @{ Path = 'plugins/planning/skills/presentation-media-production/scripts/slides/build-decks.mjs' }
     ) {
         $Path | Should -Not -Match $script:CanvasUpdatePattern
     }
 
     It 'Keeps the slide deck branch and the JS-family default' {
-        $script:NodeSelection | Should -Match ([regex]::Escape("startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/plugins/planning/skills/media/presentation-media-production') && format('^{0}/|^\.github/plugins/planning/skills/media/presentation-media-production/', matrix.directory)"))
+        $script:NodeSelection | Should -Match ([regex]::Escape("startsWith(matrix.directory, 'slides/') || matrix.directory == 'plugins/planning/skills/presentation-media-production') && format('^{0}/|^plugins/planning/skills/presentation-media-production/', matrix.directory)"))
         $script:NodeSelection | Should -Match "\|\| '' \}\}$"
     }
 }

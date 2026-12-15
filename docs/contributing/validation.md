@@ -111,7 +111,7 @@ this dependency install; ordinary unit tests do not require provisioning
 Chrome or starting NVDA.
 
 ```powershell
-Set-Location .github\plugins\security\skills\accessibility\accessibility
+Set-Location plugins\trust-and-safety\skills\accessibility
 uv sync --locked --dev
 Push-Location scripts\runtime_a11y
 $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
@@ -121,7 +121,7 @@ uv run pytest -q
 ```
 
 ```powershell
-Set-Location .github\plugins\delivery\skills\git\git-workflow\scripts\gitlab
+Set-Location plugins\delivery\skills\git-workflow\scripts\gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -133,14 +133,14 @@ prefer a separate Linux checkout for these commands: running `uv sync` or
 checkout's Windows virtual environment or Node dependencies.
 
 ```bash
-cd .github/plugins/trust-and-safety/skills/accessibility/accessibility
+cd plugins/trust-and-safety/skills/accessibility
 uv sync --locked --dev
 (cd scripts/runtime_a11y && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci)
 uv run pytest -q
 ```
 
 ```bash
-cd .github/plugins/delivery/skills/git/git-workflow/scripts/gitlab
+cd plugins/delivery/skills/git-workflow/scripts/gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -165,9 +165,9 @@ PR validation runs Node tests through one reusable lane. Discovery selects every
 directory that ships a `*.test.*` or `*.spec.*` module (`mjs`, `cjs`, or `js`)
 among these project kinds:
 
-* Skills: a directory that contains `SKILL.md` under `.github/skills/` or `.github/plugins/*/skills/`
+* Skills: a directory that contains `SKILL.md` under `.github/skills/` or `plugins/*/skills/`
 * Slide decks: a direct child of `slides/`
-* Copilot extensions and canvases: a directory under `.github/extensions/` or `.github/plugins/*/extensions/` that contains `extension.mjs`
+* Copilot extensions and canvases: a directory under `.github/extensions/` or `plugins/*/extensions/` that contains `extension.mjs`
 * The workflow validator under `scripts/linting/workflow-validator/`
 
 Each project runs `node --test` with coverage from its own directory and

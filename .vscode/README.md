@@ -2,7 +2,7 @@
 title: VS Code Workspace Settings and MCP Servers
 description: What the repository's VS Code settings configure and how to enable the sample MCP servers for Copilot sessions
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - mcp
@@ -14,11 +14,11 @@ estimated_reading_time: 4
 
 ## Workspace settings
 
-`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter, ADR configs, and planner state files, and commit message generation. Generated commit messages follow `.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md`, the same conventions the `/git-workflow` skill uses.
+`settings.json` sets formatting, the YAML and JSON schemas that validate frontmatter, ADR configs, and planner state files, and commit message generation. Generated commit messages follow `plugins/delivery/skills/git-workflow/references/commit-message.md`, the same conventions the `/git-workflow` skill uses.
 
-For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the repo-only `.github/{agents,instructions,skills}` folders and the four core focused plugin roots (`base`, `delivery`, `planning`, and `security`) under `.github/plugins/`. The opt-in `experimentation` plugin is excluded by default.
+For work in this checkout, VS Code uses `chat.agentFilesLocations` for agent folders (including subagents), `chat.agentSkillsLocations` for the folders containing skill directories, and `chat.instructionsFilesLocations` for rules. The settings include the repo-only `.github/{agents,instructions,skills}` folders and the four core focused plugin roots (`base`, `delivery`, `planning`, and `trust-and-safety`) under `plugins/`. The opt-in `experimentation` plugin is excluded by default.
 
-These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application.
+These are VS Code settings, not Copilot CLI settings. From outside the checkout, use `copilot --plugin-dir /absolute/path/to/hve-core/plugins/base skill list --json` to check a local topic without installing it. A mounted rule file does not establish automatic policy application.
 
 For live cross-host testing across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files, use the `/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>` (see [Live local plugin testing](#live-local-plugin-testing)).
 
