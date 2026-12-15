@@ -17,6 +17,16 @@
     Optional pre-release VSIX to compare with the stable archive in VsixPath.
 .PARAMETER RequireChangelog
     Requires one supported changelog metadata entry in each archive.
+.PARAMETER ExpectedCommitSha
+    Optional full source commit. When supplied, the checkout must be clean at
+    that commit, expected payload hashes come from committed blobs, and generated
+    package metadata is regenerated and verified.
+.PARAMETER ReleaseMode
+    Enables release-only manifest, content-type, and generated-file checks.
+.PARAMETER VerifyGenerated
+    Regenerates package metadata and rendered Markdown for comparison.
+.PARAMETER VscePath
+    Verified vsce executable used for generated-file rendering.
 .EXAMPLE
     ./Test-ExtensionArchiveMembership.ps1 -VsixPath ./extension/hve-core.vsix -RepoRoot .
 #>
@@ -35,12 +45,26 @@ param(
     [string]$CompareVsixPath = '',
 
     [Parameter(Mandatory = $false)]
-    [switch]$RequireChangelog
+    [switch]$RequireChangelog,
+
+    [Parameter(Mandatory = $false)]
+    [string]$ExpectedCommitSha = '',
+
+    [Parameter(Mandatory = $false)]
+    [switch]$ReleaseMode,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$VerifyGenerated,
+
+    [Parameter(Mandatory = $false)]
+    [string]$VscePath = ''
 )
 
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot '../plugins/PluginCatalog.psm1') -Force
+. (Join-Path $PSScriptRoot 'Prepare-Extension.ps1')
+Import-Module (Join-Path $PSScriptRoot '../lib/Modules/CIHelpers.psm1') -Force
 
 function Get-OrdinalString {
     <#
@@ -413,6 +437,105 @@ function Get-FileSha256 {
     }
 }
 
+function Assert-ExtensionSourceCommit {
+    <#
+    .SYNOPSIS
+    Confirms a clean checkout is at the expected source commit.
+    .DESCRIPTION
+    Untracked generated output is allowed, but every tracked or staged change is rejected.
+    .PARAMETER RepoRoot
+    Repository root.
+    .PARAMETER ExpectedCommitSha
+    Full lowercase commit SHA.
+    .OUTPUTS
+    [void]
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedCommitSha
+    )
+
+    if ($ExpectedCommitSha -cnotmatch '^[0-9a-f]{40}$') {
+        throw 'ExpectedCommitSha must be a full 40-character lowercase commit SHA'
+    }
+    $head = @(& git -C $RepoRoot rev-parse --verify --quiet 'HEAD^{commit}')
+    if ($LASTEXITCODE -ne 0 -or $head.Count -eq 0) {
+        throw "Repository HEAD is not a commit: $RepoRoot"
+    }
+    if ([string]$head[0] -cne $ExpectedCommitSha) {
+        throw "Working tree HEAD $($head[0]) is not the expected commit $ExpectedCommitSha"
+    }
+    $changes = @(& git -C $RepoRoot status --porcelain --untracked-files=no)
+    if ($LASTEXITCODE -ne 0) {
+        throw "git status failed in $RepoRoot"
+    }
+    if ($changes.Count -gt 0) {
+        throw "Tracked files differ from the expected commit: $($changes[0].Trim())"
+    }
+}
+
+function Get-GitBlobSha256 {
+    <#
+    .SYNOPSIS
+    Streams one committed blob into SHA-256 without reading the working-tree file.
+    .PARAMETER RepoRoot
+    Repository root.
+    .PARAMETER CommitSha
+    Commit whose blob is expected.
+    .PARAMETER Path
+    Repository-relative path.
+    .OUTPUTS
+    [string] Lowercase SHA-256 digest.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $true)]
+        [string]$CommitSha,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Path
+    )
+
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new('git')
+    foreach ($argument in @('-C', $RepoRoot, 'cat-file', 'blob', "${CommitSha}:$Path")) {
+        [void]$startInfo.ArgumentList.Add($argument)
+    }
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.UseShellExecute = $false
+
+    $process = [System.Diagnostics.Process]::Start($startInfo)
+    try {
+        $errorText = $process.StandardError.ReadToEndAsync()
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $hash = [System.Convert]::ToHexString(
+                $sha256.ComputeHash($process.StandardOutput.BaseStream)
+            ).ToLowerInvariant()
+        }
+        finally {
+            $sha256.Dispose()
+        }
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            throw "git cat-file failed for ${CommitSha}:$Path`: $($errorText.Result.Trim())"
+        }
+        return $hash
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
 function Get-StringSetFindings {
     <#
     .SYNOPSIS
@@ -477,10 +600,17 @@ function Get-ExpectedExtensionMembership {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$RepoRoot
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [string]$ExpectedCommitSha = ''
     )
 
     $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
+    if ($ExpectedCommitSha) {
+        Assert-ExtensionSourceCommit -RepoRoot $RepoRoot `
+            -ExpectedCommitSha $ExpectedCommitSha
+    }
     $catalog = Get-PluginCatalog -RepoRoot $RepoRoot
     if (@($catalog.Violations).Count -gt 0) {
         throw "Plugin catalog validation failed:`n$(@($catalog.Violations) -join "`n")"
@@ -743,7 +873,12 @@ function Get-ExpectedExtensionMembership {
     $sortedFiles = @(Get-OrdinalString -Value ([string[]]@($expectedFiles)))
     $fileHashes = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
     foreach ($path in $sortedFiles) {
-        $fileHashes[$path] = Get-FileSha256 -FilePath (Join-Path $RepoRoot $path)
+        $fileHashes[$path] = if ($ExpectedCommitSha) {
+            Get-GitBlobSha256 -RepoRoot $RepoRoot -CommitSha $ExpectedCommitSha -Path $path
+        }
+        else {
+            Get-FileSha256 -FilePath (Join-Path $RepoRoot $path)
+        }
     }
 
     $userInvocableAgentCount = @($agents | Where-Object {
@@ -846,6 +981,388 @@ function Get-ZipEntryText {
             $stream.Dispose()
         }
     }
+}
+
+function Get-VsixFileExtension {
+    <#
+    .SYNOPSIS
+    Returns the normalized file extension of one archive entry.
+    .PARAMETER Name
+    Archive entry name.
+    .OUTPUTS
+    [string] Extension including its leading dot, or an empty string.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Name
+    )
+
+    $fileName = $Name.Substring($Name.LastIndexOf('/') + 1)
+    $dot = $fileName.LastIndexOf('.')
+    if ($dot -le 0) {
+        return ''
+    }
+    return $fileName.Substring($dot)
+}
+
+function Get-VerifiedVscePath {
+    <#
+    .SYNOPSIS
+    Resolves and version-checks the vsce executable used for generated-file verification.
+    .PARAMETER RepoRoot
+    Repository root.
+    .PARAMETER VscePath
+    Optional explicit executable path.
+    .OUTPUTS
+    [string] Verified executable path.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $false)]
+        [string]$VscePath = ''
+    )
+
+    $publisherPath = Join-Path $RepoRoot 'scripts/extension/marketplace-publisher/package.json'
+    $rootPath = Join-Path $RepoRoot 'package.json'
+    $publisher = Get-Content -LiteralPath $publisherPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $root = Get-Content -LiteralPath $rootPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $expected = [string]$publisher.dependencies.'@vscode/vsce'
+    $rootExpected = [string]$root.devDependencies.'@vscode/vsce'
+    if ($expected -cne $rootExpected) {
+        throw "Publisher vsce $expected does not match root vsce pin $rootExpected"
+    }
+
+    if ($VscePath) {
+        $candidate = if ([System.IO.Path]::IsPathRooted($VscePath)) {
+            $VscePath
+        }
+        else {
+            Join-Path $RepoRoot $VscePath
+        }
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            throw "Verified vsce executable not found: $candidate"
+        }
+    }
+    else {
+        $candidate = Join-Path $RepoRoot 'node_modules/.bin/vsce'
+        if ($IsWindows) {
+            $candidate += '.cmd'
+        }
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            $candidate = (Get-Command vsce -ErrorAction SilentlyContinue).Source
+        }
+    }
+    if (-not $candidate) {
+        throw "Pinned vsce $expected is unavailable"
+    }
+    $actual = (& $candidate --version 2>$null | Select-Object -First 1).Trim()
+    if ($LASTEXITCODE -ne 0 -or $actual -cne $expected) {
+        throw "vsce version '$actual' does not match the verified pin '$expected'"
+    }
+    return (Resolve-Path -LiteralPath $candidate).ProviderPath
+}
+
+function Get-GeneratedExtensionHashes {
+    <#
+    .SYNOPSIS
+    Prepares and renders extension metadata with the verified vsce executable.
+    .PARAMETER RepoRoot
+    Repository root at the clean source commit.
+    .PARAMETER WorkDirectory
+    Repository-local scratch directory.
+    .PARAMETER VscePath
+    Verified vsce executable.
+    .PARAMETER IncludeChangelog
+    Requires and renders a tracked changelog.
+    .OUTPUTS
+    [pscustomobject] Expected Package, Readme, and optional Changelog hashes.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RepoRoot,
+
+        [Parameter(Mandatory = $true)]
+        [string]$WorkDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$VscePath,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$IncludeChangelog
+    )
+
+    $renderDirectory = Join-Path $WorkDirectory 'render'
+    [void](New-Item -ItemType Directory -Path $renderDirectory -Force)
+    $prepared = Invoke-PrepareExtension -ExtensionDirectory $renderDirectory `
+        -RepoRoot $RepoRoot
+    if (-not $prepared.Success) {
+        throw "Prepare-Extension.ps1 failed: $($prepared.ErrorMessage)"
+    }
+    foreach ($metadata in @('extension/icon.png', 'extension/LICENSE')) {
+        Copy-Item -LiteralPath (Join-Path $RepoRoot $metadata) `
+            -Destination (Join-Path $renderDirectory (Split-Path -Leaf $metadata)) -Force
+    }
+    if ($IncludeChangelog) {
+        $changelogPath = Join-Path $RepoRoot 'CHANGELOG.md'
+        if (-not (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
+            throw 'Tracked CHANGELOG.md is required for release-mode verification'
+        }
+        Copy-Item -LiteralPath $changelogPath `
+            -Destination (Join-Path $renderDirectory 'CHANGELOG.md') -Force
+    }
+
+    $renderedVsix = Join-Path $WorkDirectory 'rendered.vsix'
+    Push-Location -LiteralPath $renderDirectory
+    try {
+        $global:LASTEXITCODE = 0
+        $output = & $VscePath package --no-dependencies --out $renderedVsix 2>&1
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    if ($exitCode -ne 0) {
+        throw "vsce failed to render extension metadata with exit code ${exitCode}: $($output -join ' ')"
+    }
+
+    $renderedHashes = [System.Collections.Generic.Dictionary[string, string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($renderedVsix)
+    try {
+        foreach ($entry in $archive.Entries) {
+            if ($entry.FullName -cin @(
+                    'extension/readme.md',
+                    'extension/README.md',
+                    'extension/changelog.md',
+                    'extension/CHANGELOG.md'
+                )) {
+                $renderedHashes[$entry.FullName] = Get-ZipEntrySha256 -Entry $entry
+            }
+        }
+    }
+    finally {
+        $archive.Dispose()
+    }
+
+    $readme = @($renderedHashes.GetEnumerator() |
+            Where-Object Key -cin @('extension/readme.md', 'extension/README.md'))
+    if ($readme.Count -ne 1) {
+        throw 'vsce did not render exactly one extension README'
+    }
+    $changelog = @($renderedHashes.GetEnumerator() |
+            Where-Object Key -cin @('extension/changelog.md', 'extension/CHANGELOG.md'))
+    if ($IncludeChangelog -and $changelog.Count -ne 1) {
+        throw 'vsce did not render exactly one extension changelog'
+    }
+    return [pscustomobject]@{
+        Package   = Get-FileSha256 -FilePath (Join-Path $renderDirectory 'package.json')
+        Readme    = [string]$readme[0].Value
+        Changelog = if ($changelog.Count -eq 1) { [string]$changelog[0].Value } else { '' }
+    }
+}
+
+function Get-ReleaseManifestFindings {
+    <#
+    .SYNOPSIS
+    Validates release manifest identity, engine compatibility, and asset references.
+    .OUTPUTS
+    [string[]] Findings.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Xml.XmlDocument]$Document,
+
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$Package,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$EntryNames,
+
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$SelectedMetadataEntries
+    )
+
+    $findings = @()
+    $identity = $Document.SelectSingleNode("//*[local-name()='Identity']")
+    if ($null -eq $identity) {
+        return [string[]]@('VSIX manifest is missing Identity')
+    }
+    foreach ($attribute in @('Id', 'Publisher', 'Version')) {
+        $expected = switch ($attribute) {
+            'Id' { [string]$Package['name'] }
+            'Publisher' { [string]$Package['publisher'] }
+            'Version' { [string]$Package['version'] }
+        }
+        $actual = $identity.GetAttribute($attribute)
+        if ($actual -cne $expected) {
+            $findings += "VSIX manifest Identity $attribute '$actual' does not match package.json '$expected'"
+        }
+    }
+
+    $installation = $Document.SelectSingleNode("//*[local-name()='Installation']")
+    if ($null -eq $installation) {
+        $findings += 'VSIX manifest is missing Installation'
+    }
+    $engine = [string]$Package['engines']['vscode']
+    $engineProperty = $Document.SelectSingleNode(
+        "//*[local-name()='Property' and @Id='Microsoft.VisualStudio.Code.Engine']"
+    )
+    $installationTargets = @($Document.SelectNodes(
+            "//*[local-name()='InstallationTarget' and @Id='Microsoft.VisualStudio.Code']"
+        ))
+    if ($null -ne $engineProperty) {
+        if ($engineProperty.GetAttribute('Value') -cne $engine) {
+            $findings += "VSIX manifest engine '$($engineProperty.GetAttribute('Value'))' does not match '$engine'"
+        }
+    }
+    elseif ($installationTargets.Count -eq 0) {
+        $findings += 'VSIX manifest is missing a VS Code installation target or engine property'
+    }
+    else {
+        $minimum = [regex]::Match($engine, '\d+\.\d+\.\d+').Value
+        if ([string]::IsNullOrEmpty($minimum) -or
+            @($installationTargets | Where-Object {
+                    $_.GetAttribute('Version') -clike "*$minimum*"
+                }).Count -eq 0) {
+            $findings += "VSIX manifest installation target is not compatible with '$engine'"
+        }
+    }
+
+    $entrySet = [System.Collections.Generic.HashSet[string]]::new(
+        $EntryNames,
+        [System.StringComparer]::Ordinal
+    )
+    $references = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($node in @($Document.SelectNodes("//*[@Path]"))) {
+        [void]$references.Add([string]$node.GetAttribute('Path'))
+    }
+    foreach ($name in @('License', 'Icon', 'Readme', 'Changelog')) {
+        $node = $Document.SelectSingleNode("//*[local-name()='$name']")
+        if ($null -ne $node -and $node.InnerText) {
+            [void]$references.Add([string]$node.InnerText)
+        }
+    }
+    foreach ($reference in @($references | Sort-Object -CaseSensitive)) {
+        if (-not $entrySet.Contains($reference)) {
+            $findings += "VSIX manifest references '$reference', which is not packaged"
+        }
+    }
+    foreach ($requiredPath in @(
+            'extension/package.json',
+            'extension/icon.png',
+            $SelectedMetadataEntries['Readme'],
+            $SelectedMetadataEntries['License'],
+            $SelectedMetadataEntries['Changelog']
+        )) {
+        if ($requiredPath -and -not $references.Contains($requiredPath)) {
+            $findings += "VSIX manifest does not reference '$requiredPath'"
+        }
+    }
+    return [string[]]$findings
+}
+
+function Get-ReleaseContentTypesFindings {
+    <#
+    .SYNOPSIS
+    Validates release [Content_Types].xml declarations against archive file extensions.
+    .OUTPUTS
+    [string[]] Findings.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$XmlText,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$EntryNames
+    )
+
+    $findings = @()
+    $settings = [System.Xml.XmlReaderSettings]::new()
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $textReader = [System.IO.StringReader]::new($XmlText)
+    $xmlReader = $null
+    try {
+        $xmlReader = [System.Xml.XmlReader]::Create($textReader, $settings)
+        $document = [System.Xml.XmlDocument]::new()
+        $document.XmlResolver = $null
+        $document.Load($xmlReader)
+    }
+    catch {
+        return [string[]]@("[Content_Types].xml is not well-formed XML: $($_.Exception.Message)")
+    }
+    finally {
+        if ($xmlReader) {
+            $xmlReader.Dispose()
+        }
+        $textReader.Dispose()
+    }
+
+    if ($document.SelectNodes("/*[local-name()='Types']/*[local-name()='Override']").Count -gt 0) {
+        $findings += '[Content_Types].xml declares Override entries, which packaging does not produce'
+    }
+    $declared = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($default in @(
+            $document.SelectNodes("/*[local-name()='Types']/*[local-name()='Default']")
+        )) {
+        $extension = [string]$default.GetAttribute('Extension')
+        $contentType = [string]$default.GetAttribute('ContentType')
+        if ([string]::IsNullOrWhiteSpace($extension) -or
+            [string]::IsNullOrWhiteSpace($contentType)) {
+            $findings += '[Content_Types].xml has a Default with an empty extension or content type'
+            continue
+        }
+        $normalized = if ($extension.StartsWith('.', [System.StringComparison]::Ordinal)) {
+            $extension
+        }
+        else {
+            ".$extension"
+        }
+        if (-not $declared.Add($normalized)) {
+            $findings += "[Content_Types].xml repeats Default '$normalized'"
+        }
+    }
+    $packaged = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($name in $EntryNames) {
+        if ($name -ceq '[Content_Types].xml') {
+            continue
+        }
+        $extension = Get-VsixFileExtension -Name $name
+        if ($extension) {
+            [void]$packaged.Add($extension)
+        }
+    }
+    foreach ($extension in @($packaged | Sort-Object -CaseSensitive)) {
+        if (-not $declared.Contains($extension)) {
+            $findings += "[Content_Types].xml has no Default for packaged extension '$extension'"
+        }
+    }
+    foreach ($extension in @($declared | Sort-Object -CaseSensitive)) {
+        if (-not $packaged.Contains($extension)) {
+            $findings += "[Content_Types].xml declares Default '$extension', which no packaged file uses"
+        }
+    }
+    return [string[]]$findings
 }
 
 function Get-ArchiveUnexpectedLabel {
@@ -993,13 +1510,28 @@ function Test-ExtensionArchiveMembership {
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $false)]
-        [switch]$RequireChangelog
+        [switch]$RequireChangelog,
+
+        [Parameter(Mandatory = $false)]
+        [string]$ExpectedCommitSha = '',
+
+        [Parameter(Mandatory = $false)]
+        [switch]$ReleaseMode,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$VerifyGenerated,
+
+        [Parameter(Mandatory = $false)]
+        [string]$VscePath = ''
     )
 
     $findings = @()
+    $strictGenerated = $ReleaseMode -or $VerifyGenerated -or [bool]$ExpectedCommitSha
+    $strictRelease = $ReleaseMode -or [bool]$ExpectedCommitSha
     $expected = $null
     try {
-        $expected = Get-ExpectedExtensionMembership -RepoRoot $RepoRoot
+        $expected = Get-ExpectedExtensionMembership -RepoRoot $RepoRoot `
+            -ExpectedCommitSha $ExpectedCommitSha
     }
     catch {
         $findings += $_.Exception.Message
@@ -1019,6 +1551,9 @@ function Test-ExtensionArchiveMembership {
     $isPreRelease = $false
     $version = ''
     $contributesJson = '{}'
+    $package = $null
+    $manifestDocument = $null
+    $generatedWorkDirectory = ''
 
     if (-not (Test-Path -LiteralPath $VsixPath -PathType Leaf)) {
         $findings += "VSIX archive not found: $VsixPath"
@@ -1035,6 +1570,23 @@ function Test-ExtensionArchiveMembership {
         }
     }
 
+    $metadataAliases = [ordered]@{
+        Readme = [string[]]@('extension/README.md', 'extension/readme.md')
+        License = [string[]]@('extension/LICENSE', 'extension/LICENSE.txt')
+        Changelog = [string[]]@('extension/CHANGELOG.md', 'extension/changelog.md')
+    }
+    $metadataEntries = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal
+    )
+    foreach ($metadata in @('package.json', 'icon.png')) {
+        [void]$metadataEntries.Add("extension/$metadata")
+    }
+    foreach ($metadataKind in $metadataAliases.Keys) {
+        foreach ($metadataPath in $metadataAliases[$metadataKind]) {
+            [void]$metadataEntries.Add($metadataPath)
+        }
+    }
+
     $archive = $null
     try {
         $archive = [System.IO.Compression.ZipFile]::OpenRead($VsixPath)
@@ -1042,6 +1594,10 @@ function Test-ExtensionArchiveMembership {
         $entriesByName = [System.Collections.Generic.Dictionary[string, System.IO.Compression.ZipArchiveEntry]]::new(
             [System.StringComparer]::Ordinal
         )
+        $archiveEntryHashes = [System.Collections.Generic.Dictionary[string, string]]::new(
+            [System.StringComparer]::Ordinal
+        )
+        $payloadEntries = [System.Collections.Generic.List[object]]::new()
         foreach ($entry in $archive.Entries) {
             $findings += @(Test-ArchiveEntryName -Name $entry.FullName)
             if ($entryNameCounts.ContainsKey($entry.FullName)) {
@@ -1050,6 +1606,21 @@ function Test-ExtensionArchiveMembership {
             else {
                 $entryNameCounts[$entry.FullName] = 1
                 $entriesByName[$entry.FullName] = $entry
+            }
+            if (-not $entry.FullName.EndsWith('/', [System.StringComparison]::Ordinal)) {
+                $entryHash = Get-ZipEntrySha256 -Entry $entry
+                if (-not $archiveEntryHashes.ContainsKey($entry.FullName)) {
+                    $archiveEntryHashes[$entry.FullName] = $entryHash
+                }
+                if ($entry.FullName.StartsWith('extension/', [System.StringComparison]::Ordinal) -and
+                    -not $metadataEntries.Contains($entry.FullName)) {
+                    $relative = $entry.FullName.Substring('extension/'.Length)
+                    $payloadEntries.Add([pscustomobject]@{
+                            Path = $relative
+                            Entry = $entry
+                            Hash = $entryHash
+                        })
+                }
             }
         }
         foreach ($duplicate in @($entryNameCounts.GetEnumerator() | Where-Object Value -gt 1)) {
@@ -1068,11 +1639,6 @@ function Test-ExtensionArchiveMembership {
             }
         }
 
-        $metadataAliases = [ordered]@{
-            Readme = [string[]]@('extension/README.md', 'extension/readme.md')
-            License = [string[]]@('extension/LICENSE', 'extension/LICENSE.txt')
-            Changelog = [string[]]@('extension/CHANGELOG.md', 'extension/changelog.md')
-        }
         $selectedMetadataEntries = [System.Collections.Generic.Dictionary[string, string]]::new(
             [System.StringComparer]::Ordinal
         )
@@ -1099,29 +1665,6 @@ function Test-ExtensionArchiveMembership {
             }
         }
 
-        $metadataEntries = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-        foreach ($metadata in @(
-                'package.json',
-                'icon.png'
-            )) {
-            [void]$metadataEntries.Add("extension/$metadata")
-        }
-        foreach ($metadataKind in $metadataAliases.Keys) {
-            foreach ($metadataPath in $metadataAliases[$metadataKind]) {
-                [void]$metadataEntries.Add($metadataPath)
-            }
-        }
-
-        $payloadEntries = @()
-        foreach ($entry in $archive.Entries) {
-            if (-not $entry.FullName.StartsWith('extension/', [System.StringComparison]::Ordinal) -or
-                $entry.FullName.EndsWith('/', [System.StringComparison]::Ordinal) -or
-                $metadataEntries.Contains($entry.FullName)) {
-                continue
-            }
-            $relative = $entry.FullName.Substring('extension/'.Length)
-            $payloadEntries += [pscustomobject]@{ Path = $relative; Entry = $entry }
-        }
         $archivePayloadCount = $payloadEntries.Count
 
         if ($expected) {
@@ -1133,13 +1676,13 @@ function Test-ExtensionArchiveMembership {
             foreach ($payload in $payloadEntries) {
                 [void]$archiveSet.Add($payload.Path)
                 if (-not $payloadHashes.ContainsKey($payload.Path)) {
-                    $payloadHashes[$payload.Path] = Get-ZipEntrySha256 -Entry $payload.Entry
+                    $payloadHashes[$payload.Path] = $payload.Hash
                 }
                 if (-not $expectedSet.Contains($payload.Path)) {
                     $label = Get-ArchiveUnexpectedLabel -Path $payload.Path
                     $findings += "Unexpected archive entry [$label]: $($payload.Path)"
                 }
-                elseif ($expected.FileHashes[$payload.Path] -cne (Get-ZipEntrySha256 -Entry $payload.Entry)) {
+                elseif ($expected.FileHashes[$payload.Path] -cne $payload.Hash) {
                     $findings += "Archive payload hash mismatch: $($payload.Path)"
                 }
             }
@@ -1157,9 +1700,9 @@ function Test-ExtensionArchiveMembership {
                 $xmlReader = $null
                 try {
                     $xmlReader = [System.Xml.XmlReader]::Create($textReader, $settings)
-                    $xml = [System.Xml.XmlDocument]::new()
-                    $xml.XmlResolver = $null
-                    $xml.Load($xmlReader)
+                    $manifestDocument = [System.Xml.XmlDocument]::new()
+                    $manifestDocument.XmlResolver = $null
+                    $manifestDocument.Load($xmlReader)
                 }
                 finally {
                     if ($xmlReader) {
@@ -1168,7 +1711,7 @@ function Test-ExtensionArchiveMembership {
                     $textReader.Dispose()
                 }
 
-                $identity = $xml.SelectSingleNode("//*[local-name()='Identity']")
+                $identity = $manifestDocument.SelectSingleNode("//*[local-name()='Identity']")
                 if ($identity) {
                     $identityId = $identity.Attributes['Id'].Value
                     $version = $identity.Attributes['Version'].Value
@@ -1187,7 +1730,7 @@ function Test-ExtensionArchiveMembership {
                     $findings += 'VSIX manifest is missing Identity'
                 }
                 $descriptionAdvertisesCanvases = $false
-                foreach ($descriptionNode in @($xml.SelectNodes(
+                foreach ($descriptionNode in @($manifestDocument.SelectNodes(
                             "//*[local-name()='Metadata']/*[local-name()='Description']"
                         ))) {
                     if ([string]$descriptionNode.InnerText -match '(?i)\bcanvases?\b') {
@@ -1198,7 +1741,7 @@ function Test-ExtensionArchiveMembership {
                 if ($descriptionAdvertisesCanvases) {
                     $findings += 'VSIX manifest Description advertises canvases'
                 }
-                $preReleaseProperty = $xml.SelectSingleNode(
+                $preReleaseProperty = $manifestDocument.SelectSingleNode(
                     "//*[local-name()='Property' and @Id='Microsoft.VisualStudio.Code.PreRelease']"
                 )
                 $isPreRelease = $preReleaseProperty -and
@@ -1230,8 +1773,14 @@ function Test-ExtensionArchiveMembership {
                 $findings += "Tracked extension metadata is missing on disk: $($metadata.SourcePath)"
                 continue
             }
-            if ((Get-ZipEntrySha256 -Entry $entriesByName[$metadata.ArchivePath]) -cne
-                (Get-FileSha256 -FilePath $sourcePath)) {
+            $expectedMetadataHash = if ($ExpectedCommitSha) {
+                Get-GitBlobSha256 -RepoRoot $RepoRoot `
+                    -CommitSha $ExpectedCommitSha -Path $metadata.SourcePath
+            }
+            else {
+                Get-FileSha256 -FilePath $sourcePath
+            }
+            if ($archiveEntryHashes[$metadata.ArchivePath] -cne $expectedMetadataHash) {
                 $findings += "Archive metadata byte mismatch: $($metadata.ArchivePath)"
             }
         }
@@ -1288,6 +1837,46 @@ function Test-ExtensionArchiveMembership {
             }
         }
 
+        if ($strictRelease) {
+            if ($null -ne $manifestDocument -and $null -ne $package) {
+                $findings += @(Get-ReleaseManifestFindings -Document $manifestDocument `
+                        -Package $package -EntryNames ([string[]]@($entriesByName.Keys)) `
+                        -SelectedMetadataEntries $selectedMetadataEntries)
+            }
+            if ($entriesByName.ContainsKey('[Content_Types].xml')) {
+                $findings += @(Get-ReleaseContentTypesFindings `
+                        -XmlText (Get-ZipEntryText -Entry $entriesByName['[Content_Types].xml']) `
+                        -EntryNames ([string[]]@($entriesByName.Keys)))
+            }
+        }
+
+        if ($strictGenerated) {
+            try {
+                $verifiedVscePath = Get-VerifiedVscePath -RepoRoot $RepoRoot -VscePath $VscePath
+                $generatedWorkDirectory = Join-Path $RepoRoot (
+                    "logs/extension-archive-verifier-$([guid]::NewGuid().ToString('N'))"
+                )
+                $generated = Get-GeneratedExtensionHashes -RepoRoot $RepoRoot `
+                    -WorkDirectory $generatedWorkDirectory -VscePath $verifiedVscePath `
+                    -IncludeChangelog:$RequireChangelog
+                if ($archiveEntryHashes.ContainsKey('extension/package.json') -and
+                    $archiveEntryHashes['extension/package.json'] -cne $generated.Package) {
+                    $findings += 'Archived extension/package.json differs from freshly prepared output'
+                }
+                if ($selectedMetadataEntries.ContainsKey('Readme') -and
+                    $archiveEntryHashes[$selectedMetadataEntries['Readme']] -cne $generated.Readme) {
+                    $findings += 'Archived README differs from freshly rendered vsce output'
+                }
+                if ($RequireChangelog -and $selectedMetadataEntries.ContainsKey('Changelog') -and
+                    $archiveEntryHashes[$selectedMetadataEntries['Changelog']] -cne $generated.Changelog) {
+                    $findings += 'Archived changelog differs from freshly rendered vsce output'
+                }
+            }
+            catch {
+                $findings += "Generated extension verification failed: $($_.Exception.Message)"
+            }
+        }
+
         if ($selectedMetadataEntries.ContainsKey('Readme')) {
             $readmePath = $selectedMetadataEntries['Readme']
             $readme = Get-ZipEntryText -Entry $entriesByName[$readmePath]
@@ -1305,6 +1894,11 @@ function Test-ExtensionArchiveMembership {
     finally {
         if ($archive) {
             $archive.Dispose()
+        }
+        if ($generatedWorkDirectory -and
+            (Test-Path -LiteralPath $generatedWorkDirectory)) {
+            Remove-Item -LiteralPath $generatedWorkDirectory -Recurse -Force `
+                -ErrorAction SilentlyContinue
         }
     }
 
@@ -1354,13 +1948,27 @@ function Compare-ExtensionChannelArchives {
         [string]$RepoRoot,
 
         [Parameter(Mandatory = $false)]
-        [switch]$RequireChangelog
+        [switch]$RequireChangelog,
+
+        [Parameter(Mandatory = $false)]
+        [string]$ExpectedCommitSha = '',
+
+        [Parameter(Mandatory = $false)]
+        [switch]$ReleaseMode,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$VerifyGenerated,
+
+        [Parameter(Mandatory = $false)]
+        [string]$VscePath = ''
     )
 
     $stable = Test-ExtensionArchiveMembership -VsixPath $StableVsixPath -RepoRoot $RepoRoot `
-        -RequireChangelog:$RequireChangelog
+        -RequireChangelog:$RequireChangelog -ExpectedCommitSha $ExpectedCommitSha `
+        -ReleaseMode:$ReleaseMode -VerifyGenerated:$VerifyGenerated -VscePath $VscePath
     $preRelease = Test-ExtensionArchiveMembership -VsixPath $PreReleaseVsixPath -RepoRoot $RepoRoot `
-        -RequireChangelog:$RequireChangelog
+        -RequireChangelog:$RequireChangelog -ExpectedCommitSha $ExpectedCommitSha `
+        -ReleaseMode:$ReleaseMode -VerifyGenerated:$VerifyGenerated -VscePath $VscePath
     $findings = @()
 
     if (-not $stable.IsValid) {
@@ -1403,11 +2011,14 @@ if ($MyInvocation.InvocationName -ne '.') {
     try {
         if ($CompareVsixPath) {
             $result = Compare-ExtensionChannelArchives -StableVsixPath $VsixPath `
-                -PreReleaseVsixPath $CompareVsixPath -RepoRoot $RepoRoot -RequireChangelog:$RequireChangelog
+                -PreReleaseVsixPath $CompareVsixPath -RepoRoot $RepoRoot `
+                -RequireChangelog:$RequireChangelog -ExpectedCommitSha $ExpectedCommitSha `
+                -ReleaseMode:$ReleaseMode -VerifyGenerated:$VerifyGenerated -VscePath $VscePath
         }
         else {
             $result = Test-ExtensionArchiveMembership -VsixPath $VsixPath -RepoRoot $RepoRoot `
-                -RequireChangelog:$RequireChangelog
+                -RequireChangelog:$RequireChangelog -ExpectedCommitSha $ExpectedCommitSha `
+                -ReleaseMode:$ReleaseMode -VerifyGenerated:$VerifyGenerated -VscePath $VscePath
         }
         $result
         if (-not $result.IsValid) {

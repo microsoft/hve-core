@@ -8,7 +8,7 @@ $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction Si
     Select-Object -First 1).Source
 $script:SkipShellFixtureTests = -not $script:BashCommand
 if (-not $script:SkipShellFixtureTests) {
-    & $script:BashCommand -c 'command -v jq >/dev/null && command -v pwsh >/dev/null' 2>$null
+    & $script:BashCommand -c 'command -v jq >/dev/null && command -v pwsh >/dev/null && command -v mapfile >/dev/null && find . -maxdepth 0 -printf "%f" >/dev/null' 2>$null
     $script:SkipShellFixtureTests = $LASTEXITCODE -ne 0
 }
 $script:PythonCommand = (Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue |
@@ -169,6 +169,21 @@ BeforeAll {
         try {
             if ($Setup) {
                 & $Setup $fixture
+            }
+            if (-not (Get-Command sha256sum -CommandType Application `
+                    -ErrorAction SilentlyContinue) -and
+                (Test-Path -LiteralPath '/usr/bin/shasum' -PathType Leaf)) {
+                $fixtureBin = Join-Path $fixture 'bin'
+                New-Item -ItemType Directory -Path $fixtureBin -Force | Out-Null
+                $sha256Command = @'
+#!/usr/bin/env bash
+exec /usr/bin/shasum -a 256 "$@"
+'@
+                [IO.File]::WriteAllText(
+                    (Join-Path $fixtureBin 'sha256sum'),
+                    $sha256Command + "`n",
+                    [Text.UTF8Encoding]::new($false)
+                )
             }
             $stepPath = Join-Path $fixture 'step.sh'
             [IO.File]::WriteAllText($stepPath, ($Body -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
@@ -757,9 +772,15 @@ exit 1
                             $exitCodes.Add($LASTEXITCODE)
                             if ($LASTEXITCODE -ne 0) { break }
                         }
+                        $releaseBody = Get-Content -LiteralPath './release-body.md' `
+                            -Raw -Encoding utf8
+                        # Windows fixture files use CRLF even though the workflow step runs on Linux.
+                        if ($IsWindows -and $null -ne $releaseBody) {
+                            $releaseBody = $releaseBody -replace "`r`n", "`n"
+                        }
                         return [pscustomobject]@{
                             ExitCode  = [int[]]$exitCodes
-                            Body      = Get-Content -LiteralPath './release-body.md' -Raw -Encoding utf8
+                            Body      = $releaseBody
                             EditCount = [int](Get-Content -LiteralPath './edit-count.txt' -Raw -Encoding utf8)
                         }
                     } finally {
@@ -890,7 +911,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $names = [string[]]@($document['jobs']['package']['steps'] | ForEach-Object { [string]$_['name'] })
         $names.IndexOf('Validate source ref') | Should -BeLessThan $names.IndexOf('Checkout code')
         $names.IndexOf('Checkout code') | Should -BeLessThan $names.IndexOf('Validate packaging inputs')
-        $names.IndexOf('Validate packaging inputs') | Should -BeLessThan $names.IndexOf('Install dependencies')
+        $names.IndexOf('Validate packaging inputs') |
+            Should -BeLessThan $names.IndexOf('Install packaging toolchain')
     }
 
     It 'Accepts a source-ref equal to the run commit before checkout' -Skip:$script:SkipShellFixtureTests {
@@ -1750,7 +1772,9 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         [string]$attest['permissions']['artifact-metadata'] | Should -BeExactly 'write'
 
         $packageText = (Get-JobStepText -Document $script:ProvenanceDocument -JobName 'package') -join "`n"
-        $packageText | Should -Match 'npm ci --ignore-scripts=false'
+        $packageText |
+            Should -Match 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts'
+        $packageText | Should -Not -Match 'npm ci --ignore-scripts=false'
         $packageText | Should -Match 'Package-Extension\.ps1'
         $packageText | Should -Not -Match 'actions/attest'
 
@@ -1879,7 +1903,10 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         $script:PublishDocument['jobs']['prepare-publisher'].Contains('environment') | Should -BeFalse
 
         $prepareSteps = Get-JobStepText -Document $script:PublishDocument -JobName 'prepare-publisher'
-        @($prepareSteps | Where-Object { $_ -match 'npm ci .*--ignore-scripts=false' }) | Should -HaveCount 1
+        @($prepareSteps |
+                Where-Object { $_ -match 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts' }) |
+            Should -HaveCount 1
+        ($prepareSteps -join "`n") | Should -Not -Match 'ignore-scripts=false'
 
         $publishSteps = Get-JobStepText -Document $script:PublishDocument -JobName 'publish'
         @($publishSteps | Where-Object { $_ -match 'npm ci' }) | Should -HaveCount 0
@@ -1902,7 +1929,8 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         foreach ($workflow in $script:PackagingWorkflow) {
             if ($workflow -eq 'extension-marketplace-publish.yml') { continue }
             (Get-WorkflowText -Name $workflow) |
-                Should -Not -Match 'vsce.*publish' -Because "$workflow must route publication through the shared workflow"
+                Should -Not -Match '(^|\s)vsce\s+publish(\s|$)|"\$VSCE_BIN"\s+publish' `
+                -Because "$workflow must route publication through the shared workflow"
         }
     }
 
@@ -1928,6 +1956,58 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         $document['jobs'].Contains('discover') | Should -BeFalse
         $steps = Get-JobStepText -Document $document -JobName 'verify-catalog'
         @($steps | Where-Object { $_ -match 'Catalog version \$catalog_version at the release ref does not match' }) | Should -HaveCount 1
+    }
+
+    It 'Authenticates to Azure without a subscription' {
+        $step = Get-NamedJobStep -Document $script:PublishDocument `
+            -JobName 'publish' -StepName 'Azure Login (OIDC)'
+        [string]$step['uses'] | Should -Match '^azure/login@'
+        $step['with']['allow-no-subscriptions'] | Should -BeTrue
+        $step['with'].Contains('subscription-id') | Should -BeFalse
+        [string[]]@($script:PublishDocument['on']['workflow_call']['secrets'].Keys | Sort-Object) |
+            Should -Be @('AZURE_CLIENT_ID', 'AZURE_TENANT_ID')
+    }
+
+    It 'Passes no subscription secret through the publish workflow or its callers' {
+        foreach ($workflow in @(
+                'extension-marketplace-publish.yml',
+                'release-marketplace-stable.yml',
+                'release-marketplace-prerelease.yml'
+            )) {
+            (Get-WorkflowText -Name $workflow) |
+                Should -Not -Match 'AZURE_SUBSCRIPTION_ID' `
+                -Because "$workflow must not pass the subscription secret"
+        }
+    }
+
+    It 'Reads the expected toolchain digest from the protected publisher commit' {
+        $validation = Get-NamedJobStep -Document $script:PublishDocument `
+            -JobName 'validate-inputs' -StepName 'Validate publication inputs'
+        [string]$validation['run'] |
+            Should -Match 'contents/scripts/extension/marketplace-publisher/toolchain\.sha256\?ref=\$PUBLISHER_DIGEST'
+        $validationOutputs = $script:PublishDocument['jobs']['validate-inputs']['outputs']
+        $validationOutputs.Contains('toolchain-digest') | Should -BeTrue
+        $verify = Get-NamedJobStep -Document $script:PublishDocument `
+            -JobName 'publish' -StepName 'Verify publisher toolchain digest'
+        [string]$verify['env']['EXPECTED_DIGEST'] |
+            Should -BeExactly '${{ needs.validate-inputs.outputs.toolchain-digest }}'
+    }
+
+    It 'Verifies the toolchain digest before any extracted tool runs' {
+        $steps = [string[]]@(
+            $script:PublishDocument['jobs']['publish']['steps'] |
+                ForEach-Object { [string]$_['name'] }
+        )
+        $steps.IndexOf('Extract publisher toolchain') | Should -BeGreaterThan -1
+        $steps.IndexOf('Verify publisher toolchain digest') |
+            Should -BeGreaterThan $steps.IndexOf('Extract publisher toolchain')
+        $steps.IndexOf('Check publisher toolchain version') |
+            Should -BeGreaterThan $steps.IndexOf('Verify publisher toolchain digest')
+        $steps.IndexOf('Azure Login (OIDC)') |
+            Should -BeGreaterThan $steps.IndexOf('Check publisher toolchain version')
+        $extract = Get-NamedJobStep -Document $script:PublishDocument `
+            -JobName 'publish' -StepName 'Extract publisher toolchain'
+        [string]$extract['run'] | Should -Not -Match '--version'
     }
 }
 

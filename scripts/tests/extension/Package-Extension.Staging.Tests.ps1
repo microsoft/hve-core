@@ -190,6 +190,33 @@ Describe 'Get-PinnedVsceCommand' -Tag 'Unit' -Skip:$IsWindows {
         $result.Command | Should -BeExactly (Join-Path $pathDirectory 'vsce')
     }
 
+    It 'Uses an explicitly verified publisher vsce without requiring a root install' {
+        $publisher = New-FakeVsceExecutable -Path (
+            Join-Path $script:VsceFixture.RepoRoot 'publisher/node_modules/.bin/vsce'
+        ) -Version '3.9.2'
+        $env:PATH = $script:EmptyPathDirectory
+
+        $result = Get-PinnedVsceCommand -RepoRoot $script:VsceFixture.RepoRoot `
+            -VscePath $publisher
+
+        $result.IsAvailable | Should -BeTrue
+        $result.Command | Should -BeExactly $publisher
+    }
+
+    It 'Does not fall back when an explicitly requested publisher vsce is missing' {
+        New-FakeVsceExecutable -Path (
+            Join-Path $script:VsceFixture.RepoRoot 'node_modules/.bin/vsce'
+        ) -Version '3.9.2' | Out-Null
+        $missing = Join-Path $script:VsceFixture.RepoRoot `
+            'publisher/node_modules/.bin/vsce'
+
+        $result = Get-PinnedVsceCommand -RepoRoot $script:VsceFixture.RepoRoot `
+            -VscePath $missing
+
+        $result.IsAvailable | Should -BeFalse
+        $result.Command | Should -BeExactly ''
+    }
+
     It 'Rejects a vsce binary whose version differs from the repository pin' {
         New-FakeVsceExecutable -Path (Join-Path $script:VsceFixture.RepoRoot 'node_modules/.bin/vsce') -Version '1.0.0' | Out-Null
         $env:PATH = $script:EmptyPathDirectory

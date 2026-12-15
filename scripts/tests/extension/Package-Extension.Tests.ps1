@@ -10,12 +10,19 @@ BeforeAll {
 }
 
 Describe 'Package-Extension package identity' -Tag 'Unit' {
-    It 'Declares no package identity parameter' {
+    It 'Declares only supported packaging controls' {
         $parseErrors = $null
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:PackageScriptPath, [ref]$null, [ref]$parseErrors)
         $parseErrors | Should -BeNullOrEmpty
         @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath }) |
-            Should -Be @('Version', 'DevPatchNumber', 'ChangelogPath', 'PreRelease', 'DryRun')
+            Should -Be @(
+                'Version',
+                'DevPatchNumber',
+                'ChangelogPath',
+                'PreRelease',
+                'DryRun',
+                'VscePath'
+            )
     }
 
     It 'Reads no marketplace catalog and swaps no package README' {

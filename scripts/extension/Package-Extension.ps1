@@ -20,6 +20,9 @@
     Adds the vsce pre-release flag.
 .PARAMETER DryRun
     Validates staging without invoking vsce.
+.PARAMETER VscePath
+    Optional verified vsce executable. When supplied, it is version-checked and
+    used instead of the root installation or PATH.
 .EXAMPLE
     ./Package-Extension.ps1 -DryRun
 #>
@@ -30,7 +33,8 @@ param(
     [Parameter(Mandatory = $false)] [string]$DevPatchNumber = '',
     [Parameter(Mandatory = $false)] [string]$ChangelogPath = '',
     [Parameter(Mandatory = $false)] [switch]$PreRelease,
-    [Parameter(Mandatory = $false)] [switch]$DryRun
+    [Parameter(Mandatory = $false)] [switch]$DryRun,
+    [Parameter(Mandatory = $false)] [string]$VscePath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -313,14 +317,34 @@ function Get-PinnedVsceCommand {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)] [string]$RepoRoot
+        [Parameter(Mandatory = $true)] [string]$RepoRoot,
+        [Parameter(Mandatory = $false)] [string]$VscePath = ''
     )
 
     $rootPackage = Get-Content -LiteralPath (Join-Path $RepoRoot 'package.json') -Raw -Encoding utf8 | ConvertFrom-Json
     $expected = [string]$rootPackage.devDependencies.'@vscode/vsce'
-    $local = Join-Path $RepoRoot 'node_modules/.bin/vsce'
-    if ($IsWindows) { $local += '.cmd' }
-    $command = if (Test-Path -LiteralPath $local -PathType Leaf) { $local } else { (Get-Command vsce -ErrorAction SilentlyContinue).Source }
+    $local = if ($VscePath) {
+        [System.IO.Path]::GetFullPath($VscePath)
+    }
+    else {
+        $candidate = Join-Path $RepoRoot 'node_modules/.bin/vsce'
+        if ($IsWindows) { $candidate += '.cmd' }
+        $candidate
+    }
+    if ($VscePath -and -not (Test-Path -LiteralPath $local -PathType Leaf)) {
+        return @{
+            IsAvailable = $false
+            Command = ''
+            ExpectedVersion = $expected
+            ActualVersion = ''
+        }
+    }
+    $command = if (Test-Path -LiteralPath $local -PathType Leaf) {
+        $local
+    }
+    else {
+        (Get-Command vsce -ErrorAction SilentlyContinue).Source
+    }
     if (-not $command) { return @{ IsAvailable = $false; Command = ''; ExpectedVersion = $expected; ActualVersion = '' } }
     $actual = (& $command --version 2>$null | Select-Object -First 1).Trim()
     return @{ IsAvailable = ($actual -eq $expected); Command = $command; ExpectedVersion = $expected; ActualVersion = $actual }
@@ -464,7 +488,8 @@ function Invoke-PackageExtension {
         [Parameter(Mandatory = $false)] [string]$DevPatchNumber = '',
         [Parameter(Mandatory = $false)] [string]$ChangelogPath = '',
         [Parameter(Mandatory = $false)] [switch]$PreRelease,
-        [Parameter(Mandatory = $false)] [switch]$DryRun
+        [Parameter(Mandatory = $false)] [switch]$DryRun,
+        [Parameter(Mandatory = $false)] [string]$VscePath = ''
     )
 
     $packagePath = Join-Path $ExtensionDirectory 'package.json'
@@ -494,7 +519,7 @@ function Invoke-PackageExtension {
         Write-Host "Staged $($copied.Count) tracked files"
         if ($DryRun) { return New-PackagingResult -Success $true -Version $resolved.PackageVersion }
 
-        $vsce = Get-PinnedVsceCommand -RepoRoot $RepoRoot
+        $vsce = Get-PinnedVsceCommand -RepoRoot $RepoRoot -VscePath $VscePath
         if (-not $vsce.IsAvailable) {
             return New-PackagingResult -Success $false -ErrorMessage "Pinned vsce $($vsce.ExpectedVersion) is unavailable (found '$($vsce.ActualVersion)')."
         }
@@ -530,7 +555,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     $repoRoot = (Get-Item (Join-Path $PSScriptRoot '../..')).FullName
     $result = Invoke-PackageExtension -ExtensionDirectory (Join-Path $repoRoot 'extension') -RepoRoot $repoRoot `
         -Version $Version -DevPatchNumber $DevPatchNumber -ChangelogPath $ChangelogPath `
-        -PreRelease:$PreRelease -DryRun:$DryRun
+        -PreRelease:$PreRelease -DryRun:$DryRun -VscePath $VscePath
     if (-not $result.Success) {
         Write-CIAnnotation -Message $result.ErrorMessage -Level Error
         Write-Error -ErrorAction Continue "Package-Extension failed: $($result.ErrorMessage)"

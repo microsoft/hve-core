@@ -3,6 +3,11 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
+$script:RepositoryRootForVsce = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+$script:RealVscePath = Join-Path $script:RepositoryRootForVsce 'node_modules/.bin/vsce'
+$script:SkipRealVsceTests = $IsWindows -or
+    -not (Test-Path -LiteralPath $script:RealVscePath -PathType Leaf)
+
 BeforeAll {
     $script:ArchiveScriptPath = (Resolve-Path (
             Join-Path $PSScriptRoot '../../extension/Test-ExtensionArchiveMembership.ps1'
@@ -67,6 +72,33 @@ BeforeAll {
         if ($LASTEXITCODE -ne 0) {
             throw "git add failed in $RepoRoot"
         }
+    }
+
+    function script:New-ArchiveFixtureCommit {
+        <#
+        .SYNOPSIS
+        Commits the fixture repository and returns its full source SHA.
+        .PARAMETER RepoRoot
+        Fixture repository root.
+        .OUTPUTS
+        [string] Commit SHA.
+        #>
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$RepoRoot
+        )
+
+        git -C $RepoRoot config core.autocrlf false | Out-Null
+        Set-ArchiveFixtureIndex -RepoRoot $RepoRoot
+        git -C $RepoRoot -c core.autocrlf=false -c commit.gpgsign=false `
+            -c user.name=fixture -c user.email=fixture@example.invalid `
+            commit --quiet -m fixture | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "git commit failed in $RepoRoot"
+        }
+        return [string]((& git -C $RepoRoot rev-parse HEAD).Trim())
     }
 
     function script:New-ArchiveFixtureRepository {
@@ -260,6 +292,8 @@ Fixture skill.
         Archived VSIX manifest description.
         .PARAMETER ReadmeContent
         Archived README content.
+        .PARAMETER ReleaseMetadata
+        Uses release-compatible manifest identity, engine, assets, and content types.
         .OUTPUTS
         [string] VSIX path.
         #>
@@ -307,7 +341,10 @@ Fixture skill.
             [string]$ManifestDescription = '',
 
             [Parameter(Mandatory = $false)]
-            [string]$ReadmeContent = "# Fixture Core`n`nSafe fixture README.`n"
+            [string]$ReadmeContent = "# Fixture Core`n`nSafe fixture README.`n",
+
+            [Parameter(Mandatory = $false)]
+            [switch]$ReleaseMetadata
         )
 
         $expected = Get-ExpectedExtensionMembership -RepoRoot $Fixture.RepoRoot
@@ -383,16 +420,54 @@ Fixture skill.
         else {
             ''
         }
+        $engineXml = if ($ReleaseMetadata) {
+            '<Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.106.1" />'
+        }
+        else {
+            ''
+        }
+        $identityId = if ($ReleaseMetadata) { 'hve-core' } else { 'fixture.hve-core' }
+        $manifestAssets = if ($ReleaseMetadata) {
+            @'
+    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/readme.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/changelog.md" Addressable="true" />
+'@
+        }
+        else {
+            ''
+        }
+        $licenseXml = if ($ReleaseMetadata) {
+            '<License>extension/LICENSE.txt</License>'
+        }
+        else {
+            ''
+        }
+        $iconXml = if ($ReleaseMetadata) {
+            '<Icon>extension/icon.png</Icon>'
+        }
+        else {
+            ''
+        }
+        $installationXml = if ($ReleaseMetadata) {
+            '<Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" Version="^1.106.1" /></Installation>'
+        }
+        else {
+            '<Installation />'
+        }
         $vsixManifest = @"
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Id="fixture.hve-core" Version="$Version" Publisher="fixture-publisher" />
+    <Identity Id="$identityId" Version="$Version" Publisher="fixture-publisher" />
     <Description xml:space="preserve">$escapedManifestDescription</Description>
+    <Properties>$engineXml</Properties>
+    $licenseXml
+    $iconXml
   </Metadata>
   <Properties>$preReleaseXml</Properties>
-  <Installation />
+  $installationXml
   <Dependencies />
-  <Assets />
+  <Assets>$manifestAssets</Assets>
 </PackageManifest>
 "@
         $readmePath = if ($UseVsceMetadataNames) {
@@ -407,8 +482,16 @@ Fixture skill.
         else {
             'extension/LICENSE'
         }
+        $contentTypes = if ($ReleaseMetadata) {
+            @'
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension=".json" ContentType="application/json" /><Default Extension=".md" ContentType="text/markdown" /><Default Extension=".png" ContentType="image/png" /><Default Extension=".ps1" ContentType="text/plain" /><Default Extension=".psm1" ContentType="text/plain" /><Default Extension=".txt" ContentType="text/plain" /><Default Extension=".vsixmanifest" ContentType="text/xml" /></Types>
+'@
+        }
+        else {
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types" />'
+        }
         $entries = [ordered]@{
-            '[Content_Types].xml' = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types" />'
+            '[Content_Types].xml' = $contentTypes
             'extension.vsixmanifest' = $vsixManifest
             'extension/package.json' = $packageEntry
             'extension/icon.png' = [System.IO.File]::ReadAllBytes(
@@ -668,6 +751,44 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
         $result.IsValid | Should -BeTrue
     }
 
+    It 'Binds release membership and generated metadata to the clean source commit' {
+        $commitSha = New-ArchiveFixtureCommit -RepoRoot $script:ArchiveFixture.RepoRoot
+        $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
+            -Path (Join-Path $script:ArchiveFixture.RepoRoot 'release.vsix') `
+            -UseVsceMetadataNames -ReleaseMetadata -IncludeChangelog
+        $hashes = [ordered]@{}
+        $archive = [System.IO.Compression.ZipFile]::OpenRead($path)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -cin @(
+                        'extension/package.json',
+                        'extension/readme.md',
+                        'extension/changelog.md'
+                    )) {
+                    $hashes[$entry.FullName] = Get-ZipEntrySha256 -Entry $entry
+                }
+            }
+        }
+        finally {
+            $archive.Dispose()
+        }
+        Mock Get-VerifiedVscePath { 'verified-vsce' }
+        Mock Get-GeneratedExtensionHashes {
+            [pscustomobject]@{
+                Package = $hashes['extension/package.json']
+                Readme = $hashes['extension/readme.md']
+                Changelog = $hashes['extension/changelog.md']
+            }
+        }
+
+        $result = Test-ExtensionArchiveMembership -VsixPath $path `
+            -RepoRoot $script:ArchiveFixture.RepoRoot -ExpectedCommitSha $commitSha `
+            -ReleaseMode -VerifyGenerated -RequireChangelog -VscePath 'verified-vsce'
+
+        $result.IsValid | Should -BeTrue
+        $result.Findings | Should -HaveCount 0
+    }
+
     It 'Accepts tracked package and README metadata with an empty prompt contribution set' {
         $preparedDir = Join-Path $TestDrive "prepared-extension-$([guid]::NewGuid().ToString('N'))"
         $prepareResult = Invoke-PrepareExtension `
@@ -720,6 +841,37 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
         $result.Findings | Should -Contain (
             'Archive entry is outside the VSIX extension root: EXTENSION.VSIXMANIFEST'
         )
+    }
+
+    It 'Rejects malformed VSIX manifest XML' {
+        $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
+            -Path (Join-Path $script:ArchiveFixture.RepoRoot 'bad-manifest-xml.vsix') `
+            -EntryOverrides @{ 'extension.vsixmanifest' = '<PackageManifest><Metadata>' }
+
+        $result = Test-ExtensionArchiveMembership -VsixPath $path `
+            -RepoRoot $script:ArchiveFixture.RepoRoot
+
+        $result.IsValid | Should -BeFalse
+        $result.Findings | Where-Object { $_ -match 'VSIX manifest XML is invalid' } |
+            Should -Not -BeNullOrEmpty
+    }
+
+    It 'Rejects malformed content-types XML in release mode' {
+        $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
+            -Path (Join-Path $script:ArchiveFixture.RepoRoot 'bad-content-types.vsix') `
+            -EntryOverrides @{ '[Content_Types].xml' = '<Types>' }
+        Mock Get-VerifiedVscePath { 'verified-vsce' }
+        Mock Get-GeneratedExtensionHashes {
+            [pscustomobject]@{ Package = '0' * 64; Readme = '0' * 64; Changelog = '' }
+        }
+
+        $result = Test-ExtensionArchiveMembership -VsixPath $path `
+            -RepoRoot $script:ArchiveFixture.RepoRoot -ReleaseMode -VerifyGenerated `
+            -VscePath 'verified-vsce'
+
+        $result.IsValid | Should -BeFalse
+        $result.Findings | Where-Object { $_ -match '\[Content_Types\]\.xml is not well-formed XML' } |
+            Should -Not -BeNullOrEmpty
     }
 
     It 'Rejects an extra core skill file allowed by the real broad inclusion rule' {
@@ -915,6 +1067,224 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
         $result.IsValid | Should -BeFalse
         $result.Findings |
             Should -Contain "Channel payload hash mismatch: $($script:ArchiveFixture.Prompt)"
+    }
+}
+
+Describe 'Release container metadata' -Tag 'Unit' {
+    BeforeAll {
+        $script:ReleasePackage = @{
+            name = 'hve-core'
+            version = '1.2.3'
+            publisher = 'fixture-publisher'
+            engines = @{ vscode = '^1.106.1' }
+        }
+        $script:ReleaseEntries = @(
+            '[Content_Types].xml'
+            'extension.vsixmanifest'
+            'extension/package.json'
+            'extension/icon.png'
+            'extension/readme.md'
+            'extension/LICENSE.txt'
+            'extension/changelog.md'
+        )
+        $script:SelectedReleaseMetadata = @{
+            Readme = 'extension/readme.md'
+            License = 'extension/LICENSE.txt'
+            Changelog = 'extension/changelog.md'
+        }
+        $script:ReleaseManifestText = @'
+<PackageManifest>
+  <Metadata>
+    <Identity Id="hve-core" Version="1.2.3" Publisher="fixture-publisher" />
+    <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.106.1" /></Properties>
+    <License>extension/LICENSE.txt</License>
+    <Icon>extension/icon.png</Icon>
+  </Metadata>
+  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" Version="^1.106.1" /></Installation>
+  <Assets>
+    <Asset Path="extension/package.json" />
+    <Asset Path="extension/readme.md" />
+    <Asset Path="extension/changelog.md" />
+  </Assets>
+</PackageManifest>
+'@
+    }
+
+    It 'Rejects release manifest identity and engine drift' {
+        $document = [System.Xml.XmlDocument]::new()
+        $manifest = $script:ReleaseManifestText `
+            -replace 'Id="hve-core"', 'Id="other"' `
+            -replace 'Value="\^1\.106\.1"', 'Value="^1.0.0"'
+        $document.LoadXml($manifest)
+
+        $findings = @(Get-ReleaseManifestFindings -Document $document `
+                -Package $script:ReleasePackage -EntryNames $script:ReleaseEntries `
+                -SelectedMetadataEntries $script:SelectedReleaseMetadata)
+
+        $findings | Should -Contain "VSIX manifest Identity Id 'other' does not match package.json 'hve-core'"
+        $findings | Where-Object { $_ -match 'VSIX manifest engine' } |
+            Should -Not -BeNullOrEmpty
+    }
+
+    It 'Rejects release manifest references absent from the archive' {
+        $document = [System.Xml.XmlDocument]::new()
+        $manifest = $script:ReleaseManifestText `
+            -replace 'extension/readme\.md', 'extension/other.md'
+        $document.LoadXml($manifest)
+
+        $findings = @(Get-ReleaseManifestFindings -Document $document `
+                -Package $script:ReleasePackage -EntryNames $script:ReleaseEntries `
+                -SelectedMetadataEntries $script:SelectedReleaseMetadata)
+
+        $findings | Should -Contain "VSIX manifest references 'extension/other.md', which is not packaged"
+        $findings | Should -Contain "VSIX manifest does not reference 'extension/readme.md'"
+    }
+
+    It 'Rejects content types that omit or invent packaged extensions' {
+        $xml = @'
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension=".json" ContentType="application/json" />
+  <Default Extension=".png" ContentType="image/png" />
+  <Default Extension=".txt" ContentType="text/plain" />
+  <Default Extension=".vsixmanifest" ContentType="text/xml" />
+  <Default Extension=".exe" ContentType="application/octet-stream" />
+</Types>
+'@
+
+        $findings = @(Get-ReleaseContentTypesFindings -XmlText $xml `
+                -EntryNames $script:ReleaseEntries)
+
+        $findings | Should -Contain "[Content_Types].xml has no Default for packaged extension '.md'"
+        $findings |
+            Should -Contain "[Content_Types].xml declares Default '.exe', which no packaged file uses"
+    }
+
+    It 'Rejects duplicate content types and Override entries' {
+        $xml = @'
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension=".md" ContentType="text/markdown" />
+  <Default Extension="md" ContentType="text/markdown" />
+  <Override PartName="/extension/package.json" ContentType="text/plain" />
+</Types>
+'@
+
+        $findings = @(Get-ReleaseContentTypesFindings -XmlText $xml `
+                -EntryNames $script:ReleaseEntries)
+
+        $findings | Should -Contain "[Content_Types].xml repeats Default '.md'"
+        $findings |
+            Should -Contain '[Content_Types].xml declares Override entries, which packaging does not produce'
+    }
+}
+
+Describe 'Committed extension source binding' -Tag 'Unit' {
+    BeforeEach {
+        $script:SourceFixture = New-ArchiveFixtureRepository `
+            -Path (Join-Path $TestDrive "source-$([guid]::NewGuid().ToString('N'))")
+    }
+
+    It 'Hashes committed CRLF and binary blobs without working-tree normalization' {
+        $crlf = [byte[]](0x61, 0x0D, 0x0A, 0x62, 0x0D, 0x0A)
+        $binary = [byte[]](0..255)
+        [System.IO.File]::WriteAllBytes(
+            (Join-Path $script:SourceFixture.RepoRoot 'crlf.txt'),
+            $crlf
+        )
+        [System.IO.File]::WriteAllBytes(
+            (Join-Path $script:SourceFixture.RepoRoot 'binary.bin'),
+            $binary
+        )
+        $commitSha = New-ArchiveFixtureCommit `
+            -RepoRoot $script:SourceFixture.RepoRoot
+        [System.IO.File]::WriteAllBytes(
+            (Join-Path $script:SourceFixture.RepoRoot 'crlf.txt'),
+            [System.Text.Encoding]::UTF8.GetBytes("a`nb`n")
+        )
+
+        Get-GitBlobSha256 -RepoRoot $script:SourceFixture.RepoRoot `
+            -CommitSha $commitSha -Path 'crlf.txt' |
+            Should -BeExactly (
+                [System.Convert]::ToHexString(
+                    [System.Security.Cryptography.SHA256]::HashData($crlf)
+                ).ToLowerInvariant()
+            )
+        Get-GitBlobSha256 -RepoRoot $script:SourceFixture.RepoRoot `
+            -CommitSha $commitSha -Path 'binary.bin' |
+            Should -BeExactly (
+                [System.Convert]::ToHexString(
+                    [System.Security.Cryptography.SHA256]::HashData($binary)
+                ).ToLowerInvariant()
+            )
+    }
+
+    It 'Rejects a wrong source commit' {
+        $commitSha = New-ArchiveFixtureCommit `
+            -RepoRoot $script:SourceFixture.RepoRoot
+        $wrongSha = '0' * 40
+
+        {
+            Assert-ExtensionSourceCommit -RepoRoot $script:SourceFixture.RepoRoot `
+                -ExpectedCommitSha $wrongSha
+        } | Should -Throw "Working tree HEAD $commitSha is not the expected commit $wrongSha"
+    }
+
+    It 'Rejects tracked changes and allows untracked generated output' {
+        $commitSha = New-ArchiveFixtureCommit `
+            -RepoRoot $script:SourceFixture.RepoRoot
+        Set-Content -LiteralPath (
+            Join-Path $script:SourceFixture.RepoRoot 'generated.vsix'
+        ) -Value 'generated' -Encoding utf8NoBOM
+
+        {
+            Assert-ExtensionSourceCommit -RepoRoot $script:SourceFixture.RepoRoot `
+                -ExpectedCommitSha $commitSha
+        } | Should -Not -Throw
+
+        Add-Content -LiteralPath (
+            Join-Path $script:SourceFixture.RepoRoot $script:SourceFixture.Agent
+        ) -Value 'tracked edit'
+        {
+            Assert-ExtensionSourceCommit -RepoRoot $script:SourceFixture.RepoRoot `
+                -ExpectedCommitSha $commitSha
+        } | Should -Throw 'Tracked files differ from the expected commit:*'
+    }
+}
+
+Describe 'Generated extension metadata with pinned vsce' `
+    -Tag 'Unit' -Skip:$script:SkipRealVsceTests {
+    It 'Renders README and changelog bytes through the repository-pinned vsce' {
+        $workDirectory = Join-Path $script:RepositoryRoot (
+            "logs/archive-render-$([guid]::NewGuid().ToString('N'))"
+        )
+        try {
+            $verifiedVsce = Get-VerifiedVscePath -RepoRoot $script:RepositoryRoot `
+                -VscePath $script:RealVscePath
+            $hashes = Get-GeneratedExtensionHashes -RepoRoot $script:RepositoryRoot `
+                -WorkDirectory $workDirectory -VscePath $verifiedVsce -IncludeChangelog
+
+            $hashes.Package | Should -Match '^[0-9a-f]{64}$'
+            $hashes.Readme | Should -Match '^[0-9a-f]{64}$'
+            $hashes.Changelog | Should -Match '^[0-9a-f]{64}$'
+            $renderedPath = Join-Path $workDirectory 'rendered.vsix'
+            $archive = [System.IO.Compression.ZipFile]::OpenRead($renderedPath)
+            try {
+                $readmeEntry = $archive.GetEntry('extension/readme.md')
+                $changelogEntry = $archive.GetEntry('extension/changelog.md')
+                $readmeEntry | Should -Not -BeNullOrEmpty
+                $changelogEntry | Should -Not -BeNullOrEmpty
+                (Get-ZipEntrySha256 -Entry $readmeEntry) |
+                    Should -BeExactly $hashes.Readme
+                (Get-ZipEntrySha256 -Entry $changelogEntry) |
+                    Should -BeExactly $hashes.Changelog
+            }
+            finally {
+                $archive.Dispose()
+            }
+        }
+        finally {
+            Remove-Item -LiteralPath $workDirectory -Recurse -Force `
+                -ErrorAction SilentlyContinue
+        }
     }
 }
 
