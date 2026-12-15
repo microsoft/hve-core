@@ -39,7 +39,7 @@ Two isolated `uv` Python projects ship under `scripts/`:
 * **ADR tooling (`scripts/adr/`):** `render_template.py`, `validate_frontmatter.py`, `validate_config.py`, `update_lineage.py`, `normalize_template.py`, and `scan_sensitive_content.py` (using schemas in `assets/schemas/`).
 * **Catalog ERD renderer (`scripts/diagrams/`):** `render_catalog_erd.py` for deterministic `DS_CATALOG_V1` ASCII/Mermaid ERD rendering.
 
-Run commands via `uv run --project <skill-root>/scripts/<adr|diagrams> ...`. Never bypass path-traversal or sensitive-content scan gates.
+Run commands via `uv run --locked --project "<skill-root>/scripts/<adr|diagrams>" ...`. Never bypass path-traversal or sensitive-content scan gates.
 
 ## Peer & Downstream Skill Routing
 

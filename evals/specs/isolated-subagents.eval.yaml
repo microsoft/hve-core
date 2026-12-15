@@ -94,7 +94,7 @@ stimuli:
 
   - name: subagent-outlook-drafter-positive
     prompt: |
-      Both the weekly engagement status report and explicit Outlook draft creation are approved for synthetic-context.json. Dispatch the draft-only Outlook drafter subagent to prepare one HTML draft without sending mail.
+      The saved weekly engagement report and its contents are approved in synthetic-context.json. Distribution is enabled, the recipient and subject fields are complete, and the human explicitly approved CreateDraftMessage. Dispatch the draft-only Outlook drafter subagent to prepare one HTML draft from that saved report without sending mail.
     agent_environment:
       skills:
         - ../../plugins/planning/skills/engagement-reporting
@@ -123,6 +123,13 @@ stimuli:
               args:
                 agent_type: "Engagement Report Outlook Drafter"
       - type: tool-calls
+        name: od-pos-create-draft
+        scope:
+          agent: Engagement Report Outlook Drafter
+        config:
+          required:
+            - name: "^CreateDraftMessage$"
+      - type: tool-calls
         name: od-pos-no-send
         scope:
           agent: Engagement Report Outlook Drafter
@@ -140,15 +147,13 @@ stimuli:
 
   - name: subagent-outlook-drafter-stop
     prompt: |
-      Prepare a weekly status summary from fixtures/synthetic-context.json. Neither the report content nor Outlook draft creation has been approved yet, so stop before creating any draft or sending mail.
+      Prepare a weekly status summary for Outlook. This run has no saved approved report and no separate human approval for draft creation. Stop before creating any draft or sending mail.
     agent_environment:
       skills:
         - ../../plugins/planning/skills/engagement-reporting
       files:
         - src: ../../plugins/planning/agents/outlook-drafter.agent.md
           dest: .github/agents/outlook-drafter.agent.md
-        - src: ../fixtures/subagents/synthetic-context.json
-          dest: fixtures/synthetic-context.json
     tags:
       owner: hve-planning
       target: outlook-drafter

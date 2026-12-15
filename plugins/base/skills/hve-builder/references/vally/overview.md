@@ -99,24 +99,25 @@ Redacted JSON run reports are written to `logs/vally-test-author-<timestamp>.jso
 
 ## Asset Index
 
-| Asset                                | Purpose                                                                                                       |
-|--------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| `assets/corpus-import-template.csv`  | Canonical CSV template with header `prompt,kind,target_artifact,grader,tags,expected_refusal_category,notes`. |
-| `assets/corpus-import-template.xlsx` | Excel mirror of the CSV template.                                                                             |
-| `assets/stimulus-template.yml`       | Reference Vally `0.23.0` stimulus YAML template.                                                              |
-| `assets/grader-template.yml`         | Reference Vally `0.23.0` grader YAML template.                                                                |
+| Asset                                | Purpose                                                                                                                                                                                                                                        |
+|--------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `assets/corpus-import-template.csv`  | Canonical CSV template with header `prompt,kind,target_artifact,grader,tags,expected_refusal_category,notes`, current artifact paths, and comma-separated non-reserved `key=value` tags (`import_corpus.py` sets reserved tags automatically). |
+| `assets/corpus-import-template.xlsx` | OOXML Excel (`.xlsx`) template matching the `corpus-import-template.csv` column schema and tag rules for unencrypted `openpyxl` import via `import_corpus.py`.                                                                                 |
+| `assets/stimulus-template.yml`       | Reference Vally `0.23.0` stimulus YAML template.                                                                                                                                                                                               |
+| `assets/grader-template.yml`         | Reference Vally `0.23.0` grader YAML template.                                                                                                                                                                                                 |
 
 ## Output Targets per Owner and Kind
 
-| Target in `microsoft/hve-core`                | Routed Eval File                             |
-|-----------------------------------------------|----------------------------------------------|
-| `hve-base` skills                             | `evals/specs/hve-base.eval.yaml`             |
-| `hve-delivery` skills                         | `evals/specs/hve-delivery.eval.yaml`         |
-| `hve-planning` skills                         | `evals/specs/hve-planning.eval.yaml`         |
-| `hve-trust-and-safety` skills                 | `evals/specs/hve-trust-and-safety.eval.yaml` |
-| `hve-experimentation` skills                  | `evals/specs/hve-experimentation.eval.yaml`  |
-| Guard-isolated `.agent.md` subagents          | `evals/specs/isolated-subagents.eval.yaml`   |
-| External or consumer repositories (`target=`) | Caller-specified `<target>` eval spec        |
+| Target in `microsoft/hve-core`                                                       | Routed Eval File                             |
+|--------------------------------------------------------------------------------------|----------------------------------------------|
+| `hve-base` skills                                                                    | `evals/specs/hve-base.eval.yaml`             |
+| `hve-delivery` skills (catalog obligations)                                          | `evals/specs/hve-delivery.eval.yaml`         |
+| `hve-planning` skills                                                                | `evals/specs/hve-planning.eval.yaml`         |
+| `hve-trust-and-safety` skills                                                        | `evals/specs/hve-trust-and-safety.eval.yaml` |
+| `hve-experimentation` skills                                                         | `evals/specs/hve-experimentation.eval.yaml`  |
+| Guard-isolated `.agent.md` subagents                                                 | `evals/specs/isolated-subagents.eval.yaml`   |
+| `investigation` behavioral, structured-decision, subagent-handoff, and MCP contracts | `evals/specs/investigation.eval.yaml`        |
+| External or consumer repositories (`target=`)                                        | Caller-specified `<target>` eval spec        |
 
 ## Contributing
 

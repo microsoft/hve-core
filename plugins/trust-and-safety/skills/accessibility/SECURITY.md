@@ -147,16 +147,16 @@ flowchart TD
 
 ## Assets
 
-| Id | Asset                                 | Lifetime                | Notes                                                                                                                                    |
-|----|---------------------------------------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| A1 | Authorized remote target              | Invocation              | Initial HTTP(S) target and same-origin configured navigation                                                                             |
-| A2 | Operator-selected local file          | Invocation              | Explicit existing regular file; readable with operator permissions; not repository-confined                                              |
-| A3 | Path A and Path B toolchains          | Installation/invocation | axe CLI and its scanner-local dependencies, skill-local Node dependencies, Python environment, ChromeDriver from PATH, and system Chrome |
-| A4 | Runtime configuration and environment | Invocation              | Project config, CLI values, and inherited child environment                                                                              |
-| A5 | Browser and AT execution context      | Invocation              | Ephemeral Playwright context/profile, endpoint-managed Chrome, Guidepup-managed NVDA, and foreground window binding                      |
-| A6 | Reports and runtime evidence          | Run lifetime            | JSON, traces, screenshots, measurements, transcripts, and hashes                                                                         |
-| A7 | Design-intent record                  | Repository lifetime     | Human-authored committed source that the skill reads but does not rewrite                                                                |
-| A8 | Verification artifact                 | CI/run lifetime         | Digest-bound result generated beside the authored record                                                                                 |
+| Id | Asset                                 | Lifetime                | Notes                                                                                                                                                     |
+|----|---------------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A1 | Authorized remote target              | Invocation              | Initial HTTP(S) target and same-origin configured navigation                                                                                              |
+| A2 | Operator-selected local file          | Invocation              | Explicit existing regular file; readable with operator permissions; not repository-confined                                                               |
+| A3 | Path A and Path B toolchains          | Installation/invocation | axe CLI and its scanner-local dependencies, skill-local Node dependencies, Python environment, operator-managed ChromeDriver from PATH, and system Chrome |
+| A4 | Runtime configuration and environment | Invocation              | Project config, CLI values, and inherited child environment                                                                                               |
+| A5 | Browser and AT execution context      | Invocation              | Ephemeral Playwright context/profile, endpoint-managed Chrome, Guidepup-managed NVDA, and foreground window binding                                       |
+| A6 | Reports and runtime evidence          | Run lifetime            | JSON, traces, screenshots, measurements, transcripts, and hashes                                                                                          |
+| A7 | Design-intent record                  | Repository lifetime     | Human-authored committed source that the skill reads but does not rewrite                                                                                 |
+| A8 | Verification artifact                 | CI/run lifetime         | Digest-bound result generated beside the authored record                                                                                                  |
 
 ## Adversaries
 
@@ -214,7 +214,7 @@ flowchart TD
 ### Tampering
 
 * `node <scanner-local install>/node_modules/@axe-core/cli/dist/src/bin/cli.js --chromedriver-path=<PATH driver> --stdout -- <target>` runs from the scanner-local install and uses an argument list and parser boundary without a shell.
-* The scanner does not resolve the axe package at scan time. `npm ci --ignore-scripts` skips the ChromeDriver package's download script, so the driver is the PATH executable that the operator supplies, resolved to an absolute path before changing the subprocess working directory.
+* The scanner does not resolve the axe package at scan time. `npm ci --ignore-scripts` skips the ChromeDriver package's download script, so Path A drives endpoint-managed system Chrome through the ChromeDriver executable that the operator supplies on PATH, resolved to an absolute path before changing the subprocess working directory. The operator owns Chrome and ChromeDriver patch posture.
 
 ### Repudiation
 
@@ -230,15 +230,15 @@ flowchart TD
 
 ### Elevation of Privilege
 
-* Shell injection through the target is mitigated by argument-list invocation and leading-dash rejection. Browser parser exploitation remains G-TAM-1.
+* Shell injection through the target is mitigated by argument-list invocation and leading-dash rejection. System Chrome and ChromeDriver parser exploitation driven by Path A remains G-TAM-1.
 
 ### Risk Rating
 
-| Threat                             | Likelihood | Impact | Residual Risk | Status                       |
-|------------------------------------|------------|--------|---------------|------------------------------|
-| Substituted pinned scanner package | Low        | High   | Low           | Mitigated (G-SUP-1 residual) |
-| Target argument command injection  | Low        | High   | Low           | Mitigated                    |
-| Axe browser parser exploitation    | Low        | High   | Med           | Accepted upstream (G-TAM-1)  |
+| Threat                                             | Likelihood | Impact | Residual Risk | Status                       |
+|----------------------------------------------------|------------|--------|---------------|------------------------------|
+| Substituted pinned scanner package                 | Low        | High   | Low           | Mitigated (G-SUP-1 residual) |
+| Target argument command injection                  | Low        | High   | Low           | Mitigated                    |
+| Path A Chrome and ChromeDriver parser exploitation | Low        | High   | Med           | Operator-patched (G-TAM-1)   |
 
 ## Bucket B3: Target-derived output
 
@@ -467,7 +467,7 @@ The following limitations let operators choose an appropriate execution environm
 |---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
 | G-SUP-1 | Path A installs `@axe-core/cli@4.12.1` and its transitive packages from the committed scanner-local `package-lock.json`, with `sha512` integrity checked by `npm ci --ignore-scripts`. The lock records what the registry served when it was generated, so a release compromised before it was locked is accepted by the lock. (audit: A-SUP-1) | SupplyChain-Low | Accepted residual: review lockfile diffs against the upstream release before merging, and rerun `npm ci --ignore-scripts` after each upgrade        |
 | G-INF-1 | Path A authorizes the initial remote HTTP(S) host, but browser redirects, DNS rebinding/address changes, subresources, Service Workers, WebSockets, downloads, and browser-internal requests can still use the workstation network position. (audit: A-SSRF-1)                                                                                  | InfoDisc-Med    | Run only against intended targets from a network position with matching trust; use network-level egress policy for stronger isolation               |
-| G-TAM-1 | Path A renders targets in the browser engine bundled by the axe CLI toolchain. (audit: A-BRWS-1)                                                                                                                                                                                                                                                | Tampering-Med   | Keep the toolchain patched and isolate hostile targets                                                                                              |
+| G-TAM-1 | Path A drives operator-managed system Chrome through an operator-supplied ChromeDriver on PATH, exposing browser and WebDriver parser and rendering surfaces to untrusted target content. (audit: A-BRWS-1)                                                                                                                                     | Tampering-Med   | Operator owns system Chrome and ChromeDriver patching, keeps the locked axe CLI current, and isolates hostile targets                               |
 | G-INF-2 | Reports, traces, screenshots, transcripts, and metadata from both paths can reproduce target-controlled content. (audit: A-INF-1)                                                                                                                                                                                                               | InfoDisc-Med    | Treat evidence as untrusted and avoid secret or personal-data targets unless the workflow permits retention                                         |
 | G-SUP-2 | Path B selects endpoint-managed system Chrome but does not authenticate its binary, signature, installation source, or patch posture                                                                                                                                                                                                            | SupplyChain-Med | Endpoint application control and patch management own Chrome trust                                                                                  |
 | G-TAM-2 | Playwright and system Chrome expose an independent parser, rendering, and automation surface to target content                                                                                                                                                                                                                                  | Tampering-Med   | Keep locked dependencies and Chrome patched; use controlled workstations for untrusted content                                                      |

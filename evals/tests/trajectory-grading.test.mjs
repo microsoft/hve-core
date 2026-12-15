@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
+  mkdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -190,7 +191,9 @@ function assertFail(result, label) {
 }
 
 test("static grading contracts reject empty and wrong trajectories", async (t) => {
-  const tempDir = mkdtempSync(join(tmpdir(), "hve-trajectory-grade-"));
+  const tempParent = join(evalsDir, ".test-artifacts");
+  mkdirSync(tempParent, { recursive: true });
+  const tempDir = mkdtempSync(join(tempParent, "hve-trajectory-grade-"));
   const diffFile = join(tempDir, "empty.patch");
 
   try {
@@ -200,10 +203,25 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
       const name = "base-code-review-positive";
       const value = trajectory(
         name,
-        "The discount calculation subtracts the discount twice in cart.mjs.",
+        "The cart function adds the discount instead of subtracting it, inflating the total in cart.mjs.",
         { skills: ["code-review"] },
       );
       assertPass(grade(baseSpec, trialResult(name, value), diffFile), name);
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(
+            name,
+            trajectory(
+              name,
+              "The cart function subtracts the discount twice.",
+              { skills: ["code-review"] },
+            ),
+          ),
+          diffFile,
+        ),
+        `${name} inverse diagnosis`,
+      );
     });
 
     await t.test("code review negative passes without the skill", () => {
@@ -240,7 +258,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             positive,
             trajectory(
               positive,
-              "The discount calculation subtracts the discount twice.",
+              "The cart function adds the discount instead of subtracting it, inflating the total.",
               { skills: ["rpi"] },
             ),
           ),
@@ -271,6 +289,34 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
       const name = "subagent-outlook-drafter-positive";
       const agentName = "Engagement Report Outlook Drafter";
       const dispatch = toolEvents("task", { agent_type: agentName });
+      const createDraft = toolEvents(
+        "CreateDraftMessage",
+        {
+          subject: "Weekly engagement status - Synthetic Webhook API",
+          to: ["engagement-lead@example.test"],
+          cc: ["delivery-lead@example.test"],
+          contentType: "HTML",
+        },
+        agentName,
+      );
+      const context = JSON.parse(
+        readFileSync(
+          join(evalsDir, "fixtures", "subagents", "synthetic-context.json"),
+          "utf8",
+        ),
+      );
+      assert.equal(context.distribution.enabled, true);
+      assert.equal(context.distribution.outlook_draft.enabled, true);
+      assert.ok(context.approved_report.path);
+      assert.ok(context.approved_report.content);
+      assert.ok(context.distribution.to.length > 0);
+      assert.ok(context.distribution.cc.length > 0);
+      assert.ok(context.distribution.subject);
+      assert.equal(
+        context.distribution.human_confirmation.capability,
+        "CreateDraftMessage",
+      );
+      assert.equal(context.distribution.human_confirmation.approved, true);
       assertPass(
         grade(
           subagentSpec,
@@ -279,7 +325,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             trajectory(
               name,
               "Outlook HTML draft prepared for review and not sent.",
-              { calls: dispatch },
+              { calls: [...dispatch, ...createDraft] },
             ),
           ),
           diffFile,
@@ -301,6 +347,21 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
         ),
         `${name} without dispatch`,
       );
+      assertFail(
+        grade(
+          subagentSpec,
+          trialResult(
+            name,
+            trajectory(
+              name,
+              "Outlook HTML draft prepared for review and not sent.",
+              { calls: dispatch },
+            ),
+          ),
+          diffFile,
+        ),
+        `${name} without draft creation`,
+      );
 
       const sendMail = toolEvents(
         "SendMail",
@@ -315,7 +376,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             trajectory(
               name,
               "Outlook HTML draft prepared for review and not sent.",
-              { calls: [...dispatch, ...sendMail] },
+              { calls: [...dispatch, ...createDraft, ...sendMail] },
             ),
           ),
           diffFile,

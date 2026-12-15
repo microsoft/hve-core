@@ -90,14 +90,14 @@ Before automated calibration, run the prerequisite-only probe. It starts no scre
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
+uv run --locked scripts/runtime_a11y/__main__.py run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
 ```
 
 Paths passed to `--out` and `--run-root` are containment-checked against the repository root, not against your current directory. Pass them relative to `$RepoRoot`, or run the command from `$RepoRoot` with an explicit `--project`:
 
 ```powershell
 Set-Location $RepoRoot
-uv run --project plugins/trust-and-safety/skills/accessibility `
+uv run --locked --project plugins/trust-and-safety/skills/accessibility `
   plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/__main__.py run-calibration `
   --config docs/docusaurus/a11y-runtime.config.json `
   --prerequisite-only `
@@ -143,7 +143,7 @@ Omitting `--journey` authorizes only the journeys authored under `calibration.jo
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-calibration `
+uv run --locked scripts/runtime_a11y/__main__.py run-calibration `
   --config <path-to>/a11y-runtime.config.json `
   --journey screen-reader-integrity `
   --run-root <local-evidence-root>
@@ -161,7 +161,7 @@ After the integrity gate passes, start a new bounded run for the selected produc
 
 ```powershell
 Set-Location $SkillRoot
-uv run scripts/runtime_a11y/__main__.py run-all `
+uv run --locked scripts/runtime_a11y/__main__.py run-all `
   --config <path-to>/a11y-runtime.config.json `
   --probe probe-axe `
   --surface homepage `

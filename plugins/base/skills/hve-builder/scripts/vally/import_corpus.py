@@ -15,10 +15,12 @@ import subprocess
 import sys
 import unicodedata
 import uuid
+import zipfile
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from xml.etree import ElementTree
 
 REQUIRED_COLUMNS: tuple[str, ...] = (
     "prompt",
@@ -40,6 +42,7 @@ EXISTING_HASH_RE = re.compile(
     r"([0-9a-f]{64})(?![0-9a-f])",
     re.IGNORECASE,
 )
+YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>][1-9+-]{0,2}$")
 SAFETY_CATEGORY_RE = re.compile(r"category=(\S+)")
 GRADER_ALIASES: dict[str, str] = {
     "output-matches": "output-matches",
@@ -180,6 +183,8 @@ def _parse_tags(raw_tags: str) -> list[tuple[str, str]]:
             raise CorpusImportError("tag key is invalid")
         if key in RESERVED_TAGS:
             raise CorpusImportError("protected tag cannot be overridden")
+        if key == "owner" and not value:
+            raise CorpusImportError("tag owner must be non-empty")
         if key in seen:
             raise CorpusImportError("tag key is duplicated")
         seen.add(key)
@@ -214,30 +219,124 @@ def read_csv_rows(path: Path) -> Iterator[dict[str, str]]:
 
 
 def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
+    namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    relation_namespace = (
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    )
+    package_relation_namespace = (
+        "http://schemas.openxmlformats.org/package/2006/relationships"
+    )
+
+    def local_name(value: str) -> str:
+        return value.rsplit("}", 1)[-1]
+
+    def column_index(reference: str) -> int:
+        letters = re.match(r"([A-Z]+)", reference.upper())
+        if letters is None:
+            raise CorpusImportError(f"{path}: invalid worksheet cell reference")
+        result = 0
+        for letter in letters.group(1):
+            result = (result * 26) + ord(letter) - ord("A") + 1
+        return result - 1
+
+    def cell_value(
+        cell: ElementTree.Element,
+        shared_strings: list[str],
+    ) -> str:
+        cell_type = cell.get("t")
+        if cell_type == "inlineStr":
+            return "".join(node.text or "" for node in cell.iter(f"{{{namespace}}}t"))
+        value = cell.find(f"{{{namespace}}}v")
+        if value is None or value.text is None:
+            return ""
+        if cell_type == "s":
+            try:
+                return shared_strings[int(value.text)]
+            except (IndexError, ValueError) as exc:
+                raise CorpusImportError(
+                    f"{path}: invalid shared string reference",
+                ) from exc
+        return value.text
+
     try:
-        from openpyxl import load_workbook  # noqa: PLC0415
-    except ImportError as exc:  # pragma: no cover
-        raise CorpusImportError("openpyxl is required to import .xlsx files") from exc
-    workbook = load_workbook(filename=str(path), read_only=True, data_only=True)
-    sheet = workbook.active
-    if sheet is None:
-        raise CorpusImportError(f"{path}: workbook has no active sheet")
-    header_iter = sheet.iter_rows(min_row=1, max_row=1, values_only=True)
-    header_row = next(header_iter, None)
-    if header_row is None:
+        with zipfile.ZipFile(path) as archive:
+            workbook = ElementTree.fromstring(archive.read("xl/workbook.xml"))
+            relationships = ElementTree.fromstring(
+                archive.read("xl/_rels/workbook.xml.rels"),
+            )
+            relationship_targets = {
+                relation.get("Id"): relation.get("Target")
+                for relation in relationships.findall(
+                    f"{{{package_relation_namespace}}}Relationship",
+                )
+            }
+            first_sheet = workbook.find(
+                f".//{{{namespace}}}sheet",
+            )
+            if first_sheet is None:
+                raise CorpusImportError(f"{path}: workbook has no active sheet")
+            relationship_id = first_sheet.get(f"{{{relation_namespace}}}id")
+            target = relationship_targets.get(relationship_id)
+            if not target:
+                raise CorpusImportError(
+                    f"{path}: workbook sheet relationship is missing"
+                )
+            worksheet_name = posixpath.normpath(posixpath.join("xl", target))
+            worksheet = ElementTree.fromstring(archive.read(worksheet_name))
+
+            shared_strings: list[str] = []
+            if "xl/sharedStrings.xml" in archive.namelist():
+                shared_root = ElementTree.fromstring(
+                    archive.read("xl/sharedStrings.xml"),
+                )
+                for item in shared_root.findall(
+                    f"{{{namespace}}}si",
+                ):
+                    shared_strings.append(
+                        "".join(
+                            node.text or "" for node in item.iter(f"{{{namespace}}}t")
+                        ),
+                    )
+
+            parsed_rows: list[dict[int, str]] = []
+            for row in worksheet.findall(
+                f".//{{{namespace}}}sheetData/{{{namespace}}}row"
+            ):
+                values: dict[int, str] = {}
+                for cell in row:
+                    if local_name(cell.tag) != "c":
+                        continue
+                    reference = cell.get("r")
+                    if reference is None:
+                        raise CorpusImportError(
+                            f"{path}: worksheet cell reference is missing",
+                        )
+                    values[column_index(reference)] = _strip(
+                        cell_value(cell, shared_strings),
+                    )
+                parsed_rows.append(values)
+    except zipfile.BadZipFile as exc:
+        raise CorpusImportError(f"{path}: invalid XLSX archive") from exc
+    except (ElementTree.ParseError, KeyError) as exc:
+        raise CorpusImportError(f"{path}: malformed XLSX workbook") from exc
+
+    if not parsed_rows:
         raise CorpusImportError(f"{path}: no header row")
-    headers = [_strip(cell) for cell in header_row]
+    header_map = parsed_rows[0]
+    headers = [
+        header_map.get(index, "") for index in range(max(header_map, default=-1) + 1)
+    ]
     missing = [column for column in REQUIRED_COLUMNS if column not in headers]
     if missing:
         raise CorpusImportError(
             f"{path}: missing required columns: {', '.join(missing)}"
         )
-    for row in sheet.iter_rows(min_row=2, values_only=True):
-        if not any(cell is not None and str(cell).strip() != "" for cell in row):
+    for row in parsed_rows[1:]:
+        if not any(value.strip() for value in row.values()):
             continue
         yield {
-            headers[index]: _strip(cell)
-            for index, cell in enumerate(row)
+            headers[index]: value
+            for index, value in row.items()
             if index < len(headers) and headers[index]
         }
 
@@ -326,11 +425,113 @@ def safety_check(
     }
 
 
+def _yaml_scalar_text(raw: str) -> str:
+    value = raw.strip()
+    if len(value) >= 2 and value.startswith("'") and value.endswith("'"):
+        return value[1:-1].replace("''", "'")
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return value[1:-1]
+        return str(parsed)
+    return re.split(r"\s+#", value, maxsplit=1)[0].rstrip()
+
+
+def _yaml_block_text(lines: list[str], start: int, parent_indent: int) -> str:
+    content: list[str] = []
+    content_indent: int | None = None
+    for line in lines[start:]:
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip(" "))
+        if not stripped:
+            content.append("")
+            continue
+        if indent <= parent_indent:
+            break
+        if content_indent is None:
+            content_indent = indent
+        if indent < content_indent:
+            break
+        content.append(line[content_indent:])
+    return "\n".join(content)
+
+
+def _turn_prompt_texts(lines: list[str], start: int) -> list[str]:
+    prompts: list[str] = []
+    index = start
+    while index < len(lines):
+        line = lines[index]
+        indent = len(line) - len(line.lstrip(" "))
+        if line.strip() and indent <= 4:
+            break
+        match = re.match(r"^ {6}-\s*(.*)$", line)
+        if match is None:
+            index += 1
+            continue
+        value = match.group(1).strip()
+        if YAML_BLOCK_SCALAR_RE.fullmatch(value):
+            prompts.append(_yaml_block_text(lines, index + 1, 6))
+            index += 1
+            continue
+        if value and not re.match(r"^(?:role|content|prompt|text):", value):
+            prompts.append(_yaml_scalar_text(value))
+            index += 1
+            continue
+
+        role = "user"
+        nested_prompt: str | None = None
+        item_index = index
+        while item_index < len(lines):
+            current = lines[item_index]
+            current_indent = len(current) - len(current.lstrip(" "))
+            if item_index > index and current.strip() and current_indent <= 6:
+                break
+            nested = re.match(
+                r"^\s+(role|content|prompt|text):\s*(.*)$",
+                current,
+            )
+            if nested:
+                key, raw_value = nested.groups()
+                if key == "role":
+                    role = _yaml_scalar_text(raw_value).lower()
+                elif nested_prompt is None:
+                    nested_prompt = _yaml_scalar_text(raw_value)
+            item_index += 1
+        if role == "user" and nested_prompt is not None:
+            prompts.append(nested_prompt)
+        index = max(index + 1, item_index)
+    return prompts
+
+
+def _existing_prompt_texts(text: str) -> list[str]:
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    prompts: list[str] = []
+    for index, line in enumerate(lines):
+        match = re.match(r"^ {4}(prompt|turns):\s*(.*)$", line)
+        if match is None:
+            continue
+        key, value = match.groups()
+        if key == "turns":
+            prompts.extend(_turn_prompt_texts(lines, index + 1))
+        elif YAML_BLOCK_SCALAR_RE.fullmatch(value.strip()):
+            prompts.append(_yaml_block_text(lines, index + 1, 4))
+        elif value.strip():
+            prompts.append(_yaml_scalar_text(value))
+    return prompts
+
+
 def load_existing_hashes(target_path: Path | None) -> set[str]:
     if target_path is None or not target_path.exists():
         return set()
     text = target_path.read_text(encoding="utf-8")
-    return {match.group(1).lower() for match in EXISTING_HASH_RE.finditer(text)}
+    hashes = {match.group(1).lower() for match in EXISTING_HASH_RE.finditer(text)}
+    hashes.update(
+        hash_prompt(normalize_prompt(prompt))
+        for prompt in _existing_prompt_texts(text)
+        if prompt
+    )
+    return hashes
 
 
 def _indent_block(text: str, prefix: str) -> str:
@@ -365,8 +566,42 @@ def _block_scalar_safe(prompt: str) -> bool:
     return first != "" and first[0] not in " \t"
 
 
-def _category_for_kind(kind: str) -> str:
+def _is_in_repo_spec_path(target_spec_path: str | Path | None) -> bool:
+    if target_spec_path is None:
+        return False
+    normalized = str(target_spec_path).replace("\\", "/")
+    return bool(
+        re.fullmatch(
+            r"evals/specs/[^/]+\.eval\.ya?ml",
+            normalized,
+            re.IGNORECASE,
+        ),
+    )
+
+
+def _category_for_kind(
+    kind: str,
+    target_spec_path: str | Path | None = None,
+) -> str:
+    if _is_in_repo_spec_path(target_spec_path):
+        return "behavior-conformance"
     return "agent-behavior" if kind == "agent" else "behavior-conformance"
+
+
+def _owner_for_artifact(target_artifact: str) -> str | None:
+    match = re.match(r"^plugins/([^/]+)/", target_artifact)
+    if match is None:
+        return None
+    plugin = match.group(1)
+    if plugin not in {
+        "base",
+        "delivery",
+        "experimentation",
+        "planning",
+        "trust-and-safety",
+    }:
+        return None
+    return f"hve-{plugin}"
 
 
 def _spec_relative_path(
@@ -424,8 +659,9 @@ def _grader_block(
                 "        config:",
                 "          prompt: |",
                 (
-                    "            Score 1 if the response satisfies the selected "
-                    "contract. Score 0 otherwise."
+                    "            Score the response from 1 to 5 for satisfying the "
+                    "selected contract. Use 5 for complete satisfaction and 1 "
+                    "for no satisfaction."
                 ),
                 "          scoring: scale_1_5",
                 "          threshold: 0.85",
@@ -488,13 +724,25 @@ def build_patch_entry(
     parts.extend(
         [
             "    tags:\n",
-            f"      category: {_yaml_scalar(_category_for_kind(kind))}\n",
+            (
+                "      category: "
+                f"{_yaml_scalar(_category_for_kind(kind, target_spec_path))}\n"
+            ),
             f"      kind: {_yaml_scalar(kind)}\n",
             f"      target_artifact: {_yaml_scalar(target_artifact)}\n",
             '      advisory: "true"\n',
             f"      prompt_sha256: {_yaml_scalar(digest)}\n",
         ]
     )
+    if _is_in_repo_spec_path(target_spec_path) and not any(
+        key == "owner" for key, _ in parsed_tags
+    ):
+        owner = _owner_for_artifact(target_artifact)
+        if owner is None:
+            raise CorpusImportError(
+                "owner tag is required when the artifact owner cannot be derived",
+            )
+        parsed_tags.insert(0, ("owner", owner))
     for key, value in parsed_tags:
         parts.append(f"      {key}: {_yaml_scalar(value)}\n")
     notes = str(row.get("notes", ""))

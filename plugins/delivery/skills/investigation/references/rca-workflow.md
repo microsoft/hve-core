@@ -4,7 +4,7 @@ description: "Core RCA record schemas, six-step hypothesis-test loop, completion
 
 # Root Cause Analysis Workflow and Output Contract
 
-Read this reference only when running `mode=rca` (default). Follow the safety, untrusted-content, cost, approval-ledger, and subagent dispatch rules in [SKILL.md](../SKILL.md).
+Read this reference when running `mode=rca` (default) or when applying the six Root-Cause Completion Gate criteria and Set A / Set B authority in `mode=postmortem`. Follow the safety, untrusted-content, cost, approval-ledger, and subagent dispatch rules in [SKILL.md](../SKILL.md).
 
 ## Investigation Records
 
@@ -29,19 +29,19 @@ Use stable IDs, preserve canonical identifiers verbatim, and write `Unavailable 
    * Before loading [references/statistical-testing.md](statistical-testing.md), confirm the pre-statistics checklist: complete invocation envelope, input-table locator with SHA-256 hash, and approved statistical runtime authority. Pre-register the significance threshold (default `p <= 0.05`), direction, and family size before inspecting outcomes. Compute Holm-Bonferroni corrections inside the approved statistical runtime only, with no mental arithmetic and no package installs.
    * Classify every `H-nnn`/`E-nnn` pair as `Exploratory` (evidence that shaped the hypothesis or test) or `Confirmatory` (held-out window, new collection, control, and pre-fixed prediction). Supporting exploratory evidence refines hypotheses and tests only. It never raises confidence, promotes a disposition, or satisfies the completion gate. Contradicting exploratory evidence lowers confidence or contributes to `Disproved` only under verified coverage, logical incompatibility, and selection independence.
    * Dispatch a fresh `general-purpose` subagent on `references/causal-likelihood.md` (passing the exact absolute path `<Base directory>/references/causal-likelihood.md` per [SKILL.md](../SKILL.md) and withholding all statistical results) for each valid pair to produce `L-nnn`. If a reference, collector, or scoring subagent is unavailable, record `Blocked` or mark missing causal scores `Unassessed` and never treat a skipped assessment as support. Preserve logical contradictions even when statistics favor `H`. Continue looping while a materially new test and loop budget remain.
-5. Apply the Root-Cause Completion Gate. Mark Finding status `Ready for human sign-off` with Stop state `Paused` only when all six criteria pass:
+5. Apply the Root-Cause Completion Gate (in both `mode=rca` and `mode=postmortem`). Mark Finding status `Ready for human sign-off` with Stop state `Paused` and Completion gate `Pass` only when all six criteria pass:
    * Criterion (a): covers the verified failure, onset alignment, scope, and controls.
    * Criterion (b): each material causal link has mechanism evidence plus an executed discriminating test or control.
    * Criterion (c): predictions hold under verified coverage, and plausible alternatives are excluded or incorporated.
    * Criterion (d): no unresolved material contradiction or coverage gap remains.
    * Criterion (e): identifies an actionable system condition with counterfactual scope.
    * Criterion (f): every claim is traceable to primary locators and reproducible.
-   Mark `Complete` only after qualified human sign-off with AI-assisted disclosure is recorded. Separate Trigger, Root cause, Contributing factor, and Detection/response gap.
+   When any criterion is not met, record Completion gate `Not met` and Finding status `Not established`, keep unverified causes in Set B, and apply non-complete stop-state precedence (`Blocked`, `Provisional`, or `Inconclusive`, or `Paused` only when awaiting an explicit decision on a blocker or next step rather than sign-off). Mark `Complete` only after all six criteria pass and qualified human sign-off with AI-assisted disclosure is recorded. Separate Trigger, Root cause, Contributing factor, and Detection/response gap.
 6. Recommend cause-linked actions. Map Containment (with expiry), Corrective, and Preventive actions strictly to Set A findings or separately evidenced control gaps. Set B justifies only bounded tests, observation, or reversible containment. Use `Decision required` for unknowns. Never apply fixes inside read-only RCA.
 
 ## Output Contract: Set A and Set B
 
-For `mode=triage`, follow [references/operational-triage.md](operational-triage.md). For `mode=postmortem`, prefer an approved organization postmortem template when supplied and fall back to [assets/templates/rca-template.md](../assets/templates/rca-template.md) under Set A and Set B authority. On RCA completion or stop, emit sections 1 through 8 in order.
+For `mode=triage`, follow [references/operational-triage.md](operational-triage.md). For `mode=postmortem`, apply the six completion-gate criteria and Set A / Set B authority from this reference, prefer an approved organization postmortem template when supplied, and fall back to [assets/templates/rca-template.md](../assets/templates/rca-template.md). On RCA completion or stop, emit sections 1 through 8 in order.
 
 ### 1. Status and Finding (Set A then Set B)
 

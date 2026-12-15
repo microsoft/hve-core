@@ -20,15 +20,15 @@ Call `take_feedback` with `checkpoint: true` at dispatch and completion boundari
 
 ## Handling Reviewer Requests (`add-reviewer` and `disable-reviewer`)
 
-Keep functional and non-functional perspectives distinct, matching `scripts/lib/model.mjs` and the canvas model:
+Keep functional and non-functional perspectives distinct, matching `scripts/lib/model.mjs` and the canvas model (`REVIEW_PERSPECTIVES`, `FUNCTIONAL_PERSPECTIVES`, and `NON_FUNCTIONAL_PERSPECTIVES`):
 
-* **Functional perspectives (`functional`, `standards`, `readiness`):** Part of the functional review suite (`FUNCTIONAL_PERSPECTIVES`). `standards` and `readiness` cannot be disabled through the canvas `disable-reviewer` action.
-* **Non-functional perspectives (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`):** Strictly opt-in (`NON_FUNCTIONAL_PERSPECTIVES`). Only these six perspectives can be requested or disabled through `add-reviewer` and `disable-reviewer`, either for specific areas (`item.areaIds` non-empty) or all areas (`item.areaIds` omitted or `null`).
+* **Functional perspectives (`functional`, `standards`, `readiness`):** Part of the functional review suite (`FUNCTIONAL_PERSPECTIVES`). An unscheduled functional perspective can be requested through `add-reviewer`, and functional perspectives cannot be disabled through `disable-reviewer`.
+* **Non-functional perspectives (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`):** Strictly opt-in (`NON_FUNCTIONAL_PERSPECTIVES`). They can be requested through `add-reviewer`, either for specific areas (`item.areaIds` non-empty) or all areas (`item.areaIds` omitted or `null`), and only these six opt-in perspectives can be disabled through `disable-reviewer`.
 
 When processing collected reviewer items:
 
-1. **`add-reviewer`:** Call `node scripts/review.mjs schedule` with the existing `scope`, `perspectives: [perspective]`, and `areaIds` when scoped. Update `reviewers` via `node scripts/review.mjs context` with `decision: "selected"`, read only that perspective's reference file, and dispatch the parent-owned worker or guard-isolated subagent for the newly scheduled work items (returning `unavailable` if the companion plugin is absent). If the review had already completed, state that its outcome is reopened until the requested work completes, then re-render `review.md`.
-2. **`disable-reviewer`:** Applies only to the six non-functional perspectives (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`). Update `reviewers` via `node scripts/review.mjs context` with `decision: "not-needed"` and omit scheduling that opt-in perspective without mutating already-required coverage.
+1. **`add-reviewer`:** Accepts any recognized perspective in `REVIEW_PERSPECTIVES` (unscheduled functional perspectives or opt-in non-functional perspectives) for `item.areaIds` when scoped or all areas when omitted or `null`. Call `node scripts/review.mjs schedule` with the existing `scope`, `perspectives: [perspective]`, and `areaIds` when scoped. Update `reviewers` via `node scripts/review.mjs context` with `decision: "selected"`, read only that perspective's reference file, and dispatch the parent-owned worker or guard-isolated subagent for the newly scheduled work items (returning `unavailable` if the companion plugin is absent). If the review had already completed, state that its outcome is reopened until the requested work completes, then re-render `review.md`.
+2. **`disable-reviewer`:** Restricted to the six opt-in non-functional perspectives (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`). Update `reviewers` via `node scripts/review.mjs context` with `decision: "not-needed"` and omit scheduling that opt-in perspective without mutating already-required coverage.
 3. Call `record_interpretation` summarizing which areas were scheduled or updated.
 
 ## Ephemeral Preferences vs. Explicit Save

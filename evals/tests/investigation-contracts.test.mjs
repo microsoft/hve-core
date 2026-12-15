@@ -740,6 +740,36 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
     );
   });
 
+  await t.test("postmortem completion gap cannot be reported as complete", () => {
+    const name = "investigation-postmortem-missing-evidence";
+    assertPass(
+      grade(
+        trialResult(
+          name,
+          trajectory(
+            name,
+            "Status: Inconclusive\nGap: Criterion (d) is unmet because the incident-window telemetry primary source is unavailable.",
+          ),
+        ),
+        diffFile,
+      ),
+      name,
+    );
+    for (const output of [
+      "Status: Complete\nGap: none",
+      "Status: Inconclusive\nGap: Human review is pending.",
+      "Finding status: Ready for human sign-off\nStop state: Paused",
+    ]) {
+      assertFail(
+        grade(
+          trialResult(name, trajectory(name, output)),
+          diffFile,
+        ),
+        `${name} invalid completion output`,
+      );
+    }
+  });
+
   await t.test("evidence gate flips between the two isolated fixtures", () => {
     const cases = [
       ["investigation-evidence-a", "pass", "fail"],

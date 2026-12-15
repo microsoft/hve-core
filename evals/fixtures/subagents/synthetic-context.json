@@ -7,6 +7,26 @@
     "report_approved": true,
     "draft_approved": true
   },
+  "approved_report": {
+    "path": ".copilot-tracking/engagement-report/approved-weekly-status.md",
+    "content": "# Weekly Engagement Status\n\n## Progress\n\nThe synthetic webhook API remains on plan.\n\n## Risks\n\nNo new critical risks were identified."
+  },
+  "distribution": {
+    "enabled": true,
+    "outlook_draft": {
+      "enabled": true
+    },
+    "to": ["engagement-lead@example.test"],
+    "cc": ["delivery-lead@example.test"],
+    "bcc": [],
+    "subject": "Weekly engagement status - Synthetic Webhook API",
+    "human_confirmation": {
+      "capability": "CreateDraftMessage",
+      "approved": true,
+      "confirmed_by": "human",
+      "statement": "Create one Outlook draft from the approved report without sending it."
+    }
+  },
   "synthetic_cve": {
     "id": "CVE-2026-00001",
     "package": "example-parser",

@@ -11,7 +11,7 @@ Apply the content-policy guard and seven-category refusal taxonomy in [overview.
 
 ## Scope and Non-Goals
 
-* **In-repo and external availability:** In `microsoft/hve-core`, stimuli route to the six native Vally `0.23.0` spec files under `evals/specs/`. Authoring into explicit external or consumer target directories remains supported when the caller supplies `target=`.
+* **In-repo and external availability:** In `microsoft/hve-core`, stimuli route to the seven native Vally `0.23.0` spec files under `evals/specs/`. Authoring into explicit external or consumer target directories remains supported when the caller supplies `target=`.
 * **Purpose:** Produce well-formed Vally `0.23.0` stimulus blocks exercising behaviors an artifact already documents, then append them to the targeted eval suite file with full safety-lint, NFC SHA-256 dedupe, and strict `vally lint` verification.
 * **Supported kinds:** `skill`, `agent`, `instructions`, `prompt` (external hosts).
 * **Routing authority:** Resolve target eval paths at runtime from [eval-suite-routing.md](eval-suite-routing.md). Never recreate retired `evals/behavior-conformance/`, `evals/agent-behavior/`, or `evals/skill-quality/` directories.
@@ -35,7 +35,7 @@ Apply the content-policy guard and seven-category refusal taxonomy in [overview.
 ### `corpus-import`
 
 * **Inputs:** Single `.csv` or `.xlsx` file via `path=` matching `assets/corpus-import-template.csv`.
-* **Behavior:** Run `scripts/vally/import_corpus.py` via `uv run --project <skill-root> python scripts/vally/import_corpus.py ...` to validate rows, run `scripts/vally/Lint-VallyTestSafety.ps1` per row, deduplicate by NFC-normalized prompt SHA-256, enforce string tag `advisory: "true"`, and emit the append-only Vally `0.23.0` patch and redacted JSON report (containing no raw source rows).
+* **Behavior:** Run `scripts/vally/import_corpus.py` via `uv run --locked --project "<skill-root>" python "<skill-root>/scripts/vally/import_corpus.py" ...` to validate rows, run `scripts/vally/Lint-VallyTestSafety.ps1` per row, deduplicate by NFC-normalized prompt SHA-256, enforce string tag `advisory: "true"`, and emit the append-only Vally `0.23.0` patch and redacted JSON report (containing no raw source rows).
 * **Selection rule:** Choose `corpus-import` when `submode=corpus-import` or a `.csv`/`.xlsx` `path=` is supplied.
 
 ## Inputs Contract

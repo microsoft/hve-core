@@ -87,7 +87,7 @@ Read [references/orchestration.md](references/orchestration.md) before dispatchi
 
 ## Code Review canvas and host automation
 
-* **Canvas:** When `hve-core-code-review` is available, read [references/canvas.md](references/canvas.md) for provider resolution, waiting-state auto-connect, `take_feedback`, `add-reviewer` and `disable-reviewer` (six non-functional perspectives only), ephemeral `review-pref`, and explicit Save. A missing canvas never blocks chat or `review.md`.
+* **Canvas:** When `hve-core-code-review` is available, read [references/canvas.md](references/canvas.md) for provider resolution, waiting-state auto-connect, `take_feedback`, `add-reviewer` (any recognized review perspective), `disable-reviewer` (six opt-in non-functional perspectives only), ephemeral `review-pref`, and explicit Save. A missing canvas never blocks chat or `review.md`.
 * **Host-managed automation:** When an explicit non-interactive host contract owns target acquisition, freshness checks, and publication, run functional review by default and non-functional vectors only when explicitly requested. Keep state in memory when tracking writes are forbidden, skip routine questions and canvas actions, and enforce the same anchor, verification, and incomplete-coverage rules.
 
 ## Authority, stop conditions, and response

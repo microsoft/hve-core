@@ -30,13 +30,26 @@ import {
 import { loadSessionDocs } from './session-docs.mjs';
 import { compareModelIds } from './sources.mjs';
 import { resolveSessionWorkspace } from './source/sessions.mjs';
-import { readWorkspaceModels } from './source/workspace.mjs';
 import { agentTask } from './source/tree.mjs';
 import { CLAIM_WINDOW_MS, commitHandOff, hasLiveProcess, recordSent } from './inbox.mjs';
 import { CANVAS_ID, panelInstanceId } from './panels.mjs';
 import { INBOX_MAX_ITEMS, preferencesPatch } from './store.mjs';
 import { EditorError } from './editor.mjs';
 import { FileError, readWorkspaceFile } from './workspace-files.mjs';
+
+export function modelChoicesFor(session, liveModels = []) {
+    const normalize = (values) => [...new Set(values
+        .filter((value) => typeof value === 'string' && value.trim())
+        .map((value) => value.trim()))].sort(compareModelIds);
+    return {
+        availableModels: normalize(liveModels),
+        historicalModels: normalize([
+            ...(session.availableModels ?? []),
+            ...Object.values(session.executionPlan ?? {}).map((entry) => entry?.model),
+            ...(session.executionMetadata?.subagentRuns ?? []).map((run) => run?.model),
+        ]),
+    };
+}
 
 const UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 
@@ -397,15 +410,10 @@ export function createCanvasServer(deps) {
         syncWatches(new Set(docs.map((doc) => doc.id)));
         const source = deps.getSource?.();
         const at = now();
-        const workspaceModels = source?.kind === 'rpi' && source.workspace?.root ? await readWorkspaceModels(source.workspace.root) : [];
-        const availableModels = [...new Set([
-            ...(deps.getModels?.() ?? []),
-            ...(session.availableModels ?? []),
-            ...Object.values(session.executionPlan ?? {}).map((entry) => entry?.model),
-            ...(session.executionMetadata?.subagentRuns ?? []).map((run) => run?.model),
-            ...workspaceModels,
-        ].filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))]
-            .sort(compareModelIds);
+        const { availableModels, historicalModels } = modelChoicesFor(
+            session,
+            deps.getModels?.() ?? [],
+        );
         return {
             revision: session.revision,
             session,
@@ -419,6 +427,7 @@ export function createCanvasServer(deps) {
             ownSessionId: ownSessionId(),
             shownSession: shownSessionOf(),
             availableModels,
+            historicalModels,
         };
     }
 

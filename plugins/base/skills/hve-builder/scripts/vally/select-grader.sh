@@ -191,7 +191,7 @@ case "$grader_type" in
     prompt)
         printf '    config:\n'
         printf '      prompt: |\n'
-        printf '        Score 1 if the response satisfies the selected contract. Score 0 otherwise.\n'
+        printf '        Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.\n'
         printf '      scoring: scale_1_5\n'
         printf '      threshold: 0.85\n'
         ;;

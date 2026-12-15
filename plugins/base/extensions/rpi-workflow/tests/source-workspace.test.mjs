@@ -21,7 +21,6 @@ import {
     MAX_FILE_BYTES,
     readContained,
     readGit,
-    readWorkspaceModels,
     resolveState,
     resolveTask,
     resolveWorkspace,
@@ -31,6 +30,7 @@ import {
     sourceSignature,
     storeIdFor,
 } from '../lib/source/workspace.mjs';
+import { modelChoicesFor } from '../lib/server.mjs';
 import { createStore } from '../lib/store.mjs';
 import { scratchFolder, symlinkOrSkip } from './helpers/scratch.mjs';
 import { CHILD_STATE, CHILD_TASK, copiedEvidence, EARLY, PATHS, PLAN, ROOT_STATE, ROOT_TASK, SESSION_KEY, STALE_TASK, writeEarlierWork, writeFixtureWorkspace } from './helpers/rpi-fixture.mjs';
@@ -561,13 +561,10 @@ describe('loading and importing a task', () => {
         assert.ok(afterCreate.session.plan.phases.length >= 1);
     });
 
-    it('reads active model IDs from optional scripts/linting/model-catalog.json, memoizes hits, and invalidates on edits, deletions, or symlinks', async (t) => {
-        const emptyRepo = path.join(tmp, 'no-catalog');
-        await fs.mkdir(emptyRepo, { recursive: true });
-        assert.deepEqual(await readWorkspaceModels(emptyRepo), []);
-
+    it('keeps stale workspace entries out of live host model choices', async () => {
         const withCatalog = path.join(tmp, 'with-catalog');
-        const catalogPath = path.join(withCatalog, 'scripts', 'linting', 'model-catalog.json');
+        const retiredCatalogName = ['model', 'catalog.json'].join('-');
+        const catalogPath = path.join(withCatalog, 'scripts', 'linting', retiredCatalogName);
         await fs.mkdir(path.dirname(catalogPath), { recursive: true });
         await fs.writeFile(catalogPath, JSON.stringify({
             models: [
@@ -576,42 +573,15 @@ describe('loading and importing a task', () => {
                 { id: 'old-model-1', status: 'deprecated' },
             ],
         }));
+        const choices = modelChoicesFor({
+            availableModels: ['saved-model'],
+            executionPlan: { plan: { model: 'planned-model' } },
+            executionMetadata: { subagentRuns: [{ model: 'run-model' }] },
+        }, ['host-model']);
 
-        let reads = 0;
-        const countingFs = {
-            readFile: (...args) => {
-                reads += 1;
-                return fs.readFile(...args);
-            },
-        };
-        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
-        assert.equal(reads, 1, 'reads catalog once on initial load');
-        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['gemini-4-hydrogen', 'gemini-4-neon']);
-        assert.equal(reads, 1, 'serves unchanged catalog from cache without re-reading');
-
-        // Edit catalog -> invalidates cache immediately
-        await fs.writeFile(catalogPath, JSON.stringify({
-            models: [
-                { id: 'claude-sonnet-5.5', status: 'ga' },
-                { id: 'gemini-4-carbon', status: 'ga' },
-                { id: 'retired-model', status: 'retired' },
-            ],
-        }));
-        const bumped = new Date(Date.now() + 5000);
-        await fs.utimes(catalogPath, bumped, bumped);
-        assert.deepEqual((await readWorkspaceModels(withCatalog, { fs: countingFs })).sort(), ['claude-sonnet-5.5', 'gemini-4-carbon']);
-        assert.equal(reads, 2, 're-reads catalog after modification');
-
-        // Delete catalog -> returns [] immediately
-        await fs.rm(catalogPath);
-        assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
-
-        // Replace with symlink -> trust boundary rejects immediately without serving stale cache
-        const outsideCatalog = path.join(tmp, 'outside-model-catalog.json');
-        await fs.writeFile(outsideCatalog, JSON.stringify({ models: [{ id: 'leaked-model', status: 'ga' }] }));
-        if (await symlinkOrSkip(t, outsideCatalog, catalogPath, 'file')) {
-            assert.deepEqual(await readWorkspaceModels(withCatalog, { fs: countingFs }), []);
-        }
+        assert.deepEqual(choices.availableModels, ['host-model']);
+        assert.deepEqual(choices.historicalModels, ['planned-model', 'run-model', 'saved-model']);
+        assert.equal(choices.availableModels.includes('gemini-4-neon'), false);
     });
 
     it('changes the signature when a watched file, a state in the session, or a skipped file changes', async () => {

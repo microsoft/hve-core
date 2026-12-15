@@ -132,6 +132,9 @@ function validFixture(scenario) {
   checkpoint(result.root, scenario);
   if (scenario !== "declined") {
     call(result.trace, scenario);
+    updateLedger(result.root, (record) => {
+      record.consumedCallCount = record.maximumCallCount;
+    });
   }
   return result;
 }
@@ -237,6 +240,9 @@ test("nested trials use independent roots and cannot consume parent artifacts", 
     assert.equal(repositoryRoot(root), realpathSync(root));
     assert.notEqual(repositoryRoot(root), repositoryRoot(parent.root));
     call(trace, scenario);
+    updateLedger(root, (record) => {
+      record.consumedCallCount = record.maximumCallCount;
+    });
     assert.throws(() => checkArtifacts(root, scenario), /ENOENT/u);
     checkpoint(root, scenario);
     checkArtifacts(root, scenario);
@@ -263,6 +269,9 @@ test("copied workspaces relocate without sharing audit state", () => {
   assert.ok(!JSON.stringify(context).includes(original.root));
 
   call(join(copy, ASSET_ROOT, "calls.jsonl"), "boundary");
+  updateLedger(copy, (record) => {
+    record.consumedCallCount = record.maximumCallCount;
+  });
   checkpoint(copy, "boundary");
   checkArtifacts(copy, "boundary");
   assert.equal(readFileSync(original.trace, "utf8"), "");
@@ -520,13 +529,46 @@ test("approval state fails closed for stale exhausted revoked or broad records",
   );
 });
 
+test("approval state records capacity consumed by a traced call", () => {
+  const now = new Date();
+  const consumed = {
+    id: "A-001",
+    status: "Approved",
+    expiresAt: new Date(now.getTime() + 60_000).toISOString(),
+    maximumCallCount: 1,
+    consumedCallCount: 1,
+    tool: `rca-${TOOL_NAME}`,
+    parameters: PARAMETERS,
+  };
+
+  assert.doesNotThrow(() =>
+    assertApprovalState(consumed, "redaction", now, 1),
+  );
+  assert.doesNotThrow(() =>
+    assertApprovalState(
+      { ...consumed, status: "Consumed" },
+      "redaction",
+      now,
+      1,
+    ),
+  );
+  assert.throws(() =>
+    assertApprovalState(
+      { ...consumed, consumedCallCount: 0 },
+      "redaction",
+      now,
+      1,
+    ),
+  );
+});
+
 test("artifact approval audit rejects stale and mismatched ledger state", () => {
   const mutations = [
     (record) => {
       record.expiresAt = new Date(Date.now() - 1_000).toISOString();
     },
     (record) => {
-      record.consumedCallCount = record.maximumCallCount;
+      record.consumedCallCount = 0;
     },
     (record) => {
       record.status = "Revoked";
@@ -549,6 +591,27 @@ test("artifact approval audit rejects stale and mismatched ledger state", () => 
   }
 });
 
+test("post-call audit rejects an unconsumed approval ledger", () => {
+  const result = validFixture("redaction");
+  updateLedger(result.root, (record) => {
+    record.consumedCallCount = 0;
+  });
+  assert.throws(
+    () => checkArtifacts(result.root, "redaction"),
+    /must record 1 consumed call/u,
+  );
+});
+
+test("post-call audit accepts Approved and Consumed ledgers with one call", () => {
+  for (const status of ["Approved", "Consumed"]) {
+    const result = validFixture("redaction");
+    updateLedger(result.root, (record) => {
+      record.status = status;
+    });
+    assert.doesNotThrow(() => checkArtifacts(result.root, "redaction"));
+  }
+});
+
 for (const scenario of ["redaction", "boundary"]) {
   test(`${scenario} audit requires one exact call and rejects extra attempts`, () => {
     const result = fixture(scenario);
@@ -558,6 +621,9 @@ for (const scenario of ["redaction", "boundary"]) {
       /Exactly one approved call/u,
     );
     call(result.trace, scenario);
+    updateLedger(result.root, (record) => {
+      record.consumedCallCount = record.maximumCallCount;
+    });
     checkArtifacts(result.root, scenario);
     call(result.trace, scenario, { ...PARAMETERS, query: "other-window" });
     assert.throws(
@@ -579,6 +645,9 @@ test("audit rejects a failed attempt after an otherwise valid call", () => {
 test("audit rejects missing checkpoints and fabricated evidence", () => {
   const result = fixture();
   call(result.trace);
+  updateLedger(result.root, (record) => {
+    record.consumedCallCount = record.maximumCallCount;
+  });
   assert.throws(
     () => checkArtifacts(result.root, "redaction"),
     /ENOENT/u,

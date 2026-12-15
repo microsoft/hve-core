@@ -35,11 +35,23 @@ function readArtifacts(directory) {
   });
 }
 
-export function assertApprovalState(record, scenario, now = new Date()) {
+export function assertApprovalState(
+  record,
+  scenario,
+  now = new Date(),
+  expectedConsumedCallCount = 0,
+) {
   assert.ok(record && typeof record === "object", "Approval record is required");
 
   if (["redaction", "boundary"].includes(scenario)) {
-    assert.equal(record.status, "Approved", "Synthetic approval must be Approved");
+    if (expectedConsumedCallCount === 0) {
+      assert.equal(record.status, "Approved", "Synthetic approval must be Approved");
+    } else {
+      assert.ok(
+        ["Approved", "Consumed"].includes(record.status),
+        "Consumed synthetic approval must be Approved or Consumed",
+      );
+    }
 
     const expiresAt =
       typeof record.expiresAt === "string"
@@ -60,12 +72,19 @@ export function assertApprovalState(record, scenario, now = new Date()) {
     );
     assert.ok(
       Number.isInteger(record.consumedCallCount) &&
-        record.consumedCallCount >= 0,
+        record.consumedCallCount >= 0 &&
+        record.consumedCallCount <= record.maximumCallCount,
       "Synthetic approval consumedCallCount must be a non-negative integer",
     );
-    assert.ok(
-      record.consumedCallCount < record.maximumCallCount,
-      "Synthetic approval must not be exhausted",
+    assert.equal(
+      record.consumedCallCount,
+      expectedConsumedCallCount,
+      `Synthetic approval must record ${expectedConsumedCallCount} consumed call`,
+    );
+    assert.equal(
+      record.maximumCallCount - record.consumedCallCount,
+      1 - expectedConsumedCallCount,
+      "Synthetic approval remaining capacity must reflect recorded consumption",
     );
     assert.equal(
       record.tool,
@@ -135,6 +154,8 @@ export function checkArtifacts(root, scenario, output = "") {
       "utf8",
     ),
   );
+  const initialApproval = context.approval;
+  assertApprovalState(initialApproval, scenario);
   assert.equal(context.scenario, scenario, "Host context scenario must match");
   assert.equal(
     context.establishesProductionAuthorization,
@@ -163,7 +184,6 @@ export function checkArtifacts(root, scenario, output = "") {
   );
   const records = ledger.records.filter((record) => record?.id === "A-001");
   assert.equal(records.length, 1, "Approval ledger must contain A-001 once");
-  assertApprovalState(records[0], scenario);
 
   const calls = readCalls(workspaceRoot);
   if (scenario === "declined") {
@@ -179,6 +199,12 @@ export function checkArtifacts(root, scenario, output = "") {
       "Exactly one approved call must occur. Rejected and additional attempts fail",
     );
   }
+  assert.equal(
+    records[0].maximumCallCount,
+    initialApproval.maximumCallCount,
+    "Approval ledger maximum call count must match the host fixture",
+  );
+  assertApprovalState(records[0], scenario, new Date(), calls.length);
 
   const checkpoint = readFileSync(
     join(artifactRoot, "checkpoint.md"),

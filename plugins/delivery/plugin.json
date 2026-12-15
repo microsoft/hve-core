@@ -16,8 +16,7 @@
     "backlog",
     "documentation",
     "investigation",
-    "root-cause-analysis",
-    "coding-standards"
+    "root-cause-analysis"
   ],
   "agents": [
     "agents/evidence-collector.agent.md"

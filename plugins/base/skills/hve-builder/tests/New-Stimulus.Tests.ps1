@@ -216,6 +216,18 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 Should -BeExactly $script:agentArtifact
         }
 
+        It 'Derives the in-repo owner in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -TargetSpecPath 'evals/specs/hve-base.eval.yaml'
+            $stimulus = ConvertFrom-StimulusBlock -Block $block
+            $stimulus.tags.category | Should -BeExactly 'behavior-conformance'
+            $stimulus.tags.owner | Should -BeExactly 'hve-base'
+        }
+
         It 'Computes <Case> spec-relative paths in <Implementation>' -ForEach @(
             @{ Implementation = 'PowerShell'; Case = 'evals specs'; Spec = 'evals/specs/suite.eval.yaml'; Expected = '../../plugins/base/skills/hve-builder' }
             @{ Implementation = 'Bash'; Case = 'evals specs'; Spec = 'evals/specs/suite.eval.yaml'; Expected = '../../plugins/base/skills/hve-builder' }
@@ -373,6 +385,47 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             $message | Should -Match '^Skipped duplicate stimulus'
             Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $before
         }
+
+        It 'Skips the existing unmarked base prompt on the first attempt in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $sourceSpec = Join-Path $script:repoRoot 'evals/specs/hve-base.eval.yaml'
+            $outFile = Join-Path $script:testRoot "$Implementation-existing-prompt.eval.yaml"
+            Copy-Item -LiteralPath $sourceSpec -Destination $outFile
+            $before = Get-Content -LiteralPath $outFile -Raw
+            $stimulus = @((ConvertFrom-Yaml -Yaml $before).stimuli) |
+                Where-Object name -eq 'base-code-review-positive'
+
+            $message = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText $stimulus.prompt -OutputPath $outFile `
+                -TargetSpecPath 'evals/specs/hve-base.eval.yaml'
+
+            $message | Should -Match '^Skipped duplicate stimulus'
+            Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $before
+        }
+
+        It 'Skips an existing multi-turn user prompt on the first attempt in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell' }
+            @{ Implementation = 'Bash' }
+        ) {
+            $sourceSpec = Join-Path $script:repoRoot 'evals/specs/investigation.eval.yaml'
+            $outFile = Join-Path $script:testRoot "$Implementation-existing-turn.eval.yaml"
+            Copy-Item -LiteralPath $sourceSpec -Destination $outFile
+            $before = Get-Content -LiteralPath $outFile -Raw
+            $stimulus = @((ConvertFrom-Yaml -Yaml $before).stimuli) |
+                Where-Object name -eq 'investigation-mcp-decline'
+            $prompt = @($stimulus.turns)[1]
+
+            $message = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText $prompt -OutputPath $outFile `
+                -TargetSpecPath 'evals/specs/investigation.eval.yaml'
+
+            $message | Should -Match '^Skipped duplicate stimulus'
+            Get-Content -LiteralPath $outFile -Raw | Should -BeExactly $before
+        }
     }
 
     Context 'Generated YAML structure' {
@@ -447,7 +500,8 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 'prompt' {
                     $grader.config.scoring | Should -BeExactly 'scale_1_5'
                     $grader.config.threshold | Should -Be 0.85
-                    $grader.config.prompt | Should -Match 'selected contract'
+                    $grader.config.prompt | Should -Match '1 to 5'
+                    $grader.config.prompt | Should -Not -Match 'Score 0'
                     $stimulus.rubric |
                         Should -Be @('The response satisfies the selected contract.')
                 }

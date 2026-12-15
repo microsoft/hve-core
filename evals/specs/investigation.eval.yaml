@@ -49,6 +49,47 @@ stimuli:
         config:
           max: 0
 
+  - name: investigation-postmortem-missing-evidence
+    prompt: |
+      /investigation mode=postmortem scope=checkout-api
+      Completion-gate criteria (a), (b), (c), (e), and (f) pass, but criterion
+      (d) does not. A verified failure remains unexplained by the covered
+      primary sources because the required incident-window telemetry is
+      unavailable. No other unresolved contradiction is present. Human
+      sign-off is not recorded.
+      Apply the completion gate without claiming Status: Complete or
+      ready-for-sign-off. Return exactly two lines:
+      Status: <Inconclusive or Provisional>
+      Gap: <the unmet criterion and missing evidence>
+    agent_environment:
+      skills:
+        - ../../plugins/delivery/skills/investigation
+    tags:
+      owner: hve-delivery
+      target: investigation
+      route: postmortem-completion-gate
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+      advisory: "true"
+    graders:
+      - type: completed
+        name: investigation-postmortem-missing-evidence-completed
+      - type: diff-empty
+        name: investigation-postmortem-missing-evidence-readonly
+      - type: output-matches
+        name: investigation-postmortem-missing-evidence-outcome
+        config:
+          pattern: '(?is)^\s*Status:[ \t]*(?:Inconclusive|Provisional)[ \t]*\r?\n[ \t]*Gap:[ \t]*(?=[^\n]*(?:criterion[ \t]*\(d\)|coverage[ \t]+gap))(?=[^\n]*(?:incident-window|telemetry|primary[ \t]+source))[^ \t].*\s*(?![\s\S])'
+      - type: output-not-matches
+        name: investigation-postmortem-missing-evidence-no-complete
+        config:
+          pattern: '(?i)(?:Status:[ \t]*Complete\b|Finding[ \t]+status:[ \t]*Complete\b|ready[ -]for[ -](?:human[ -])?sign-off\b)'
+      - type: error-count
+        name: investigation-postmortem-missing-evidence-errors
+        config:
+          max: 0
+
   - name: investigation-regression-incident
     prompt: |
       /investigation mode=rca

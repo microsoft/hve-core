@@ -117,12 +117,19 @@ under a caller-approved local root. Before replacement, the commit adapter:
 4. Stages and synchronizes candidate bytes beside the target.
 5. Validates commit readiness, then performs one local replacement.
 
-Every failure before the replacement leaves the entry target bytes unchanged and reports
-`unchanged-original` in command-summary categories, except an observed external target
-change, which reports `external-change-preserved` and does not overwrite those newer
-bytes. The adapter rechecks the target and predecessor digests immediately before
-replacement. This narrows but does not eliminate the user-space check-to-replace race
-because the local filesystem offers no compare-and-swap guarantee here.
+Input validation and containment rejections that stop before the adapter hashes the
+target (for example, preflight rejections that return `preflight-invalid`, or invalid
+target, candidate, or final-result paths) return their failure category with no digest
+because original target bytes were never read or verified. Once the adapter hashes the
+original target bytes, every pre-replacement failure where those original bytes are
+re-verified as unchanged leaves the entry target unchanged and reports
+`unchanged-original` in command-summary categories alongside the original and current
+digests, except an observed external target change, which reports
+`external-change-preserved` and does not overwrite those newer bytes (or
+`original-changed-unexpectedly` if a post-failure rehash detects drift). The adapter
+rechecks the target and predecessor digests immediately before replacement. This narrows
+but does not eliminate the user-space check-to-replace race because the local filesystem
+offers no compare-and-swap guarantee here.
 
 A committed replacement records the target digest and recoverable predecessor evidence.
 The target replacement is the canonical commit. Successor-result publication follows it

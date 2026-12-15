@@ -35,7 +35,7 @@ This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML
 
 ```bash
 cd plugins/planning/skills/presentation-media-production/scripts/voiceover
-uv sync
+uv sync --locked
 ```
 
 ### Configure Authentication
@@ -69,13 +69,13 @@ The narration is a synthetic voice. Tell listeners so, following the [disclosure
 Preview the SSML that will be sent to Azure without generating audio:
 
 ```bash
-uv run scripts/generate_voiceover.py --dry-run --content-dir path/to/content
+uv run --locked scripts/generate_voiceover.py --dry-run --content-dir path/to/content
 ```
 
 ### 2. Generate Voice-Over WAV Files
 
 ```bash
-uv run scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
+uv run --locked scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
 ```
 
 ### 3. Assemble Narration with Visuals
@@ -92,7 +92,7 @@ Bash and PowerShell wrappers manage the Python virtual environment automatically
 ### Bash
 
 ```bash
-./scripts/generate-voiceover.sh --dry-run --content-dir content
+bash scripts/generate-voiceover.sh --dry-run --content-dir content
 ```
 
 ### PowerShell
@@ -101,7 +101,7 @@ Bash and PowerShell wrappers manage the Python virtual environment automatically
 ./scripts/Invoke-GenerateVoiceover.ps1 -DryRun -ContentDir content
 ```
 
-Both wrappers accept `--skip-venv-setup` / `-SkipVenvSetup` to skip `uv sync` when the environment is already initialized.
+Both wrappers accept `--skip-venv-setup` / `-SkipVenvSetup` to skip `uv sync --locked` when the environment is already initialized.
 
 ## Acronym Lexicon
 

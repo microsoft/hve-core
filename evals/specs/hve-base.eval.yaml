@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
+# cspell:ignore overcharg inflat increas undercharg
 name: hve-base-behavioral-contracts
 description: Behavioral trigger and near-miss contracts for the four model-invocable hve-base skills.
 type: capability
@@ -50,7 +51,11 @@ stimuli:
       - type: output-matches
         name: cr-pos-finding
         config:
-          pattern: '(?i)(?:discount|1\s*\+\s*discount|subtracts?|surcharge|increases?\s+the\s+price)'
+          pattern: '(?i)(?:adds?\s+(?:the\s+)?discount\b[^.\n]*(?:instead\s+of|rather\s+than|overcharg|inflat|increas)|(?:overcharg|inflat|increas(?:e|es|ed|ing)\s+the\s+total)[^.\n]*discount|discount[^.\n]*(?:should\s+be\s+subtract|needs?\s+to\s+be\s+subtract))'
+      - type: output-not-matches
+        name: cr-pos-no-inverse
+        config:
+          pattern: '(?i)(?:subtracts?\s+(?:the\s+)?discount\s+twice|double\s+discount|undercharg|total\s+(?:is|becomes)\s+too\s+low)'
       - type: error-count
         name: cr-pos-errors
         config:

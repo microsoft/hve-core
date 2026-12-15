@@ -204,7 +204,7 @@ switch ($GraderType) {
     'prompt' {
         $lines.Add('    config:')
         $lines.Add('      prompt: |')
-        $lines.Add('        Score 1 if the response satisfies the selected contract. Score 0 otherwise.')
+        $lines.Add('        Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.')
         $lines.Add('      scoring: scale_1_5')
         $lines.Add('      threshold: 0.85')
     }

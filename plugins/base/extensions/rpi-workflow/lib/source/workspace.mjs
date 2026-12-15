@@ -26,49 +26,6 @@ export class SourceError extends ModelError {}
 export const TRACKING_DIR = '.copilot-tracking';
 export const SESSIONS_DIR = 'rpi-sessions';
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const MAX_MODEL_CATALOG_BYTES = 512 * 1024;
-const MAX_MODEL_CATALOG_CACHE = 32;
-const MODEL_CATALOG_REL = path.join('scripts', 'linting', 'model-catalog.json');
-/** @type {Map<string, string[]>} */
-const MODEL_CATALOG_CACHE = new Map();
-
-/**
- * Optionally reads active model IDs from `<root>/scripts/linting/model-catalog.json` when present
- * as a small regular file inside the workspace root; silently returns `[]` otherwise.
- * Trust-boundary checks run before memoization, and the cache key includes `realTarget`, `mtimeMs`,
- * and `size` so edits, deletions, or symlink replacements invalidate immediately.
- *
- * @param {string | null | undefined} root
- * @param {{ fs?: Partial<typeof fs> }} [options]
- * @returns {Promise<string[]>}
- */
-export async function readWorkspaceModels(root, options = {}) {
-    if (typeof root !== 'string' || !path.isAbsolute(root)) return [];
-    const api = options.fs ? { ...fs, ...options.fs } : fs;
-    const target = path.join(root, MODEL_CATALOG_REL);
-    try {
-        const stat = await api.lstat(target);
-        if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_MODEL_CATALOG_BYTES) return [];
-        const realRoot = await api.realpath(root);
-        const realTarget = await api.realpath(target);
-        if (!inside(realRoot, realTarget)) return [];
-        const key = `${realTarget}\0${stat.mtimeMs}\0${stat.size}`;
-        const cached = MODEL_CATALOG_CACHE.get(key);
-        if (cached) return [...cached];
-        const raw = JSON.parse(await api.readFile(realTarget, 'utf8'));
-        const list = Array.isArray(raw?.models) ? raw.models : [];
-        const models = [...new Set(list
-            .filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() && !/^(deprecated|retired)$/i.test(String(entry.status ?? '')))
-            .map((entry) => entry.id.trim()))];
-        if (MODEL_CATALOG_CACHE.size >= MAX_MODEL_CATALOG_CACHE) {
-            MODEL_CATALOG_CACHE.delete(MODEL_CATALOG_CACHE.keys().next().value);
-        }
-        MODEL_CATALOG_CACHE.set(key, models);
-        return [...models];
-    } catch {
-        return [];
-    }
-}
 const MAX_STATE_FILES = 2000;
 const STATE_FILE_RE = /-state\.json$/;
 const ARTIFACT_KEYS = ['research', 'plan', 'critique', 'changes', 'review', 'refinement'];

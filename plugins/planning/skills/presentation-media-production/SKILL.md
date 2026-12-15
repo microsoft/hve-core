@@ -73,7 +73,7 @@ Supports `action=create|update|review|render`.
 ### `video` — FFmpeg Demo Video Assembly
 
 1. Read `references/video-assembly.md`. Prepare `segments.yml` referencing frames/clips and narration WAVs with optional synchronized `crossfade` (`0.5`s, `fade_in: true`, `fade_out: true`).
-2. Run `uv run --project scripts/video python scripts/video/scripts/assemble_video.py --manifest <segments.yml> --output <demo.mp4>` (or `scripts/video/scripts/assemble-video.sh` / `Invoke-AssembleVideo.ps1`). Atomic staging preserves prior output on failure.
+2. Run `uv run --locked --project "<skill-root>/scripts/video" python "<skill-root>/scripts/video/scripts/assemble_video.py" --manifest <segments.yml> --output <demo.mp4>` (or `scripts/video/scripts/assemble-video.sh` / `Invoke-AssembleVideo.ps1`). Atomic staging preserves prior output on failure.
 
 ### `gif` — Two-Pass Video-to-GIF Conversion
 

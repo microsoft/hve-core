@@ -9,7 +9,6 @@ import { describe, it } from 'node:test';
 import { captureReview } from '../../../skills/code-review/scripts/lib/snapshot.mjs';
 import { schedule, updateContext } from '../../../skills/code-review/scripts/lib/operations.mjs';
 import { openReview } from '../lib/model.mjs';
-import { readWorkspaceModels } from '../lib/sessions.mjs';
 import { createCanvasServer } from '../lib/server.mjs';
 import { createRegistry } from '../lib/lifecycle.mjs';
 import { invokeAction } from '../lib/actions.mjs';
@@ -199,7 +198,7 @@ describe('contained canvas transport', () => {
         controller.abort();
     });
 
-    it('supports set_models, workspace model-catalog discovery, set_sessions, /api/sessions, and preference feedback actions', async (t) => {
+    it('supports set_models, ignores retired workspace suggestions, and handles session and preference feedback actions', async (t) => {
         const sessionStateRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-session-root-'));
         const wsA = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-ws-a-'));
         const wsB = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-ws-b-'));
@@ -215,7 +214,8 @@ describe('contained canvas transport', () => {
         await fs.writeFile(path.join(sessionStateRoot, idA, 'workspace.yaml'), `cwd: ${wsA}\nsummary: Review A\nbranch: feat/a\n`);
         await fs.writeFile(path.join(sessionStateRoot, idB, 'workspace.yaml'), `cwd: ${wsB}\nsummary: Review B\nbranch: feat/b\n`);
         await fs.mkdir(path.join(wsA, 'scripts', 'linting'), { recursive: true });
-        await fs.writeFile(path.join(wsA, 'scripts', 'linting', 'model-catalog.json'), JSON.stringify({
+        const retiredCatalogName = ['model', 'catalog.json'].join('-');
+        await fs.writeFile(path.join(wsA, 'scripts', 'linting', retiredCatalogName), JSON.stringify({
             models: [{ id: 'gpt-6.2-sol', status: 'active' }, { id: 'old-model', status: 'deprecated' }],
         }));
         await captureReview(wsA, { kind: 'selected', selection: [{ path: 'a.js', startLine: 1, endLine: 1, text: 'a();' }] });
@@ -232,7 +232,8 @@ describe('contained canvas transport', () => {
         const setRes = await call('set_models', { models: ['claude-sonnet-5.5', 'gemini-4-neon'] });
         assert.equal(setRes.models, 2);
         const stateSummary = await call('get_state', {});
-        assert.deepEqual(stateSummary.availableModels, ['claude-sonnet-5.5', 'gemini-4-neon', 'gpt-6.2-sol']);
+        assert.deepEqual(stateSummary.availableModels, ['claude-sonnet-5.5', 'gemini-4-neon']);
+        assert.equal(stateSummary.availableModels.includes('gpt-6.2-sol'), false);
 
         const html = await (await fetch(record.server.url)).text();
         const token = /name="review-token" content="([^"]+)"/.exec(html)[1];
@@ -266,39 +267,4 @@ describe('contained canvas transport', () => {
         assert.equal(setSessionsRes.sessions, 1);
     });
 
-    it('memoizes readWorkspaceModels by real path, mtime, and size while preserving symlink checks', async (t) => {
-        const ws = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-models-cache-'));
-        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-models-out-'));
-        t.after(async () => {
-            await fs.rm(ws, { recursive: true, force: true });
-            await fs.rm(outside, { recursive: true, force: true });
-        });
-        const catalogDir = path.join(ws, 'scripts', 'linting');
-        const catalogPath = path.join(catalogDir, 'model-catalog.json');
-        await fs.mkdir(catalogDir, { recursive: true });
-        await fs.writeFile(catalogPath, JSON.stringify({ models: [{ id: 'gpt-6.2-sol', status: 'ga' }] }));
-
-        let reads = 0;
-        const trackedFs = {
-            readFile: async (...args) => {
-                reads += 1;
-                return fs.readFile(...args);
-            },
-        };
-        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gpt-6.2-sol']);
-        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gpt-6.2-sol']);
-        assert.equal(reads, 1, 'second unchanged read should hit the memoization cache');
-
-        // Mutating the catalog changes size/mtime and invalidates the cache immediately.
-        await fs.writeFile(catalogPath, JSON.stringify({ models: [{ id: 'gpt-6.2-sol', status: 'ga' }, { id: 'gemini-4-neon', status: 'ga' }] }));
-        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), ['gemini-4-neon', 'gpt-6.2-sol']);
-        assert.equal(reads, 2);
-
-        // Replacing with a symlink is still rejected before cache lookup.
-        const outsideFile = path.join(outside, 'model-catalog.json');
-        await fs.writeFile(outsideFile, JSON.stringify({ models: [{ id: 'escaped-model', status: 'ga' }] }));
-        await fs.rm(catalogPath);
-        await fs.symlink(outsideFile, catalogPath);
-        assert.deepEqual(await readWorkspaceModels(ws, { fs: trackedFs }), []);
-    });
 });

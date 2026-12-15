@@ -98,6 +98,16 @@ function isDeferred(stimulus) {
   );
 }
 
+function hasPositiveActivationGrader(stimulus) {
+  return (stimulus.graders ?? []).some(
+    (grader) =>
+      grader?.must_pass !== false &&
+      ["skill-invocation", "tool-calls"].includes(grader?.type) &&
+      Array.isArray(grader?.config?.required) &&
+      grader.config.required.length > 0,
+  );
+}
+
 function displaySpecPath(filePath) {
   const rel = relative(evalsDir, filePath);
   if (rel.startsWith("..")) {
@@ -119,6 +129,12 @@ async function buildPlan(options) {
   const selected = deterministic.slice(0, options.maxCases);
   if (selected.length === 0) {
     throw new Error("The selected spec has no deterministic-grader stimuli");
+  }
+  if (!selected.some(hasPositiveActivationGrader)) {
+    const activationCase = deterministic.find(hasPositiveActivationGrader);
+    if (activationCase) {
+      selected[selected.length - 1] = activationCase;
+    }
   }
 
   return {

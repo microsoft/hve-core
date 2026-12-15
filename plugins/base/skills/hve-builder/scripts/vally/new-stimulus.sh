@@ -169,8 +169,26 @@ yaml_dquote() {
     printf '%s' "$1" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()), end="")'
 }
 
+is_in_repo_spec() {
+    [[ "$1" =~ ^evals/specs/[^/]+\.eval\.ya?ml$ ]]
+}
+
+owner_for() {
+    local artifact="$1"
+    local plugin="${artifact#plugins/}"
+    plugin="${plugin%%/*}"
+    case "$plugin" in
+        base|delivery|experimentation|planning|trust-and-safety)
+            printf 'hve-%s' "$plugin"
+            ;;
+        *) return 1 ;;
+    esac
+}
+
 category_for() {
-    if [[ "$1" == "agent" ]]; then
+    if is_in_repo_spec "$2"; then
+        printf 'behavior-conformance'
+    elif [[ "$1" == "agent" ]]; then
         printf 'agent-behavior'
     else
         printf 'behavior-conformance'
@@ -276,6 +294,10 @@ parse_tags() {
             printf "Tag key '%s' is invalid.\n" "$key" >&2
             return 1
         fi
+        if [[ "$key" == "owner" && -z "$value" ]]; then
+            printf 'Tag owner must be non-empty.\n' >&2
+            return 1
+        fi
         case "$key" in
             advisory|prompt_sha256|category|kind|target_artifact)
                 printf "Tag '%s' is reserved and cannot be overridden.\n" "$key" >&2
@@ -331,7 +353,7 @@ grader_block() {
         prompt)
             printf '        config:\n'
             printf '          prompt: |\n'
-            printf '            Score 1 if the response satisfies the selected contract. Score 0 otherwise.\n'
+            printf '            Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.\n'
             printf '          scoring: scale_1_5\n'
             printf '          threshold: 0.85\n'
             ;;
@@ -348,10 +370,32 @@ eval_name_for() {
 }
 
 staged_path="$(repository_path "$artifact_path" 'ArtifactPath')" || exit 2
+if [[ -z "$target_spec_path" &&
+    "$output_path" =~ (^|/)(evals/specs/[^/]+\.eval\.ya?ml)$ ]]; then
+    target_spec_path="${BASH_REMATCH[2]}"
+fi
 if [[ -n "$target_spec_path" ]]; then
     target_spec_path="$(repository_path "$target_spec_path" 'TargetSpecPath')" || exit 2
 fi
 parse_tags || exit 2
+if is_in_repo_spec "$target_spec_path"; then
+    owner_present=false
+    for ((owner_index = 0; owner_index < tag_key_count; owner_index++)); do
+        if [[ "${tag_keys[$owner_index]}" == "owner" ]]; then
+            owner_present=true
+            break
+        fi
+    done
+    if [[ "$owner_present" == false ]]; then
+        if ! owner="$(owner_for "$staged_path")"; then
+            printf 'Owner tag is required when the artifact owner cannot be derived.\n' >&2
+            exit 2
+        fi
+        tag_keys[$tag_key_count]="owner"
+        tag_values[$tag_key_count]="$owner"
+        ((tag_key_count += 1))
+    fi
+fi
 
 hash="$(normalize_and_hash "$prompt_text")"
 hash8="${hash:0:8}"
@@ -363,7 +407,7 @@ grader_leaf="${artifact_leaf:0:max_leaf_length}"
 grader_leaf="${grader_leaf%-}"
 [[ -n "$grader_leaf" ]] || grader_leaf="artifact"
 grader_name="${grader_leaf}${grader_suffix}"
-category="$(category_for "$kind")"
+category="$(category_for "$kind" "$target_spec_path")"
 
 environment_artifact="$staged_path"
 if [[ "$kind" == "skill" ]]; then
@@ -421,8 +465,127 @@ if [[ -z "$output_path" ]]; then
     exit 0
 fi
 
-if [[ -f "$output_path" ]] &&
-    grep -Eqi "(#[[:space:]]*sha256:[[:space:]]*${hash}([^0-9a-f]|$)|prompt_sha256:[[:space:]]*['\"]?${hash}['\"]?([^0-9a-f]|$))" "$output_path"; then
+existing_hashes=""
+if [[ -f "$output_path" ]]; then
+    if ! existing_hashes="$(
+        python3 - "$output_path" <<'PY'
+import hashlib
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+BLOCK = re.compile(r"^[|>][1-9+-]{0,2}$")
+MARKER = re.compile(
+    r"(?:#\s*sha256:\s*|prompt_sha256:\s*[\"']?)"
+    r"([0-9a-f]{64})(?![0-9a-f])",
+    re.IGNORECASE,
+)
+
+
+def scalar(raw):
+    value = raw.strip()
+    if len(value) >= 2 and value.startswith("'") and value.endswith("'"):
+        return value[1:-1].replace("''", "'")
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        try:
+            return str(json.loads(value))
+        except json.JSONDecodeError:
+            return value[1:-1]
+    return re.split(r"\s+#", value, maxsplit=1)[0].rstrip()
+
+
+def block(lines, start, parent):
+    result = []
+    content_indent = None
+    for line in lines[start:]:
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip(" "))
+        if not stripped:
+            result.append("")
+            continue
+        if indent <= parent:
+            break
+        if content_indent is None:
+            content_indent = indent
+        if indent < content_indent:
+            break
+        result.append(line[content_indent:])
+    return "\n".join(result)
+
+
+def turns(lines, start):
+    result = []
+    index = start
+    while index < len(lines):
+        line = lines[index]
+        indent = len(line) - len(line.lstrip(" "))
+        if line.strip() and indent <= 4:
+            break
+        match = re.match(r"^ {6}-\s*(.*)$", line)
+        if match is None:
+            index += 1
+            continue
+        value = match.group(1).strip()
+        if BLOCK.fullmatch(value):
+            result.append(block(lines, index + 1, 6))
+        elif value and not re.match(r"^(?:role|content|prompt|text):", value):
+            result.append(scalar(value))
+        else:
+            role = "user"
+            nested_prompt = None
+            nested = index
+            while nested < len(lines):
+                current = lines[nested]
+                current_indent = len(current) - len(current.lstrip(" "))
+                if nested > index and current.strip() and current_indent <= 6:
+                    break
+                field = re.match(r"^\s+(role|content|prompt|text):\s*(.*)$", current)
+                if field:
+                    key, raw_value = field.groups()
+                    if key == "role":
+                        role = scalar(raw_value).lower()
+                    elif nested_prompt is None:
+                        nested_prompt = scalar(raw_value)
+                nested += 1
+            if role == "user" and nested_prompt is not None:
+                result.append(nested_prompt)
+        index += 1
+    return result
+
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+prompts = []
+for index, line in enumerate(lines):
+    match = re.match(r"^ {4}(prompt|turns):\s*(.*)$", line)
+    if match is None:
+        continue
+    key, value = match.groups()
+    if key == "turns":
+        prompts.extend(turns(lines, index + 1))
+    elif BLOCK.fullmatch(value.strip()):
+        prompts.append(block(lines, index + 1, 4))
+    elif value.strip():
+        prompts.append(scalar(value))
+
+hashes = {match.group(1).lower() for match in MARKER.finditer(text)}
+for prompt in prompts:
+    normalized = unicodedata.normalize("NFC", prompt).lower()
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    hashes.add(hashlib.sha256(normalized.encode("utf-8")).hexdigest())
+for value in sorted(hashes):
+    print(value)
+PY
+    )"; then
+        printf 'Unable to inspect existing stimuli for duplicates.\n' >&2
+        exit 1
+    fi
+fi
+
+if [[ -n "$existing_hashes" ]] &&
+    grep -Fqx "$hash" <<< "$existing_hashes"; then
     printf "Skipped duplicate stimulus '%s' (sha256=%s) in %s\n" \
         "$name" "$hash" "$output_path"
     exit 0

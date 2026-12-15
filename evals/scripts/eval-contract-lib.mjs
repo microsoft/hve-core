@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { loadEvalSpec, resolveStimulus } from "@microsoft/vally";
 import { parse as parseYaml } from "yaml";
@@ -30,6 +31,10 @@ const REQUIRED_STIMULUS_TAGS = [
   "cost",
   "posture",
 ];
+const AUTHORED_CONFORMANCE_CATEGORY = "behavior-conformance";
+const AUTHORED_KINDS = new Set(["agent", "instructions", "prompt", "skill"]);
+const EXPECTED_CATALOG_CONTRACTS = 66;
+const EXPECTED_INVESTIGATION_CONTRACTS = 18;
 
 const POSITIVE_OUTCOME_GRADERS = new Set([
   "output-matches",
@@ -239,6 +244,15 @@ function tagHas(value, expected) {
   return Array.isArray(value) && value.includes(expected);
 }
 
+function normalizedPromptHash(value) {
+  const normalized = value
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\s+/gu, " ")
+    .trim();
+  return createHash("sha256").update(normalized).digest("hex");
+}
+
 function validateTagTypes(tags, label, errors) {
   if (tags === undefined) {
     return;
@@ -365,6 +379,7 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
   const stimulusRecords = [];
   const catalogStimulusRecords = [];
   const investigationStimulusRecords = [];
+  const authoredStimulusRecords = [];
   const stimulusNames = new Set();
 
   for (const spec of specs) {
@@ -384,7 +399,11 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
       const label = `${specLabel} stimulus ${raw.name}`;
       const stimulusRecord = { raw, resolved, label };
       stimulusRecords.push(stimulusRecord);
-      if (spec.relativePath === "specs/investigation.eval.yaml") {
+      const authored =
+        tagText(raw.tags?.category) === AUTHORED_CONFORMANCE_CATEGORY;
+      if (authored) {
+        authoredStimulusRecords.push(stimulusRecord);
+      } else if (spec.relativePath === "specs/investigation.eval.yaml") {
         investigationStimulusRecords.push(stimulusRecord);
       } else {
         catalogStimulusRecords.push(stimulusRecord);
@@ -395,14 +414,56 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
       stimulusNames.add(raw.name);
 
       validateTagTypes(raw.tags, label, errors);
-      if (!isRecord(raw.tags)) {
-        for (const requiredTag of REQUIRED_STIMULUS_TAGS) {
-          errors.push(`${label} is missing required tag ${requiredTag}`);
+      if (authored) {
+        const owner = tagText(raw.tags?.owner);
+        const kind = tagText(raw.tags?.kind);
+        const targetArtifact = tagText(raw.tags?.target_artifact);
+        const advisory = tagText(raw.tags?.advisory);
+        const promptSha256 = tagText(raw.tags?.prompt_sha256);
+        if (
+          !owner ||
+          !/^[a-z0-9][a-z0-9-]*$/u.test(owner)
+        ) {
+          errors.push(`${label} has invalid authored tag owner`);
+        }
+        if (!kind || !AUTHORED_KINDS.has(kind)) {
+          errors.push(`${label} has invalid authored tag kind`);
+        }
+        if (
+          !targetArtifact ||
+          targetArtifact.startsWith("/") ||
+          targetArtifact.includes("\\") ||
+          /^[A-Za-z]:/u.test(targetArtifact) ||
+          targetArtifact.split("/").includes("..")
+        ) {
+          errors.push(`${label} has invalid authored tag target_artifact`);
+        }
+        if (advisory !== "true") {
+          errors.push(`${label} authored tag advisory must be "true"`);
+        }
+        if (!promptSha256 || !/^[0-9a-f]{64}$/u.test(promptSha256)) {
+          errors.push(`${label} has invalid authored tag prompt_sha256`);
+        } else if (
+          typeof raw.prompt !== "string" ||
+          promptSha256 !== normalizedPromptHash(raw.prompt)
+        ) {
+          errors.push(`${label} authored tag prompt_sha256 does not match the prompt`);
         }
       } else {
-        for (const requiredTag of REQUIRED_STIMULUS_TAGS) {
-          if (!Object.hasOwn(raw.tags, requiredTag)) {
+        if (!isRecord(raw.tags)) {
+          for (const requiredTag of REQUIRED_STIMULUS_TAGS) {
             errors.push(`${label} is missing required tag ${requiredTag}`);
+          }
+        } else {
+          for (const requiredTag of REQUIRED_STIMULUS_TAGS) {
+            if (!Object.hasOwn(raw.tags, requiredTag)) {
+              errors.push(`${label} is missing required tag ${requiredTag}`);
+            } else if (
+              typeof raw.tags[requiredTag] !== "string" ||
+              raw.tags[requiredTag].trim().length === 0
+            ) {
+              errors.push(`${label} required tag ${requiredTag} must be a non-empty string`);
+            }
           }
         }
       }
@@ -530,21 +591,45 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     }
   }
 
+  const catalogRoutes = new Map();
+  for (const contract of catalogStimulusRecords) {
+    const target = tagText(contract.raw.tags?.target);
+    const route = tagText(contract.raw.tags?.route);
+    if (!target || !route) {
+      continue;
+    }
+    const key = `${target}\0${route}`;
+    const prior = catalogRoutes.get(key);
+    if (prior) {
+      errors.push(
+        `Catalog baseline route is duplicated for ${target}/${route}: ${prior} and ${contract.raw.name}`,
+      );
+    } else {
+      catalogRoutes.set(key, contract.raw.name);
+    }
+  }
+
   const catalogContracts = catalogStimulusRecords.length;
   const investigationContracts = investigationStimulusRecords.length;
+  const authoredContracts = authoredStimulusRecords.length;
+  const baselineContracts = catalogContracts + investigationContracts;
   const totalContracts = stimulusRecords.length;
-  if (catalogContracts !== 66) {
+  if (catalogContracts !== EXPECTED_CATALOG_CONTRACTS) {
     errors.push(
-      `Expected 66 catalog contract obligations but found ${catalogContracts}`,
+      `Expected ${EXPECTED_CATALOG_CONTRACTS} catalog contract obligations but found ${catalogContracts}`,
     );
   }
-  if (investigationContracts !== 17) {
+  if (investigationContracts !== EXPECTED_INVESTIGATION_CONTRACTS) {
     errors.push(
-      `Expected 17 investigation contracts but found ${investigationContracts}`,
+      `Expected ${EXPECTED_INVESTIGATION_CONTRACTS} investigation contracts but found ${investigationContracts}`,
     );
   }
-  if (totalContracts !== 83) {
-    errors.push(`Expected 83 total contracts but found ${totalContracts}`);
+  const expectedBaselineContracts =
+    EXPECTED_CATALOG_CONTRACTS + EXPECTED_INVESTIGATION_CONTRACTS;
+  if (baselineContracts !== expectedBaselineContracts) {
+    errors.push(
+      `Expected ${expectedBaselineContracts} baseline contracts but found ${baselineContracts}`,
+    );
   }
 
   return {
@@ -559,8 +644,10 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
       isolatedSubagents: inventory.isolatedSubagents.length,
       catalogContracts,
       investigationContracts,
+      authoredContracts,
+      baselineContracts,
       totalContracts,
-      obligations: catalogContracts,
+      obligations: baselineContracts,
     },
   };
 }
@@ -627,23 +714,32 @@ function gradeResultForRecord(record, expected, reasons) {
     (grader) => grader?.must_pass !== false && typeof grader?.type === "string",
   );
   if (graderConfigs?.length) {
+    const remainingDetails = [...grade.details];
     for (const graderConfig of graderConfigs) {
-      const detail = grade.details.find(
-        (candidate) =>
-          (graderConfig.name !== undefined &&
-            candidate?.configuredName === graderConfig.name) ||
-          candidate?.graderType === graderConfig.type,
-      );
-      if (!detail) {
+      const configuredName =
+        typeof graderConfig.name === "string" && graderConfig.name.length > 0
+          ? graderConfig.name
+          : undefined;
+      const matches = remainingDetails
+        .map((candidate, index) => ({ candidate, index }))
+        .filter(({ candidate }) =>
+          configuredName !== undefined
+            ? candidate?.configuredName === configuredName ||
+              candidate?.name === configuredName
+            : candidate?.graderType === graderConfig.type,
+        );
+      if (matches.length !== 1) {
         reasons.push(
-          `Stimulus ${expected.name} has unscored required grader ${graderConfig.name ?? graderConfig.type}`,
+          `Stimulus ${expected.name} has unscored required grader ${configuredName ?? graderConfig.type}`,
         );
         invalidDetail = true;
         continue;
       }
+      const { candidate: detail, index } = matches[0];
+      remainingDetails.splice(index, 1);
       if (detail.status === "error" || typeof detail.passed !== "boolean") {
         reasons.push(
-          `Stimulus ${expected.name} has unscored required grader ${graderConfig.name ?? graderConfig.type}`,
+          `Stimulus ${expected.name} has unscored required grader ${configuredName ?? graderConfig.type}`,
         );
         invalidDetail = true;
       } else if (!detail.passed) {

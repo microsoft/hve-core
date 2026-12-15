@@ -19,6 +19,8 @@ CANONICAL_HEADER = list(import_corpus.REQUIRED_COLUMNS)
 REPOSITORY_ROOT = Path(__file__).resolve().parents[5]
 SKILL_ARTIFACT = "plugins/base/skills/hve-builder/SKILL.md"
 AGENT_ARTIFACT = "plugins/delivery/agents/evidence-collector.agent.md"
+SKILL_ROOT = REPOSITORY_ROOT / "plugins" / "base" / "skills" / "hve-builder"
+CORPUS_ASSETS = SKILL_ROOT / "assets"
 
 
 def _write_csv(path: Path, rows: list[dict[str, str]]) -> None:
@@ -182,6 +184,79 @@ class TestDedupe:
         assert import_corpus.load_existing_hashes(tmp_path / "absent.yml") == set()
         assert import_corpus.load_existing_hashes(None) == set()
 
+    def test_loads_unmarked_scalar_and_block_prompts(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        prompts = [
+            "Plain unmarked prompt.",
+            "Single quoted prompt.",
+            "Double quoted prompt.",
+            "Folded prompt text.",
+            "Folded strip prompt text.",
+            "Literal prompt text.",
+            "Literal strip prompt text.",
+        ]
+        target = tmp_path / "stimuli.yml"
+        target.write_text(
+            """stimuli:
+  - name: plain
+    prompt: Plain unmarked prompt.
+  - name: single
+    prompt: 'Single quoted prompt.'
+  - name: double
+    prompt: "Double quoted prompt."
+  - name: folded
+    prompt: >
+      Folded prompt text.
+  - name: folded-strip
+    prompt: >-
+      Folded strip prompt text.
+  - name: literal
+    prompt: |
+      Literal prompt text.
+  - name: literal-strip
+    prompt: |-
+      Literal strip prompt text.
+""",
+            encoding="utf-8",
+        )
+        expected = {
+            import_corpus.hash_prompt(import_corpus.normalize_prompt(prompt))
+            for prompt in prompts
+        }
+        assert expected <= import_corpus.load_existing_hashes(target)
+
+    @pytest.mark.parametrize("multi_turn", [False, True])
+    def test_loads_existing_hve_core_prompts(
+        self,
+        multi_turn: bool,
+    ) -> None:
+        if multi_turn:
+            target = REPOSITORY_ROOT / "evals/specs/investigation.eval.yaml"
+            document = yaml.safe_load(target.read_text(encoding="utf-8"))
+            stimulus = next(
+                entry
+                for entry in document["stimuli"]
+                if entry["name"] == "investigation-mcp-decline"
+            )
+            prompts = stimulus["turns"]
+        else:
+            target = REPOSITORY_ROOT / "evals/specs/hve-base.eval.yaml"
+            document = yaml.safe_load(target.read_text(encoding="utf-8"))
+            stimulus = next(
+                entry
+                for entry in document["stimuli"]
+                if entry["name"] == "base-code-review-positive"
+            )
+            prompts = [stimulus["prompt"]]
+
+        existing = import_corpus.load_existing_hashes(target)
+        assert {
+            import_corpus.hash_prompt(import_corpus.normalize_prompt(prompt))
+            for prompt in prompts
+        } <= existing
+
 
 class TestPatchEntry:
     def test_emits_vally_0230_schema(self) -> None:
@@ -218,6 +293,31 @@ class TestPatchEntry:
             "../../plugins/base/skills/hve-builder"
         ]
         assert "files" not in entry["agent_environment"]
+
+    def test_in_repo_spec_derives_owner_and_behavior_category(self) -> None:
+        entry = _parsed_entry(
+            _sample_row(
+                kind="skill",
+                target_artifact=SKILL_ARTIFACT,
+                tags="shape=review",
+            ),
+            "b" * 64,
+        )
+        assert entry["tags"].get("owner") is None
+
+        entry = yaml.safe_load(
+            import_corpus.build_patch_entry(
+                _sample_row(
+                    kind="skill",
+                    target_artifact=SKILL_ARTIFACT,
+                    tags="shape=review",
+                ),
+                "b" * 64,
+                target_spec_path="evals/specs/hve-base.eval.yaml",
+            )
+        )[0]
+        assert entry["tags"]["category"] == "behavior-conformance"
+        assert entry["tags"]["owner"] == "hve-base"
 
     @pytest.mark.parametrize(
         ("target_spec", "expected"),
@@ -402,6 +502,42 @@ class TestImportCorpus:
         assert report.totals()["duplicates"] == 1
         assert len(yaml.safe_load(patch_path.read_text(encoding="utf-8"))) == 1
 
+    @pytest.mark.parametrize("multi_turn", [False, True])
+    def test_existing_unmarked_prompt_is_duplicate_on_first_attempt(
+        self,
+        tmp_path: Path,
+        multi_turn: bool,
+    ) -> None:
+        if multi_turn:
+            target = REPOSITORY_ROOT / "evals/specs/investigation.eval.yaml"
+            document = yaml.safe_load(target.read_text(encoding="utf-8"))
+            prompt = next(
+                entry["turns"][1]
+                for entry in document["stimuli"]
+                if entry["name"] == "investigation-mcp-decline"
+            )
+        else:
+            target = REPOSITORY_ROOT / "evals/specs/hve-base.eval.yaml"
+            document = yaml.safe_load(target.read_text(encoding="utf-8"))
+            prompt = next(
+                entry["prompt"]
+                for entry in document["stimuli"]
+                if entry["name"] == "base-code-review-positive"
+            )
+
+        source = tmp_path / "duplicate.csv"
+        _write_csv(source, [_sample_row(prompt=prompt)])
+        report, _, patch_path = import_corpus.import_corpus(
+            source,
+            target=target,
+            report_dir=tmp_path / "out",
+            lint_script=tmp_path / "missing.ps1",
+            skip_safety=True,
+        )
+        assert report.totals()["accepted"] == 0
+        assert report.totals()["duplicates"] == 1
+        assert patch_path.read_text(encoding="utf-8") == ""
+
     def test_rejected_rows_do_not_write_patch_or_raw_report_data(
         self,
         tmp_path: Path,
@@ -577,8 +713,9 @@ class TestImportCorpus:
             "output-matches": {"pattern": "(?i)<regex-source-of-truth>"},
             "prompt": {
                 "prompt": (
-                    "Score 1 if the response satisfies the selected contract. "
-                    "Score 0 otherwise.\n"
+                    "Score the response from 1 to 5 for satisfying the selected "
+                    "contract. Use 5 for complete satisfaction and 1 for no "
+                    "satisfaction.\n"
                 ),
                 "scoring": "scale_1_5",
                 "threshold": 0.85,
@@ -592,6 +729,35 @@ class TestImportCorpus:
         else:
             assert "rubric" not in stimulus
         assert (REPOSITORY_ROOT / SKILL_ARTIFACT).is_file()
+
+    def test_shipped_csv_and_xlsx_assets_import_identically(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        csv_path = CORPUS_ASSETS / "corpus-import-template.csv"
+        xlsx_path = CORPUS_ASSETS / "corpus-import-template.xlsx"
+        assert list(import_corpus.read_rows(csv_path)) == list(
+            import_corpus.read_rows(xlsx_path),
+        )
+
+        accepted: list[list[tuple[str, str]]] = []
+        for label, source in [("csv", csv_path), ("xlsx", xlsx_path)]:
+            report, _, patch_path = import_corpus.import_corpus(
+                source,
+                target=None,
+                target_spec_path="evals/specs/hve-base.eval.yaml",
+                report_dir=tmp_path / label,
+                lint_script=tmp_path / "missing.ps1",
+                skip_safety=True,
+            )
+            assert report.totals()["rejected"] == 0
+            assert report.totals()["accepted"] == 3
+            patch = yaml.safe_load(patch_path.read_text(encoding="utf-8"))
+            assert isinstance(patch, list) and len(patch) == 3
+            accepted.append(
+                [(entry["sha256"], entry["name"]) for entry in report.accepted],
+            )
+        assert accepted[0] == accepted[1]
 
 
 class TestCli:

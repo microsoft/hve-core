@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
+  loadAllSpecs,
   reduceTrialResults,
   validateContractInvariants,
 } from "../scripts/eval-contract-lib.mjs";
@@ -94,8 +95,10 @@ test("live catalog satisfies every offline contract", async () => {
   assert.equal(result.summary.isolatedSubagents, 7);
   assert.equal(result.summary.specs, 7);
   assert.equal(result.summary.catalogContracts, 66);
-  assert.equal(result.summary.investigationContracts, 17);
-  assert.equal(result.summary.totalContracts, 83);
+  assert.equal(result.summary.investigationContracts, 18);
+  assert.equal(result.summary.authoredContracts, 0);
+  assert.equal(result.summary.baselineContracts, 84);
+  assert.equal(result.summary.totalContracts, 84);
   assert.deepEqual(result.errors, []);
 });
 
@@ -151,6 +154,37 @@ test("trial reducer rejects an unscored required grader", () => {
   assert.match(result.reasons.join("\n"), /unscored required graders/u);
 });
 
+test("trial reducer matches named graders one to one", async () => {
+  const specs = await loadAllSpecs(evalsDir);
+  const spec = specs.find((entry) =>
+    entry.relativePath === "specs/isolated-subagents.eval.yaml",
+  );
+  const stimulus = spec.rawStimuli.find(
+    (entry) => entry.name === "subagent-outlook-drafter-positive",
+  );
+  const required = stimulus.graders.filter(
+    (grader) => grader.must_pass !== false,
+  );
+  const details = required
+    .filter((grader) => grader.name !== "od-pos-no-send")
+    .map((grader) => ({
+      name: grader.name,
+      configuredName: grader.name,
+      graderType: grader.type,
+      passed: true,
+    }));
+  const result = reduceTrialResults(
+    jsonl(trial({ name: stimulus.name, details })),
+    [{ name: stimulus.name, graders: stimulus.graders }],
+  );
+
+  assert.equal(result.passed, false);
+  assert.match(
+    result.reasons.join("\n"),
+    /unscored required grader od-pos-no-send/u,
+  );
+});
+
 test("pilot dry-run accepts the full bounded cap range", () => {
   for (const maxCases of [1, 8]) {
     const result = runPilot(maxCases);
@@ -174,6 +208,38 @@ test("pilot dry-run defers every local investigation MCP stimulus", () => {
     "investigation-mcp-redaction",
     "investigation-mcp-boundary",
   ]);
+});
+
+test("investigation pilot cap includes a positive activation grader", async () => {
+  const result = runPilot(8, "specs/investigation.eval.yaml");
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  const specs = await loadAllSpecs(evalsDir);
+  const spec = specs.find((entry) =>
+    entry.relativePath === "specs/investigation.eval.yaml",
+  );
+  const selected = spec.rawStimuli.filter((stimulus) =>
+    plan.selected.includes(stimulus.name),
+  );
+
+  assert.equal(plan.selected.length, 8);
+  assert.ok(
+    selected.some((stimulus) =>
+      stimulus.graders.some((grader) =>
+        grader.must_pass !== false &&
+        ["skill-invocation", "tool-calls"].includes(grader.type) &&
+        Array.isArray(grader.config?.required) &&
+        grader.config.required.length > 0
+      )
+    ),
+  );
+  assert.equal(
+    selected.some((stimulus) =>
+      stimulus.tags.cost === "local-mcp" ||
+      stimulus.tags.requires === "local-mcp"
+    ),
+    false,
+  );
 });
 
 test("pilot dry-run rejects caps outside one through eight", () => {

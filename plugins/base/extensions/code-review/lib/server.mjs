@@ -9,7 +9,7 @@ import {
     disableReviewer, dismissFeedback, editFeedback, evidenceFor, markTarget, openReview, probeWaiting, queueFeedback,
     queueReviewPref, queueSaveInstructions, refresh, reportFor, requestReviewer, restoreFeedback, sendFeedback, signature, unqueueFeedback,
 } from './model.mjs';
-import { compareModelIds, listCopilotSessions, readWorkspaceModels } from './sessions.mjs';
+import { compareModelIds, listCopilotSessions } from './sessions.mjs';
 
 /** Feedback commands the page may send; `send` also needs the host's delivery function. */
 const FEEDBACK_ACTIONS = {
@@ -86,16 +86,16 @@ export function createCanvasServer(record, /** @type {{ deliver?: (request: any)
     let warning = null;
     let stopped = false;
 
-    async function availableModelsFor(reviewData) {
-        const workspaceModels = record.source?.repository ? await readWorkspaceModels(record.source.repository, record.sessionOptions) : [];
+    function availableModelsFor(reviewData) {
         const prefModels = Object.values(reviewData?.reviewPreferences ?? {}).map((entry) => entry?.model);
         const queuedModels = (reviewData?.feedback?.items ?? []).map((item) => item?.pref?.model);
-        return [...new Set([
-            ...(record.models ?? []),
-            ...prefModels,
-            ...queuedModels,
-            ...workspaceModels,
-        ].filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))].sort(compareModelIds);
+        const normalize = (values) => [...new Set(values
+            .filter((value) => typeof value === 'string' && value.trim())
+            .map((value) => value.trim()))].sort(compareModelIds);
+        return {
+            availableModels: normalize(record.models ?? []),
+            historicalModels: normalize([...prefModels, ...queuedModels]),
+        };
     }
 
     async function state() {
@@ -109,14 +109,14 @@ export function createCanvasServer(record, /** @type {{ deliver?: (request: any)
                     lastSignature = await signature(record.source);
                 } else {
                     warning = null;
-                    const availableModels = await availableModelsFor(null);
+                    const { availableModels, historicalModels } = availableModelsFor(null);
                     return {
                         waiting: true, reason: 'waiting-for-review', status: 'waiting',
                         repository: record.source.repository, statePath: record.source.statePath ?? null,
                         boundSession: record.source.boundSession ?? null,
                         sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
                         detail: record.source.detail ?? null, warning: null,
-                        availableModels,
+                        availableModels, historicalModels,
                         hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),
                     };
                 }
@@ -124,14 +124,14 @@ export function createCanvasServer(record, /** @type {{ deliver?: (request: any)
                 const next = { code: error.code ?? 'source_failed', message: error.message };
                 if (JSON.stringify(next) !== JSON.stringify(warning)) log(`Code Review source error: ${next.code}: ${next.message}`);
                 warning = next;
-                const availableModels = await availableModelsFor(null);
+                const { availableModels, historicalModels } = availableModelsFor(null);
                 return {
                     waiting: true, reason: 'waiting-for-review', status: 'waiting',
                     repository: record.source.repository, statePath: record.source.statePath ?? null,
                     boundSession: record.source.boundSession ?? null,
                     sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
                     detail: record.source.detail ?? null, warning,
-                    availableModels,
+                    availableModels, historicalModels,
                     hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),
                 };
             }
@@ -145,11 +145,11 @@ export function createCanvasServer(record, /** @type {{ deliver?: (request: any)
             warning = next;
             if (!current) throw error;
         }
-        const availableModels = await availableModelsFor(current);
+        const { availableModels, historicalModels } = availableModelsFor(current);
         return {
             ...current, outcome: warning ? null : current.outcome, stale: Boolean(warning), warning,
             focus: record.focus ?? null, focusRevision: record.focusRevision ?? 0,
-            availableModels,
+            availableModels, historicalModels,
             boundSession: record.source.boundSession ?? null,
             sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
             hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),

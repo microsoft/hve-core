@@ -147,7 +147,7 @@ Map permanent corrective and preventive actions only to Set A root causes or sep
 2. Update continuously during the incident rather than relying on memory afterward.
 3. Keep the record blameless by focusing on systems and processes, not individuals.
 4. Preserve Set A vs Set B authority and never present unverified hypotheses as established root causes.
-5. Track action items with Set A or control-gap evidence references, accountable role owners, and verification criteria, and hold the report at `Ready for human sign-off` (`Paused`) until qualified human sign-off is recorded.
+5. Track action items with Set A or control-gap evidence references, accountable role owners, and verification criteria. Set Finding Status to `Ready for human sign-off` with Stop State `Paused` and Completion Gate `Pass` only when all six completion-gate criteria in `references/rca-workflow.md` pass, and hold that state until qualified human sign-off is recorded. When any completion-gate criterion is not met, record Completion Gate `Not met` and Finding Status `Not established`, keep unverified causes in Set B, and record the applicable non-complete Stop State (`Blocked`, `Provisional`, or `Inconclusive`).
 
 ## References
 

@@ -103,6 +103,10 @@ Describe 'Select-Grader' -Tag 'Unit' {
                 -Kind prompt -Check 'check name' -GraderType $Type
             $block | Should -Match ([Regex]::Escape($Marker))
             $block | Should -Match 'name: check-name'
+            if ($Type -eq 'prompt') {
+                $block | Should -Match '1 to 5'
+                $block | Should -Not -Match 'Score 0'
+            }
             if ($Type -in @('completed', 'diff-empty')) {
                 $block | Should -Not -Match '(?m)^\s+config:'
             }
