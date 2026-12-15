@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Note:** This file is automatically maintained by [release-please](https://github.com/googleapis/release-please). Do not edit manually.
 
+## [4.0.0](https://github.com/microsoft/hve-core/compare/v3.2.2...v4.0.0) (2026-12-15)
+
+
+### 🔧 Maintenance
+
+* **release:** promote main to release/stable as 4.0.0 ([#3633](https://github.com/microsoft/hve-core/issues/3633)) ([ababdb6](https://github.com/microsoft/hve-core/commit/ababdb633da409c864fdb503ae3188dbc589099e))
+
 ## [3.2.2](https://github.com/microsoft/hve-core/compare/hve-core-v3.2.1...hve-core-v3.2.2) (2026-03-23)
 
 
