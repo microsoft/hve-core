@@ -1691,8 +1691,14 @@ Describe 'Real two-channel extension packaging' -Tag 'Unit' `
                 -ExpectedCommitSha $commitSha `
                 -VscePath $realVscePath
             $rejected.ExitCode | Should -Not -Be 0
-            $rejected.Output |
-                Should -Match 'Archived README differs from freshly rendered vsce\s+output'
+            $tamperedResult = Test-ExtensionArchiveMembership `
+                -VsixPath $tamperedPath `
+                -RepoRoot $worktree `
+                -ExpectedCommitSha $commitSha `
+                -VscePath $realVscePath
+            $tamperedResult.IsValid | Should -BeFalse
+            ($tamperedResult.Findings -join "`n") |
+                Should -Match 'Archived README differs from freshly rendered vsce output'
         }
         finally {
             if (Test-Path -LiteralPath $artifacts) {

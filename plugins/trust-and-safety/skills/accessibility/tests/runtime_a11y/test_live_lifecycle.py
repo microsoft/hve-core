@@ -23,10 +23,10 @@ def test_emit_live_test_start_notice_uses_dot_and_repo_relative_paths(capsys) ->
 
     cli._emit_live_test_start_notice("docs/docusaurus", ["alpha"])
     second = capsys.readouterr()
+    expected_root = "plugins/trust-and-safety/skills/accessibility/docs/docusaurus"
     assert second.err.splitlines() == [
         cli._LIVE_TEST_START_NOTICE,
-        "Run root: plugins/trust-and-safety/skills/accessibility/docs/docusaurus"
-        " | Journey count: 1",
+        f"Run root: {expected_root} | Journey count: 1",
         "Journeys: alpha",
     ]
 
