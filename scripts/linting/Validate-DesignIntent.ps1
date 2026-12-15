@@ -961,7 +961,7 @@ function Invoke-DesignIntentValidation {
 #region Main
 
 if (-not (Get-Module -ListAvailable -Name 'powershell-yaml')) {
-    Write-Error "Required module 'powershell-yaml' is not installed. Run 'Install-Module powershell-yaml -Scope CurrentUser' before invoking this script." -ErrorAction Continue
+    Write-Error "Required module 'powershell-yaml' is not installed. Run 'Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Scope CurrentUser' before invoking this script." -ErrorAction Continue
     exit 2
 }
 Import-Module powershell-yaml -ErrorAction Stop | Out-Null

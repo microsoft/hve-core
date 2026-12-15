@@ -211,6 +211,7 @@ function Select-ChangedWork {
             'pip-audit-dirs' = [string[]]@($Inventory.PipAuditProjects)
             'node-test-dirs' = [string[]]@($Inventory.NodeProjects)
             'has-eval-contracts' = $true
+            'has-publisher-digest' = $true
         }
     }
 
@@ -231,8 +232,23 @@ function Select-ChangedWork {
         '.github/workflows/node-tests.yml' = 'Node'
     }
     $HasEvalContracts = $false
+    $HasPublisherDigest = $false
 
     foreach ($ChangedPath in $ChangedPaths) {
+        if ($ChangedPath -clike 'scripts/extension/marketplace-publisher/*' -or
+            @(
+                'scripts/extension/publisher-toolchain-digest.sh'
+                '.github/workflows/publisher-toolchain-digest.yml'
+                '.github/workflows/extension-marketplace-publish.yml'
+                '.github/workflows/extension-provenance-signer.yml'
+                '.node-version'
+                'package.json'
+                'scripts/ci/Select-ChangedWork.ps1'
+                'scripts/ci/Resolve-WorkflowChangeRange.ps1'
+                '.github/workflows/pr-validation.yml'
+            ) -ccontains $ChangedPath) {
+            $HasPublisherDigest = $true
+        }
         if (@(
                 'scripts/ci/Resolve-WorkflowChangeRange.ps1'
                 'scripts/ci/Select-ChangedWork.ps1'
@@ -375,6 +391,7 @@ function Select-ChangedWork {
         'pip-audit-dirs' = [string[]]@($Selected.PipAudit | Sort-Object)
         'node-test-dirs' = [string[]]@($Selected.Node | Sort-Object)
         'has-eval-contracts' = $HasEvalContracts
+        'has-publisher-digest' = $HasPublisherDigest
     }
 }
 
@@ -410,6 +427,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             Set-CIOutput -Name $Family.Has -Value (@($Family.Values).Count -gt 0).ToString().ToLowerInvariant()
         }
         Set-CIOutput -Name 'has-eval-contracts' -Value ([bool]$Result.'has-eval-contracts').ToString().ToLowerInvariant()
+        Set-CIOutput -Name 'has-publisher-digest' -Value ([bool]$Result.'has-publisher-digest').ToString().ToLowerInvariant()
         Set-CIOutput -Name 'effective-mode' -Value $Result.'effective-mode'
         Write-Output "Selected changed work in $($Result.'effective-mode') mode."
         exit 0

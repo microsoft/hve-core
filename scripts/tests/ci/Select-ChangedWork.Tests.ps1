@@ -222,6 +222,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'pip-audit-dirs') | Should -BeExactly $script:ExpectedPipAuditProjects
         @($Result.'node-test-dirs') | Should -BeExactly $script:ExpectedNodeProjects
         $Result.'has-eval-contracts' | Should -BeTrue
+        $Result.'has-publisher-digest' | Should -BeTrue
     }
 
     It 'Selects no matrices for a documentation-only range' {
@@ -237,6 +238,27 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'pip-audit-dirs') | Should -BeNullOrEmpty
         @($Result.'node-test-dirs') | Should -BeNullOrEmpty
         $Result.'has-eval-contracts' | Should -BeFalse
+        $Result.'has-publisher-digest' | Should -BeFalse
+    }
+
+    It 'Selects the publisher digest check for <Path>' -ForEach @(
+        @{ Path = 'scripts/extension/marketplace-publisher/package-lock.json' }
+        @{ Path = 'scripts/extension/publisher-toolchain-digest.sh' }
+        @{ Path = '.github/workflows/publisher-toolchain-digest.yml' }
+        @{ Path = '.github/workflows/extension-marketplace-publish.yml' }
+        @{ Path = '.github/workflows/extension-provenance-signer.yml' }
+        @{ Path = '.node-version' }
+        @{ Path = 'package.json' }
+        @{ Path = 'scripts/ci/Select-ChangedWork.ps1' }
+        @{ Path = 'scripts/ci/Resolve-WorkflowChangeRange.ps1' }
+        @{ Path = '.github/workflows/pr-validation.yml' }
+    ) {
+        Write-SelectorTestFile -RepoRoot $script:Fixture.RepoRoot -Path $Path -Content '# Updated'
+        $HeadSha = Save-SelectorCommit -RepoRoot $script:Fixture.RepoRoot -Message 'Update publisher digest input'
+
+        $Result = Select-ChangedWork -Mode 'range' -BaseSha $script:Fixture.BaseSha -HeadSha $HeadSha -RepoRoot $script:Fixture.RepoRoot
+
+        $Result.'has-publisher-digest' | Should -BeTrue
     }
 
     It 'Selects eval contracts for <Path>' -ForEach @(
@@ -377,6 +399,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         @($Result.'pip-audit-dirs') | Should -BeExactly @($Full.'pip-audit-dirs')
         @($Result.'node-test-dirs') | Should -BeExactly @($Full.'node-test-dirs')
         $Result.'has-eval-contracts' | Should -BeTrue
+        $Result.'has-publisher-digest' | Should -BeTrue
     }
 
     It 'Fails safe to full mode when the Git diff cannot be computed' {
@@ -387,6 +410,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
         $Result.'effective-mode' | Should -BeExactly 'full'
         @($Result.'pip-audit-dirs') | Should -BeExactly $script:ExpectedPipAuditProjects
         $Result.'has-eval-contracts' | Should -BeTrue
+        $Result.'has-publisher-digest' | Should -BeTrue
     }
 
     It 'Routes pip-audit tool changes to every audit project only' {
@@ -425,6 +449,7 @@ Describe 'Select-ChangedWork' -Tag 'Unit' {
                 Should -BeExactly @($script:WorkflowValidatorProject)
             Get-Content -LiteralPath $OutputPath | Should -Contain 'has-node-tests=true'
             Get-Content -LiteralPath $OutputPath | Should -Contain 'has-eval-contracts=true'
+            Get-Content -LiteralPath $OutputPath | Should -Contain 'has-publisher-digest=false'
         }
         finally {
             $env:GITHUB_ACTIONS = $PreviousGitHubActions

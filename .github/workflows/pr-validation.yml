@@ -45,6 +45,7 @@ jobs:
       node-test-dirs: ${{ steps.select.outputs.node-test-dirs }}
       has-node-tests: ${{ steps.select.outputs.has-node-tests }}
       has-eval-contracts: ${{ steps.select.outputs.has-eval-contracts }}
+      has-publisher-digest: ${{ steps.select.outputs.has-publisher-digest }}
     steps:
       - name: Checkout event head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,9 +84,70 @@ jobs:
           -BaseSha "$env:BASE_SHA"
           -HeadSha "$env:HEAD_SHA"
 
+  # Scans lockfiles before any job installs or restores dependencies. The job
+  # reads lockfiles only and holds no credentials.
+  osv-lockfile-gate:
+    name: OSV Lockfile Malware Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OSV-Scanner
+        env:
+          OSV_SCANNER_VERSION: '2.3.8'
+          OSV_SCANNER_AMD64_SHA256: 'bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc'
+          OSV_SCANNER_ARM64_SHA256: '8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c'
+          GITHUB_RELEASES_URL: ${{ vars.HVE_GITHUB_RELEASES_URL || 'https://github.com' }}
+        run: |
+          ARCH=$(uname -m)
+          if [[ "${ARCH}" == "x86_64" ]]; then
+            OSV_ARCH="amd64"
+            OSV_SHA256="${OSV_SCANNER_AMD64_SHA256}"
+          elif [[ "${ARCH}" == "aarch64" ]]; then
+            OSV_ARCH="arm64"
+            OSV_SHA256="${OSV_SCANNER_ARM64_SHA256}"
+          else
+            echo "ERROR: Unsupported architecture for osv-scanner: ${ARCH}" >&2
+            exit 1
+          fi
+          OSV_BINARY="${RUNNER_TEMP}/osv-scanner"
+          curl -sSfL "${GITHUB_RELEASES_URL}/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${OSV_ARCH}" -o "${OSV_BINARY}"
+          if ! echo "${OSV_SHA256}  ${OSV_BINARY}" | sha256sum -c --quiet -; then
+            echo "ERROR: osv-scanner checksum verification failed" >&2
+            exit 1
+          fi
+          sudo install "${OSV_BINARY}" /usr/local/bin/osv-scanner
+          rm "${OSV_BINARY}"
+          osv-scanner --version
+
+      # The exit code is passed to the gate script, which decides from the JSON
+      # whether a malicious-package advisory is present and treats any exit code
+      # other than 0 or 1 as a scanner failure.
+      - name: Scan lockfiles and gate on malicious-package advisories
+        shell: bash
+        run: |
+          result_path="${RUNNER_TEMP}/osv-results.json"
+          scanner_rc=0
+          osv-scanner scan source --recursive --format json . > "${result_path}" || scanner_rc=$?
+          pwsh -NoProfile -File ./scripts/security/Test-OsvLockfileGate.ps1 -ResultPath "${result_path}" -ScannerExitCode "${scanner_rc}"
+
+  publisher-toolchain-digest:
+    name: Publisher Toolchain Digest
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-publisher-digest == 'true'
+    uses: $/.github/workflows/publisher-toolchain-digest.yml
+    permissions:
+      contents: read
+
   eval-contracts:
     name: Eval Contracts
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     if: needs.change-range.outputs.has-eval-contracts == 'true'
     uses: $/.github/workflows/evals.yml
     permissions:
@@ -95,6 +157,7 @@ jobs:
 
   spell-check:
     name: Spell Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/spell-check.yml
     permissions:
       contents: read
@@ -103,6 +166,7 @@ jobs:
 
   markdown-lint:
     name: Markdown Lint
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/markdown-lint.yml
     permissions:
       contents: read
@@ -111,6 +175,7 @@ jobs:
 
   table-format:
     name: Table Format Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/table-format.yml
     permissions:
       contents: read
@@ -119,6 +184,7 @@ jobs:
 
   typescript-check:
     name: TypeScript Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/typescript-check.yml
     permissions:
       contents: read
@@ -127,7 +193,7 @@ jobs:
 
   psscriptanalyzer:
     name: PowerShell Lint
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/ps-script-analyzer.yml
     permissions:
       contents: read
@@ -193,7 +259,7 @@ jobs:
 
   python-lint:
     name: "Python Lint (${{ matrix.directory }})"
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     if: needs.change-range.outputs.has-python-lint == 'true'
     strategy:
       fail-fast: false
@@ -220,6 +286,7 @@ jobs:
 
   workflow-validation-scan:
     name: Workflow Validation Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-validation-scan.yml
     permissions:
       contents: read
@@ -227,6 +294,7 @@ jobs:
 
   zizmor-scan:
     name: zizmor Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/zizmor-scan.yml
     permissions:
       contents: read
@@ -234,6 +302,7 @@ jobs:
 
   pester-tests:
     name: PowerShell Tests
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/pester-tests.yml
     permissions:
       contents: read
@@ -245,7 +314,7 @@ jobs:
 
   pytest:
     name: "Python Tests (${{ matrix.directory }})"
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     if: needs.change-range.outputs.has-pytest == 'true'
     uses: $/.github/workflows/pytest-tests.yml
     permissions:
@@ -268,7 +337,7 @@ jobs:
 
   copilot-otel-runtime-tests:
     name: Copilot OTEL Runtime Tests
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/pytest-tests.yml
     permissions:
       contents: read
@@ -289,7 +358,7 @@ jobs:
 
   node-tests:
     name: "Node Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-node-projects]
+    needs: [change-range, discover-node-projects, osv-lockfile-gate]
     if: needs.change-range.outputs.has-node-tests == 'true'
     uses: $/.github/workflows/node-tests.yml
     permissions:
@@ -318,6 +387,7 @@ jobs:
 
   accessibility-browser-smoke:
     name: Accessibility Browser Smoke
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -358,7 +428,7 @@ jobs:
 
   fuzz-tests:
     name: "Fuzz Tests (${{ matrix.directory }})"
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     if: needs.change-range.outputs.has-fuzz == 'true'
     uses: $/.github/workflows/fuzz-tests.yml
     permissions:
@@ -377,7 +447,7 @@ jobs:
 
   pip-audit:
     name: "pip-audit (${{ matrix.directory }})"
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     if: needs.change-range.outputs.has-pip-audit == 'true'
     strategy:
       fail-fast: false
@@ -396,7 +466,7 @@ jobs:
 
   docusaurus-tests:
     name: Docusaurus Tests
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/docusaurus-tests.yml
     permissions:
       contents: read
@@ -410,7 +480,7 @@ jobs:
 
   frontmatter-validation:
     name: Frontmatter Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/frontmatter-validation.yml
     permissions:
       contents: read
@@ -425,7 +495,7 @@ jobs:
 
   adr-consistency-validation:
     name: ADR Consistency Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/adr-consistency-validation.yml
     permissions:
       contents: read
@@ -441,6 +511,7 @@ jobs:
 
   ai-artifact-validation:
     name: AI Artifact Validation
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/ai-artifact-validation.yml
     permissions:
       contents: read
@@ -449,7 +520,7 @@ jobs:
 
   asset-docs-validation:
     name: Asset Docs Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/asset-docs-validation.yml
     permissions:
       contents: read
@@ -462,7 +533,7 @@ jobs:
 
   msdate-freshness:
     name: ms.date Freshness Check
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/msdate-freshness-check.yml
     permissions:
       contents: read
@@ -476,6 +547,7 @@ jobs:
 
   plugin-validation:
     name: Plugin Validation
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/plugin-validation.yml
     permissions:
       contents: read
@@ -484,7 +556,7 @@ jobs:
 
   skill-validation:
     name: Skill Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/skill-validation.yml
     permissions:
       contents: read
@@ -505,7 +577,7 @@ jobs:
 
   markdown-link-check:
     name: Markdown Link Check
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/markdown-link-check.yml
     permissions:
       contents: read
@@ -519,6 +591,7 @@ jobs:
 
   dependency-pinning-check:
     name: Validate Dependency Pinning
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/dependency-pinning-scan.yml
     permissions:
       contents: read
@@ -540,6 +613,7 @@ jobs:
 
   workflow-permissions-check:
     name: Workflow Permissions Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-permissions-scan.yml
     permissions:
       contents: read
@@ -551,6 +625,7 @@ jobs:
 
   workflow-runner-check:
     name: Workflow Runner Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-runner-scan.yml
     permissions:
       contents: read
@@ -562,6 +637,7 @@ jobs:
 
   dangerous-workflow-check:
     name: Dangerous Workflow Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/dangerous-workflow-scan.yml
     permissions:
       contents: read
@@ -585,6 +661,7 @@ jobs:
 
   tool-version-consistency-scan:
     name: Tool Version Consistency Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/tool-version-consistency-scan.yml
     permissions:
       contents: read
@@ -592,6 +669,7 @@ jobs:
 
   action-pin-provenance-scan:
     name: Action Pin Provenance Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/action-pin-provenance-scan.yml
     permissions:
       contents: read
@@ -614,6 +692,7 @@ jobs:
 
   npm-audit:
     name: npm Security Audit
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -642,6 +721,7 @@ jobs:
 
   codeql:
     name: CodeQL Security Analysis
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/codeql-analysis.yml
     permissions:
       contents: read
@@ -650,6 +730,7 @@ jobs:
 
   gate-completeness-check:
     name: PR Gate Completeness
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -994,6 +1075,8 @@ jobs:
     if: always()
     needs:
       - change-range
+      - osv-lockfile-gate
+      - publisher-toolchain-digest
       - eval-contracts
       - spell-check
       - markdown-lint
@@ -1044,6 +1127,7 @@ jobs:
           HAS_PIP_AUDIT: ${{ needs.change-range.outputs.has-pip-audit }}
           HAS_NODE_TESTS: ${{ needs.change-range.outputs.has-node-tests }}
           HAS_EVAL_CONTRACTS: ${{ needs.change-range.outputs.has-eval-contracts }}
+          HAS_PUBLISHER_DIGEST: ${{ needs.change-range.outputs.has-publisher-digest }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1051,6 +1135,11 @@ jobs:
           if [ -n "$failed" ]; then
             echo "The following jobs did not pass:"
             echo "$failed"
+            exit 1
+          fi
+          osv_result="$(echo "$NEEDS_JSON" | jq -r '.["osv-lockfile-gate"].result // ""')"
+          if [ "$osv_result" != "success" ]; then
+            echo "::error::osv-lockfile-gate must succeed before install-dependent validation can pass; result was '$osv_result'."
             exit 1
           fi
           check_selected_job() {
@@ -1068,4 +1157,5 @@ jobs:
           check_selected_job pip-audit "$HAS_PIP_AUDIT"
           check_selected_job node-tests "$HAS_NODE_TESTS"
           check_selected_job eval-contracts "$HAS_EVAL_CONTRACTS"
+          check_selected_job publisher-toolchain-digest "$HAS_PUBLISHER_DIGEST"
           echo "All PR validation jobs passed."

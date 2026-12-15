@@ -237,6 +237,8 @@ if ($MyInvocation.InvocationName -ne '.') {
         Where-Object { $_ -notlike '/mnt/*' }) -join [System.IO.Path]::PathSeparator
 
     try {
+        $installScript = Join-Path $PSScriptRoot '../security/Install-PSModules.ps1'
+        & $installScript -Module 'PSScriptAnalyzer' -Scope 'CurrentUser'
         Invoke-PSScriptAnalyzerCore -ChangedFilesOnly:$ChangedFilesOnly -BaseBranch $BaseBranch -ConfigPath $ConfigPath -OutputPath $OutputPath
         exit 0
     }

@@ -107,7 +107,7 @@ jobs:
 
   funded-pilot:
     name: Funded eval pilot
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.workflow == 'Eval contracts' && github.ref == 'refs/heads/main'
     needs: offline-eval-contracts
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -152,16 +152,15 @@ jobs:
       - name: Install eval dependencies
         working-directory: evals
         run: npm ci
-      - name: Run funded pilot
+      - name: Run funded pilot dry run
+        if: inputs.dry_run == true
         working-directory: evals
         env:
           VALLY_TELEMETRY_OPTOUT: "1"
           COPILOT_HOME: ${{ runner.temp }}/copilot-home
-          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           INPUT_SPEC: ${{ inputs.spec }}
           INPUT_MODEL: ${{ inputs.model }}
           INPUT_MAX_CASES: ${{ inputs.max_cases }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           mkdir -p "$COPILOT_HOME"
           pilot_args=(
@@ -172,7 +171,26 @@ jobs:
           if [[ -n "$INPUT_MODEL" ]]; then
             pilot_args+=(--model "$INPUT_MODEL")
           fi
-          if [[ "$INPUT_DRY_RUN" == "true" ]]; then
-            pilot_args+=(--dry-run)
+          pilot_args+=(--dry-run)
+          node scripts/run-pilot.mjs "${pilot_args[@]}"
+      - name: Run funded pilot
+        if: inputs.dry_run != true
+        working-directory: evals
+        env:
+          VALLY_TELEMETRY_OPTOUT: "1"
+          COPILOT_HOME: ${{ runner.temp }}/copilot-home
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          INPUT_SPEC: ${{ inputs.spec }}
+          INPUT_MODEL: ${{ inputs.model }}
+          INPUT_MAX_CASES: ${{ inputs.max_cases }}
+        run: |
+          mkdir -p "$COPILOT_HOME"
+          pilot_args=(
+            --spec "specs/${INPUT_SPEC}.eval.yaml"
+            --max-cases "$INPUT_MAX_CASES"
+            --output-summary "${RUNNER_TEMP}/pilot-summary.json"
+          )
+          if [[ -n "$INPUT_MODEL" ]]; then
+            pilot_args+=(--model "$INPUT_MODEL")
           fi
           node scripts/run-pilot.mjs "${pilot_args[@]}"
