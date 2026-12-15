@@ -232,6 +232,10 @@ jobs:
             echo "::error::$EXPECTED_TAG has an invalid release id"
             exit 1
           }
+          if [[ ! "$RELEASE_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::$EXPECTED_TAG has an invalid release id"
+            exit 1
+          fi
           TARGET=$(printf '%s' "$MATCHED_RELEASES" | jq -er '.[0].target_commitish | select(type == "string")') || {
             echo "::error::$EXPECTED_TAG has an invalid target commit"
             exit 1
@@ -255,6 +259,16 @@ jobs:
           if [ "$EXPECTED_CHANNEL" = 'PreRelease' ] && [ "$DRAFT" != 'true' ] && [ "$PRERELEASE" != 'true' ]; then
             echo "::error::Published $EXPECTED_TAG prerelease state $PRERELEASE does not match PreRelease"
             exit 1
+          fi
+          if [ "$EXPECTED_CHANNEL" = 'PreRelease' ] && [ "$DRAFT" = 'true' ] && [ "$PRERELEASE" != 'true' ]; then
+            gh api --method PATCH "/repos/$REPOSITORY/releases/$RELEASE_ID" -F prerelease=true > /dev/null
+            RECHECK_FILE="$RUNNER_TEMP/prerelease-recheck.json"
+            gh api "/repos/$REPOSITORY/releases/$RELEASE_ID" > "$RECHECK_FILE"
+            if ! jq -e --argjson id "$RELEASE_ID" --arg tag "$EXPECTED_TAG" --arg sha "$EXPECTED_SHA" '.id == $id and .tag_name == $tag and .target_commitish == $sha and .draft == true and .prerelease == true' "$RECHECK_FILE" >/dev/null; then
+              echo "::error::$EXPECTED_TAG still-draft release $RELEASE_ID failed prerelease flag verification"
+              exit 1
+            fi
+            PRERELEASE='true'
           fi
           RELEASE_STATE='draft'
           if [ "$DRAFT" != 'true' ]; then
@@ -364,7 +378,7 @@ jobs:
     if: ${{ always() && !cancelled() && !failure() && needs.validate-release.outputs.release-state == 'draft' }}
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write # read draft release VEX asset for provenance verification
       attestations: read # verify the release asset attestations
     steps:
       - name: Checkout verification script
@@ -605,7 +619,7 @@ jobs:
       name: release-governance
       deployment: false # use the environment's key and ref rules without deployment records
     permissions:
-      contents: read
+      contents: write # read draft release metadata and assets before publication
     steps:
       - name: Download verified extension artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

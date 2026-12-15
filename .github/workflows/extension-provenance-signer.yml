@@ -45,7 +45,10 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: microsoft
           repositories: hve-core
-          permission-contents: read
+          # GitHub requires push access through contents: write to list draft releases.
+          # This checkout-free job uses only gh api GET calls. The package job retains
+          # contents: read with no App token or publication rights.
+          permission-contents: write
 
       - name: Authenticate release principal and governance
         shell: bash
