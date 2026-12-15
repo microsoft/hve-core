@@ -342,6 +342,7 @@ jobs:
       version: ${{ needs.validate-release.outputs.version }}
       channel: ${{ needs.validate-release.outputs.channel }}
       release-tag: ${{ needs.validate-release.outputs.tag-name }}
+    secrets: inherit
     permissions:
       contents: read
       id-token: write # Sigstore OIDC identity for the signer's attestations
@@ -355,6 +356,7 @@ jobs:
     uses: $/.github/workflows/vex-attest.yml
     with:
       version: ${{ needs.validate-release.outputs.tag-name }}
+      source-ref: ${{ github.sha }}
       sbom-artifact: sbom-dependencies
     permissions:
       contents: write # upload the attested VEX document to the draft release

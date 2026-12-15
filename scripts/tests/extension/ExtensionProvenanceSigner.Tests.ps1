@@ -145,7 +145,7 @@ BeforeAll {
             [string]$ImmutableRuleset,
 
             [Parameter(Mandatory = $false)]
-            [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false}]',
+            [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false,"author":{"login":"hve-core-release-please[bot]","id":254602402,"type":"Bot"}}]',
 
             [Parameter(Mandatory = $false)]
             [ValidateSet('ahead', 'identical', 'behind', 'diverged')]
@@ -180,6 +180,12 @@ case "$1" in
         printf '%s\n' '{"id":2646666,"slug":"hve-core-release-please"}' ;;
     /users/hve-core-release-please%5Bbot%5D)
         printf '%s\n' '{"id":254602402,"login":"hve-core-release-please[bot]","type":"Bot"}' ;;
+    */git/ref/tags/*)
+        if [ "${3-}" = '.object.type + " " + .object.sha' ]; then
+            printf '%s\n' 'commit 1111111111111111111111111111111111111111'
+        else
+            printf '%s\n' '{"object":{"type":"commit","sha":"1111111111111111111111111111111111111111"}}'
+        fi ;;
     */git/ref/heads/release/stable)
         printf '%s\n' '{"object":{"sha":"3333333333333333333333333333333333333333"}}' ;;
     */compare/1111111111111111111111111111111111111111...3333333333333333333333333333333333333333)
@@ -215,6 +221,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         [string]$script:Signer['concurrency']['group'] |
             Should -BeExactly 'extension-provenance-signer-${{ inputs.release-tag }}'
         [bool]$script:Signer['concurrency']['cancel-in-progress'] | Should -BeFalse
+        [bool]$script:Signer['on']['workflow_call']['inputs']['recovery-mode']['required'] | Should -BeFalse
+        [bool]$script:Signer['on']['workflow_call']['inputs']['recovery-mode']['default'] | Should -BeFalse
     }
 
     It 'Has one caller pinned to the merged signer revision' {
@@ -223,6 +231,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
                 Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# snapshot-20261207\s*$')
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
+        $Caller = Get-Content -LiteralPath $Callers[0].Path -Raw -Encoding utf8 | ConvertFrom-Yaml
+        [string]$Caller['jobs']['extension-provenance']['secrets'] | Should -BeExactly 'inherit'
     }
 
     It 'Excludes the pinned signer from Dependabot updates' {
@@ -272,8 +282,10 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         foreach ($Contract in @(
                 'hve-core-release-please\[bot\]'
                 '254602402'
+                'CALLER_WORKFLOW_REF'
+                'release-vsix-publish\.yml'
                 'Exact draft release identity'
-                'compare/\$EVENT_SHA\.\.\.\$BRANCH_SHA'
+                'compare/\$SOURCE_SHA\.\.\.\$BRANCH_SHA'
                 'release-tags-creation-by-release-app'
                 'release-tags-immutable'
                 'current_user_can_bypass == "always"'
@@ -300,10 +312,10 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         }
     }
 
-    It 'Binds the event-default checkout to the authorized source before execution' {
+    It 'Binds the explicit checkout to the authorized source before execution' {
         $PackageSteps = @($script:Signer['jobs']['package']['steps'])
         $Checkout = @($PackageSteps | Where-Object { [string]$_['name'] -eq 'Checkout code' })[0]
-        $Checkout['with'].Contains('ref') | Should -BeFalse
+        [string]$Checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
         [bool]$Checkout['with']['persist-credentials'] | Should -BeFalse
 
         $StepNames = [string[]]@($PackageSteps | ForEach-Object { [string]$_['name'] })
@@ -312,7 +324,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $VerifyIndex | Should -Be ($CheckoutIndex + 1)
 
         $Verify = $PackageSteps[$VerifyIndex]
-        [string]$Verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ github.sha }}'
+        [string]$Verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ inputs.source-ref }}'
         [string]$Verify['run'] | Should -Match 'git rev-parse HEAD'
         [string]$Verify['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EXPECTED_SOURCE'
     }
@@ -329,7 +341,15 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $AttestText = Get-SignerStepText -JobName 'attest'
         $AttestText | Should -Not -Match 'gh release (upload|edit)|actions/checkout@|\.\/scripts\/'
         @([regex]::Matches($AttestText, 'actions/attest-build-provenance@')) | Should -HaveCount 1
-        @([regex]::Matches($AttestText, 'actions/attest@')) | Should -HaveCount 2
+        @([regex]::Matches($AttestText, 'actions/attest@')) | Should -HaveCount 3
+        $AttestText | Should -Match 'recovery-provenance-predicate\.json'
+        $AttestText | Should -Match 'EVENT_NAME.*workflow_dispatch'
+        $AttestText | Should -Match 'refs/heads/main'
+        $AttestText | Should -Match 'CALLER_WORKFLOW_REF'
+        $AttestText | Should -Match 'resolvedDependencies'
+        $Predicate = @($script:Signer['jobs']['attest']['steps'] |
+            Where-Object { [string]$_['name'] -eq 'Generate recovery build provenance predicate' })[0]
+        [string]$Predicate['env']['SIGNER_SHA'] | Should -BeExactly '${{ job.workflow_sha }}'
     }
 
     It 'Closes the attestation input and output file sets' {
@@ -344,6 +364,44 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $AttestText | Should -Match '\.intoto\.jsonl'
     }
 
+    It 'Generates a recovery predicate that separates the caller SHA from the tag dependency' -Skip:$script:SkipShellFixtureTests {
+        $Predicate = @($script:Signer['jobs']['attest']['steps'] |
+            Where-Object { [string]$_['name'] -eq 'Generate recovery build provenance predicate' })[0]
+        $Body = [string]$Predicate['run'] + "`ncat recovery-provenance-predicate.json"
+        $Result = Invoke-BashFixtureStep -Body $Body -Environment @{
+            EVENT_NAME          = 'workflow_dispatch'
+            EVENT_REF           = 'refs/heads/main'
+            EVENT_RUN_ID        = '1234'
+            EVENT_RUN_ATTEMPT   = '1'
+            EVENT_SHA           = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+            RELEASE_TAG         = 'v4.0.0'
+            REPOSITORY          = 'microsoft/hve-core'
+            REPOSITORY_ID       = '1088382917'
+            REPOSITORY_OWNER_ID = '6154722'
+            SERVER_URL          = 'https://github.com'
+            SIGNER_SHA          = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+            SIGNER_REF          = 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+            SOURCE_SHA          = 'cccccccccccccccccccccccccccccccccccccccc'
+        } -Setup {
+            param($FixturePath)
+            $BinPath = Join-Path $FixturePath 'bin'
+            New-Item -ItemType Directory -Path $BinPath -Force | Out-Null
+            [IO.File]::WriteAllText((Join-Path $BinPath 'noop'), "#!/usr/bin/env bash`n", [Text.UTF8Encoding]::new($false))
+        }
+        $Result.ExitCode | Should -Be 0
+        $PredicateJson = $Result.Output | ConvertFrom-Json
+        $PredicateJson.buildDefinition.externalParameters.workflow.ref | Should -BeExactly 'refs/heads/main'
+        $PredicateJson.buildDefinition.internalParameters.github.event_name | Should -BeExactly 'workflow_dispatch'
+        $PredicateJson.buildDefinition.resolvedDependencies[0].uri |
+            Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/tags/v4.0.0'
+        $PredicateJson.buildDefinition.resolvedDependencies[0].digest.gitCommit |
+            Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
+        $PredicateJson.runDetails.builder.id |
+            Should -BeExactly 'https://github.com/microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+        $PredicateJson.runDetails.metadata.callerSha |
+            Should -BeExactly 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    }
+
     Context 'when authorization executes against API fixtures' {
         BeforeAll {
             $script:AuthorizationBody = [string]@($script:Signer['jobs']['authorize']['steps'] |
@@ -356,8 +414,10 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
                 EVENT_REF_NAME    = 'v3.4.0'
                 EVENT_REF_TYPE    = 'tag'
                 EVENT_SHA         = '1111111111111111111111111111111111111111'
+                CALLER_WORKFLOW_REF = 'microsoft/hve-core/.github/workflows/release-vsix-publish.yml@refs/tags/v3.4.0'
                 GH_TOKEN          = 'fixture-token'
                 INPUT_CHANNEL     = 'Stable'
+                INPUT_RECOVERY_MODE = 'false'
                 INPUT_RELEASE_TAG = 'v3.4.0'
                 INPUT_SOURCE_REF  = '1111111111111111111111111111111111111111'
                 INPUT_VERSION     = '3.4.0'
@@ -376,8 +436,45 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.ExitCode | Should -Be 0
         }
 
+        It 'Accepts an exact main recovery of the App-authored draft' -Skip:$script:SkipShellFixtureTests {
+            $Environment = @{} + $script:AuthorizationEnvironment
+            $Environment['EVENT_ACTOR'] = 'WilliamBerryiii'
+            $Environment['EVENT_ACTOR_ID'] = '4399970'
+            $Environment['EVENT_NAME'] = 'workflow_dispatch'
+            $Environment['EVENT_REF'] = 'refs/heads/main'
+            $Environment['EVENT_REF_NAME'] = 'main'
+            $Environment['EVENT_REF_TYPE'] = 'branch'
+            $Environment['EVENT_SHA'] = '4444444444444444444444444444444444444444'
+            $Environment['CALLER_WORKFLOW_REF'] = 'microsoft/hve-core/.github/workflows/release-vsix-publish.yml@refs/heads/main'
+            $Environment['INPUT_RECOVERY_MODE'] = 'true'
+
+            $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
+                -Environment $Environment -RulesetList $script:RulesetList `
+                -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
+            $Result.ExitCode | Should -Be 0
+        }
+
+        It 'Rejects recovery outside main' -Skip:$script:SkipShellFixtureTests {
+            $Environment = @{} + $script:AuthorizationEnvironment
+            $Environment['EVENT_ACTOR'] = 'WilliamBerryiii'
+            $Environment['EVENT_ACTOR_ID'] = '4399970'
+            $Environment['EVENT_NAME'] = 'workflow_dispatch'
+            $Environment['EVENT_REF'] = 'refs/heads/recovery'
+            $Environment['EVENT_REF_NAME'] = 'recovery'
+            $Environment['EVENT_REF_TYPE'] = 'branch'
+            $Environment['CALLER_WORKFLOW_REF'] = 'microsoft/hve-core/.github/workflows/release-vsix-publish.yml@refs/heads/main'
+            $Environment['INPUT_RECOVERY_MODE'] = 'true'
+
+            $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
+                -Environment $Environment -RulesetList $script:RulesetList `
+                -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
+            $Result.ExitCode | Should -Not -Be 0
+            $Result.Output | Should -Match 'workflow_dispatch from refs/heads/main'
+        }
+
         It 'Rejects invalid <Name> identity or caller input before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
             @{ Name = 'actor'; Key = 'EVENT_ACTOR'; Value = 'octocat'; Error = 'expected Release App principal' }
+            @{ Name = 'caller workflow'; Key = 'CALLER_WORKFLOW_REF'; Value = 'microsoft/hve-core/.github/workflows/other.yml@refs/tags/v3.4.0'; Error = 'Signer caller workflow ref' }
             @{ Name = 'source'; Key = 'INPUT_SOURCE_REF'; Value = '2222222222222222222222222222222222222222'; Error = 'immutable release event identity' }
         ) {
             $Environment = @{} + $script:AuthorizationEnvironment
@@ -392,6 +489,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         It 'Rejects invalid <Name> release discovery before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
             @{ Name = 'absent release'; Releases = '[]'; Error = 'Exact draft release identity' }
             @{ Name = 'malformed release pages'; Releases = '{"malformed":true}'; Error = 'malformed response' }
+            @{ Name = 'non-App release author'; Releases = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false,"author":{"login":"octocat","id":1,"type":"User"}}]'; Error = 'Exact draft release identity' }
         ) {
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `

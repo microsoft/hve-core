@@ -10,6 +10,10 @@ on:
         description: Release version or tag to attach the VEX attestation to
         required: true
         type: string
+      source-ref:
+        description: "Immutable source commit containing the VEX document (full commit SHA)"
+        required: true
+        type: string
       sbom-artifact:
         description: Name of the shared dependency SBOM artifact to download
         required: false
@@ -32,9 +36,26 @@ jobs:
       - name: Checkout VEX document
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.source-ref }}
           sparse-checkout: security/vex/hve-core.openvex.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      - name: Verify VEX source commit
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source-ref }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$SOURCE_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo '::error::source-ref must be a full lowercase commit SHA'
+            exit 1
+          fi
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$SOURCE_REF" ]; then
+            echo "::error::Checked-out VEX source $CHECKED_OUT_SOURCE does not match $SOURCE_REF"
+            exit 1
+          fi
 
       - name: Attest VEX document provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

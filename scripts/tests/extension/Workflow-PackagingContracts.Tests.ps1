@@ -276,7 +276,7 @@ BeforeAll {
             [string]$ImmutableRuleset,
 
             [Parameter(Mandatory = $false)]
-            [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false}]',
+            [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false,"author":{"login":"hve-core-release-please[bot]","id":254602402,"type":"Bot"}}]',
 
             [Parameter(Mandatory = $false)]
             [ValidateSet('ahead', 'identical', 'behind', 'diverged')]
@@ -318,6 +318,13 @@ case "$1" in
         ;;
     /users/hve-core-release-please%5Bbot%5D)
         printf '%s\n' '{"id":254602402,"login":"hve-core-release-please[bot]","type":"Bot"}'
+        ;;
+    */git/ref/tags/*)
+        if [ "${3-}" = '.object.type + " " + .object.sha' ]; then
+            printf '%s\n' 'commit 1111111111111111111111111111111111111111'
+        else
+            printf '%s\n' '{"object":{"type":"commit","sha":"1111111111111111111111111111111111111111"}}'
+        fi
         ;;
     */git/ref/heads/release/stable)
         printf '%s\n' '{"object":{"sha":"3333333333333333333333333333333333333333"}}'
@@ -998,6 +1005,11 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'version must be canonical MAJOR.MINOR.PATCH'
     }
 
+    It 'Passes the release-governance secrets to the pinned signer' {
+        $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
+        [string]$producer['jobs']['extension-provenance']['secrets'] | Should -BeExactly 'inherit'
+    }
+
     # The builder and the attest workflow must agree on one artifact name, so
     # they can never disagree about what was signed within a run.
     It 'Matches the VSIX artifact producer and consumer names' {
@@ -1007,8 +1019,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
     }
 }
 
-# A caller-supplied ref must never select a checked-out tree; the run's own
-# commit is the only trusted selector, and the gates below are what make it so.
+# A caller-supplied ref selects a checked-out tree only after authorization has
+# bound it to the tag commit or the exact recovery source.
 Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
     BeforeAll {
         $script:AuthorizationEnvironment = @{
@@ -1019,8 +1031,10 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
             EVENT_REF_NAME    = 'v3.4.0'
             EVENT_REF_TYPE    = 'tag'
             EVENT_SHA         = '1111111111111111111111111111111111111111'
+            CALLER_WORKFLOW_REF = 'microsoft/hve-core/.github/workflows/release-vsix-publish.yml@refs/tags/v3.4.0'
             GH_TOKEN          = 'fixture-token'
             INPUT_CHANNEL     = 'Stable'
+            INPUT_RECOVERY_MODE = 'false'
             INPUT_RELEASE_TAG = 'v3.4.0'
             INPUT_SOURCE_REF  = '1111111111111111111111111111111111111111'
             INPUT_VERSION     = '3.4.0'
@@ -1094,7 +1108,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
                 'release-tags-immutable', 'target == "tag"', 'enforcement == "active"',
             'source_type == "Repository"', 'conditions\.ref_name\.include',
             'conditions\.ref_name\.exclude', 'rules\[\]\.type', '/releases\?per_page=100',
-            '/compare/\$EVENT_SHA\.\.\.\$BRANCH_SHA', 'Exact draft release identity',
+            '/compare/\$SOURCE_SHA\.\.\.\$BRANCH_SHA', 'Exact draft release identity',
             'current_user_can_bypass', 'bypass_actors', 'actor_type', 'actor_id', 'bypass_mode')) {
             $authorizeText | Should -Match $contract
         }
@@ -1223,12 +1237,12 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string[]]@($exceptions[0]['purl']) | Should -Be @('pkg:githubactions/astral-sh/setup-uv')
     }
 
-    It 'Verifies the event-default signer checkout before source execution' {
+    It 'Verifies the authorized signer checkout before source execution' {
         $document = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
         $checkout = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Checkout code'
-        $checkout['with'].Contains('ref') | Should -BeFalse
+        [string]$checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
         $verify = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Verify checked-out source'
-        [string]$verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ github.sha }}'
+        [string]$verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ inputs.source-ref }}'
         [string]$verify['run'] | Should -Match 'git rev-parse HEAD'
         [string]$verify['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EXPECTED_SOURCE'
     }
@@ -1765,7 +1779,7 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         $packageSteps = Get-JobStepText -Document $script:ProvenanceDocument -JobName 'package'
         @($packageSteps | Where-Object { $_ -match 'anchore/sbom-action@' }) | Should -HaveCount 2
         @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest-build-provenance@' }) | Should -HaveCount 1
-        @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest@' }) | Should -HaveCount 2
+        @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest@' }) | Should -HaveCount 3
 
         $text = Get-WorkflowText -Name 'extension-provenance-signer.yml'
         $text | Should -Match 'sbom-path: input/\$\{\{ steps\.policy\.outputs\.sbom-name \}\}'
@@ -2018,6 +2032,19 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         @($verifySteps | Where-Object { $_ -match "\-p 'hve-core\.openvex\.json'" }) | Should -HaveCount 1
         [string[]]@($document['jobs']['verify-provenance']['needs']) | Should -Contain 'vex-attest'
         [string[]]@($document['jobs']['publish-release']['needs']) | Should -Contain 'vex-attest'
+    }
+
+    It 'Binds the VEX checkout to the authorized release source' {
+        $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
+        [string]$producer['jobs']['vex-attest']['with']['source-ref'] | Should -BeExactly '${{ github.sha }}'
+
+        $vex = Get-WorkflowDocument -Name 'vex-attest.yml'
+        [bool]$vex['on']['workflow_call']['inputs']['source-ref']['required'] | Should -BeTrue
+        $steps = @($vex['jobs']['attest']['steps'])
+        $checkout = $steps | Where-Object { [string]$_['name'] -eq 'Checkout VEX document' } | Select-Object -First 1
+        [string]$checkout['with']['ref'] | Should -BeExactly '${{ inputs.source-ref }}'
+        [string]($steps | Where-Object { [string]$_['name'] -eq 'Verify VEX source commit' } |
+                Select-Object -First 1)['run'] | Should -Match 'CHECKED_OUT_SOURCE.*SOURCE_REF'
     }
 
     It 'Documents source-bound subject-specific verification without a plugin ZIP instruction' {

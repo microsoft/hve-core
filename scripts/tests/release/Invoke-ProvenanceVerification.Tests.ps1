@@ -138,6 +138,44 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         } | Should -Not -Throw
     }
 
+    It 'Accepts an explicit recovery provenance profile' {
+        $github = $script:Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github
+        $workflow = $script:Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow
+        $github.event_name = 'workflow_dispatch'
+        $workflow.ref = 'refs/heads/main'
+        $certificate = $script:Fixture.verificationResult.signature.certificate
+        $certificate | Add-Member -NotePropertyName githubWorkflowTrigger -NotePropertyValue 'workflow_dispatch'
+        $certificate | Add-Member -NotePropertyName githubWorkflowRef -NotePropertyValue 'refs/heads/main'
+        $certificate | Add-Member -NotePropertyName githubWorkflowRepository -NotePropertyValue $script:Repository
+        $certificate | Add-Member -NotePropertyName githubWorkflowSHA -NotePropertyValue 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $script:Fixture.verificationResult.statement.predicate.runDetails.metadata |
+            Add-Member -NotePropertyName callerSha -NotePropertyValue 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Not -Throw
+    }
+
+    It 'Rejects recovery provenance whose certificate context does not match main' {
+        $github = $script:Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github
+        $workflow = $script:Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow
+        $github.event_name = 'workflow_dispatch'
+        $workflow.ref = 'refs/heads/main'
+        $certificate = $script:Fixture.verificationResult.signature.certificate
+        $certificate | Add-Member -NotePropertyName githubWorkflowTrigger -NotePropertyValue 'workflow_dispatch'
+        $certificate | Add-Member -NotePropertyName githubWorkflowRef -NotePropertyValue "refs/tags/$script:ReleaseTag"
+        $certificate | Add-Member -NotePropertyName githubWorkflowRepository -NotePropertyValue $script:Repository
+        $certificate | Add-Member -NotePropertyName githubWorkflowSHA -NotePropertyValue 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $script:Fixture.verificationResult.statement.predicate.runDetails.metadata |
+            Add-Member -NotePropertyName callerSha -NotePropertyValue 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*recovery workflow ref*'
+    }
+
     It 'Invokes cryptographic verification before policy parsing with the exact VSIX arguments' {
         Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
 
@@ -147,8 +185,6 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             '--bundle', $script:SigstorePath,
             '--signer-workflow', "$script:Repository/.github/workflows/extension-provenance-signer.yml",
             '--signer-digest', $script:SignerSha,
-            '--source-digest', $script:SourceSha,
-            '--source-ref', "refs/tags/$script:ReleaseTag",
             '--predicate-type', 'https://slsa.dev/provenance/v1',
             '--deny-self-hosted-runners',
             '--format', 'json'
@@ -343,8 +379,8 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.buildType = 'https://example.invalid/build' }
         }
         @{
-            Name   = 'event name'
-            Error  = '*event name*'
+            Name   = 'event and ref pair'
+            Error  = '*event/ref pair*'
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github.event_name = 'pull_request' }
         }
         @{
@@ -363,8 +399,8 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github.repository_owner_id = 'owner' }
         }
         @{
-            Name   = 'external workflow ref'
-            Error  = '*external workflow ref*'
+            Name   = 'external workflow ref and event pair'
+            Error  = '*event/ref pair*'
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow.ref = 'refs/heads/main' }
         }
         @{
@@ -526,6 +562,32 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             $Command -eq 'gh' -and $Arguments[2] -eq [System.IO.Path]::GetFullPath($DependencySbomPath) -and
             $Arguments -contains "$script:Repository/.github/workflows/vex-attest.yml" -and
             $Arguments -contains 'https://openvex.dev/ns/v0.2.0'
+        }
+    }
+
+    It 'Uses a separate immutable VEX signer for recovery without tag source claims' {
+        $VexPath = Join-Path $script:tempDir 'hve-core.openvex.json'
+        $DependencySbomPath = Join-Path $script:tempDir 'dependencies.spdx.json'
+        Set-Content -LiteralPath $VexPath -Value '{"sanitized":true}'
+        Set-Content -LiteralPath $DependencySbomPath -Value '{"spdxVersion":"SPDX-2.3"}'
+
+        $script:ReleaseTag = 'v3.4.0'
+        $script:Fixture = New-VerifiedResultFixture -VsixPath $script:vsixPath
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+        $script:Fixture.attestation.bundle | ConvertTo-Json -Depth 30 -Compress |
+            Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
+        $script:Fixture.attestation.bundle.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
+            Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
+        $VexSignerSha = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository `
+            -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha `
+            -ExpectedVexSignerSha $VexSignerSha -ReleaseTag $script:ReleaseTag
+
+        Should -Invoke Invoke-ExternalCommand -Times 2 -Exactly -ParameterFilter {
+            $Command -eq 'gh' -and $Arguments -contains "$script:Repository/.github/workflows/vex-attest.yml" -and
+            $Arguments -contains $VexSignerSha -and $Arguments -notcontains '--source-ref' -and
+            $Arguments -notcontains '--source-digest'
         }
     }
 }
