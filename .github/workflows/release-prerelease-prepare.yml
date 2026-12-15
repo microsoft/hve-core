@@ -414,7 +414,8 @@ jobs:
           # written last, so the effective target configuration carries both
           # whether it was restored from the branch or merged from the source.
           jq --arg version "$VERSION" --arg bootstrap "$BOOTSTRAP_SHA" '
-            .packages["."]["bootstrap-sha"] = $bootstrap
+            .["bootstrap-sha"] = $bootstrap
+            | .packages["."]["bootstrap-sha"] = $bootstrap
             | .packages["."]["release-as"] = $version
           ' "$TARGET_CONFIG" > "$TARGET_CONFIG.promotion"
           mv "$TARGET_CONFIG.promotion" "$TARGET_CONFIG"
@@ -423,9 +424,10 @@ jobs:
             echo "::error::$TARGET_CONFIG carries release-as $WRITTEN_INTENT instead of $VERSION"
             exit 1
           fi
-          WRITTEN_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
-          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
-            echo "::error::$TARGET_CONFIG carries bootstrap-sha $WRITTEN_ANCHOR instead of $BOOTSTRAP_SHA"
+          WRITTEN_ANCHOR=$(jq -r '.["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          WRITTEN_PACKAGE_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ] || [ "$WRITTEN_PACKAGE_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$TARGET_CONFIG carries bootstrap-sha anchors $WRITTEN_ANCHOR and $WRITTEN_PACKAGE_ANCHOR instead of $BOOTSTRAP_SHA"
             exit 1
           fi
 

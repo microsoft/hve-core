@@ -255,8 +255,9 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $Token = @($script:Signer['jobs']['authorize']['steps'] |
             Where-Object { [string]$_['name'] -eq 'Generate governance-read Release App token' })[0]
         $Token['with'].Contains('permission-administration') | Should -BeFalse
-        [string]$Token['with']['permission-contents'] | Should -BeExactly 'read'
+        [string]$Token['with']['permission-contents'] | Should -BeExactly 'write'
         [string]$Token['with']['private-key'] | Should -BeExactly '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'
+        [string]$script:Signer['jobs']['package']['permissions']['contents'] | Should -BeExactly 'read'
         $AuthorizeText = Get-SignerStepText -JobName 'authorize'
         $AuthorizeText | Should -Not -Match 'actions/checkout@|npm ci|Package-Extension\.ps1|gh release (upload|edit)'
 

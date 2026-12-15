@@ -29,19 +29,35 @@ BeforeAll {
         $Digest = (Get-FileHash -LiteralPath $VsixPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $Fixture = [ordered]@{
             attestation       = [ordered]@{
-                mediaType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
-                dsseEnvelope = [ordered]@{
-                    payloadType = 'application/vnd.in-toto+json'
-                    payload = 'c2FuaXRpemVk'
-                    signatures = @([ordered]@{ keyid = ''; sig = 'c2lnbmF0dXJl' })
+                bundle     = [ordered]@{
+                    mediaType           = 'application/vnd.dev.sigstore.bundle.v0.3+json'
+                    verificationMaterial = [ordered]@{
+                        certificate = [ordered]@{ rawBytes = 'c2FuaXRpemVk' }
+                        tlogEntries = @()
+                    }
+                    dsseEnvelope        = [ordered]@{
+                        payloadType = 'application/vnd.in-toto+json'
+                        payload     = 'c2FuaXRpemVk'
+                        signatures  = @([ordered]@{ keyid = ''; sig = 'c2lnbmF0dXJl' })
+                    }
                 }
+                bundle_url = ''
+                initiator  = ''
             }
             verificationResult = [ordered]@{
-                signature          = [ordered]@{
+                mediaType           = 'application/vnd.dev.sigstore.verificationresult+json;version=0.1'
+                signature           = [ordered]@{
                     certificate = [ordered]@{ subjectAlternativeName = 'sanitized' }
                 }
-                verifiedTimestamps = @([ordered]@{ type = 'transparency-log'; timestamp = '2026-08-28T00:00:00Z' })
-                statement          = [ordered]@{
+                verifiedTimestamps  = @([ordered]@{ type = 'transparency-log'; timestamp = '2026-08-28T00:00:00Z' })
+                verifiedIdentity    = [ordered]@{
+                    subjectAlternativeName = [ordered]@{
+                        type  = 'URI'
+                        value = "https://github.com/$script:Repository/.github/workflows/extension-provenance-signer.yml@$script:SignerSha"
+                    }
+                    issuer = 'https://token.actions.githubusercontent.com'
+                }
+                statement           = [ordered]@{
                     _type         = 'https://in-toto.io/Statement/v1'
                     subject       = @(
                         [ordered]@{
@@ -77,7 +93,7 @@ BeforeAll {
                         }
                         runDetails      = [ordered]@{
                             builder  = [ordered]@{
-                                id = "https://github.com/$script:Repository/.github/workflows/release-vsix-publish.yml@refs/tags/$script:ReleaseTag"
+                                id = "https://github.com/$script:Repository/.github/workflows/extension-provenance-signer.yml@$script:SignerSha"
                             }
                             metadata = [ordered]@{ invocationId = 'https://github.com/microsoft/hve-core/actions/runs/1/attempts/1' }
                         }
@@ -103,9 +119,9 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
         $script:SigstorePath = "$script:vsixPath.sigstore.json"
         $script:IntotoPath = "$script:vsixPath.intoto.jsonl"
-        $script:Fixture.attestation | ConvertTo-Json -Depth 30 -Compress |
+        $script:Fixture.attestation.bundle | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
-        $script:Fixture.attestation.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
+        $script:Fixture.attestation.bundle.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
 
         Mock Invoke-ExternalCommand {
@@ -184,7 +200,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
     }
 
     It 'Rejects a released Sigstore sidecar that differs from the authenticated bundle' {
-        $Tampered = $script:Fixture.attestation | ConvertTo-Json -Depth 30 | ConvertFrom-Json -Depth 30
+        $Tampered = $script:Fixture.attestation.bundle | ConvertTo-Json -Depth 30 | ConvertFrom-Json -Depth 30
         $Tampered.mediaType = 'application/example'
         $Tampered | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
@@ -234,6 +250,67 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         {
             Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*verification result has a missing or unknown field*'
+    }
+
+    It 'Rejects an attestation with an unexpected field' {
+        $script:Fixture.attestation | Add-Member -NotePropertyName unexpected -NotePropertyValue 'value'
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*verified attestation has a missing or unknown field*'
+    }
+
+    It 'Rejects an unwrapped raw attestation bundle' {
+        $script:Fixture.attestation = $script:Fixture.attestation.bundle
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*verified attestation has a missing or unknown field*'
+    }
+
+    It 'Rejects a verificationResult with an unexpected field' {
+        $script:Fixture.verificationResult | Add-Member -NotePropertyName unexpected -NotePropertyValue 'value'
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*verificationResult has a missing or unknown field*'
+    }
+
+    It 'Rejects non-string optional attestation field <Field>' -ForEach @(
+        @{ Field = 'bundle_url' }
+        @{ Field = 'initiator' }
+    ) {
+        $script:Fixture.attestation.$Field = 42
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw "*verified attestation $Field must be a string*"
+    }
+
+    It 'Accepts verificationResult without optional fields' {
+        $script:Fixture.verificationResult.PSObject.Properties.Remove('mediaType')
+        $script:Fixture.verificationResult.PSObject.Properties.Remove('verifiedIdentity')
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Not -Throw
+    }
+
+    It 'Rejects invalid optional verificationResult field <Field>' -ForEach @(
+        @{ Field = 'mediaType'; Value = 42; Error = '*verificationResult mediaType must be a nonempty string*' }
+        @{ Field = 'verifiedIdentity'; Value = 'not-an-object'; Error = '*verificationResult verifiedIdentity must be an object*' }
+    ) {
+        $script:Fixture.verificationResult.$Field = $Value
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw $Error
     }
 
     It 'Rejects a statement without exactly one subject' -ForEach @(
@@ -301,6 +378,11 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow.path = '.github/workflows/other.yml' }
         }
         @{
+            Name   = 'signer workflow in external workflow path'
+            Error  = '*external workflow path*'
+            Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow.path = '.github/workflows/extension-provenance-signer.yml' }
+        }
+        @{
             Name   = 'unknown external workflow field'
             Error  = '*external workflow has a missing or unknown field*'
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow | Add-Member -NotePropertyName input -NotePropertyValue 'untrusted' }
@@ -333,7 +415,17 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         @{
             Name   = 'builder identity'
             Error  = '*builder identity*'
-            Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.runDetails.builder.id = 'https://github.com/example/other/.github/workflows/release.yml@refs/heads/main' }
+            Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.runDetails.builder.id = 'https://github.com/example/other/.github/workflows/extension-provenance-signer.yml@0123456789012345678901234567890123456789' }
+        }
+        @{
+            Name   = 'caller workflow in builder identity'
+            Error  = '*builder identity*'
+            Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.runDetails.builder.id = "https://github.com/$script:Repository/.github/workflows/release-vsix-publish.yml@refs/tags/$script:ReleaseTag" }
+        }
+        @{
+            Name   = 'wrong signer SHA in builder identity'
+            Error  = '*builder identity*'
+            Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.runDetails.builder.id = "https://github.com/$script:Repository/.github/workflows/extension-provenance-signer.yml@0123456789012345678901234567890123456789" }
         }
         @{
             Name   = 'subject name'
@@ -415,9 +507,9 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:ReleaseTag = 'v3.4.0'
         $script:Fixture = New-VerifiedResultFixture -VsixPath $script:vsixPath
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
-        $script:Fixture.attestation | ConvertTo-Json -Depth 30 -Compress |
+        $script:Fixture.attestation.bundle | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
-        $script:Fixture.attestation.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
+        $script:Fixture.attestation.bundle.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
 
         Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
