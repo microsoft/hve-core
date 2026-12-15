@@ -2,7 +2,7 @@
 title: Extension Packaging Guide
 description: Developer guide for packaging and publishing the HVE Core VS Code extension
 author: Microsoft
-ms.date: 2026-12-03
+ms.date: 2026-12-15
 ms.topic: reference
 ---
 
@@ -284,7 +284,7 @@ publish.
 
 The generic publisher receives the exact channel tag, downloads the one matching
 VSIX release asset, verifies its provenance against `extension-provenance-signer.yml`
-at signer revision `fc6017fd30d827d1fcc2182235709190435a44f3`, and publishes it
+at signer revision `a2f0596280bff57996c534091194cbc92e73a472`, and publishes it
 with `--azure-credential`.
 
 Release verification first authenticates the attestation cryptographically,
