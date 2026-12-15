@@ -321,6 +321,49 @@ function Assert-ReleasePromotionParity {
     }
 
     foreach ($path in $sourceCatalogFocused) {
+        $sourceEntry = (Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                'ls-tree'
+                $SourceSha
+                '--'
+                $path
+            )).Trim()
+        if ($sourceEntry -notmatch '^(?<Mode>[0-7]{6}) blob [0-9a-f]{40}\t' +
+            [regex]::Escape($path) + '$') {
+            throw "Selected source focused manifest has no exact Git tree entry: $path"
+        }
+        $sourceMode = $Matches['Mode']
+        $indexEntry = (Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                'ls-files'
+                '--stage'
+                '--'
+                $path
+            )).Trim()
+        if ($indexEntry -notmatch '^(?<Mode>[0-7]{6}) [0-9a-f]{40} 0\t' +
+            [regex]::Escape($path) + '$') {
+            throw "Working index focused manifest has no exact stage-0 entry: $path"
+        }
+        $indexMode = $Matches['Mode']
+        if ($indexMode -cne $sourceMode) {
+            throw "Focused manifest index mode differs from selected source ($sourceMode -> $indexMode): $path"
+        }
+        $workingDiff = (Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                'diff'
+                '--raw'
+                '--no-abbrev'
+                $SourceSha
+                '--'
+                $path
+            )).Trim()
+        if ($workingDiff -and
+            ($workingDiff -notmatch '^:' + $sourceMode +
+                ' (?<WorkingMode>[0-7]{6}) ')) {
+            throw "Focused manifest working-tree diff has no parseable modes: $path"
+        }
+        if ($workingDiff -and $Matches['WorkingMode'] -cne $sourceMode) {
+            throw "Focused manifest working-tree mode differs from selected source ($sourceMode -> $(
+                $Matches['WorkingMode']
+            )): $path"
+        }
         $sourceContent = Get-GitBlobContent `
             -RepoRoot $RepoRoot `
             -Object "${SourceSha}:$path"

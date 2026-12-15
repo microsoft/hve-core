@@ -120,8 +120,28 @@ jobs:
           fi
           # The expected toolchain digest comes from the protected publisher commit,
           # not from the build job, so a rebuilt toolchain cannot supply its own.
-          TOOLCHAIN_DIGEST=$(gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$REPOSITORY/contents/scripts/extension/marketplace-publisher/toolchain.sha256?ref=$PUBLISHER_DIGEST")
+          TOOLCHAIN_DIGEST_FILE="$RUNNER_TEMP/publisher-toolchain.sha256"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$REPOSITORY/contents/scripts/extension/marketplace-publisher/toolchain.sha256?ref=$PUBLISHER_DIGEST" \
+            > "$TOOLCHAIN_DIGEST_FILE"
+          TOOLCHAIN_DIGEST_BYTES=$(wc -c < "$TOOLCHAIN_DIGEST_FILE" | tr -d '[:space:]')
+          case "$TOOLCHAIN_DIGEST_BYTES" in
+            64)
+              TOOLCHAIN_DIGEST=$(cat "$TOOLCHAIN_DIGEST_FILE")
+              ;;
+            65)
+              TOOLCHAIN_DIGEST_LAST_BYTE=$(tail -c 1 "$TOOLCHAIN_DIGEST_FILE" | od -An -tx1 | tr -d '[:space:]')
+              if [ "$TOOLCHAIN_DIGEST_LAST_BYTE" != '0a' ]; then
+                echo "::error::Committed publisher toolchain digest is missing or malformed"
+                exit 1
+              fi
+              TOOLCHAIN_DIGEST=$(head -c 64 "$TOOLCHAIN_DIGEST_FILE")
+              ;;
+            *)
+              echo "::error::Committed publisher toolchain digest is missing or malformed"
+              exit 1
+              ;;
+          esac
           if [[ ! "$TOOLCHAIN_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::Committed publisher toolchain digest is missing or malformed"
             exit 1

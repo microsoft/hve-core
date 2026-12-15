@@ -321,10 +321,16 @@ function Get-PinnedVsceCommand {
         [Parameter(Mandatory = $false)] [string]$VscePath = ''
     )
 
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
     $rootPackage = Get-Content -LiteralPath (Join-Path $RepoRoot 'package.json') -Raw -Encoding utf8 | ConvertFrom-Json
     $expected = [string]$rootPackage.devDependencies.'@vscode/vsce'
     $local = if ($VscePath) {
-        [System.IO.Path]::GetFullPath($VscePath)
+        if ([System.IO.Path]::IsPathRooted($VscePath)) {
+            [System.IO.Path]::GetFullPath($VscePath)
+        }
+        else {
+            [System.IO.Path]::GetFullPath((Join-Path $RepoRoot $VscePath))
+        }
     }
     else {
         $candidate = Join-Path $RepoRoot 'node_modules/.bin/vsce'
@@ -346,14 +352,28 @@ function Get-PinnedVsceCommand {
         (Get-Command vsce -ErrorAction SilentlyContinue).Source
     }
     if (-not $command) { return @{ IsAvailable = $false; Command = ''; ExpectedVersion = $expected; ActualVersion = '' } }
-    $actual = (& $command --version 2>$null | Select-Object -First 1).Trim()
-    return @{ IsAvailable = ($actual -eq $expected); Command = $command; ExpectedVersion = $expected; ActualVersion = $actual }
+    $versionOutput = @(& $command --version 2>&1)
+    $exitCode = $LASTEXITCODE
+    $actual = if ($versionOutput.Count -gt 0) {
+        ([string]$versionOutput[0]).Trim()
+    }
+    else {
+        ''
+    }
+    return @{
+        IsAvailable     = ($exitCode -eq 0 -and $actual -ceq $expected)
+        Command         = $command
+        ExpectedVersion = $expected
+        ActualVersion   = $actual
+    }
 }
 
 function Get-VscePackageArguments {
     <#
     .SYNOPSIS
     Returns deterministic vsce package arguments.
+    .PARAMETER OutputPath
+    Transaction-owned VSIX output path.
     .PARAMETER PreRelease
     Adds pre-release packaging.
     .OUTPUTS
@@ -362,10 +382,20 @@ function Get-VscePackageArguments {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
+        [Parameter(Mandatory = $true)]
+        [string]$OutputPath,
+
         [Parameter(Mandatory = $false)] [switch]$PreRelease
     )
 
-    $arguments = @('package', '--no-dependencies', '--ignoreFile', 'templates/vsix.vscodeignore')
+    $arguments = @(
+        'package'
+        '--no-dependencies'
+        '--ignoreFile'
+        'templates/vsix.vscodeignore'
+        '--out'
+        $OutputPath
+    )
     if ($PreRelease) { $arguments += '--pre-release' }
     return [string[]]$arguments
 }
@@ -495,6 +525,7 @@ function Invoke-PackageExtension {
     $packagePath = Join-Path $ExtensionDirectory 'package.json'
     $originalVersion = ''
     $versionChanged = $false
+    $transactionVsixPath = ''
     try {
         $inputs = Test-PackagingInputsValid -ExtensionDirectory $ExtensionDirectory -RepoRoot $RepoRoot
         if (-not $inputs.IsValid) { return New-PackagingResult -Success $false -ErrorMessage ($inputs.Errors -join '; ') }
@@ -523,25 +554,42 @@ function Invoke-PackageExtension {
         if (-not $vsce.IsAvailable) {
             return New-PackagingResult -Success $false -ErrorMessage "Pinned vsce $($vsce.ExpectedVersion) is unavailable (found '$($vsce.ActualVersion)')."
         }
-        $process = Invoke-VsceCommand -Executable $vsce.Command -Arguments (Get-VscePackageArguments -PreRelease:$PreRelease) -WorkingDirectory $ExtensionDirectory
+        $finalVsixName = "$([string]$package.name)-$($resolved.PackageVersion).vsix"
+        $finalVsixPath = [System.IO.Path]::GetFullPath((Join-Path $ExtensionDirectory $finalVsixName))
+        $transactionVsixName = ".$([string]$package.name)-$($resolved.PackageVersion).tmp-$(
+            [guid]::NewGuid().ToString('N')
+        ).vsix"
+        $transactionVsixPath = [System.IO.Path]::GetFullPath(
+            (Join-Path $ExtensionDirectory $transactionVsixName)
+        )
+        $process = Invoke-VsceCommand -Executable $vsce.Command `
+            -Arguments (Get-VscePackageArguments `
+                -OutputPath $transactionVsixPath `
+                -PreRelease:$PreRelease) `
+            -WorkingDirectory $ExtensionDirectory
         if (-not $process.Success) { return New-PackagingResult -Success $false -ErrorMessage "vsce failed with exit code $($process.ExitCode)" }
-        $vsix = Get-ChildItem -LiteralPath $ExtensionDirectory -Filter '*.vsix' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if (-not $vsix) { return New-PackagingResult -Success $false -ErrorMessage 'No .vsix file found after packaging' }
+        if (-not (Test-Path -LiteralPath $transactionVsixPath -PathType Leaf)) {
+            return New-PackagingResult -Success $false `
+                -ErrorMessage "Transaction-owned VSIX not found after packaging: $transactionVsixPath"
+        }
         try {
-            Invoke-ExtensionArchiveVerification -VsixPath $vsix.FullName -RepoRoot $RepoRoot `
+            Invoke-ExtensionArchiveVerification -VsixPath $transactionVsixPath -RepoRoot $RepoRoot `
                 -RequireChangelog:([bool]($ChangelogPath -and (Test-Path -LiteralPath $ChangelogPath -PathType Leaf)))
         }
         catch {
-            Remove-Item -LiteralPath $vsix.FullName -Force
             return New-PackagingResult -Success $false -ErrorMessage $_.Exception.Message
         }
+        [System.IO.File]::Move($transactionVsixPath, $finalVsixPath, $true)
         Set-CIOutput -Name version -Value $resolved.PackageVersion
-        Set-CIOutput -Name vsix-file -Value $vsix.Name
+        Set-CIOutput -Name vsix-file -Value $finalVsixName
         Set-CIOutput -Name pre-release -Value $PreRelease.IsPresent
-        return New-PackagingResult -Success $true -OutputPath $vsix.FullName -Version $resolved.PackageVersion
+        return New-PackagingResult -Success $true -OutputPath $finalVsixPath -Version $resolved.PackageVersion
     }
     catch { return New-PackagingResult -Success $false -ErrorMessage $_.Exception.Message }
     finally {
+        if ($transactionVsixPath -and (Test-Path -LiteralPath $transactionVsixPath)) {
+            Remove-Item -LiteralPath $transactionVsixPath -Force
+        }
         Remove-PackagingArtifacts -ExtensionDirectory $ExtensionDirectory
         if ($versionChanged -and (Test-Path -LiteralPath $packagePath)) {
             $package = Get-Content -LiteralPath $packagePath -Raw -Encoding utf8 | ConvertFrom-Json

@@ -123,20 +123,26 @@ Describe 'Get-ResolvedPackageVersion' -Tag 'Unit' {
 
 Describe 'Get-VscePackageArguments' -Tag 'Unit' {
     It 'Packages without dependency resolution by default' {
-        @(Get-VscePackageArguments) | Should -Be @(
+        $outputPath = Join-Path $TestDrive 'hve-sample.vsix'
+        @(Get-VscePackageArguments -OutputPath $outputPath) | Should -Be @(
             'package'
             '--no-dependencies'
             '--ignoreFile'
             'templates/vsix.vscodeignore'
+            '--out'
+            $outputPath
         )
     }
 
     It 'Adds the pre-release flag for the pre-release channel' {
-        @(Get-VscePackageArguments -PreRelease) | Should -Be @(
+        $outputPath = Join-Path $TestDrive 'hve-sample.vsix'
+        @(Get-VscePackageArguments -OutputPath $outputPath -PreRelease) | Should -Be @(
             'package'
             '--no-dependencies'
             '--ignoreFile'
             'templates/vsix.vscodeignore'
+            '--out'
+            $outputPath
             '--pre-release'
         )
     }

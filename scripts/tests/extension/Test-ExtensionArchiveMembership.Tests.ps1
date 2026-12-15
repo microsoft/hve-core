@@ -15,9 +15,13 @@ BeforeAll {
     $script:PrepareScriptPath = (Resolve-Path (
             Join-Path $PSScriptRoot '../../extension/Prepare-Extension.ps1'
         )).Path
+    $script:PackageScriptPath = (Resolve-Path (
+            Join-Path $PSScriptRoot '../../extension/Package-Extension.ps1'
+        )).Path
     $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     . $script:ArchiveScriptPath -VsixPath 'unused.vsix' -RepoRoot $script:RepositoryRoot
     . $script:PrepareScriptPath
+    . $script:PackageScriptPath
 
     function script:Set-ArchiveFixtureFile {
         <#
@@ -216,6 +220,113 @@ Fixture skill.
             Skill = $skill
             CatalogPath = Join-Path $repoRoot '.github/plugin/marketplace.json'
             ManifestPath = Join-Path $repoRoot 'plugin.json'
+        }
+    }
+
+    function script:New-ArchiveFixtureVsce {
+        <#
+        .SYNOPSIS
+        Creates a native fake vsce that reports the repository's pinned version.
+        .OUTPUTS
+        [string] Executable path.
+        #>
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Path,
+
+            [Parameter(Mandatory = $true)]
+            [string]$Version
+        )
+
+        if ($IsWindows) {
+            $content = @(
+                '@echo off'
+                'if "%~1"=="--version" ('
+                "  echo $Version"
+                '  exit /b 0'
+                ')'
+                'exit /b 1'
+                ''
+            ) -join "`r`n"
+        }
+        else {
+            $content = @(
+                '#!/bin/sh'
+                'if [ "$1" = "--version" ]; then'
+                "  echo $Version"
+                '  exit 0'
+                'fi'
+                'exit 1'
+                ''
+            ) -join "`n"
+        }
+        $parent = Split-Path -Parent $Path
+        if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
+            New-Item -Path $parent -ItemType Directory -Force | Out-Null
+        }
+        [System.IO.File]::WriteAllText(
+            $Path,
+            $content,
+            [System.Text.UTF8Encoding]::new($false)
+        )
+        if (-not $IsWindows) {
+            chmod +x $Path
+        }
+        return (Resolve-Path -LiteralPath $Path).Path
+    }
+
+    function script:Invoke-ArchiveVerifierProcess {
+        <#
+        .SYNOPSIS
+        Runs the archive verifier as a real PowerShell process.
+        .OUTPUTS
+        [pscustomobject] Exit code and combined output.
+        #>
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$VsixPath,
+
+            [Parameter(Mandatory = $true)]
+            [string]$RepoRoot,
+
+            [Parameter(Mandatory = $true)]
+            [string]$ExpectedCommitSha,
+
+            [Parameter(Mandatory = $true)]
+            [string]$VscePath,
+
+            [Parameter(Mandatory = $false)]
+            [string]$CompareVsixPath = ''
+        )
+
+        $pwsh = (Get-Command pwsh -CommandType Application -ErrorAction Stop |
+                Select-Object -First 1).Source
+        $arguments = @(
+            '-NoLogo'
+            '-NoProfile'
+            '-File'
+            $script:ArchiveScriptPath
+            '-VsixPath'
+            $VsixPath
+            '-RepoRoot'
+            $RepoRoot
+            '-ExpectedCommitSha'
+            $ExpectedCommitSha
+            '-ReleaseMode'
+            '-VscePath'
+            $VscePath
+        )
+        if ($CompareVsixPath) {
+            $arguments += @('-CompareVsixPath', $CompareVsixPath)
+        }
+        $output = & $pwsh @arguments 2>&1
+        return [pscustomobject]@{
+            ExitCode = $LASTEXITCODE
+            Output = [string]::Join([Environment]::NewLine, [string[]]@($output))
         }
     }
 
@@ -789,6 +900,63 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
         $result.Findings | Should -HaveCount 0
     }
 
+    It 'Rejects ReleaseMode without an expected commit SHA' {
+        {
+            Test-ExtensionArchiveMembership `
+                -VsixPath (Join-Path $script:ArchiveFixture.RepoRoot 'unused.vsix') `
+                -RepoRoot $script:ArchiveFixture.RepoRoot `
+                -ReleaseMode
+        } | Should -Throw 'ReleaseMode requires a non-empty ExpectedCommitSha'
+        {
+            Compare-ExtensionChannelArchives `
+                -StableVsixPath (Join-Path $script:ArchiveFixture.RepoRoot 'stable.vsix') `
+                -PreReleaseVsixPath (Join-Path $script:ArchiveFixture.RepoRoot 'prerelease.vsix') `
+                -RepoRoot $script:ArchiveFixture.RepoRoot `
+                -ReleaseMode
+        } | Should -Throw 'ReleaseMode requires a non-empty ExpectedCommitSha'
+    }
+
+    It 'Compares a present changelog during SHA-bound verification without RequireChangelog' {
+        $commitSha = New-ArchiveFixtureCommit -RepoRoot $script:ArchiveFixture.RepoRoot
+        $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
+            -Path (Join-Path $script:ArchiveFixture.RepoRoot 'tampered-changelog.vsix') `
+            -UseVsceMetadataNames -ReleaseMetadata -IncludeChangelog `
+            -EntryOverrides @{ 'extension/changelog.md' = '# Tampered changelog' }
+        $hashes = [ordered]@{}
+        $archive = [System.IO.Compression.ZipFile]::OpenRead($path)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -cin @(
+                        'extension/package.json',
+                        'extension/readme.md'
+                    )) {
+                    $hashes[$entry.FullName] = Get-ZipEntrySha256 -Entry $entry
+                }
+            }
+        }
+        finally {
+            $archive.Dispose()
+        }
+        Mock Get-VerifiedVscePath { 'verified-vsce' }
+        Mock Get-GeneratedExtensionHashes {
+            [pscustomobject]@{
+                Package = $hashes['extension/package.json']
+                Readme = $hashes['extension/readme.md']
+                Changelog = '0' * 64
+            }
+        }
+
+        $result = Test-ExtensionArchiveMembership -VsixPath $path `
+            -RepoRoot $script:ArchiveFixture.RepoRoot `
+            -ExpectedCommitSha $commitSha -VscePath 'verified-vsce'
+
+        $result.IsValid | Should -BeFalse
+        $result.Findings | Should -Contain 'Archived changelog differs from freshly rendered vsce output'
+        Should -Invoke Get-GeneratedExtensionHashes -Times 1 -Exactly -ParameterFilter {
+            $IncludeChangelog
+        }
+    }
+
     It 'Accepts tracked package and README metadata with an empty prompt contribution set' {
         $preparedDir = Join-Path $TestDrive "prepared-extension-$([guid]::NewGuid().ToString('N'))"
         $prepareResult = Invoke-PrepareExtension `
@@ -860,13 +1028,15 @@ Describe 'Test-ExtensionArchiveMembership fixture archives' -Tag 'Unit' {
         $path = New-ArchiveFixtureVsix -Fixture $script:ArchiveFixture `
             -Path (Join-Path $script:ArchiveFixture.RepoRoot 'bad-content-types.vsix') `
             -EntryOverrides @{ '[Content_Types].xml' = '<Types>' }
+        $commitSha = New-ArchiveFixtureCommit -RepoRoot $script:ArchiveFixture.RepoRoot
         Mock Get-VerifiedVscePath { 'verified-vsce' }
         Mock Get-GeneratedExtensionHashes {
             [pscustomobject]@{ Package = '0' * 64; Readme = '0' * 64; Changelog = '' }
         }
 
         $result = Test-ExtensionArchiveMembership -VsixPath $path `
-            -RepoRoot $script:ArchiveFixture.RepoRoot -ReleaseMode -VerifyGenerated `
+            -RepoRoot $script:ArchiveFixture.RepoRoot `
+            -ExpectedCommitSha $commitSha -ReleaseMode -VerifyGenerated `
             -VscePath 'verified-vsce'
 
         $result.IsValid | Should -BeFalse
@@ -1126,6 +1296,50 @@ Describe 'Release container metadata' -Tag 'Unit' {
             Should -Not -BeNullOrEmpty
     }
 
+    It 'Rejects a VSIX manifest with the wrong XML root' {
+        $document = [System.Xml.XmlDocument]::new()
+        $manifest = $script:ReleaseManifestText `
+            -replace '<PackageManifest>', '<WrongRoot>' `
+            -replace '</PackageManifest>', '</WrongRoot>'
+        $document.LoadXml($manifest)
+
+        $findings = @(Get-ReleaseManifestFindings -Document $document `
+                -Package $script:ReleasePackage -EntryNames $script:ReleaseEntries `
+                -SelectedMetadataEntries $script:SelectedReleaseMetadata)
+
+        $findings | Should -Contain "VSIX manifest root 'WrongRoot' must be PackageManifest"
+    }
+
+    It 'Rejects a missing engine property even when InstallationTarget includes a version' {
+        $document = [System.Xml.XmlDocument]::new()
+        $manifest = $script:ReleaseManifestText `
+            -replace '<Property Id="Microsoft\.VisualStudio\.Code\.Engine"[^>]+/>', '' `
+            -replace 'Version="\^1\.106\.1"', 'Version="^1.106.10"'
+        $document.LoadXml($manifest)
+
+        $findings = @(Get-ReleaseManifestFindings -Document $document `
+                -Package $script:ReleasePackage -EntryNames $script:ReleaseEntries `
+                -SelectedMetadataEntries $script:SelectedReleaseMetadata)
+
+        $findings | Where-Object {
+            $_ -match 'exactly one Microsoft\.VisualStudio\.Code\.Engine property'
+        } | Should -Not -BeNullOrEmpty
+    }
+
+    It 'Rejects a substring engine version match' {
+        $document = [System.Xml.XmlDocument]::new()
+        $manifest = $script:ReleaseManifestText `
+            -replace 'Value="\^1\.106\.1"', 'Value="^1.106.10"'
+        $document.LoadXml($manifest)
+
+        $findings = @(Get-ReleaseManifestFindings -Document $document `
+                -Package $script:ReleasePackage -EntryNames $script:ReleaseEntries `
+                -SelectedMetadataEntries $script:SelectedReleaseMetadata)
+
+        $findings |
+            Should -Contain "VSIX manifest engine '^1.106.10' does not match '^1.106.1'"
+    }
+
     It 'Rejects release manifest references absent from the archive' {
         $document = [System.Xml.XmlDocument]::new()
         $manifest = $script:ReleaseManifestText `
@@ -1250,6 +1464,61 @@ Describe 'Committed extension source binding' -Tag 'Unit' {
     }
 }
 
+Describe 'Get-VerifiedVscePath' -Tag 'Unit' {
+    BeforeEach {
+        $publisherPackage = Get-Content -LiteralPath (
+            Join-Path $script:RepositoryRoot 'scripts/extension/marketplace-publisher/package.json'
+        ) -Raw -Encoding utf8 | ConvertFrom-Json
+        $script:ExpectedVsceVersion = [string]$publisherPackage.dependencies.'@vscode/vsce'
+        $fileName = if ($IsWindows) { 'vsce.cmd' } else { 'vsce' }
+        $script:FakeVerifiedVsce = Join-Path (
+            New-Item -Path (Join-Path $TestDrive "verified-vsce-$([guid]::NewGuid().ToString('N'))") `
+                -ItemType Directory -Force
+        ).FullName $fileName
+        New-ArchiveFixtureVsce `
+            -Path $script:FakeVerifiedVsce `
+            -Version $script:ExpectedVsceVersion | Out-Null
+    }
+
+    It 'Resolves an explicit relative path against the repository after Push-Location' {
+        $relativePath = [System.IO.Path]::GetRelativePath(
+            $script:RepositoryRoot,
+            $script:FakeVerifiedVsce
+        )
+        $elsewhere = (New-Item -Path (
+                Join-Path $TestDrive "verified-elsewhere-$([guid]::NewGuid().ToString('N'))"
+            ) -ItemType Directory -Force).FullName
+
+        Push-Location -LiteralPath $elsewhere
+        try {
+            $resolved = Get-VerifiedVscePath `
+                -RepoRoot $script:RepositoryRoot `
+                -VscePath $relativePath
+        }
+        finally {
+            Pop-Location
+        }
+
+        $resolved | Should -BeExactly (Resolve-Path -LiteralPath $script:FakeVerifiedVsce).Path
+    }
+
+    It 'Ignores a stale native exit code when vsce version succeeds' {
+        if ($IsWindows) {
+            & cmd /d /c 'exit 1'
+        }
+        else {
+            & /bin/sh -c 'exit 1'
+        }
+        $LASTEXITCODE | Should -Be 1
+
+        $resolved = Get-VerifiedVscePath `
+            -RepoRoot $script:RepositoryRoot `
+            -VscePath $script:FakeVerifiedVsce
+
+        $resolved | Should -BeExactly (Resolve-Path -LiteralPath $script:FakeVerifiedVsce).Path
+    }
+}
+
 Describe 'Generated extension metadata with pinned vsce' `
     -Tag 'Unit' -Skip:$script:SkipRealVsceTests {
     It 'Resolves relative repository, work, and vsce paths before rendering' {
@@ -1324,6 +1593,118 @@ Describe 'Generated extension metadata with pinned vsce' `
         finally {
             Remove-Item -LiteralPath $workDirectory -Recurse -Force `
                 -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+Describe 'Real two-channel extension packaging' -Tag 'Unit' `
+    -Skip:$script:SkipRealVsceTests {
+    It 'Prepares, packages, and rejects generated-byte drift for Stable and PreRelease' {
+        $worktree = Join-Path $TestDrive "real-packaging-$([guid]::NewGuid().ToString('N'))"
+        $artifacts = Join-Path $TestDrive "real-packaging-artifacts-$([guid]::NewGuid().ToString('N'))"
+        $realVscePath = (Resolve-Path -LiteralPath (
+                Join-Path $script:RepositoryRoot 'node_modules/.bin/vsce'
+            )).Path
+        $commitSha = (& git -C $script:RepositoryRoot rev-parse HEAD).Trim()
+        $addOutput = & git -C $script:RepositoryRoot worktree add `
+            --detach --quiet $worktree $commitSha 2>&1
+        $addExitCode = $LASTEXITCODE
+        if ($addExitCode -ne 0) {
+            throw "git worktree add failed with exit code ${addExitCode}: $($addOutput -join ' ')"
+        }
+        try {
+            New-Item -Path $artifacts -ItemType Directory -Force | Out-Null
+            $extensionDirectory = Join-Path $worktree 'extension'
+            $prepared = Invoke-PrepareExtension `
+                -ExtensionDirectory $extensionDirectory `
+                -RepoRoot $worktree
+            $prepared.Success | Should -BeTrue -Because $prepared.ErrorMessage
+
+            $stable = Invoke-PackageExtension `
+                -ExtensionDirectory $extensionDirectory `
+                -RepoRoot $worktree `
+                -ChangelogPath (Join-Path $worktree 'CHANGELOG.md') `
+                -VscePath $realVscePath
+            $stable.Success | Should -BeTrue -Because $stable.ErrorMessage
+            $stablePath = Join-Path $artifacts 'stable.vsix'
+            Copy-Item -LiteralPath $stable.OutputPath -Destination $stablePath -Force
+
+            $preRelease = Invoke-PackageExtension `
+                -ExtensionDirectory $extensionDirectory `
+                -RepoRoot $worktree `
+                -ChangelogPath (Join-Path $worktree 'CHANGELOG.md') `
+                -PreRelease `
+                -VscePath $realVscePath
+            $preRelease.Success | Should -BeTrue -Because $preRelease.ErrorMessage
+            $preReleasePath = Join-Path $artifacts 'prerelease.vsix'
+            Copy-Item -LiteralPath $preRelease.OutputPath `
+                -Destination $preReleasePath -Force
+
+            foreach ($path in @($stablePath, $preReleasePath)) {
+                $archive = [System.IO.Compression.ZipFile]::OpenRead($path)
+                try {
+                    $readme = $archive.GetEntry('extension/readme.md')
+                    $readme | Should -Not -BeNullOrEmpty
+                    (Get-ZipEntryText -Entry $readme) | Should -Match (
+                        [regex]::Escape(
+                            '[`hve-experimentation`](https://github.com/microsoft/hve-core/blob/main/docs/plugins/hve-experimentation.md)'
+                        )
+                    )
+                }
+                finally {
+                    $archive.Dispose()
+                }
+            }
+
+            $paired = Invoke-ArchiveVerifierProcess `
+                -VsixPath $stablePath `
+                -CompareVsixPath $preReleasePath `
+                -RepoRoot $worktree `
+                -ExpectedCommitSha $commitSha `
+                -VscePath $realVscePath
+            $paired.ExitCode | Should -Be 0 -Because $paired.Output
+
+            $tamperedPath = Join-Path $artifacts 'tampered.vsix'
+            Copy-Item -LiteralPath $stablePath -Destination $tamperedPath -Force
+            $tamperedArchive = [System.IO.Compression.ZipFile]::Open(
+                $tamperedPath,
+                [System.IO.Compression.ZipArchiveMode]::Update
+            )
+            try {
+                $readme = $tamperedArchive.GetEntry('extension/readme.md')
+                $readmeText = Get-ZipEntryText -Entry $readme
+                $readme.Delete()
+                Add-ArchiveZipEntry `
+                    -Archive $tamperedArchive `
+                    -FullName 'extension/readme.md' `
+                    -Bytes ([System.Text.UTF8Encoding]::new($false).GetBytes(
+                            $readmeText + "`nGenerated-byte tamper.`n"
+                        ))
+            }
+            finally {
+                $tamperedArchive.Dispose()
+            }
+
+            $rejected = Invoke-ArchiveVerifierProcess `
+                -VsixPath $tamperedPath `
+                -RepoRoot $worktree `
+                -ExpectedCommitSha $commitSha `
+                -VscePath $realVscePath
+            $rejected.ExitCode | Should -Not -Be 0
+            $rejected.Output |
+                Should -Match 'Archived README differs from freshly rendered vsce\s+output'
+        }
+        finally {
+            if (Test-Path -LiteralPath $artifacts) {
+                Remove-Item -LiteralPath $artifacts -Recurse -Force
+            }
+            if (Test-Path -LiteralPath $worktree) {
+                & git -C $script:RepositoryRoot worktree remove --force $worktree 2>$null |
+                    Out-Null
+                if (Test-Path -LiteralPath $worktree) {
+                    Remove-Item -LiteralPath $worktree -Recurse -Force
+                }
+            }
         }
     }
 }

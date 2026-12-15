@@ -238,12 +238,17 @@ authorization, packaging, and attestation across three jobs:
    PowerShell module caching (`enable-cache: 'false'`), runs channel-neutral
    `Prepare-Extension.ps1`, builds one `.vsix` with `Package-Extension.ps1`
    (passing `-PreRelease` only for PreRelease) using the pinned `vsce`
-   executable, runs unified `Test-ExtensionArchiveMembership.ps1` bound to the
-   event SHA (verifying a clean tracked checkout, committed blob bytes for the
-   independently computed expected inventory, regenerated `package.json` and
-   rendered README/changelog bytes, VSIX manifest XML, and `[Content_Types].xml`
-   in one archive walk), generates per-VSIX and dependency SPDX SBOMs, and
-   uploads a digest-manifested attestation input artifact.
+   executable, and validates the archive in two passes with
+   `Test-ExtensionArchiveMembership.ps1`. First, `Package-Extension.ps1` runs
+   local archive membership verification during packaging before moving the
+   `.vsix` into place. Second, `extension-provenance-signer.yml` resolves the
+   packaged `.vsix` and runs release-mode SHA-bound
+   `Test-ExtensionArchiveMembership.ps1` before SBOM generation, verifying a
+   clean tracked checkout, committed blob bytes for the independently computed
+   expected inventory, regenerated `package.json` and rendered README and
+   changelog bytes, VSIX manifest XML, and `[Content_Types].xml`. The job then
+   generates per-VSIX and dependency SPDX SBOMs and uploads a digest-manifested
+   attestation input artifact.
 3. `attest` depends on `authorize` and `package`, receives the fixed-name VSIX
    and dependency SBOM through digest-checked transfers, and writes build
    provenance and SBOM attestations without checking out source or installing

@@ -804,6 +804,127 @@ Describe 'Full source ownership consolidation' -Tag 'Unit' {
         }
         $result.Parity.FocusedManifestCount | Should -Be $fixture.SourceIds.Count
     }
+
+    It 'Refreshes an existing flat promotion from a legacy base before the selected source' {
+        $fixture = Initialize-FixtureRepository `
+            -Root (Join-Path $TestDrive 'base-then-source-refresh') `
+            -TargetConfig 'release-please-prerelease-config.json' `
+            -TargetManifest '.release-please-prerelease-manifest.json' `
+            -LowSimilarity `
+            -LegacyPreviousLayout
+        $null = Complete-FixturePromotion -Fixture $fixture
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'commit'
+            '--quiet'
+            '-m'
+            'flat normalized promotion'
+        ) | Out-Null
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            '--quiet'
+            'main'
+        ) | Out-Null
+        Set-RepositoryVersion `
+            -RepoRoot $fixture.RepoRoot `
+            -Version '3.3.102' | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'commit'
+            '--quiet'
+            '-m'
+            'refresh legacy release base'
+        ) | Out-Null
+        $baseSha = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            '--quiet'
+            'source'
+        ) | Out-Null
+        Set-Content -LiteralPath (Join-Path $fixture.RepoRoot 'README.md') `
+            -Value '# Refreshed selected source' `
+            -Encoding utf8NoBOM
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @('add', '--all') | Out-Null
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'commit'
+            '--quiet'
+            '-m'
+            'refresh selected source'
+        ) | Out-Null
+        $sourceSha = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            '--quiet'
+            'promotion'
+        ) | Out-Null
+        $baseHead = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+        $baseMerge = Invoke-ReleasePromotionMerge `
+            -RepoRoot $fixture.RepoRoot `
+            -SourceRef $baseSha `
+            -MergeKind Base `
+            -TargetConfig $fixture.TargetConfig `
+            -TargetManifest $fixture.TargetManifest `
+            -ExpectedHeadSha $baseHead
+
+        $baseMerge.Merged | Should -BeTrue
+        Test-Path -LiteralPath (
+            Join-Path $fixture.RepoRoot 'plugins/base/plugin.json'
+        ) | Should -BeTrue
+        Test-Path -LiteralPath (
+            Join-Path $fixture.RepoRoot '.github/plugins/base/plugin.json'
+        ) | Should -BeFalse
+        (Get-Content -LiteralPath (
+                Join-Path $fixture.RepoRoot 'plugins/base/plugin.json'
+            ) -Raw | ConvertFrom-Json).version | Should -BeExactly $fixture.TargetVersion
+
+        $sourceHead = (Invoke-FixtureGit `
+                -Root $fixture.RepoRoot `
+                -Argument @('rev-parse', 'HEAD')).Trim()
+        $sourceMerge = Invoke-ReleasePromotionMerge `
+            -RepoRoot $fixture.RepoRoot `
+            -SourceRef $sourceSha `
+            -MergeKind Source `
+            -TargetConfig $fixture.TargetConfig `
+            -TargetManifest $fixture.TargetManifest `
+            -ExpectedHeadSha $sourceHead
+        $sourceMerge.Merged | Should -BeTrue
+
+        Invoke-FixtureGit -Root $fixture.RepoRoot -Argument @(
+            'checkout'
+            $sourceSha
+            '--'
+            'package.json'
+            'package-lock.json'
+            'extension/templates/package.template.json'
+            'plugin.json'
+            '.github/plugin/marketplace.json'
+        ) | Out-Null
+        Set-RepositoryVersion `
+            -RepoRoot $fixture.RepoRoot `
+            -Version $fixture.TargetVersion | Out-Null
+        $sync = Invoke-PluginManifestSync -RepoRoot $fixture.RepoRoot
+        $sync.Violations | Should -HaveCount 0
+        $parity = Assert-ReleasePromotionParity `
+            -RepoRoot $fixture.RepoRoot `
+            -SourceSha $sourceSha `
+            -TargetConfig $fixture.TargetConfig `
+            -TargetManifest $fixture.TargetManifest `
+            -TargetVersion $fixture.TargetVersion
+
+        $parity.SourceSha | Should -BeExactly $sourceSha
+        Get-Content -LiteralPath (
+            Join-Path $fixture.RepoRoot 'README.md'
+        ) -Raw | Should -Be "# Refreshed selected source`n"
+    }
 }
 
 Describe 'Focused and non-release conflict rejection' -Tag 'Unit' {
@@ -1147,5 +1268,22 @@ Describe 'Assert-ReleasePromotionParity rejection' -Tag 'Unit' {
                 -TargetManifest $script:ParityFixture.TargetManifest `
                 -TargetVersion $script:ParityFixture.TargetVersion
         } | Should -Throw '*beyond top-level version*'
+    }
+
+    It 'Rejects a focused manifest mode change' {
+        Invoke-FixtureGit -Root $script:ParityFixture.RepoRoot -Argument @(
+            'update-index'
+            '--chmod=+x'
+            'plugins/base/plugin.json'
+        ) | Out-Null
+
+        {
+            Assert-ReleasePromotionParity `
+                -RepoRoot $script:ParityFixture.RepoRoot `
+                -SourceSha $script:ParityFixture.SourceSha `
+                -TargetConfig $script:ParityFixture.TargetConfig `
+                -TargetManifest $script:ParityFixture.TargetManifest `
+                -TargetVersion $script:ParityFixture.TargetVersion
+        } | Should -Throw '*Focused manifest index mode differs from selected source*'
     }
 }

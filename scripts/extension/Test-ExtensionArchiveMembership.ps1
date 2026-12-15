@@ -23,6 +23,7 @@
     package metadata is regenerated and verified.
 .PARAMETER ReleaseMode
     Enables release-only manifest, content-type, and generated-file checks.
+    Requires ExpectedCommitSha.
 .PARAMETER VerifyGenerated
     Regenerates package metadata and rendered Markdown for comparison.
 .PARAMETER VscePath
@@ -1063,8 +1064,15 @@ function Get-VerifiedVscePath {
         throw "Pinned vsce $expected is unavailable"
     }
     $candidate = [System.IO.Path]::GetFullPath($candidate)
-    $actual = (& $candidate --version 2>$null | Select-Object -First 1).Trim()
-    if ($LASTEXITCODE -ne 0 -or $actual -cne $expected) {
+    $versionOutput = @(& $candidate --version 2>&1)
+    $exitCode = $LASTEXITCODE
+    $actual = if ($versionOutput.Count -gt 0) {
+        ([string]$versionOutput[0]).Trim()
+    }
+    else {
+        ''
+    }
+    if ($exitCode -ne 0 -or $actual -cne $expected) {
         throw "vsce version '$actual' does not match the verified pin '$expected'"
     }
     return (Resolve-Path -LiteralPath $candidate).ProviderPath
@@ -1206,10 +1214,27 @@ function Get-ReleaseManifestFindings {
     )
 
     $findings = @()
-    $identity = $Document.SelectSingleNode("//*[local-name()='Identity']")
-    if ($null -eq $identity) {
-        return [string[]]@('VSIX manifest is missing Identity')
+    $root = $Document.DocumentElement
+    if ($null -eq $root -or $root.LocalName -cne 'PackageManifest') {
+        $rootName = if ($root) { $root.LocalName } else { '' }
+        return [string[]]@(
+            "VSIX manifest root '$rootName' must be PackageManifest"
+        )
     }
+    $metadataNodes = @($root.SelectNodes("./*[local-name()='Metadata']"))
+    if ($metadataNodes.Count -ne 1) {
+        return [string[]]@(
+            "VSIX manifest must contain exactly one PackageManifest/Metadata element; found $($metadataNodes.Count)"
+        )
+    }
+    $metadata = $metadataNodes[0]
+    $identities = @($metadata.SelectNodes("./*[local-name()='Identity']"))
+    if ($identities.Count -ne 1) {
+        return [string[]]@(
+            "VSIX manifest must contain exactly one PackageManifest/Metadata/Identity element; found $($identities.Count)"
+        )
+    }
+    $identity = $identities[0]
     foreach ($attribute in @('Id', 'Publisher', 'Version')) {
         $expected = switch ($attribute) {
             'Id' { [string]$Package['name'] }
@@ -1222,32 +1247,21 @@ function Get-ReleaseManifestFindings {
         }
     }
 
-    $installation = $Document.SelectSingleNode("//*[local-name()='Installation']")
+    $installation = $root.SelectSingleNode("./*[local-name()='Installation']")
     if ($null -eq $installation) {
         $findings += 'VSIX manifest is missing Installation'
     }
     $engine = [string]$Package['engines']['vscode']
-    $engineProperty = $Document.SelectSingleNode(
-        "//*[local-name()='Property' and @Id='Microsoft.VisualStudio.Code.Engine']"
-    )
-    $installationTargets = @($Document.SelectNodes(
-            "//*[local-name()='InstallationTarget' and @Id='Microsoft.VisualStudio.Code']"
+    $engineProperties = @($metadata.SelectNodes(
+            "./*[local-name()='Properties']/*[local-name()='Property' and @Id='Microsoft.VisualStudio.Code.Engine']"
         ))
-    if ($null -ne $engineProperty) {
-        if ($engineProperty.GetAttribute('Value') -cne $engine) {
-            $findings += "VSIX manifest engine '$($engineProperty.GetAttribute('Value'))' does not match '$engine'"
-        }
-    }
-    elseif ($installationTargets.Count -eq 0) {
-        $findings += 'VSIX manifest is missing a VS Code installation target or engine property'
+    if ($engineProperties.Count -ne 1) {
+        $findings += "VSIX manifest must contain exactly one Microsoft.VisualStudio.Code.Engine property under PackageManifest/Metadata/Properties; found $($engineProperties.Count)"
     }
     else {
-        $minimum = [regex]::Match($engine, '\d+\.\d+\.\d+').Value
-        if ([string]::IsNullOrEmpty($minimum) -or
-            @($installationTargets | Where-Object {
-                    $_.GetAttribute('Version') -clike "*$minimum*"
-                }).Count -eq 0) {
-            $findings += "VSIX manifest installation target is not compatible with '$engine'"
+        $engineProperty = $engineProperties[0]
+        if ($engineProperty.GetAttribute('Value') -cne $engine) {
+            $findings += "VSIX manifest engine '$($engineProperty.GetAttribute('Value'))' does not match '$engine'"
         }
     }
 
@@ -1536,6 +1550,9 @@ function Test-ExtensionArchiveMembership {
         [string]$VscePath = ''
     )
 
+    if ($ReleaseMode -and [string]::IsNullOrWhiteSpace($ExpectedCommitSha)) {
+        throw 'ReleaseMode requires a non-empty ExpectedCommitSha'
+    }
     $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
     if (-not [System.IO.Path]::IsPathRooted($VsixPath)) {
         $VsixPath = Join-Path (Get-Location).Path $VsixPath
@@ -1881,7 +1898,7 @@ function Test-ExtensionArchiveMembership {
                 )
                 $generated = Get-GeneratedExtensionHashes -RepoRoot $RepoRoot `
                     -WorkDirectory $generatedWorkDirectory -VscePath $verifiedVscePath `
-                    -IncludeChangelog:$RequireChangelog
+                    -IncludeChangelog:$selectedMetadataEntries.ContainsKey('Changelog')
                 if ($archiveEntryHashes.ContainsKey('extension/package.json') -and
                     $archiveEntryHashes['extension/package.json'] -cne $generated.Package) {
                     $findings += 'Archived extension/package.json differs from freshly prepared output'
@@ -1890,7 +1907,7 @@ function Test-ExtensionArchiveMembership {
                     $archiveEntryHashes[$selectedMetadataEntries['Readme']] -cne $generated.Readme) {
                     $findings += 'Archived README differs from freshly rendered vsce output'
                 }
-                if ($RequireChangelog -and $selectedMetadataEntries.ContainsKey('Changelog') -and
+                if ($selectedMetadataEntries.ContainsKey('Changelog') -and
                     $archiveEntryHashes[$selectedMetadataEntries['Changelog']] -cne $generated.Changelog) {
                     $findings += 'Archived changelog differs from freshly rendered vsce output'
                 }
@@ -1986,6 +2003,9 @@ function Compare-ExtensionChannelArchives {
         [string]$VscePath = ''
     )
 
+    if ($ReleaseMode -and [string]::IsNullOrWhiteSpace($ExpectedCommitSha)) {
+        throw 'ReleaseMode requires a non-empty ExpectedCommitSha'
+    }
     $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
     if (-not [System.IO.Path]::IsPathRooted($StableVsixPath)) {
         $StableVsixPath = Join-Path (Get-Location).Path $StableVsixPath

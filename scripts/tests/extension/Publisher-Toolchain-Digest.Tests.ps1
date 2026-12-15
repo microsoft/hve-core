@@ -142,7 +142,13 @@ BeforeAll {
 
         $stepPath = Join-Path $WorkingDirectory 'step.sh'
         [IO.File]::WriteAllText($stepPath, ($Body -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
+        $previousEnvironment = @{}
         foreach ($name in $Environment.Keys) {
+            $existing = [Environment]::GetEnvironmentVariable($name)
+            $previousEnvironment[$name] = [pscustomobject]@{
+                Exists = $null -ne $existing
+                Value = $existing
+            }
             Set-Item -Path "Env:$name" -Value ([string]$Environment[$name])
         }
         try {
@@ -158,7 +164,12 @@ BeforeAll {
             }
         } finally {
             foreach ($name in $Environment.Keys) {
-                Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+                if ($previousEnvironment[$name].Exists) {
+                    Set-Item -Path "Env:$name" -Value $previousEnvironment[$name].Value
+                }
+                else {
+                    Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+                }
             }
         }
     }
@@ -230,12 +241,20 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
     }
 
     It 'Passes when the committed digest matches the tree' -Skip:$script:SkipShellTests {
-        Set-Content -LiteralPath $script:Committed -Value $script:Digest
+        [IO.File]::WriteAllText(
+            $script:Committed,
+            "$($script:Digest)`n",
+            [Text.UTF8Encoding]::new($false)
+        )
         (Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed).ExitCode | Should -Be 0
     }
 
     It 'Fails and reports both digests when the committed digest differs' -Skip:$script:SkipShellTests {
-        Set-Content -LiteralPath $script:Committed -Value ('0' * 64)
+        [IO.File]::WriteAllText(
+            $script:Committed,
+            ('0' * 64),
+            [Text.UTF8Encoding]::new($false)
+        )
         $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'does not match'
@@ -243,7 +262,11 @@ Describe 'Publisher toolchain digest comparison' -Tag 'Unit' {
     }
 
     It 'Rejects a committed value that is not a SHA-256 digest' -Skip:$script:SkipShellTests {
-        Set-Content -LiteralPath $script:Committed -Value 'not-a-digest'
+        [IO.File]::WriteAllText(
+            $script:Committed,
+            'not-a-digest',
+            [Text.UTF8Encoding]::new($false)
+        )
         $result = Invoke-DigestScript -Root $script:Tree -ExpectedFile $script:Committed
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'does not hold a SHA-256 digest'
@@ -317,5 +340,77 @@ Describe 'Publisher toolchain digest gate' -Tag 'Unit' {
         $rejected = Invoke-StepBody -Body $body -WorkingDirectory $root -Environment $environment
         $rejected.ExitCode | Should -Not -Be 0
         $rejected.Output | Should -Match 'does not match the committed digest'
+    }
+
+    It 'Rejects a raw API digest containing two trailing LFs' `
+        -Skip:(-not $script:BashCommand -or -not (
+            Get-Command jq -CommandType Application -ErrorAction SilentlyContinue
+        )) {
+        $publish = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
+        $step = @($publish['jobs']['validate-inputs']['steps'] |
+                Where-Object { $_['name'] -eq 'Validate publication inputs' }) |
+            Select-Object -First 1
+        $step | Should -Not -BeNullOrEmpty
+        $digest = '4e0522f85a013e30c8fc16d7c8f026b966559c6e4be38a68f0c4ba272df67949'
+        $root = Join-Path $TestDrive "raw-digest-$([guid]::NewGuid().ToString('N'))"
+        $bin = Join-Path $root 'bin'
+        $runnerTemp = Join-Path $root 'runner-temp'
+        New-Item -Path $bin -ItemType Directory -Force | Out-Null
+        New-Item -Path $runnerTemp -ItemType Directory -Force | Out-Null
+        $responsePath = Join-Path $root 'toolchain-response'
+        $fakeGh = Join-Path $bin 'gh'
+        $fakeGhContent = @'
+#!/bin/sh
+case "$*" in
+  *"/git/ref/tags/"*)
+    printf '%s' '{"ref":"refs/tags/v2.4.6","object":{"type":"commit","sha":"1111111111111111111111111111111111111111"}}'
+    ;;
+  *"/git/ref/heads/main"*)
+    printf '%s' '{"ref":"refs/heads/main","object":{"type":"commit","sha":"2222222222222222222222222222222222222222"}}'
+    ;;
+  *"/contents/scripts/extension/marketplace-publisher/toolchain.sha256?ref="*)
+    cat "$TOOLCHAIN_RESPONSE"
+    ;;
+  *)
+    exit 2
+    ;;
+esac
+'@
+        [IO.File]::WriteAllText(
+            $fakeGh,
+            $fakeGhContent,
+            [Text.UTF8Encoding]::new($false)
+        )
+        chmod +x $fakeGh
+        $environment = @{
+            GH_TOKEN = 'fixture-token'
+            INPUT_TAG = 'v2.4.6'
+            INPUT_PRE_RELEASE = 'false'
+            REPOSITORY = 'microsoft/hve-core'
+            RUNNER_TEMP = $runnerTemp
+            GITHUB_OUTPUT = Join-Path $root 'github-output'
+            PATH = "$bin$([IO.Path]::PathSeparator)$env:PATH"
+            TOOLCHAIN_RESPONSE = $responsePath
+        }
+
+        [IO.File]::WriteAllText(
+            $responsePath,
+            "$digest`n",
+            [Text.UTF8Encoding]::new($false)
+        )
+        $accepted = Invoke-StepBody -Body ([string]$step['run']) `
+            -WorkingDirectory $root -Environment $environment
+        $accepted.ExitCode | Should -Be 0 -Because $accepted.Output
+
+        [IO.File]::WriteAllText(
+            $responsePath,
+            "$digest`n`n",
+            [Text.UTF8Encoding]::new($false)
+        )
+        $rejected = Invoke-StepBody -Body ([string]$step['run']) `
+            -WorkingDirectory $root -Environment $environment
+
+        $rejected.ExitCode | Should -Not -Be 0
+        $rejected.Output | Should -Match 'Committed publisher toolchain digest is missing or malformed'
     }
 }

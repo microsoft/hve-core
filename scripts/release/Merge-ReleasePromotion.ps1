@@ -1057,10 +1057,28 @@ function Invoke-ReleasePromotionMerge {
                 if (-not $stageState.ByPath.TryGetValue($path, [ref]$stages)) {
                     throw "Focused manifest base conflict has no unmerged stage entries: $path"
                 }
-                if (-not (Test-GitObjectPath `
-                            -RepoRoot $RepoRoot `
-                            -CommitSha $refSha `
-                            -Path $path)) {
+                $incomingPath = if (Test-GitObjectPath `
+                        -RepoRoot $RepoRoot `
+                        -CommitSha $refSha `
+                        -Path $path) {
+                    $path
+                }
+                elseif ($stages.Contains(3) -and
+                    $path.StartsWith('plugins/', [System.StringComparison]::Ordinal)) {
+                    $legacyPath = ".github/$path"
+                    if (-not (Test-GitObjectPath `
+                                -RepoRoot $RepoRoot `
+                                -CommitSha $refSha `
+                                -Path $legacyPath)) {
+                        throw "Focused manifest stage 3 has no matching base path: $path"
+                    }
+                    $legacyPath
+                }
+                else {
+                    ''
+                }
+
+                if (-not $incomingPath) {
                     if (-not $stages.Contains(1) -or -not $stages.Contains(2)) {
                         throw "Focused manifest base deletion lacks stage 1 or stage 2: $path"
                     }
@@ -1082,6 +1100,14 @@ function Invoke-ReleasePromotionMerge {
                     if (-not $stages.Contains(1) -or -not $stages.Contains(3)) {
                         throw "Focused manifest base conflict lacks stage 1 or stage 3: $path"
                     }
+                    $incomingBlobSha = (Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
+                            'rev-parse'
+                            '--verify'
+                            "${refSha}:$incomingPath"
+                        )).Trim()
+                    if ($stages[3].Sha -cne $incomingBlobSha) {
+                        throw "Focused manifest stage 3 does not match incoming base path $incomingPath`: $path"
+                    }
                     $baseContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[1].Sha
                     $theirsContent = Get-GitBlobContent -RepoRoot $RepoRoot -Object $stages[3].Sha
                     if (-not (Test-JsonEqualWithoutVersion `
@@ -1094,6 +1120,9 @@ function Invoke-ReleasePromotionMerge {
                             -RepoRoot $RepoRoot `
                             -CommitSha $currentHeadSha `
                             -Path $path) {
+                        if (-not $stages.Contains(2)) {
+                            throw "Focused manifest base conflict lacks stage 2: $path"
+                        }
                         [void](Get-GitCommandOutput -RepoRoot $RepoRoot -Argument @(
                                 'checkout'
                                 '--ours'

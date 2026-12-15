@@ -7,6 +7,50 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot 'ExtensionTestFixtures.psm1') -Force
     $script:PackageScriptPath = (Resolve-Path (Join-Path $PSScriptRoot '../../extension/Package-Extension.ps1')).Path
 
+    function New-TransactionFakeVsceExecutable {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$Path,
+
+            [Parameter(Mandatory = $true)]
+            [string]$Version,
+
+            [Parameter(Mandatory = $false)]
+            [int]$ExitCode = 0,
+
+            [Parameter(Mandatory = $false)]
+            [string]$Content = 'fixture vsix'
+        )
+
+        $script = @(
+            '#!/bin/sh'
+            'if [ "$1" = "--version" ]; then'
+            "  echo $Version"
+            '  exit 0'
+            'fi'
+            'printf "%s\n" "$@" > vsce-args.txt'
+            'cp package.json vsce-observed-package.json'
+            'cp README.md vsce-observed-readme.md'
+            'output='
+            'while [ "$#" -gt 0 ]; do'
+            '  if [ "$1" = "--out" ]; then'
+            '    shift'
+            '    output="$1"'
+            '  fi'
+            '  shift'
+            'done'
+            '[ -n "$output" ] || exit 90'
+            "printf '%s' `"$Content`" > `"`$output`""
+            "exit $ExitCode"
+            ''
+        ) -join "`n"
+        Set-FixtureFile -Path $Path -Value $script
+        chmod +x $Path
+        return (Resolve-Path -LiteralPath $Path).Path
+    }
+
     function Get-OrdinalSorted {
         <#
         .SYNOPSIS
@@ -203,6 +247,41 @@ Describe 'Get-PinnedVsceCommand' -Tag 'Unit' -Skip:$IsWindows {
         $result.Command | Should -BeExactly $publisher
     }
 
+    It 'Resolves an explicit relative path against the repository after Push-Location' {
+        $publisher = New-FakeVsceExecutable `
+            -Path (Join-Path $script:VsceFixture.RepoRoot 'publisher/node_modules/.bin/vsce') `
+            -Version '3.9.2'
+        $elsewhere = (New-Item -Path (
+                Join-Path $TestDrive "elsewhere-$([guid]::NewGuid().ToString('N'))"
+            ) -ItemType Directory -Force).FullName
+
+        Push-Location -LiteralPath $elsewhere
+        try {
+            $result = Get-PinnedVsceCommand `
+                -RepoRoot $script:VsceFixture.RepoRoot `
+                -VscePath 'publisher/node_modules/.bin/vsce'
+        }
+        finally {
+            Pop-Location
+        }
+
+        $result.IsAvailable | Should -BeTrue
+        $result.Command | Should -BeExactly $publisher
+    }
+
+    It 'Ignores a stale native exit code when vsce version succeeds' {
+        New-FakeVsceExecutable `
+            -Path (Join-Path $script:VsceFixture.RepoRoot 'node_modules/.bin/vsce') `
+            -Version '3.9.2' | Out-Null
+        & /bin/sh -c 'exit 1'
+        $LASTEXITCODE | Should -Be 1
+
+        $result = Get-PinnedVsceCommand -RepoRoot $script:VsceFixture.RepoRoot
+
+        $result.IsAvailable | Should -BeTrue
+        $result.ActualVersion | Should -BeExactly '3.9.2'
+    }
+
     It 'Does not fall back when an explicitly requested publisher vsce is missing' {
         New-FakeVsceExecutable -Path (
             Join-Path $script:VsceFixture.RepoRoot 'node_modules/.bin/vsce'
@@ -304,7 +383,9 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
 
     Context 'when vsce exits non-zero' {
         BeforeEach {
-            New-FakeVsceExecutable -Path (Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce') -Version '3.9.2' -ExitCode 3 | Out-Null
+            New-TransactionFakeVsceExecutable -Path (
+                Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce'
+            ) -Version '3.9.2' -ExitCode 3 | Out-Null
             $script:FailureResult = Invoke-PackageExtension -ExtensionDirectory $script:RunFixture.ExtensionDirectory `
                 -RepoRoot $script:RunFixture.RepoRoot
         }
@@ -325,6 +406,8 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
             }
             Get-Content -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'README.md') -Raw | Should -BeExactly "# Canonical README`n"
             Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'README.md.bak') | Should -BeFalse
+            @(Get-ChildItem -LiteralPath $script:RunFixture.ExtensionDirectory `
+                    -Filter '*.tmp-*.vsix' -File -Force) | Should -HaveCount 0
         }
     }
 
@@ -349,8 +432,9 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
 
     Context 'when packaging succeeds' {
         BeforeEach {
-            New-FakeVsceExecutable -Path (Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce') `
-                -Version '3.9.2' -VsixName 'hve-sample-2.0.0-dev.7.vsix' | Out-Null
+            New-TransactionFakeVsceExecutable -Path (
+                Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce'
+            ) -Version '3.9.2' | Out-Null
             $script:SuccessResult = Invoke-PackageExtension -ExtensionDirectory $script:RunFixture.ExtensionDirectory `
                 -RepoRoot $script:RunFixture.RepoRoot -Version '2.0.0' -DevPatchNumber '7' -PreRelease
         }
@@ -362,14 +446,19 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
         }
 
         It 'Passes deterministic pre-release arguments to vsce' {
-            @(Get-Content -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory 'vsce-args.txt')) |
-                Should -Be @(
-                    'package'
-                    '--no-dependencies'
-                    '--ignoreFile'
-                    'templates/vsix.vscodeignore'
-                    '--pre-release'
-                )
+            $arguments = @(Get-Content -LiteralPath (
+                    Join-Path $script:RunFixture.ExtensionDirectory 'vsce-args.txt'
+                ))
+            $arguments | Should -Be @(
+                'package'
+                '--no-dependencies'
+                '--ignoreFile'
+                'templates/vsix.vscodeignore'
+                '--out'
+                $arguments[5]
+                '--pre-release'
+            )
+            $arguments[5] | Should -Match '\.hve-sample-2\.0\.0-dev\.7\.tmp-[0-9a-f]{32}\.vsix$'
         }
 
         It 'Applies the development version to the manifest vsce reads' {
@@ -405,7 +494,9 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
 
         It 'Verifies the produced archive exactly once before publishing CI outputs' {
             Should -Invoke Invoke-ExtensionArchiveVerification -Times 1 -Exactly -ParameterFilter {
-                $VsixPath -eq $script:SuccessResult.OutputPath -and $RepoRoot -eq $script:RunFixture.RepoRoot
+                $VsixPath -match '\.hve-sample-2\.0\.0-dev\.7\.tmp-[0-9a-f]{32}\.vsix$' -and
+                $VsixPath -ne $script:SuccessResult.OutputPath -and
+                $RepoRoot -eq $script:RunFixture.RepoRoot
             }
         }
 
@@ -414,13 +505,23 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
                 Test-Path -LiteralPath (Join-Path $script:RunFixture.ExtensionDirectory $directory) | Should -BeFalse
             }
             Test-Path -LiteralPath $script:SuccessResult.OutputPath -PathType Leaf | Should -BeTrue
+            @(Get-ChildItem -LiteralPath $script:RunFixture.ExtensionDirectory `
+                    -Filter '*.tmp-*.vsix' -File -Force) | Should -HaveCount 0
         }
     }
 
     Context 'when archive verification fails' {
         BeforeEach {
-            New-FakeVsceExecutable -Path (Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce') `
-                -Version '3.9.2' -VsixName 'hve-sample-invalid.vsix' | Out-Null
+            New-TransactionFakeVsceExecutable -Path (
+                Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce'
+            ) -Version '3.9.2' -Content 'invalid transaction vsix' | Out-Null
+            $script:FutureVsixPath = Join-Path $script:RunFixture.ExtensionDirectory 'future-prior.vsix'
+            [IO.File]::WriteAllText(
+                $script:FutureVsixPath,
+                'future prior',
+                [Text.UTF8Encoding]::new($false)
+            )
+            (Get-Item -LiteralPath $script:FutureVsixPath).LastWriteTimeUtc = [datetime]::UtcNow.AddYears(10)
             Mock Invoke-ExtensionArchiveVerification { throw 'Archive verification rejected fixture' }
             $script:VerificationFailure = Invoke-PackageExtension `
                 -ExtensionDirectory $script:RunFixture.ExtensionDirectory `
@@ -436,10 +537,57 @@ Describe 'Invoke-PackageExtension' -Tag 'Unit' -Skip:$IsWindows {
             Should -Invoke Set-CIOutput -Times 0 -Exactly
         }
 
-        It 'Removes the invalid archive' {
+        It 'Preserves the future-dated prior archive and removes only the transaction file' {
+            Test-Path -LiteralPath $script:FutureVsixPath -PathType Leaf | Should -BeTrue
+            Get-Content -LiteralPath $script:FutureVsixPath -Raw |
+                Should -BeExactly 'future prior'
+            @(Get-ChildItem -LiteralPath $script:RunFixture.ExtensionDirectory `
+                    -Filter '*.tmp-*.vsix' -File -Force) | Should -HaveCount 0
             Test-Path -LiteralPath (
-                Join-Path $script:RunFixture.ExtensionDirectory 'hve-sample-invalid.vsix'
+                Join-Path $script:RunFixture.ExtensionDirectory 'hve-sample-1.2.3.vsix'
             ) | Should -BeFalse
+        }
+    }
+
+    Context 'when a future-dated prior archive exists beside a successful build' {
+        BeforeEach {
+            $script:FutureVsixPath = Join-Path $script:RunFixture.ExtensionDirectory 'future-prior.vsix'
+            [IO.File]::WriteAllText(
+                $script:FutureVsixPath,
+                'invalid future prior',
+                [Text.UTF8Encoding]::new($false)
+            )
+            (Get-Item -LiteralPath $script:FutureVsixPath).LastWriteTimeUtc = [datetime]::UtcNow.AddYears(10)
+            New-TransactionFakeVsceExecutable -Path (
+                Join-Path $script:RunFixture.RepoRoot 'node_modules/.bin/vsce'
+            ) -Version '3.9.2' -Content 'new valid archive' | Out-Null
+            Mock Invoke-ExtensionArchiveVerification {
+                Get-Content -LiteralPath $VsixPath -Raw | Should -BeExactly 'new valid archive'
+            }
+            $script:FutureSuccess = Invoke-PackageExtension `
+                -ExtensionDirectory $script:RunFixture.ExtensionDirectory `
+                -RepoRoot $script:RunFixture.RepoRoot
+        }
+
+        It 'Verifies the transaction archive and atomically moves it into the final name' {
+            $script:FutureSuccess.Success | Should -BeTrue
+            $script:FutureSuccess.OutputPath | Should -BeExactly (
+                Join-Path $script:RunFixture.ExtensionDirectory 'hve-sample-1.2.3.vsix'
+            )
+            Get-Content -LiteralPath $script:FutureSuccess.OutputPath -Raw |
+                Should -BeExactly 'new valid archive'
+            Should -Invoke Invoke-ExtensionArchiveVerification -Times 1 -Exactly -ParameterFilter {
+                $VsixPath -ne $script:FutureVsixPath -and
+                $VsixPath -match '\.hve-sample-1\.2\.3\.tmp-[0-9a-f]{32}\.vsix$'
+            }
+        }
+
+        It 'Leaves the future-dated prior archive untouched' {
+            Test-Path -LiteralPath $script:FutureVsixPath -PathType Leaf | Should -BeTrue
+            Get-Content -LiteralPath $script:FutureVsixPath -Raw |
+                Should -BeExactly 'invalid future prior'
+            @(Get-ChildItem -LiteralPath $script:RunFixture.ExtensionDirectory `
+                    -Filter '*.tmp-*.vsix' -File -Force) | Should -HaveCount 0
         }
     }
 }
