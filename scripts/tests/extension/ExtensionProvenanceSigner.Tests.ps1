@@ -220,7 +220,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
     It 'Has one caller pinned to the merged signer revision' {
         $Callers = @(Get-ChildItem -LiteralPath (Join-Path $script:RepositoryRoot '.github/workflows') -Filter '*.yml' |
                 Where-Object { $_.FullName -ne $script:SignerPath } |
-                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# snapshot-20261207\s*$')
+                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@a2f0596280bff57996c534091194cbc92e73a472\s+# snapshot-20261215\s*$')
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
     }

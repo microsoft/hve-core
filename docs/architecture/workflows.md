@@ -3,7 +3,7 @@ title: Build Workflows
 description: GitHub Actions CI/CD pipeline architecture for validation, security, and release automation
 sidebar_position: 3
 author: WilliamBerryiii
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ms.topic: overview
 keywords:
   - github actions
@@ -364,7 +364,7 @@ SBOM generation. Its dependent privileged `attest` job receives the fixed-name
 VSIX and dependency SBOM through digest-checked transfers without installing
 dependencies or packaging the extension. No job both packages and signs.
 Production `release-vsix-publish.yml` stays pinned to immutable signer
-`fc6017fd30d827d1fcc2182235709190435a44f3` until a reviewed pin rotation after
+`a2f0596280bff57996c534091194cbc92e73a472` until a reviewed pin rotation after
 an eligible signer commit lands on `main`.
 
 Verification is cryptographic first, then semantic and fail closed. GitHub CLI

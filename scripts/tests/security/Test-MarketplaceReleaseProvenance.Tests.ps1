@@ -302,6 +302,8 @@ Describe 'Read-VersionAllowlist and Read-AcceptedSigner' -Tag 'Unit' {
         @($signers | ForEach-Object { $_.Digests }) | Should -Contain $script:SignerDigest
         @($signers | ForEach-Object { $_.Digests }) |
             Should -Contain 'fc6017fd30d827d1fcc2182235709190435a44f3'
+        @($signers | ForEach-Object { $_.Digests }) |
+            Should -Contain 'a2f0596280bff57996c534091194cbc92e73a472'
     }
 
     It 'accepts the signer digest that the publish workflow pins' {
