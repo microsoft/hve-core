@@ -58,7 +58,6 @@ timeout-minutes: 15
 checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
-    .github/plugins/delivery/instructions/coding-standards/
     .github/plugins/delivery/instructions/hve-core/
     .github/instructions/
     .devcontainer/

@@ -111,9 +111,6 @@ Describe 'Test-CopyrightHeaders Guidance Alignment' -Tag 'Unit' {
 
         $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
         $script:GuidanceFiles = @(
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/bash/bash.instructions.md')
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/powershell.instructions.md')
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/pester.instructions.md')
             (Join-Path $repoRoot 'docs/contributing/copyright-headers.md')
         )
         $script:CanonicalHeaderLines = Get-CanonicalHeaderLines -CommentPrefix '#'

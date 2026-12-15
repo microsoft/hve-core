@@ -102,41 +102,42 @@ GitHub Agentic Workflow markdown files (`issue-triage.md`, `backlog-groom.md`, `
 
 Individual validation workflows called by orchestration workflows:
 
-| Workflow                              | Purpose                                                               | npm Script                                                     |
-|---------------------------------------|-----------------------------------------------------------------------|----------------------------------------------------------------|
-| `markdown-lint.yml`                   | Markdownlint validation                                               | `npm run lint:md`                                              |
-| `spell-check.yml`                     | cspell dictionary check                                               | `npm run spell-check`                                          |
-| `frontmatter-validation.yml`          | AI artifact frontmatter schemas                                       | `npm run lint:frontmatter`                                     |
-| `markdown-link-check.yml`             | Broken link detection                                                 | `npm run lint:md-links`                                        |
-| `link-lang-check.yml`                 | Link language validation                                              | `npm run lint:links`                                           |
-| `workflow-validation-scan.yml`        | Workflow and composite action validation                              | `npm run lint:workflows`                                       |
-| `zizmor-scan.yml`                     | zizmor `pedantic` audit of workflows and actions, gated by exceptions | `npm run lint:zizmor`                                          |
-| `ps-script-analyzer.yml`              | PowerShell static analysis                                            | `npm run lint:ps`                                              |
-| `table-format.yml`                    | Markdown table formatting                                             | `npm run format:tables`                                        |
-| `typescript-check.yml`                | TypeScript type checking                                              | `npm run lint:ts`                                              |
-| `pester-tests.yml`                    | PowerShell unit tests                                                 | `npm run test:ps`                                              |
-| `skill-validation.yml`                | Skill structure validation                                            | `npm run validate:skills`                                      |
-| `dependency-pinning-scan.yml`         | Dependency pinning validation                                         | N/A (PowerShell direct)                                        |
-| `sha-staleness-check.yml`             | SHA reference freshness*                                              | N/A (PowerShell direct)                                        |
-| `codeql-analysis.yml`                 | CodeQL security scanning and threshold gate*                          | `npm run security:codeql-gate` (gate only)                     |
-| `dependency-review.yml`               | Dependency vulnerability review*                                      | N/A (GitHub native)                                            |
-| `gh-code-scanning.yml`                | Code scanning alert and exception status retrieval                    | N/A (PowerShell direct)                                        |
-| `create-gh-code-scanning-issues.yml`  | File code scanning issues and follow up on tracked exceptions         | N/A (bash + gh CLI direct)                                     |
-| `extension-provenance-signer.yml`     | Split VSIX packaging, attestation, and upload                         | N/A                                                            |
-| `copyright-headers.yml`               | Copyright header validation                                           | `npm run validate:copyright`                                   |
-| `gitleaks-scan.yml`                   | Secret detection scanning                                             | N/A (gitleaks direct)                                          |
-| `plugin-validation.yml`               | Plugin manifest, locator, and hook validation                         | `npm run plugin:validate`                                      |
-| `extension-marketplace-publish.yml`   | Extension marketplace publishing                                      | N/A                                                            |
-| `python-lint.yml`                     | Python lint and format checks (ruff)                                  | `npm run lint:py`                                              |
-| `pytest-tests.yml`                    | Python unit tests                                                     | `npm run test:py`                                              |
-| `pip-audit.yml`                       | Python dependency auditing                                            | N/A (pip-audit direct)                                         |
-| `fuzz-tests.yml`                      | Python fuzz testing                                                   | N/A (pytest direct)                                            |
-| `docusaurus-tests.yml`                | Docusaurus test suite                                                 | N/A (npm test)                                                 |
-| `ai-artifact-validation.yml`          | AI artifact structure and path portability validation                 | `npm run lint:artifact-portability`, `npm run lint:asset-docs` |
-| `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                                       | `npm run validate:devcontainer-lockfile`                       |
-| `action-version-consistency-scan.yml` | Action version consistency                                            | `npm run lint:version-consistency`                             |
-| `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions against the manifest            | `npm run lint:tool-version-consistency`                        |
-| `action-pin-provenance-scan.yml`      | Action pin comments and commits against upstream tags                 | `npm run lint:action-pin-provenance`                           |
+| Workflow                              | Purpose                                                               | npm Script                                                                                      |
+|---------------------------------------|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| `markdown-lint.yml`                   | Markdownlint validation                                               | `npm run lint:md`                                                                               |
+| `spell-check.yml`                     | cspell dictionary check                                               | `npm run spell-check`                                                                           |
+| `frontmatter-validation.yml`          | AI artifact frontmatter schemas                                       | `npm run lint:frontmatter`                                                                      |
+| `markdown-link-check.yml`             | Broken link detection                                                 | `npm run lint:md-links`                                                                         |
+| `link-lang-check.yml`                 | Link language validation                                              | `npm run lint:links`                                                                            |
+| `workflow-validation-scan.yml`        | Workflow and composite action validation                              | `npm run lint:workflows`                                                                        |
+| `zizmor-scan.yml`                     | zizmor `pedantic` audit of workflows and actions, gated by exceptions | `npm run lint:zizmor`                                                                           |
+| `ps-script-analyzer.yml`              | PowerShell static analysis                                            | `npm run lint:ps`                                                                               |
+| `table-format.yml`                    | Markdown table formatting                                             | `npm run format:tables`                                                                         |
+| `typescript-check.yml`                | TypeScript type checking                                              | `npm run lint:ts`                                                                               |
+| `pester-tests.yml`                    | PowerShell unit tests                                                 | `npm run test:ps`                                                                               |
+| `skill-validation.yml`                | Skill structure validation                                            | `npm run validate:skills`                                                                       |
+| `dependency-pinning-scan.yml`         | Dependency pinning validation                                         | N/A (PowerShell direct)                                                                         |
+| `sha-staleness-check.yml`             | SHA reference freshness*                                              | N/A (PowerShell direct)                                                                         |
+| `codeql-analysis.yml`                 | CodeQL security scanning and threshold gate*                          | `npm run security:codeql-gate` (gate only)                                                      |
+| `dependency-review.yml`               | Dependency vulnerability review*                                      | N/A (GitHub native)                                                                             |
+| `gh-code-scanning.yml`                | Code scanning alert and exception status retrieval                    | N/A (PowerShell direct)                                                                         |
+| `create-gh-code-scanning-issues.yml`  | File code scanning issues and follow up on tracked exceptions         | N/A (bash + gh CLI direct)                                                                      |
+| `extension-provenance-signer.yml`     | Split VSIX packaging, attestation, and upload                         | N/A                                                                                             |
+| `copyright-headers.yml`               | Copyright header validation                                           | `npm run validate:copyright`                                                                    |
+| `gitleaks-scan.yml`                   | Secret detection scanning                                             | N/A (gitleaks direct)                                                                           |
+| `plugin-validation.yml`               | Plugin manifest, locator, and hook validation                         | `npm run plugin:validate`                                                                       |
+| `extension-marketplace-publish.yml`   | Extension marketplace publishing                                      | N/A                                                                                             |
+| `python-lint.yml`                     | Python lint and format checks (ruff)                                  | `npm run lint:py`                                                                               |
+| `pytest-tests.yml`                    | Python unit tests                                                     | `npm run test:py`                                                                               |
+| `pip-audit.yml`                       | Python dependency auditing                                            | N/A (pip-audit direct)                                                                          |
+| `fuzz-tests.yml`                      | Python fuzz testing                                                   | N/A (pytest direct)                                                                             |
+| `docusaurus-tests.yml`                | Docusaurus test suite                                                 | N/A (npm test)                                                                                  |
+| `ai-artifact-validation.yml`          | AI artifact structure, notice, and path portability validation        | `npm run lint:artifact-portability`, `npm run lint:artifact-notices`, `npm run lint:asset-docs` |
+| `evals.yml`                           | Offline Vally 0.23.0 eval contract checks and maintainer-only pilot*  | `npm --prefix evals run lint:eval-specs`, `npm --prefix evals run test:eval-contracts`          |
+| `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                                       | `npm run validate:devcontainer-lockfile`                                                        |
+| `action-version-consistency-scan.yml` | Action version consistency                                            | `npm run lint:version-consistency`                                                              |
+| `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions against the manifest            | `npm run lint:tool-version-consistency`                                                         |
+| `action-pin-provenance-scan.yml`      | Action pin comments and commits against upstream tags                 | `npm run lint:action-pin-provenance`                                                            |
 
 Workflows marked with `*` are dual-purpose: they accept `workflow_call` for reuse by orchestration workflows and also run independently via their own triggers.
 
@@ -210,8 +211,8 @@ flowchart LR
 | table-format                    | `table-format.yml`                    | Markdown table structure                                     |
 | typescript-check                | `typescript-check.yml`                | TypeScript type checking                                     |
 | psscriptanalyzer                | `ps-script-analyzer.yml`              | PowerShell code quality                                      |
-| discover-python-projects        | Inline                                | Enumerates Python project directories                        |
 | discover-node-projects          | Inline                                | Enumerates Node project directories (skills and slide decks) |
+| eval-contracts                  | `evals.yml`                           | Offline Vally 0.23.0 spec lint and behavioral contract tests |
 | python-lint                     | `python-lint.yml`                     | Python code quality, per project                             |
 | copyright-headers               | `copyright-headers.yml`               | Copyright header compliance                                  |
 | workflow-validation-scan        | `workflow-validation-scan.yml`        | Workflow parser, custom checks, and shellcheck               |
@@ -247,7 +248,7 @@ flowchart LR
 | gate-completeness-check         | Inline                                | That the gate's `needs:` list covers every job               |
 | pr-validation-success           | Inline                                | Aggregates every validation job into one required check      |
 
-The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. Dynamic test matrix jobs (`pytest`, `node-tests`) fan out across projects discovered by `discover-python-projects` and `discover-node-projects` (19 plugin Python projects plus applicable root tool/hook projects, and Node skill, extension, workflow-validator, and slide-deck suites).
+The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. The `change-range` job runs `Select-ChangedWork.ps1` to preselect only affected project directories for dynamic matrix jobs (`python-lint`, `pytest`, `fuzz-tests`, `pip-audit`, `node-tests`) and to gate `eval-contracts` on eval, plugin, or linting changes while failing safe to full validation on invalid ranges or full-mode events.
 
 For Node projects, discovery inspects skill directories under `.github/skills` and `.github/plugins/*/skills`, extension directories under `.github/extensions` and `.github/plugins/*/extensions`, `scripts/linting/workflow-validator`, and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`).
 While `node-tests` defaults to running only when JS-family files change, slide decks and `presentation-media-production` supply a custom `changed-paths-pattern` to also trigger on HTML, CSS, and JSON source changes.
@@ -506,7 +507,7 @@ Workflows invoke validation through npm scripts defined in `package.json`:
 | `ci:test:a11y:smoke`             | `node --test` for `accessibility` browser smoke probes                            | CI-owned browser smoke lane       |
 | `ci:test:rust-network-isolation` | `Invoke-RustUnitTestNetworkTrace.ps1`                                             | CI-owned network-isolation lane   |
 
-Legacy `ci:eval:*` scripts, `eval-validation.yml`, `agent-conformance.yml`, and content moderation workflows were retired during repository consolidation pending a lean Vally (`>=0.23.0`) rebuild. See [Evals in CI](../contributing/evals-ci) for current status and authentication rules.
+Offline Vally `0.23.0` behavioral contract checks run through `evals.yml` (`eval-contracts` in `pr-validation.yml`) with `contents: read` and zero model credentials, while the bounded maintainer-only funded pilot remains restricted to `workflow_dispatch` on `main`. See [Evals in CI](../contributing/evals-ci) for contract coverage and authentication rules.
 
 Extension preparation is channel-neutral: only `Package-Extension.ps1` accepts `-PreRelease`. Note also the dry-run difference between the two scripts: `Prepare-Extension.ps1 -DryRun` avoids writing files, while `Package-Extension.ps1 -DryRun` still stages files before skipping the final archive write.
 

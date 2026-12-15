@@ -118,7 +118,7 @@ this run:
    and only the files under its `references/frameworks/` that the changed
    surface needs
 5. For standards, the applicable instructions in the checked-out roots (including
-   Python instructions under `.github/plugins/delivery/instructions/coding-standards/python/`),
+   `.github/instructions/python-skills.instructions.md`),
    the `hve-builder` skill, and
    `.github/plugins/planning/skills/planning/architecture/references/telemetry/`
 

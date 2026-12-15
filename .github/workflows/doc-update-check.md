@@ -42,7 +42,6 @@ checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
     .github/ISSUE_TEMPLATE/
-    .github/plugins/delivery/instructions/coding-standards/
     .github/plugins/delivery/instructions/hve-core/
     .github/instructions/
     .github/plugins/

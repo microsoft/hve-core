@@ -2,7 +2,7 @@
 title: GitHub Actions Workflows
 description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
 author: HVE Core Team
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - github actions
@@ -112,12 +112,12 @@ contexts because those names and cardinalities can change. The aggregate gate
 must continue to depend on every non-gate job, as enforced by
 `npm run lint:pr-gate`.
 
-Legacy Vally behavioral evals, `eval-validation.yml`, `agent-conformance.yml`,
-content moderation, and PR eval report writing were retired during repository
-consolidation pending a lean Vally (`>=0.23.0`) rebuild (see
-`docs/contributing/evals-ci.md` for the authentication and fork-PR contract
-that applies to future model-backed eval lanes). Gitleaks scans the resolved
-commit range in range mode.
+Offline Vally `0.23.0` behavioral contract checks run via `evals.yml`
+(`eval-contracts` in `pr-validation.yml`) with `contents: read` and zero model
+credentials, while the bounded funded pilot runs only on maintainer
+`workflow_dispatch` from `main` (see `docs/contributing/evals-ci.md` for
+contract coverage and the fork-PR credential boundary). Gitleaks scans the
+resolved commit range in range mode.
 
 Merge-group runs execute in the base-repository context, including for pull
 requests that originated in a fork. Their jobs can reach `id-token: write` for
