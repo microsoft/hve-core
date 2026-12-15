@@ -1,0 +1,35 @@
+{
+  "name": "hve-base",
+  "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
+  "version": "3.2.2",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "hve-base",
+    "rpi",
+    "hve-builder",
+    "hve-setup",
+    "code-review",
+    "canvases"
+  ],
+  "rules": [
+    "instructions/hve-core/copilot-tracking-location.instructions.md",
+    "instructions/hve-core/copilot-tracking.instructions.md",
+    "instructions/hve-core/hve-builder.instructions.md"
+  ],
+  "skills": [
+    "skills/coding-standards/code-review",
+    "skills/hve-core/hve-builder",
+    "skills/hve-core/hve-setup",
+    "skills/rpi/rpi"
+  ],
+  "extensions": [
+    "extensions/hve-core"
+  ]
+}

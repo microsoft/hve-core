@@ -3,7 +3,7 @@ title: AI Artifacts Architecture
 description: Agent, skill, and instruction model for Copilot customizations in the Copilot harness
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - ai artifacts
@@ -120,9 +120,8 @@ An entry-point skill that only users start:
 
 ```yaml
 ---
-name: git-merge
-description: 'Integrate branches with merge or rebase, resolve conflicts, and push when explicitly authorized'
-argument-hint: 'operation={merge|rebase|rebase-onto} branch=<ref> [onto=<ref>]'
+name: caveman
+description: 'Speak in terse caveman prose while preserving full technical accuracy'
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -147,11 +146,11 @@ user-invocable: false
 
 #### Invocation Fields
 
-| Field                      | Effect                                                                    |
-|----------------------------|---------------------------------------------------------------------------|
-| `argument-hint`            | Shows the arguments a slash command expects                               |
-| `user-invocable`           | `false` hides the slash command for a skill that only agents load         |
-| `disable-model-invocation` | `true` hides the skill from the model, so only its slash command loads it |
+| Field                      | Effect                                                                                                                                                                                                                                                                                                |
+|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `argument-hint`            | Shows the arguments a slash command expects                                                                                                                                                                                                                                                           |
+| `user-invocable`           | `false` hides the slash command for a skill that only agents load                                                                                                                                                                                                                                     |
+| `disable-model-invocation` | `true` hides the skill from `<available_skills>` and blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents, allowing only direct human `/slash` input and `.agent.md` `skills:` preloads (reserved for `investigation` and the 4 opt-in `hve-experimentation` skills) |
 
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Distribution is determined by tracked path and license classification, not skill maturity metadata. See [Plugin Identity](#plugin-identity).
 
@@ -275,7 +274,7 @@ The one product identity includes every distributable agent, instruction, and sk
 
 Repository-root artifacts without a package segment are excluded. Paths are unique and ordinal-sorted. The manifest declares a hook only while one ships under the plugin root; the repository ships none today.
 
-`npm run plugin:validate` checks manifest drift, one-entry locator parity and containment, declared component coverage, and hooks without modifying files.
+`npm run plugin:validate` checks root manifest drift, each locator's metadata and source containment, declared component coverage, and hooks without modifying files.
 
 ### Direct Outputs
 

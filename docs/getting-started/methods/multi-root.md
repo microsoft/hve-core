@@ -3,7 +3,7 @@ title: Multi-Root Workspace Installation
 description: Set up your enterprise fork of HVE Core using VS Code multi-root workspaces
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-10
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - multi-root workspace
@@ -171,15 +171,31 @@ Update `.devcontainer/devcontainer.json` to clone your org's fork:
 
 The VS Code title bar should show your workspace name, not just the folder name.
 
-### Step 5: Install the Fork as a Plugin
+### Step 5: Connect the Fork to Copilot
 
-The workspace puts the fork in the Explorer. To have Copilot load it, install the clone's root folder, the one that holds `plugin.json`, as a plugin from source:
+The workspace puts the fork in the Explorer. To have Copilot load it, choose one connection route:
+
+#### Option A: Live Directory Marketplace (Recommended for Active Fork Edits)
+
+Register the fork's local clone as a directory-source marketplace so edits to your fork load live from disk across VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI without copying files into `~/.copilot/installed-plugins/`:
+
+```bash
+copilot plugin marketplace add /path/to/your-projects/hve-core
+copilot plugin install hve-core@hve-core
+# Or install focused plugins such as hve-base@hve-core instead of All
+```
+
+If you also keep the upstream `microsoft/hve-core` marketplace registered, register the fork under a distinct alias (such as `hve-core-local`) in `~/.copilot/settings.json` or gitignored `.github/copilot/settings.local.json`, or run `/setup-local-dev` / `npm run plugin:local:install -- <plugin>` inside the fork checkout. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for options and host caveats.
+
+#### Option B: Install as a Plugin from Source in VS Code
+
+Install the clone's root folder (for All) or `.github/plugins/<topic>` (for a focused plugin) from the VS Code UI:
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User**.
 3. Enter the clone's folder path: `/path/to/your-projects/hve-core` on your machine, or `/workspaces/hve-core` in Codespaces or a devcontainer.
 
-Running **Chat: Install Plugin from Source** from the Command Palette (`Ctrl+Shift+P`) does the same. In Codespaces or a devcontainer, confirm that `hve-core` appears on the **Plugins** page of the Agent Customizations editor before you rely on the install.
+Running **Chat: Install Plugin from Source** from the Command Palette (`Ctrl+Shift+P`) does the same. Note that this route copies plugin files into `~/.copilot/installed-plugins/_direct/` instead of loading live edits from disk. In Codespaces or a devcontainer, confirm that `hve-core` appears on the **Plugins** page of the Agent Customizations editor before you rely on the install.
 
 > [!IMPORTANT]
 > Use one install route at a time. When the same content arrives through more than one route, for example this plugin and the HVE Core VS Code extension, Copilot lists agents more than once in the subagent list and does not remove the copies.

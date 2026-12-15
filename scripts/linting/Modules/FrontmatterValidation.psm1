@@ -840,11 +840,12 @@ function Test-SingleFileFrontmatter {
     # AI artifacts (prompts, instructions, agents, chatmodes) don't require frontmatter
     $isAiArtifact = $fileTypeInfo.IsPrompt -or $fileTypeInfo.IsInstruction -or $fileTypeInfo.IsAgent -or $fileTypeInfo.IsChatMode
 
-    # Skill template assets (under .github/skills/*/templates/) are verbatim content
-    # meant to be rendered into other documents and must not carry wrapping frontmatter
-    # or Copilot footers (which would leak into rendered output).
-    $normalizedForSkillCheck = $relativePath -replace '\\', '/'
-    $isSkillTemplate = $normalizedForSkillCheck -like '*.github/skills/*/templates/*'
+    # Skill template assets (under .github/skills/*/templates/ or assets/*-template.md)
+    # are verbatim content meant to be rendered or copied into other documents and must
+    # not carry wrapping frontmatter or Copilot footers (which would leak into output).
+    $normalizedForSkillCheck = $relativePath -replace '\\', '/' -replace '^\.github/plugins/[^/]+/', '.github/'
+    $isSkillTemplate = ($normalizedForSkillCheck -like '*.github/skills/*/templates/*') -or
+        ($normalizedForSkillCheck -like '*.github/skills/*/assets/*-template.md')
     $isSkillTestFixture = $normalizedForSkillCheck -like '*.github/skills/*/tests/*fixtures/*'
 
     # Read file content
@@ -941,8 +942,8 @@ function Test-SingleFileFrontmatter {
     $isAgenticGhcpAsset = $isAiArtifact -or
         $isSkillTemplate -or
         ($normalizedRelativePath -like '.github/workflows/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/references/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/SKILL.md')
+        ($normalizedForSkillCheck -like '.github/skills/*/references/*.md') -or
+        ($normalizedForSkillCheck -like '.github/skills/*/SKILL.md')
 
     if ($isAgenticGhcpAsset -and -not $SkipFooterValidation) {
         $hasFooter = Test-MarkdownFooter -Content $content

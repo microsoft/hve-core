@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Csharp/Csharp Tests
-description: "C# (CSharp) test code authoring conventions"
+description: "C# test code authoring conventions using xUnit and NSubstitute"
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-05
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                       |
-|-------------|-----------------------------------------------------------------------------|
-| Kind        | instruction                                                                 |
-| Source      | `.github/instructions/coding-standards/csharp/csharp-tests.instructions.md` |
-| Invocation  | Applied automatically to `**/*.cs`                                          |
-| Interactive | No                                                                          |
+| Field       | Value                                                                                        |
+|-------------|----------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                  |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/csharp/csharp-tests.instructions.md` |
+| Invocation  | Applied automatically to `**/*Tests*.cs, **/*Test*.cs, **/tests/**/*.cs`                     |
+| Interactive | No                                                                                           |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-C# (CSharp) test code authoring conventions
+C# test code authoring conventions using xUnit and NSubstitute
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

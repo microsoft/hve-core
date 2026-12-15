@@ -41,11 +41,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+Import-Module PowerShell-Yaml -ErrorAction Stop
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Modules/LintingHelpers.psm1') -Force
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '../lib/Modules/CIHelpers.psm1') -Force
 
 # Recognized subdirectories within a skill directory
-$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests', 'templates')
+$script:RecognizedSubdirectories = @('scripts', 'references', 'assets', 'examples', 'tests', 'templates', 'schemas', 'docs', 'data')
 
 # Python environment directories excluded from unrecognized-subdirectory warnings in Python skills
 $script:PythonEnvironmentDirs = @('.hypothesis', '.pytest_cache', '.ruff_cache', '.venv')
@@ -62,15 +63,16 @@ function Get-SkillFrontmatter {
     Parses YAML frontmatter from a SKILL.md file.
 
     .DESCRIPTION
-    Extracts single-line key-value pairs between --- delimiters using regex.
-    Does not support multiline YAML scalars. Does not depend on the
-    PowerShell-Yaml module.
+    Extracts and parses the YAML frontmatter block between leading --- delimiters
+    using PowerShell-Yaml, supporting multiline scalars (for example folded or
+    literal descriptions), typed booleans (for example disable-model-invocation),
+    and nested mappings.
 
     .PARAMETER Path
     Absolute path to the SKILL.md file.
 
     .OUTPUTS
-    [hashtable] Parsed frontmatter key-value pairs, or $null if no frontmatter found.
+    [hashtable] Parsed frontmatter key-value pairs, or $null if no valid frontmatter is found.
 
     .EXAMPLE
     $fm = Get-SkillFrontmatter -Path '/repo/.github/skills/my-skill/SKILL.md'
@@ -93,34 +95,34 @@ function Get-SkillFrontmatter {
         return $null
     }
 
-    # Match frontmatter block between --- delimiters
-    if ($content -notmatch '(?s)^---\r?\n(.+?)\r?\n---') {
+    # Match leading frontmatter block between --- delimiters
+    if ($content -notmatch '(?s)^---\r?\n(.*?)\r?\n---(?:\r?\n|\z)') {
         return $null
     }
 
     $frontmatterBlock = $Matches[1]
-    $result = @{}
-
-    # Split into lines and parse key-value pairs
-    $lines = $frontmatterBlock -split '\r?\n'
-    foreach ($line in $lines) {
-        # Match key: value or key: 'value with spaces'
-        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$') {
-            $key = $Matches[1].Trim()
-            $value = $Matches[2].Trim()
-
-            # Strip surrounding single or double quotes
-            if (($value.StartsWith("'") -and $value.EndsWith("'")) -or
-                ($value.StartsWith('"') -and $value.EndsWith('"'))) {
-                $value = $value.Substring(1, $value.Length - 2)
-            }
-
-            $result[$key] = $value
-        }
+    if ([string]::IsNullOrWhiteSpace($frontmatterBlock)) {
+        return $null
     }
 
-    if ($result.Count -eq 0) {
+    try {
+        $parsed = ConvertFrom-Yaml -Yaml $frontmatterBlock -ErrorAction Stop
+    }
+    catch {
         return $null
+    }
+
+    if ($parsed -isnot [System.Collections.IDictionary] -or $parsed.Count -eq 0) {
+        return $null
+    }
+
+    $result = @{}
+    foreach ($key in $parsed.Keys) {
+        $value = $parsed[$key]
+        if ($value -is [string]) {
+            $value = $value.Trim()
+        }
+        $result[[string]$key] = $value
     }
 
     return $result
@@ -208,16 +210,12 @@ function Test-PythonSkillConfig {
         $warnings.Add("pyproject.toml present without committed uv.lock in '$RelativePath' (required for Dependabot uv coverage)")
     }
 
-    # Fuzz harness convention check
+    # Validate companion pyproject.toml fuzz settings when a fuzz harness is present
     if ($HasTestsDir) {
         $fuzzHarnessPath = Join-Path (Split-Path $PyprojectPath -Parent) 'tests' 'fuzz_harness.py'
-        if (-not (Test-Path $fuzzHarnessPath -PathType Leaf)) {
-            $errors.Add("$RelativePath - missing tests/fuzz_harness.py (fuzz harness convention for Scorecard compliance)")
-        }
-        else {
-            # Fuzz harness exists — require companion pyproject.toml config
+        if (Test-Path $fuzzHarnessPath -PathType Leaf) {
             if ($content -notmatch 'fuzz\s*=') {
-                $errors.Add("$RelativePath pyproject.toml missing 'fuzz' dependency group (required for OSSF Scorecard Fuzzing)")
+                $errors.Add("$RelativePath pyproject.toml missing 'fuzz' dependency group (required when tests/fuzz_harness.py is present)")
             }
             if ($content -notmatch 'fuzz_harness\.py') {
                 $errors.Add("$RelativePath pyproject.toml python_files must include 'fuzz_harness.py' for pytest discovery")
@@ -251,7 +249,7 @@ function Test-SecurityModelStructure {
     [string[]] Conformance errors (empty when the file conforms).
 
     .EXAMPLE
-    $errs = Test-SecurityModelStructure -Path '/repo/.github/skills/jira/jira/SECURITY.md' -RelativePath 'jira/jira'
+    $errs = Test-SecurityModelStructure -Path '/repo/.github/plugins/delivery/skills/backlog/backlog/SECURITY.md' -RelativePath 'backlog/backlog'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -306,7 +304,7 @@ function Get-SkillScriptFile {
     [System.IO.FileInfo[]] Shipped non-test script files.
 
     .EXAMPLE
-    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/skills/rpi/rpi-plan')
+    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi')
     #>
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo[]])]
@@ -446,7 +444,7 @@ function Test-SkillSecurityClassification {
     [string[]] Classification errors (empty when the skill conforms).
 
     .EXAMPLE
-    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi-plan' -Classification $entries -RelativePath '.github/skills/rpi/rpi-plan'
+    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -650,7 +648,7 @@ function Test-SkillDirectory {
     [PSCustomObject] Validation result with SkillName, SkillPath, IsValid, Errors, and Warnings.
 
     .EXAMPLE
-    $dir = Get-Item '.github/skills/video-to-gif'
+    $dir = Get-Item '.github/plugins/planning/skills/media/presentation-media-production'
     $result = Test-SkillDirectory -Directory $dir -RepoRoot '/repo'
     #>
     [CmdletBinding()]
@@ -718,51 +716,32 @@ function Test-SkillDirectory {
         }
     }
 
-    # Detect Python skill by pyproject.toml presence
-    $pyprojectPath = Join-Path -Path $Directory.FullName -ChildPath 'pyproject.toml'
-    $isPythonSkill = Test-Path $pyprojectPath -PathType Leaf
+    # Discover all Python project roots (adjacent or nested pyproject.toml) within the skill directory
+    $pyprojectFiles = @(Get-ChildItem -LiteralPath $Directory.FullName -Filter 'pyproject.toml' -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object {
+            $relToSkill = [System.IO.Path]::GetRelativePath($Directory.FullName, $_.FullName) -replace '\\', '/'
+            $relToSkill -notmatch '(^|/)(node_modules|\.venv|\.pytest_cache|\.ruff_cache|__pycache__)/'
+        } |
+        Sort-Object FullName)
+    $isPythonSkill = $pyprojectFiles.Count -gt 0
 
-    # Check scripts/ subdirectory contents
+    # Check scripts/ subdirectory contains at least one recognized script file
     $scriptsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'scripts'
     if (Test-Path $scriptsDirPath -PathType Container) {
-        $allScriptFiles = Get-ChildItem -Path $scriptsDirPath -File -ErrorAction SilentlyContinue
-        $hasPowerShell = @($allScriptFiles | Where-Object { $_.Extension -eq '.ps1' }).Count -gt 0
-        $hasBash = @($allScriptFiles | Where-Object { $_.Extension -eq '.sh' }).Count -gt 0
-        # Python files may be packaged in subdirectories (e.g., scripts/<pkg>/__init__.py); search recursively.
-        $hasPython = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -Filter '*.py' -ErrorAction SilentlyContinue).Count -gt 0
-        # Node modules (.mjs/.cjs/.js, excluding *.test.*/*.spec.*) may be packaged in subdirectories; search recursively.
-        $hasNode = @(Get-ChildItem -Path $scriptsDirPath -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.Extension -in @('.mjs', '.cjs', '.js') -and $_.Name -notmatch '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0
+        $recognizedScripts = @(Get-SkillScriptFile -Directory (Get-Item -LiteralPath $scriptsDirPath))
 
-        if ($isPythonSkill) {
-            # Python skills: require at least one .py, OR the traditional .ps1+.sh pair
-            if (-not $hasPython -and -not ($hasPowerShell -and $hasBash)) {
-                $errors.Add("'scripts/' subdirectory exists but contains no .py files and no .ps1/.sh pair in '$relativePath'")
-            }
-        }
-        elseif ($hasNode) {
-            # Node skills: .mjs modules are the entrypoints; test presence is
-            # enforced separately by Test-NodeSkillConfig.
-        }
-        else {
-            # Non-Python skills: require both .ps1 and .sh
-            if (-not $hasPowerShell -and -not $hasBash) {
-                $errors.Add("'scripts/' subdirectory exists but contains no .ps1 or .sh files in '$relativePath'")
-            }
-            elseif (-not $hasPowerShell) {
-                $errors.Add("'scripts/' subdirectory is missing a required .ps1 file in '$relativePath'")
-            }
-            elseif (-not $hasBash) {
-                $errors.Add("'scripts/' subdirectory is missing a required .sh file in '$relativePath'")
-            }
+        if ($recognizedScripts.Count -eq 0) {
+            $errors.Add("'scripts/' subdirectory exists but contains no recognized script files ($($script:SkillScriptExtensions -join ', ')) in '$relativePath'")
         }
     }
 
-    # Validate pyproject.toml contents for Python skills
-    if ($isPythonSkill) {
-        $testsDirPath = Join-Path -Path $Directory.FullName -ChildPath 'tests'
+    # Validate pyproject.toml contents for every discovered Python project root
+    foreach ($pyprojectFile in $pyprojectFiles) {
+        $projectRoot = $pyprojectFile.Directory.FullName
+        $projectRelPath = [System.IO.Path]::GetRelativePath($RepoRoot, $projectRoot) -replace '\\', '/'
+        $testsDirPath = Join-Path -Path $projectRoot -ChildPath 'tests'
         $hasTestsDir = Test-Path $testsDirPath -PathType Container
-        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectPath -HasTestsDir $hasTestsDir -RelativePath $relativePath
+        $pyResult = Test-PythonSkillConfig -PyprojectPath $pyprojectFile.FullName -HasTestsDir $hasTestsDir -RelativePath $projectRelPath
         foreach ($err in $pyResult.Errors) { $errors.Add($err) }
         foreach ($warn in $pyResult.Warnings) { $warnings.Add($warn) }
     }
@@ -1049,7 +1028,11 @@ function Invoke-SkillStructureValidation {
             $repoRoot = (Get-Location).Path
         }
 
-        $fullSkillsPath = Join-Path -Path $repoRoot -ChildPath $SkillsPath
+        $skillRoots = @(Join-Path $repoRoot $SkillsPath)
+        if ($SkillsPath -eq '.github/skills') {
+            $skillRoots += @(Get-Item -Path (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty FullName)
+        }
 
         # Load the security classification first so file-level errors surface even when no skill changed
         $classificationEntries = $null
@@ -1066,7 +1049,7 @@ function Invoke-SkillStructureValidation {
             $classification = Get-SkillSecurityClassification -Path $classificationFullPath
             foreach ($err in $classification.Errors) { $classificationErrors.Add($err) }
             foreach ($key in $classification.Skills.Keys) {
-                if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $fullSkillsPath $key) 'SKILL.md') -PathType Leaf)) {
+                if (-not ($skillRoots | Where-Object { Test-Path -LiteralPath (Join-Path $_ $key 'SKILL.md') -PathType Leaf })) {
                     $classificationErrors.Add("Skill security classification lists '$key', which is not a skill directory under '$SkillsPath'")
                 }
             }
@@ -1074,87 +1057,35 @@ function Invoke-SkillStructureValidation {
                 $classificationEntries = $classification.Skills
             }
         }
-        $resolvedSkillsRoot = [System.IO.Path]::GetFullPath($fullSkillsPath)
-
-        if ($ChangedFilesOnly) {
-            Write-Host "🔍 Detecting changed skill directories..." -ForegroundColor Cyan
-            $changedSkills = @(Get-ChangedSkillDirectories -BaseBranch $BaseBranch -SkillsPath $SkillsPath)
-
-            if ($changedSkills.Count -gt 0) {
-                Write-Host "Found $($changedSkills.Count) changed skill path(s) to validate" -ForegroundColor Cyan
+        $results = @()
+        foreach ($skillRoot in $skillRoots) {
+            if (-not (Test-Path -LiteralPath $skillRoot -PathType Container)) { continue }
+            $candidates = @($skillRoot)
+            if ($ChangedFilesOnly) {
+                $relativeRoot = [IO.Path]::GetRelativePath($repoRoot, $skillRoot).Replace('\', '/')
+                $candidates = @(Get-ChangedSkillDirectories -BaseBranch $BaseBranch -SkillsPath $relativeRoot |
+                    ForEach-Object { Join-Path $skillRoot $_ } |
+                    Where-Object { Test-Path -LiteralPath $_ -PathType Container })
             }
-
-            $results = @()
-            $validatedDirs = @{}
-            foreach ($skillRelPath in $changedSkills) {
-                $candidatePath = Join-Path -Path $fullSkillsPath -ChildPath $skillRelPath
-                if (-not (Test-Path $candidatePath -PathType Container)) {
-                    Write-Host "  ⏭️  Skill '$skillRelPath' was deleted - skipping validation" -ForegroundColor DarkGray
-                    continue
-                }
-                # Find SKILL.md files at or below the changed path (excluding
-                # installed dependency and virtual-environment trees)
-                $skillMdFiles = Get-ChildItem -Path $candidatePath -Filter 'SKILL.md' -File -Recurse -ErrorAction SilentlyContinue |
-                    Where-Object { $_.FullName -notmatch '[\\/](node_modules|\.venv)[\\/]' }
-                if ($null -eq $skillMdFiles -or @($skillMdFiles).Count -eq 0) {
-                    # Check if the changed path is inside a skill directory (ancestor has SKILL.md)
-                    $searchDir = Get-Item $candidatePath
-                    while ($null -ne $searchDir -and $searchDir.FullName -ne $fullSkillsPath) {
-                        $ancestorSkillMd = Join-Path -Path $searchDir.FullName -ChildPath 'SKILL.md'
-                        if (Test-Path $ancestorSkillMd -PathType Leaf) {
-                            $skillMdFiles = @(Get-Item $ancestorSkillMd)
-                            break
-                        }
-                        $searchDir = $searchDir.Parent
-                    }
-                }
-                foreach ($skillMdFile in $skillMdFiles) {
-                    $dirKey = $skillMdFile.Directory.FullName
-                    if (-not $validatedDirs.ContainsKey($dirKey)) {
-                        $validatedDirs[$dirKey] = $true
-                        $results += Test-SkillDirectory -Directory $skillMdFile.Directory -RepoRoot $repoRoot `
-                            -SecurityClassification $classificationEntries -SkillsRoot $resolvedSkillsRoot
-                    }
+            $validatedDirs = @()
+            foreach ($candidate in $candidates) {
+                foreach ($file in (Get-ChildItem -LiteralPath $candidate -Filter 'SKILL.md' -File -Recurse |
+                            Where-Object { $_.FullName -notmatch '[\\/](node_modules|\.venv)[\\/]' })) {
+                    $validatedDirs += $file.Directory.FullName
+                    $results += Test-SkillDirectory -Directory $file.Directory -RepoRoot $repoRoot `
+                        -SecurityClassification $classificationEntries -SkillsRoot $skillRoot
                 }
             }
-
-            # Changed collections may not include every classified skill, so check coverage for the rest
-            if ($null -ne $classificationEntries) {
-                $coverageErrors = Get-SkillClassificationCoverageError -SkillsRoot $resolvedSkillsRoot `
-                    -Classification $classificationEntries -RepoRoot $repoRoot -ExcludeDirectory @($validatedDirs.Keys)
-                foreach ($err in $coverageErrors) { $classificationErrors.Add($err) }
-            }
-
-            if ($results.Count -eq 0 -and $classificationErrors.Count -eq 0) {
-                if ($changedSkills.Count -eq 0) {
-                    Write-Host "✅ No changed skill directories found - validation complete" -ForegroundColor Green
+            if ($ChangedFilesOnly -and $null -ne $classificationEntries) {
+                foreach ($err in (Get-SkillClassificationCoverageError -SkillsRoot $skillRoot -Classification $classificationEntries `
+                            -RepoRoot $repoRoot -ExcludeDirectory $validatedDirs)) {
+                    $classificationErrors.Add($err)
                 }
-                else {
-                    Write-Host "✅ No skill directories to validate after filtering - success" -ForegroundColor Green
-                }
-                return 0
             }
         }
-        else {
-            if (-not (Test-Path $fullSkillsPath -PathType Container)) {
-                Write-Host "Skills directory not found at '$SkillsPath' - nothing to validate" -ForegroundColor Yellow
-                return 0
-            }
-
-            $skillFiles = Get-ChildItem -Path $fullSkillsPath -Filter 'SKILL.md' -File -Recurse -ErrorAction SilentlyContinue |
-                Where-Object { $_.FullName -notmatch '[\\/](node_modules|\.venv)[\\/]' }
-            if ($null -eq $skillFiles -or @($skillFiles).Count -eq 0) {
-                Write-Host "No skill directories found under '$SkillsPath' - nothing to validate" -ForegroundColor Yellow
-                return 0
-            }
-
-            Write-Host "🔍 Validating $(@($skillFiles).Count) skill directory(ies)..." -ForegroundColor Cyan
-
-            $results = @()
-            foreach ($skillFile in $skillFiles) {
-                $results += Test-SkillDirectory -Directory $skillFile.Directory -RepoRoot $repoRoot `
-                    -SecurityClassification $classificationEntries -SkillsRoot $resolvedSkillsRoot
-            }
+        if ($results.Count -eq 0 -and $classificationErrors.Count -eq 0) {
+            Write-Host 'No skill directories to validate.' -ForegroundColor Green
+            return 0
         }
 
         if ($classificationErrors.Count -gt 0) {

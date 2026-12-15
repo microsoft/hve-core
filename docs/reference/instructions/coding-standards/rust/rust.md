@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Rust/Rust
-description: Rust code authoring conventions
-sidebar_position: 2
+description: "Rust 2021+ coding, error handling, async, observability, clippy, and unit/integration test conventions"
+sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-05
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                             |
-|-------------|-------------------------------------------------------------------|
-| Kind        | instruction                                                       |
-| Source      | `.github/instructions/coding-standards/rust/rust.instructions.md` |
-| Invocation  | Applied automatically to `**/*.rs`                                |
-| Interactive | No                                                                |
+| Field       | Value                                                                              |
+|-------------|------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                        |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/rust/rust.instructions.md` |
+| Invocation  | Applied automatically to `**/*.rs`                                                 |
+| Interactive | No                                                                                 |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Rust code authoring conventions
+Rust 2021+ coding, error handling, async, observability, clippy, and unit/integration test conventions
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

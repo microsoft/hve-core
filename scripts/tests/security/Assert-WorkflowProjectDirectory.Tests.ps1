@@ -13,7 +13,7 @@ Describe 'Assert-WorkflowProjectDirectory' -Tag 'Unit' {
             @{ Value = 'scripts' }
             @{ Value = 'docs/docusaurus' }
             @{ Value = '.github/skills/project-planning/security-planning' }
-            @{ Value = 'evals/beval' }
+            @{ Value = '.github/plugins/base' }
         ) {
             Get-WorkflowProjectDirectoryRejection -Candidate $Value | Should -BeNullOrEmpty
         }

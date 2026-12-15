@@ -2,7 +2,7 @@
 title: Creating Custom Agents
 description: Build specialized agents with tool lists, preloaded skills, and subagent delegation for your team
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - agents
@@ -76,26 +76,26 @@ HVE Core's ADR Creator follows the same pattern. It preloads `disclaimer-languag
 
 ## Improving an Existing Agent
 
-Walk through improving the current RPI Researcher subagent using `hve-builder`.
+Walk through improving the current Security Assessor subagent using `hve-builder`.
 
 ### Step 1: Identify the target and requirements
 
 ```text
-RPI Researcher target: .github/agents/hve-core/subagents/rpi-researcher.agent.md
-Requirements: Preserve its read-only, return-only contract, the source-pointer
-return shape, and the structured response contract.
+Security Assessor target: .github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md
+Requirements: Preserve its read-only tool scope (`search`, `read`), return-only contract,
+and structured findings/report payload format.
 ```
 
 ### Step 2: Run HVE Builder in improve mode
 
 ```text
 Use hve-builder with mode=improve and
-targets=.github/agents/hve-core/subagents/rpi-researcher.agent.md. Preserve its
-existing capability-bearing frontmatter and the rpi-research extension contract.
+targets=.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md.
+Preserve its existing capability-bearing frontmatter and read-only review contract.
 ```
 
 HVE Builder reads the known target and applicable conventions, confirms the
-write boundary, then authors within the current `rpi-research` architecture.
+write boundary, then authors within the current agent architecture.
 
 ### Step 3: Review the evidence
 
@@ -247,11 +247,11 @@ Create the requested artifacts based on analysis.
 Run validation commands and report results.
 ```
 
-HVE Core includes several mode-based agents you can study as patterns: RPI Agent for lifecycle coordination, PR analyzers for autonomous review, and Design Thinking coaches for facilitated multi-turn sessions.
+HVE Core uses consolidated mode-based skills (such as `/rpi` for lifecycle coordination, `/code-review` for structured review, and `/design-thinking` for facilitated multi-turn sessions) paired with rare guard-isolated subagents when strict tool boundaries are needed.
 
 ### Pointing to the Next Step
 
-Copilot has no handoff buttons, so an agent's body tells the user where to go next. Name the skill to invoke or the agent to switch to:
+Copilot has no handoff buttons, so a workflow's body tells the user where to go next. Name the skill to invoke or the agent to switch to:
 
 ```markdown
 ## Completion
@@ -260,7 +260,7 @@ When the user approves the design, tell them to switch to the Contoso Release
 Planner agent to schedule the work, or to run `/release-notes` after it ships.
 ```
 
-In HVE Core, the RPI Agent coordinates phase changes itself, and users can also move between phases by invoking the next skill, such as `/rpi-plan`.
+In HVE Core, `/rpi` coordinates phase changes itself, and users can also move directly to a phase by invoking `/rpi plan` or `/rpi review`.
 
 ## Role Scenarios
 
@@ -344,7 +344,7 @@ Preload only the skills the agent needs on every run. Activate the rest by name 
 
 ### disable-model-invocation
 
-Set to `true` on a user-selected orchestrator so that other agents cannot start it as a subagent. HVE Core sets it on the RPI Agent, Code Review, and Documentation agents. It does not stop the agent from dispatching its own subagents:
+Set to `true` on a user-selected orchestrator so that other agents cannot start it as a subagent. It does not stop the agent from dispatching its own subagents; omit it on background subagents (which set `user-invocable: false`) so parent workflows can dispatch them:
 
 ```yaml
 disable-model-invocation: true

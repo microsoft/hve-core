@@ -4,12 +4,8 @@
     "**/packages/**",
     ".copilot-tracking/**",
     "logs/**",
-    "evals/results/**",
-    "evals/baseline-equivalence/customized/workspace/**",
-    "evals/baseline-equivalence/customized/surface/**",
     "docs/docusaurus/playwright-report/**",
     "docs/docusaurus/test-results/**",
-    "vally-results/**",
     "venv/**",
     ".venv/**",
     "**/.venv/**",
@@ -29,7 +25,10 @@
     ".github/aw/logs/**",
     ".github/agents/**",
     ".github/prompts/**",
-    ".github/skills/**"
+    ".github/skills/**",
+    ".github/plugins/*/agents/**",
+    ".github/plugins/*/instructions/**",
+    ".github/plugins/*/skills/**"
   ],
   "customRules": [
     "markdownlint-rule-search-replace"

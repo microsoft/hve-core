@@ -28,11 +28,7 @@
     ".copilot-tracking/**",
     "docs/docusaurus/build/**",
     "docs/docusaurus/coverage/**",
-    "dependency-pinning-artifacts/**",
-    "evals/results/**",
-    "vally-results/**",
-    "evals/agent-behavior/eval.yaml",
-    "plugins/**"
+    "dependency-pinning-artifacts/**"
   ],
   "ignoreRegExpList": [
     "/#.*/g",
@@ -147,6 +143,7 @@
     "inspectable",
     "ISTQB",
     "investability",
+    "Kimi",
     "langchain",
     "learning",
     "LibriVox",
@@ -238,22 +235,6 @@
     "ystatement",
     "ˈpræksɪs",
     "πρᾶξις"
-  ],
-  "overrides": [
-    {
-      "filename": "evals/rca-real-world/PR-3136-RAW-PRODUCTION-2026-11-06.{md,json}",
-      "words": [
-        "wshzcfvbkbjc",
-        "zhbaszullqqy"
-      ]
-    },
-    {
-      "filename": "evals/rca-real-world/PR-3136-RAW-DEBUG-2026-11-06.{md,json}",
-      "words": [
-        "oxwuvutu",
-        "zhbaszullqqy"
-      ]
-    }
   ],
   "reporters": [
     "default",

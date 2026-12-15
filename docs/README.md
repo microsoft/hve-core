@@ -3,7 +3,7 @@ title: HVE Core Documentation
 description: Documentation hub for HVE Core, a prompt engineering framework that brings AI-powered agents, instructions, and skills to your GitHub Copilot workflow
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-10
+ms.date: 2026-12-07
 ms.topic: overview
 keywords:
   - hve core
@@ -18,13 +18,13 @@ HVE Core gives your team agents, coding instructions, and skills for GitHub Copi
 
 ## Choose Your Installation
 
-Most people should start with the plugin. [Installing HVE Core](getting-started/install.md) compares every route.
+Most people should start with the plugin (All `hve-core` or one or more [focused plugins](plugins/hve-core#choose-a-plugin)). [Installing HVE Core](getting-started/install.md) compares every route.
 
-| Route                                                                            | What you get                                          | Choose it when                                    |
-|----------------------------------------------------------------------------------|-------------------------------------------------------|---------------------------------------------------|
-| [Plugin](getting-started/install.md#install-the-plugin) ⭐                       | Every agent, skill, and instruction, following `main` | You want the full set in VS Code or Copilot CLI   |
-| [VS Code extension](getting-started/install.md#use-the-vs-code-extension)        | Agents and skills from the VS Code Marketplace        | You manage editor tools through the Marketplace   |
-| [Repository copy](getting-started/install.md#copy-hve-core-into-your-repository) | Copies of every component, owned by your repository   | Your repository should own and customize HVE Core |
+| Route                                                                            | What you get                                        | Choose it when                                    |
+|----------------------------------------------------------------------------------|-----------------------------------------------------|---------------------------------------------------|
+| [Plugin](getting-started/install.md#install-the-plugin) ⭐                       | All or focused plugins, following `main`            | You want the full or focused set in VS Code/CLI   |
+| [VS Code extension](getting-started/install.md#use-the-vs-code-extension)        | Agents and skills from the VS Code Marketplace      | You manage editor tools through the Marketplace   |
+| [Repository copy](getting-started/install.md#copy-hve-core-into-your-repository) | Copies of every component, owned by your repository | Your repository should own and customize HVE Core |
 
 > Not sure which to choose? See the [installation methods comparison](getting-started/methods/comparison.md) for a detailed breakdown.
 
@@ -50,9 +50,10 @@ Set up HVE Core for your team with governance, repository adoption, and customiz
 
 ### Contributing to HVE Core?
 
-Create and maintain agents, prompts, instructions, and skills for the framework.
+Create and maintain agents, instructions, and skills for the framework.
 
 * [Contributing guide](contributing/) explains artifact authoring standards
+* [Live local plugin testing](getting-started/methods/cli-plugins#live-directory-marketplace) walks through `/setup-local-dev` and `npm run plugin:local:*` for live cross-host plugin development
 * [Templates](templates/) provide starting points for ADRs, BRDs, and security plans
 * [Architecture overview](architecture/) documents system design, components, and build pipelines
 

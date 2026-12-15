@@ -1,20 +1,21 @@
 ---
 title: Peer Directory Clone Installation
-description: Clone HVE Core next to your project and install it in VS Code as a plugin from source
+description: Clone HVE Core next to your project and load it via a live directory marketplace or as a plugin from source
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-10
+ms.date: 2026-12-07
 ms.topic: how-to
 keywords:
   - peer directory
   - installation
   - github copilot
   - local development
+  - directory marketplace
   - plugin from source
 estimated_reading_time: 5
 ---
 
-Peer Directory Clone keeps HVE Core in a sibling folder next to your project, and you install that folder in VS Code as a plugin from source. It is a simple setup for developers who use local VS Code without devcontainers.
+Peer Directory Clone keeps HVE Core in a sibling folder next to your project, and you connect that clone as a live directory marketplace (recommended for active edits and focused plugins) or install it in VS Code as a plugin from source. It is a simple setup for developers who use local VS Code without devcontainers.
 
 ## When to Use This Method
 
@@ -34,15 +35,17 @@ Peer Directory Clone keeps HVE Core in a sibling folder next to your project, an
 
 ## How It Works
 
-HVE Core keeps `plugin.json` at its repository root, so the root folder of your clone is the plugin folder. After you install that folder as a plugin from source, Copilot gets the full set of HVE Core agents, skills, and path-specific instructions from it. Your project needs no HVE Core settings.
+HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and six focused plugin manifests under `.github/plugins/`. Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `.github/plugins/<topic>` folder) as a plugin from source in VS Code.
 
 ```text
 projects/
 ├── my-project/              # Your project, with no HVE Core settings
 │
-└── hve-core/                # Sibling clone, installed as a plugin from source
-    ├── plugin.json          # Plugin manifest at the repository root
+└── hve-core/                # Sibling clone (live directory marketplace or plugin from source)
+    ├── plugin.json          # Root manifest (All)
     └── .github/
+        ├── plugin/marketplace.json
+        ├── plugins/         # Focused plugin roots (hve-base, hve-sdlc, ...)
         ├── agents/
         ├── instructions/
         └── skills/
@@ -79,15 +82,33 @@ projects/
 └── hve-core/
 ```
 
-### Step 2: Install the Clone as a Plugin
+### Step 2: Connect the Clone to Copilot
 
-Install the clone's root folder, the one that holds `plugin.json`, as a plugin from source:
+Choose one connection route:
+
+#### Option A: Live Directory Marketplace (Recommended)
+
+A live directory marketplace loads All (`hve-core`) or individual focused plugins directly from your clone without copying files into `~/.copilot/installed-plugins/`:
+
+* **If no published `hve-core` marketplace is registered**, run:
+
+  ```bash
+  copilot plugin marketplace add /path/to/projects/hve-core
+  copilot plugin install hve-core@hve-core
+  # Or install a focused plugin instead, such as hve-base@hve-core
+  ```
+
+* **If the published `hve-core` marketplace is already registered**, or when contributing to `hve-core`, run `/setup-local-dev` inside `../hve-core` or use `npm run plugin:local:install -- hve-base --scope repo --target /path/to/projects/my-project` to register under a collision-free `hve-core-local` alias. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for all options and host caveats.
+
+#### Option B: Install as a Plugin from Source in VS Code
+
+Install the clone's root folder (which holds `plugin.json` for All) or `.github/plugins/<topic>` (for a focused plugin) from the VS Code UI:
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User**.
 3. Enter the clone's local folder path, such as `/path/to/projects/hve-core`.
 
-Running **Chat: Install Plugin from Source** from the Command Palette (`Ctrl+Shift+P`) does the same.
+Running **Chat: Install Plugin from Source** from the Command Palette (`Ctrl+Shift+P`) does the same. Note that this route copies plugin files into `~/.copilot/installed-plugins/_direct/` rather than loading live edits from disk.
 
 > [!IMPORTANT]
 > Use one install route at a time. When the same content arrives through more than one route, for example this plugin and the HVE Core VS Code extension, Copilot lists agents more than once in the subagent list and does not remove the copies.

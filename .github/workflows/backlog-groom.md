@@ -121,7 +121,7 @@ concurrency:
 
 imports:
   - ../agents/backlog-grooming.agent.md
-  - ../instructions/project-planning/github-backlog-grooming.instructions.md
+  - ../plugins/delivery/skills/backlog/backlog/references/github/grooming.md
 
 checkout: false
 

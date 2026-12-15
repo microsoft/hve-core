@@ -55,6 +55,7 @@ jobs:
       && (
         needs.resolve-merge.outputs.head-ref == 'release-please--branches--release/stable'
         || startsWith(needs.resolve-merge.outputs.head-ref, 'release-promotion--release-prerelease--to--release-stable--prerelease-v')
+        || needs.resolve-merge.outputs.head-ref == 'release-promotion--main--to--release-stable--bootstrap'
       )
     runs-on: ubuntu-24.04
     permissions:
@@ -73,6 +74,7 @@ jobs:
           EVENT_SHA: ${{ github.sha }}
           HEAD_REF: ${{ needs.resolve-merge.outputs.head-ref }}
           HEAD_REPOSITORY: ${{ needs.resolve-merge.outputs.head-repository }}
+          BOOTSTRAP_HEAD: release-promotion--main--to--release-stable--bootstrap
           MANAGED_HEAD: release-please--branches--release/stable
           MERGED: ${{ needs.resolve-merge.outputs.merged }}
           MERGE_SHA: ${{ needs.resolve-merge.outputs.merge-sha }}
@@ -91,6 +93,8 @@ jobs:
           SOURCE_TAG=''
           if [ "$HEAD_REF" = "$MANAGED_HEAD" ]; then
             MODE='managed'
+          elif [ "$HEAD_REF" = "$BOOTSTRAP_HEAD" ]; then
+            MODE='bootstrap'
           elif [[ "$HEAD_REF" =~ ^release-promotion--release-prerelease--to--release-stable--(prerelease-v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             MODE='promotion'
             SOURCE_TAG=${BASH_REMATCH[1]}
@@ -228,6 +232,78 @@ jobs:
           fi
 
           echo "source-sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+      # One-time bootstrap: the first Stable release may promote a main commit
+      # directly, only while no Stable tag exists.
+      - name: Validate bootstrap promotion source and intent
+        id: bootstrap
+        if: ${{ steps.identity.outputs.mode == 'bootstrap' }}
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.resolve-merge.outputs.head-sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable bootstrap event carries an invalid commit SHA"
+            exit 1
+          fi
+
+          STABLE_TAGS=$(gh api --paginate "/repos/$REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          if [ -n "$STABLE_TAGS" ]; then
+            echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+
+          SOURCE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::main did not resolve to a commit SHA"
+            exit 1
+          fi
+          # The seed anchor comes from main, never from the merged promotion.
+          BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$SOURCE_SHA" \
+            | jq -r '.packages["."]["bootstrap-sha"] // ""')
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::main release-please-config.json carries no bootstrap-sha anchor"
+            exit 1
+          fi
+          SEED_CONTAINMENT=$(gh api "/repos/$REPOSITORY/compare/$BOOTSTRAP_SHA...$HEAD_SHA" --jq '.status')
+          if [ "$SEED_CONTAINMENT" != 'ahead' ] && [ "$SEED_CONTAINMENT" != 'identical' ]; then
+            echo "::error::Bootstrap head $HEAD_SHA does not build on the release/stable seed $BOOTSTRAP_SHA"
+            exit 1
+          fi
+          MERGE_BASE=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+          if [ "$MERGE_BASE" = "$BOOTSTRAP_SHA" ]; then
+            echo "::error::Bootstrap head $HEAD_SHA carries no main commit beyond the seed"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$EVENT_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$EVENT_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable bootstrap candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::Stable bootstrap proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
 
       - name: Validate managed release intent was consumed
         id: managed
@@ -419,7 +495,7 @@ jobs:
               exit 1
             fi
           fi
-          if [ "$VALIDATED_MODE" = 'promotion' ] && [ -z "$branch" ]; then
+          if { [ "$VALIDATED_MODE" = 'promotion' ] || [ "$VALIDATED_MODE" = 'bootstrap' ]; } && [ -z "$branch" ]; then
             echo "::error::release-please prepared no release pull request for the reviewed promotion"
             exit 1
           fi
@@ -451,6 +527,7 @@ jobs:
           ref: ${{ github.sha }}
           sparse-checkout: |
             scripts/release/Set-RepositoryVersion.ps1
+            scripts/plugins/PluginCatalog.psm1
             scripts/plugins/Sync-PluginManifest.ps1
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -521,10 +598,10 @@ jobs:
           # and every version field is normalized to the managed release
           # version. Neither step transforms a source ref or records a
           # release candidate.
-          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
-              -RepoRoot "$RELEASE_REPO"
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Set-RepositoryVersion.ps1" \
               -Version "$VERSION" \
+              -RepoRoot "$RELEASE_REPO"
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$RELEASE_REPO"
 
           cd "$RELEASE_REPO"

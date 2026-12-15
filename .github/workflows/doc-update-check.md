@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/**'
+      - '.github/plugins/**'
       - '.github/agents/**'
       - '.github/instructions/**'
       - '.github/skills/**'
@@ -34,17 +35,17 @@ network:
 timeout-minutes: 15
 
 imports:
-  - ../agents/hve-core/documentation.agent.md
+  - ../plugins/delivery/skills/documentation/documentation/SKILL.md
 
 checkout:
   fetch-depth: 0
   sparse-checkout: |
     .github/copilot-instructions.md
     .github/ISSUE_TEMPLATE/
-    .github/instructions/coding-standards/
-    .github/instructions/hve-core/
-    .github/instructions/shared/
-    .github/instructions/skill-security-model.instructions.md
+    .github/plugins/delivery/instructions/coding-standards/
+    .github/plugins/delivery/instructions/hve-core/
+    .github/instructions/
+    .github/plugins/
     .github/skills/
     .github/workflows/
     docs/
@@ -113,7 +114,7 @@ safe-outputs:
 
 # Documentation Update Check
 
-When code changes merge to main, use the Documentation agent in drift mode
+When code changes merge to main, use the `documentation` skill in drift mode
 to check whether related documentation still accurately describes the
 implementation. Open focused issues for any documentation that has become
 stale.
@@ -137,7 +138,7 @@ stale.
    changed, not what the change means or why. Do not run `git show`, `git log`, or any other
    command that would surface commit message text for file discovery.
 2. Filter out documentation-only changes.
-3. For each code file changed, use the imported Documentation agent guidance to identify the relevant documentation references and drift signals.
+3. For each code file changed, use the imported `documentation` skill guidance to identify the relevant documentation references and drift signals.
    * For a changed script file anywhere in a skill outside its `tests/` directory, treat that skill's `SECURITY.md` as mapped documentation when it exists. Apply the "Keeping a Model Current" definition in `.github/instructions/skill-security-model.instructions.md` to decide whether the change is significant. When the skill has no `SECURITY.md`, apply "When a Model Is Required" and check `scripts/linting/skill-security-classification.json` for an exempt or pending entry.
 4. Read each referenced documentation file.
 5. Compare the documentation against the current implementation.

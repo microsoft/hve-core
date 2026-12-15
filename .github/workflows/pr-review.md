@@ -37,12 +37,13 @@ checkout:
     .github/copilot-instructions.md
     .github/PULL_REQUEST_TEMPLATE.md
     .github/instructions/
-    .github/skills/coding-standards/code-review/
-    .github/skills/coding-standards/hve-artifact-authoring/
-    .github/skills/coding-standards/python-foundational/
-    .github/skills/shared/telemetry-foundations/
-    .github/skills/accessibility/accessibility/SKILL.md
-    .github/skills/accessibility/accessibility/references/frameworks/
+    .github/plugins/base/instructions/
+    .github/plugins/delivery/instructions/
+    .github/plugins/base/skills/coding-standards/code-review/
+    .github/plugins/base/skills/hve-core/hve-builder/
+    .github/plugins/planning/skills/planning/architecture/references/telemetry/
+    .github/plugins/trust-and-safety/skills/accessibility/accessibility/SKILL.md
+    .github/plugins/trust-and-safety/skills/accessibility/accessibility/references/frameworks/
     scripts/
     docs/
     package.json
@@ -107,19 +108,19 @@ This workflow is the host-managed automation contract for the `code-review`
 skill. Read these before reviewing and follow them as the review policy for
 this run:
 
-1. `.github/skills/coding-standards/code-review/SKILL.md`, including its
+1. `.github/plugins/base/skills/coding-standards/code-review/SKILL.md`, including its
    Host-managed automation section
-2. `.github/skills/coding-standards/code-review/references/review-contract.md`
+2. `.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md`
 3. The perspective references under
-   `.github/skills/coding-standards/code-review/references/`: `functional.md`,
+   `.github/plugins/base/skills/coding-standards/code-review/references/`: `functional.md`,
    `standards.md`, `accessibility.md`, `security.md`, and `readiness.md`
-4. For accessibility, `.github/skills/accessibility/accessibility/SKILL.md`
+4. For accessibility, `.github/plugins/trust-and-safety/skills/accessibility/accessibility/SKILL.md`
    and only the files under its `references/frameworks/` that the changed
    surface needs
-5. For standards, the applicable `.github/instructions/` files and the
-   matching domain skills: `python-foundational` and `hve-artifact-authoring`
-   under `.github/skills/coding-standards/`, and
-   `.github/skills/shared/telemetry-foundations/`
+5. For standards, the applicable instructions in the checked-out roots (including
+   Python instructions under `.github/plugins/delivery/instructions/coding-standards/python/`),
+   the `hve-builder` skill, and
+   `.github/plugins/planning/skills/planning/architecture/references/telemetry/`
 
 Run the skill with these fixed settings:
 

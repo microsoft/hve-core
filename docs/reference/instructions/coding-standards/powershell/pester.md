@@ -1,9 +1,9 @@
 ---
 title: Coding Standards/Powershell/Pester
-description: Instructions for Pester testing conventions
+description: "Pester 6.x PowerShell testing conventions, SUT import patterns, mocking, and isolation"
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-05
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - instruction
@@ -12,18 +12,18 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                     |
-|-------------|---------------------------------------------------------------------------|
-| Kind        | instruction                                                               |
-| Source      | `.github/instructions/coding-standards/powershell/pester.instructions.md` |
-| Invocation  | Applied automatically to `**/*.Tests.ps1`                                 |
-| Interactive | No                                                                        |
+| Field       | Value                                                                                      |
+|-------------|--------------------------------------------------------------------------------------------|
+| Kind        | instruction                                                                                |
+| Source      | `.github/plugins/delivery/instructions/coding-standards/powershell/pester.instructions.md` |
+| Invocation  | Applied automatically to `**/*.Tests.ps1`                                                  |
+| Interactive | No                                                                                         |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Instructions for Pester testing conventions
+Pester 6.x PowerShell testing conventions, SUT import patterns, mocking, and isolation
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

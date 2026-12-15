@@ -3,7 +3,7 @@ title: "Stage 9: Operations"
 description: Monitor production systems, respond to incidents, and maintain documentation post-delivery
 sidebar_position: 10
 author: Microsoft
-ms.date: 2026-10-02
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - ai-assisted project lifecycle
@@ -84,7 +84,7 @@ Select documentation agent in validate mode. Scope docs, focus accuracy.
 
 For ad-hoc documentation work, select the agent and describe the task directly.
 
-Select **documentation** agent:
+Use the `/documentation` skill:
 
 ```text
 Scan docs/getting-started/ for accuracy against current scripts/ and
@@ -96,7 +96,7 @@ and the setup guides may reference outdated flags or file paths.
 
 ```text
 Use hve-builder with mode=review and
-targets=.github/skills/security/incident-response/SKILL.md. Evaluate its
+targets=.github/plugins/delivery/skills/investigation/investigation/SKILL.md. Evaluate its
 activation, operational safeguards, output contract, and host compatibility.
 ```
 

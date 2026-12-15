@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Contributing AI Artifacts"
 pagination_label: Contributing AI Artifacts
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-07
 ms.topic: overview
 keywords:
   - contributing
@@ -30,6 +30,7 @@ Use this table to navigate to the appropriate guide based on what you want to co
 | Submit a code change                    | [CONTRIBUTING.md](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md#your-first-code-contribution) |
 | Improve general documentation           | [CONTRIBUTING.md](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md#improving-the-documentation)  |
 | Choose local validation or reproduce CI | [Validation Commands](validation)                                                                               |
+| Test local plugin changes live          | [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)                 |
 | Create or modify a hook                 | [Hooks](hooks.md)                                                                                               |
 | Create or modify an agent               | [Custom Agents](custom-agents.md)                                                                               |
 | Create or modify an instruction file    | [Instructions](instructions.md)                                                                                 |

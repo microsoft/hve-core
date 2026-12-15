@@ -18,7 +18,7 @@ param(
     [string[]]$FileFilter = @('*.ps1', '*.psm1'),
 
     [Parameter(Mandatory = $false)]
-    [string]$SkillsRoot = '.github/skills',
+    [string[]]$SkillsRoot = @('.github/skills', '.github/plugins/*/skills'),
 
     [Parameter(Mandatory = $false)]
     [string]$TestRoot = 'scripts/tests'
@@ -38,13 +38,14 @@ function Get-ChangedTestFilesCore {
     .DESCRIPTION
         Runs git diff against the specified base branch to find changed .ps1/.psm1 files,
         then maps each changed source file to its corresponding test file by searching
-        test directories including skill test folders at depth 1 and 2.
+        test directories recursively across TestRoot and owned skill roots while excluding
+        dependency, cache, and fixture trees.
     .PARAMETER BaseBranch
         The base branch to diff against (e.g., 'main').
     .PARAMETER FileFilter
         File extensions to include in the diff (default: *.ps1, *.psm1).
     .PARAMETER SkillsRoot
-        Root directory for skill packages containing test folders.
+        One or more root paths or wildcard patterns for skill packages containing test files.
     .PARAMETER TestRoot
         Root directory for script tests.
     #>
@@ -56,10 +57,12 @@ function Get-ChangedTestFilesCore {
 
         [string[]]$FileFilter = @('*.ps1', '*.psm1'),
 
-        [string]$SkillsRoot = '.github/skills',
+        [string[]]$SkillsRoot = @('.github/skills', '.github/plugins/*/skills'),
 
         [string]$TestRoot = 'scripts/tests'
     )
+
+    $excludedSubtreePattern = '(?i)(^|[/\\])(node_modules|\.venv|\.pytest_cache|\.ruff_cache|__pycache__|fixtures)([/\\]|$)'
 
     # Get changed files from git diff
     $diffOutput = git diff --name-only "origin/$BaseBranch...HEAD" -- @FileFilter 2>&1
@@ -84,22 +87,37 @@ function Get-ChangedTestFilesCore {
     Write-Host "Changed PowerShell files:"
     $changedFiles | ForEach-Object { Write-Host "  - $_" }
 
-    # Build test search directories
-    $testDirs = @($TestRoot)
-    if (Test-Path $SkillsRoot) {
-        foreach ($depth in @('*', '*/*')) {
-            $pattern = Join-Path $SkillsRoot $depth 'tests'
-            Get-Item -Path $pattern -ErrorAction SilentlyContinue |
-                Where-Object { $_.PSIsContainer -and (Test-Path (Join-Path $_.Parent.FullName 'scripts')) } |
-                ForEach-Object { $testDirs += $_.FullName }
+    # Discover all owned Pester test files recursively under TestRoot and SkillsRoot
+    $searchRoots = [System.Collections.Generic.List[string]]::new()
+    if ($TestRoot -and (Test-Path -Path $TestRoot -PathType Container)) {
+        $searchRoots.Add((Get-Item -Path $TestRoot).FullName)
+    }
+    foreach ($rootPattern in @($SkillsRoot | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+        foreach ($resolvedRoot in (Get-Item -Path $rootPattern -ErrorAction SilentlyContinue | Where-Object { $_.PSIsContainer })) {
+            $searchRoots.Add($resolvedRoot.FullName)
+        }
+    }
+
+    $allDiscoveredTests = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+    foreach ($rootDir in ($searchRoots | Sort-Object -Unique)) {
+        $found = Get-ChildItem -LiteralPath $rootDir -Filter '*.Tests.ps1' -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object {
+                $relPath = [System.IO.Path]::GetRelativePath($rootDir, $_.FullName)
+                $relPath -notmatch $excludedSubtreePattern
+            }
+        foreach ($testFile in $found) {
+            $allDiscoveredTests.Add($testFile)
         }
     }
 
     # Map changed source files to test files
     $testPaths = @()
     foreach ($file in $changedFiles) {
-        # Include directly changed test files
+        # Include directly changed test files unless inside an excluded tree
         if ($file -like '*.Tests.ps1') {
+            if ($file -match $excludedSubtreePattern) {
+                continue
+            }
             $fullPath = Join-Path (Get-Location) $file
             if (Test-Path $fullPath) {
                 $testPaths += $fullPath
@@ -111,16 +129,15 @@ function Get-ChangedTestFilesCore {
         $fileName = [System.IO.Path]::GetFileNameWithoutExtension($file)
         $testFileName = "$fileName.Tests.ps1"
 
-        foreach ($dir in $testDirs) {
-            $candidates = Get-ChildItem -Path $dir -Filter $testFileName -Recurse -ErrorAction SilentlyContinue
-            foreach ($candidate in $candidates) {
+        foreach ($candidate in $allDiscoveredTests) {
+            if ($candidate.Name -eq $testFileName) {
                 $testPaths += $candidate.FullName
             }
         }
     }
 
-    # Deduplicate
-    $testPaths = @($testPaths | Select-Object -Unique)
+    # Deduplicate and sort deterministically
+    $testPaths = @($testPaths | Sort-Object -Unique)
 
     if ($testPaths.Count -eq 0) {
         Write-Host "No matching test files for changed PowerShell files"

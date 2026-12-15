@@ -166,7 +166,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 3b36a825662603c0d564eb0f3b98ce5ba53857da
+          SIGNER_SHA: fc6017fd30d827d1fcc2182235709190435a44f3
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
         run: |
           set -euo pipefail
@@ -215,7 +215,7 @@ jobs:
           fi
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -287,7 +287,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 3b36a825662603c0d564eb0f3b98ce5ba53857da
+          SIGNER_SHA: fc6017fd30d827d1fcc2182235709190435a44f3
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
         run: |
           set -euo pipefail
@@ -306,7 +306,7 @@ jobs:
       # This job has no checkout, so the version is a literal that
       # Test-ToolVersionConsistency.ps1 requires to equal .node-version.
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.13.1"
 
