@@ -26,6 +26,10 @@ on:
         required: false
         default: false
         type: boolean
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        description: "Private key for the Release App installation on microsoft/hve-core"
+        required: true
 
 concurrency:
   group: extension-provenance-signer-${{ inputs.release-tag }}

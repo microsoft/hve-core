@@ -232,7 +232,9 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
         $Caller = Get-Content -LiteralPath $Callers[0].Path -Raw -Encoding utf8 | ConvertFrom-Yaml
-        [string]$Caller['jobs']['extension-provenance']['secrets'] | Should -BeExactly 'inherit'
+        $Caller['jobs']['extension-provenance'].Contains('secrets') | Should -BeFalse
+        [bool]$script:Signer['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] |
+            Should -BeTrue
     }
 
     It 'Excludes the pinned signer from Dependabot updates' {

@@ -342,7 +342,6 @@ jobs:
       version: ${{ needs.validate-release.outputs.version }}
       channel: ${{ needs.validate-release.outputs.channel }}
       release-tag: ${{ needs.validate-release.outputs.tag-name }}
-    secrets: inherit
     permissions:
       contents: read
       id-token: write # Sigstore OIDC identity for the signer's attestations

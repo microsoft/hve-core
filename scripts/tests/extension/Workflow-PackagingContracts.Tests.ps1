@@ -1005,9 +1005,12 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'version must be canonical MAJOR.MINOR.PATCH'
     }
 
-    It 'Passes the release-governance secrets to the pinned signer' {
+    It 'Defers one named signer secret until the new signer pin is active' {
         $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
-        [string]$producer['jobs']['extension-provenance']['secrets'] | Should -BeExactly 'inherit'
+        $producer['jobs']['extension-provenance'].Contains('secrets') | Should -BeFalse
+
+        $signer = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
+        [bool]$signer['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] | Should -BeTrue
     }
 
     # The builder and the attest workflow must agree on one artifact name, so
@@ -1097,7 +1100,9 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string]$authorize['environment'] | Should -BeExactly 'release-governance'
         [string[]]@($document['jobs']['package']['needs']) | Should -Be @('authorize')
 
-        $document['on']['workflow_call'].Contains('secrets') | Should -BeFalse
+        $document['on']['workflow_call'].Contains('secrets') | Should -BeTrue
+        [bool]$document['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] |
+            Should -BeTrue
         $token = Get-NamedJobStep -Document $document -JobName 'authorize' `
             -StepName 'Generate governance-read Release App token'
         $token['with'].Contains('permission-administration') | Should -BeFalse
