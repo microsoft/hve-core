@@ -108,6 +108,24 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             $document = ConvertFrom-Yaml -Yaml "stimuli:`n$Block"
             @($document.stimuli)[0]
         }
+
+        function Get-TestPromptHash {
+            param([Parameter(Mandatory)][string]$Prompt)
+
+            $normalized = $Prompt.Normalize(
+                [Text.NormalizationForm]::FormC
+            ).ToLowerInvariant()
+            $normalized = ($normalized -replace '\s+', ' ').Trim()
+            $bytes = [Text.Encoding]::UTF8.GetBytes($normalized)
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try {
+                ($sha.ComputeHash($bytes) |
+                    ForEach-Object { $_.ToString('x2') }) -join ''
+            }
+            finally {
+                $sha.Dispose()
+            }
+        }
     }
 
     AfterAll {
@@ -249,16 +267,30 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             @{ Implementation = 'PowerShell' }
             @{ Implementation = 'Bash' }
         ) {
+            $composedPrompt = "  CAF$([char]0xE9)`nTest  "
             $composed = Invoke-StimulusScaffolder -Implementation $Implementation `
                 -ArtifactPath $script:skillArtifact -Kind skill `
-                -PromptText "  CAF$([char]0xE9)`nTest  "
+                -PromptText $composedPrompt
             $decomposed = Invoke-StimulusScaffolder -Implementation $Implementation `
                 -ArtifactPath $script:skillArtifact -Kind skill `
                 -PromptText "cafe$([char]0x301)   test"
+            $composedStimulus = ConvertFrom-StimulusBlock -Block $composed
+            $composedStimulus.prompt | Should -BeExactly $composedPrompt
+            $composedStimulus.tags.prompt_sha256 |
+                Should -BeExactly (Get-TestPromptHash -Prompt $composedStimulus.prompt)
             $composedHash = [Regex]::Match($composed, 'prompt_sha256: "([0-9a-f]{64})"').Groups[1].Value
             $decomposedHash = [Regex]::Match($decomposed, 'prompt_sha256: "([0-9a-f]{64})"').Groups[1].Value
             $composedHash | Should -Not -BeNullOrEmpty
             $composedHash | Should -BeExactly $decomposedHash
+
+            $trailingPrompt = "Round trip trailing newlines.`n`n"
+            $trailing = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -PromptText $trailingPrompt
+            $trailingStimulus = ConvertFrom-StimulusBlock -Block $trailing
+            $trailingStimulus.prompt | Should -BeExactly $trailingPrompt
+            $trailingStimulus.tags.prompt_sha256 |
+                Should -BeExactly (Get-TestPromptHash -Prompt $trailingStimulus.prompt)
         }
 
         It 'Matches the Python NFC digest across implementations' {
@@ -464,6 +496,10 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             @($document.stimuli).Count | Should -Be 1
 
             $stimulus = @($document.stimuli)[0]
+            $stimulus.prompt |
+                Should -BeExactly "Validate $Implementation output."
+            $stimulus.tags.prompt_sha256 |
+                Should -BeExactly (Get-TestPromptHash -Prompt $stimulus.prompt)
             $stimulus.agent_environment.skills |
                 Should -Be @('../../plugins/base/skills/hve-builder')
             $stimulus.tags.category | Should -BeExactly 'behavior-conformance'

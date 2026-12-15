@@ -711,43 +711,102 @@ function gradeResultForRecord(record, expected, reasons) {
   let invalidDetail = false;
   let failedDetail = false;
   const graderConfigs = expected.graders?.filter(
-    (grader) => grader?.must_pass !== false && typeof grader?.type === "string",
+    (grader) =>
+      grader?.must_pass !== false &&
+      grader?.mustPass !== false &&
+      grader?.optional !== true &&
+      typeof grader?.type === "string",
   );
   if (graderConfigs?.length) {
-    const remainingDetails = [...grade.details];
-    for (const graderConfig of graderConfigs) {
-      const configuredName =
-        typeof graderConfig.name === "string" && graderConfig.name.length > 0
-          ? graderConfig.name
-          : undefined;
+    const requiredDetail = (detail) =>
+      detail?.mustPass !== false &&
+      detail?.must_pass !== false &&
+      detail?.optional !== true;
+    const detailTypeMatches = (detail, requiredType) => {
+      const suppliedTypes = [
+        detail?.graderType,
+        detail?.type,
+      ].filter((value) => value !== undefined);
+      return (
+        suppliedTypes.length === 0 ||
+        suppliedTypes.every((value) => value === requiredType)
+      );
+    };
+    const detailHasMatchingType = (detail, requiredType) =>
+      [detail?.graderType, detail?.type].some(
+        (value) => value !== undefined,
+      ) && detailTypeMatches(detail, requiredType);
+    const scoreDetail = (detail, label) => {
+      if (detail.status === "error" || typeof detail.passed !== "boolean") {
+        reasons.push(
+          `Stimulus ${expected.name} has unscored required grader ${label}`,
+        );
+        invalidDetail = true;
+      } else if (!detail.passed) {
+        failedDetail = true;
+      }
+    };
+    const remainingDetails = grade.details.filter(requiredDetail);
+    const namedConfigs = graderConfigs.filter(
+      (grader) =>
+        typeof grader.name === "string" && grader.name.length > 0,
+    );
+    const unnamedConfigs = graderConfigs.filter(
+      (grader) =>
+        !(typeof grader.name === "string" && grader.name.length > 0),
+    );
+
+    for (const graderConfig of namedConfigs) {
+      const configuredName = graderConfig.name;
       const matches = remainingDetails
         .map((candidate, index) => ({ candidate, index }))
-        .filter(({ candidate }) =>
-          configuredName !== undefined
-            ? candidate?.configuredName === configuredName ||
-              candidate?.name === configuredName
-            : candidate?.graderType === graderConfig.type,
-        );
+        .filter(({ candidate }) => {
+          const candidateName =
+            candidate?.configuredName !== undefined
+              ? candidate.configuredName
+              : candidate?.name;
+          return (
+            candidateName === configuredName &&
+            detailTypeMatches(candidate, graderConfig.type)
+          );
+        });
       if (matches.length !== 1) {
         reasons.push(
-          `Stimulus ${expected.name} has unscored required grader ${configuredName ?? graderConfig.type}`,
+          `Stimulus ${expected.name} has unscored required grader ${configuredName}`,
         );
         invalidDetail = true;
         continue;
       }
       const { candidate: detail, index } = matches[0];
       remainingDetails.splice(index, 1);
-      if (detail.status === "error" || typeof detail.passed !== "boolean") {
+      scoreDetail(detail, configuredName);
+    }
+
+    for (const type of new Set(unnamedConfigs.map((grader) => grader.type))) {
+      const requirements = unnamedConfigs.filter((grader) => grader.type === type);
+      const matches = remainingDetails
+        .map((candidate, index) => ({ candidate, index }))
+        .filter(({ candidate }) => detailHasMatchingType(candidate, type));
+      if (requirements.length === 1 && matches.length === 1) {
+        const { candidate: detail, index } = matches[0];
+        remainingDetails.splice(index, 1);
+        scoreDetail(detail, type);
+        continue;
+      }
+      for (const requirement of requirements) {
         reasons.push(
-          `Stimulus ${expected.name} has unscored required grader ${configuredName ?? graderConfig.type}`,
+          `Stimulus ${expected.name} has unscored required grader ${requirement.type}`,
         );
         invalidDetail = true;
-      } else if (!detail.passed) {
-        failedDetail = true;
       }
     }
   } else {
-    const requiredDetails = grade.details.filter((detail) => detail?.mustPass !== false);
+    const requiredDetails = grade.details.filter(
+      (detail) =>
+        detail?.mustPass !== false &&
+        detail?.must_pass !== false &&
+        detail?.optional !== true,
+    );
     if (
       requiredDetails.length === 0 ||
       requiredDetails.some(

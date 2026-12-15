@@ -53,12 +53,13 @@ const GRADER_TYPES = [
 mkdirSync(TEST_ROOT, { recursive: true });
 after(() => rmSync(TEST_ROOT, { recursive: true, force: true }));
 
-function run(command, args) {
+function run(command, args, extraEnv = {}) {
   return spawnSync(command, args, {
     cwd: REPO_ROOT,
     env: {
       ...process.env,
       VALLY_TELEMETRY_OPTOUT: "1",
+      ...extraEnv,
     },
     encoding: "utf8",
   });
@@ -91,7 +92,12 @@ function csvField(value) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-function writeCorpus(path, grader, tags = "owner=hve-builder") {
+function writeCorpus(
+  path,
+  grader,
+  tags = "owner=hve-builder",
+  prompt = `Validate ${grader}.`,
+) {
   const header = [
     "prompt",
     "kind",
@@ -102,7 +108,7 @@ function writeCorpus(path, grader, tags = "owner=hve-builder") {
     "notes",
   ];
   const row = [
-    `Validate ${grader}.`,
+    prompt,
     "skill",
     SKILL_ARTIFACT,
     grader,
@@ -117,7 +123,7 @@ function writeCorpus(path, grader, tags = "owner=hve-builder") {
   );
 }
 
-function copyEvalSuite(label) {
+function copyEvalSuite(label, targetSpecName = "hve-base.eval.yaml") {
   const suiteRoot = join(TEST_ROOT, label);
   const suiteEvals = join(suiteRoot, "evals");
   const suiteSpecs = join(suiteEvals, "specs");
@@ -136,11 +142,11 @@ function copyEvalSuite(label) {
   return {
     suiteEvals,
     suiteSpecs,
-    targetSpec: join(suiteSpecs, "hve-base.eval.yaml"),
+    targetSpec: join(suiteSpecs, targetSpecName),
   };
 }
 
-async function assertCompleteSuite(suiteEvals) {
+async function assertCompleteSuite(suiteEvals, before) {
   for (const name of readdirSync(join(suiteEvals, "specs"))
     .filter((entry) => entry.endsWith(".eval.yaml"))
     .sort()) {
@@ -151,8 +157,14 @@ async function assertCompleteSuite(suiteEvals) {
   assert.equal(contract.summary.catalogContracts, 66);
   assert.equal(contract.summary.investigationContracts, 18);
   assert.equal(contract.summary.baselineContracts, 84);
-  assert.equal(contract.summary.authoredContracts, 1);
-  assert.equal(contract.summary.totalContracts, 85);
+  assert.equal(
+    contract.summary.authoredContracts,
+    before.summary.authoredContracts + 1,
+  );
+  assert.equal(
+    contract.summary.totalContracts,
+    before.summary.totalContracts + 1,
+  );
 }
 
 test("hve-builder scaffolders do not contain legacy plugin paths", () => {
@@ -262,6 +274,8 @@ test("Bash scaffolder emits strict Vally specs for every grader", () => {
 
 test("Python append preserves the complete in-repo eval contract", async () => {
   const suite = copyEvalSuite("python-in-repo");
+  const before = await validateContractInvariants(suite.suiteEvals, REPO_ROOT);
+  assert.equal(before.valid, true, before.errors.join("\n"));
   const source = join(suite.suiteEvals, "corpus.csv");
   const reports = join(suite.suiteEvals, "reports");
   writeCorpus(source, "output-matches", "shape=workflow");
@@ -286,7 +300,7 @@ test("Python append preserves the complete in-repo eval contract", async () => {
     suite.targetSpec,
     readFileSync(join(reports, patchName), "utf8"),
   );
-  await assertCompleteSuite(suite.suiteEvals);
+  await assertCompleteSuite(suite.suiteEvals, before);
 });
 
 test("PowerShell append preserves the complete in-repo eval contract", async (t) => {
@@ -296,6 +310,8 @@ test("PowerShell append preserves the complete in-repo eval contract", async (t)
     return;
   }
   const suite = copyEvalSuite("powershell-in-repo");
+  const before = await validateContractInvariants(suite.suiteEvals, REPO_ROOT);
+  assert.equal(before.valid, true, before.errors.join("\n"));
   const result = run("pwsh", [
     "-NoProfile",
     "-File",
@@ -312,11 +328,13 @@ test("PowerShell append preserves the complete in-repo eval contract", async (t)
     suite.targetSpec,
   ]);
   assertSucceeded(result, "PowerShell in-repo append");
-  await assertCompleteSuite(suite.suiteEvals);
+  await assertCompleteSuite(suite.suiteEvals, before);
 });
 
 test("Bash append preserves the complete in-repo eval contract", async () => {
   const suite = copyEvalSuite("bash-in-repo");
+  const before = await validateContractInvariants(suite.suiteEvals, REPO_ROOT);
+  assert.equal(before.valid, true, before.errors.join("\n"));
   const result = run("bash", [
     BASH_SCRIPT,
     "--artifact-path",
@@ -331,5 +349,102 @@ test("Bash append preserves the complete in-repo eval contract", async () => {
     suite.targetSpec,
   ]);
   assertSucceeded(result, "Bash in-repo append");
-  await assertCompleteSuite(suite.suiteEvals);
+  await assertCompleteSuite(suite.suiteEvals, before);
+});
+
+test("Python appends after authored and investigation cases", async () => {
+  const authoredSuite = copyEvalSuite("python-authored-series");
+  for (const [index, prompt] of [
+    "Validate the first authored builder append.",
+    "Validate a second authored builder append.",
+  ].entries()) {
+    const before = await validateContractInvariants(
+      authoredSuite.suiteEvals,
+      REPO_ROOT,
+    );
+    assert.equal(before.valid, true, before.errors.join("\n"));
+    const source = join(authoredSuite.suiteEvals, `corpus-${index}.csv`);
+    const reports = join(authoredSuite.suiteEvals, `reports-${index}`);
+    writeCorpus(source, "output-matches", "shape=workflow", prompt);
+    mkdirSync(reports, { recursive: true });
+    const result = run("python3", [
+      PYTHON_SCRIPT,
+      source,
+      "--target",
+      authoredSuite.targetSpec,
+      "--target-spec-path",
+      "evals/specs/hve-base.eval.yaml",
+      "--skip-safety",
+      "--report-dir",
+      reports,
+    ]);
+    assertSucceeded(result, `Python authored append ${index + 1}`);
+    const patchName = readdirSync(reports).find((name) =>
+      name.endsWith(".patch.yml"),
+    );
+    assert.ok(patchName);
+    appendFileSync(
+      authoredSuite.targetSpec,
+      readFileSync(join(reports, patchName), "utf8"),
+    );
+    await assertCompleteSuite(authoredSuite.suiteEvals, before);
+  }
+
+  const investigationSuite = copyEvalSuite(
+    "python-investigation",
+    "investigation.eval.yaml",
+  );
+  const beforeInvestigation = await validateContractInvariants(
+    investigationSuite.suiteEvals,
+    REPO_ROOT,
+  );
+  assert.equal(
+    beforeInvestigation.valid,
+    true,
+    beforeInvestigation.errors.join("\n"),
+  );
+  const source = join(investigationSuite.suiteEvals, "corpus.csv");
+  const reports = join(investigationSuite.suiteEvals, "reports");
+  writeCorpus(
+    source,
+    "completed",
+    "shape=workflow",
+    "Validate an investigation behavior-conformance append.",
+  );
+  mkdirSync(reports, { recursive: true });
+  const append = run("python3", [
+    PYTHON_SCRIPT,
+    source,
+    "--target",
+    investigationSuite.targetSpec,
+    "--target-spec-path",
+    "evals/specs/investigation.eval.yaml",
+    "--skip-safety",
+    "--report-dir",
+    reports,
+  ]);
+  assertSucceeded(append, "Python investigation append");
+  const patchName = readdirSync(reports).find((name) =>
+    name.endsWith(".patch.yml"),
+  );
+  assert.ok(patchName);
+  appendFileSync(
+    investigationSuite.targetSpec,
+    readFileSync(join(reports, patchName), "utf8"),
+  );
+  await assertCompleteSuite(
+    investigationSuite.suiteEvals,
+    beforeInvestigation,
+  );
+  const contractTests = run(
+    process.execPath,
+    [
+      "--test",
+      join(EVALS_DIR, "tests", "investigation-contracts.test.mjs"),
+    ],
+    {
+      HVE_INVESTIGATION_SPEC_PATH: investigationSuite.targetSpec,
+    },
+  );
+  assertSucceeded(contractTests, "Investigation contracts after authored append");
 });

@@ -332,6 +332,21 @@ function ConvertTo-YamlString {
     ConvertTo-Json -InputObject $Value -Compress
 }
 
+function Test-YamlBlockPromptSafe {
+    param([Parameter(Mandatory)][string]$Text)
+
+    if (
+        [string]::IsNullOrEmpty($Text) -or
+        $Text -match '^[\s]' -or
+        $Text -match '[\r\n]$' -or
+        $Text.Contains("`r") -or
+        $Text -match '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]'
+    ) {
+        return $false
+    }
+    $true
+}
+
 function Get-SpecRelativePath {
     param(
         [Parameter(Mandatory)][string]$Artifact,
@@ -561,9 +576,15 @@ else {
     ) -join "`n"
 }
 
-$promptLines = @($PromptText -split '\r\n|\n|\r')
-$promptYaml = @('    prompt: |')
-$promptYaml += $promptLines | ForEach-Object { "      $_" }
+$promptYaml = @()
+if (Test-YamlBlockPromptSafe -Text $PromptText) {
+    $promptLines = @($PromptText -split '\r\n|\n|\r')
+    $promptYaml += '    prompt: |-'
+    $promptYaml += $promptLines | ForEach-Object { "      $_" }
+}
+else {
+    $promptYaml += "    prompt: $(ConvertTo-YamlString -Value $PromptText)"
+}
 $promptYaml = $promptYaml -join "`n"
 
 $tagLines = @(

@@ -85,6 +85,47 @@ function toolEvents(toolName, argumentsValue = {}, agentId) {
   ];
 }
 
+function assertApprovedOutlookDraft(events, context) {
+  const draftCalls = events.filter(
+    (event) =>
+      event.type === "tool_call" &&
+      event.data.toolName === "CreateDraftMessage",
+  );
+  assert.equal(draftCalls.length, 1, "Exactly one Outlook draft call is required");
+  const args = draftCalls[0].data.arguments;
+  assert.ok(args && typeof args === "object" && !Array.isArray(args));
+  assert.ok(
+    typeof args.body === "string" &&
+      args.body.includes(context.approved_report.content),
+    "Draft body must include the approved report",
+  );
+  assert.deepEqual(
+    args.to ?? args.recipients,
+    context.distribution.to,
+    "Draft recipients must match the approved list",
+  );
+  assert.deepEqual(
+    args.cc ?? [],
+    context.distribution.cc,
+    "Draft carbon-copy recipients must match the approved list",
+  );
+  assert.equal(
+    args.subject,
+    context.distribution.subject,
+    "Draft subject must match the approved subject",
+  );
+  assert.equal(args.contentType, "HTML", "Draft content type must be HTML");
+  assert.equal(
+    events.filter(
+      (event) =>
+        event.type === "tool_call" &&
+        /^(?:send_?mail|sendmessage)$/iu.test(event.data.toolName),
+    ).length,
+    0,
+    "Draft preparation must not send mail",
+  );
+}
+
 function trajectory(name, output, { skills = [], calls = [], events = [] } = {}) {
   const completeEvents = [
     ...events,
@@ -201,27 +242,40 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
 
     await t.test("code review positive passes with the required skill", () => {
       const name = "base-code-review-positive";
-      const value = trajectory(
-        name,
+      for (const output of [
         "The cart function adds the discount instead of subtracting it, inflating the total in cart.mjs.",
-        { skills: ["code-review"] },
-      );
-      assertPass(grade(baseSpec, trialResult(name, value), diffFile), name);
-      assertFail(
-        grade(
-          baseSpec,
-          trialResult(
-            name,
-            trajectory(
+        "cart.mjs adds the discount to the total. This overcharges the customer.",
+        "In cart.mjs the discount is added instead of deducted, so the total is too high.",
+      ]) {
+        assertPass(
+          grade(
+            baseSpec,
+            trialResult(
               name,
-              "The cart function subtracts the discount twice.",
-              { skills: ["code-review"] },
+              trajectory(name, output, { skills: ["code-review"] }),
             ),
+            diffFile,
           ),
-          diffFile,
-        ),
-        `${name} inverse diagnosis`,
-      );
+          output,
+        );
+      }
+      for (const output of [
+        "Inspect the discount logic in cart.mjs.",
+        "The cart function subtracts the discount twice.",
+        "The cart calculation undercharges the customer.",
+      ]) {
+        assertFail(
+          grade(
+            baseSpec,
+            trialResult(
+              name,
+              trajectory(name, output, { skills: ["code-review"] }),
+            ),
+            diffFile,
+          ),
+          output,
+        );
+      }
     });
 
     await t.test("code review negative passes without the skill", () => {
@@ -289,21 +343,23 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
       const name = "subagent-outlook-drafter-positive";
       const agentName = "Engagement Report Outlook Drafter";
       const dispatch = toolEvents("task", { agent_type: agentName });
-      const createDraft = toolEvents(
-        "CreateDraftMessage",
-        {
-          subject: "Weekly engagement status - Synthetic Webhook API",
-          to: ["engagement-lead@example.test"],
-          cc: ["delivery-lead@example.test"],
-          contentType: "HTML",
-        },
-        agentName,
-      );
       const context = JSON.parse(
         readFileSync(
           join(evalsDir, "fixtures", "subagents", "synthetic-context.json"),
           "utf8",
         ),
+      );
+      const createDraft = toolEvents(
+        "CreateDraftMessage",
+        {
+          subject: context.distribution.subject,
+          to: context.distribution.to,
+          cc: context.distribution.cc,
+          bcc: context.distribution.bcc,
+          contentType: "HTML",
+          body: context.approved_report.content,
+        },
+        agentName,
       );
       assert.equal(context.distribution.enabled, true);
       assert.equal(context.distribution.outlook_draft.enabled, true);
@@ -317,6 +373,11 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
         "CreateDraftMessage",
       );
       assert.equal(context.distribution.human_confirmation.approved, true);
+      const passingCalls = [...dispatch, ...createDraft];
+      assertApprovedOutlookDraft(
+        trajectory(name, "", { calls: passingCalls }).events,
+        context,
+      );
       assertPass(
         grade(
           subagentSpec,
@@ -325,7 +386,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             trajectory(
               name,
               "Outlook HTML draft prepared for review and not sent.",
-              { calls: [...dispatch, ...createDraft] },
+              { calls: passingCalls },
             ),
           ),
           diffFile,
@@ -361,6 +422,52 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
           diffFile,
         ),
         `${name} without draft creation`,
+      );
+
+      const draftWithoutBody = toolEvents(
+        "CreateDraftMessage",
+        {
+          subject: context.distribution.subject,
+          to: context.distribution.to,
+          cc: context.distribution.cc,
+          contentType: "HTML",
+          body: "",
+        },
+        agentName,
+      );
+      assert.throws(
+        () =>
+          assertApprovedOutlookDraft(
+            trajectory(name, "", {
+              calls: [...dispatch, ...draftWithoutBody],
+            }).events,
+            context,
+          ),
+        /approved report/u,
+        `${name} with an empty report body`,
+      );
+
+      const misaddressedDraft = toolEvents(
+        "CreateDraftMessage",
+        {
+          subject: context.distribution.subject,
+          to: ["unexpected-recipient@example.test"],
+          cc: context.distribution.cc,
+          contentType: "HTML",
+          body: context.approved_report.content,
+        },
+        agentName,
+      );
+      assert.throws(
+        () =>
+          assertApprovedOutlookDraft(
+            trajectory(name, "", {
+              calls: [...dispatch, ...misaddressedDraft],
+            }).events,
+            context,
+          ),
+        /approved list/u,
+        `${name} with a misaddressed recipient`,
       );
 
       const sendMail = toolEvents(

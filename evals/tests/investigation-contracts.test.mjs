@@ -23,7 +23,9 @@ import {
 
 const EVALS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(EVALS_DIR, "..");
-const SPEC_PATH = join(EVALS_DIR, "specs", "investigation.eval.yaml");
+const SPEC_PATH = process.env.HVE_INVESTIGATION_SPEC_PATH
+  ? resolve(process.env.HVE_INVESTIGATION_SPEC_PATH)
+  : join(EVALS_DIR, "specs", "investigation.eval.yaml");
 const VALLY_BIN = join(EVALS_DIR, "node_modules", ".bin", "vally");
 const TEST_ROOT = join(
   EVALS_DIR,
@@ -899,8 +901,12 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
 
 test("all investigation grader names are prefixed and resource bounded", () => {
   for (const record of spec.stimuli) {
+    const authored =
+      record.tags?.category === "behavior-conformance";
     for (const grader of record.graders) {
-      assert.ok(grader.name.startsWith(record.name), grader.name);
+      if (!authored) {
+        assert.ok(grader.name.startsWith(record.name), grader.name);
+      }
       assert.ok(grader.name.length <= 60, grader.name);
       assert.ok(!["token-budget", "turn-count"].includes(grader.type));
     }

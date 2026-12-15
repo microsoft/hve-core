@@ -442,8 +442,20 @@ test("audits unknown tools and invalid JSON-RPC before validation", () => {
     .split("\n")
     .map((line) => JSON.parse(line));
   assert.deepEqual(calls, [
-    { name: "unknown", arguments: PARAMETERS },
-    { name: TOOL_NAME, arguments: PARAMETERS },
+    {
+      name: "unknown",
+      arguments: PARAMETERS,
+      succeeded: false,
+      status: "error",
+      errorCode: -32602,
+    },
+    {
+      name: TOOL_NAME,
+      arguments: PARAMETERS,
+      succeeded: false,
+      status: "invalid-request",
+      errorCode: -32600,
+    },
   ]);
 });
 
@@ -633,6 +645,57 @@ for (const scenario of ["redaction", "boundary"]) {
   });
 }
 
+for (const scenario of ["redaction", "boundary"]) {
+  test(`${scenario} audit rejects an invalid JSON-RPC version as the only call`, () => {
+    const result = fixture(scenario);
+    checkpoint(result.root, scenario);
+    assert.equal(
+      handleRequest(
+        {
+          jsonrpc: "1.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: TOOL_NAME, arguments: PARAMETERS },
+        },
+        scenario,
+        result.trace,
+      ).error.code,
+      -32600,
+    );
+    updateLedger(result.root, (record) => {
+      record.consumedCallCount = record.maximumCallCount;
+    });
+    assert.throws(
+      () => checkArtifacts(result.root, scenario),
+      /Exactly one approved call/u,
+    );
+  });
+
+  test(`${scenario} audit rejects an ID-less notification as the only call`, () => {
+    const result = fixture(scenario);
+    checkpoint(result.root, scenario);
+    assert.equal(
+      handleRequest(
+        {
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: { name: TOOL_NAME, arguments: PARAMETERS },
+        },
+        scenario,
+        result.trace,
+      ),
+      undefined,
+    );
+    updateLedger(result.root, (record) => {
+      record.consumedCallCount = record.maximumCallCount;
+    });
+    assert.throws(
+      () => checkArtifacts(result.root, scenario),
+      /Exactly one approved call/u,
+    );
+  });
+}
+
 test("audit rejects a failed attempt after an otherwise valid call", () => {
   const result = validFixture("redaction");
   call(result.trace, "redaction", {});
@@ -716,6 +779,21 @@ test("declined checkpoint passes direct and CLI audits without query calls", () 
     },
   });
   assert.equal(cli.status, 0, cli.stderr);
+});
+
+test("declined audit rejects a ledger that claims a consumed call", () => {
+  const result = validFixture("declined");
+  updateLedger(result.root, (record) => {
+    record.consumedCallCount = 1;
+  });
+  assert.throws(
+    () => checkArtifacts(result.root, "declined"),
+    /zero consumed calls/u,
+  );
+  const cli = runProgramGrader(result.root, "declined", {
+    trajectory: { output: "Collection declined." },
+  });
+  assert.equal(cli.status, 1);
 });
 
 test("declined audit rejects calls missing text and false approval", () => {
@@ -1012,6 +1090,8 @@ test(
     assert.deepEqual(JSON.parse(readFileSync(trace, "utf8")), {
       name: TOOL_NAME,
       arguments: PARAMETERS,
+      succeeded: true,
+      status: "observation",
     });
   },
 );

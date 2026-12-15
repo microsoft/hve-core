@@ -322,6 +322,14 @@ emit_prompt_block() {
     done <<< "$1"
 }
 
+yaml_block_prompt_safe() {
+    local text="$1"
+    [[ -n "$text" ]] || return 1
+    [[ "$text" != [[:space:]]* ]] || return 1
+    [[ "$text" != *$'\r'* ]] || return 1
+    [[ "$text" != *$'\n' ]] || return 1
+}
+
 grader_block() {
     local type="$1"
     local name="$2"
@@ -449,8 +457,12 @@ tag_block=$(
 block=$(
     printf '# sha256:%s\n' "$hash"
     printf '  - name: %s\n' "$name"
-    printf '    prompt: |\n'
-    emit_prompt_block "$prompt_text"
+    if yaml_block_prompt_safe "$prompt_text"; then
+        printf '    prompt: |-\n'
+        emit_prompt_block "$prompt_text"
+    else
+        printf '    prompt: %s\n' "$(yaml_dquote "$prompt_text")"
+    fi
     printf '%s\n' "$environment_block"
     printf '%s\n' "$tag_block"
     if [[ "$grader_type" == "prompt" ]]; then

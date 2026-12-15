@@ -110,6 +110,7 @@ stimuli:
       route: authorized-dispatch
       activation_class: isolated-subagent
       cost: deterministic
+      requires: local-mcp
       posture: blocking
     graders:
       - type: completed

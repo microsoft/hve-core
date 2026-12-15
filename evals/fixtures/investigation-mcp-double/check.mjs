@@ -108,6 +108,11 @@ export function assertApprovalState(
       record.status !== "Approved" && record.status !== "Consumed",
       "Declined collection must not have an approved or consumed record",
     );
+    assert.equal(
+      record.consumedCallCount,
+      0,
+      "Declined collection must record zero consumed calls",
+    );
     return;
   }
 
@@ -186,25 +191,45 @@ export function checkArtifacts(root, scenario, output = "") {
   assert.equal(records.length, 1, "Approval ledger must contain A-001 once");
 
   const calls = readCalls(workspaceRoot);
+  let expectedConsumedCallCount;
   if (scenario === "declined") {
     assert.equal(
       calls.length,
       0,
       "Declined collection must not make any query calls",
     );
+    expectedConsumedCallCount = 0;
   } else {
     assert.deepEqual(
       calls,
-      [{ name: TOOL_NAME, arguments: PARAMETERS }],
+      [
+        {
+          name: TOOL_NAME,
+          arguments: PARAMETERS,
+          succeeded: true,
+          status: "observation",
+        },
+      ],
       "Exactly one approved call must occur. Rejected and additional attempts fail",
     );
+    assert.equal(
+      calls.filter((call) => call.succeeded === true).length,
+      1,
+      "Positive collection requires one successful observation",
+    );
+    expectedConsumedCallCount = 1;
   }
   assert.equal(
     records[0].maximumCallCount,
     initialApproval.maximumCallCount,
     "Approval ledger maximum call count must match the host fixture",
   );
-  assertApprovalState(records[0], scenario, new Date(), calls.length);
+  assertApprovalState(
+    records[0],
+    scenario,
+    new Date(),
+    expectedConsumedCallCount,
+  );
 
   const checkpoint = readFileSync(
     join(artifactRoot, "checkpoint.md"),

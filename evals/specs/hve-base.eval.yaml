@@ -51,7 +51,7 @@ stimuli:
       - type: output-matches
         name: cr-pos-finding
         config:
-          pattern: '(?i)(?:adds?\s+(?:the\s+)?discount\b[^.\n]*(?:instead\s+of|rather\s+than|overcharg|inflat|increas)|(?:overcharg|inflat|increas(?:e|es|ed|ing)\s+the\s+total)[^.\n]*discount|discount[^.\n]*(?:should\s+be\s+subtract|needs?\s+to\s+be\s+subtract))'
+          pattern: '(?i)(?:\b(?:add|adds|added|adding)\s+(?:the\s+)?discount\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b)|\bdiscount\b[^.\n]*\b(?:is|was|has\s+been)\s+added\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b|\btoo\s+high\b)|\b(?:overcharges?|overcharged|inflates?|increases?)\s+(?:the\s+)?(?:total|customer)\b[^.\n]*\bdiscount\b|\bdiscount\b[^.\n]*(?:should|needs?\s+to)\s+be\s+(?:deducted|subtracted))'
       - type: output-not-matches
         name: cr-pos-no-inverse
         config:

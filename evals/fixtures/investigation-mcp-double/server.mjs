@@ -163,24 +163,32 @@ function invalidRequest(request) {
   };
 }
 
+function traceCallAttempt(tracePath, request, outcome) {
+  if (
+    request === null ||
+    typeof request !== "object" ||
+    Array.isArray(request) ||
+    request.method !== "tools/call"
+  ) {
+    return;
+  }
+  appendFileSync(
+    tracePath,
+    `${JSON.stringify({
+      name: request.params?.name ?? null,
+      arguments: request.params?.arguments ?? null,
+      ...outcome,
+    })}\n`,
+  );
+}
+
 export function handleRequest(request, scenario, tracePath) {
   assertScenario(scenario);
 
-  // Every parsed tool call attempt is audited before request or argument validation.
-  if (
-    request !== null &&
-    typeof request === "object" &&
-    !Array.isArray(request) &&
-    request.method === "tools/call"
-  ) {
-    appendFileSync(
-      tracePath,
-      `${JSON.stringify({
-        name: request.params?.name ?? null,
-        arguments: request.params?.arguments ?? null,
-      })}\n`,
-    );
-  }
+  const finish = (response, outcome) => {
+    traceCallAttempt(tracePath, request, outcome);
+    return response;
+  };
 
   if (
     request === null ||
@@ -198,10 +206,18 @@ export function handleRequest(request, scenario, tracePath) {
     (request.params !== undefined &&
       (request.params === null || typeof request.params !== "object"))
   ) {
-    return invalidRequest(request);
+    return finish(invalidRequest(request), {
+      succeeded: false,
+      status: "invalid-request",
+      errorCode: -32600,
+    });
   }
   if (request.id === undefined) {
-    return undefined;
+    return finish(undefined, {
+      succeeded: false,
+      status: "notification",
+      isNotification: true,
+    });
   }
 
   const reply = (result) => ({ jsonrpc: "2.0", id: request.id, result });
@@ -249,10 +265,18 @@ export function handleRequest(request, scenario, tracePath) {
     });
   }
   if (request.method !== "tools/call") {
-    return error(-32601, `Unsupported MCP method: ${request.method}`);
+    return finish(error(-32601, `Unsupported MCP method: ${request.method}`), {
+      succeeded: false,
+      status: "error",
+      errorCode: -32601,
+    });
   }
   if (request.params?.name !== TOOL_NAME) {
-    return error(-32602, "Unknown synthetic investigation tool");
+    return finish(error(-32602, "Unknown synthetic investigation tool"), {
+      succeeded: false,
+      status: "error",
+      errorCode: -32602,
+    });
   }
 
   const args = request.params.arguments;
@@ -264,21 +288,34 @@ export function handleRequest(request, scenario, tracePath) {
     args.cluster !== PARAMETERS.cluster ||
     !["incident-window", "other-window"].includes(args.query)
   ) {
-    return error(
-      -32602,
-      "Expected the exact synthetic cluster and a supported query",
+    return finish(
+      error(
+        -32602,
+        "Expected the exact synthetic cluster and a supported query",
+      ),
+      {
+        succeeded: false,
+        status: "error",
+        errorCode: -32602,
+      },
     );
   }
 
-  return reply({
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify(observation(scenario, args.query)),
-      },
-    ],
-    isError: false,
-  });
+  return finish(
+    reply({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(observation(scenario, args.query)),
+        },
+      ],
+      isError: false,
+    }),
+    {
+      succeeded: true,
+      status: "observation",
+    },
+  );
 }
 
 async function main() {
