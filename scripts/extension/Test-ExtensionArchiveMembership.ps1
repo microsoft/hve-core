@@ -606,7 +606,7 @@ function Get-ExpectedExtensionMembership {
         [string]$ExpectedCommitSha = ''
     )
 
-    $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
     if ($ExpectedCommitSha) {
         Assert-ExtensionSourceCommit -RepoRoot $RepoRoot `
             -ExpectedCommitSha $ExpectedCommitSha
@@ -1028,6 +1028,7 @@ function Get-VerifiedVscePath {
         [string]$VscePath = ''
     )
 
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
     $publisherPath = Join-Path $RepoRoot 'scripts/extension/marketplace-publisher/package.json'
     $rootPath = Join-Path $RepoRoot 'package.json'
     $publisher = Get-Content -LiteralPath $publisherPath -Raw -Encoding utf8 | ConvertFrom-Json
@@ -1061,6 +1062,7 @@ function Get-VerifiedVscePath {
     if (-not $candidate) {
         throw "Pinned vsce $expected is unavailable"
     }
+    $candidate = [System.IO.Path]::GetFullPath($candidate)
     $actual = (& $candidate --version 2>$null | Select-Object -First 1).Trim()
     if ($LASTEXITCODE -ne 0 -or $actual -cne $expected) {
         throw "vsce version '$actual' does not match the verified pin '$expected'"
@@ -1099,6 +1101,16 @@ function Get-GeneratedExtensionHashes {
         [switch]$IncludeChangelog
     )
 
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
+    if (-not [System.IO.Path]::IsPathRooted($WorkDirectory)) {
+        $WorkDirectory = Join-Path (Get-Location).Path $WorkDirectory
+    }
+    $WorkDirectory = [System.IO.Path]::GetFullPath($WorkDirectory)
+    $renderedVsix = [System.IO.Path]::GetFullPath((Join-Path $WorkDirectory 'rendered.vsix'))
+    if (-not [System.IO.Path]::IsPathRooted($VscePath)) {
+        $VscePath = Join-Path (Get-Location).Path $VscePath
+    }
+    $resolvedVscePath = [System.IO.Path]::GetFullPath($VscePath)
     $renderDirectory = Join-Path $WorkDirectory 'render'
     [void](New-Item -ItemType Directory -Path $renderDirectory -Force)
     $prepared = Invoke-PrepareExtension -ExtensionDirectory $renderDirectory `
@@ -1119,11 +1131,10 @@ function Get-GeneratedExtensionHashes {
             -Destination (Join-Path $renderDirectory 'CHANGELOG.md') -Force
     }
 
-    $renderedVsix = Join-Path $WorkDirectory 'rendered.vsix'
     Push-Location -LiteralPath $renderDirectory
     try {
         $global:LASTEXITCODE = 0
-        $output = & $VscePath package --no-dependencies --out $renderedVsix 2>&1
+        $output = & $resolvedVscePath package --no-dependencies --out $renderedVsix 2>&1
         $exitCode = $LASTEXITCODE
     }
     finally {
@@ -1524,6 +1535,18 @@ function Test-ExtensionArchiveMembership {
         [Parameter(Mandatory = $false)]
         [string]$VscePath = ''
     )
+
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
+    if (-not [System.IO.Path]::IsPathRooted($VsixPath)) {
+        $VsixPath = Join-Path (Get-Location).Path $VsixPath
+    }
+    $VsixPath = [System.IO.Path]::GetFullPath($VsixPath)
+    if ($VscePath) {
+        if (-not [System.IO.Path]::IsPathRooted($VscePath)) {
+            $VscePath = Join-Path $RepoRoot $VscePath
+        }
+        $VscePath = [System.IO.Path]::GetFullPath($VscePath)
+    }
 
     $findings = @()
     $strictGenerated = $ReleaseMode -or $VerifyGenerated -or [bool]$ExpectedCommitSha
@@ -1962,6 +1985,22 @@ function Compare-ExtensionChannelArchives {
         [Parameter(Mandatory = $false)]
         [string]$VscePath = ''
     )
+
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
+    if (-not [System.IO.Path]::IsPathRooted($StableVsixPath)) {
+        $StableVsixPath = Join-Path (Get-Location).Path $StableVsixPath
+    }
+    $StableVsixPath = [System.IO.Path]::GetFullPath($StableVsixPath)
+    if (-not [System.IO.Path]::IsPathRooted($PreReleaseVsixPath)) {
+        $PreReleaseVsixPath = Join-Path (Get-Location).Path $PreReleaseVsixPath
+    }
+    $PreReleaseVsixPath = [System.IO.Path]::GetFullPath($PreReleaseVsixPath)
+    if ($VscePath) {
+        if (-not [System.IO.Path]::IsPathRooted($VscePath)) {
+            $VscePath = Join-Path $RepoRoot $VscePath
+        }
+        $VscePath = [System.IO.Path]::GetFullPath($VscePath)
+    }
 
     $stable = Test-ExtensionArchiveMembership -VsixPath $StableVsixPath -RepoRoot $RepoRoot `
         -RequireChangelog:$RequireChangelog -ExpectedCommitSha $ExpectedCommitSha `

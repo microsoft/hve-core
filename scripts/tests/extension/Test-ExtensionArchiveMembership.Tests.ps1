@@ -1252,6 +1252,46 @@ Describe 'Committed extension source binding' -Tag 'Unit' {
 
 Describe 'Generated extension metadata with pinned vsce' `
     -Tag 'Unit' -Skip:$script:SkipRealVsceTests {
+    It 'Resolves relative repository, work, and vsce paths before rendering' {
+        $fixture = New-ArchiveFixtureRepository `
+            -Path (Join-Path $TestDrive "render-relative-$([guid]::NewGuid().ToString('N'))")
+        foreach ($template in @(
+                'extension/templates/package.template.json'
+                'extension/templates/README.template.md'
+            )) {
+            $destination = Join-Path $fixture.RepoRoot $template
+            $parent = Split-Path -Parent $destination
+            if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
+                [void](New-Item -ItemType Directory -Path $parent -Force)
+            }
+            Copy-Item -LiteralPath (Join-Path $script:RepositoryRoot $template) `
+                -Destination $destination
+        }
+        New-ArchiveFixtureCommit -RepoRoot $fixture.RepoRoot | Out-Null
+        @(git -C $fixture.RepoRoot status --porcelain) | Should -BeNullOrEmpty
+
+        $workDirectory = "logs/archive-render-$([guid]::NewGuid().ToString('N'))"
+        $verifiedVscePath = Get-VerifiedVscePath -RepoRoot $script:RepositoryRoot
+        $relativeVscePath = [System.IO.Path]::GetRelativePath(
+            $fixture.RepoRoot,
+            $verifiedVscePath
+        )
+        Push-Location -LiteralPath $fixture.RepoRoot
+        try {
+            $hashes = Get-GeneratedExtensionHashes -RepoRoot . `
+                -WorkDirectory $workDirectory -VscePath $relativeVscePath
+
+            $hashes.Package | Should -Match '^[0-9a-f]{64}$'
+            $hashes.Readme | Should -Match '^[0-9a-f]{64}$'
+            Test-Path -LiteralPath (
+                Join-Path $fixture.RepoRoot $workDirectory 'rendered.vsix'
+            ) -PathType Leaf | Should -BeTrue
+        }
+        finally {
+            Pop-Location
+        }
+    }
+
     It 'Renders README and changelog bytes through the repository-pinned vsce' {
         $workDirectory = Join-Path $script:RepositoryRoot (
             "logs/archive-render-$([guid]::NewGuid().ToString('N'))"
