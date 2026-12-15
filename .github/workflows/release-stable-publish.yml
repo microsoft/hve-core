@@ -5,11 +5,19 @@ name: Stable Release Preparation
 # Runs release-please after an approved promotion or managed release pull
 # request merges into release/stable. The promotion prepares release metadata;
 # the managed release pull request creates the draft and immutable tag.
+# A guarded workflow_dispatch recovery mode can retry tag-only creation for an
+# already-merged managed release commit on release/stable.
 
 on:
   push:
     branches:
       - release/stable
+  workflow_dispatch:
+    inputs:
+      expected-merge-sha:
+        description: "Exact 40-character merged managed release PR commit SHA on release/stable to tag"
+        required: true
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-release/stable
@@ -37,14 +45,66 @@ jobs:
       head-sha: ${{ steps.resolve.outputs.head-sha }}
       merge-sha: ${{ steps.resolve.outputs.merge-sha }}
     steps:
+      - name: Validate recovery dispatch target
+        id: dispatch-target
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          EXPECTED_MERGE_SHA: ${{ inputs.expected-merge-sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$EXPECTED_MERGE_SHA" == *$'\n'* || "$EXPECTED_MERGE_SHA" == *$'\r'* || ! "$EXPECTED_MERGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::expected-merge-sha must be a lowercase 40-character commit SHA"
+            exit 1
+          fi
+
+          STABLE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+          if [[ ! "$STABLE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::release/stable did not resolve to a commit SHA"
+            exit 1
+          fi
+
+          CONTAINMENT=$(gh api "/repos/$REPOSITORY/compare/$EXPECTED_MERGE_SHA...$STABLE_SHA" --jq '.status')
+          if [ "$CONTAINMENT" != 'ahead' ] && [ "$CONTAINMENT" != 'identical' ]; then
+            echo "::error::expected-merge-sha $EXPECTED_MERGE_SHA is not contained in release/stable ($STABLE_SHA)"
+            exit 1
+          fi
+
       - name: Resolve the merged pull request
         id: resolve
         uses: $/.github/actions/resolve-merged-pr
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
-          event-sha: ${{ github.sha }}
-          base-branch: ${{ github.ref_name }}
+          event-sha: ${{ github.event_name == 'workflow_dispatch' && inputs.expected-merge-sha || github.sha }}
+          base-branch: release/stable
+
+      - name: Validate recovery dispatch resolved a managed release PR
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          BASE_REF: ${{ steps.resolve.outputs.base-ref }}
+          EXPECTED_MERGE_SHA: ${{ inputs.expected-merge-sha }}
+          HEAD_REF: ${{ steps.resolve.outputs.head-ref }}
+          HEAD_REPOSITORY: ${{ steps.resolve.outputs.head-repository }}
+          MANAGED_HEAD: release-please--branches--release/stable--components--hve-core
+          MERGED: ${{ steps.resolve.outputs.merged }}
+          MERGE_SHA: ${{ steps.resolve.outputs.merge-sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$MERGED" != 'true' ] || [ "$BASE_REF" != 'release/stable' ] || [ "$HEAD_REPOSITORY" != "$REPOSITORY" ]; then
+            echo "::error::Recovery dispatch target is not a merged same-repository pull request into release/stable"
+            exit 1
+          fi
+          if [ "$MERGE_SHA" != "$EXPECTED_MERGE_SHA" ]; then
+            echo "::error::Resolved merge commit $MERGE_SHA does not match expected-merge-sha $EXPECTED_MERGE_SHA"
+            exit 1
+          fi
+          if [ "$HEAD_REF" != "$MANAGED_HEAD" ]; then
+            echo "::error::Recovery dispatch only allows managed release head $MANAGED_HEAD, got $HEAD_REF"
+            exit 1
+          fi
   validate-trigger:
     needs: [resolve-merge]
     name: Validate Stable Release Trigger
@@ -54,14 +114,20 @@ jobs:
       && needs.resolve-merge.outputs.head-repository == github.repository
       && (
         needs.resolve-merge.outputs.head-ref == 'release-please--branches--release/stable--components--hve-core'
-        || startsWith(needs.resolve-merge.outputs.head-ref, 'release-promotion--release-prerelease--to--release-stable--prerelease-v')
-        || needs.resolve-merge.outputs.head-ref == 'release-promotion--main--to--release-stable--bootstrap'
+        || (
+          github.event_name == 'push'
+          && (
+            startsWith(needs.resolve-merge.outputs.head-ref, 'release-promotion--release-prerelease--to--release-stable--prerelease-v')
+            || needs.resolve-merge.outputs.head-ref == 'release-promotion--main--to--release-stable--bootstrap'
+          )
+        )
       )
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
       mode: ${{ steps.identity.outputs.mode }}
+      target-sha: ${{ steps.identity.outputs.target-sha }}
       release-tag: ${{ steps.managed.outputs.release-tag }}
       release-version: ${{ steps.managed.outputs.release-version }}
       source-tag: ${{ steps.identity.outputs.source-tag }}
@@ -71,7 +137,10 @@ jobs:
         id: identity
         env:
           BASE_REF: ${{ needs.resolve-merge.outputs.base-ref }}
+          EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
+          EXPECTED_MERGE_SHA: ${{ inputs.expected-merge-sha }}
+          GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ needs.resolve-merge.outputs.head-ref }}
           HEAD_REPOSITORY: ${{ needs.resolve-merge.outputs.head-repository }}
           BOOTSTRAP_HEAD: release-promotion--main--to--release-stable--bootstrap
@@ -81,18 +150,38 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
+            TARGET_SHA="$EXPECTED_MERGE_SHA"
+            if [[ "$TARGET_SHA" == *$'\n'* || "$TARGET_SHA" == *$'\r'* || ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::expected-merge-sha must be a lowercase 40-character commit SHA"
+              exit 1
+            fi
+          elif [ "$EVENT_NAME" = 'push' ]; then
+            TARGET_SHA="$EVENT_SHA"
+            if [[ "$TARGET_SHA" == *$'\n'* || "$TARGET_SHA" == *$'\r'* || ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Stable release push event carries an invalid commit SHA"
+              exit 1
+            fi
+          else
+            echo "::error::Unsupported Stable release trigger event $EVENT_NAME"
+            exit 1
+          fi
+
           if [ "$MERGED" != 'true' ] || [ "$BASE_REF" != 'release/stable' ] || [ "$HEAD_REPOSITORY" != "$REPOSITORY" ]; then
             echo "::error::Stable release trigger is not a merged same-repository pull request into release/stable"
             exit 1
           fi
-          if [ "$MERGE_SHA" != "$EVENT_SHA" ]; then
-            echo "::error::Pull request merge commit $MERGE_SHA does not match event SHA $EVENT_SHA"
+          if [ "$MERGE_SHA" != "$TARGET_SHA" ]; then
+            echo "::error::Pull request merge commit $MERGE_SHA does not match event SHA $TARGET_SHA"
             exit 1
           fi
 
           SOURCE_TAG=''
           if [ "$HEAD_REF" = "$MANAGED_HEAD" ]; then
             MODE='managed'
+          elif [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
+            echo "::error::workflow_dispatch recovery only supports managed release head $MANAGED_HEAD"
+            exit 1
           elif [ "$HEAD_REF" = "$BOOTSTRAP_HEAD" ]; then
             MODE='bootstrap'
           elif [[ "$HEAD_REF" =~ ^release-promotion--release-prerelease--to--release-stable--(prerelease-v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
@@ -110,14 +199,28 @@ jobs:
             exit 1
           fi
 
+          if [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
+            STABLE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+            if [[ ! "$STABLE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::release/stable did not resolve to a commit SHA"
+              exit 1
+            fi
+            CONTAINMENT=$(gh api "/repos/$REPOSITORY/compare/$TARGET_SHA...$STABLE_SHA" --jq '.status')
+            if [ "$CONTAINMENT" != 'ahead' ] && [ "$CONTAINMENT" != 'identical' ]; then
+              echo "::error::Recovery target $TARGET_SHA is not contained in release/stable ($STABLE_SHA)"
+              exit 1
+            fi
+          fi
+
           {
             echo "mode=$MODE"
+            echo "target-sha=$TARGET_SHA"
             echo "source-tag=$SOURCE_TAG"
           } >> "$GITHUB_OUTPUT"
 
       - name: Validate selected promotion source and intent
         id: source
-        if: ${{ steps.identity.outputs.mode == 'promotion' }}
+        if: ${{ github.event_name == 'push' && steps.identity.outputs.mode == 'promotion' }}
         env:
           EVENT_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -244,7 +347,7 @@ jobs:
       # directly, only while no Stable tag exists.
       - name: Validate bootstrap promotion source and intent
         id: bootstrap
-        if: ${{ steps.identity.outputs.mode == 'bootstrap' }}
+        if: ${{ github.event_name == 'push' && steps.identity.outputs.mode == 'bootstrap' }}
         env:
           EVENT_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -316,13 +419,17 @@ jobs:
         id: managed
         if: ${{ steps.identity.outputs.mode == 'managed' }}
         env:
-          EVENT_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ steps.identity.outputs.target-sha }}
         run: |
           set -euo pipefail
+          if [[ "$TARGET_SHA" == *$'\n'* || "$TARGET_SHA" == *$'\r'* || ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Managed Stable target SHA must be a lowercase 40-character commit SHA"
+            exit 1
+          fi
           INTENT=$(gh api -H 'Accept: application/vnd.github.raw' \
-            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$EVENT_SHA" \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$TARGET_SHA" \
             | jq -r '.packages["."]["release-as"] // ""')
           if [ -n "$INTENT" ]; then
             echo "::error::Managed Stable merge still carries release-as $INTENT"
@@ -330,10 +437,10 @@ jobs:
           fi
 
           VERSION=$(gh api -H 'Accept: application/vnd.github.raw' \
-            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$EVENT_SHA" \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$TARGET_SHA" \
             | jq -r '.["."] // ""')
           if [[ "$VERSION" == *$'\n'* || "$VERSION" == *$'\r'* || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::.release-please-manifest.json at $EVENT_SHA is not canonical MAJOR.MINOR.PATCH"
+            echo "::error::.release-please-manifest.json at $TARGET_SHA is not canonical MAJOR.MINOR.PATCH"
             exit 1
           fi
           VERSION_MINOR=${VERSION#*.}
@@ -358,21 +465,35 @@ jobs:
     outputs:
       release-pr-branch: ${{ steps.release-pr.outputs.branch }}
     steps:
-      - name: Generate GitHub App Token
-        id: app-token
+      - name: Generate GitHub App Token (PR preparation)
+        id: app-token-pr
+        if: ${{ needs.validate-trigger.outputs.mode != 'managed' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          # The token gets only the permissions this job uses.
+          # Promotion and bootstrap runs only prepare a release PR and never create tags.
           permission-contents: write
           permission-pull-requests: write
+
+      - name: Generate GitHub App Token (managed tag creation)
+        id: app-token-managed
+        if: ${{ needs.validate-trigger.outputs.mode == 'managed' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Managed tag creation needs workflows: write when the release branch's
+          # .github/workflows/ tree differs from main (GitHub git/refs API guard).
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
 
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ steps.app-token-managed.outputs.token || steps.app-token-pr.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           target-branch: release/stable
@@ -388,9 +509,9 @@ jobs:
           CREATED_SHA: ${{ steps.release.outputs.sha }}
           CREATED_TAG: ${{ steps.release.outputs.tag_name }}
           EXPECTED_CHANNEL: Stable
-          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ needs.validate-trigger.outputs.target-sha }}
           EXPECTED_TAG: ${{ needs.validate-trigger.outputs.release-tag }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token-managed.outputs.token || steps.app-token-pr.outputs.token }}
           PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
           ROOT_RELEASE_CREATED: ${{ steps.release.outputs.release_created }}
           ANY_RELEASE_CREATED: ${{ steps.release.outputs.releases_created }}
@@ -547,8 +668,8 @@ jobs:
 
   sync-release-pr:
     name: Sync Release Preparation Versions
-    needs: [release-please]
-    if: ${{ !cancelled() && !failure() && needs.release-please.outputs.release-pr-branch != '' }}
+    needs: [validate-trigger, release-please]
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && needs.validate-trigger.outputs.mode != 'managed' && needs.release-please.outputs.release-pr-branch != '' }}
     runs-on: ubuntu-24.04
     environment:
       name: release-governance

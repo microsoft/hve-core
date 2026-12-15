@@ -1664,7 +1664,7 @@ Describe 'Immutable promotion validation' -Tag 'Unit' {
         $text = (Get-JobStepText -Document (Get-WorkflowDocument -Name $Workflow) -JobName $JobName) -join "`n"
         $refs = @([regex]::Matches($text, '\?ref=\$(?<name>[A-Za-z_]+)') | ForEach-Object { $_.Groups['name'].Value } | Sort-Object -Unique)
         $refs | Should -Not -BeNullOrEmpty
-        @($refs | Where-Object { $_ -notin @('HEAD_SHA', 'EVENT_SHA', 'BASELINE_SHA', 'SOURCE_SHA', 'STABLE_SHA', 'PRERELEASE_SHA') }) |
+        @($refs | Where-Object { $_ -notin @('HEAD_SHA', 'EVENT_SHA', 'TARGET_SHA', 'BASELINE_SHA', 'SOURCE_SHA', 'STABLE_SHA', 'PRERELEASE_SHA') }) |
             Should -BeNullOrEmpty
     }
 
@@ -3844,7 +3844,7 @@ Describe 'Release workflow consumers and metadata' -Tag 'Unit' {
     It 'Uses one full SHA and version comment for all create-github-app-token consumers' {
         $pinMatches = @(Get-ChildItem -LiteralPath $script:WorkflowDirectory -Filter '*.yml' |
             Select-String -Pattern '^\s*uses:\s*actions/create-github-app-token@')
-        $pinMatches | Should -HaveCount 11
+        $pinMatches | Should -HaveCount 13
         $pins = foreach ($pinMatch in $pinMatches) {
             $parsedPin = [regex]::Match($pinMatch.Line, '^\s*uses:\s*actions/create-github-app-token@(?<sha>[a-fA-F0-9]{40})\s+# (?<version>v\d+\.\d+\.\d+)\s*$')
             $parsedPin.Success | Should -BeTrue
@@ -3879,5 +3879,338 @@ Describe 'Release workflow consumers and metadata' -Tag 'Unit' {
             $text | Should -Match '(?s)best-effort.*dependency diff|dependency diff.*best-effort'
             $text | Should -Match 'previous|prior'
         }
+    }
+}
+
+Describe 'Managed tag workflows permission and Stable recovery dispatch' -Tag 'Unit' {
+    BeforeAll {
+        $script:RecoveryCompareSetup = {
+            param($FixturePath)
+            $binDirectory = Join-Path $FixturePath 'bin'
+            New-Item -ItemType Directory -Path $binDirectory -Force | Out-Null
+            $ghCommand = @'
+#!/usr/bin/env bash
+set -euo pipefail
+test "$1" = 'api'
+shift
+endpoint="$1"
+case "$endpoint" in
+    */git/ref/heads/release/stable)
+        printf '%s\n' "$MOCK_STABLE_SHA"
+        ;;
+    */compare/*)
+        printf '%s\n' "$MOCK_COMPARE_STATUS"
+        ;;
+    *)
+        exit 1
+        ;;
+esac
+'@
+            [IO.File]::WriteAllText((Join-Path $binDirectory 'gh'), ($ghCommand -replace "`r?`n", "`n"), [Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    It 'Grants permission-workflows write only on managed tag creation in <Workflow>' -ForEach @(
+        @{ Workflow = 'release-prerelease.yml' }
+        @{ Workflow = 'release-stable-publish.yml' }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $prToken = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Generate GitHub App Token (PR preparation)'
+        [string]$prToken['id'] | Should -BeExactly 'app-token-pr'
+        [string]$prToken['if'] | Should -Match "needs\.validate-trigger\.outputs\.mode != 'managed'"
+        $prPermissionKeys = @($prToken['with'].Keys | Where-Object { $_ -like 'permission-*' } | Sort-Object)
+        $prPermissionKeys | Should -Be @('permission-contents', 'permission-pull-requests')
+        [string]$prToken['with']['permission-contents'] | Should -BeExactly 'write'
+        [string]$prToken['with']['permission-pull-requests'] | Should -BeExactly 'write'
+
+        $managedToken = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Generate GitHub App Token (managed tag creation)'
+        [string]$managedToken['id'] | Should -BeExactly 'app-token-managed'
+        [string]$managedToken['if'] | Should -Match "needs\.validate-trigger\.outputs\.mode == 'managed'"
+        $managedPermissionKeys = @($managedToken['with'].Keys | Where-Object { $_ -like 'permission-*' } | Sort-Object)
+        $managedPermissionKeys | Should -Be @('permission-contents', 'permission-pull-requests', 'permission-workflows')
+        [string]$managedToken['with']['permission-contents'] | Should -BeExactly 'write'
+        [string]$managedToken['with']['permission-pull-requests'] | Should -BeExactly 'write'
+        [string]$managedToken['with']['permission-workflows'] | Should -BeExactly 'write'
+
+        $expectedTokenExpression = '${{ steps.app-token-managed.outputs.token || steps.app-token-pr.outputs.token }}'
+        $releasePleaseStep = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Run release-please'
+        [string]$releasePleaseStep['with']['token'] | Should -BeExactly $expectedTokenExpression
+        $verifyStep = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        [string]$verifyStep['if'] | Should -Match "needs\.validate-trigger\.outputs\.mode == 'managed'"
+        [string]$verifyStep['env']['GH_TOKEN'] | Should -BeExactly $expectedTokenExpression
+
+        $syncJob = $document['jobs']['sync-release-pr']
+        [string]$syncJob['if'] | Should -Match "needs\.validate-trigger\.outputs\.mode != 'managed'"
+        $syncToken = Get-NamedJobStep -Document $document -JobName 'sync-release-pr' -StepName 'Generate GitHub App Token'
+        $syncPermissionKeys = @($syncToken['with'].Keys | Where-Object { $_ -like 'permission-*' } | Sort-Object)
+        $syncPermissionKeys | Should -Be @('permission-contents')
+        [string]$syncToken['with']['permission-contents'] | Should -BeExactly 'write'
+    }
+
+    It 'Declares guarded workflow_dispatch tag-only recovery and zero raw input interpolation in release-stable-publish.yml' {
+        $document = Get-WorkflowDocument -Name 'release-stable-publish.yml'
+        [string[]]@($document['on']['push']['branches']) | Should -Be @('release/stable')
+        $dispatchInputs = $document['on']['workflow_dispatch']['inputs']
+        [string[]]@($dispatchInputs.Keys) | Should -Be @('expected-merge-sha')
+        $dispatchInputs['expected-merge-sha']['required'] | Should -BeTrue
+        [string]$dispatchInputs['expected-merge-sha']['type'] | Should -BeExactly 'string'
+
+        foreach ($jobName in @($document['jobs'].Keys)) {
+            foreach ($step in @($document['jobs'][$jobName]['steps'])) {
+                if ($step.Contains('run')) {
+                    [string]$step['run'] | Should -Not -Match '\$\{\{[^}]*inputs\.' -Because "job '$jobName' must pass workflow inputs via env only"
+                }
+            }
+        }
+
+        $resolveSteps = [string[]]@($document['jobs']['resolve-merge']['steps'] | ForEach-Object { [string]$_['name'] })
+        $resolveSteps.IndexOf('Validate recovery dispatch target') | Should -BeLessThan $resolveSteps.IndexOf('Resolve the merged pull request')
+        $resolveSteps.IndexOf('Resolve the merged pull request') | Should -BeLessThan $resolveSteps.IndexOf('Validate recovery dispatch resolved a managed release PR')
+
+        $resolveAction = Get-NamedJobStep -Document $document -JobName 'resolve-merge' -StepName 'Resolve the merged pull request'
+        [string]$resolveAction['with']['event-sha'] | Should -BeExactly '${{ github.event_name == ''workflow_dispatch'' && inputs.expected-merge-sha || github.sha }}'
+        [string]$resolveAction['with']['base-branch'] | Should -BeExactly 'release/stable'
+
+        $validateTrigger = $document['jobs']['validate-trigger']
+        [string]$validateTrigger['if'] | Should -Match "github\.event_name == 'push'"
+        [string]$validateTrigger['outputs']['target-sha'] | Should -BeExactly '${{ steps.identity.outputs.target-sha }}'
+        $sourceStep = Get-NamedJobStep -Document $document -JobName 'validate-trigger' -StepName 'Validate selected promotion source and intent'
+        [string]$sourceStep['if'] | Should -Match "github\.event_name == 'push'"
+        $bootstrapStep = Get-NamedJobStep -Document $document -JobName 'validate-trigger' -StepName 'Validate bootstrap promotion source and intent'
+        [string]$bootstrapStep['if'] | Should -Match "github\.event_name == 'push'"
+        $managedStep = Get-NamedJobStep -Document $document -JobName 'validate-trigger' -StepName 'Validate managed release intent was consumed'
+        [string]$managedStep['env']['TARGET_SHA'] | Should -BeExactly '${{ steps.identity.outputs.target-sha }}'
+
+        $releaseJob = $document['jobs']['release-please']
+        [string]$releaseJob['environment']['name'] | Should -BeExactly 'release-governance'
+        $releaseJob['environment']['deployment'] | Should -BeFalse
+        $releaseAction = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Run release-please'
+        [string]$releaseAction['with']['target-branch'] | Should -BeExactly 'release/stable'
+        [string]$releaseAction['with']['skip-github-release'] | Should -BeExactly '${{ needs.validate-trigger.outputs.mode != ''managed'' }}'
+        [string]$releaseAction['with']['skip-github-pull-request'] | Should -BeExactly '${{ needs.validate-trigger.outputs.mode == ''managed'' }}'
+        $verifyStep = Get-NamedJobStep -Document $document -JobName 'release-please' -StepName 'Verify managed release identity'
+        [string]$verifyStep['env']['EXPECTED_SHA'] | Should -BeExactly '${{ needs.validate-trigger.outputs.target-sha }}'
+
+        $syncJob = $document['jobs']['sync-release-pr']
+        [string]$syncJob['if'] | Should -Match "github\.event_name == 'push'"
+        [string]$syncJob['if'] | Should -Match "needs\.validate-trigger\.outputs\.mode != 'managed'"
+    }
+
+    It 'Accepts a contained recovery SHA with compare status <Status> in Validate recovery dispatch target' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{ Status = 'identical' }
+        @{ Status = 'ahead' }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'resolve-merge' -StepName 'Validate recovery dispatch target'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Setup $script:RecoveryCompareSetup -Environment @{
+            EXPECTED_MERGE_SHA  = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            GH_TOKEN            = 'fixture-token'
+            MOCK_COMPARE_STATUS = $Status
+            MOCK_STABLE_SHA     = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            REPOSITORY          = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Be 0
+    }
+
+    It 'Rejects malformed recovery SHA <Name> in Validate recovery dispatch target' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{ Name = 'empty'; Candidate = '' }
+        @{ Name = 'short'; Candidate = '01fdbc76' }
+        @{ Name = 'uppercase'; Candidate = '01FDBC76087AD9547BC1B1E0D98ADA86BEED1D93' }
+        @{ Name = 'branch ref'; Candidate = 'release/stable' }
+        @{ Name = 'shell metacharacters'; Candidate = '$(id)' }
+        @{ Name = 'embedded newline'; Candidate = "01fdbc76087ad9547bc1b1e0d98ada86beed1d93`nextra" }
+        @{ Name = 'carriage return'; Candidate = "01fdbc76087ad9547bc1b1e0d98ada86beed1d93`r" }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'resolve-merge' -StepName 'Validate recovery dispatch target'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Setup $script:RecoveryCompareSetup -Environment @{
+            EXPECTED_MERGE_SHA  = $Candidate
+            GH_TOKEN            = 'fixture-token'
+            MOCK_COMPARE_STATUS = 'identical'
+            MOCK_STABLE_SHA     = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            REPOSITORY          = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'expected-merge-sha must be a lowercase 40-character commit SHA'
+    }
+
+    It 'Rejects non-managed resolved PR <Name> in Validate recovery dispatch resolved a managed release PR' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{
+            Name           = 'promotion head'
+            HeadRef        = 'release-promotion--release-prerelease--to--release-stable--prerelease-v3.5.0'
+            MergeSha       = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            HeadRepository = 'microsoft/hve-core'
+            ErrorPattern   = 'Recovery dispatch only allows managed release head'
+        }
+        @{
+            Name           = 'bootstrap head'
+            HeadRef        = 'release-promotion--main--to--release-stable--bootstrap'
+            MergeSha       = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            HeadRepository = 'microsoft/hve-core'
+            ErrorPattern   = 'Recovery dispatch only allows managed release head'
+        }
+        @{
+            Name           = 'merge SHA mismatch'
+            HeadRef        = 'release-please--branches--release/stable--components--hve-core'
+            MergeSha       = '2222222222222222222222222222222222222222'
+            HeadRepository = 'microsoft/hve-core'
+            ErrorPattern   = 'does not match expected-merge-sha'
+        }
+        @{
+            Name           = 'fork repository'
+            HeadRef        = 'release-please--branches--release/stable--components--hve-core'
+            MergeSha       = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            HeadRepository = 'octocat/hve-core'
+            ErrorPattern   = 'not a merged same-repository pull request'
+        }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'resolve-merge' -StepName 'Validate recovery dispatch resolved a managed release PR'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Environment @{
+            BASE_REF           = 'release/stable'
+            EXPECTED_MERGE_SHA = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            HEAD_REF           = $HeadRef
+            HEAD_REPOSITORY    = $HeadRepository
+            MANAGED_HEAD       = 'release-please--branches--release/stable--components--hve-core'
+            MERGED             = 'true'
+            MERGE_SHA          = $MergeSha
+            REPOSITORY         = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match $ErrorPattern
+    }
+
+    It 'Rejects a recovery SHA outside release/stable with compare status <Status>' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{ Status = 'diverged' }
+        @{ Status = 'behind' }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'resolve-merge' -StepName 'Validate recovery dispatch target'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Setup $script:RecoveryCompareSetup -Environment @{
+            EXPECTED_MERGE_SHA  = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            GH_TOKEN            = 'fixture-token'
+            MOCK_COMPARE_STATUS = $Status
+            MOCK_STABLE_SHA     = 'a2f0596280bff57996c534091194cbc92e73a472'
+            REPOSITORY          = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'is not contained in release/stable'
+    }
+
+    It 'Accepts managed recovery dispatch and exports target-sha in Validate merged head identity' -Skip:$script:SkipShellFixtureTests {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'validate-trigger' -StepName 'Validate merged head identity'
+        $mergeSha = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Setup $script:RecoveryCompareSetup -Environment @{
+            BASE_REF            = 'release/stable'
+            BOOTSTRAP_HEAD      = 'release-promotion--main--to--release-stable--bootstrap'
+            EVENT_NAME          = 'workflow_dispatch'
+            EVENT_SHA           = 'a2f0596280bff57996c534091194cbc92e73a472'
+            EXPECTED_MERGE_SHA  = $mergeSha
+            GH_TOKEN            = 'fixture-token'
+            GITHUB_OUTPUT       = './github-output.txt'
+            HEAD_REF            = 'release-please--branches--release/stable--components--hve-core'
+            HEAD_REPOSITORY     = 'microsoft/hve-core'
+            MANAGED_HEAD        = 'release-please--branches--release/stable--components--hve-core'
+            MERGED              = 'true'
+            MERGE_SHA           = $mergeSha
+            MOCK_COMPARE_STATUS = 'identical'
+            MOCK_STABLE_SHA     = $mergeSha
+            REPOSITORY          = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Be 0
+        $result.GithubOutput | Should -Match 'mode=managed'
+        $result.GithubOutput | Should -Match "target-sha=$mergeSha"
+    }
+
+    It 'Rejects non-managed or mismatched workflow_dispatch case <Name> in Validate merged head identity' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{
+            Name          = 'bootstrap head'
+            HeadRef       = 'release-promotion--main--to--release-stable--bootstrap'
+            MergeSha      = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            CompareStatus = 'identical'
+            ErrorPattern  = 'workflow_dispatch recovery only supports managed release head'
+        }
+        @{
+            Name          = 'promotion head'
+            HeadRef       = 'release-promotion--release-prerelease--to--release-stable--prerelease-v3.5.0'
+            MergeSha      = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            CompareStatus = 'identical'
+            ErrorPattern  = 'workflow_dispatch recovery only supports managed release head'
+        }
+        @{
+            Name          = 'merge SHA mismatch'
+            HeadRef       = 'release-please--branches--release/stable--components--hve-core'
+            MergeSha      = '2222222222222222222222222222222222222222'
+            CompareStatus = 'identical'
+            ErrorPattern  = 'does not match event SHA'
+        }
+        @{
+            Name          = 'not contained in release/stable'
+            HeadRef       = 'release-please--branches--release/stable--components--hve-core'
+            MergeSha      = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+            CompareStatus = 'diverged'
+            ErrorPattern  = 'is not contained in release/stable'
+        }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'validate-trigger' -StepName 'Validate merged head identity'
+        $expectedSha = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Setup $script:RecoveryCompareSetup -Environment @{
+            BASE_REF            = 'release/stable'
+            BOOTSTRAP_HEAD      = 'release-promotion--main--to--release-stable--bootstrap'
+            EVENT_NAME          = 'workflow_dispatch'
+            EVENT_SHA           = 'a2f0596280bff57996c534091194cbc92e73a472'
+            EXPECTED_MERGE_SHA  = $expectedSha
+            GH_TOKEN            = 'fixture-token'
+            GITHUB_OUTPUT       = './github-output.txt'
+            HEAD_REF            = $HeadRef
+            HEAD_REPOSITORY     = 'microsoft/hve-core'
+            MANAGED_HEAD        = 'release-please--branches--release/stable--components--hve-core'
+            MERGED              = 'true'
+            MERGE_SHA           = $MergeSha
+            MOCK_COMPARE_STATUS = $CompareStatus
+            MOCK_STABLE_SHA     = 'a2f0596280bff57996c534091194cbc92e73a472'
+            REPOSITORY          = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match $ErrorPattern
+    }
+
+    It 'Preserves push event classification for <ExpectedMode> mode in Validate merged head identity' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        @{
+            HeadRef      = 'release-please--branches--release/stable--components--hve-core'
+            ExpectedMode = 'managed'
+        }
+        @{
+            HeadRef      = 'release-promotion--main--to--release-stable--bootstrap'
+            ExpectedMode = 'bootstrap'
+        }
+        @{
+            HeadRef      = 'release-promotion--release-prerelease--to--release-stable--prerelease-v3.5.0'
+            ExpectedMode = 'promotion'
+        }
+    ) {
+        $step = Get-NamedJobStep -Document (Get-WorkflowDocument -Name 'release-stable-publish.yml') `
+            -JobName 'validate-trigger' -StepName 'Validate merged head identity'
+        $pushSha = '01fdbc76087ad9547bc1b1e0d98ada86beed1d93'
+        $result = Invoke-BashFixtureStep -Body ([string]$step['run']) -Environment @{
+            BASE_REF           = 'release/stable'
+            BOOTSTRAP_HEAD     = 'release-promotion--main--to--release-stable--bootstrap'
+            EVENT_NAME         = 'push'
+            EVENT_SHA          = $pushSha
+            EXPECTED_MERGE_SHA = ''
+            GH_TOKEN           = 'fixture-token'
+            GITHUB_OUTPUT      = './github-output.txt'
+            HEAD_REF           = $HeadRef
+            HEAD_REPOSITORY    = 'microsoft/hve-core'
+            MANAGED_HEAD       = 'release-please--branches--release/stable--components--hve-core'
+            MERGED             = 'true'
+            MERGE_SHA          = $pushSha
+            REPOSITORY         = 'microsoft/hve-core'
+        }
+        $result.ExitCode | Should -Be 0
+        $result.GithubOutput | Should -Match "mode=$ExpectedMode"
+        $result.GithubOutput | Should -Match "target-sha=$pushSha"
     }
 }

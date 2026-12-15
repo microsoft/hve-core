@@ -7,7 +7,8 @@ $RepoRoot = Join-Path $PSScriptRoot '../../..'
 $WorkflowFiles = @(Get-ChildItem -Path (Join-Path $RepoRoot '.github/workflows') -Filter '*.yml' |
         Where-Object { $_.Name -notmatch '\.lock\.yml$' -and $_.Name -ne 'agentics-maintenance.yml' })
 
-# Release app installation grants contents: write, pull-requests: write, and
+# Release app installation grants contents: write, pull-requests: write,
+# workflows: write (for managed tag creation on release branches), and
 # metadata: read. Each release job requests only the subset it uses.
 $ReleaseTokenScopes = @(
     foreach ($Workflow in 'release-prerelease-prepare.yml', 'release-stable.yml') {
@@ -15,10 +16,11 @@ $ReleaseTokenScopes = @(
         @{ Workflow = $Workflow; Job = 'open-promotion-pr'; Scopes = @{ 'permission-contents' = 'read'; 'permission-pull-requests' = 'write' } }
     }
     foreach ($Workflow in 'release-prerelease.yml', 'release-stable-publish.yml') {
-        @{ Workflow = $Workflow; Job = 'release-please'; Scopes = @{ 'permission-contents' = 'write'; 'permission-pull-requests' = 'write' } }
         @{ Workflow = $Workflow; Job = 'sync-release-pr'; Scopes = @{ 'permission-contents' = 'write' } }
     }
 )
+
+$ReleasePleaseWorkflows = @('release-prerelease.yml', 'release-stable-publish.yml')
 
 BeforeAll {
     Import-Module PowerShell-Yaml -ErrorAction Stop
@@ -30,7 +32,12 @@ BeforeAll {
         foreach ($job in $document['jobs'].GetEnumerator()) {
             foreach ($step in @($job.Value['steps'])) {
                 if ($step -is [System.Collections.IDictionary] -and "$($step['uses'])" -match '^actions/create-github-app-token@') {
-                    [pscustomobject]@{ Job = $job.Key; With = $step['with'] }
+                    [pscustomobject]@{
+                        Job  = $job.Key
+                        Id   = [string]$step['id']
+                        If   = [string]$step['if']
+                        With = $step['with']
+                    }
                 }
             }
         }
@@ -56,6 +63,30 @@ Describe 'GitHub App installation tokens' -Tag 'Unit' {
         foreach ($key in $tokens[0].With.Keys | Where-Object { $_ -like 'permission-*' }) { $actual[$key] = [string]$tokens[0].With[$key] }
         ($actual.Keys | Sort-Object) | Should -Be ($Scopes.Keys | Sort-Object)
         foreach ($key in $Scopes.Keys) { $actual[$key] | Should -BeExactly $Scopes[$key] }
+    }
+
+    It 'Grants permission-workflows only on managed tag creation in <_>' -ForEach $ReleasePleaseWorkflows {
+        $tokens = @(Get-AppTokenStep -Path (Join-Path $RepoRoot ".github/workflows/$_") | Where-Object Job -EQ 'release-please')
+        $tokens | Should -HaveCount 2
+
+        $prToken = @($tokens | Where-Object Id -EQ 'app-token-pr')
+        $prToken | Should -HaveCount 1
+        $prToken[0].If | Should -Match "needs\.validate-trigger\.outputs\.mode != 'managed'"
+        $prPermissions = @{}
+        foreach ($key in $prToken[0].With.Keys | Where-Object { $_ -like 'permission-*' }) { $prPermissions[$key] = [string]$prToken[0].With[$key] }
+        ($prPermissions.Keys | Sort-Object) | Should -Be @('permission-contents', 'permission-pull-requests')
+        $prPermissions['permission-contents'] | Should -BeExactly 'write'
+        $prPermissions['permission-pull-requests'] | Should -BeExactly 'write'
+
+        $managedToken = @($tokens | Where-Object Id -EQ 'app-token-managed')
+        $managedToken | Should -HaveCount 1
+        $managedToken[0].If | Should -Match "needs\.validate-trigger\.outputs\.mode == 'managed'"
+        $managedPermissions = @{}
+        foreach ($key in $managedToken[0].With.Keys | Where-Object { $_ -like 'permission-*' }) { $managedPermissions[$key] = [string]$managedToken[0].With[$key] }
+        ($managedPermissions.Keys | Sort-Object) | Should -Be @('permission-contents', 'permission-pull-requests', 'permission-workflows')
+        $managedPermissions['permission-contents'] | Should -BeExactly 'write'
+        $managedPermissions['permission-pull-requests'] | Should -BeExactly 'write'
+        $managedPermissions['permission-workflows'] | Should -BeExactly 'write'
     }
 
     It 'Hands the promotion push token only to the push step in <_>' -ForEach @('release-prerelease-prepare.yml', 'release-stable.yml') {
@@ -105,12 +136,18 @@ Describe 'Release app key governance' -Tag 'Unit' {
         $resolve.Contains('environment') | Should -BeFalse
         ($resolve['permissions'].Keys | Sort-Object) | Should -Be @('contents', 'pull-requests')
         $resolve['permissions'].Values | Should -Not -Contain 'write'
-        $step = $resolve['steps'][0]
-        [string]$step['uses'] | Should -BeExactly '$/.github/actions/resolve-merged-pr'
+        $resolveSteps = @($resolve['steps'] | Where-Object { [string]$_['uses'] -eq '$/.github/actions/resolve-merged-pr' })
+        $resolveSteps | Should -HaveCount 1
+        $step = $resolveSteps[0]
         [string]$step['with']['token'] | Should -BeExactly '${{ github.token }}'
         [string]$step['with']['repository'] | Should -BeExactly '${{ github.repository }}'
-        [string]$step['with']['event-sha'] | Should -BeExactly '${{ github.sha }}'
-        [string]$step['with']['base-branch'] | Should -BeExactly '${{ github.ref_name }}'
+        if ($_ -eq 'release-stable-publish.yml') {
+            [string]$step['with']['event-sha'] | Should -BeExactly '${{ github.event_name == ''workflow_dispatch'' && inputs.expected-merge-sha || github.sha }}'
+            [string]$step['with']['base-branch'] | Should -BeExactly 'release/stable'
+        } else {
+            [string]$step['with']['event-sha'] | Should -BeExactly '${{ github.sha }}'
+            [string]$step['with']['base-branch'] | Should -BeExactly '${{ github.ref_name }}'
+        }
 
         $action = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot '.github/actions/resolve-merged-pr/action.yml') | ConvertFrom-Yaml
         $actionStep = $action['runs']['steps'][0]
