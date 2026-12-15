@@ -21,7 +21,7 @@ Generate realistic, comprehensive synthetic data for `subject` in a Jupyter note
 
 * Read `references/dataops/synthetic-data-operation-contract.md` first.
 * Require an explicit user request and a `SYNTHETIC_DATA_OPERATION_V1` preflight record before creating a project, installing packages, creating a notebook, accessing a source, or generating data.
-* Run `uv run --project scripts/dataops python scripts/dataops/scripts/synthetic_data_operation.py validate --preflight <preflight.json>`. Continue only when the gate passes with a current approved applicable classification decision carrying `data-owner` authority.
+* Run `uv run --locked --project "<skill-root>/scripts/dataops" python "<skill-root>/scripts/dataops/scripts/synthetic_data_operation.py" validate --preflight <preflight.json>`. Continue only when the gate passes with a current approved applicable classification decision carrying `data-owner` authority.
 * Treat protected-attribute generation and subgroup evaluation as inactive unless current qualified decision references explicitly mark them applicable. Protected-attribute generation requires privacy, Responsible AI or fairness, and domain-owner roles. Subgroup evaluation requires Responsible AI or fairness and domain-owner roles plus every activated subgroup reference.
 * For `replace-local`, require one existing regular local file under a caller-approved root, a matching expected SHA-256 source digest, and current approved applicable `data-owner` replacement authority. Reject directories, links, remote stores, network shares, databases, APIs, and multi-target operations.
 * If validation fails, stop before any write or source access. Report only stable categories, record identifiers, counts, and digests, plus the smallest qualified-owner action needed to resume. Never reproduce source values in chat or records.
@@ -44,7 +44,7 @@ Skip when the user does not mention an existing data source, schema, or file.
 * Default to `new-output` and create one versioned export (`{project_folder}/synthetic_{parsed_subject}_data.csv`, or user-requested format) without modifying any existing source.
 * Use `replace-local` only when Step 0 authorized it. Generate one candidate file beside the confirmed local target; notebook code must never write the original source directly.
 * Produce a separate result record linked to the exact preflight revision recording observed source/output digests, actual field lineage, activated subgroup results, validation evidence, and proposed commit state.
-* Recheck the target digest and obtain separate runtime overwrite confirmation immediately before commit. Route the final replacement through `uv run --project scripts/dataops python scripts/dataops/scripts/synthetic_data_operation.py commit-local ...`, which creates a recoverable predecessor, validates synchronized staging, and performs one atomic replacement.
+* Recheck the target digest and obtain separate runtime overwrite confirmation immediately before commit. Route the final replacement through `uv run --locked --project "<skill-root>/scripts/dataops" python "<skill-root>/scripts/dataops/scripts/synthetic_data_operation.py" commit-local ...`, which creates a recoverable predecessor, validates synchronized staging, and performs one atomic replacement.
 * On stale source, predecessor failure, staged-validation failure, denied confirmation, or interruption before replacement, stop and retain `unchanged-original` evidence. Do not create a variant target or retry silently.
 
 ### Step 4: Protect PII

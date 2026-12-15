@@ -15,7 +15,7 @@ description: 'Create or update project cspell configuration by resolving the aut
 ### Step 1: Detect Project Context and the Authoritative Command
 
 1. Identify primary language and package manager from workspace root manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `*.csproj`, `pom.xml`, `Gemfile`).
-2. Check how cspell is installed (`cspell --version`, local devDependency, or `npx`). If unavailable, ask the user for their preferred installation method.
+2. Check how cspell is installed (`cspell --version`, local devDependency, or `npx --no-install cspell --version`). If unavailable, ask the user before installing missing tools.
 3. Record the installed cspell version (the resolution rules below reflect cspell 10.x; confirm observed behavior if the project pins another major version).
 4. Inspect project task runners (`package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`) for an existing spell-check script. Use that project command as the authority for the rest of this workflow.
 5. Capture the invocation working directory, file globs, explicit `--config`, and search flags (`--no-config-search`, `--config-search`, `--stop-config-search-at`).
@@ -41,7 +41,7 @@ description: 'Create or update project cspell configuration by resolving the aut
 
 ### Step 4: Run Initial Spell Check
 
-Run the authoritative project command from Step 1 (or fallback `npx cspell "**/*"` / `cspell "**/*"`) and collect unknown words outside `ignorePaths`.
+Run the authoritative project command from Step 1, or fall back to direct invocation using an already-installed tool such as `npx --no-install cspell "**/*"` (which runs a local install without downloading packages) or `cspell "**/*"` when cspell is already on PATH. If cspell is missing, ask the user before installing it. Collect unknown words outside `ignorePaths`.
 
 ### Step 5: Curate and Categorize Tokens
 

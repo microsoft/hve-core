@@ -114,8 +114,8 @@ Canonical artifacts are produced by the DT coach and live under `.copilot-tracki
 
 ```bash
 cd "<design-thinking-skill-root>"
-uv sync --group dev
-uv run pytest tests/
+uv sync --locked --group dev
+uv run --locked pytest tests/
 ```
 
 Tests cover parsing, template selection, YAML emission, and regressions. The `tests/fuzz_harness.py` file is an Atheris polyglot fuzz harness for OSSF Scorecard compliance.

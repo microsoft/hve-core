@@ -1,7 +1,7 @@
 ---
 title: TM7 Generation Format Contract
 description: OTM-aligned input schema, mapping reference, template profile contract, and current native feedback workflow for TM7 generation.
-ms.date: 2026-10-30
+ms.date: 2026-12-14
 ms.topic: reference
 ---
 
@@ -109,7 +109,7 @@ Because the five fingerprints are hashes over spec bytes and sorted model identi
 ### Windows-local example
 
 ```bash
-uv run --project "<security-skill-root>" --group windows \
+uv run --locked --project "<security-skill-root>" --group windows \
   python "<security-skill-root>/scripts/validate_tm7_with_tmt.py" model.tm7 \
   --evidence-dir ./artifacts/feedback \
   --feedback-loop \

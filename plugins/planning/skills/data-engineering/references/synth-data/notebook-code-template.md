@@ -6,11 +6,12 @@ description: Starter Python cell template for generated synthetic data notebooks
 
 ## Template
 
-Adapt this template to the subject domain, approved operation mode, and schema constraints.
+Adapt this template to the subject domain, approved operation mode, and schema constraints. Confirm the direct package version pins in Cell 1 against your supported notebook kernel Python version before running. Direct `%pip install` pins constrain only the named top-level packages and do not act as a transitive lockfile.
 
 ```python
 # Cell 1: Package Installation (Python)
-%pip install pandas numpy matplotlib seaborn scipy
+# Direct top-level version pins (not a transitive lockfile). Verify compatibility with your notebook kernel before installing.
+%pip install pandas==3.1.1 numpy==2.5.5 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1
 
 # Cell 2: Library Imports (Python)
 import pandas as pd

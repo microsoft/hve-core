@@ -9,7 +9,7 @@ compatibility: 'Python 3.11+ with uv for feasibility study and PRD-handoff valid
 metadata:
   authors: "Microsoft (Code With Engineering Playbook, MVE coaching, and planning synthesis); Google LLC (ML problem framing)"
   spec_version: "1.0"
-  last_updated: "2026-12-13"
+  last_updated: "2026-12-14"
 ---
 
 # Data Science
@@ -55,8 +55,8 @@ Read `references/{feasibility,ml,experiment-design}/provenance.md` only when pro
 1. Read `references/feasibility/interchange-profile.md` and `references/feasibility/feasibility-to-prd-handoff.md`.
 2. Start new studies from `templates/feasibility-study.md` (see `examples/valid-study.md`), allocate RFC 9562 UUIDv4 URNs for study, items, relations, and revisions, and maintain exactly one `FEASIBILITY-STUDY-INTERCHANGE` constrained YAML block (`profile: feasibility-study-interchange`, `profile_version: 1.0.0`).
 3. Never assign `FR-###` or `NFR-###` (use study-local `FS-###` aliases only), retain tombstones for withdrawn/superseded items, keep matching narrative anchors, and emit the sibling feasibility-to-PRD handoff on confirmed recommendation exits.
-4. Validate before publishing with:
-   `uv run python scripts/validate_feasibility.py <study.md> [--handoff <handoff.yml>]`
+4. Validate before publishing from your workspace with:
+   `uv run --locked --project "<skill-root>" python "<skill-root>/scripts/validate_feasibility.py" <study.md> [--handoff <handoff.yml>]`
 
 ### `analysis` — EDA Notebooks & Analytical Dashboards
 

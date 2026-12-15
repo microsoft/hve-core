@@ -8,7 +8,7 @@ compatibility: 'Node.js 24+ for HTML slide bundling; Python 3.11+ with uv for ca
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: "2026-12-13"
+  last_updated: "2026-12-14"
 ---
 
 # Presentation & Media Production
@@ -61,14 +61,14 @@ Supports `action=create|update|review|render`.
 
 ### `capture` — VS Code Screenshots & Browser Animation Clips
 
-1. Read `references/capture-vscode.md` and obtain explicit confirmation before launching Chromium/Playwright or `serve-web`.
-2. For repeatable headless VS Code screenshots, run `uv run --project scripts/capture python scripts/capture/scripts/capture_vscode.py --plan <plan.yml> --workspace <repo> --output-root <dir>`. Target Monaco-editable files (not Markdown webviews) and enforce `min_font_pt`.
-3. For offline self-contained HTML animation clips (`data-animation-ready="true"` + `window.startAnimation()`), run `uv run --project scripts/capture python scripts/capture/scripts/record_browser_video.py --scene <index.html> --output <clip.webm> --duration <sec> --resolution 1920x1080` with a narrowly scoped `--asset-root`.
+1. Read `references/capture-vscode.md` and obtain explicit confirmation before syncing dependencies, installing Playwright Chromium, or launching Chromium/Playwright or `serve-web`. Keep explicit browser setup separate from ordinary checks.
+2. For repeatable headless VS Code screenshots, run `uv run --locked --project "<skill-root>/scripts/capture" python "<skill-root>/scripts/capture/scripts/capture_vscode.py" --plan <plan.yml> --workspace <repo> --output-root <dir>`. Target Monaco-editable files (not Markdown webviews) and enforce `min_font_pt`.
+3. For offline self-contained HTML animation clips (`data-animation-ready="true"` + `window.startAnimation()`), run `uv run --locked --project "<skill-root>/scripts/capture" python "<skill-root>/scripts/capture/scripts/record_browser_video.py" --scene <index.html> --output <clip.webm> --duration <sec> --resolution 1920x1080` with a narrowly scoped `--asset-root`.
 
 ### `voiceover` — Azure AI Speech TTS Voice-Over
 
 1. Read `references/voiceover.md`. Use `--dry-run` first to verify SSML and acronym pronunciation locally without network egress.
-2. Confirm `SPEECH_REGION`, absence of confidential narration, and paid Azure AI Speech invocation with the user, then run `uv run --project scripts/voiceover python scripts/voiceover/scripts/generate_voiceover.py --content-dir <dir> --output-dir <dir> --collapse-newlines` (use `--slide N` for multi-speaker synthesis).
+2. Confirm `SPEECH_REGION`, absence of confidential narration, and paid Azure AI Speech invocation with the user, then run `uv run --locked --project "<skill-root>/scripts/voiceover" python "<skill-root>/scripts/voiceover/scripts/generate_voiceover.py" --content-dir <dir> --output-dir <dir> --collapse-newlines` (use `--slide N` for multi-speaker synthesis).
 
 ### `video` — FFmpeg Demo Video Assembly
 

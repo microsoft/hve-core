@@ -14,6 +14,7 @@ updates:
   - /slides/*
   - /plugins/planning/skills/presentation-media-production/templates/deck
   - /plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y
+  - /plugins/trust-and-safety/skills/accessibility/scripts/scanner_npm
   groups:
     npm-dependencies:
       patterns:
@@ -66,11 +67,70 @@ updates:
   schedule:
     day: monday
     interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /
+  labels:
+  - dependencies
+  - devcontainer
+  open-pull-requests-limit: 5
+  package-ecosystem: devcontainers
+  schedule:
+    day: monday
+    interval: weekly
+# Dependabot's docker ecosystem updates Dockerfiles only. Compose files need docker-compose entries.
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /.devcontainer
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker
+  schedule:
+    day: monday
+    interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /plugins/experimentation/skills/copilot-otel-metrics/examples
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker-compose
+  schedule:
+    day: monday
+    interval: weekly
+- commit-message:
+    include: scope
+    prefix: chore
+  cooldown:
+    default-days: 7
+  directory: /plugins/experimentation/skills/copilot-otel-metrics/examples/azure/agent-host-relay
+  labels:
+  - dependencies
+  - docker
+  open-pull-requests-limit: 5
+  package-ecosystem: docker-compose
+  schedule:
+    day: monday
+    interval: weekly
 # One uv entry per project: a multi-directory uv entry runs security updates
 # against only its first directory. Add or remove an entry with each project.
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/base/skills/hve-builder
   groups:
     security-updates:
@@ -92,6 +152,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/delivery/skills/backlog/scripts/jira
   groups:
     security-updates:
@@ -113,6 +175,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/delivery/skills/git-workflow/scripts/gitlab
   groups:
     security-updates:
@@ -134,6 +198,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/experimentation/skills/copilot-otel-metrics
   groups:
     security-updates:
@@ -155,6 +221,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/experimentation/skills/mural
   groups:
     security-updates:
@@ -176,6 +244,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/ai-evaluation
   groups:
     security-updates:
@@ -197,6 +267,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/data-engineering/scripts/catalog
   groups:
     security-updates:
@@ -218,6 +290,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/data-engineering/scripts/dataops
   groups:
     security-updates:
@@ -239,6 +313,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/data-science
   groups:
     security-updates:
@@ -260,6 +336,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/design-thinking
   groups:
     security-updates:
@@ -281,6 +359,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/presentation-media-production/scripts/capture
   groups:
     security-updates:
@@ -302,6 +382,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/presentation-media-production/scripts/demo-material
   groups:
     security-updates:
@@ -323,6 +405,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/presentation-media-production/scripts/video
   groups:
     security-updates:
@@ -344,6 +428,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/presentation-media-production/scripts/voiceover
   groups:
     security-updates:
@@ -365,6 +451,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/architecture/scripts/adr
   groups:
     security-updates:
@@ -386,6 +474,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/planning/skills/architecture/scripts/diagrams
   groups:
     security-updates:
@@ -407,6 +497,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/trust-and-safety/skills/accessibility
   groups:
     security-updates:
@@ -428,6 +520,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/trust-and-safety/skills/security
   groups:
     security-updates:
@@ -449,6 +543,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /plugins/trust-and-safety/skills/supply-chain
   groups:
     security-updates:
@@ -470,6 +566,8 @@ updates:
 - commit-message:
     include: scope
     prefix: chore
+  cooldown:
+    default-days: 7
   directory: /scripts/tools/pip-audit
   groups:
     security-updates:

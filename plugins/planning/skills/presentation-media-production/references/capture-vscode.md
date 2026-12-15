@@ -13,8 +13,18 @@ Capture high-resolution VS Code editor views, walkthroughs, and Copilot Chat exa
 
 `scripts/capture/scripts/capture_vscode.py` runs a YAML capture plan headless: starts `serve-web`, applies settings, opens each file in Monaco, measures rendered font size, and writes one PNG per capture.
 
+Keep one-time environment and browser setup explicit and separate from ordinary checks (obtain confirmation before installing Playwright Chromium):
+
 ```bash
-uv run --project scripts/capture python scripts/capture/scripts/capture_vscode.py \
+uv sync --locked --project "<skill-root>/scripts/capture"
+uv run --locked --project "<skill-root>/scripts/capture" playwright install --with-deps chromium
+```
+
+Run the capture plan with the locked `scripts/capture` project:
+
+```bash
+uv run --locked --project "<skill-root>/scripts/capture" \
+  python "<skill-root>/scripts/capture/scripts/capture_vscode.py" \
   --plan capture-plan.yml --workspace /path/to/repo --output-root /path/to/output
 ```
 
@@ -38,7 +48,8 @@ Exits `0` only when every capture succeeds, meets `min_font_pt`, and applies the
 `scripts/capture/scripts/record_browser_video.py` records one self-contained HTML animation to a silent 24 fps VP9 WebM clip starting at the `data-animation-ready="true"` + `window.startAnimation()` handshake. The browser context runs offline, blocks service workers/WebSockets/popups, and serves only files beneath `--asset-root` (never grant the workspace or home directory as `--asset-root`).
 
 ```bash
-uv run --project scripts/capture python scripts/capture/scripts/record_browser_video.py \
+uv run --locked --project "<skill-root>/scripts/capture" \
+  python "<skill-root>/scripts/capture/scripts/record_browser_video.py" \
   --scene animation/scene-001/index.html \
   --output clips/scene-001.webm \
   --duration 8 \

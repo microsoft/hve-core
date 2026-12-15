@@ -19,17 +19,25 @@ Synthesize per-slide WAV voice-over files from `slide-NNN/content.yaml` `speaker
 
 ## Commands
 
+Install locked dependencies once from the `scripts/voiceover` project when needed:
+
+```bash
+uv sync --locked --project "<skill-root>/scripts/voiceover"
+```
+
 Dry-run SSML inspection (no Azure call or credentials required):
 
 ```bash
-uv run --project scripts/voiceover python scripts/voiceover/scripts/generate_voiceover.py \
+uv run --locked --project "<skill-root>/scripts/voiceover" \
+  python "<skill-root>/scripts/voiceover/scripts/generate_voiceover.py" \
   --dry-run --content-dir path/to/content
 ```
 
 Synthesize WAV files (always pass `--collapse-newlines` when speaker notes use YAML block scalars `|`, avoiding choppy spoken pauses on line wraps):
 
 ```bash
-uv run --project scripts/voiceover python scripts/voiceover/scripts/generate_voiceover.py \
+uv run --locked --project "<skill-root>/scripts/voiceover" \
+  python "<skill-root>/scripts/voiceover/scripts/generate_voiceover.py" \
   --content-dir path/to/content \
   --output-dir voice-over \
   --voice "en-US-Andrew:DragonHDLatestNeural" \

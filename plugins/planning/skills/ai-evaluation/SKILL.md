@@ -9,7 +9,7 @@ compatibility: 'Python 3.11+ with uv for evaluation dataset JSON/CSV validator'
 metadata:
   authors: "Microsoft (planning synthesis)"
   spec_version: "1.0"
-  last_updated: "2026-12-13"
+  last_updated: "2026-12-14"
 ---
 
 # AI Evaluation Dataset Design
@@ -44,8 +44,8 @@ Design, validate, and document evaluation datasets for AI systems whose output i
 2. **Summary Confirmation:** Present a structured summary covering system context (including confirmed `metadata.user_populations`), capabilities, scenarios, and cadence. Do **not** generate any pairs until the user explicitly confirms the summary.
 3. **Difficulty & Population Distribution:** Derive counts from the confirmed scope (floor of 30 pairs; keep every category ≥ 5%; track independent `metadata.population_coverage` including zeros for untested populations).
 4. **Dataset Generation (`mode=generate`):** Author the sibling JSON and CSV dataset pair using `templates/evaluation-dataset-contract.md`. State observable expected behavior, specific refusal actions, grounding sources (mark unverified answers for SME review rather than inventing content), and expected tools.
-5. **Deterministic Validation (`mode=validate`):** Validate the JSON and CSV pair before treating machine facts as evidence:
-   `uv run python scripts/validate_evaluation_dataset.py --json <dataset.json> --csv <dataset.csv>`
+5. **Deterministic Validation (`mode=validate`):** Validate the JSON and CSV pair from your workspace before treating machine facts as evidence:
+   `uv run --locked --project "<skill-root>" python "<skill-root>/scripts/validate_evaluation_dataset.py" --json <dataset.json> --csv <dataset.csv>`
 6. **Representative Sample Review (`mode=review`):** Walk 5–8 pairs spanning all categories and population overlap cases through the user, gather consolidated feedback in one pass, apply revisions consistently, and recompute counts before finalizing.
 7. **Evaluation Guide & Metric Plan (`mode=metrics`):** Read `references/metric-selection-and-tooling.md` and author one sectioned guide using `templates/supporting-documents.md` (curation notes, justified metric plan with risk-to-metric coverage table and thresholds, tooling fit with prerequisites, and review ownership).
 8. **Durable Write:** Pass the durable-write sensitive-content gate (`references/disclaimer.md`) before saving to a confirmed repository location.

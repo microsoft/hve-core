@@ -10,7 +10,7 @@ Consuming projects declare expected surface accessibility semantics in human-aut
 ## Verify an Intent Record (`verify-intent`)
 
 ```bash
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" verify-intent \
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" verify-intent \
   --record design-intent/<surface-id>.intent.yaml \
   --results results.json
 ```
@@ -52,7 +52,7 @@ Graphics and diagram semantics use `assert: custom` and resolve through human re
 ## Render a Record for Human Review (`project-intent`)
 
 ```bash
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" project-intent \
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" project-intent \
   --record design-intent/<surface-id>.intent.yaml \
   --out handoff.md
 ```

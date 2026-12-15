@@ -54,13 +54,15 @@ Persist `narration.speaker_voices` and `narration.scene_audio` in the level
 manifest, including canonical slide number, speaker, selected voice, WAV path,
 and measured duration. Synthesize selected slides separately into the same
 audio directory; `--slide` prevents a later speaker's pass from touching prior
-WAVs. Use the resolved installed TTS skill root and caller-approved voices:
+WAVs. Use the resolved installed `presentation-media-production` skill root (`$MEDIA_SKILL_ROOT`) and caller-approved voices:
 
 ```bash
-uv run --directory "$TTS_SKILL_ROOT" python scripts/generate_voiceover.py \
+uv run --locked --project "$MEDIA_SKILL_ROOT/scripts/voiceover" \
+	python "$MEDIA_SKILL_ROOT/scripts/voiceover/scripts/generate_voiceover.py" \
 	--collapse-newlines --content-dir "$LEVEL_DIR/content" \
 	--output-dir "$LEVEL_DIR/audio" --slide 1 --voice "$CASEY_VOICE"
-uv run --directory "$TTS_SKILL_ROOT" python scripts/generate_voiceover.py \
+uv run --locked --project "$MEDIA_SKILL_ROOT/scripts/voiceover" \
+	python "$MEDIA_SKILL_ROOT/scripts/voiceover/scripts/generate_voiceover.py" \
 	--collapse-newlines --content-dir "$LEVEL_DIR/content" \
 	--output-dir "$LEVEL_DIR/audio" --slide 2 --voice "$MORGAN_VOICE"
 ```

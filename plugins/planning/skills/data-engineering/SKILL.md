@@ -9,7 +9,7 @@ compatibility: 'Python 3.11+ with uv for catalog and synthetic-data operation va
 metadata:
   authors: "Microsoft (Code With Engineering Playbook and planning synthesis)"
   spec_version: "1.0"
-  last_updated: "2026-12-13"
+  last_updated: "2026-12-14"
 ---
 
 # Data Engineering
@@ -50,8 +50,8 @@ Read `references/catalog/provenance.md` or `references/dataops/provenance.md` on
 2. Confirm the engagement name and caller-approved output path; start new catalogs from `templates/ds-catalog-v1.md` (see `examples/northwind-catalog.md` for a full valid example).
 3. Inventory entities at business grain, assign stable `rel-*` IDs with explicit `cardinality`, `from_minimum`/`to_minimum` (`zero|one`), paired `join_keys`, `confidence` (`confirmed|inferred|assumed`), and `basis`, and reconcile coverage counts.
 4. Keep column statistics behind `profile_ref` rather than copying raw profiles into the catalog, and include both a diagram (or pointer) and its exact text relationship table.
-5. Validate before review using:
-   `uv run --project scripts/catalog python scripts/catalog/scripts/validate_catalog.py <catalog.md>`
+5. Validate before review from your workspace using:
+   `uv run --locked --project "<skill-root>/scripts/catalog" python "<skill-root>/scripts/catalog/scripts/validate_catalog.py" <catalog.md>`
 6. Run the durable-write gate (`references/sensitive-content-guidance.md`) before saving to the repository and append the verbatim disclaimer footer.
 
 ### `dataops` — Tiers & Pipeline Invariants
@@ -74,11 +74,11 @@ Read `references/catalog/provenance.md` or `references/dataops/provenance.md` on
 
 1. Confirm explicit user intent; read `references/dataops/synthetic-data-operation-contract.md` and `references/synth-data/workflow.md`.
 2. Validate the `SYNTHETIC_DATA_OPERATION_V1` preflight record first:
-   `uv run --project scripts/dataops python scripts/dataops/scripts/synthetic_data_operation.py validate --preflight <preflight.json>`
+   `uv run --locked --project "<skill-root>/scripts/dataops" python "<skill-root>/scripts/dataops/scripts/synthetic_data_operation.py" validate --preflight <preflight.json>`
    Stop immediately on any failure without reading sources or creating files.
 3. Load `references/synth-data/notebook-code-template.md`, `references/synth-data/data-domain-patterns.md`, and `references/synth-data/distinguishability-and-comprehensiveness.md` as needed to build and execute the notebook.
 4. For authorized `replace-local` operations, write one candidate beside the target, obtain separate runtime overwrite confirmation after digest recheck, and commit strictly through:
-   `uv run --project scripts/dataops python scripts/dataops/scripts/synthetic_data_operation.py commit-local ...`
+   `uv run --locked --project "<skill-root>/scripts/dataops" python "<skill-root>/scripts/dataops/scripts/synthetic_data_operation.py" commit-local ...`
 
 ## Bundled Scripts & Schemas
 

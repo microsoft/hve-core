@@ -53,7 +53,7 @@ test_uv_availability() {
 
 initialize_python_environment() {
   echo "Syncing Python environment via uv..."
-  uv sync --directory "${SKILL_ROOT}"
+  uv sync --locked --project "${SKILL_ROOT}"
   echo "Environment synchronized."
 }
 

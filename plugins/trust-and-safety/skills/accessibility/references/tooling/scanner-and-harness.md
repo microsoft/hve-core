@@ -10,19 +10,22 @@ Read this reference when running `scripts/scan.py`, invoking `scripts/runtime_a1
 
 ## Side-Effect Confirmation Gate
 
-Obtain explicit user confirmation before running `npm ci`, `scan.py`, Playwright Chrome probes, or Windows NVDA automation. Loopback HTTP(S) origins need no allowlist flag; non-loopback hosts require explicit user authorization plus `--allow-host HOST` or `--allow-external`.
+Obtain explicit user confirmation before running `npm ci --ignore-scripts`, `npm ci`, `scan.py`, Playwright Chrome probes, or Windows NVDA automation. Loopback HTTP(S) origins need no allowlist flag. Non-loopback hosts require explicit user authorization plus `--allow-host HOST` or `--allow-external`.
 
 ## Path A: Standalone Scanner (`scripts/scan.py`)
 
-* **Prerequisites:** Python 3.11+ with `uv`, Node.js with `npx` on PATH (network access on first run to fetch pinned `@axe-core/cli`).
+* **Prerequisites:** Python 3.11+ with `uv`, Node.js `>=22.12.0` on PATH (required by the locked WebDriver package), a one-time locked install of `@axe-core/cli` without changing directory, and a ChromeDriver matching the installed Chrome on PATH (because `--ignore-scripts` skips package install hooks, operators provide ChromeDriver through endpoint tooling):
+  ```bash
+  npm ci --prefix "<skill-root>/scripts/scanner_npm" --ignore-scripts
+  ```
 * **Usage:**
   ```bash
-  uv run --project "<skill-root>" "<skill-root>/scripts/scan.py" https://example.com --allow-host example.com
-  uv run --project "<skill-root>" "<skill-root>/scripts/scan.py" ./page.html --output results.json
+  uv run --locked --project "<skill-root>" python "<skill-root>/scripts/scan.py" https://example.com --allow-host example.com
+  uv run --locked --project "<skill-root>" python "<skill-root>/scripts/scan.py" ./page.html --output results.json
   ```
 * **Parameters:** `target` (authorized HTTP(S) URL or existing regular local file), `--output` (default stdout), `--allow-host` (repeatable), `--allow-external`. Rejects network shares, directories, missing files, credentials in URLs, leading-dash targets, and non-HTTP(S) schemes.
-* **Exit codes:** `0` success, `1` scan failed / invalid JSON, `2` scanner unavailable or target rejected.
-* **Framework mapping:** `impact` is `minor` | `moderate` | `serious` | `critical`; axe `wcagNNN` tags map to informative evidence pointing at normative WCAG criteria (never a standalone conformance verdict).
+* **Exit codes:** `0` success, `1` scan failed or invalid JSON, `2` scanner unavailable (Node.js missing, locked scanner install absent, or ChromeDriver not on PATH) or target rejected.
+* **Framework mapping:** `impact` is `minor` | `moderate` | `serious` | `critical`. Axe `wcagNNN` tags map to informative evidence pointing at normative WCAG criteria (never a standalone conformance verdict).
 
 ## Path B: Runtime Probe Harness (`scripts/runtime_a11y/__main__.py`)
 
@@ -35,19 +38,19 @@ Obtain explicit user confirmation before running `npm ci`, `scan.py`, Playwright
   ```
 * Optional Windows NVDA automation requires separate machine setup + manifest-selected Guidepup NVDA asset install (`@guidepup/setup@0.25.3 setup` / `install nvda`) and preflight check:
   ```bash
-  uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
+  uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-calibration --config <path-to>/a11y-runtime.config.json --prerequisite-only
   ```
   Never start a personal NVDA instance before an automated run.
 
 ### Core Subcommands
 
 ```bash
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-all --config a11y-runtime.config.json --out results.json
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" probe <probeId> --config a11y-runtime.config.json
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" render-artifacts --matrix coverage-matrix-repo.json --output-dir .copilot-tracking/accessibility/coverage --repo-slug repo
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" compose-evidence --help
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" capture-visual-review --config a11y-runtime.config.json --run-root .copilot-tracking/accessibility/local-runs/<run-name>
-uv run --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-at-plan --help
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-all --config a11y-runtime.config.json --out results.json
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" probe <probeId> --config a11y-runtime.config.json
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" render-artifacts --matrix coverage-matrix-repo.json --output-dir .copilot-tracking/accessibility/coverage --repo-slug repo
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" compose-evidence --help
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" capture-visual-review --config a11y-runtime.config.json --run-root .copilot-tracking/accessibility/local-runs/<run-name>
+uv run --locked --project "<skill-root>" "<skill-root>/scripts/runtime_a11y/__main__.py" run-at-plan --help
 ```
 
 ### Server Modes (`serveMode`)
