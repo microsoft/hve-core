@@ -136,6 +136,17 @@ Work items stay the record of what runs. A reviewer added later keeps its
 earlier decision until the parent rewrites the record. Like reasons and the
 change map, the record does not count as coverage.
 
+A fourth optional record, `reviewPreferences`, holds ephemeral per-vector or
+per-stage execution preferences for the current session or coordinator (without
+parsing `AGENTS.md` or repo skills). It is keyed by perspective (`functional`,
+`standards`, `readiness`, `security`, `rai`, `sssc`, `performance`, `privacy`,
+`accessibility`) or stage (`capture`, `review`, `outcome`), and each entry holds
+optional `target` (`current-session`, `new-session`, or `coordinator`),
+`subagents` (`auto`, `use`, or `none`), `model` (single-line model ID up to 120
+characters, or `null`; must be `null` or omitted when `subagents` is `none`),
+and `note` (short instruction up to 500 characters, or `null`). Like
+`reviewers`, it does not affect coverage, status, or outcome.
+
 A work item has `id`, `snapshotId`, `perspective`, `areaIds`, `fileIds`,
 `hunkIds`, `required`, `status`, `outputPath`, `coverage`, `resultKey`,
 `summary`, and `observations`. Functional perspectives are `functional`,
@@ -255,8 +266,9 @@ re-rated `severity` backed by the parent's decision evidence. `assess` adds
 parent-verified domain finding candidates under an existing `workItemId` using
 `findings`; they still require dispositions and do not change worker coverage.
 `context` accepts area descriptions, optional domain `context`, limitations,
-`reasons`, `changeMap`, and `reviewers`. Each of the last three replaces its
-earlier record whole, and `null` removes it. These are parent operations.
+`reasons`, `changeMap`, `reviewers`, and `reviewPreferences`. Each of the last
+four replaces its earlier record whole, and `null` removes it. These are parent
+operations.
 
 Use `capture` again with the current root and revision only when evidence
 changes. It archives the old state and resets coverage, reasons, the change

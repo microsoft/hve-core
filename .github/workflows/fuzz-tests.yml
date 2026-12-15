@@ -190,7 +190,7 @@ jobs:
         continue-on-error: ${{ inputs.soft-fail }}
 
       - name: Upload crash artifacts
-        if: always() && steps.fuzz.outputs.crash_count != '0'
+        if: always() && env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '0'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.meta.outputs.artifact-name }}
@@ -295,7 +295,7 @@ jobs:
           $summary >> $env:GITHUB_STEP_SUMMARY
 
       - name: Fail job if crashes found
-        if: "steps.fuzz.outputs.crash_count != '0' && !inputs.soft-fail"
+        if: "env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '' && steps.fuzz.outputs.crash_count != '0' && !inputs.soft-fail"
         env:
           FUZZ_CRASH_COUNT: ${{ steps.fuzz.outputs.crash_count }}
         run: |

@@ -1,9 +1,9 @@
 ---
 title: mural
 description: "Mural workspace, room, mural, and widget workflows via the Mural REST API exposed through a Python CLI. Use when you need to read or write Mural content or automate widget creation."
-sidebar_position: 8
+sidebar_position: 4
 author: Microsoft
-ms.date: 2026-10-27
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - skill
@@ -12,12 +12,12 @@ keywords:
 ---
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
-| Field       | Value                                                                   |
-|-------------|-------------------------------------------------------------------------|
-| Kind        | skill                                                                   |
-| Source      | `.github/skills/experimental/mural`                                     |
-| Invocation  | Invoked directly as `/mural`, or loaded on demand by referencing agents |
-| Interactive | No                                                                      |
+| Field       | Value                                                                                |
+|-------------|--------------------------------------------------------------------------------------|
+| Kind        | skill                                                                                |
+| Source      | `.github/plugins/experimentation/skills/experimental/mural`                          |
+| Invocation  | Invoked directly as `/mural`; model invocation is disabled, so agents do not load it |
+| Interactive | No                                                                                   |
 <!-- END AUTO-GENERATED: metadata -->
 
 ## What it does

@@ -45,11 +45,12 @@ function folderText(folder) {
 
 /**
  * One cited location as a file entry: the file name, which shows the file here, and the
- * editor button on one line, then its folder and the cited heading or symbol. A location
- * that is not a readable file shows the same entry as text, with the reason.
+ * editor button on one line, then its folder and the cited heading or symbol. External
+ * cross-repo citations render cleanly with a repo label; other non-readable locations show
+ * as text with the reason.
  *
  * @param {any} ctx
- * @param {{ path: string, anchor: string | null, status?: string }} location
+ * @param {{ path: string, anchor: string | null, status?: string, repo?: string | null }} location
  */
 export function sourceChip(ctx, location) {
     const slash = location.path.lastIndexOf('/');
@@ -61,6 +62,14 @@ export function sourceChip(ctx, location) {
             folder && location.anchor ? h('span', { class: 'source-sep', 'aria-hidden': 'true', text: ' · ' }) : null,
             location.anchor ? h('span', { class: 'source-anchor', text: location.anchor }) : null)
         : null;
+    if (location.status === 'external') {
+        const repoLabel = location.repo || 'external workspace';
+        return h('span', { class: 'source-item is-external' },
+            h('span', { class: 'source-head' },
+                h('code', { class: 'source-file', text: name }),
+                h('span', { class: 'source-repo', title: location.repo ? `Cited in ${location.repo}` : 'Cited outside this workspace', text: repoLabel })),
+            where);
+    }
     if (location.status && location.status !== 'file') {
         const reason = UNAVAILABLE[location.status] ?? 'not available';
         return h('span', { class: 'source-item is-unavailable' },

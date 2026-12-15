@@ -109,12 +109,16 @@ describe('opening a canvas with the picker\'s sessions', () => {
         const canvas = canvasOpener('already-open');
         t.after(() => canvas.done());
         await canvas.open({ instanceId: 'i1', input: { task: 'current' }, session: { workingDirectory: repo } });
+        const reloads = [];
         const record = canvas.registry.get('i1');
-        const kept = await canvas.open({ instanceId: 'i1', input: { sessions: [SECOND] } });
+        record.server.notifyReload = (detail) => reloads.push(detail);
+        const kept = await canvas.open({ instanceId: 'i1', input: { sessions: [SECOND], models: ['gemini-4-neon'] } });
         assert.match(kept.status, /^RPI session: /, 'the open keeps the task shown');
         assert.equal(canvas.registry.get('i1'), record, 'the same instance answers');
         assert.equal(record.source.taskId, ROOT_TASK);
         assert.deepEqual(record.sessions, [SECOND]);
+        assert.deepEqual(record.models, ['gemini-4-neon']);
+        assert.deepEqual(reloads, [{ models: true }], 'notifies open page to reload when kept open updates models');
         await canvas.open({ instanceId: 'i1', input: { task: CHILD_TASK, sessions: [FIRST] }, session: { workingDirectory: repo } });
         assert.deepEqual(record.sessions, [FIRST], 'an open with another input applies the list too');
     });
@@ -146,5 +150,24 @@ describe('opening a canvas with the picker\'s sessions', () => {
         t.after(() => canvas.done());
         await assert.rejects(canvas.open({ instanceId: 'i2', input: { sessions: ['not-a-session'] } }), { code: 'invalid_input' });
         assert.equal(canvas.registry.get('i2'), undefined);
+    });
+
+    it('opens cleanly into waiting-for-rpi when a session workspace has no .copilot-tracking folder yet', async (t) => {
+        const canvas = canvasOpener('waiting-session');
+        t.after(() => canvas.done());
+        const freshRepo = path.join(tmp, 'fresh-open-repo');
+        const stateRoot = path.join(tmp, 'waiting-session', 'session-state');
+        await fs.mkdir(freshRepo, { recursive: true });
+        await fs.mkdir(path.join(stateRoot, FIRST), { recursive: true });
+        await fs.writeFile(path.join(stateRoot, FIRST, 'workspace.yaml'), `cwd: ${freshRepo}\ngit_root: ${freshRepo}\n`);
+
+        const result = await canvas.open({ instanceId: 'i-wait', input: { session: FIRST, sessions: [FIRST], models: ['gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen'], task: 'current' } });
+        assert.match(result.status, new RegExp(`^Waiting for RPI session in Copilot session ${FIRST} — will connect automatically`));
+        const record = canvas.registry.get('i-wait');
+        assert.equal(record.source.kind, 'none');
+        assert.equal(record.source.reason, 'waiting-for-rpi');
+        assert.equal(record.source.boundSession, FIRST);
+        assert.deepEqual(record.sessions, [FIRST]);
+        assert.deepEqual(record.models, ['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']);
     });
 });

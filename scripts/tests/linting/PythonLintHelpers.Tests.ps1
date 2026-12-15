@@ -99,20 +99,16 @@ Describe 'Get-PythonSkill' -Tag 'Unit' {
             ($result -join ';') | Should -Match 'docs[\\/]plugins[\\/]sample$'
         }
 
-        It 'Excludes moderation while retaining the telemetry hook project' {
+        It 'Retains the telemetry hook project' {
             $repo = Join-Path $TestDrive 'repo-with-non-skill-projects'
-            $moderation = Join-Path $repo 'scripts/evals/moderation'
             $telemetry = Join-Path $repo '.github/hooks/shared/telemetry'
-            New-Item -ItemType Directory -Path $moderation -Force | Out-Null
             New-Item -ItemType Directory -Path $telemetry -Force | Out-Null
-            Set-Content -Path (Join-Path $moderation 'pyproject.toml') -Value ''
             Set-Content -Path (Join-Path $telemetry 'pyproject.toml') -Value ''
 
             $result = Get-PythonSkill -RepoRoot $repo
 
             $result.Count | Should -Be 1
             ($result -join ';') | Should -Match '[\\/]hooks[\\/]shared[\\/]telemetry$'
-            ($result -join ';') | Should -Not -Match '[\\/]evals[\\/]moderation$'
         }
 
         It 'Excludes the locked tool environments under scripts/tools' {

@@ -9,8 +9,8 @@ import { describe, it } from 'node:test';
 import { captureReview } from '../../../../skills/coding-standards/code-review/scripts/lib/snapshot.mjs';
 import { schedule, updateContext } from '../../../../skills/coding-standards/code-review/scripts/lib/operations.mjs';
 import {
-    dismissFeedback, editFeedback, markTarget, openReview, queueFeedback, readFeedback, recordInterpretation, refresh, requestReviewer, restoreFeedback,
-    sendFeedback, takeFeedback, unqueueFeedback,
+    disableReviewer, dismissFeedback, editFeedback, markTarget, openReview, probeWaiting, queueFeedback, queueReviewPref, queueSaveInstructions,
+    readFeedback, recordInterpretation, refresh, requestReviewer, restoreFeedback, sendFeedback, takeFeedback, unqueueFeedback,
 } from '../lib/model.mjs';
 
 async function fixture(t) {
@@ -248,5 +248,83 @@ describe('adding reviewers', () => {
         feedback = await dismissFeedback(source, { revision: feedback.revision, ids: [feedback.items.at(-1).id] });
         feedback = await requestReviewer(source, { revision: feedback.revision, perspective: 'performance' });
         assert.equal(feedback.items.filter((item) => item.target.id === 'performance' && item.status === 'queued').length, 1);
+    });
+});
+
+describe('waiting-for-review auto-connect and preference directives', () => {
+    it('enters waiting state when .copilot-tracking or review-state.json is absent and auto-connects on capture while still rejecting symlinks', async (t) => {
+        const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-review-waiting-'));
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-review-outside-'));
+        t.after(async () => {
+            await fs.rm(workspace, { recursive: true, force: true });
+            await fs.rm(outside, { recursive: true, force: true });
+        });
+
+        // No .copilot-tracking yet -> graceful waiting source.
+        const waiting = await openReview(workspace, {});
+        assert.equal(waiting.kind, 'waiting');
+        assert.equal(await probeWaiting(waiting), null);
+
+        // Explicit valid state path that doesn't exist yet -> graceful waiting source.
+        const futurePath = '.copilot-tracking/reviews/code-reviews/2026-12-13/review-future/review-state.json';
+        const waitingExplicit = await openReview(workspace, { state: futurePath });
+        assert.equal(waitingExplicit.kind, 'waiting');
+        assert.equal(waitingExplicit.statePath, futurePath);
+
+        // Path traversal is still strictly rejected.
+        await assert.rejects(openReview(workspace, { state: '../outside/review-state.json' }), /uniquely identified/);
+
+        // Capture writes review-state.json -> probeWaiting auto-connects.
+        const captured = await captureReview(workspace, { kind: 'selected', selection: [{ path: 'app.js', startLine: 1, endLine: 1, text: 'run();' }] });
+        const promoted = await probeWaiting(waiting);
+        assert.equal(promoted.kind, 'review');
+        assert.equal(promoted.state.reviewId, captured.state.reviewId);
+
+        // Symlinked .copilot-tracking is strictly rejected.
+        const linkedWs = await fs.mkdtemp(path.join(os.tmpdir(), 'hve-review-symlink-'));
+        t.after(() => fs.rm(linkedWs, { recursive: true, force: true }));
+        await fs.symlink(outside, path.join(linkedWs, '.copilot-tracking'));
+        await assert.rejects(openReview(linkedWs, {}), /Symlink access refused/);
+    });
+
+    it('queues and supersedes review-pref, disable-reviewer, and save-instructions items cleanly', async (t) => {
+        const { source } = await fixture(t);
+        let feedback = await queueReviewPref(source, {
+            revision: 0, scope: 'functional', target: 'new-session', subagents: 'use', model: 'gpt-6.2-sol', note: 'Focus on contracts.',
+        });
+        assert.equal(feedback.items.length, 1);
+        assert.equal(feedback.items[0].kind, 'review-pref');
+        assert.deepEqual(feedback.items[0].pref, {
+            scope: 'functional', target: 'new-session', subagents: 'use', model: 'gpt-6.2-sol', note: 'Focus on contracts.',
+        });
+
+        // Superseding queued review-pref for same scope updates in place and strips model on No subagents.
+        feedback = await queueReviewPref(source, {
+            revision: feedback.revision, scope: 'functional', target: 'coordinator', subagents: 'none', model: 'ignored-model', note: 'Inline only.',
+        });
+        assert.equal(feedback.items.length, 1);
+        assert.equal(feedback.items[0].pref.subagents, 'none');
+        assert.equal(feedback.items[0].pref.model, null);
+
+        // Disable opt-in non-functional reviewer dismisses conflicting queued add-reviewer.
+        feedback = await requestReviewer(source, { revision: feedback.revision, perspective: 'security' });
+        feedback = await disableReviewer(source, { revision: feedback.revision, perspective: 'security' });
+        assert.equal(feedback.items.filter((item) => item.kind === 'add-reviewer' && item.status === 'queued').length, 0);
+        assert.equal(feedback.items.filter((item) => item.kind === 'disable-reviewer' && item.status === 'queued').length, 1);
+        await assert.rejects(disableReviewer(source, { revision: feedback.revision, perspective: 'functional' }), /Only opt-in non-functional/);
+
+        // Save instructions supersedes per destination.
+        feedback = await queueSaveInstructions(source, { revision: feedback.revision, destination: 'agents-md', summary: 'First summary' });
+        feedback = await queueSaveInstructions(source, { revision: feedback.revision, destination: 'agents-md', summary: 'Updated summary' });
+        feedback = await queueSaveInstructions(source, { revision: feedback.revision, destination: 'code-review-skill', summary: 'Skill summary' });
+        const saves = feedback.items.filter((item) => item.kind === 'save-instructions');
+        assert.equal(saves.length, 2);
+        assert.equal(saves.find((item) => item.destination === 'agents-md').text, 'Updated summary');
+
+        const messages = [];
+        await sendFeedback(source, feedback.revision, async (message) => { messages.push(message); return 'msg-pref'; });
+        const payload = JSON.parse(messages[0].prompt.slice(messages[0].prompt.indexOf('\n') + 1));
+        assert.ok(payload.some((item) => item.kind === 'review-pref' && item.pref.subagents === 'none' && item.pref.model === null));
+        assert.ok(payload.some((item) => item.kind === 'save-instructions' && item.destination === 'code-review-skill'));
     });
 });

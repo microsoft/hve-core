@@ -500,20 +500,76 @@ export function severityHeading(title) {
     return match ? { id: match[1], severity: match[2].toLowerCase(), title: match[3].trim() } : null;
 }
 
+/** Extracts CommonMark inline code spans on one line into placeholders so link/emphasis stripping never mutates literal code. */
+function extractCodeSpans(input) {
+    const spans = [];
+    let out = '';
+    let i = 0;
+    while (i < input.length) {
+        if (input[i] !== '`') {
+            out += input[i];
+            i += 1;
+            continue;
+        }
+        let ticks = 1;
+        while (input[i + ticks] === '`') ticks += 1;
+        let close = -1;
+        let search = i + ticks;
+        while (search < input.length) {
+            const next = input.indexOf('`', search);
+            if (next === -1) break;
+            let endTicks = 1;
+            while (input[next + endTicks] === '`') endTicks += 1;
+            if (endTicks === ticks) {
+                close = next;
+                break;
+            }
+            search = next + endTicks;
+        }
+        if (close === -1 || input.slice(i + ticks, close).includes('\n')) {
+            out += input.slice(i, i + ticks);
+            i += ticks;
+            continue;
+        }
+        let content = input.slice(i + ticks, close);
+        if (content.length >= 2 && content.startsWith(' ') && content.endsWith(' ') && /[^ ]/.test(content)) {
+            content = content.slice(1, -1);
+        }
+        const index = spans.length;
+        spans.push(content);
+        out += `\u0000CODE${index}\u0000`;
+        i = close + ticks;
+    }
+    return { text: out, spans };
+}
+
 /**
  * Plain text for titles and labels: link text instead of links, and no code or emphasis
- * markers.
+ * markers, while preserving literal code-span content and keeping backtick delimiters when
+ * stripping them would fuse punctuation with an adjacent character (e.g. `` `--`-prefixed ``).
  *
  * @param {string} markdown
  */
 export function plainText(markdown) {
-    return String(markdown ?? '')
+    const { text, spans } = extractCodeSpans(String(markdown ?? ''));
+    const stripped = text
         .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
-        .replace(/`([^`\n]*)`/g, '$1')
         .replace(/(\*\*|__)(.+?)\1/g, '$2')
-        .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
-        .replace(/\s+/g, ' ')
-        .trim();
+        .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, '$1$2');
+    const restored = stripped.replace(/\u0000CODE(\d+)\u0000/g, (_match, rawIndex, offset, full) => {
+        const content = spans[Number(rawIndex)];
+        if (!content) return '';
+        const prev = offset > 0 ? full[offset - 1] : '';
+        const next = full[offset + _match.length] ?? '';
+        const touchesEdge = (ch, edge) => Boolean(ch) && /[^\sA-Za-z0-9]/.test(ch) && ch === edge;
+        const punctuationOnlyAdjacent = !/[A-Za-z0-9]/.test(content) && !/^`.*`$/.test(content) && ((prev && !/\s/.test(prev)) || (next && !/\s/.test(next)));
+        const fusesPunctuation = !/^`.*`$/.test(content) && (touchesEdge(prev, content[0]) || touchesEdge(next, content[content.length - 1]));
+        if (punctuationOnlyAdjacent || fusesPunctuation) {
+            return content.includes('`') ? `\`\` ${content} \`\`` : `\`${content}\``;
+        }
+        return content;
+    });
+    return restored.replace(/\s+/g, ' ').trim();
 }
 
 /**

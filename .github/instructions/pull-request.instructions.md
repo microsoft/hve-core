@@ -46,9 +46,10 @@ For security considerations:
 ## Distribution Changes
 
 When distributable Copilot artifact membership changed, add `## GHCP Membership Changes` before
-`## Additional Notes`. Determine membership from root `plugin.json` after required synchronization,
-and list only added or removed artifacts. Mention `npm run plugin:sync` and
-`npm run plugin:validate` in Validation when those commands ran.
+`## Additional Notes`. Determine membership from root `plugin.json` and focused
+`.github/plugins/<pkg>/plugin.json` manifests after required synchronization, and list only added
+or removed artifacts (noting opt-in plugins excluded from root `plugin.json` when applicable).
+Mention `npm run plugin:sync` and `npm run plugin:validate` in Validation when those commands ran.
 
 ## Change Types
 

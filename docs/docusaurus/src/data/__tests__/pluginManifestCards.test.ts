@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   countPluginComponents,
   loadPackageCards,
+  resolvePluginMaturity,
   summarizePluginComponents,
 } from "../pluginManifestCards";
 import { labelRegistry } from "../labelRegistry";
@@ -58,7 +59,7 @@ function expectedComponentCount(entry: PluginManifest): number {
 const packageCards = loadPackageCards(pluginLocatorPath);
 
 describe("loadPackageCards against the canonical plugin manifest", () => {
-  it("derives each stable card from its own locator and plugin manifest", () => {
+  it("derives each package card from its own locator and plugin manifest", () => {
     expect(packageCards).toEqual(catalog.plugins.map(({ name, source }) => {
       const local = readManifest(source);
       return {
@@ -66,7 +67,9 @@ describe("loadPackageCards against the canonical plugin manifest", () => {
         title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
         description: local.description,
         href: `/docs/plugins/${name}`,
-        maturity: labelRegistry.stable,
+        maturity: name === "hve-experimentation"
+          ? labelRegistry.experimental
+          : labelRegistry.stable,
         artifacts: expectedComponentCount(local),
         contents: expectedContents(local),
       };
@@ -136,5 +139,28 @@ describe("countPluginComponents", () => {
       { kind: "agents", label: "Agents", count: 1, href: "/docs/reference/agents" },
       { kind: "skills", label: "Skills", count: 1, href: "/docs/reference/skills" },
     ]);
+  });
+});
+
+describe("resolvePluginMaturity", () => {
+  it("maps hve-experimentation to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-experimentation", { name: "hve-experimentation" }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps plugins declaring an experimental keyword to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-labs", { keywords: ["hve", "Experimental"] }),
+    ).toBe(labelRegistry.experimental);
+    expect(
+      resolvePluginMaturity("hve-labs", {}, { keywords: ["experimental"] }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps standard plugins to stable maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-base", { keywords: ["hve", "rpi"] }),
+    ).toBe(labelRegistry.stable);
   });
 });

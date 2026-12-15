@@ -161,8 +161,8 @@ function Invoke-ModelReferenceValidation {
     }
 
     $catalog = Get-Content -Path $CatalogPath -Raw | ConvertFrom-Json
-    $validModelNames = @($catalog.models | ForEach-Object { $_.name })
-    $retiringModels = @($catalog.models | Where-Object { $_.status -eq 'retiring' } | ForEach-Object { $_.name })
+    $validModelNames = [System.Collections.Generic.List[string]]::new()
+    $retiringModels = [System.Collections.Generic.List[string]]::new()
 
     # Provider allowlist — controls which providers are permitted in references.
     # To allow additional providers, add them to providerAllowlist in model-catalog.json.
@@ -172,7 +172,16 @@ function Invoke-ModelReferenceValidation {
     }
     $providerLookup = @{}
     foreach ($m in $catalog.models) {
+        $validModelNames.Add($m.name)
+        if ($m.status -eq 'retiring') { $retiringModels.Add($m.name) }
         if ($m.provider) { $providerLookup[$m.name] = $m.provider }
+
+        # Accept Copilot App / CLI model IDs alongside VS Code display names
+        if ($m.PSObject.Properties['id'] -and -not [string]::IsNullOrWhiteSpace($m.id)) {
+            $validModelNames.Add($m.id)
+            if ($m.status -eq 'retiring') { $retiringModels.Add($m.id) }
+            if ($m.provider) { $providerLookup[$m.id] = $m.provider }
+        }
     }
 
     # Find all agent and prompt files. A skill may vendor its own runtime

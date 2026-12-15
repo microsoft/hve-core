@@ -399,7 +399,7 @@ export function leadingPromptText(text, max = DEFINITION_TEXT_MAX) {
 
 /**
  * Normalizes an agent name, ID, display name, or type for matching: drops a `plugin:` prefix,
- * case, and punctuation, so `hve-core:rpi-plan-critic` matches `RPI Plan Critic`.
+ * case, and punctuation, so `hve-core:dependency-reviewer` matches `Dependency Reviewer`.
  *
  * @param {unknown} value
  * @returns {string}

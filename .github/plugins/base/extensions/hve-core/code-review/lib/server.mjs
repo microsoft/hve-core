@@ -5,11 +5,16 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { check, object } from '../../../../skills/coding-standards/code-review/scripts/lib/model.mjs';
-import { dismissFeedback, editFeedback, evidenceFor, markTarget, queueFeedback, refresh, reportFor, requestReviewer, restoreFeedback, sendFeedback, signature, unqueueFeedback } from './model.mjs';
+import {
+    disableReviewer, dismissFeedback, editFeedback, evidenceFor, markTarget, openReview, probeWaiting, queueFeedback,
+    queueReviewPref, queueSaveInstructions, refresh, reportFor, requestReviewer, restoreFeedback, sendFeedback, signature, unqueueFeedback,
+} from './model.mjs';
+import { compareModelIds, listCopilotSessions, readWorkspaceModels } from './sessions.mjs';
 
 /** Feedback commands the page may send; `send` also needs the host's delivery function. */
 const FEEDBACK_ACTIONS = {
     save: editFeedback, queue: queueFeedback, mark: markTarget, 'request-reviewer': requestReviewer,
+    'disable-reviewer': disableReviewer, 'review-pref': queueReviewPref, 'save-instructions': queueSaveInstructions,
     dismiss: dismissFeedback, restore: restoreFeedback, unqueue: unqueueFeedback,
 };
 
@@ -28,7 +33,7 @@ const THEMES = new Set(['system', 'light', 'dark']);
 const CONTRASTS = new Set(['standard', 'more']);
 // Appearance is a personal preference shared by every panel this extension process serves.
 const preferences = { theme: 'system', contrast: 'standard' };
-const statusFor = { unauthorized: 401, forbidden: 403, not_found: 404, invalid_input: 400, invalid_record: 400, invalid_transition: 409, revision_conflict: 409, stale_target: 409, payload_too_large: 413, storage_busy: 409, delivery_unavailable: 503 };
+const statusFor = { unauthorized: 401, forbidden: 403, not_found: 404, invalid_input: 400, invalid_record: 400, invalid_path: 400, invalid_transition: 409, revision_conflict: 409, stale_target: 409, not_connected: 409, payload_too_large: 413, storage_busy: 409, delivery_unavailable: 503 };
 
 /** Validates an appearance patch from the page. */
 export function preferencesPatch(patch) {
@@ -69,7 +74,7 @@ async function bodyOf(request) {
     }
 }
 
-export function createCanvasServer(record, { deliver, log = (message) => process.stderr.write(`${message}\n`), pollMs = 750 } = {}) {
+export function createCanvasServer(record, /** @type {{ deliver?: (request: any) => Promise<any>, log?: (message: string) => void, pollMs?: number }} */ { deliver = undefined, log = (message) => { process.stderr.write(`${message}\n`); }, pollMs = 750 } = {}) {
     const secret = randomBytes(32).toString('hex');
     const clients = new Set();
     let server;
@@ -81,7 +86,56 @@ export function createCanvasServer(record, { deliver, log = (message) => process
     let warning = null;
     let stopped = false;
 
+    async function availableModelsFor(reviewData) {
+        const workspaceModels = record.source?.repository ? await readWorkspaceModels(record.source.repository, record.sessionOptions) : [];
+        const prefModels = Object.values(reviewData?.reviewPreferences ?? {}).map((entry) => entry?.model);
+        const queuedModels = (reviewData?.feedback?.items ?? []).map((item) => item?.pref?.model);
+        return [...new Set([
+            ...(record.models ?? []),
+            ...prefModels,
+            ...queuedModels,
+            ...workspaceModels,
+        ].filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim()))].sort(compareModelIds);
+    }
+
     async function state() {
+        if (record.source.kind === 'waiting') {
+            try {
+                const promoted = await probeWaiting(record.source, record.sessionOptions);
+                if (promoted) {
+                    record.source = promoted;
+                    current = null;
+                    warning = null;
+                    lastSignature = await signature(record.source);
+                } else {
+                    warning = null;
+                    const availableModels = await availableModelsFor(null);
+                    return {
+                        waiting: true, reason: 'waiting-for-review', status: 'waiting',
+                        repository: record.source.repository, statePath: record.source.statePath ?? null,
+                        boundSession: record.source.boundSession ?? null,
+                        sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
+                        detail: record.source.detail ?? null, warning: null,
+                        availableModels,
+                        hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),
+                    };
+                }
+            } catch (error) {
+                const next = { code: error.code ?? 'source_failed', message: error.message };
+                if (JSON.stringify(next) !== JSON.stringify(warning)) log(`Code Review source error: ${next.code}: ${next.message}`);
+                warning = next;
+                const availableModels = await availableModelsFor(null);
+                return {
+                    waiting: true, reason: 'waiting-for-review', status: 'waiting',
+                    repository: record.source.repository, statePath: record.source.statePath ?? null,
+                    boundSession: record.source.boundSession ?? null,
+                    sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
+                    detail: record.source.detail ?? null, warning,
+                    availableModels,
+                    hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),
+                };
+            }
+        }
         try {
             current = await refresh(record.source);
             warning = null;
@@ -91,7 +145,15 @@ export function createCanvasServer(record, { deliver, log = (message) => process
             warning = next;
             if (!current) throw error;
         }
-        return { ...current, outcome: warning ? null : current.outcome, stale: Boolean(warning), warning, focus: record.focus ?? null, focusRevision: record.focusRevision ?? 0 };
+        const availableModels = await availableModelsFor(current);
+        return {
+            ...current, outcome: warning ? null : current.outcome, stale: Boolean(warning), warning,
+            focus: record.focus ?? null, focusRevision: record.focusRevision ?? 0,
+            availableModels,
+            boundSession: record.source.boundSession ?? null,
+            sessionSummary: typeof record.source.sessionMeta?.summary === 'string' ? record.source.sessionMeta.summary : null,
+            hasSessionSwitcher: Boolean(record.sessions?.length || record.source.boundSession),
+        };
     }
 
     function notify() {
@@ -106,11 +168,23 @@ export function createCanvasServer(record, { deliver, log = (message) => process
                 if (polling || stopped) return;
                 polling = true;
                 try {
-                    const next = await signature(record.source);
-                    if (next !== lastSignature) {
-                        lastSignature = next;
-                        await state();
-                        notify();
+                    if (record.source.kind === 'waiting') {
+                        const promoted = await probeWaiting(record.source, record.sessionOptions);
+                        if (promoted) {
+                            record.source = promoted;
+                            current = null;
+                            warning = null;
+                            lastSignature = await signature(record.source);
+                            await state();
+                            notify();
+                        }
+                    } else {
+                        const next = await signature(record.source);
+                        if (next !== lastSignature) {
+                            lastSignature = next;
+                            await state();
+                            notify();
+                        }
                     }
                 } catch (error) {
                     warning = { code: error.code ?? 'source_failed', message: error.message };
@@ -170,15 +244,36 @@ export function createCanvasServer(record, { deliver, log = (message) => process
             }
             let result;
             if (target.pathname === '/api/state' && request.method === 'GET') result = await state();
-            else if (target.pathname === '/api/report' && request.method === 'GET') result = await reportFor(record.source);
-            else if (target.pathname === '/api/preferences' && request.method === 'POST') {
+            else if (target.pathname === '/api/sessions' && request.method === 'GET') {
+                result = await listCopilotSessions({
+                    ...record.sessionOptions,
+                    sessionIds: record.sessions,
+                    currentSessionId: record.source.boundSession ?? null,
+                });
+            } else if (target.pathname === '/api/show-session' && request.method === 'POST') {
+                const body = await bodyOf(request);
+                object(body, ['session'], 'show session', ['state']);
+                const next = await openReview(record.source.repository, body, record.sessionOptions);
+                record.source = next;
+                record.focus = null;
+                current = null;
+                warning = null;
+                lastSignature = record.source.kind === 'review' ? await signature(record.source) : null;
+                result = await state();
+                notify();
+            } else if (target.pathname === '/api/report' && request.method === 'GET') {
+                check(record.source.kind === 'review', 'Waiting for Code Review to start.', 'not_connected');
+                result = await reportFor(record.source);
+            } else if (target.pathname === '/api/preferences' && request.method === 'POST') {
                 Object.assign(preferences, preferencesPatch(await bodyOf(request)));
                 result = { ...preferences };
             } else if (target.pathname === '/api/evidence' && request.method === 'GET') {
+                check(record.source.kind === 'review', 'Waiting for Code Review to start.', 'not_connected');
                 const snapshotId = target.searchParams.get('snapshot');
                 check(snapshotId, 'Supply the selected snapshot.', 'invalid_input');
                 result = await evidenceFor(record.source, target.searchParams.get('file'), snapshotId);
             } else if (target.pathname === '/api/feedback' && request.method === 'POST') {
+                check(record.source.kind === 'review', 'Waiting for Code Review to start.', 'not_connected');
                 const body = await bodyOf(request);
                 object(body, ['action', 'input'], 'feedback command');
                 if (body.action === 'send') {
@@ -217,7 +312,7 @@ export function createCanvasServer(record, { deliver, log = (message) => process
             if (server?.listening) return url;
             stopped = false;
             await state();
-            lastSignature = await signature(record.source);
+            lastSignature = record.source.kind === 'review' ? await signature(record.source) : null;
             server = http.createServer((request, response) => {
                 handle(request, response).catch((error) => {
                     log(`Code Review request failed: ${error.message}`);
@@ -240,7 +335,7 @@ export function createCanvasServer(record, { deliver, log = (message) => process
             for (const response of clients) response.end();
             clients.clear();
             if (server?.listening) {
-                const closing = new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+                const closing = new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve(undefined)));
                 server.closeAllConnections();
                 await closing;
             }

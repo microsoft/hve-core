@@ -3,7 +3,7 @@ title: Asset reference documentation
 description: How contributors generate, author, and validate reference pages for agents, instructions, and skills
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - asset documentation
@@ -17,29 +17,30 @@ estimated_reading_time: 7
 ---
 
 Every documentable agent, instruction, and skill has a paired page in the
-[Asset Catalog](../reference/README.md). Treat that page as part of the artifact,
+[Asset Catalog](../reference/). Treat that page as part of the artifact,
 not as optional follow-up documentation. The generator keeps source metadata in
 sync, while contributors own the usage guidance that requires human judgment.
 
 ## Which assets require a page
 
-The generator discovers package-scoped assets under `.github/` and creates one
-reference page for each asset. Root-level repo-specific artifacts and files under
-deprecated directories are excluded.
+The generator discovers package-scoped assets under `.github/plugins/<pkg>/`
+(and legacy `.github/<kind>/<collection>/`) and creates one reference page for
+each asset. Root-level repo-specific artifacts and files under deprecated
+directories are excluded.
 
-| Source asset                                               | Reference page                                 |
-|------------------------------------------------------------|------------------------------------------------|
-| `.github/agents/<path>/<name>.agent.md`                    | `docs/reference/agents/<path>/<name>.md`       |
-| `.github/instructions/<path>/<name>.instructions.md`       | `docs/reference/instructions/<path>/<name>.md` |
-| `.github/skills/<path>/<skill>/SKILL.md` and support files | `docs/reference/skills/<path>/<skill>.md`      |
+| Source asset                                                             | Reference page                                 |
+|--------------------------------------------------------------------------|------------------------------------------------|
+| `.github/plugins/<pkg>/agents/<path>/<name>.agent.md`                    | `docs/reference/agents/<path>/<name>.md`       |
+| `.github/plugins/<pkg>/instructions/<path>/<name>.instructions.md`       | `docs/reference/instructions/<path>/<name>.md` |
+| `.github/plugins/<pkg>/skills/<path>/<skill>/SKILL.md` and support files | `docs/reference/skills/<path>/<skill>.md`      |
 
 The generator and validator still recognize a `prompt` kind under `.github/prompts/`, but
 HVE Core no longer accepts prompt files, so no prompt pages exist. A reusable slash
 command is a user-invocable skill and gets a skill page.
 
 Nested paths are preserved. For example,
-`.github/plugins/base/agents/hve-core/subagents/rpi-researcher.agent.md` maps to
-`docs/reference/agents/hve-core/subagents/rpi-researcher.md`.
+`.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md` maps to
+`docs/reference/agents/security/subagents/security-assessor.md`.
 
 ## Know which regions you own
 

@@ -27,9 +27,10 @@ the human before using them. Host-managed runs use only explicitly supplied
 sources and never silently adopt discovered ones.
 
 Compare each confirmed requirement or decision with a captured change and record
-the citation, differing behavior, and owner. Use the `rpi-review` business
-alignment rubric when available; keep its RPI-only workflow out of this review.
-Rate supported defects with the [review contract](review-contract.md).
+the citation, differing behavior, and owner. Use the `rpi` skill's
+`references/business-alignment.md` rubric when available; keep its RPI-only
+workflow out of this review. Rate supported defects with the
+[review contract](review-contract.md).
 
 ### Baseline and supersession
 
@@ -75,8 +76,7 @@ confirmed it and when, then re-rate using the shared rubric through the parent's
 finding decision. Do this before the final compact summary and posting decision.
 Host-managed automation never grants owner-acknowledged status.
 
-For actual drift, recommend the System Architecture Reviewer and the owning
-BRD/PRD revision or superseding-ADR workflow. Do not edit the source. Offer a
+For actual drift, recommend the `architecture` (`mode=review` or `mode=adr`) and `requirements` (`mode=brd` or `mode=prd`) workflows. Do not edit the source. Offer a
 local copy-ready stakeholder note for retained Critical/High drift, writing it
 only when accepted. A declined note does not close the finding. Host-managed
 runs record the offer as a follow-up. Neither notes nor owner claims become
@@ -89,7 +89,7 @@ PR context, or a co-located plan with a security signal. Confirm discovered
 baselines; never select among them by recency. Defer correlation until the
 security perspective has completed and the parent has accepted its findings.
 
-Activate `security-planning` for its drift capability. Read its drift input
+Use the `security` skill's drift capability (`mode=drift`). Read its drift input
 contract and the confirmed baseline state, then the plan named by that state.
 Map accepted findings to Form C, retaining identity, producer, severity,
 location, evidence, status, and uncertainty. Store the result under
@@ -106,4 +106,4 @@ correlation is not also a specialist referral.
 
 Non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, and `accessibility`) run inside Code Review **only** when explicitly requested by the user (per area or across all areas), as `SKILL.md` defines. Do not preload their references or external skills unprompted.
 
-When an explicitly requested non-functional vector uncovers risks that require a broader repository-wide assessment beyond the captured diff, record the owning planner or review workflow in `observations` without launching it or widening write authority. Production telemetry emitter conventions belong to `telemetry-foundations`.
+When an explicitly requested non-functional vector uncovers risks that require a broader repository-wide assessment beyond the captured diff, record the owning skill workflow (`security`, `supply-chain`, `privacy`, `responsible-ai`, `accessibility`, `architecture`, or `documentation`) in `observations` without launching it or widening write authority. Production telemetry emitter conventions belong to the `architecture` skill (`mode=telemetry`).

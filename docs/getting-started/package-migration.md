@@ -3,7 +3,7 @@ title: Migrate to the HVE Core Identity
 description: Move retired package installations to the single HVE Core plugin or extension and find replacements for retired slash commands
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-04
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - migration
@@ -174,7 +174,7 @@ These commands became skills with the same name, so the slash command still work
 * `/synth-data-generate`
 
 > [!NOTE]
-> Every skill in this list except `/dt-figma-export` and `/rpi` sets `disable-model-invocation: true`, so agents do not start it for you; type its slash command to run it. For Copilot CLI support, see [Skills vs Agent Mode](methods/cli-plugins#skills-vs-agent-mode).
+> Every skill in this list except `/dt-figma-export` and `/rpi` sets `disable-model-invocation: true`, so agents do not start it for you; type its slash command to run it. For Copilot CLI support, see [Invoking Skills](methods/cli-plugins#invoking-skills).
 
 ### Security and supply chain
 

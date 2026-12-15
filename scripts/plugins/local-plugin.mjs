@@ -207,6 +207,26 @@ function assertDirectoryExists(dirPath, label) {
   return resolved;
 }
 
+function normalizeRelativeSource(source) {
+  return source
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/\/+$/, '');
+}
+
+function isOptInPlugin(entry) {
+  if (normalizeRelativeSource(entry.source) === '.github/plugins/experimentation') {
+    return true;
+  }
+  if (entry.name === 'hve-experimentation') {
+    return true;
+  }
+  if (Array.isArray(entry.keywords)) {
+    return entry.keywords.some((keyword) => keyword === 'opt-in' || keyword === 'experimental');
+  }
+  return false;
+}
+
 export function loadMarketplace(repoRoot = DEFAULT_REPO_ROOT) {
   const resolvedRoot = assertDirectoryExists(repoRoot, 'Repository');
   const catalogPath = path.join(resolvedRoot, '.github', 'plugin', 'marketplace.json');
@@ -245,11 +265,17 @@ export function loadMarketplace(repoRoot = DEFAULT_REPO_ROOT) {
     }
     seen.add(entry.name);
     const resolvedSource = path.resolve(resolvedRoot, entry.source);
+    const keywords = Array.isArray(entry.keywords)
+      ? entry.keywords.filter((k) => typeof k === 'string')
+      : [];
+    const isRootBundle = sameDirectory(resolvedSource, resolvedRoot);
     return {
       name: entry.name,
       source: entry.source,
       description: typeof entry.description === 'string' ? entry.description : '',
-      isRootBundle: sameDirectory(resolvedSource, resolvedRoot),
+      keywords,
+      isRootBundle,
+      isOptIn: !isRootBundle && isOptInPlugin(entry),
     };
   });
 
@@ -325,13 +351,13 @@ function resolveRequestedPlugins(marketplace, pluginNames, { mode = 'install' } 
   }
 
   const byName = new Map(marketplace.plugins.map((p) => [p.name, p]));
-  const focused = marketplace.plugins.filter((p) => !p.isRootBundle);
+  const coreFocused = marketplace.plugins.filter((p) => !p.isRootBundle && !p.isOptIn);
   const selected = [];
   const seen = new Set();
 
   for (const name of requested) {
     if (name === 'all') {
-      const list = mode === 'install' ? focused : marketplace.plugins;
+      const list = mode === 'install' ? coreFocused : marketplace.plugins;
       for (const p of list) {
         if (!seen.has(p.name)) {
           seen.add(p.name);
@@ -356,6 +382,9 @@ function resolveRequestedPlugins(marketplace, pluginNames, { mode = 'install' } 
 
 function assertMutualExclusion(marketplace, alias, selected, existingEnabled = {}) {
   const rootNames = new Set(marketplace.plugins.filter((p) => p.isRootBundle).map((p) => p.name));
+  const coreFocusedNames = new Set(
+    marketplace.plugins.filter((p) => !p.isRootBundle && !p.isOptIn).map((p) => p.name)
+  );
   const suffix = `@${alias}`;
   const active = new Set();
 
@@ -369,10 +398,10 @@ function assertMutualExclusion(marketplace, alias, selected, existingEnabled = {
   }
 
   const activeRoots = [...active].filter((n) => rootNames.has(n));
-  const activeFocused = [...active].filter((n) => !rootNames.has(n));
-  if (activeRoots.length > 0 && activeFocused.length > 0) {
+  const activeCoreFocused = [...active].filter((n) => coreFocusedNames.has(n));
+  if (activeRoots.length > 0 && activeCoreFocused.length > 0) {
     throw new Error(
-      `Cannot combine root bundle (${activeRoots.join(', ')}) with focused plugin(s) (${activeFocused.join(', ')}) under alias "${alias}". Uninstall one before enabling the other.`
+      `Cannot combine root bundle (${activeRoots.join(', ')}) with focused plugin(s) (${activeCoreFocused.join(', ')}) under alias "${alias}". Uninstall one before enabling the other.`
     );
   }
 }
@@ -382,11 +411,16 @@ function commitEdit(filePath, data, { isUserSettings, dryRun, edits }) {
   edits.push({ path: filePath, serialized, written });
 }
 
-function countRemainingLocalEnabled(enabledPlugins, alias) {
+function countRemainingRootOverlappingLocalEnabled(enabledPlugins, alias, marketplace) {
   const suffix = `@${alias}`;
-  return Object.entries(enabledPlugins).filter(
-    ([spec, val]) => spec.endsWith(suffix) && val === true
-  ).length;
+  const optInNames = new Set(marketplace.plugins.filter((p) => p.isOptIn).map((p) => p.name));
+  return Object.entries(enabledPlugins).filter(([spec, val]) => {
+    if (!spec.endsWith(suffix) || val !== true) {
+      return false;
+    }
+    const name = spec.slice(0, -suffix.length);
+    return !optInNames.has(name);
+  }).length;
 }
 
 function restoreShadowedPublished(enabledPlugins, pluginNames, marketplace, { isUserScope, alias }) {
@@ -402,7 +436,7 @@ function restoreShadowedPublished(enabledPlugins, pluginNames, marketplace, { is
   }
 
   const shouldRestoreRoot =
-    !isUserScope || countRemainingLocalEnabled(enabledPlugins, alias) === 0;
+    !isUserScope || countRemainingRootOverlappingLocalEnabled(enabledPlugins, alias, marketplace) === 0;
   if (shouldRestoreRoot) {
     for (const rootPlugin of marketplace.plugins.filter((p) => p.isRootBundle)) {
       const rootSpec = `${rootPlugin.name}@${marketplace.name}`;
@@ -463,9 +497,12 @@ export function installLocalPlugins({
   const mpAlias = validateAlias(alias, marketplace.name);
   const selected = resolveRequestedPlugins(marketplace, pluginNames, { mode: 'install' });
   const resolvedTarget = assertDirectoryExists(targetDir || marketplace.repoRoot, 'Target');
+  const includesRootOverlap = selected.some((p) => !p.isOptIn);
   const pubTargets = new Set([
     ...selected.map((p) => `${p.name}@${marketplace.name}`),
-    ...marketplace.plugins.filter((p) => p.isRootBundle).map((p) => `${p.name}@${marketplace.name}`),
+    ...(includesRootOverlap
+      ? marketplace.plugins.filter((p) => p.isRootBundle).map((p) => `${p.name}@${marketplace.name}`)
+      : []),
   ]);
 
   const userSettingsPath = getUserSettingsPath(env);
@@ -735,6 +772,7 @@ export function getStatus({
       name: p.name,
       source: p.source,
       isRootBundle: p.isRootBundle,
+      isOptIn: p.isOptIn,
       localUser: userEnabled[`${p.name}@${mpAlias}`] ?? null,
       localRepo: repoEnabled[`${p.name}@${mpAlias}`] ?? null,
       publishedUser: userEnabled[`${p.name}@${marketplace.name}`] ?? null,

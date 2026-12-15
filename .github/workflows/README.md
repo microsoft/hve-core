@@ -2,7 +2,7 @@
 title: GitHub Actions Workflows
 description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
 author: HVE Core Team
-ms.date: 2026-12-04
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - github actions
@@ -94,10 +94,6 @@ or `github.sha` in full mode.
 Full mode runs each owning validation across its complete scope instead of
 skipping it:
 
-* Content moderation covers every eval spec and every tracked AI artifact.
-* Agent-eval selection fails, because a pull request or manual dispatch reaches
-  full mode only when the resolver cannot prove a non-empty range. Dispatch
-  from a branch with commits ahead of the default branch to select agent evals.
 * ms.date freshness checks every markdown file but reports stale files as an
   advisory warning for the aggregate's changed-files caller, because staleness
   accrues with time rather than with the change. The weekly repository-wide run
@@ -116,24 +112,17 @@ contexts because those names and cardinalities can change. The aggregate gate
 must continue to depend on every non-gate job, as enforced by
 `npm run lint:pr-gate`.
 
-Merge-group evals run unprivileged relevance, lint, and content-moderation
-validation without `COPILOT_GITHUB_TOKEN`. The aggregate passes the custom
-token only for manual dispatch and for pull requests whose head repository
-`full_name` equals `github.repository`, and passes an empty value for merge
-groups, fork pull requests, and every other event. Every eval job that uses
-the token, or needs a job that does, repeats that same-repository check. The
-`full_name` comparison fails closed when the head repository is missing, unlike
-a `fork == false` check, which GitHub's type coercion treats as true for a
-missing value. Manual dispatch resolves a range against the default branch, so
-when the dispatched commit is ahead of the default branch it selects agent
-evals the same way a pull request does. Gitleaks scans the resolved commit
-range in range mode.
+Legacy Vally behavioral evals, `eval-validation.yml`, `agent-conformance.yml`,
+content moderation, and PR eval report writing were retired during repository
+consolidation pending a lean Vally (`>=0.23.0`) rebuild (see
+`docs/contributing/evals-ci.md` for the authentication and fork-PR contract
+that applies to future model-backed eval lanes). Gitleaks scans the resolved
+commit range in range mode.
 
 Merge-group runs execute in the base-repository context, including for pull
 requests that originated in a fork. Their jobs can reach `id-token: write` for
-Codecov OIDC uploads, `security-events: write` for SARIF uploads, and
-`pull-requests: write`, which only the pull-request-only eval report uses. No
-secret other than the gated `COPILOT_GITHUB_TOKEN` is passed. The merge-queue
+Codecov OIDC uploads and `security-events: write` for SARIF uploads. No
+repository eval secrets are passed by `pr-validation.yml`. The merge-queue
 contract test pins each job's write scopes and the workflow's secret references
 so that a new grant fails until it is reviewed.
 
@@ -1199,14 +1188,14 @@ Guard `github/codeql-action/upload-sarif` with `hashFiles('<sarif-path>') != ''`
 
 ## Configuration Files
 
-| File                                                                               | Purpose                      | Used By                     |
-|------------------------------------------------------------------------------------|------------------------------|-----------------------------|
-| `scripts/linting/PSScriptAnalyzer.psd1`                                            | PowerShell linting rules     | `ps-script-analyzer.yml`    |
-| `.markdownlint.json`                                                               | Markdown formatting rules    | `markdown-lint.yml`         |
-| `scripts/linting/markdown-link-check.config.json`                                  | Link checking configuration  | `markdown-link-check.yml`   |
-| `.cspell.json`                                                                     | Spell checking configuration | `spell-check.yml`           |
-| `.github/plugins/sdlc/instructions/hve-core/markdown.instructions.md`              | Markdown style guide         | All markdown workflows      |
-| `.github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md` | Commit message standards     | All workflows (informative) |
+| File                                                                            | Purpose                      | Used By                     |
+|---------------------------------------------------------------------------------|------------------------------|-----------------------------|
+| `scripts/linting/PSScriptAnalyzer.psd1`                                         | PowerShell linting rules     | `ps-script-analyzer.yml`    |
+| `.markdownlint.json`                                                            | Markdown formatting rules    | `markdown-lint.yml`         |
+| `scripts/linting/markdown-link-check.config.json`                               | Link checking configuration  | `markdown-link-check.yml`   |
+| `.cspell.json`                                                                  | Spell checking configuration | `spell-check.yml`           |
+| `.github/plugins/delivery/instructions/hve-core/markdown.instructions.md`       | Markdown style guide         | All markdown workflows      |
+| `.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md` | Commit message standards     | All workflows (informative) |
 
 ## Resources
 

@@ -2,7 +2,7 @@
 title: Environment Customization
 description: Configure DevContainers, VS Code settings, MCP servers, and coding agent environments for your team
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-13
 ms.topic: how-to
 keywords:
   - devcontainer
@@ -201,13 +201,13 @@ YAML extension (`redhat.vscode-yaml`) is installed.
 ### Commit Message Instructions
 
 VS Code's commit message generation follows the same conventions file that the
-`/git-commit` skill uses:
+`/git-workflow` skill uses:
 
 ```json
 {
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
-      "file": ".github/plugins/sdlc-git/skills/hve-core/git-commit/references/commit-message.md"
+      "file": ".github/plugins/delivery/skills/git/git-workflow/references/commit-message.md"
     }
   ]
 }

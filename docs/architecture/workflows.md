@@ -3,7 +3,7 @@ title: Build Workflows
 description: GitHub Actions CI/CD pipeline architecture for validation, security, and release automation
 sidebar_position: 3
 author: WilliamBerryiii
-ms.date: 2026-12-04
+ms.date: 2026-12-13
 ms.topic: overview
 keywords:
   - github actions
@@ -102,42 +102,42 @@ GitHub Agentic Workflow markdown files (`issue-triage.md`, `issue-implement.md`,
 
 Individual validation workflows called by orchestration workflows:
 
-| Workflow                              | Purpose                                                               | npm Script                                                       |
-|---------------------------------------|-----------------------------------------------------------------------|------------------------------------------------------------------|
-| `markdown-lint.yml`                   | Markdownlint validation                                               | `npm run lint:md`                                                |
-| `spell-check.yml`                     | cspell dictionary check                                               | `npm run spell-check`                                            |
-| `frontmatter-validation.yml`          | AI artifact frontmatter schemas                                       | `npm run lint:frontmatter`                                       |
-| `markdown-link-check.yml`             | Broken link detection                                                 | `npm run lint:md-links`                                          |
-| `link-lang-check.yml`                 | Link language validation                                              | `npm run lint:links`                                             |
-| `workflow-validation-scan.yml`        | Workflow and composite action validation                              | `npm run lint:workflows`                                         |
-| `zizmor-scan.yml`                     | zizmor `pedantic` audit of workflows and actions, gated by exceptions | `npm run lint:zizmor`                                            |
-| `ps-script-analyzer.yml`              | PowerShell static analysis                                            | `npm run lint:ps`                                                |
-| `table-format.yml`                    | Markdown table formatting                                             | `npm run format:tables`                                          |
-| `typescript-check.yml`                | TypeScript type checking                                              | `npm run lint:ts`                                                |
-| `pester-tests.yml`                    | PowerShell unit tests                                                 | `npm run test:ps`                                                |
-| `skill-validation.yml`                | Skill structure validation                                            | `npm run validate:skills`                                        |
-| `dependency-pinning-scan.yml`         | Dependency pinning validation                                         | N/A (PowerShell direct)                                          |
-| `sha-staleness-check.yml`             | SHA reference freshness*                                              | N/A (PowerShell direct)                                          |
-| `codeql-analysis.yml`                 | CodeQL security scanning and threshold gate*                          | `npm run security:codeql-gate` (gate only)                       |
-| `dependency-review.yml`               | Dependency vulnerability review*                                      | N/A (GitHub native)                                              |
-| `gh-code-scanning.yml`                | Code scanning alert and exception status retrieval                    | N/A (PowerShell direct)                                          |
-| `create-gh-code-scanning-issues.yml`  | File code scanning issues and follow up on tracked exceptions         | N/A (bash + gh CLI direct)                                       |
-| `extension-provenance-signer.yml`     | Split VSIX packaging, attestation, and upload                         | N/A                                                              |
-| `copyright-headers.yml`               | Copyright header validation                                           | `npm run validate:copyright`                                     |
-| `gitleaks-scan.yml`                   | Secret detection scanning                                             | N/A (gitleaks direct)                                            |
-| `plugin-validation.yml`               | Plugin manifest, locator, and hook validation                         | `npm run plugin:validate`                                        |
-| `extension-marketplace-publish.yml`   | Extension marketplace publishing                                      | N/A                                                              |
-| `python-lint.yml`                     | Python lint and format checks (ruff)                                  | `npm run lint:py`                                                |
-| `pytest-tests.yml`                    | Python unit tests                                                     | `npm run test:py`                                                |
-| `pip-audit.yml`                       | Python dependency auditing                                            | N/A (pip-audit direct)                                           |
-| `fuzz-tests.yml`                      | Python fuzz testing                                                   | N/A (pytest direct)                                              |
-| `docusaurus-tests.yml`                | Docusaurus test suite                                                 | N/A (npm test)                                                   |
-| `model-validation.yml`                | Model reference validation                                            | `npm run lint:models`                                            |
-| `ai-artifact-validation.yml`          | AI artifact structure validation                                      | `npm run lint:ai-artifacts`, `npm run lint:artifact-portability` |
-| `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                                       | `npm run validate:devcontainer-lockfile`                         |
-| `action-version-consistency-scan.yml` | Action version consistency                                            | `npm run lint:version-consistency`                               |
-| `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions against the manifest            | `npm run lint:tool-version-consistency`                          |
-| `action-pin-provenance-scan.yml`      | Action pin comments and commits against upstream tags                 | `npm run lint:action-pin-provenance`                             |
+| Workflow                              | Purpose                                                               | npm Script                                                     |
+|---------------------------------------|-----------------------------------------------------------------------|----------------------------------------------------------------|
+| `markdown-lint.yml`                   | Markdownlint validation                                               | `npm run lint:md`                                              |
+| `spell-check.yml`                     | cspell dictionary check                                               | `npm run spell-check`                                          |
+| `frontmatter-validation.yml`          | AI artifact frontmatter schemas                                       | `npm run lint:frontmatter`                                     |
+| `markdown-link-check.yml`             | Broken link detection                                                 | `npm run lint:md-links`                                        |
+| `link-lang-check.yml`                 | Link language validation                                              | `npm run lint:links`                                           |
+| `workflow-validation-scan.yml`        | Workflow and composite action validation                              | `npm run lint:workflows`                                       |
+| `zizmor-scan.yml`                     | zizmor `pedantic` audit of workflows and actions, gated by exceptions | `npm run lint:zizmor`                                          |
+| `ps-script-analyzer.yml`              | PowerShell static analysis                                            | `npm run lint:ps`                                              |
+| `table-format.yml`                    | Markdown table formatting                                             | `npm run format:tables`                                        |
+| `typescript-check.yml`                | TypeScript type checking                                              | `npm run lint:ts`                                              |
+| `pester-tests.yml`                    | PowerShell unit tests                                                 | `npm run test:ps`                                              |
+| `skill-validation.yml`                | Skill structure validation                                            | `npm run validate:skills`                                      |
+| `dependency-pinning-scan.yml`         | Dependency pinning validation                                         | N/A (PowerShell direct)                                        |
+| `sha-staleness-check.yml`             | SHA reference freshness*                                              | N/A (PowerShell direct)                                        |
+| `codeql-analysis.yml`                 | CodeQL security scanning and threshold gate*                          | `npm run security:codeql-gate` (gate only)                     |
+| `dependency-review.yml`               | Dependency vulnerability review*                                      | N/A (GitHub native)                                            |
+| `gh-code-scanning.yml`                | Code scanning alert and exception status retrieval                    | N/A (PowerShell direct)                                        |
+| `create-gh-code-scanning-issues.yml`  | File code scanning issues and follow up on tracked exceptions         | N/A (bash + gh CLI direct)                                     |
+| `extension-provenance-signer.yml`     | Split VSIX packaging, attestation, and upload                         | N/A                                                            |
+| `copyright-headers.yml`               | Copyright header validation                                           | `npm run validate:copyright`                                   |
+| `gitleaks-scan.yml`                   | Secret detection scanning                                             | N/A (gitleaks direct)                                          |
+| `plugin-validation.yml`               | Plugin manifest, locator, and hook validation                         | `npm run plugin:validate`                                      |
+| `extension-marketplace-publish.yml`   | Extension marketplace publishing                                      | N/A                                                            |
+| `python-lint.yml`                     | Python lint and format checks (ruff)                                  | `npm run lint:py`                                              |
+| `pytest-tests.yml`                    | Python unit tests                                                     | `npm run test:py`                                              |
+| `pip-audit.yml`                       | Python dependency auditing                                            | N/A (pip-audit direct)                                         |
+| `fuzz-tests.yml`                      | Python fuzz testing                                                   | N/A (pytest direct)                                            |
+| `docusaurus-tests.yml`                | Docusaurus test suite                                                 | N/A (npm test)                                                 |
+| `model-validation.yml`                | Model reference validation                                            | `npm run lint:models`                                          |
+| `ai-artifact-validation.yml`          | AI artifact structure and path portability validation                 | `npm run lint:artifact-portability`, `npm run lint:asset-docs` |
+| `devcontainer-lockfile-check.yml`     | Devcontainer lockfile integrity                                       | `npm run validate:devcontainer-lockfile`                       |
+| `action-version-consistency-scan.yml` | Action version consistency                                            | `npm run lint:version-consistency`                             |
+| `tool-version-consistency-scan.yml`   | Tool, runtime, and tool-lock versions against the manifest            | `npm run lint:tool-version-consistency`                        |
+| `action-pin-provenance-scan.yml`      | Action pin comments and commits against upstream tags                 | `npm run lint:action-pin-provenance`                           |
 
 Workflows marked with `*` are dual-purpose: they accept `workflow_call` for reuse by orchestration workflows and also run independently via their own triggers.
 
@@ -231,7 +231,6 @@ flowchart LR
 | msdate-freshness                | `msdate-freshness-check.yml`          | `ms.date` freshness                                          |
 | plugin-validation               | `plugin-validation.yml`               | Plugin manifest, locator, hooks                              |
 | skill-validation                | `skill-validation.yml`                | Skill directory structure                                    |
-| eval-validation                 | `eval-validation.yml`                 | Eval definitions                                             |
 | link-lang-check                 | `link-lang-check.yml`                 | Link accessibility                                           |
 | markdown-link-check             | `markdown-link-check.yml`             | Broken links                                                 |
 | dependency-pinning-check        | `dependency-pinning-scan.yml`         | Dependency pinning                                           |
@@ -249,9 +248,10 @@ flowchart LR
 | gate-completeness-check         | Inline                                | That the gate's `needs:` list covers every job               |
 | pr-validation-success           | Inline                                | Aggregates every validation job into one required check      |
 
-The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. Dynamic test matrix jobs (`pytest`, `node-tests`) fan out across projects discovered by `discover-python-projects` and `discover-node-projects`.
+The validation jobs themselves run in parallel with no dependencies between them, so feedback stays fast. Dynamic test matrix jobs (`pytest`, `node-tests`) fan out across projects discovered by `discover-python-projects` and `discover-node-projects` (19 plugin Python projects plus applicable root tool/hook projects, and Node skill, extension, workflow-validator, and slide-deck suites).
 
-For Node projects, discovery inspects both skill directories under `.github/skills` and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`). While `node-tests` defaults to running only when JS-family files change, slide decks (and the `hve-slides` skill) supply a custom `changed-paths-pattern` to also trigger on HTML, CSS, and JSON source changes.
+For Node projects, discovery inspects skill directories under `.github/skills` and `.github/plugins/*/skills`, extension directories under `.github/extensions` and `.github/plugins/*/extensions`, `scripts/linting/workflow-validator`, and slide deck directories under `slides/*` containing unit or spec test files (`*.test.*` or `*.spec.*`).
+While `node-tests` defaults to running only when JS-family files change, slide decks and `presentation-media-production` supply a custom `changed-paths-pattern` to also trigger on HTML, CSS, and JSON source changes.
 
 The validation jobs are not the merge gate: `pr-validation-success` lists every one of them in its `needs:` and is the single check branch protection requires, so it fails if any of them fails or is skipped. `gate-completeness-check` runs `Test-PrValidationGate.ps1 -FailOnViolation` to enforce that the `needs:` list stays in sync with the job set, so a newly added job cannot silently bypass the gate.
 
@@ -457,87 +457,68 @@ observations, not results of local workflow or documentation validation.
 
 Workflows invoke validation through npm scripts defined in `package.json`:
 
-| npm Script                      | Command                                                                                                    | Used By                                     |
-|---------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| `lint:md`                       | `markdownlint-cli2`                                                                                        | markdown-lint.yml                           |
-| `lint:md:fix`                   | `markdownlint-cli2 --fix`                                                                                  | Local                                       |
-| `spell-check`                   | `cspell`                                                                                                   | spell-check.yml                             |
-| `spell-check:fix`               | `cspell --show-suggestions`                                                                                | Local                                       |
-| `lint:frontmatter`              | `Validate-MarkdownFrontmatter.ps1`                                                                         | frontmatter-validation.yml                  |
-| `lint:md-links`                 | `Markdown-Link-Check.ps1`                                                                                  | markdown-link-check.yml                     |
-| `lint:links`                    | `Invoke-LinkLanguageCheck.ps1`                                                                             | link-lang-check.yml                         |
-| `lint:workflows`                | `workflow-validator/validate-workflows.mjs`                                                                | workflow-validation-scan.yml                |
-| `lint:ps`                       | `Invoke-PSScriptAnalyzer.ps1`                                                                              | ps-script-analyzer.yml                      |
-| `lint:plugin-manifest`          | `Sync-PluginManifest.ps1 -Check`                                                                           | plugin-validation.yml                       |
-| `lint:version-consistency`      | `Test-ActionVersionConsistency.ps1`                                                                        | Local                                       |
-| `lint:tool-version-consistency` | `Test-ToolVersionConsistency.ps1`                                                                          | tool-version-consistency-scan.yml           |
-| `lint:action-pin-provenance`    | `Test-ActionPinProvenance.ps1`                                                                             | action-pin-provenance-scan.yml              |
-| `validate:local`                | Local-safe repository validation aggregate                                                                 | Local-safe default                          |
-| `validate:docs`                 | Docusaurus lint, label registry, typecheck, and component tests                                            | Local-safe docs default                     |
-| `ci:docs:test:e2e`              | Delegates to the Docusaurus Playwright E2E suite                                                           | CI-owned browser lane                       |
-| `ci:docs:setup:e2e`             | Provisions Chrome for the Docusaurus browser lane                                                          | CI-owned browser setup                      |
-| `format:tables`                 | `markdown-table-formatter`                                                                                 | table-format.yml                            |
-| `test:ps`                       | `Invoke-PesterTests.ps1`                                                                                   | pester-tests.yml                            |
-| `validate:skills`               | `Validate-SkillStructure.ps1`                                                                              | skill-validation.yml                        |
-| `validate:copyright`            | `Test-CopyrightHeaders.ps1`                                                                                | copyright-headers.yml                       |
-| `extension:prepare`             | `pwsh ./scripts/extension/Prepare-Extension.ps1 && npm run extension:postprocess`                          | Local                                       |
-| `extension:prepare:prerelease`  | `pwsh ./scripts/extension/Prepare-Extension.ps1 -Channel PreRelease && npm run extension:postprocess`      | Local                                       |
-| `extension:postprocess`         | `markdownlint-cli2 + markdown-table-formatter (extension/**/*.md)`                                         | Local                                       |
-| `extension:package`             | `Package-Extension.ps1`                                                                                    | Local                                       |
-| `extension:package:prerelease`  | `Package-Extension.ps1 -PreRelease`                                                                        | Local                                       |
-| `plugin:sync`                   | `Sync-PluginManifest.ps1`                                                                                  | Local manifest update                       |
-| `plugin:validate`               | Plugin manifest check plus hook validation                                                                 | plugin-validation.yml                       |
-| `lint:py`                       | `ruff check` + `ruff format --check`                                                                       | python-lint.yml                             |
-| `lint:models`                   | `Validate-ModelReferences.ps1`                                                                             | model-validation.yml                        |
-| `lint:ai-artifacts`             | `Validate-PlannerArtifacts.ps1 -FailOnMissing`                                                             | ai-artifact-validation.yml                  |
-| `lint:artifact-portability`     | `Test-ArtifactPathPortability.ps1`                                                                         | ai-artifact-validation.yml                  |
-| `lint:permissions`              | `Test-WorkflowPermissions.ps1`                                                                             | workflow-permissions-scan.yml               |
-| `lint:ps-module-pins`           | `Test-PSModulePins.ps1`                                                                                    | Local                                       |
-| `lint:dependency-pinning`       | `Test-DependencyPinning.ps1`                                                                               | dependency-pinning-scan.yml                 |
-| `audit:npm`                     | `audit-ci --config audit-ci.json`                                                                          | pr-validation.yml                           |
-| `test:py`                       | `uv run pytest`                                                                                            | pytest-tests.yml                            |
-| `ci:eval:lint:vally`            | `Build-AgentBehaviorSpec.ps1 -WhatIf && npm run lint:eval-grader-lineage && vally lint --eval-spec evals/` | CI-owned static lane                        |
-| `ci:eval:lint:schema`           | `Test-EvalSpec.ps1`                                                                                        | CI-owned static lane                        |
-| `ci:eval:lint:text`             | `Test-EvalSpecText.ps1`                                                                                    | CI-owned static lane                        |
-| `ci:eval:lint:safety`           | `Test-VallyTestSafety.ps1`                                                                                 | CI-owned static lane                        |
-| `ci:eval:lint:skills`           | `vally lint .github/skills/`                                                                               | CI-owned static lane                        |
-| `ci:eval:run`                   | Runs all eval suites                                                                                       | CI-owned model-backed lane                  |
-| `ci:eval:run:skills`            | `vally eval --suite skill-quality`                                                                         | CI-owned model-backed lane                  |
-| `ci:eval:run:agents`            | `vally eval --suite agent-behavior`                                                                        | CI-owned model-backed lane                  |
-| `ci:eval:run:scripts`           | `vally eval --suite script-validation`                                                                     | CI-owned model-backed lane                  |
-| `ci:eval:equivalence`           | `Invoke-BaselineEquivalence.ps1`                                                                           | CI-owned model-backed comparison lane       |
-| `ci:eval:presence`              | `Test-StimulusPresence.ps1` (changed-artifact eval-spec coverage gate)                                     | CI-owned manifest lane                      |
-| `ci:eval:execute`               | `Invoke-VallyEvals.ps1` (run evals for changed artifacts)                                                  | CI-owned model-backed lane                  |
-| `ci:eval:moderate`              | `Invoke-ContentModeration.ps1`                                                                             | CI-owned moderation lane                    |
-| `ci:eval:moderate:corpus`       | `Invoke-CorpusModeration.ps1`                                                                              | CI-owned moderation lane                    |
-| `ci:eval:moderate:artifacts`    | `Invoke-ArtifactModeration.ps1`                                                                            | CI-owned moderation lane                    |
-| `ci:eval:moderate:test`         | Runs `Invoke-ContentModeration.Tests.ps1`                                                                  | CI-owned test lane                          |
-| `ci:eval:dashboard`             | `New-EquivalenceDashboard.ps1`                                                                             | CI-owned noninteractive report lane         |
-| `ci:eval:behavior-instructions` | `vally eval --eval-spec evals/behavior-conformance/instructions.eval.yaml`                                 | CI-owned model-backed lane                  |
-| `ci:eval:behavior-skills`       | `vally eval --eval-spec evals/behavior-conformance/skill-behavior.eval.yaml`                               | CI-owned model-backed lane                  |
-| `ci:eval:agent`                 | `Invoke-AgentMatrix.ps1` (agent behavior matrix)                                                           | CI-owned model-backed lane                  |
-| `ci:eval:agent:matrix`          | `Invoke-AgentMatrix.ps1 -All -Tier nightly`                                                                | CI-owned model-backed lane                  |
-| `ci:eval:agent:matrix:dryrun`   | `Invoke-AgentMatrix.ps1 -All -Tier nightly -WhatIf`                                                        | CI-owned dry-run lane                       |
-| `ci:eval:agent:changed`         | `Invoke-AgentMatrix.ps1` for changed agents (PR tier)                                                      | CI-owned model-backed lane                  |
-| `ci:eval:agent:dashboard`       | `New-AgentMatrixDashboard.ps1`                                                                             | CI-owned noninteractive report lane         |
-| `ci:eval:agent:dashboard:open`  | `New-AgentMatrixDashboard.ps1 -Open`                                                                       | CI-owned interactive lane                   |
-| `ci:eval:agent:report`          | Runs `ci:eval:agent:matrix` then `ci:eval:agent:dashboard`                                                 | CI-owned noninteractive report lane         |
-| `ci:eval:agent:report:dryrun`   | Runs `ci:eval:agent:matrix:dryrun` then `ci:eval:agent:dashboard`                                          | CI-owned noninteractive dry-run report lane |
+| npm Script                       | Command                                                                                               | Used By                           |
+|----------------------------------|-------------------------------------------------------------------------------------------------------|-----------------------------------|
+| `lint:md`                        | `markdownlint-cli2`                                                                                   | markdown-lint.yml                 |
+| `lint:md:fix`                    | `markdownlint-cli2 --fix`                                                                             | Local                             |
+| `spell-check`                    | `cspell`                                                                                              | spell-check.yml                   |
+| `spell-check:fix`                | `cspell --show-suggestions`                                                                           | Local                             |
+| `lint:frontmatter`               | `Validate-MarkdownFrontmatter.ps1`                                                                    | frontmatter-validation.yml        |
+| `lint:md-links`                  | `Markdown-Link-Check.ps1`                                                                             | markdown-link-check.yml           |
+| `lint:links`                     | `Invoke-LinkLanguageCheck.ps1`                                                                        | link-lang-check.yml               |
+| `lint:workflows`                 | `workflow-validator/validate-workflows.mjs`                                                           | workflow-validation-scan.yml      |
+| `lint:ps`                        | `Invoke-PSScriptAnalyzer.ps1`                                                                         | ps-script-analyzer.yml            |
+| `lint:plugin-manifest`           | `Sync-PluginManifest.ps1 -Check`                                                                      | plugin-validation.yml             |
+| `lint:version-consistency`       | `Test-ActionVersionConsistency.ps1`                                                                   | Local                             |
+| `lint:tool-version-consistency`  | `Test-ToolVersionConsistency.ps1`                                                                     | tool-version-consistency-scan.yml |
+| `lint:action-pin-provenance`     | `Test-ActionPinProvenance.ps1`                                                                        | action-pin-provenance-scan.yml    |
+| `validate:local`                 | Local-safe repository validation aggregate                                                            | Local-safe default                |
+| `validate:docs`                  | Docusaurus lint, label registry, typecheck, and component tests                                       | Local-safe docs default           |
+| `ci:docs:test:e2e`               | Delegates to the Docusaurus Playwright E2E suite                                                      | CI-owned browser lane             |
+| `ci:docs:setup:e2e`              | Provisions Chrome for the Docusaurus browser lane                                                     | CI-owned browser setup            |
+| `format:tables`                  | `markdown-table-formatter`                                                                            | table-format.yml                  |
+| `test:ps`                        | `Invoke-PesterTests.ps1`                                                                              | pester-tests.yml                  |
+| `validate:skills`                | `Validate-SkillStructure.ps1`                                                                         | skill-validation.yml              |
+| `validate:copyright`             | `Test-CopyrightHeaders.ps1`                                                                           | copyright-headers.yml             |
+| `extension:prepare`              | `pwsh ./scripts/extension/Prepare-Extension.ps1 && npm run extension:postprocess`                     | Local                             |
+| `extension:prepare:prerelease`   | `pwsh ./scripts/extension/Prepare-Extension.ps1 -Channel PreRelease && npm run extension:postprocess` | Local                             |
+| `extension:postprocess`          | `markdownlint-cli2 + markdown-table-formatter (extension/**/*.md)`                                    | Local                             |
+| `extension:package`              | `Package-Extension.ps1`                                                                               | Local                             |
+| `extension:package:prerelease`   | `Package-Extension.ps1 -PreRelease`                                                                   | Local                             |
+| `plugin:sync`                    | `Sync-PluginManifest.ps1`                                                                             | Local manifest update             |
+| `plugin:validate`                | Plugin manifest check plus hook validation                                                            | plugin-validation.yml             |
+| `lint:py`                        | `ruff check` + `ruff format --check`                                                                  | python-lint.yml                   |
+| `lint:models`                    | `Test-ModelReferences.ps1`                                                                            | model-validation.yml              |
+| `lint:artifact-portability`      | `Test-ArtifactPathPortability.ps1`                                                                    | ai-artifact-validation.yml        |
+| `lint:asset-docs`                | `Validate-AssetDocs.ps1 -FailOnMissing -CheckSync`                                                    | asset-docs-validation.yml         |
+| `lint:pr-gate`                   | `Test-PrValidationGate.ps1 -FailOnViolation`                                                          | pr-validation.yml                 |
+| `lint:permissions`               | `Test-WorkflowPermissions.ps1`                                                                        | workflow-permissions-scan.yml     |
+| `lint:ps-module-pins`            | `Test-PSModulePins.ps1`                                                                               | Local                             |
+| `lint:dependency-pinning`        | `Test-DependencyPinning.ps1`                                                                          | dependency-pinning-scan.yml       |
+| `audit:npm`                      | `audit-ci --config audit-ci.json`                                                                     | pr-validation.yml                 |
+| `test:py`                        | `Invoke-PythonTests.ps1` (`uv run pytest`)                                                            | pytest-tests.yml                  |
+| `test:extensions`                | `node --test` for `.github/extensions` and `.github/plugins/*/extensions`                             | node-tests.yml                    |
+| `test:slides`                    | `node --test` for `presentation-media-production` slide tests                                         | node-tests.yml                    |
+| `test:code-review`               | `node --test` for `code-review` skill and canvas tests                                                | node-tests.yml                    |
+| `test:a11y:contracts`            | `node --test` for `accessibility` runtime runner contract tests                                       | pr-validation.yml                 |
+| `ci:test:a11y:smoke`             | `node --test` for `accessibility` browser smoke probes                                                | CI-owned browser smoke lane       |
+| `ci:test:rust-network-isolation` | `Invoke-RustUnitTestNetworkTrace.ps1`                                                                 | CI-owned network-isolation lane   |
+
+Legacy `ci:eval:*` scripts, `eval-validation.yml`, `agent-conformance.yml`, and content moderation workflows were retired during repository consolidation pending a lean Vally (`>=0.23.0`) rebuild. See [Evals in CI](../contributing/evals-ci) for current status and authentication rules.
 
 ### Python Lint Parity
 
 `npm run lint:py` runs the same command set as `python-lint.yml`: `ruff check` followed by the non-mutating `ruff format --check`. Execution conditions still differ in three ways:
 
-* Provisioning: the hosted lane runs `uv sync --locked` itself. The local lint runner intentionally verifies rather than provisions, while `test:py` provisions before testing. A locked project without the exact ruff version fails before ruff executes and reports `uv sync --locked` as the setup action. Devcontainer and coding-agent setup synchronize every lint-eligible project, including the telemetry hook, with `uv sync --locked`.
-* Project scope: local discovery covers directories containing a `pyproject.toml` except generated `plugins/` output, dependency trees, `scripts/evals/moderation`, and the `scripts/tools/` locked tool environments, which hold no Python sources.
-  The moderation eval remains excluded from per-PR Python matrix jobs and local lint because its torch/detoxify environment belongs to the dedicated moderation lane. The per-PR and weekly matrices also skip `scripts/tools/`.
-  Other eligible projects outside `.github/skills`, including `.github/hooks/shared/telemetry`, remain in local and hosted lint scope.
+* Provisioning: the hosted lane runs `uv sync --locked` itself. The local lint runner intentionally verifies rather than provisions, while `test:py` provisions before testing. A locked project without the exact ruff version fails before ruff executes and reports `uv sync --locked` as the setup action. Devcontainer and coding-agent setup synchronize every lint-eligible project with `uv sync --locked`.
+* Project scope: local discovery covers directories containing a `pyproject.toml` under `.github/plugins/**/skills/**` and `.github/skills/**` except dependency trees and the `scripts/tools/` locked tool environments, which hold no Python sources. The per-PR and weekly matrices also skip `scripts/tools/`.
 * Execution gate: the hosted lane defaults to running only when a pull request changes `.py` or `.pyi` files, while the local lane always scans every discovered project.
 
 ## Related Documentation
 
-* [Testing Architecture](testing.md) - PowerShell Pester test infrastructure
+* [Testing Architecture](testing) - PowerShell Pester test infrastructure
 * [Scripts README](https://github.com/microsoft/hve-core/blob/main/scripts/README.md) - Script organization and usage
 * [Validation Commands and CI-Owned Lanes](../contributing/validation) - Local-safe defaults, CI-owned lane prerequisites, and reproduction guidance
+* [Evals in CI](../contributing/evals-ci) - Eval pipeline status, authentication contract, and fork-PR policy
 
 🤖 *Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*

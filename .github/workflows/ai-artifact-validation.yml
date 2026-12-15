@@ -29,18 +29,11 @@ jobs:
       - name: Setup PowerShell modules
         uses: $/.github/actions/setup-ps-modules
 
-      - name: Validate AI artifact footers and disclaimers
-        id: planner-artifacts
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path logs | Out-Null
-          & scripts/linting/Validate-PlannerArtifacts.ps1 -FailOnMissing
-        continue-on-error: true
-
       - name: Validate artifact path portability
         id: artifact-portability
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path logs | Out-Null
           & scripts/linting/Test-ArtifactPathPortability.ps1
         continue-on-error: true
 
@@ -50,7 +43,6 @@ jobs:
         with:
           name: ai-artifact-results
           path: |
-            logs/ai-artifact-results.json
             logs/artifact-path-portability-results.json
           retention-days: 30
           if-no-files-found: ignore
@@ -59,10 +51,7 @@ jobs:
         if: >-
           always() &&
           !inputs.soft-fail &&
-          (
-            steps.planner-artifacts.outcome == 'failure' ||
-            steps.artifact-portability.outcome == 'failure'
-          )
+          steps.artifact-portability.outcome == 'failure'
         shell: pwsh
         run: |
           Write-Error "AI artifact validation found violations; check uploaded results for details."
