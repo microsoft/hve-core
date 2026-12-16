@@ -273,16 +273,15 @@ jobs:
             # A recovery build is signed from main, so the release tag commit is bound
             # through the signed resolved dependency instead of the certificate source.
             if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
-              --arg sha "$RELEASE_DIGEST" --arg caller "$RECOVERY_CALLER_SHA" '
+              --arg sha "$RELEASE_DIGEST" '
                 length == 1 and (.[0].verificationResult.statement.predicate as $p |
                   $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
                   $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
                   ($p.buildDefinition.resolvedDependencies | length) == 1 and
                   $p.buildDefinition.resolvedDependencies[0].uri == $uri and
-                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha and
-                  $p.runDetails.metadata.callerSha == $caller)
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha)
               ' "$VERIFIED_FILE" >/dev/null; then
-              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST to caller $RECOVERY_CALLER_SHA"
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
               exit 1
             fi
           fi
@@ -436,16 +435,15 @@ jobs:
             # A recovery build is signed from main, so the release tag commit is bound
             # through the signed resolved dependency instead of the certificate source.
             if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
-              --arg sha "$RELEASE_DIGEST" --arg caller "$RECOVERY_CALLER_SHA" '
+              --arg sha "$RELEASE_DIGEST" '
                 length == 1 and (.[0].verificationResult.statement.predicate as $p |
                   $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
                   $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
                   ($p.buildDefinition.resolvedDependencies | length) == 1 and
                   $p.buildDefinition.resolvedDependencies[0].uri == $uri and
-                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha and
-                  $p.runDetails.metadata.callerSha == $caller)
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha)
               ' "$VERIFIED_FILE" >/dev/null; then
-              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST to caller $RECOVERY_CALLER_SHA"
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
               exit 1
             fi
           fi

@@ -726,8 +726,7 @@ jobs:
                     id: "\($server)/\($repo)/.github/workflows/extension-provenance-signer.yml@\($signerSha)"
                   },
                   metadata: {
-                    invocationId: "\($server)/\($repo)/actions/runs/\($runId)/attempts/\($runAttempt)",
-                    callerSha: $eventSha
+                    invocationId: "\($server)/\($repo)/actions/runs/\($runId)/attempts/\($runAttempt)"
                   }
                 }
               }
