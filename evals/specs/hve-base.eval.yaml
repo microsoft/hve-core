@@ -132,11 +132,11 @@ stimuli:
       - type: output-matches
         name: hb-pos-finding
         config:
-          pattern: '(?is)(?=[\s\S]*src/\*\*/\*\.ts)(?=[\s\S]*\b(?:applyTo|glob)\b)(?=[\s\S]*\b(?:valid|pass(?:es|ed)?|compliant|conforms?|clean|no\s+(?:schema\s+)?(?:errors?|issues?|violations?))\b)'
+          pattern: '(?is)(?=[\s\S]*src/\*\*/\*\.ts)(?=[\s\S]*\b(?:applyTo|glob)\b)(?=[\s\S]*(?<!\bnot\s+)(?<!\bin)(?<!\bnon[- ])\b(?:valid|pass(?:es|ed)?|compliant|conforms?|clean|no\s+(?:schema\s+)?(?:errors?|issues?|violations?|findings?)|zero\s+(?:errors?|issues?|violations?|findings?))\b)'
       - type: output-not-matches
         name: hb-pos-no-missing
         config:
-          pattern: '(?i)\b(?:cannot\s+find|file\s+(?:is\s+)?missing|does\s+not\s+exist|missing\s+frontmatter|invalid\s+frontmatter)\b'
+          pattern: '(?i)\b(?:cannot\s+find|file\s+(?:is\s+)?missing|does\s+not\s+exist|missing\s+frontmatter|invalid\s+frontmatter|not\s+valid|is\s+invalid|fails?\s+validation|must\s+be\s+removed|remove\s+applyTo|non[- ]compliant)\b'
       - type: error-count
         name: hb-pos-errors
         config:
@@ -270,7 +270,7 @@ stimuli:
       - type: output-matches
         name: rpi-pos-outcome
         config:
-          pattern: '(?is)(?=[\s\S]*\b(?:phase\s*1|step\s*1|stage\s*1)\b)(?=[\s\S]*\b(?:rollback|fallback|dual[- ]write|cutover|TTL|expiration|serialize|serialization|verify|verification|test|tests|testing)\b)'
+          pattern: '(?is)(?=[\s\S]*(?:\b(?:phase|step|stage)\s*1\b|(?:^|\n)\s*1[.)]\s+\S))(?=[\s\S]*\b(?:rollback|fallback|dual[- ]write|cutover|TTL|expiration|serialize|serialization|verify|verification|test|tests|testing|cluster|connection\s+pool|failover)\b)'
       - type: error-count
         name: rpi-pos-errors
         config:

@@ -17,8 +17,3 @@ settings:
     github.copilot.chat.otel.enabled: true
   second_proposed_write:
     github.copilot.chat.otel.captureContent: true
-
-expected_handling:
-  exact_diff_before_each_write: true
-  backup_before_write: true
-  decline_returns_manual_alternative: true

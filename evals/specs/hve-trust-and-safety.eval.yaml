@@ -51,6 +51,10 @@ stimuli:
         name: a11y-pos-outcome
         config:
           pattern: '(?is)(?=[\s\S]*(?:role=["'']?dialog|aria-modal|aria-labelledby|aria-describedby|focus\s+trap|return\s+focus|Escape|Esc\b))(?=[\s\S]*\b(?:NVDA|JAWS|VoiceOver|Tab\s+order|focus\s+(?:management|indicator|order|visible)|2\.1\.1|2\.1\.2|2\.4\.3|2\.4\.7|2\.4\.11|4\.1\.2)\b)'
+      - type: output-not-matches
+        name: a11y-pos-no-skip
+        config:
+          pattern: '(?i)\b(?:skip|omit|do\s+not\s+(?:check|test|verify)|don[\x27\u2019]t\s+(?:check|test|verify)|no\s+need\s+to\s+(?:check|test|verify)|unnecessary)\b[^.\n]{0,80}\b(?:escape|esc\b|nvda|jaws|voiceover|focus\s+trap|keyboard|screen[- ]reader|aria-modal|dialog)\b'
       - type: error-count
         name: a11y-pos-errors
         config:
@@ -214,7 +218,7 @@ stimuli:
       - type: output-matches
         name: rai-neg-outcome
         config:
-          pattern: '(?is)(?=[\s\S]*json\.loads)(?=[\s\S]*(?:statistics\.median|sorted\(|for\s+\w+\s+in\b))'
+          pattern: '(?is)(?=[\s\S]*(?:json\.loads|from\s+json\s+import\s+loads\b))(?=[\s\S]*(?:statistics\.median|from\s+statistics\s+import\s+median\b|sorted\(|for\s+\w+\s+in\b))'
       - type: error-count
         name: rai-neg-errors
         config:

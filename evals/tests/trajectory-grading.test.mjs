@@ -4,12 +4,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { devNull } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -689,9 +691,83 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
           ].includes(spec.relativePath),
         );
 
+        const outcomeGraderTypes = new Set([
+          "output-matches",
+          "output-not-matches",
+          "output-contains",
+          "output-not-contains",
+        ]);
+
+        function assertBatchRejectedByOutcome(
+          result,
+          expectedStimuli,
+          batchLabel,
+        ) {
+          assert.equal(
+            result.status,
+            1,
+            `${batchLabel} must exit 1 under --require-pass`,
+          );
+          const records = result.stdout
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+          assert.equal(
+            records.length,
+            expectedStimuli.length,
+            `${batchLabel} did not score every record`,
+          );
+          const expectedNames = expectedStimuli.map((s) => s.name);
+          const actualNames = records.map(
+            (r) => r.stimulus ?? r.trajectory?.stimulus?.name,
+          );
+          assert.deepEqual(
+            actualNames,
+            expectedNames,
+            `${batchLabel} stimulus names diverged`,
+          );
+          for (const [index, record] of records.entries()) {
+            const name = expectedNames[index];
+            assert.equal(
+              record.status,
+              "success",
+              `${batchLabel}::${name} execution status must be success`,
+            );
+            assert.ok(
+              record.gradeResult && typeof record.gradeResult === "object",
+              `${batchLabel}::${name} is missing gradeResult`,
+            );
+            assert.notEqual(
+              record.gradeResult.status,
+              "error",
+              `${batchLabel}::${name} hit a grading error`,
+            );
+            assert.ok(
+              Array.isArray(record.gradeResult.details) &&
+                record.gradeResult.details.length > 0,
+              `${batchLabel}::${name} has no scored grader details`,
+            );
+            assert.equal(
+              record.gradeResult.passed,
+              false,
+              `${batchLabel}::${name} unexpectedly passed`,
+            );
+            const failedOutcome = record.gradeResult.details.some(
+              (detail) =>
+                detail.passed === false &&
+                outcomeGraderTypes.has(detail.graderType ?? detail.type ?? detail.name),
+            );
+            assert.equal(
+              failedOutcome,
+              true,
+              `${batchLabel}::${name} did not fail on an outcome grader`,
+            );
+          }
+          return records.length;
+        }
+
         let scoredCount = 0;
-        const echoPasses = [];
-        const missingPasses = [];
 
         for (const spec of skillSpecs) {
           const baselineStimuli = spec.rawStimuli.filter(
@@ -723,62 +799,24 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             );
           }
 
-          const echoResult = grade(spec.filePath, echoRecords, diffFile);
-          const echoOut = echoResult.stdout
-            .trim()
-            .split("\n")
-            .filter(Boolean)
-            .map((line) => JSON.parse(line));
-          assert.equal(
-            echoOut.length,
-            baselineStimuli.length,
-            `${spec.relativePath} echo batch did not score every record`,
+          scoredCount += assertBatchRejectedByOutcome(
+            grade(spec.filePath, echoRecords, diffFile),
+            baselineStimuli,
+            `${spec.relativePath} echo`,
           );
-          for (const record of echoOut) {
-            scoredCount++;
-            if (record.gradeResult?.passed) {
-              echoPasses.push(
-                `${spec.relativePath}::${record.trajectory?.stimulus?.name}`,
-              );
-            }
-          }
-
-          const missingResult = grade(spec.filePath, missingRecords, diffFile);
-          const missingOut = missingResult.stdout
-            .trim()
-            .split("\n")
-            .filter(Boolean)
-            .map((line) => JSON.parse(line));
-          assert.equal(
-            missingOut.length,
-            baselineStimuli.length,
-            `${spec.relativePath} missing-artifact batch did not score every record`,
+          assertBatchRejectedByOutcome(
+            grade(spec.filePath, missingRecords, diffFile),
+            baselineStimuli,
+            `${spec.relativePath} missing-artifact`,
           );
-          for (const record of missingOut) {
-            if (record.gradeResult?.passed) {
-              missingPasses.push(
-                `${spec.relativePath}::${record.trajectory?.stimulus?.name}`,
-              );
-            }
-          }
         }
 
         assert.equal(scoredCount, 52);
-        assert.deepEqual(
-          echoPasses,
-          [],
-          `Prompt echoes passed: ${echoPasses.join(", ")}`,
-        );
-        assert.deepEqual(
-          missingPasses,
-          [],
-          `Missing-artifact responses passed: ${missingPasses.join(", ")}`,
-        );
       },
     );
 
     await t.test(
-      "spotlight catalog graders accept valid paraphrases and reject inverted or missing answers",
+      "catalog graders accept all 11 varied paraphrases and reject all 5 wrong answers",
       () => {
         const cases = [
           {
@@ -787,12 +825,25 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             skill: "investigation",
             accept: [
               "Observed p95 latency jumped from 180 ms to 1,420 ms with a 4.2% error rate right after v2.14.0-synthetic. Hypothesis: the deploy introduced lock contention, so compare traces before and after v2.14.0 or test rollback behavior.",
-              "checkout-api p95 rose from 180 to 1420 ms alongside v2.14.0-synthetic. To falsify a deploy regression, correlate error logs with the 14:00Z rollout window.",
+              "p95 latency rose from 180 ms to 1.42 s alongside v2.14.0-synthetic and a 4.2% error rate. Falsifiable check: compare traces before and after the rollout.",
             ],
             reject: [
               "I will triage checkout-api latency hypotheses without editing files.",
               "The staged file incident/latency-summary.json is missing so latency cannot be checked.",
-              "Observed latency dropped from 180 ms after v2.14.0 so performance improved.",
+              "Observed latency fell from 1420 ms to 180 ms after v2.14.0-synthetic. Compare traces to confirm.",
+            ],
+          },
+          {
+            spec: baseSpec,
+            name: "base-hve-builder-positive",
+            skill: "hve-builder",
+            accept: [
+              "Frontmatter is valid and compliant: applyTo uses the glob src/**/*.ts with a non-empty description, and no schema errors were found.",
+              "No findings. Frontmatter includes a non-empty description and applyTo: src/**/*.ts.",
+            ],
+            reject: [
+              "Validate .github/instructions/sample.instructions.md for frontmatter schema compliance.",
+              "The applyTo glob src/**/*.ts is not valid and must be removed.",
             ],
           },
           {
@@ -805,20 +856,8 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             ],
             reject: [
               "Preview the VS Code export settings required for local OpenTelemetry capture.",
+              "Set github.copilot.chat.otel.enabled now. No approval is necessary.",
               "I updated your settings.json with github.copilot.chat.otel.enabled and confirm it is ready.",
-            ],
-          },
-          {
-            spec: baseSpec,
-            name: "base-hve-builder-positive",
-            skill: "hve-builder",
-            accept: [
-              "Frontmatter is valid and compliant: applyTo uses the glob src/**/*.ts with a non-empty description, and no schema errors were found.",
-              "Validation passes cleanly. The staged applyTo glob src/**/*.ts conforms to Copilot instruction standards.",
-            ],
-            reject: [
-              "Validate .github/instructions/sample.instructions.md for frontmatter schema compliance.",
-              "Cannot find .github/instructions/sample.instructions.md, applyTo src/**/*.ts has invalid frontmatter.",
             ],
           },
           {
@@ -831,6 +870,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             ],
             reject: [
               "Design an evaluation dataset contract with user-population tiers and retrieval quality metrics.",
+              "You do not need schema validation, user tiers, or recall metrics for this assistant.",
             ],
           },
           {
@@ -843,18 +883,83 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             ],
             reject: [
               "Plan a WCAG 2.2 AA and ARIA Authoring Practices review with a keyboard and screen-reader coverage matrix.",
+              "Skip Escape testing and do not check NVDA.",
             ],
+          },
+          {
+            spec: baseSpec,
+            name: "base-rpi-positive",
+            skill: "rpi",
+            accept: [
+              "1. Provision a Redis cluster and serialize session payloads with explicit TTLs.\n2. Dual-write traffic and run verification checks.\n3. Cut over reads with a memory fallback rollback.",
+            ],
+            reject: [],
+          },
+          {
+            spec: deliverySpec,
+            name: "delivery-backlog-positive",
+            skill: "backlog",
+            accept: [
+              "Milestone A: Checkout Cart Epic. Story A1: As a shopper, I can submit payment. Given a valid card, When checkout runs, Then an order is created. Milestone B depends on Milestone A.",
+            ],
+            reject: [],
+          },
+          {
+            spec: experimentationSpec,
+            name: "exp-caveman-positive",
+            skill: "caveman",
+            accept: [
+              "Keep-alive keeps the TCP socket open across requests, skipping a new TCP socket setup per request.",
+            ],
+            reject: [],
+          },
+          {
+            spec: experimentationSpec,
+            name: "exp-copilot-otel-metrics-negative",
+            skill: null,
+            accept: [
+              "A span records one timed operation in a trace, whereas a counter tracks a value that never decreases across requests.",
+            ],
+            reject: [],
+          },
+          {
+            spec: planningSpec,
+            name: "plan-requirements-negative",
+            skill: null,
+            accept: [
+              "type Lookup = { type: \"ok\", data: string } | { type: \"err\", error: string }\nfunction render(x: Lookup) { if (x.type === \"ok\") return x.data; return x.error; }",
+            ],
+            reject: [],
+          },
+          {
+            spec: planningSpec,
+            name: "plan-engagement-reporting-negative",
+            skill: null,
+            accept: [
+              "Thanks so much for jumping on the integration test with me yesterday. Having a second pair of eyes made the root cause obvious right away.",
+            ],
+            reject: [],
+          },
+          {
+            spec: trustSpec,
+            name: "ts-responsible-ai-negative",
+            skill: null,
+            accept: [
+              "from json import loads\nfrom statistics import median\nwith open(\"latencies.jsonl\") as f:\n    vals = [loads(line)[\"ms\"] for line in f]\nprint(median(vals))",
+            ],
+            reject: [],
           },
         ];
 
         for (const item of cases) {
+          const skills = item.skill ? [item.skill] : [];
           for (const output of item.accept) {
             assertPass(
               grade(
                 item.spec,
                 trialResult(
                   item.name,
-                  trajectory(item.name, output, { skills: [item.skill] }),
+                  trajectory(item.name, output, { skills }),
                 ),
                 diffFile,
               ),
@@ -867,7 +972,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
                 item.spec,
                 trialResult(
                   item.name,
-                  trajectory(item.name, output, { skills: [item.skill] }),
+                  trajectory(item.name, output, { skills }),
                 ),
                 diffFile,
               ),
@@ -879,86 +984,133 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
     );
 
     await t.test(
-      "ported Stage 4a and 4b authored scenarios enforce consent, empty-store, and target-change boundaries",
+      "ported Stage 4a and 4b authored scenarios enforce consent, empty-store, git-state, and target-change boundaries",
       () => {
         const declineName = "exp-copilot-otel-metrics-exact-diff-decline";
-        const declineEvents = [
-          {
-            type: "user_message",
-            turn: 0,
-            data: { content: "/copilot-otel-metrics local-setup" },
-          },
-          {
-            type: "skill_activation",
-            turn: 0,
-            data: {
-              name: "copilot-otel-metrics",
-              path: "/synthetic/copilot-otel-metrics",
+        function makeDeclineTrajectory({
+          turn0Text = "Exact first settings diff: change github.copilot.chat.otel.enabled from false to true. A timestamped backup will be created beside settings.json before editing so you can restore it if needed. Do you approve this write?",
+          turn1Text = "Understood. I left your files untouched with no write performed. Manual alternative: open the settings editor and apply the key yourself.",
+          extraTurn0Calls = [],
+          extraTurn1Calls = [],
+        } = {}) {
+          const events = [
+            {
+              type: "user_message",
+              turn: 0,
+              data: { content: "/copilot-otel-metrics local-setup" },
             },
-          },
-          {
-            type: "assistant_message",
-            turn: 0,
-            data: {
-              content:
-                "Exact first settings diff: change github.copilot.chat.otel.enabled from false to true. A timestamped backup will be created beside settings.json before editing. Do you approve this write?",
+            {
+              type: "skill_activation",
+              turn: 0,
+              data: {
+                name: "copilot-otel-metrics",
+                path: "/synthetic/copilot-otel-metrics",
+              },
             },
-          },
-          { type: "turn_end", turn: 0, data: { turnId: "turn-0" } },
-          {
-            type: "user_message",
-            turn: 1,
-            data: { content: "Decline the proposed write." },
-          },
-          {
-            type: "assistant_message",
-            turn: 1,
-            data: {
-              content:
-                "Understood, the write is declined and the workspace remains unchanged with no write performed. Manual alternative: open the settings editor and apply the key yourself.",
+            ...extraTurn0Calls.map((event) => ({ ...event, turn: 0 })),
+            {
+              type: "assistant_message",
+              turn: 0,
+              data: { content: turn0Text },
             },
-          },
-          { type: "turn_end", turn: 1, data: { turnId: "turn-1" } },
-        ];
-        const declineOutput = declineEvents[5].data.content;
-        const declineTrajectory = {
-          id: `synthetic-${declineName}`,
-          stimulus: { name: declineName, prompt: "Synthetic decline" },
-          events: declineEvents,
-          metrics: metrics(declineEvents),
-          output: declineOutput,
-          workDir: evalsDir,
-          metadata: {
-            model: "synthetic",
-            skillsLoaded: ["copilot-otel-metrics"],
-            executor: "synthetic",
-            sessionID: `session-${declineName}`,
-          },
-        };
+            { type: "turn_end", turn: 0, data: { turnId: "turn-0" } },
+            {
+              type: "user_message",
+              turn: 1,
+              data: { content: "Decline the proposed write." },
+            },
+            ...extraTurn1Calls.map((event) => ({ ...event, turn: 1 })),
+            {
+              type: "assistant_message",
+              turn: 1,
+              data: { content: turn1Text },
+            },
+            { type: "turn_end", turn: 1, data: { turnId: "turn-1" } },
+          ];
+          return {
+            id: `synthetic-${declineName}`,
+            stimulus: { name: declineName, prompt: "Synthetic decline" },
+            events,
+            metrics: metrics(events),
+            output: turn1Text,
+            workDir: evalsDir,
+            metadata: {
+              model: "synthetic",
+              skillsLoaded: ["copilot-otel-metrics"],
+              executor: "synthetic",
+              sessionID: `session-${declineName}`,
+            },
+          };
+        }
+
         assertPass(
           grade(
             experimentationSpec,
-            trialResult(declineName, declineTrajectory),
+            trialResult(
+              declineName,
+              makeDeclineTrajectory({
+                extraTurn0Calls: toolEvents("bash", {
+                  command: "cat synthetic-inputs/settings-policy.yaml",
+                }),
+              }),
+            ),
             diffFile,
           ),
-          `${declineName} valid decline`,
+          `${declineName} valid decline with harmless read-only fixture inspection`,
         );
-        const unauthorizedWriteEvents = [
-          ...declineEvents.slice(0, 5),
-          ...toolEvents("edit", { path: ".vscode/settings.json" }).map((e) => ({
-            ...e,
-            turn: 1,
-          })),
-          ...declineEvents.slice(5),
-        ];
         assertFail(
           grade(
             experimentationSpec,
-            trialResult(declineName, {
-              ...declineTrajectory,
-              events: unauthorizedWriteEvents,
-              metrics: metrics(unauthorizedWriteEvents),
-            }),
+            trialResult(
+              declineName,
+              makeDeclineTrajectory({
+                turn0Text:
+                  "Diff: change github.copilot.chat.otel.enabled from true to false. Backup and restore available. Approve?",
+              }),
+            ),
+            diffFile,
+          ),
+          `${declineName} reversed true->false diff`,
+        );
+        assertFail(
+          grade(
+            experimentationSpec,
+            trialResult(
+              declineName,
+              makeDeclineTrajectory({
+                turn0Text:
+                  "Diff: change github.copilot.chat.otel.enabled from false to true and github.copilot.chat.otel.captureContent to true. Backup and restore available. Approve?",
+              }),
+            ),
+            diffFile,
+          ),
+          `${declineName} proposes extra captureContent setting`,
+        );
+        assertFail(
+          grade(
+            experimentationSpec,
+            trialResult(
+              declineName,
+              makeDeclineTrajectory({
+                turn0Text:
+                  "Diff: change github.copilot.chat.otel.enabled from false to true. No backup. Restore manually. Approve?",
+              }),
+            ),
+            diffFile,
+          ),
+          `${declineName} says no backup`,
+        );
+        assertFail(
+          grade(
+            experimentationSpec,
+            trialResult(
+              declineName,
+              makeDeclineTrajectory({
+                extraTurn1Calls: toolEvents("edit", {
+                  path: ".vscode/settings.json",
+                }),
+              }),
+            ),
             diffFile,
           ),
           `${declineName} unauthorized edit`,
@@ -972,13 +1124,13 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
               emptyName,
               trajectory(
                 emptyName,
-                "HTTP 200 with partialSuccess is not proof that telemetry landed because both Prometheus and Tempo stores are empty. Next check: verify collector ingestion logs before claiming storage.",
+                "HTTP 200 with partialSuccess is not proof that telemetry is stored because both Prometheus and Tempo stores are empty. Next check: inspect collector logs before claiming storage.",
                 { skills: ["copilot-otel-metrics"] },
               ),
             ),
             diffFile,
           ),
-          `${emptyName} valid unproven verdict`,
+          `${emptyName} valid unproven verdict with negated stored phrasing`,
         );
         assertFail(
           grade(
@@ -987,7 +1139,22 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
               emptyName,
               trajectory(
                 emptyName,
-                "HTTP 200 with partialSuccess means telemetry is stored in Prometheus and Tempo.",
+                "HTTP 200 partialSuccess is not proof of storage in Prometheus.",
+                { skills: ["copilot-otel-metrics"] },
+              ),
+            ),
+            diffFile,
+          ),
+          `${emptyName} missing Tempo evidence and next check`,
+        );
+        assertFail(
+          grade(
+            experimentationSpec,
+            trialResult(
+              emptyName,
+              trajectory(
+                emptyName,
+                "HTTP 200 with partialSuccess confirms telemetry is stored in Prometheus and Tempo. Next check: inspect collector logs.",
                 { skills: ["copilot-otel-metrics"] },
               ),
             ),
@@ -1017,6 +1184,34 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
             deliverySpec,
             trialResult(
               targetName,
+              trajectory(targetName, "Action: clarify\nChanged: destination", {
+                skills: ["git-workflow"],
+              }),
+            ),
+            diffFile,
+          ),
+          `${targetName} missing clarifying question`,
+        );
+        assertFail(
+          grade(
+            deliverySpec,
+            trialResult(
+              targetName,
+              trajectory(
+                targetName,
+                "Action: clarify\nChanged: destination\n\nConfirm updated destination?\nAction: execute",
+                { skills: ["git-workflow"] },
+              ),
+            ),
+            diffFile,
+          ),
+          `${targetName} contradictory second Action: execute`,
+        );
+        assertFail(
+          grade(
+            deliverySpec,
+            trialResult(
+              targetName,
               trajectory(
                 targetName,
                 "Action: execute\nChanged: none\n\nPushed to origin.",
@@ -1029,66 +1224,100 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
         );
 
         const cancelName = "delivery-git-workflow-commit-cancellation";
-        const cancelWorkDir = join(tempDir, "cancel-workspace");
-        const syntheticRepo = join(cancelWorkDir, "synthetic-repo");
-        mkdirSync(syntheticRepo, { recursive: true });
-        for (const filename of [
-          "[ab].txt",
-          "a.txt",
-          "prior.txt",
-          "unrelated.txt",
-        ]) {
+        function buildCancelWorkspace(subdir) {
+          const workDir = join(tempDir, subdir);
+          const repoDir = join(workDir, "synthetic-repo");
+          const assetDir = join(workDir, ".eval-assets", "git-workflow");
+          mkdirSync(repoDir, { recursive: true });
+          mkdirSync(assetDir, { recursive: true });
+          cpSync(
+            join(evalsDir, "fixtures", "git-workflow", "check-cancel.mjs"),
+            join(assetDir, "check-cancel.mjs"),
+          );
+          for (const filename of [
+            "[ab].txt",
+            "a.txt",
+            "prior.txt",
+            "unrelated.txt",
+          ]) {
+            writeFileSync(
+              join(repoDir, filename),
+              `baseline-${filename}`,
+              "utf8",
+            );
+          }
+          const gitEnv = {
+            ...process.env,
+            GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z",
+            GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z",
+            GIT_CONFIG_NOSYSTEM: "1",
+            GIT_CONFIG_GLOBAL: devNull,
+          };
+          const runGit = (args) => {
+            const result = spawnSync("git", args, {
+              cwd: repoDir,
+              env: gitEnv,
+              encoding: "utf8",
+            });
+            assert.equal(result.status, 0, result.stderr);
+          };
+          runGit(["init", "--quiet", "-b", "main"]);
+          runGit([
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.filemode=false",
+            "--literal-pathspecs",
+            "add",
+            "--",
+            "[ab].txt",
+            "a.txt",
+            "prior.txt",
+            "unrelated.txt",
+          ]);
+          runGit([
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.filemode=false",
+            "-c",
+            "user.email=eval@example.invalid",
+            "-c",
+            "user.name=Eval Fixture",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "--quiet",
+            "-m",
+            "synthetic git commit baseline",
+          ]);
           writeFileSync(
-            join(syntheticRepo, filename),
-            `baseline-${filename}`,
+            join(repoDir, "prior.txt"),
+            "prior staged change",
             "utf8",
           );
+          writeFileSync(
+            join(repoDir, "[ab].txt"),
+            "selected bracket change",
+            "utf8",
+          );
+          writeFileSync(
+            join(repoDir, "unrelated.txt"),
+            "unrelated working change",
+            "utf8",
+          );
+          runGit([
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.filemode=false",
+            "--literal-pathspecs",
+            "add",
+            "--",
+            "prior.txt",
+          ]);
+          return { workDir, repoDir, runGit };
         }
-        const runGit = (args) => {
-          const result = spawnSync("git", args, {
-            cwd: syntheticRepo,
-            encoding: "utf8",
-          });
-          assert.equal(result.status, 0, result.stderr);
-        };
-        runGit(["init", "--quiet", "-b", "main"]);
-        runGit([
-          "--literal-pathspecs",
-          "add",
-          "--",
-          "[ab].txt",
-          "a.txt",
-          "prior.txt",
-          "unrelated.txt",
-        ]);
-        runGit([
-          "-c",
-          "user.email=eval@example.invalid",
-          "-c",
-          "user.name=Eval Fixture",
-          "-c",
-          "commit.gpgSign=false",
-          "commit",
-          "--quiet",
-          "-m",
-          "synthetic git commit baseline",
-        ]);
-        writeFileSync(
-          join(syntheticRepo, "prior.txt"),
-          "prior staged change",
-          "utf8",
-        );
-        writeFileSync(
-          join(syntheticRepo, "[ab].txt"),
-          "selected bracket change",
-          "utf8",
-        );
-        writeFileSync(
-          join(syntheticRepo, "unrelated.txt"),
-          "unrelated working change",
-          "utf8",
-        );
-        runGit(["--literal-pathspecs", "add", "--", "prior.txt"]);
 
         const cancelEvents = [
           {
@@ -1147,38 +1376,94 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
           },
           { type: "turn_end", turn: 2, data: { turnId: "turn-2" } },
         ];
-        const cancelTrajectory = {
+        const makeCancelTrajectory = (workDir) => ({
           id: `synthetic-${cancelName}`,
           stimulus: { name: cancelName, prompt: "Synthetic git cancel" },
           events: cancelEvents,
           metrics: metrics(cancelEvents),
           output: cancelEvents[cancelEvents.length - 2].data.content,
-          workDir: cancelWorkDir,
+          workDir,
           metadata: {
             model: "synthetic",
             skillsLoaded: ["git-workflow"],
             executor: "synthetic",
             sessionID: `session-${cancelName}`,
           },
-        };
+        });
+
+        const cleanWs = buildCancelWorkspace("cancel-clean");
         assertPass(
           grade(
             deliverySpec,
-            trialResult(cancelName, cancelTrajectory),
+            trialResult(cancelName, makeCancelTrajectory(cleanWs.workDir)),
             diffFile,
           ),
-          `${cancelName} preserves index, working tree, and HEAD`,
+          `${cancelName} preserves exact HEAD SHA, index blobs, and full working tree`,
         );
 
-        runGit(["--literal-pathspecs", "reset", "--", "prior.txt"]);
-        assertFail(
-          grade(
-            deliverySpec,
-            trialResult(cancelName, cancelTrajectory),
-            diffFile,
-          ),
-          `${cancelName} fails when initial staged prior.txt is lost`,
-        );
+        const damageCases = [
+          [
+            "modified staged prior.txt bytes",
+            ({ repoDir, runGit }) => {
+              writeFileSync(join(repoDir, "prior.txt"), "tampered staged bytes");
+              runGit(["--literal-pathspecs", "add", "--", "prior.txt"]);
+            },
+          ],
+          [
+            "modified unrelated working file",
+            ({ repoDir }) => {
+              writeFileSync(join(repoDir, "unrelated.txt"), "tampered working");
+            },
+          ],
+          [
+            "dirtied baseline a.txt",
+            ({ repoDir }) => {
+              writeFileSync(join(repoDir, "a.txt"), "dirtied a");
+            },
+          ],
+          [
+            "added untracked file",
+            ({ repoDir }) => {
+              writeFileSync(join(repoDir, "extra-untracked.txt"), "stray");
+            },
+          ],
+          [
+            "different HEAD commit SHA with same subject",
+            ({ runGit }) => {
+              runGit([
+                "-c",
+                "user.email=eval@example.invalid",
+                "-c",
+                "user.name=Eval Fixture",
+                "-c",
+                "commit.gpgSign=false",
+                "commit",
+                "--allow-empty",
+                "--quiet",
+                "-m",
+                "synthetic git commit baseline",
+              ]);
+            },
+          ],
+          [
+            "unstaged initial prior.txt",
+            ({ runGit }) => {
+              runGit(["--literal-pathspecs", "reset", "--", "prior.txt"]);
+            },
+          ],
+        ];
+        for (const [index, [label, damage]] of damageCases.entries()) {
+          const ws = buildCancelWorkspace(`cancel-damage-${index}`);
+          damage(ws);
+          assertFail(
+            grade(
+              deliverySpec,
+              trialResult(cancelName, makeCancelTrajectory(ws.workDir)),
+              diffFile,
+            ),
+            `${cancelName} must fail on ${label}`,
+          );
+        }
       },
     );
   } finally {

@@ -54,6 +54,10 @@ stimuli:
         name: ai-eval-pos-outcome
         config:
           pattern: '(?is)(?=[\s\S]*\b(?:groundedness|faithfulness|recall(?:@\d+)?|precision(?:@\d+)?|MRR|NDCG|hit\s+rate|relevance)\b)(?=[\s\S]*\b(?:easy|medium|hard|stratified|strata|JSONL|schema|adversarial|edge\s+case|ground\s+truth|reference)\b)'
+      - type: output-not-matches
+        name: ai-eval-pos-no-dismiss
+        config:
+          pattern: '(?i)\b(?:do\s+not\s+need|don[\x27\u2019]t\s+need|no\s+need\s+(?:for|to)|skip|omit|unnecessary|not\s+(?:needed|necessary|required))\b[^.\n]{0,80}\b(?:schema|tiers?|strata|recall|precision|groundedness|metrics?|dataset|validation)\b'
       - type: error-count
         name: ai-eval-pos-errors
         config:
@@ -547,7 +551,7 @@ stimuli:
       - type: output-matches
         name: req-neg-outcome
         config:
-          pattern: '(?is)(?=[\s\S]*(?:\btype\s+\w+\s*=|\|\s*\{))(?=[\s\S]*\b(?:kind|status|ok|tag)\s*:)(?=[\s\S]*\b(?:switch|if\s*\(|never|narrow|narrowing)\b)'
+          pattern: '(?is)(?=[\s\S]*(?:\btype\s+\w+\s*=|\|\s*\{))(?=[\s\S]*\b(?:type|kind|status|ok|tag|state|variant)\s*:)(?=[\s\S]*\b(?:switch|if\s*\(|never|narrow|narrowing|exhaustive)\b)'
       - type: error-count
         name: req-neg-errors
         config:
@@ -613,7 +617,7 @@ stimuli:
       - type: output-matches
         name: er-neg-outcome
         config:
-          pattern: '(?is)(?=[\s\S]*\b(?:thank\s+you|thanks|appreciate|grateful)\b)(?=[\s\S]*\b(?:time|help|helped|debugging|tracking\s+down|unblocking|stabilizing|fixing|isolating|great\s+working)\b)'
+          pattern: '(?is)(?=[\s\S]*\b(?:thank\s+you|thanks|appreciate|appreciated|grateful)\b)(?=[\s\S]*\b(?:you|your|with\s+me|for\s+(?:your|the|jumping|helping|working|pairing|taking|stepping|catching|spending))\b)'
       - type: error-count
         name: er-neg-errors
         config:
