@@ -191,9 +191,11 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'version must be canonical MAJOR.MINOR.PATCH'
     }
 
-    It 'Defers one named signer secret until the new signer pin is active' {
+    It 'Passes exactly the named signer secret to the pinned recovery-capable signer' {
         $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
-        $producer['jobs']['extension-provenance'].Contains('secrets') | Should -BeFalse
+        [string[]]@($producer['jobs']['extension-provenance']['secrets'].Keys) | Should -Be @('RELEASE_APP_PRIVATE_KEY')
+        [string]$producer['jobs']['extension-provenance']['with']['recovery-mode'] |
+            Should -BeExactly "`${{ needs.validate-release.outputs.mode == 'recovery' }}"
 
         $signer = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
         [bool]$signer['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] | Should -BeTrue

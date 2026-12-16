@@ -272,8 +272,8 @@ verifies archive membership and committed source bytes with
 before SBOM generation. The privileged `attest` job receives the fixed-name VSIX
 and dependency SBOM through digest-checked transfers and never installs or
 packages. No job both packages and signs. Production `release-vsix-publish.yml`
-keeps the immutable signer pin `a2f0596280bff57996c534091194cbc92e73a472` until a
-reviewed follow-up pin rotation after an eligible signer commit lands on `main`.
+pins the immutable signer `041f28a0af66d86ff76556c16b1698de967b6b87` (tagged `snapshot-20261216`) and passes it only
+`RELEASE_APP_PRIVATE_KEY`.
 
 Release verification is cryptographic first and semantic second. GitHub CLI
 verification authenticates the exact subject digest, signer workflow and

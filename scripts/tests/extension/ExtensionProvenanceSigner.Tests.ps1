@@ -244,11 +244,13 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
     It 'Has one caller pinned to the merged signer revision' {
         $Callers = @(Get-ChildItem -LiteralPath (Join-Path $script:RepositoryRoot '.github/workflows') -Filter '*.yml' |
                 Where-Object { $_.FullName -ne $script:SignerPath } |
-                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@a2f0596280bff57996c534091194cbc92e73a472\s+# snapshot-20261215\s*$')
+                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@041f28a0af66d86ff76556c16b1698de967b6b87\s+# snapshot-20261216\s*$')
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
         $Caller = Get-Content -LiteralPath $Callers[0].Path -Raw -Encoding utf8 | ConvertFrom-Yaml
-        $Caller['jobs']['extension-provenance'].Contains('secrets') | Should -BeFalse
+        [string[]]@($Caller['jobs']['extension-provenance']['secrets'].Keys) | Should -Be @('RELEASE_APP_PRIVATE_KEY')
+        [string]$Caller['jobs']['extension-provenance']['secrets']['RELEASE_APP_PRIVATE_KEY'] |
+            Should -BeExactly '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'
         [bool]$script:Signer['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] |
             Should -BeTrue
     }

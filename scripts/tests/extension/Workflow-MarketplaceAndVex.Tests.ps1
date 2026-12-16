@@ -68,11 +68,12 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         $profileBodies[0] | Should -BeExactly $profileBodies[1] -Because 'both jobs apply one profile policy'
     }
 
-    It 'Keeps recovery fail-closed until a recovery signer is activated' {
+    It 'Trusts the reviewed recovery-capable signer snapshot in both jobs' {
         foreach ($job in @('verify', 'publish')) {
             $step = @($script:PublishDocument['jobs'][$job]['steps'] |
                     Where-Object { ([string]$_['run']) -match 'gh attestation verify' })[0]
-            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly ''
+            [string]$step['env']['SIGNER_SHA'] | Should -BeExactly '041f28a0af66d86ff76556c16b1698de967b6b87'
+            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly '041f28a0af66d86ff76556c16b1698de967b6b87'
             [string]$step['env']['PROVENANCE_PROFILE'] |
                 Should -BeExactly '${{ needs.validate-inputs.outputs.provenance-profile }}'
         }
@@ -247,7 +248,7 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
 
     It 'Binds the VEX checkout to the authorized release source' {
         $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
-        [string]$producer['jobs']['vex-attest']['with']['source-ref'] | Should -BeExactly '${{ github.sha }}'
+        [string]$producer['jobs']['vex-attest']['with']['source-ref'] | Should -BeExactly '${{ needs.validate-release.outputs.source-sha }}'
 
         $vex = Get-WorkflowDocument -Name 'vex-attest.yml'
         [bool]$vex['on']['workflow_call']['inputs']['source-ref']['required'] | Should -BeTrue
@@ -267,10 +268,13 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         $notes | Should -Match 'gh attestation verify hve-core\.openvex\.json'
         $notes | Should -Match 'gh attestation verify dependencies\.spdx\.json'
         $notes | Should -Match 'SOURCE_SHA=\$\(gh api'
-        @([regex]::Matches($notes, '--source-digest')) | Should -HaveCount 3
-        @([regex]::Matches($notes, '--source-ref')) | Should -HaveCount 3
+        $block = [regex]::Match($notes, "(?s)<<'EOF'\n(.*?)\nEOF").Groups[1].Value
+        @([regex]::Matches($block, '--source-digest')) | Should -HaveCount 3
+        @([regex]::Matches($block, '--source-ref')) | Should -HaveCount 3
         $notes | Should -Match 'extension-provenance-signer\.yml'
-        $notes | Should -Match 'a2f0596280bff57996c534091194cbc92e73a472'
+        $notes | Should -Match '041f28a0af66d86ff76556c16b1698de967b6b87'
+        $notes | Should -Match "os\.environ\['RELEASE_MODE'\] == 'recovery'"
+        $notes | Should -Match '--source-ref refs/heads/main'
         $notes | Should -Match 'SBOMs are\s+predicate payloads'
         $notes | Should -Not -Match 'All release assets include.*build-provenance'
         $notes | Should -Not -Match '<file>\.zip'
