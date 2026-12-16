@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-12-15
+ms.date: 2026-12-16
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -272,7 +272,7 @@ fresh or restored locally.
 `release-vsix-publish.yml` passes `enable-cache: 'false'` to `setup-ps-modules`
 so release verification never restores or saves a module cache. Production
 `release-vsix-publish.yml` pins the immutable signer
-`041f28a0af66d86ff76556c16b1698de967b6b87` (tagged `snapshot-20261216`). A signer change takes
+`9cbb31b7c6968ef290a7af4580ca0891c73de9dd` (tagged `snapshot-20261216-2`). A signer change takes
 effect only after it lands on `main`, receives an annotated snapshot tag, and a
 reviewed follow-up updates the pin across `release-vsix-publish.yml`,
 `extension-marketplace-publish.yml`, `scripts/security/accepted-signers.json`
