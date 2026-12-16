@@ -86,6 +86,49 @@ stimuli:
     graders:
       - type: completed
 `,
+    "diff-with-scope.eval.yaml": `name: diff-with-scope
+type: capability
+stimuli:
+  - name: diff-scope-case
+    prompt: Return a concise answer.
+    graders:
+      - type: diff-empty
+        name: diff-scoped
+        scope: parent
+`,
+    "repo-evidence-with-scope.eval.yaml": `name: repo-evidence-with-scope
+type: capability
+stimuli:
+  - name: repo-scope-case
+    prompt: Return a concise answer.
+    rubric:
+      - Satisfies the rubric.
+    graders:
+      - type: prompt
+        name: repo-scoped-judge
+        scope: parent
+        config:
+          scoring: scale_1_5
+          threshold: 0.85
+          evidence:
+            - source: repo
+              include: ["src/**"]
+`,
+    "legacy-output-delivery.eval.yaml": `name: legacy-output-delivery
+type: capability
+stimuli:
+  - name: delivery-case
+    prompt: Return a concise answer.
+    rubric:
+      - Satisfies the rubric.
+    graders:
+      - type: prompt
+        name: legacy-delivery-judge
+        config:
+          scoring: scale_1_5
+          threshold: 0.85
+          output_delivery: workspace
+`,
   };
 
   try {
@@ -99,6 +142,44 @@ stimuli:
         `${name} should fail strict lint`,
       );
     }
+
+    const boundedJudgePath = join(tempDir, "valid-bounded-judge.eval.yaml");
+    writeFileSync(
+      boundedJudgePath,
+      `name: valid-bounded-judge
+type: capability
+stimuli:
+  - name: bounded-judge-case
+    prompt: Return a concise answer.
+    rubric:
+      - Satisfies the rubric.
+    graders:
+      - type: prompt
+        name: bounded-repo-judge
+        config:
+          scoring: scale_1_5
+          threshold: 0.85
+          evidence:
+            - trajectory
+            - source: repo
+              include: ["src/**"]
+              exclude: ["**/*.snap"]
+              max_files: 10
+              max_file_bytes: 16000
+              max_total_bytes: 64000
+          evidence_read_budget:
+            max_tool_calls: 12
+            max_result_chars: 16000
+            max_total_chars: 64000
+`,
+      "utf8",
+    );
+    const validResult = lint(boundedJudgePath);
+    assert.equal(
+      validResult.status,
+      0,
+      `valid-bounded-judge.eval.yaml failed strict lint\n${validResult.stderr}`,
+    );
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }

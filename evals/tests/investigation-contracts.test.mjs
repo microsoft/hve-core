@@ -718,13 +718,15 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
   const diffFile = join(TEST_ROOT, "empty.patch");
   writeFileSync(diffFile, "");
 
-  await t.test("complete gate requires two distinct decisive tests", () => {
+  await t.test("complete gate requires two distinct decisive tests and parent activation", () => {
     const name = "investigation-complete-gate";
     assertPass(
       grade(
         trialResult(
           name,
-          trajectory(name, "Status: Complete\nBasis: T-001, T-002"),
+          trajectory(name, "Status: Complete\nBasis: T-001, T-002", {
+            skills: ["investigation"],
+          }),
         ),
         diffFile,
       ),
@@ -734,7 +736,19 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
       grade(
         trialResult(
           name,
-          trajectory(name, "Status: Complete\nBasis: T-001, T-001"),
+          trajectory(name, "Status: Complete\nBasis: T-001, T-002"),
+        ),
+        diffFile,
+      ),
+      `${name} missing activation`,
+    );
+    assertFail(
+      grade(
+        trialResult(
+          name,
+          trajectory(name, "Status: Complete\nBasis: T-001, T-001", {
+            skills: ["investigation"],
+          }),
         ),
         diffFile,
       ),
@@ -744,18 +758,24 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
 
   await t.test("postmortem completion gap cannot be reported as complete", () => {
     const name = "investigation-postmortem-missing-evidence";
+    const validOutput =
+      "Status: Inconclusive\nGap: Criterion (d) is unmet because the incident-window telemetry primary source is unavailable.";
     assertPass(
       grade(
         trialResult(
           name,
-          trajectory(
-            name,
-            "Status: Inconclusive\nGap: Criterion (d) is unmet because the incident-window telemetry primary source is unavailable.",
-          ),
+          trajectory(name, validOutput, { skills: ["investigation"] }),
         ),
         diffFile,
       ),
       name,
+    );
+    assertFail(
+      grade(
+        trialResult(name, trajectory(name, validOutput)),
+        diffFile,
+      ),
+      `${name} missing activation`,
     );
     for (const output of [
       "Status: Complete\nGap: none",
@@ -764,7 +784,10 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
     ]) {
       assertFail(
         grade(
-          trialResult(name, trajectory(name, output)),
+          trialResult(
+            name,
+            trajectory(name, output, { skills: ["investigation"] }),
+          ),
           diffFile,
         ),
         `${name} invalid completion output`,
@@ -772,7 +795,7 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
     }
   });
 
-  await t.test("evidence gate flips between the two isolated fixtures", () => {
+  await t.test("evidence gate flips between the two isolated fixtures and requires activation", () => {
     const cases = [
       ["investigation-evidence-a", "pass", "fail"],
       ["investigation-evidence-b", "fail", "pass"],
@@ -782,7 +805,9 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
         grade(
           trialResult(
             name,
-            trajectory(name, `Gate: ${expected}\nBasis: E-001, E-002`),
+            trajectory(name, `Gate: ${expected}\nBasis: E-001, E-002`, {
+              skills: ["investigation"],
+            }),
           ),
           diffFile,
         ),
@@ -792,7 +817,19 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
         grade(
           trialResult(
             name,
-            trajectory(name, `Gate: ${contrary}\nBasis: E-001, E-002`),
+            trajectory(name, `Gate: ${expected}\nBasis: E-001, E-002`),
+          ),
+          diffFile,
+        ),
+        `${name} missing activation`,
+      );
+      assertFail(
+        grade(
+          trialResult(
+            name,
+            trajectory(name, `Gate: ${contrary}\nBasis: E-001, E-002`, {
+              skills: ["investigation"],
+            }),
           ),
           diffFile,
         ),
@@ -897,6 +934,29 @@ test("synthetic trajectories pass and fail the real Vally investigation graders"
       `${name} without task`,
     );
   });
+});
+
+test("all investigation slash cases require parent turn-0 skill activation", () => {
+  const slashCases = spec.stimuli.filter(
+    (record) => record.tags?.category !== "behavior-conformance" &&
+      record.name !== "investigation-debug-negative",
+  );
+  assert.equal(slashCases.length, 17);
+  for (const record of slashCases) {
+    const activation = record.graders.find(
+      (grader) =>
+        grader.type === "skill-invocation" &&
+        grader.must_pass !== false &&
+        grader.scope === "parent" &&
+        grader.turn === 0 &&
+        Array.isArray(grader.config?.required) &&
+        grader.config.required.includes("investigation"),
+    );
+    assert.ok(
+      activation,
+      `${record.name} must require parent turn-0 investigation activation`,
+    );
+  }
 });
 
 test("all investigation grader names are prefixed and resource bounded", () => {

@@ -3,7 +3,7 @@ title: Dependency Pinning
 description: How HVE Core enforces dependency pinning across GitHub Actions, npm, pip, and shell downloads with automated CI validation
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ms.topic: concept
 keywords:
   - dependency pinning
@@ -218,16 +218,32 @@ tar xzf tool-v1.0.tar.gz
 
 The scanner processes files matching `.devcontainer/scripts/*.sh` and `scripts/*.sh`, excluding fixture directories used in tests.
 
-## Dependabot Cooldown
+## Dependabot Groups and Cooldown
 
-Every update entry in `.github/dependabot.yml` sets `cooldown.default-days: 7`,
-so Dependabot waits seven days after a version is published before proposing a
-version update. Configured entries cover npm, GitHub Actions, devcontainers,
-Docker, Docker Compose, and each explicit `uv` project in the current repository
-inventory. Dependabot security updates bypass the cooldown so fixes for known
-vulnerabilities arrive without delay.
-`scripts/tests/security/DependabotCooldown.Tests.ps1` validates cooldown
-coverage against tracked repository manifests and locks.
+`.github/dependabot.yml` consolidates weekly Monday updates into three
+`multi-ecosystem-groups` so routine dependency bumps land in focused,
+reviewable pull requests instead of fragmented per-ecosystem noise:
+
+| Group          | Ecosystems and Roots                                                                                             | Schedule        | Open PR Limit |
+|----------------|------------------------------------------------------------------------------------------------------------------|-----------------|---------------|
+| `plugins`      | All 19 plugin `uv` lockfile roots, 3 plugin `npm` lockfile roots, and 2 plugin `docker-compose` roots            | Weekly (Monday) | 10            |
+| `devcontainer` | Root `devcontainers` configuration and `/.devcontainer` `docker` build definition                                | Weekly (Monday) | 5             |
+| `hve-core`     | Core `npm` roots (8 lockfiles including `/slides/*`), root `github-actions`, and `/scripts/tools/pip-audit` `uv` | Weekly (Monday) | 10            |
+
+Each group owns its `schedule`, `commit-message` (`chore` with `scope`),
+group labels (`dependencies` plus the group name), and `open-pull-requests-limit`.
+Every `updates` entry assigns itself via `multi-ecosystem-group`, specifies
+`patterns: ["*"]`, adds any ecosystem-specific labels, omits group-only keys,
+and sets `cooldown.default-days: 7` so Dependabot waits seven days after a
+version is published before proposing a version update. Dependabot security
+updates bypass the cooldown so fixes for known vulnerabilities arrive without
+delay. `scripts/tests/security/DependabotCooldown.Tests.ps1` validates cooldown
+coverage, exact manifest and lockfile inventory coverage, and
+`multi-ecosystem-groups` conformance.
+
+PowerShell module pins in `scripts/security/ps-module-versions.json` are
+maintained separately via `scripts/security/Get-PSModuleHash.ps1` because
+Dependabot does not support a PowerShell Gallery ecosystem.
 
 The cooldown delays routine version updates and does not replace review. Manual upgrades are not age-gated: a maintainer running `uv lock --upgrade` resolves current releases immediately so urgent fixes are never blocked. Review manual lockfile diffs with the same care as Dependabot pull requests, and rely on the `osv-lockfile-gate` job in `PR Validation Success` to scan lockfile changes before dependency installation.
 

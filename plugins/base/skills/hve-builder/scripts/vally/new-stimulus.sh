@@ -13,12 +13,15 @@ Usage:
   new-stimulus.sh --artifact-path PATH --kind KIND --prompt-text TEXT
       [--output-path PATH] [--target-spec-path PATH]
       [--grader-type TYPE] [--tag key=value] [--advisory-grader]
+      [--expected-path PATH] [--expected-value VALUE]
 
 KIND:
   prompt, instructions, agent, or skill
 
 GRADER TYPE:
-  output-matches, output-contains, completed, diff-empty,
+  output-matches, output-not-matches, output-contains, output-not-contains,
+  completed, error-count, diff-empty, diff-contains, diff-not-contains,
+  file-exists, file-not-exists, file-matches, file-not-matches,
   skill-invocation, tool-calls, or prompt
 EOF
     exit "${1:-2}"
@@ -38,6 +41,8 @@ output_path=""
 target_spec_path=""
 grader_type="output-matches"
 advisory_grader=false
+expected_path=""
+expected_value=""
 tags=()
 tag_count=0
 tag_keys=()
@@ -78,13 +83,23 @@ while [[ $# -gt 0 ]]; do
             ;;
         --tag)
             require_value "$1" "${2-}"
-            tags[$tag_count]="$2"
+            tags[tag_count]="$2"
             ((tag_count += 1))
             shift 2
             ;;
         --advisory-grader)
             advisory_grader=true
             shift
+            ;;
+        --expected-path)
+            require_value "$1" "${2-}"
+            expected_path="$2"
+            shift 2
+            ;;
+        --expected-value)
+            require_value "$1" "${2-}"
+            expected_value="$2"
+            shift 2
             ;;
         -h|--help)
             usage 0
@@ -106,11 +121,41 @@ case "$kind" in
         ;;
 esac
 
+canonical_grader_type() {
+    local normalized
+    normalized="$(LC_ALL=C printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    case "$normalized" in
+        exit-success) printf 'completed' ;;
+        regex) printf 'output-matches' ;;
+        contains|containsall|equals) printf 'output-contains' ;;
+        semantic_similarity) printf 'prompt' ;;
+        output-matches|output-not-matches|output-contains|output-not-contains|completed|error-count|diff-empty|diff-contains|diff-not-contains|file-exists|file-not-exists|file-matches|file-not-matches|skill-invocation|tool-calls|prompt)
+            printf '%s' "$normalized"
+            ;;
+        *)
+            printf 'invalid grader type: %s\n' "$1" >&2
+            return 1
+            ;;
+    esac
+}
+
+grader_type="$(canonical_grader_type "$grader_type")" || exit 2
+
 case "$grader_type" in
-    output-matches|output-contains|completed|diff-empty|skill-invocation|tool-calls|prompt) ;;
-    *)
-        printf 'invalid grader type: %s\n' "$grader_type" >&2
-        exit 2
+    file-exists|file-not-exists|file-matches|file-not-matches)
+        if [[ -z "${expected_path// /}" ]]; then
+            printf 'ExpectedPath is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
+        ;;
+esac
+
+case "$grader_type" in
+    diff-contains|diff-not-contains|file-matches|file-not-matches|output-contains|output-not-contains|output-matches|output-not-matches)
+        if [[ -z "$expected_value" ]]; then
+            printf 'ExpectedValue is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
         ;;
 esac
 
@@ -278,12 +323,11 @@ parse_tags() {
     local tag
     local key
     local value
-    local existing
     tag_keys=()
     tag_values=()
     tag_key_count=0
     for ((tag_index = 0; tag_index < tag_count; tag_index++)); do
-        tag="${tags[$tag_index]}"
+        tag="${tags[tag_index]}"
         if [[ "$tag" != *=* ]]; then
             printf "Tag '%s' must use key=value form.\n" "$tag" >&2
             return 1
@@ -305,13 +349,13 @@ parse_tags() {
                 ;;
         esac
         for ((key_index = 0; key_index < tag_key_count; key_index++)); do
-            if [[ "${tag_keys[$key_index]}" == "$key" ]]; then
+            if [[ "${tag_keys[key_index]}" == "$key" ]]; then
                 printf "Tag '%s' is specified more than once.\n" "$key" >&2
                 return 1
             fi
         done
-        tag_keys[$tag_key_count]="$key"
-        tag_values[$tag_key_count]="$value"
+        tag_keys[tag_key_count]="$key"
+        tag_values[tag_key_count]="$value"
         ((tag_key_count += 1))
     done
 }
@@ -334,6 +378,18 @@ grader_block() {
     local type="$1"
     local name="$2"
     local skill_slug="$3"
+    local quoted_slug=""
+    local quoted_path=""
+    local quoted_value=""
+    if [[ "$type" == "skill-invocation" ]]; then
+        quoted_slug="$(yaml_dquote "$skill_slug")" || return 1
+    fi
+    if [[ -n "$expected_path" ]]; then
+        quoted_path="$(yaml_dquote "$expected_path")" || return 1
+    fi
+    if [[ -n "$expected_value" ]]; then
+        quoted_value="$(yaml_dquote "$expected_value")" || return 1
+    fi
     printf '    graders:\n'
     printf '      - type: %s\n' "$type"
     printf '        name: %s\n' "$name"
@@ -342,21 +398,38 @@ grader_block() {
     fi
     case "$type" in
         completed|diff-empty) ;;
+        error-count)
+            printf '        config:\n'
+            printf '          max: 0\n'
+            ;;
         skill-invocation)
             printf '        config:\n'
-            printf '          required: [%s]\n' "$(yaml_dquote "$skill_slug")"
+            printf '          required: [%s]\n' "$quoted_slug"
             ;;
         tool-calls)
             printf '        config:\n'
             printf '          required: ["view"]\n'
             ;;
-        output-contains)
+        diff-contains|diff-not-contains)
             printf '        config:\n'
-            printf '          substring: "<literal phrase>"\n'
+            printf '          value: %s\n' "$quoted_value"
             ;;
-        output-matches)
+        file-exists|file-not-exists)
             printf '        config:\n'
-            printf '          pattern: "(?i)<regex-source-of-truth>"\n'
+            printf '          path: %s\n' "$quoted_path"
+            ;;
+        file-matches|file-not-matches)
+            printf '        config:\n'
+            printf '          path: %s\n' "$quoted_path"
+            printf '          pattern: %s\n' "$quoted_value"
+            ;;
+        output-contains|output-not-contains)
+            printf '        config:\n'
+            printf '          substring: %s\n' "$quoted_value"
+            ;;
+        output-matches|output-not-matches)
+            printf '        config:\n'
+            printf '          pattern: %s\n' "$quoted_value"
             ;;
         prompt)
             printf '        config:\n'
@@ -364,6 +437,8 @@ grader_block() {
             printf '            Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.\n'
             printf '          scoring: scale_1_5\n'
             printf '          threshold: 0.85\n'
+            printf '          evidence:\n'
+            printf '            - trajectory\n'
             ;;
     esac
 }
@@ -399,8 +474,8 @@ if is_in_repo_spec "$target_spec_path"; then
             printf 'Owner tag is required when the artifact owner cannot be derived.\n' >&2
             exit 2
         fi
-        tag_keys[$tag_key_count]="owner"
-        tag_values[$tag_key_count]="$owner"
+        tag_keys[tag_key_count]="owner"
+        tag_values[tag_key_count]="$owner"
         ((tag_key_count += 1))
     fi
 fi

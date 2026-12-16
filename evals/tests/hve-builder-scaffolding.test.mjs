@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
   cpSync,
@@ -42,11 +42,20 @@ const TEST_ROOT = join(
 const SKILL_ARTIFACT = "plugins/base/skills/hve-builder/SKILL.md";
 const GRADER_TYPES = [
   "completed",
+  "error-count",
   "diff-empty",
+  "diff-contains",
+  "diff-not-contains",
+  "file-exists",
+  "file-not-exists",
+  "file-matches",
+  "file-not-matches",
   "skill-invocation",
   "tool-calls",
   "output-contains",
+  "output-not-contains",
   "output-matches",
+  "output-not-matches",
   "prompt",
 ];
 
@@ -106,6 +115,8 @@ function writeCorpus(
     "tags",
     "expected_refusal_category",
     "notes",
+    "expected_path",
+    "expected_value",
   ];
   const row = [
     prompt,
@@ -115,6 +126,8 @@ function writeCorpus(
     tags,
     "",
     "integration",
+    "reports/out.md",
+    "(?i)validated",
   ];
   writeFileSync(
     path,
@@ -241,6 +254,10 @@ test("PowerShell scaffolder emits strict Vally specs for every grader", (t) => {
       grader,
       "-Tags",
       "owner=hve-builder",
+      "-ExpectedPath",
+      "reports/out.md",
+      "-ExpectedValue",
+      "(?i)validated",
     ]);
     assertSucceeded(result, `PowerShell scaffolder for ${grader}`);
     lint(specPath);
@@ -266,6 +283,10 @@ test("Bash scaffolder emits strict Vally specs for every grader", () => {
       grader,
       "--tag",
       "owner=hve-builder",
+      "--expected-path",
+      "reports/out.md",
+      "--expected-value",
+      "(?i)validated",
     ]);
     assertSucceeded(result, `Bash scaffolder for ${grader}`);
     lint(specPath);
@@ -326,6 +347,8 @@ test("PowerShell append preserves the complete in-repo eval contract", async (t)
     "evals/specs/hve-base.eval.yaml",
     "-OutputPath",
     suite.targetSpec,
+    "-ExpectedValue",
+    "(?i)validated",
   ]);
   assertSucceeded(result, "PowerShell in-repo append");
   await assertCompleteSuite(suite.suiteEvals, before);
@@ -347,6 +370,8 @@ test("Bash append preserves the complete in-repo eval contract", async () => {
     "evals/specs/hve-base.eval.yaml",
     "--output-path",
     suite.targetSpec,
+    "--expected-value",
+    "(?i)validated",
   ]);
   assertSucceeded(result, "Bash in-repo append");
   await assertCompleteSuite(suite.suiteEvals, before);
@@ -447,4 +472,31 @@ test("Python appends after authored and investigation cases", async () => {
     },
   );
   assertSucceeded(contractTests, "Investigation contracts after authored append");
+});
+
+test("stimulus-template example appends cleanly into hve-base without duplicating baseline routes", async () => {
+  const suite = copyEvalSuite("stimulus-template-append");
+  const before = await validateContractInvariants(suite.suiteEvals, REPO_ROOT);
+  assert.equal(before.valid, true, before.errors.join("\n"));
+
+  const templatePath = join(
+    REPO_ROOT,
+    "plugins",
+    "base",
+    "skills",
+    "hve-builder",
+    "assets",
+    "stimulus-template.yml",
+  );
+  const rawTemplate = readFileSync(templatePath, "utf8");
+  const promptText =
+    "Inspect src/cart.mjs for pricing calculation defects and report findings without editing files.";
+  const digest = createHash("sha256")
+    .update(promptText.normalize("NFC").toLowerCase().replace(/\s+/gu, " ").trim())
+    .digest("hex");
+  const entryBlock = rawTemplate
+    .slice(rawTemplate.indexOf("  - name:"))
+    .replace("<sha256-of-nfc-lowercased-collapsed-prompt>", digest);
+  appendFileSync(suite.targetSpec, `\n${entryBlock}`, "utf8");
+  await assertCompleteSuite(suite.suiteEvals, before);
 });

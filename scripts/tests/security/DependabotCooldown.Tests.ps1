@@ -263,4 +263,147 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
             Assert-DependabotDirectoryCoverage -Expected $roots -Entries $entries
         }
     }
+
+    It 'Declares Dependabot version 2 and the three expected multi-ecosystem-groups with weekly schedules and commit prefixes' {
+        $script:Config['version'] | Should -Be 2
+        $script:Config.Contains('multi-ecosystem-groups') | Should -BeTrue
+        $groups = $script:Config['multi-ecosystem-groups']
+        @($groups.Keys | Sort-Object) | Should -BeExactly @('devcontainer', 'hve-core', 'plugins')
+
+        foreach ($groupName in @('devcontainer', 'hve-core', 'plugins')) {
+            $group = $groups[$groupName]
+            [string]$group['schedule']['interval'] | Should -BeExactly 'weekly'
+            [string]$group['schedule']['day'] | Should -BeExactly 'monday'
+            [string]$group['commit-message']['prefix'] | Should -BeExactly 'chore'
+            [string]$group['commit-message']['include'] | Should -BeExactly 'scope'
+            @($group['labels']) | Should -Contain 'dependencies'
+            @($group['labels']) | Should -Contain $groupName
+            [int]$group['open-pull-requests-limit'] | Should -BeGreaterOrEqual 1
+        }
+    }
+
+    It 'Assigns every update entry to a declared multi-ecosystem-group with wildcard patterns and no group-only keys' {
+        $declaredGroups = @('devcontainer', 'hve-core', 'plugins')
+        $forbiddenKeys = @(
+            'commit-message'
+            'schedule'
+            'groups'
+            'open-pull-requests-limit'
+            'milestone'
+            'target-branch'
+            'pull-request-branch-name'
+        )
+
+        $invalidGroup = [System.Collections.Generic.List[string]]::new()
+        $invalidPatterns = [System.Collections.Generic.List[string]]::new()
+        $forbiddenFound = [System.Collections.Generic.List[string]]::new()
+        $usedGroups = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+        foreach ($entry in $script:Updates) {
+            $label = "$($entry['package-ecosystem']) $((Get-UpdateDirectory -Entry $entry) -join ', ')"
+            $groupName = if ($entry.Contains('multi-ecosystem-group')) {
+                [string]$entry['multi-ecosystem-group']
+            }
+            else {
+                ''
+            }
+
+            if ($declaredGroups -cnotcontains $groupName) {
+                $invalidGroup.Add("$label -> '$groupName'")
+            }
+            else {
+                [void]$usedGroups.Add($groupName)
+            }
+
+            $patterns = if ($entry.Contains('patterns')) {
+                @($entry['patterns'] | ForEach-Object { [string]$_ })
+            }
+            else {
+                @()
+            }
+            if ($patterns.Count -ne 1 -or $patterns[0] -cne '*') {
+                $invalidPatterns.Add("$label -> [$($patterns -join ', ')]")
+            }
+
+            foreach ($key in $forbiddenKeys) {
+                if ($entry.Contains($key)) {
+                    $forbiddenFound.Add("$label has forbidden key '$key'")
+                }
+            }
+        }
+
+        $invalidGroup | Should -BeNullOrEmpty
+        $invalidPatterns | Should -BeNullOrEmpty
+        $forbiddenFound | Should -BeNullOrEmpty
+        @($usedGroups | Sort-Object) | Should -BeExactly $declaredGroups
+    }
+
+    It 'Preserves GitHub Actions coverage, lockfile exclusion, and protected ignores under hve-core' {
+        $actionsEntries = @($script:Updates | Where-Object { $_['package-ecosystem'] -eq 'github-actions' })
+        $actionsEntries | Should -HaveCount 1
+
+        $actions = $actionsEntries[0]
+        [string]$actions['multi-ecosystem-group'] | Should -BeExactly 'hve-core'
+        @(Get-UpdateDirectory -Entry $actions) | Should -BeExactly @('/')
+        @($actions['exclude-paths']) | Should -Contain '.github/workflows/*.lock.yml'
+
+        $ignoredNames = @($actions['ignore'] | ForEach-Object { [string]$_['dependency-name'] })
+        $ignoredNames | Should -Contain 'github/gh-aw-actions'
+        $ignoredNames | Should -Contain 'github/gh-aw-actions/**'
+        $ignoredNames | Should -Contain 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml'
+    }
+
+    It 'Keeps core and plugin npm groups homogeneous and preserves the eslint >=10 hold on both' {
+        $npmEntries = @($script:Updates | Where-Object { $_['package-ecosystem'] -eq 'npm' })
+        $npmEntries | Should -HaveCount 2
+
+        $coreNpm = @($npmEntries | Where-Object { $_['multi-ecosystem-group'] -eq 'hve-core' })
+        $pluginNpm = @($npmEntries | Where-Object { $_['multi-ecosystem-group'] -eq 'plugins' })
+        $coreNpm | Should -HaveCount 1
+        $pluginNpm | Should -HaveCount 1
+
+        @(Get-UpdateDirectory -Entry $coreNpm[0]) | ForEach-Object {
+            $_ | Should -Not -Match '^/plugins/'
+        }
+        @(Get-UpdateDirectory -Entry $pluginNpm[0]) | ForEach-Object {
+            $_ | Should -Match '^/plugins/'
+        }
+
+        foreach ($entry in $npmEntries) {
+            $eslintHold = @($entry['ignore'] | Where-Object {
+                    [string]$_['dependency-name'] -ceq 'eslint' -and
+                    @($_['versions']) -ccontains '>=10'
+                })
+            $eslintHold | Should -HaveCount 1
+        }
+    }
+
+    It 'Routes core, devcontainer, and plugin ecosystems to their designated multi-ecosystem-groups' {
+        foreach ($entry in $script:Updates) {
+            $ecosystem = [string]$entry['package-ecosystem']
+            $group = [string]$entry['multi-ecosystem-group']
+            $dirs = @(Get-UpdateDirectory -Entry $entry)
+
+            if ($ecosystem -eq 'devcontainers' -or ($ecosystem -eq 'docker' -and ($dirs -ccontains '/.devcontainer'))) {
+                $group | Should -BeExactly 'devcontainer'
+            }
+            elseif ($ecosystem -eq 'github-actions' -or ($ecosystem -eq 'uv' -and ($dirs -ccontains '/scripts/tools/pip-audit'))) {
+                $group | Should -BeExactly 'hve-core'
+            }
+            elseif ($ecosystem -eq 'docker-compose') {
+                $group | Should -BeExactly 'plugins'
+            }
+            elseif ($ecosystem -eq 'uv') {
+                $dirs | ForEach-Object { $_ | Should -Match '^/plugins/' }
+                $group | Should -BeExactly 'plugins'
+            }
+            elseif ($ecosystem -eq 'npm') {
+                $pluginDirs = @($dirs | Where-Object { $_ -match '^/plugins/' })
+                $coreDirs = @($dirs | Where-Object { $_ -notmatch '^/plugins/' })
+                ($pluginDirs.Count -eq 0 -or $coreDirs.Count -eq 0) | Should -BeTrue
+                $expectedGroup = if ($pluginDirs.Count -gt 0) { 'plugins' } else { 'hve-core' }
+                $group | Should -BeExactly $expectedGroup
+            }
+        }
+    }
 }
