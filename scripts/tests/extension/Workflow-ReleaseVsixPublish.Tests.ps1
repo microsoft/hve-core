@@ -362,7 +362,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
     It 'Calls the consolidated authorized signer with all validated inputs' {
         $builder = $script:ReleaseProducer['jobs']['extension-provenance']
         [string[]]@($builder['needs']) | Should -Be @('validate-release')
-        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@041f28a0af66d86ff76556c16b1698de967b6b87'
+        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
         [string]$builder['with']['source-ref'] | Should -BeExactly '${{ needs.validate-release.outputs.source-sha }}'
         [string]$builder['with']['version'] | Should -BeExactly '${{ needs.validate-release.outputs.version }}'
         [string]$builder['with']['channel'] | Should -BeExactly '${{ needs.validate-release.outputs.channel }}'
@@ -381,7 +381,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         [string]$publishedVerification['run'] | Should -Match 'gh release download.*\-p "\$asset"'
         [string]$publishedVerification['run'] | Should -Match 'Invoke-ProvenanceVerification\.ps1'
         [string]$publishedVerification['run'] | Should -Match 'ExpectedSourceSha.*EXPECTED_SHA'
-        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*041f28a0af66d86ff76556c16b1698de967b6b87'
+        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
         [string]$publishedVerification['run'] | Should -Match '-ExpectedProfile push'
         [string]$publishedVerification['env']['EXPECTED_SHA'] | Should -BeExactly '${{ steps.source.outputs.source-sha }}'
         [string]$script:ReleaseProducer['jobs']['validate-release']['permissions']['attestations'] | Should -BeExactly 'read'
@@ -404,7 +404,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         ) -Environment @{
             CHANNEL         = 'Stable'
             EXPECTED_SHA    = $sourceSha
-            EXPECTED_SIGNER_SHA = '041f28a0af66d86ff76556c16b1698de967b6b87'
+            EXPECTED_SIGNER_SHA = '9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
             GH_TOKEN        = 'fixture-token'
             RELEASE_ID      = '123'
             RELEASE_TAG     = "v$version"
@@ -413,7 +413,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         }
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match "ExpectedSourceSha $sourceSha"
-        $result.Output | Should -Match 'ExpectedSignerSha 041f28a0af66d86ff76556c16b1698de967b6b87'
+        $result.Output | Should -Match 'ExpectedSignerSha 9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
     }
 
     It 'Fails published verification when the source SHA binding is absent' {
