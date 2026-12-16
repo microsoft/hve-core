@@ -272,7 +272,7 @@ fresh or restored locally.
 `release-vsix-publish.yml` passes `enable-cache: 'false'` to `setup-ps-modules`
 so release verification never restores or saves a module cache. Production
 `release-vsix-publish.yml` pins the immutable signer
-`9cbb31b7c6968ef290a7af4580ca0891c73de9dd` (tagged `snapshot-20261216-2`). A signer change takes
+`d207737d82bba708cddb794a1c22a719f02dca1b` (tagged `snapshot-20261216-3`). A signer change takes
 effect only after it lands on `main`, receives an annotated snapshot tag, and a
 reviewed follow-up updates the pin across `release-vsix-publish.yml`,
 `extension-marketplace-publish.yml`, `scripts/security/accepted-signers.json`

@@ -393,7 +393,7 @@ jobs:
             -ArtifactDirectory "$ARTIFACT_DIRECTORY" \
             -Repository "$REPOSITORY" \
             -ExpectedSourceSha "$EXPECTED_SHA" \
-            -ExpectedSignerSha "9cbb31b7c6968ef290a7af4580ca0891c73de9dd" \
+            -ExpectedSignerSha "d207737d82bba708cddb794a1c22a719f02dca1b" \
             -ExpectedProfile push \
             -ReleaseTag "$RELEASE_TAG"
 
@@ -401,7 +401,7 @@ jobs:
     name: Package and Attest VS Code Extension
     needs: [validate-release]
     if: ${{ needs.validate-release.outputs.release-state == 'draft' }}
-    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@9cbb31b7c6968ef290a7af4580ca0891c73de9dd # snapshot-20261216-2
+    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@d207737d82bba708cddb794a1c22a719f02dca1b # snapshot-20261216-3
     with:
       source-ref: ${{ needs.validate-release.outputs.source-sha }}
       version: ${{ needs.validate-release.outputs.version }}
@@ -469,7 +469,7 @@ jobs:
         env:
           ARTIFACT_DIRECTORY: ./artifacts
           EXPECTED_SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
-          EXPECTED_SIGNER_SHA: 9cbb31b7c6968ef290a7af4580ca0891c73de9dd
+          EXPECTED_SIGNER_SHA: d207737d82bba708cddb794a1c22a719f02dca1b
           EXPECTED_PROFILE: ${{ needs.validate-release.outputs.mode }}
           # Recovery attestations are signed from the main dispatch commit; the VEX
           # workflow is local, so its signer is that same commit.
@@ -613,7 +613,7 @@ jobs:
 
           gh attestation verify <file>.vsix --repo microsoft/hve-core \
             --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-            --signer-digest 9cbb31b7c6968ef290a7af4580ca0891c73de9dd \
+            --signer-digest d207737d82bba708cddb794a1c22a719f02dca1b \
             --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
           ```
 
