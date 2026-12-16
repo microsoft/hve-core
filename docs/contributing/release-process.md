@@ -502,8 +502,9 @@ Recovery uses a distinct provenance profile. The signer verifies:
 * the matching draft is authored by `hve-core-release-please[bot]`;
 * the channel contains the tag commit and the creation/immutability rulesets
   remain correct;
-* the attestation's signed predicate records the `main` workflow context and
-  the exact tag commit as its resolved dependency.
+* the attestation's signed predicate records the `main` workflow context, the
+  `main` caller commit as its first resolved dependency, and the exact tag
+  commit as its second.
 
 That recovery evidence is not an ordinary `push` provenance profile. Never
 represent it as one or use it to claim SLSA Build Level 3.
@@ -511,10 +512,10 @@ represent it as one or use it to claim SLSA Build Level 3.
 Every verifier names the profile it expects instead of inferring it from the
 attestation, and an attestation of the other profile fails:
 
-| Profile    | Selected by                                                               | Certificate source identity                                     | Tag binding                                                         |
-|------------|---------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
-| `push`     | The tag-push producer and every published-release Marketplace run         | The release tag ref and its commit                              | Certificate source                                                  |
-| `recovery` | The producer's `main` recovery dispatch and a manual Marketplace dispatch | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+| Profile    | Selected by                                                               | Certificate source identity                                     | Tag binding                                                                                                                          |
+|------------|---------------------------------------------------------------------------|-----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run         | The release tag ref and its commit                              | Certificate source                                                                                                                   |
+| `recovery` | The producer's `main` recovery dispatch and a manual Marketplace dispatch | `refs/heads/main` and the recovery run's caller-supplied commit | The second signed resolved dependency must be the exact tag ref and commit; GitHub requires the first to be the `main` caller commit |
 
 To recover, run **Release VSIX Publish** from `main` with the exact
 `release-tag`. The run rebuilds, attests, verifies, and publishes the existing
