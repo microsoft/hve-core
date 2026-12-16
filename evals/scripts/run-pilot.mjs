@@ -12,11 +12,16 @@ import { loadAllSpecs, reduceTrialResults } from "./eval-contract-lib.mjs";
 const evalsDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const vallyBin = join(evalsDir, "node_modules", ".bin", "vally");
 
+const MAX_CASES_CAP = 8;
+const MAX_RUNS_CAP = 3;
+const MAX_TOTAL_TRIALS_CAP = 16;
+
 function parseArgs(argv) {
   const options = {
     spec: undefined,
     model: undefined,
-    maxCases: 8,
+    maxCases: MAX_CASES_CAP,
+    runs: 1,
     dryRun: false,
     outputSummary: undefined,
   };
@@ -37,6 +42,7 @@ function parseArgs(argv) {
       "--spec",
       "--model",
       "--max-cases",
+      "--runs",
       "--output-summary",
     ];
     const matched = known.find(
@@ -67,6 +73,11 @@ function parseArgs(argv) {
         throw new Error("--max-cases must be an integer from 1 through 8");
       }
       options.maxCases = Number.parseInt(value, 10);
+    } else if (matched === "--runs") {
+      if (!/^[+-]?\d+$/u.test(value)) {
+        throw new Error("--runs must be an integer from 1 through 3");
+      }
+      options.runs = Number.parseInt(value, 10);
     } else {
       options.outputSummary = value;
     }
@@ -75,8 +86,24 @@ function parseArgs(argv) {
   if (options.spec === undefined) {
     throw new Error("--spec is required");
   }
-  if (!Number.isInteger(options.maxCases) || options.maxCases < 1 || options.maxCases > 8) {
+  if (
+    !Number.isInteger(options.maxCases) ||
+    options.maxCases < 1 ||
+    options.maxCases > MAX_CASES_CAP
+  ) {
     throw new Error("--max-cases must be an integer from 1 through 8");
+  }
+  if (
+    !Number.isInteger(options.runs) ||
+    options.runs < 1 ||
+    options.runs > MAX_RUNS_CAP
+  ) {
+    throw new Error("--runs must be an integer from 1 through 3");
+  }
+  if (options.maxCases * options.runs > MAX_TOTAL_TRIALS_CAP) {
+    throw new Error(
+      `Total trials (${options.maxCases} cases x ${options.runs} runs = ${options.maxCases * options.runs}) exceeds the maximum cap of ${MAX_TOTAL_TRIALS_CAP}`,
+    );
   }
   if (typeof options.model === "string" && options.model.trim().length === 0) {
     options.model = undefined;
@@ -116,6 +143,20 @@ function displaySpecPath(filePath) {
   return rel.split("\\").join("/");
 }
 
+const EVIDENCE_PAIR = new Set([
+  "investigation-evidence-a",
+  "investigation-evidence-b",
+]);
+
+function replacementSlot(selected, protectedNames) {
+  for (let index = selected.length - 1; index >= 0; index--) {
+    if (!protectedNames.has(selected[index].name)) {
+      return index;
+    }
+  }
+  return selected.length - 1;
+}
+
 async function buildPlan(options) {
   const specs = await loadAllSpecs(evalsDir);
   const requestedPath = resolve(process.cwd(), options.spec);
@@ -130,10 +171,28 @@ async function buildPlan(options) {
   if (selected.length === 0) {
     throw new Error("The selected spec has no deterministic-grader stimuli");
   }
+
+  const hasEvidenceA = selected.some(
+    (stimulus) => stimulus.name === "investigation-evidence-a",
+  );
+  const hasEvidenceB = selected.some(
+    (stimulus) => stimulus.name === "investigation-evidence-b",
+  );
+  if (hasEvidenceA && !hasEvidenceB && selected.length >= 2) {
+    const evidenceB = deterministic.find(
+      (stimulus) => stimulus.name === "investigation-evidence-b",
+    );
+    if (evidenceB) {
+      const slot = replacementSlot(selected, EVIDENCE_PAIR);
+      selected[slot] = evidenceB;
+    }
+  }
+
   if (!selected.some(hasPositiveActivationGrader)) {
     const activationCase = deterministic.find(hasPositiveActivationGrader);
     if (activationCase) {
-      selected[selected.length - 1] = activationCase;
+      const slot = replacementSlot(selected, EVIDENCE_PAIR);
+      selected[slot] = activationCase;
     }
   }
 
@@ -143,6 +202,7 @@ async function buildPlan(options) {
     deferred,
     model: options.model,
     maxCases: options.maxCases,
+    runs: options.runs,
   };
 }
 
@@ -208,11 +268,13 @@ function printDryRunPlan(options, plan) {
     spec: displaySpecPath(plan.spec.filePath),
     model: plan.model ?? null,
     maxCases: plan.maxCases,
+    runs: plan.runs,
+    totalTrials: plan.selected.length * plan.runs,
     selected: plan.selected.map((stimulus) => stimulus.name),
     deferred: plan.deferred.map((stimulus) => stimulus.name),
     execution: {
       workers: 2,
-      runs: 1,
+      runs: plan.runs,
       maxRetries: 0,
       timeout: "90s",
       requirePass: true,
@@ -264,7 +326,7 @@ function runFundedPilot(options, plan) {
     "--workers",
     "2",
     "--runs",
-    "1",
+    String(plan.runs),
     "--max-retries",
     "0",
     "--timeout",
@@ -299,7 +361,11 @@ function runFundedPilot(options, plan) {
     unlinkSync(tempSpecPath);
   }
 
-  let summary = reduceTrialResults(jsonlText, plan.selected);
+  let summary = {
+    spec: displaySpecPath(plan.spec.filePath),
+    model: plan.model ?? null,
+    ...reduceTrialResults(jsonlText, plan.selected, { plannedRuns: plan.runs }),
+  };
   if (commandFailed) {
     summary = executionFailureSummary(summary);
   }

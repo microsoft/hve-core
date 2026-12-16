@@ -4,7 +4,11 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { loadEvalSpec, resolveStimulus } from "@microsoft/vally";
+import {
+  computeMultiTrialMetrics,
+  loadEvalSpec,
+  resolveStimulus,
+} from "@microsoft/vally";
 import { parse as parseYaml } from "yaml";
 
 const FOCUSED_PLUGINS = [
@@ -1099,15 +1103,39 @@ function gradeResultForRecord(record, expected, reasons) {
   return { passed: grade.passed === true && !failedDetail, errored: false };
 }
 
-export function reduceTrialResults(jsonlText, expectedStimuli) {
+export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
+  const plannedRuns =
+    typeof options === "number" ? options : (options?.plannedRuns ?? 1);
   const { normalized, errors } = normalizeExpectedStimuli(expectedStimuli);
-  const expectedByName = new Map(normalized.map((expected) => [expected.name, expected]));
+  const expectedByName = new Map(
+    normalized.map((expected) => [expected.name, expected]),
+  );
   const reasons = [...errors];
+  let errorCount = errors.length;
+
+  const validPlannedRuns =
+    Number.isInteger(plannedRuns) && plannedRuns >= 1;
+  if (!validPlannedRuns) {
+    reasons.push("plannedRuns must be a positive integer");
+    errorCount++;
+  }
+  const effectiveRuns = validPlannedRuns ? plannedRuns : 1;
+
   const seen = new Map();
-  const seenStimuli = new Set();
+  const perStimulus = new Map(
+    normalized.map((expected) => [
+      expected.name,
+      {
+        observedIndices: new Set(),
+        trialPassedByIndex: new Map(),
+        passedTrials: 0,
+        failedTrials: 0,
+        erroredTrials: 0,
+      },
+    ]),
+  );
   let passedCount = 0;
   let failedCount = 0;
-  let errorCount = errors.length;
 
   const lines = typeof jsonlText === "string" ? jsonlText.split(/\r?\n/u) : [];
   if (typeof jsonlText !== "string") {
@@ -1156,55 +1184,176 @@ export function reduceTrialResults(jsonlText, expectedStimuli) {
       errorCount++;
       continue;
     }
+    const bucket = perStimulus.get(stimulusName);
 
-    const trial = record.trialIndex ?? 0;
-    if (!Number.isInteger(trial) || trial < 0) {
-      reasons.push(`Stimulus ${stimulusName} has an invalid trial index`);
+    let trial;
+    if (record.trialIndex === undefined) {
+      if (effectiveRuns === 1) {
+        trial = 0;
+      } else {
+        reasons.push(
+          `Stimulus ${stimulusName} is missing trialIndex for multi-trial run`,
+        );
+        bucket.erroredTrials++;
+        errorCount++;
+        continue;
+      }
+    } else if (
+      Number.isInteger(record.trialIndex) &&
+      record.trialIndex >= 0 &&
+      record.trialIndex < effectiveRuns
+    ) {
+      trial = record.trialIndex;
+    } else {
+      reasons.push(
+        `Stimulus ${stimulusName} has an invalid trial index ${String(record.trialIndex)} for ${effectiveRuns} planned run(s)`,
+      );
+      bucket.erroredTrials++;
       errorCount++;
       continue;
     }
+
+    if (
+      record.totalTrials !== undefined &&
+      record.totalTrials !== effectiveRuns
+    ) {
+      reasons.push(
+        `Stimulus ${stimulusName} trial ${trial} reported totalTrials ${String(record.totalTrials)} instead of ${effectiveRuns}`,
+      );
+      bucket.observedIndices.add(trial);
+      bucket.erroredTrials++;
+      errorCount++;
+      continue;
+    }
+
     const key = JSON.stringify([stimulusName, trial]);
     if (seen.has(key)) {
-      reasons.push(`Duplicate trial result for stimulus ${stimulusName} trial ${trial}`);
+      reasons.push(
+        `Duplicate trial result for stimulus ${stimulusName} trial ${trial}`,
+      );
+      bucket.erroredTrials++;
       errorCount++;
       continue;
     }
     seen.set(key, record);
-    seenStimuli.add(stimulusName);
+    bucket.observedIndices.add(trial);
 
     if (record.status !== "success") {
-      reasons.push(`Stimulus ${stimulusName} has status ${String(record.status)}`);
+      reasons.push(
+        `Stimulus ${stimulusName} trial ${trial} has status ${String(record.status)}`,
+      );
+      bucket.erroredTrials++;
       errorCount++;
       continue;
     }
     if (!isRecord(record.trajectory)) {
-      reasons.push(`Stimulus ${stimulusName} is missing trajectory results`);
+      reasons.push(
+        `Stimulus ${stimulusName} trial ${trial} is missing trajectory results`,
+      );
+      bucket.erroredTrials++;
       errorCount++;
       continue;
     }
 
     const verdict = gradeResultForRecord(record, expected, reasons);
     if (verdict.errored) {
+      bucket.erroredTrials++;
       errorCount++;
       continue;
     }
+    bucket.trialPassedByIndex.set(trial, verdict.passed);
     if (verdict.passed) {
+      bucket.passedTrials++;
       passedCount++;
     } else {
+      bucket.failedTrials++;
       failedCount++;
-      reasons.push(`Stimulus ${stimulusName} failed required grading`);
+      reasons.push(
+        `Stimulus ${stimulusName} trial ${trial} failed required grading`,
+      );
     }
   }
+
+  const stimuli = [];
+  let flakyCount = 0;
+  let unavailableCount = 0;
 
   for (const expected of normalized) {
-    if (!seenStimuli.has(expected.name)) {
-      reasons.push(`Missing trial result for stimulus ${expected.name}`);
-      errorCount++;
+    const bucket = perStimulus.get(expected.name);
+    let missingTrials = 0;
+    for (let trialIndex = 0; trialIndex < effectiveRuns; trialIndex++) {
+      if (!bucket.observedIndices.has(trialIndex)) {
+        reasons.push(
+          `Missing trial result for stimulus ${expected.name} trial ${trialIndex}`,
+        );
+        missingTrials++;
+        errorCount++;
+      }
+    }
+
+    const evaluatedTrials = bucket.passedTrials + bucket.failedTrials;
+    const complete =
+      validPlannedRuns &&
+      evaluatedTrials === effectiveRuns &&
+      bucket.erroredTrials === 0 &&
+      missingTrials === 0;
+
+    if (complete && evaluatedTrials > 0) {
+      const orderedPassed = [];
+      for (let trialIndex = 0; trialIndex < effectiveRuns; trialIndex++) {
+        orderedPassed.push(bucket.trialPassedByIndex.get(trialIndex) === true);
+      }
+      const multi = computeMultiTrialMetrics(orderedPassed);
+      const c = bucket.passedTrials;
+      const n = evaluatedTrials;
+      const flaky = c > 0 && c < n;
+      const flakinessRate = (Math.min(c, n - c) / n) * 100;
+      if (flaky) {
+        flakyCount++;
+      }
+      stimuli.push({
+        stimulus: expected.name,
+        plannedTrials: effectiveRuns,
+        evaluatedTrials: n,
+        passedTrials: c,
+        failedTrials: bucket.failedTrials,
+        erroredTrials: bucket.erroredTrials,
+        missingTrials,
+        availability: "available",
+        status: c === n ? "passed" : c === 0 ? "failed" : "flaky",
+        passFraction: `${c}/${effectiveRuns}`,
+        passRate: multi.perTrialPassRate,
+        passAtK: multi.passAtK,
+        passToTheK: multi.passToTheK,
+        flaky,
+        flakinessRate,
+      });
+    } else {
+      unavailableCount++;
+      stimuli.push({
+        stimulus: expected.name,
+        plannedTrials: effectiveRuns,
+        evaluatedTrials,
+        passedTrials: bucket.passedTrials,
+        failedTrials: bucket.failedTrials,
+        erroredTrials: bucket.erroredTrials,
+        missingTrials,
+        availability: "unavailable",
+        status: bucket.erroredTrials > 0 ? "error" : "incomplete",
+        passFraction: `${bucket.passedTrials}/${effectiveRuns}`,
+        passRate: "unavailable",
+        passAtK: "unavailable",
+        passToTheK: "unavailable",
+        flaky: false,
+        flakinessRate: "unavailable",
+      });
     }
   }
 
-  const totalExpected = normalized.length;
+  const totalExpected = normalized.length * effectiveRuns;
+  const evaluatedCount = passedCount + failedCount;
   const passed =
+    validPlannedRuns &&
     totalExpected > 0 &&
     errorCount === 0 &&
     failedCount === 0 &&
@@ -1212,10 +1361,16 @@ export function reduceTrialResults(jsonlText, expectedStimuli) {
 
   return {
     passed,
+    plannedRuns: effectiveRuns,
+    expectedStimuli: normalized.length,
     totalExpected,
+    evaluatedCount,
     passedCount,
     failedCount,
     errorCount,
+    flakyCount,
+    unavailableCount,
+    stimuli,
     reasons,
   };
 }

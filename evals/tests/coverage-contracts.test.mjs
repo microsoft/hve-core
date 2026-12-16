@@ -42,6 +42,9 @@ function expected(name = "contract-case") {
 
 function trial({
   name = "contract-case",
+  trialIndex = 0,
+  totalTrials,
+  omitTrialIndex = false,
   status = "success",
   passed = true,
   details = [
@@ -57,7 +60,8 @@ function trial({
   return {
     type: "trial-result",
     stimulus: name,
-    trialIndex: 0,
+    ...(omitTrialIndex ? {} : { trialIndex }),
+    ...(totalTrials !== undefined ? { totalTrials } : {}),
     status,
     trajectory,
     gradeResult: {
@@ -71,7 +75,7 @@ function jsonl(...records) {
   return `${records.map((record) => JSON.stringify(record)).join("\n")}\n`;
 }
 
-function runPilot(maxCases, specPath = "specs/hve-base.eval.yaml") {
+function runPilot(maxCases, specPath = "specs/hve-base.eval.yaml", extraArgs = []) {
   const env = {
     ...process.env,
     VALLY_TELEMETRY_OPTOUT: "1",
@@ -86,6 +90,7 @@ function runPilot(maxCases, specPath = "specs/hve-base.eval.yaml") {
       specPath,
       "--max-cases",
       String(maxCases),
+      ...extraArgs,
       "--dry-run",
     ],
     {
@@ -401,6 +406,232 @@ test("pilot dry-run rejects caps outside one through eight", () => {
     const result = runPilot(maxCases);
     assert.notEqual(result.status, 0);
   }
+});
+
+test("pilot dry-run enforces --runs range and total trial cap of 16", () => {
+  const twoRuns = runPilot(8, "specs/hve-base.eval.yaml", ["--runs", "2"]);
+  assert.equal(twoRuns.status, 0, twoRuns.stderr);
+  const twoPlan = JSON.parse(twoRuns.stdout);
+  assert.equal(twoPlan.runs, 2);
+  assert.equal(twoPlan.totalTrials, 16);
+  assert.equal(twoPlan.execution.runs, 2);
+
+  const threeRuns = runPilot(5, "specs/hve-base.eval.yaml", ["--runs", "3"]);
+  assert.equal(threeRuns.status, 0, threeRuns.stderr);
+  const threePlan = JSON.parse(threeRuns.stdout);
+  assert.equal(threePlan.runs, 3);
+  assert.equal(threePlan.totalTrials, 15);
+
+  for (const [maxCases, runs] of [
+    [8, 3],
+    [6, 3],
+    [4, 0],
+    [4, 4],
+  ]) {
+    const bad = runPilot(maxCases, "specs/hve-base.eval.yaml", [
+      "--runs",
+      String(runs),
+    ]);
+    assert.notEqual(bad.status, 0, `${maxCases} x ${runs} should be rejected`);
+  }
+});
+
+test("investigation pilot selection preserves the A/B evidence pair", () => {
+  for (const maxCases of [7, 8]) {
+    const result = runPilot(maxCases, "specs/investigation.eval.yaml");
+    assert.equal(result.status, 0, result.stderr);
+    const plan = JSON.parse(result.stdout);
+    assert.equal(plan.selected.length, maxCases);
+    assert.ok(
+      plan.selected.includes("investigation-evidence-a"),
+      `maxCases=${maxCases} dropped investigation-evidence-a`,
+    );
+    assert.ok(
+      plan.selected.includes("investigation-evidence-b"),
+      `maxCases=${maxCases} dropped investigation-evidence-b`,
+    );
+  }
+});
+
+test("multi-trial reducer computes reliability metrics and fails closed on gaps or errors", () => {
+  const complete = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 2, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 0, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 1, totalTrials: 3, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(complete.passed, true, complete.reasons.join("\n"));
+  assert.equal(complete.plannedRuns, 3);
+  assert.equal(complete.totalExpected, 3);
+  assert.equal(complete.passedCount, 3);
+  assert.equal(complete.flakyCount, 0);
+  assert.equal(complete.unavailableCount, 0);
+  assert.equal(complete.stimuli[0].availability, "available");
+  assert.equal(complete.stimuli[0].passFraction, "3/3");
+  assert.equal(complete.stimuli[0].passRate, 1);
+  assert.equal(complete.stimuli[0].passAtK, 1);
+  assert.equal(complete.stimuli[0].passToTheK, 1);
+  assert.equal(complete.stimuli[0].flaky, false);
+  assert.equal(complete.stimuli[0].flakinessRate, 0);
+
+  const mixed = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 1, totalTrials: 3, passed: false }),
+      trial({ trialIndex: 2, totalTrials: 3, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(mixed.passed, false);
+  assert.equal(mixed.passedCount, 2);
+  assert.equal(mixed.failedCount, 1);
+  assert.equal(mixed.errorCount, 0);
+  assert.equal(mixed.flakyCount, 1);
+  assert.equal(mixed.stimuli[0].status, "flaky");
+  assert.equal(mixed.stimuli[0].passFraction, "2/3");
+  assert.ok(Math.abs(mixed.stimuli[0].passRate - 2 / 3) < 1e-9);
+  assert.equal(mixed.stimuli[0].passAtK, 1);
+  assert.ok(Math.abs(mixed.stimuli[0].passToTheK - (2 / 3) ** 3) < 1e-9);
+  assert.equal(mixed.stimuli[0].flaky, true);
+  assert.ok(Math.abs(mixed.stimuli[0].flakinessRate - 100 / 3) < 1e-9);
+
+  const allFail = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 3, passed: false }),
+      trial({ trialIndex: 1, totalTrials: 3, passed: false }),
+      trial({ trialIndex: 2, totalTrials: 3, passed: false }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(allFail.passed, false);
+  assert.equal(allFail.failedCount, 3);
+  assert.equal(allFail.flakyCount, 0);
+  assert.equal(allFail.stimuli[0].status, "failed");
+  assert.equal(allFail.stimuli[0].passRate, 0);
+  assert.equal(allFail.stimuli[0].passAtK, 0);
+  assert.equal(allFail.stimuli[0].passToTheK, 0);
+  assert.equal(allFail.stimuli[0].flaky, false);
+  assert.equal(allFail.stimuli[0].flakinessRate, 0);
+
+  const missingIndex = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 2, totalTrials: 3, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(missingIndex.passed, false);
+  assert.equal(missingIndex.unavailableCount, 1);
+  assert.equal(missingIndex.stimuli[0].availability, "unavailable");
+  assert.equal(missingIndex.stimuli[0].passRate, "unavailable");
+  assert.equal(missingIndex.stimuli[0].passAtK, "unavailable");
+  assert.equal(missingIndex.stimuli[0].passToTheK, "unavailable");
+  assert.equal(missingIndex.stimuli[0].flakinessRate, "unavailable");
+  assert.match(missingIndex.reasons.join("\n"), /Missing trial result.*trial 1/u);
+
+  const duplicateIndex = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 1, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 1, totalTrials: 3, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(duplicateIndex.passed, false);
+  assert.match(duplicateIndex.reasons.join("\n"), /Duplicate trial result.*trial 1/u);
+
+  const wrongTotalTrials = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 2, passed: true }),
+      trial({ trialIndex: 1, totalTrials: 2, passed: true }),
+      trial({ trialIndex: 2, totalTrials: 2, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(wrongTotalTrials.passed, false);
+  assert.match(wrongTotalTrials.reasons.join("\n"), /totalTrials 2 instead of 3/u);
+
+  const omittedIndexMulti = reduceTrialResults(
+    jsonl(trial({ omitTrialIndex: true, passed: true })),
+    expected(),
+    { plannedRuns: 2 },
+  );
+  assert.equal(omittedIndexMulti.passed, false);
+  assert.match(omittedIndexMulti.reasons.join("\n"), /missing trialIndex/u);
+
+  const omittedIndexSingle = reduceTrialResults(
+    jsonl(trial({ omitTrialIndex: true, passed: true })),
+    expected(),
+    { plannedRuns: 1 },
+  );
+  assert.equal(omittedIndexSingle.passed, true);
+
+  const outOfRangeSingle = reduceTrialResults(
+    jsonl(trial({ trialIndex: 9, passed: true })),
+    expected(),
+    { plannedRuns: 1 },
+  );
+  assert.equal(outOfRangeSingle.passed, false);
+  assert.match(outOfRangeSingle.reasons.join("\n"), /invalid trial index 9/u);
+
+  const allErrored = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 2, status: "error", trajectory: null }),
+      trial({ trialIndex: 1, totalTrials: 2, status: "error", trajectory: null }),
+    ),
+    expected(),
+    { plannedRuns: 2 },
+  );
+  assert.equal(allErrored.passed, false);
+  assert.equal(allErrored.stimuli[0].evaluatedTrials, 0);
+  assert.equal(allErrored.stimuli[0].erroredTrials, 2);
+  assert.equal(allErrored.stimuli[0].availability, "unavailable");
+  assert.equal(allErrored.stimuli[0].passRate, "unavailable");
+  assert.equal(allErrored.stimuli[0].status, "error");
+
+  const advisoryFailed = reduceTrialResults(
+    jsonl(
+      trial({
+        trialIndex: 0,
+        passed: true,
+        details: [
+          {
+            name: "contract-completed",
+            configuredName: "contract-completed",
+            graderType: "completed",
+            passed: true,
+          },
+          {
+            name: "advisory-read",
+            configuredName: "advisory-read",
+            graderType: "tool-calls",
+            mustPass: false,
+            passed: false,
+          },
+        ],
+      }),
+    ),
+    [
+      {
+        name: "contract-case",
+        graders: [
+          { type: "completed", name: "contract-completed" },
+          { type: "tool-calls", name: "advisory-read", must_pass: false },
+        ],
+      },
+    ],
+    { plannedRuns: 1 },
+  );
+  assert.equal(advisoryFailed.passed, true, advisoryFailed.reasons.join("\n"));
+  assert.equal(advisoryFailed.stimuli[0].passRate, 1);
 });
 
 test("route invariant validator rejects broken skill routes and staging drift", async (t) => {

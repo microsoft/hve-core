@@ -247,6 +247,7 @@ jobs:
           node scripts/run-pilot.mjs \
             --spec "specs/${INPUT_SPEC}.eval.yaml" \
             --max-cases 8 \
+            --runs 1 \
             --output-summary "$summary_path" || status=$?
           if [[ -f "$summary_path" ]]; then
             env -u COPILOT_GITHUB_TOKEN SUMMARY_PATH="$summary_path" node --input-type=module <<'EOF'
@@ -254,14 +255,29 @@ jobs:
           const summary = JSON.parse(fs.readFileSync(process.env.SUMMARY_PATH, "utf8"));
           const spec = process.env.INPUT_SPEC;
           const verdict = summary.passed ? "PASS" : "FAIL";
+          const fmtPct = (v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : "unavailable");
+          const fmtRate = (v) => (typeof v === "number" ? v.toFixed(3) : "unavailable");
+          const fmtFlaky = (v) => (typeof v === "number" ? `${v.toFixed(1)}%` : "unavailable");
           const rows = [
             `### Weekly live eval: \`${spec}\``,
             "",
-            "| Spec | Status | Passed | Failed | Errors | Expected |",
-            "| --- | --- | ---: | ---: | ---: | ---: |",
-            `| \`${spec}\` | ${verdict} | ${summary.passedCount ?? 0} | ${summary.failedCount ?? 0} | ${summary.errorCount ?? 0} | ${summary.totalExpected ?? 0} |`,
+            "| Spec | Status | Runs | Passed | Failed | Errors | Flaky | Unavailable | Expected |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            `| \`${spec}\` | ${verdict} | ${summary.plannedRuns ?? 1} | ${summary.passedCount ?? 0} | ${summary.failedCount ?? 0} | ${summary.errorCount ?? 0} | ${summary.flakyCount ?? 0} | ${summary.unavailableCount ?? 0} | ${summary.totalExpected ?? 0} |`,
             "",
           ];
+          if (Array.isArray(summary.stimuli) && summary.stimuli.length > 0) {
+            rows.push(
+              "| Stimulus | Status | Fraction | Pass Rate | pass@k | pass^k | Flakiness |",
+              "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+            );
+            for (const item of summary.stimuli) {
+              rows.push(
+                `| \`${item.stimulus}\` | ${item.status} | ${item.passFraction} | ${fmtPct(item.passRate)} | ${fmtRate(item.passAtK)} | ${fmtRate(item.passToTheK)} | ${fmtFlaky(item.flakinessRate)} |`,
+              );
+            }
+            rows.push("");
+          }
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${rows.join("\n")}\n`);
           EOF
           fi

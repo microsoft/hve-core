@@ -132,7 +132,13 @@ inherits the caller's event name) can enter `funded-pilot` or `weekly-live-evals
 
 ## Published Artifacts and Transcript Privacy
 
-Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories, raw corpus rows, and model logs, publishing only redacted aggregate summaries such as `pilot-summary.json` and `pilot-summary-<spec>.json` (30-day retention).
+Workflow artifacts on a public repository are world-readable, and raw model transcripts can expose environment contents. Eval workflows MUST withhold raw trial trajectories, raw prompts, raw outputs, judge reasoning, and model logs, publishing only redacted aggregate summaries such as `pilot-summary.json` and `pilot-summary-<spec>.json` (30-day retention).
+
+## Multi-Trial Reliability Policy
+
+`evals/scripts/run-pilot.mjs` defaults to `--runs 1` and supports controlled repeats up to `--runs 3` under a hard total-trial budget cap of `cases * runs <= 16`. `reduceTrialResults` validates every expected stimulus and trial index `0 .. plannedRuns - 1` independently of completion order, keeps execution and grading errors distinct from scored failures, and never averages away a required failure or picks a winning retry.
+
+For complete scored groups, `pilot-summary.json` and the `weekly-live-evals` step summary report per-stimulus `passFraction`, `passRate`, `passAtK`, `passToTheK`, `flaky` (`0 < c < n`), and `flakinessRate` (`100 * min(c, n - c) / n`) using `@microsoft/vally`'s `computeMultiTrialMetrics`. Zero-evaluated or incomplete groups report `"unavailable"` rather than `0%` reliability. Single-trial weekly runs (`--runs 1`) report verdicts and coverage without claiming multi-trial stability.
 
 ## See Also
 
