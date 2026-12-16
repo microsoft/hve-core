@@ -422,7 +422,7 @@ function Get-WatchPolicyFingerprint {
     foreach ($signer in $AcceptedSigners) {
         $digests = @([string[]]@($signer.Digests) | Sort-Object -CaseSensitive)
         $row = "$([string]$signer.SignerWorkflow)|$($digests -join ',')"
-        if ((Get-SignerProfile -Signer $signer) -ceq 'recovery') {
+        if ($signer.Profile -ceq 'recovery') {
             $row += '|recovery'
         }
         $signerRows += $row
@@ -963,25 +963,6 @@ function Compare-PackageContent {
     return $differences.ToArray()
 }
 
-function Get-SignerProfile {
-    <#
-    .SYNOPSIS
-        Returns an accepted signer's provenance profile; entries without one are push signers.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [object]$Signer
-    )
-
-    $property = $Signer.PSObject.Properties['Profile']
-    if ($null -eq $property -or [string]::IsNullOrEmpty([string]$property.Value)) {
-        return 'push'
-    }
-    return [string]$property.Value
-}
-
 function Test-RecoveryTagBinding {
     <#
     .SYNOPSIS
@@ -1055,7 +1036,7 @@ function Test-PackageAttestation {
     $verificationErrorDetail = ''
     $detail = 'no accepted signer digest verified the attestation'
     foreach ($signer in $AcceptedSigners) {
-        $isRecovery = (Get-SignerProfile -Signer $signer) -ceq 'recovery'
+        $isRecovery = $signer.Profile -ceq 'recovery'
         foreach ($digest in $signer.Digests) {
             if ($isRecovery) {
                 # A recovery build is signed from main; the tag is bound through the signed dependency.

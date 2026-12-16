@@ -279,9 +279,9 @@ function Assert-VsixProvenancePolicy {
         [ValidatePattern('^[0-9a-f]{40}$')]
         [string]$ExpectedSignerSha,
 
-        [Parameter(Mandatory = $false)]
-        [ValidateSet('push', 'recovery')]
-        [string]$ExpectedProfile = 'push',
+        [Parameter(Mandatory = $true)]
+        [ValidateSet('push', 'recovery', IgnoreCase = $false)]
+        [string]$ExpectedProfile,
 
         [Parameter(Mandatory = $false)]
         [AllowEmptyString()]
@@ -422,9 +422,6 @@ function Assert-VsixProvenancePolicy {
         if ($null -eq $RecoveryMetadata.PSObject.Properties['callerSha']) {
             throw 'Provenance invariant failed: recovery run metadata has no caller SHA'
         }
-        if ($RecoveryMetadata.callerSha -isnot [string] -or $RecoveryMetadata.callerSha -cnotmatch '^[0-9a-f]{40}$') {
-            throw 'Provenance invariant failed: recovery caller SHA must be a full lowercase commit SHA'
-        }
         Assert-ExactString -Actual $RecoveryMetadata.callerSha -Expected $ExpectedRecoveryCallerSha -Invariant 'recovery caller SHA'
         Assert-ExactString -Actual $Certificate.githubWorkflowTrigger -Expected 'workflow_dispatch' -Invariant 'recovery workflow trigger'
         Assert-ExactString -Actual $Certificate.githubWorkflowRef -Expected 'refs/heads/main' -Invariant 'recovery workflow ref'
@@ -546,9 +543,9 @@ function Invoke-ProvenanceVerification {
         [AllowEmptyString()]
         [string]$ExpectedVexSignerSha = '',
 
-        [Parameter(Mandatory = $false)]
-        [AllowEmptyString()]
-        [string]$ExpectedProfile = '',
+        [Parameter(Mandatory = $true)]
+        [ValidateSet('push', 'recovery', IgnoreCase = $false)]
+        [string]$ExpectedProfile,
 
         [Parameter(Mandatory = $false)]
         [AllowEmptyString()]
@@ -559,9 +556,6 @@ function Invoke-ProvenanceVerification {
         [string]$ReleaseTag
     )
 
-    if ($ExpectedProfile -cne 'push' -and $ExpectedProfile -cne 'recovery') {
-        throw 'Provenance invariant failed: ExpectedProfile must be push or recovery'
-    }
     if ($ExpectedProfile -ceq 'recovery') {
         if ($ExpectedRecoveryCallerSha -cnotmatch '^[0-9a-f]{40}$') {
             throw 'Provenance invariant failed: recovery profile requires a full lowercase ExpectedRecoveryCallerSha'

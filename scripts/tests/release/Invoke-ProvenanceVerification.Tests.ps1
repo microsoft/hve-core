@@ -205,8 +205,9 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
     }
 
     It 'Rejects an invalid profile and caller SHA combination: <Name>' -ForEach @(
-        @{ Name = 'missing profile'; Profile = ''; Caller = ''; Error = '*ExpectedProfile must be push or recovery*' }
-        @{ Name = 'unknown profile'; Profile = 'dispatch'; Caller = ''; Error = '*ExpectedProfile must be push or recovery*' }
+        @{ Name = 'missing profile'; Profile = ''; Caller = ''; Error = '*ExpectedProfile*' }
+        @{ Name = 'unknown profile'; Profile = 'dispatch'; Caller = ''; Error = '*ExpectedProfile*' }
+        @{ Name = 'differently cased profile'; Profile = 'RECOVERY'; Caller = ('a' * 40); Error = '*ExpectedProfile*' }
         @{ Name = 'recovery without caller'; Profile = 'recovery'; Caller = ''; Error = '*requires a full lowercase ExpectedRecoveryCallerSha*' }
         @{ Name = 'push with caller'; Profile = 'push'; Caller = ('a' * 40); Error = '*push profile must not supply*' }
     ) {

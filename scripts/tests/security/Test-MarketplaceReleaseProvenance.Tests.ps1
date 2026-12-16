@@ -356,6 +356,7 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         $script:AcceptedSigners = @([pscustomobject]@{
                 SignerWorkflow = $script:SignerWorkflow
                 Digests        = @(('c' * 40), $script:SignerDigest)
+                Profile        = 'push'
             })
     }
 
@@ -480,6 +481,7 @@ try {
         -AcceptedSigners @([pscustomobject]@{
             SignerWorkflow = $SignerWorkflow
             Digests = @($SignerDigest)
+            Profile = 'push'
         }) `
         -SourceRef 'refs/tags/v3.4.0'
     if ($result.Passed) { exit 0 }
