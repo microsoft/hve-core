@@ -128,8 +128,6 @@ BeforeAll {
         $Certificate | Add-Member -Force -NotePropertyName githubWorkflowRef -NotePropertyValue $CertificateRef
         $Certificate | Add-Member -Force -NotePropertyName githubWorkflowRepository -NotePropertyValue $script:Repository
         $Certificate | Add-Member -Force -NotePropertyName githubWorkflowSHA -NotePropertyValue $script:CallerSha
-        $script:Fixture.verificationResult.statement.predicate.runDetails.metadata |
-            Add-Member -Force -NotePropertyName callerSha -NotePropertyValue $script:CallerSha
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
     }
 }
@@ -182,12 +180,12 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         } | Should -Throw '*recovery workflow ref*'
     }
 
-    It 'Rejects recovery provenance whose caller SHA differs from the caller-supplied SHA' {
+    It 'Rejects recovery provenance whose certificate caller differs from the caller-supplied SHA' {
         Set-RecoveryFixture -CertificateRef 'refs/heads/main'
 
         {
             Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha ('c' * 40) -ReleaseTag $script:ReleaseTag
-        } | Should -Throw '*recovery caller SHA*'
+        } | Should -Throw '*recovery certificate caller SHA*'
     }
 
     It 'Rejects a recovery statement when the caller expects push' {

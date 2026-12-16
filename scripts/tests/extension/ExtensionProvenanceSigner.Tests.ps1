@@ -438,7 +438,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $AttestText | Should -Match '\.intoto\.jsonl'
     }
 
-    It 'Generates a recovery predicate that separates the caller SHA from the tag dependency' {
+    It 'Generates a schema-valid recovery predicate that records the tag as its dependency' {
         if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $Predicate = @($script:Signer['jobs']['attest']['steps'] |
             Where-Object { [string]$_['name'] -eq 'Generate recovery build provenance predicate' })[0]
@@ -473,8 +473,27 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
         $PredicateJson.runDetails.builder.id |
             Should -BeExactly 'https://github.com/microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
-        $PredicateJson.runDetails.metadata.callerSha |
-            Should -BeExactly 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+        # GitHub rejects a provenance/v1 predicate with any field outside the SLSA v1 schema.
+        $Slsa = @{
+            '.'                  = @('buildDefinition', 'runDetails')
+            'buildDefinition'    = @('buildType', 'externalParameters', 'internalParameters', 'resolvedDependencies')
+            'runDetails'         = @('builder', 'metadata', 'byproducts')
+            'runDetails.builder' = @('id', 'version', 'builderDependencies')
+            'runDetails.metadata' = @('invocationId', 'startedOn', 'finishedOn')
+        }
+        foreach ($Path in $Slsa.Keys) {
+            $Node = $PredicateJson
+            if ($Path -ne '.') { foreach ($Part in $Path.Split('.')) { $Node = $Node.$Part } }
+            foreach ($Field in $Node.PSObject.Properties.Name) {
+                $Field | Should -BeIn $Slsa[$Path] -Because "$Path must use SLSA v1 fields"
+            }
+        }
+        foreach ($Dependency in @($PredicateJson.buildDefinition.resolvedDependencies)) {
+            foreach ($Field in $Dependency.PSObject.Properties.Name) {
+                $Field | Should -BeIn @('name', 'uri', 'digest', 'content', 'downloadLocation', 'mediaType', 'annotations')
+            }
+        }
     }
 
     Context 'when authorization executes against API fixtures' {

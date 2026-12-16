@@ -415,14 +415,8 @@ function Assert-VsixProvenancePolicy {
     Assert-ExactString -Actual $RunDetails.builder.id -Expected "https://github.com/$Repository/.github/workflows/extension-provenance-signer.yml@$ExpectedSignerSha" -Invariant 'builder identity'
 
     if ($IsRecovery) {
-        $Signature = $Result.verificationResult.signature
-        $Certificate = $Signature.certificate
-        $RecoveryMetadata = $RunDetails.metadata
-        Assert-JsonObject -Value $RecoveryMetadata -Invariant 'recovery run metadata'
-        if ($null -eq $RecoveryMetadata.PSObject.Properties['callerSha']) {
-            throw 'Provenance invariant failed: recovery run metadata has no caller SHA'
-        }
-        Assert-ExactString -Actual $RecoveryMetadata.callerSha -Expected $ExpectedRecoveryCallerSha -Invariant 'recovery caller SHA'
+        # The caller commit is bound by the signed certificate; the SLSA v1 predicate has no field for it.
+        $Certificate = $Result.verificationResult.signature.certificate
         Assert-ExactString -Actual $Certificate.githubWorkflowTrigger -Expected 'workflow_dispatch' -Invariant 'recovery workflow trigger'
         Assert-ExactString -Actual $Certificate.githubWorkflowRef -Expected 'refs/heads/main' -Invariant 'recovery workflow ref'
         Assert-ExactString -Actual $Certificate.githubWorkflowRepository -Expected $Repository -Invariant 'recovery workflow repository'
