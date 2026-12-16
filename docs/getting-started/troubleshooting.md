@@ -31,7 +31,7 @@ The `hve-core` plugin is installed, but its agents and skills are missing from C
 1. Run **Chat: Open Customizations** to open the Agent Customizations editor, select **Plugins**, and confirm `hve-core` is listed and turned on.
 2. Confirm that agent plugins are enabled: the `chat.plugins.enabled` setting must be `true`.
 3. Reload the window and start a new chat session.
-4. Look for the plugin prefix. VS Code lists plugin skills with the plugin name in front, such as `/hve-core:rpi-research`.
+4. Look for the plugin prefix. VS Code lists plugin skills with the plugin name in front, such as `/hve-core:rpi` (for All) or `/hve-base:rpi` (for `hve-base`).
 
 ### Extension Not Loading After Install
 
@@ -46,21 +46,22 @@ The extension appears in the Extensions sidebar but HVE Core agents and skills a
 
 ### Agent or Skill Not Appearing in Copilot
 
-Some agents or skills are missing from the agent picker or `/` command list in Copilot Chat.
+Some skills or guard-isolated subagents are missing from the `/` command list or subagent dispatch in Copilot Chat.
 
 #### Solutions
 
-1. Check the harness. VS Code shows it at the start of the chat title. HVE Core supports only Copilot, and a Local session doesn't show the agents in package folders. If the title shows Local, start a new chat and select **Copilot** in the **Session Target** control. [Use the Copilot Harness](install#use-the-copilot-harness) explains why.
+1. Check the harness. VS Code shows it at the start of the chat title. HVE Core supports only Copilot, and a Local session does not load package-scoped skills. If the title shows Local, start a new chat and select **Copilot** in the **Session Target** control. [Use the Copilot Harness](install#use-the-copilot-harness) explains why.
 2. Check the route you used. Plugin components appear on the **Plugins** page of the Agent Customizations editor. Components copied into your repository load from its `.github/agents`, `.github/skills`, and `.github/instructions` folders, at any depth.
-3. Copilot Chat loads workspace-scoped agents only when a folder or workspace is open. Opening a single file does not activate workspace agents.
+3. Copilot Chat loads workspace-scoped customizations only when a folder or workspace is open. Opening a single file does not activate workspace customizations.
 4. For a clone listed in `.github/copilot/settings.json`, check that each path is a literal folder inside the checkout and that the workspace folder is trusted. Copilot rejects absolute paths, `~`, environment variables, globs, and paths that leave the checkout.
 5. If you copied HVE Core into your repository, inspect `.hve-tracking.json` schema version 2 and confirm that the recorded agents, instructions, and complete skills were copied.
 6. Ensure your `.gitignore` does not exclude `.github/agents/` or `.github/skills/` directories.
-7. Skills that set `disable-model-invocation: true` (`investigation` and the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) block the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents. Type the skill's `/slash` command directly, or pass exact absolute file paths resolved from `<skill-context>` `Base directory` so a `general-purpose` subagent reads references via `view`.
+7. Five distributable skills set `disable-model-invocation: true` (`investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`), blocking `skill()` for parent sessions and `general-purpose` subagents. Invoke them directly via `/slash`, or resolve exact paths from `<skill-context>` `Base directory` so a subagent reads references via `view`. The other 21 skills are model-invocable.
+8. Remember that HVE Core's seven `.agent.md` files are guard-isolated specialist subagents dispatched by skills rather than top-level chat picker agents. Invoke workflows through their consolidated slash commands such as `/rpi`, `/code-review`, `/security`, `/privacy`, `/responsible-ai`, `/supply-chain`, and `/accessibility`.
 
 ### Instructions Not Applied
 
-HVE Core agents and skills work, but guidelines from HVE Core instructions don't seem to apply.
+HVE Core agents and skills work, but guidelines from HVE Core instructions do not seem to apply.
 
 #### Solutions
 
@@ -71,12 +72,12 @@ HVE Core agents and skills work, but guidelines from HVE Core instructions don't
 
 ### Duplicate Agents from More Than One Install Route
 
-Agents appear more than once in the agent picker or subagent list, or behave unexpectedly after you install HVE Core a second way.
+Skills or subagents appear more than once, or behave unexpectedly after you install HVE Core a second way.
 
 #### Solutions
 
-1. Copilot does not remove copies that arrive by different routes. The plugin, the extension, copied components, a clone listed in `.github/copilot/settings.json`, and `chat.*Locations` settings that point at an HVE Core copy each add their own. Combining All (`hve-core`) with a focused plugin such as `hve-base` also duplicates shared skills.
-2. Keep one route (and either All or focused plugins, not both). Uninstall the plugin or extension you no longer want, remove HVE Core entries from `.github/copilot/settings.json`, and delete `chat.*Locations` entries that point at HVE Core.
+1. Copilot does not remove copies arriving by different routes. The plugin, the extension, copied components, a clone in `.github/copilot/settings.json`, and `chat.*Locations` settings each add copies. Combining All (`hve-core`) with core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) also duplicates shared skills. Opt-in `hve-experimentation` is excluded from All and can coexist with either.
+2. Keep one route, and choose either All or core focused plugins (not both). Uninstall the plugin or extension you no longer want, remove HVE Core entries from `.github/copilot/settings.json`, and delete `chat.*Locations` entries that point at HVE Core.
 3. Before deleting copied `.github/` files, compare them with `.hve-tracking.json` and preserve local modifications. Uninstalling the plugin or extension does not remove repository files.
 
 ### Live Local Plugin Not Discovered or Duplicated
@@ -88,11 +89,11 @@ You registered a local `hve-core` checkout as a live directory marketplace via `
 1. For duplicate entries inside `hve-core` in VS Code, remember that `.vscode/settings.json` already discovers workspace agents, skills, and instructions. Re-run with `--suppress-in-repo` for user-scope installs (`npm run plugin:local:install -- hve-base --suppress-in-repo`), or scope activation to another repository with `--scope repo --target /path/to/other-repo`.
 2. For overlap with published plugins, pass `--disable-published` on `install` to shadow active published `*@hve-core` entries while testing locally, and pass `--restore-published` on `uninstall` or `marketplace:remove` to restore them.
 3. If repo-local overrides in `.github/copilot/settings.local.json` are ignored by Copilot CLI, confirm the target repository folder is trusted in Copilot CLI, then run `copilot plugin list` in that directory.
-4. Account for known host caveats: some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions; verify with `copilot plugin list` or a new session. Current Copilot CLI builds also do not surface `.instructions.md` files from plugin `rules`; validate path-specific instructions in VS Code. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
+4. Account for known host caveats: some GitHub Copilot App builds omit live directory-marketplace plugins from **Customize → Plugins → Installed** even though their agents, skills, and extensions load live in sessions. Verify with `copilot plugin list` or a new session. Current Copilot CLI builds also do not surface `.instructions.md` files from plugin `rules`. Validate path-specific instructions in VS Code. See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace).
 
 ### Version Compatibility Issues
 
-Errors appear after updating VS Code or HVE Core, or agents reference features that do not exist.
+Errors appear after updating VS Code or HVE Core, or skills reference features that do not exist.
 
 #### Solutions
 
@@ -114,11 +115,11 @@ See [Install behind a restricted network](../contributing/validation#install-beh
 
 ### RPI Workflow Canvas Not Available
 
-The RPI Agent never opens the RPI Workflow canvas, or the canvas does not appear in your host's canvas list.
+`/rpi phase=full` never opens the RPI Workflow canvas (`hve-core-rpi-workflow`), `/code-review` never opens the Code Review canvas (`hve-core-code-review`), or the canvases do not appear in your host's canvas list.
 
 #### Solutions
 
-1. Install the `hve-core` plugin. The VS Code extension does not carry canvases, and VS Code picks up a plugin that the Copilot CLI installed. See [Copilot Plugin](methods/cli-plugins).
+1. Install the `hve-core` or `hve-base` plugin. The VS Code extension does not carry canvases, and VS Code picks up a plugin that the Copilot CLI installed. See [Copilot Plugin](methods/cli-plugins).
 2. In VS Code, turn on `chat.canvases.enabled`, start a new local session with the Copilot harness, and send a message before you open the canvas menus.
 3. In the Copilot CLI, turn on experimental features with `--experimental` or `/experimental on`.
 4. For problems inside the canvas, such as a Not connected page, see [Troubleshooting](../rpi/rpi-workflow-canvas#troubleshooting) in the canvas guide.
@@ -132,7 +133,7 @@ The RPI Agent never opens the RPI Workflow canvas, or the canvas does not appear
 | You want everything HVE Core offers                     | The [`hve-core` plugin](methods/cli-plugins)                                                                                                             |
 | Everyone who opens a repository should get HVE Core     | [Plugin defaults](install#offer-the-plugin-to-your-team) in `.github/copilot/settings.json`                                                              |
 | You manage editor tools through the VS Code Marketplace | The [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)                                                |
-| You want selected repository-owned files                | Clone or pin HVE Core, then use `hve-core-installer`                                                                                                     |
+| You want repository-owned files                         | Clone or pin HVE Core, then invoke `/hve-setup`                                                                                                          |
 | You plan to contribute to HVE Core                      | Clone the repository and use [Developer Setup](install#developer-setup) and [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace) |
 
 ### How Do I Migrate from a Retired Identity?

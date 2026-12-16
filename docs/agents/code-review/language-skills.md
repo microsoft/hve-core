@@ -18,7 +18,7 @@ tags:
   - skills
   - coding-standards
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-14
 ms.topic: how-to
 estimated_reading_time: 8
 ---
@@ -79,52 +79,22 @@ Origin comes from each skill's source label or location. The perspective doesn't
 | No applicable instructions or skills      | Recorded as unavailable standards evidence. It doesn't count as a standards pass           |
 | Production telemetry emitters             | Reviewed with `telemetry-foundations` and its semantic conventions, without invented names |
 
-## Built-in skills
+## Built-in workflow instructions and repository standards
 
-The `coding-standards` collection ships one language skill. Additional language skills follow the same pattern and can be contributed to the repository or authored independently.
+HVE Core retired its generic language coding-standard instructions (Bash, Bicep,
+C#, PowerShell, Python, Rust, Terraform, and TypeScript) because modern models
+already cover general language idioms. Instead, HVE Core ships eight focused
+workflow and governance instructions (`copilot-tracking`,
+`copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`,
+`writing-style`, `telemetry-overlay`, and `vex-standards`), while each
+repository supplies its own project-specific conventions through
+`.github/instructions/` or Workspace-origin skills under
+`.github/skills/coding-standards/`.
 
-### python-foundational
-
-| Field      | Value                                                                                                         |
-|------------|---------------------------------------------------------------------------------------------------------------|
-| Origin     | Bundled hve-core baseline; a repository copy named `python-foundational` takes precedence as Workspace origin |
-| Applies to | `.py` files in the change                                                                                     |
-| Sections   | 7 high-signal checklist sections                                                                              |
-| Maturity   | Experimental                                                                                                  |
-
-The python-foundational skill covers:
-
-| Section                                | What it checks                                                                                           |
-|----------------------------------------|----------------------------------------------------------------------------------------------------------|
-| Closed Sets & Enum Identity            | `StrEnum` for fixed option sets, boundary parsing, and identity (`is`) comparisons                       |
-| Typed Models & Data Flow               | Typed models over `dict[str, Any]`, attribute access over string keys, typed values for dynamic mappings |
-| Seams, Dependency Injection & Dispatch | `Protocol` seams for collaborators, typed registries for runtime dispatch, no speculative wrappers       |
-| Validation Boundaries & Internal Data  | Pydantic `BaseModel` validated once at boundaries without mirror dataclasses; frozen internal models     |
-| Tooling & Mechanical Enforcement       | Exclusive `uv` usage, Ruff formatting/linting, and project type checking (`ty`, `pyright`, `mypy`)       |
-| Boundary-Focused Testing               | In-memory `Protocol` fakes over `mock.patch`; asserting observable outputs and state transitions         |
-| Change Scope & Proportionality         | Scoped diffs, avoiding over-engineering, and verifying hooks/protocols before flagging dead code         |
-
-Findings from this skill cite `python-foundational` and the checklist criterion they apply.
-
-## Built-in instructions
-
-The coding-standards collection also includes language instruction files. Copilot applies them when it generates or edits matching files, and the standards perspective reads the ones that apply to the changed files as review criteria.
-
-| Language   | Instruction files                                        | Applies to                                                                   |
-|------------|----------------------------------------------------------|------------------------------------------------------------------------------|
-| Bash       | `bash.instructions.md`                                   | `**/*.sh`                                                                    |
-| Bicep      | `bicep.instructions.md`                                  | `**/*.bicep`, `**/*.bicepparam`, `**/bicep/**`                               |
-| C#         | `csharp.instructions.md`, `csharp-tests.instructions.md` | `**/*.cs`                                                                    |
-| PowerShell | `powershell.instructions.md`, `pester.instructions.md`   | `**/*.ps1`, `**/*.psm1`, `**/*.psd1`; Pester rules apply to `**/*.Tests.ps1` |
-| Python     | `uv-projects.instructions.md`                            | `**/*.py`, `**/*.ipynb`                                                      |
-| Rust       | `rust.instructions.md`, `rust-tests.instructions.md`     | `**/*.rs`                                                                    |
-| Terraform  | `terraform.instructions.md`                              | `**/*.tf`, `**/*.tfvars`, `**/terraform/**`                                  |
-| TypeScript | `typescript-doc-comments.instructions.md`                | `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`                                |
-
-Instructions apply passively to every matching file. Skills load on demand when the standards perspective selects them. When both cover the same language, keep them consistent.
+Instructions apply passively to every matching file. Skills load on demand when the standards perspective selects them. When both cover the same language or framework in your repository, keep them consistent.
 
 > [!TIP]
-> When you author a new language skill, check the matching instruction files for contradictions. A mismatch creates a generate-then-flag loop, where Copilot writes code that the standards perspective then flags.
+> When you author a repository language skill, check your repository's matching instruction files for contradictions. A mismatch creates a generate-then-flag loop, where Copilot writes code that the standards perspective then flags.
 
 ## Authoring a custom skill
 
@@ -132,17 +102,14 @@ You extend the standards perspective by creating a `SKILL.md` file under `.githu
 
 ### Skill stacking
 
-Skills stack. When a Python change is reviewed, the perspective might load both `python-foundational` from hve-core and `python-enterprise` from your repository. Findings from every loaded skill appear in the same report, and each cites the skill and criterion that produced it.
+Skills stack. When a Python change is reviewed, the perspective can combine your repository's language skill (`python-enterprise`) with a framework skill (`api-standards`). Findings from every loaded skill appear in the same report, and each cites the skill and criterion that produced it.
 
 ```mermaid
 flowchart TD
   accTitle: Skill stacking
-  accDescr: The standards perspective combines installed HVE Core skills with repository-specific skills and reports findings that cite the skill that produced each one.
-  subgraph "hve-core (installed)"
-    A["python-foundational<br/>SKILL.md"]
-  end
-
+  accDescr: The standards perspective combines applicable repository instructions with workspace-specific language and framework skills and reports findings that cite the source behind each one.
   subgraph "Your repository"
+    A["Repository instructions<br/>.github/instructions/"]
     B["python-enterprise<br/>SKILL.md"]
     C["react-standards<br/>SKILL.md"]
   end
@@ -225,9 +192,9 @@ displayed inside this example.
 
 ## Enterprise scenarios
 
-### Overlay company standards on built-in skills
+### Overlay company standards across repositories
 
-A financial services team installs the `coding-standards` collection and adds `.github/skills/coding-standards/woodgrove/python-finserv/SKILL.md` with checks for audit logging, PII handling, and approved cryptographic libraries. The standards perspective loads both `python-foundational` and `python-finserv` for every Python change, and each finding cites the skill it came from.
+A financial services team adds `.github/skills/coding-standards/woodgrove/python-finserv/SKILL.md` with checks for audit logging, PII handling, and approved cryptographic libraries, alongside shared repository instructions under `.github/instructions/`. The standards perspective loads both for every Python change, and each finding cites the exact skill or instruction it came from.
 
 ### Add coverage for an unsupported language
 
@@ -239,17 +206,16 @@ A frontend team authors `.github/skills/coding-standards/northwind/react-standar
 
 ## Reference
 
-| Resource                        | Path                                                                                     |
-|---------------------------------|------------------------------------------------------------------------------------------|
-| python-foundational skill       | `.github/plugins/sdlc/skills/coding-standards/python-foundational/SKILL.md`              |
-| Standards perspective reference | `.github/plugins/base/skills/coding-standards/code-review/references/standards.md`       |
-| Review contract                 | `.github/plugins/base/skills/coding-standards/code-review/references/review-contract.md` |
-| Standards output guidance       | [Code Review Standards Output Format](../../templates/standards-review-output-format.md) |
-| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format.md)                |
-| Engineering fundamentals        | `docs/templates/engineering-fundamentals.md`                                             |
-| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills.md)                                 |
-| Contributing skills             | [Contributing: Skills](../../contributing/skills.md)                                     |
-| HVE Core plugin manifest        | `plugin.json`                                                                            |
+| Resource                        | Path                                                                                  |
+|---------------------------------|---------------------------------------------------------------------------------------|
+| Standards perspective reference | `plugins/base/skills/code-review/references/standards.md`                             |
+| Review contract                 | `plugins/base/skills/code-review/references/review-contract.md`                       |
+| Standards output guidance       | [Code Review Standards Output Format](../../templates/standards-review-output-format) |
+| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                |
+| Engineering fundamentals        | `docs/templates/engineering-fundamentals.md`                                          |
+| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                 |
+| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                     |
+| HVE Core plugin manifest        | `plugin.json`                                                                         |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -215,7 +215,7 @@ function normalizeRelativeSource(source) {
 }
 
 function isOptInPlugin(entry) {
-  if (normalizeRelativeSource(entry.source) === '.github/plugins/experimentation') {
+  if (normalizeRelativeSource(entry.source) === 'plugins/experimentation') {
     return true;
   }
   if (entry.name === 'hve-experimentation') {

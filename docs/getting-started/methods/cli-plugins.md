@@ -29,7 +29,7 @@ Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick
 
 * Your team needs a pinned version → [Git Submodule](submodule)
 * Your repository should own and customize its copy → [Copy HVE Core Into Your Repository](../install#copy-hve-core-into-your-repository)
-* You want Marketplace release channels → [VS Code Extension](extension)
+* You need attested release packages or a Marketplace release channel → [VS Code Extension](extension)
 
 ## Prerequisites
 
@@ -75,24 +75,50 @@ copilot plugin install hve-core@hve-core
 
 VS Code also picks up plugins that Copilot CLI installs, so a CLI install covers both clients.
 
-For just Git workflows, pull and merge requests, multi-platform backlogs, documentation, and coding standards, use `copilot plugin install hve-delivery@hve-core` **instead**. Installing a topic does not install its recommended companions. Installing All alongside a topic can make bare skill names ambiguous.
+For Git workflows, pull and merge requests, multi-platform backlogs, documentation, and investigation only, use `copilot plugin install hve-delivery@hve-core` **instead**. Installing a focused plugin does not install its recommended companions.
+
+Do not combine All (`hve-core`) with any of the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), because shared bare skill names can become ambiguous. Opt-in `hve-experimentation` is excluded from All and can coexist with either All or core focused plugins.
 
 ## Update an Installed Plugin
 
 In VS Code, select **Check for and Apply Updates** on the **Plugins** page of the Agent Customizations editor, or run **Chat: Update Plugins**.
 
-In Copilot CLI, refreshing the marketplace catalog and updating the installed plugin are separate actions. Because the registration tracks `main`, refresh the catalog first:
+In Copilot CLI, follow this sequence to upgrade safely:
 
-```bash
-copilot plugin marketplace update hve-core
-copilot plugin update hve-core@hve-core
-```
+1. Inventory existing marketplace aliases and plugin selections across both user scope (`~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json` and `.github/copilot/settings.local.json`):
+
+   ```bash
+   copilot plugin marketplace list
+   copilot plugin list
+   ```
+
+2. Refresh the marketplace catalog first, then update each selected plugin:
+
+   ```bash
+   copilot plugin marketplace update hve-core
+   copilot plugin update hve-core@hve-core
+   ```
+
+   If you use focused plugins (or opt-in `hve-experimentation`), update each selected plugin by name, such as `copilot plugin update hve-base@hve-core` or `copilot plugin update hve-experimentation@hve-core`.
+
+> [!WARNING]
+> Never use `copilot plugin marketplace remove --force` as a normal upgrade. It uninstalls every plugin selection from that marketplace without a restoration plan.
 
 After an update, run **Developer: Reload Window** in VS Code so new chat sessions pick up changed instructions.
 
 ## Replace an Earlier Registration
 
-If you registered a release-channel or tag ref, such as `microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`, remove that registration and register the repository again to follow `main`. The `release/prerelease` and `release/stable` branches hold extension release history and are not supported plugin sources, and a tag ref stays fixed at that tag:
+If you registered a release-channel or tag ref, such as
+`microsoft/hve-core#release/stable` or `microsoft/hve-core#hve-core-v<version>`,
+replace that registration so you follow `main`. The `release/prerelease` and
+`release/stable` branches hold extension release history and are not supported
+plugin sources, and a tag ref stays fixed at that tag. Some Copilot CLI versions
+(such as `0.0.407`) reject a `#ref` suffix on the marketplace source, so
+registrations on those client versions always follow the default branch, `main`.
+
+Before removing the old registration, inventory every installed plugin from that marketplace alias across user scope (`copilot plugin list`, `~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`) so you have a complete restoration plan.
+
+Then remove the obsolete registration, add `microsoft/hve-core`, and reinstall each recorded plugin (mapping any retired focused plugins such as `hve-sdlc`, `hve-project-planning`, or `hve-sdlc-security` to their replacements):
 
 ```bash
 copilot plugin marketplace remove hve-core --force
@@ -100,11 +126,9 @@ copilot plugin marketplace add microsoft/hve-core
 copilot plugin install hve-core@hve-core
 ```
 
-In some Copilot CLI versions, `--force` also uninstalls plugins installed from that marketplace. Check `copilot plugin marketplace remove --help` for your version.
-
 If you previously registered or installed a retired package identity, the
 [retired package identities](../package-migration#retired-package-identities)
-section of the migration guide maps each retired extension, command, skill, and
+section of the migration guide maps each retired focused plugin, extension, command, skill, and
 agent to its replacement.
 
 ## Install From a Clone or Branch
@@ -150,32 +174,34 @@ Add `--disable-published` during `install` if you already have published `hve-co
 
 Direct local-path installation (`copilot plugin install ./path`, or **Chat: Install Plugin from Source** and the `+` button under **Plugins** in VS Code's Agent Customizations editor) is less suited for active development. Copilot CLI has deprecated direct local-path installs, and this route copies plugin files into `~/.copilot/installed-plugins/_direct/` instead of loading live edits from your checkout.
 
-For a Git URL, VS Code clones the repository and installs the plugin. A plugin installed from source in VS Code can be updated or uninstalled, but not enabled or disabled. [Peer Directory Clone](peer-clone) walks through setting up a clone that sits next to your project.
+For a Git URL, VS Code clones the repository and installs the plugin. A plugin installed from source in VS Code can be updated or uninstalled, but not enabled or disabled. For a fixed local copy, check out a reviewed tag in your clone before installing from source. A fixed local checkout stays at that ref until you check out another ref and differs from an attested Marketplace VSIX release. [Peer Directory Clone](peer-clone) walks through setting up a clone that sits next to your project.
 
 For a remote branch catalog, register `microsoft/hve-core#<branch-or-commit>` in a separate CLI profile and browse the `hve-core` marketplace. To check a local topic **without installing it**, start outside the checkout and run:
 
 ```bash
-copilot --plugin-dir /absolute/path/to/hve-core/.github/plugins/delivery skill list --json
+copilot --plugin-dir /absolute/path/to/hve-core/plugins/delivery skill list --json
 ```
 
-Check `source: "plugin"` and its path. Point `--plugin-dir` at the repository root to test All. VS Code uses separate workspace location settings inside the `hve-core` checkout; those settings do not configure the standalone CLI.
+Check `source: "plugin"` and its path. Point `--plugin-dir` at the repository root to test All. VS Code uses separate workspace location settings inside the `hve-core` checkout, and those settings do not configure the standalone CLI.
 
 ## Plugin Contents
 
-| Component    | Loaded by Copilot | Description                                                                                     |
-|--------------|-------------------|-------------------------------------------------------------------------------------------------|
-| Agents       | Yes               | Custom chat agents for specialized workflows                                                    |
-| Skills       | Yes               | Self-contained skill packages, including the RPI phase entry points                             |
-| Instructions | Host-dependent    | Rule files with `applyTo` scopes; installation alone does not demonstrate automatic application |
-| Canvases     | VS Code           | Interactive panels such as the RPI Workflow canvas and the Session Log                          |
+| Component    | Loaded by Copilot   | Description                                                                                                                                |
+|--------------|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| Agents       | Yes                 | Guard-isolated specialist subagents dispatched by skills                                                                                   |
+| Skills       | Yes                 | Consolidated domain skills, including `/rpi` and `/code-review`                                                                            |
+| Instructions | Host-dependent      | Rule files with `applyTo` scopes. Installation alone does not demonstrate automatic application                                            |
+| Canvases     | VS Code / CLI / App | Interactive panels: RPI Workflow (`hve-core-rpi-workflow`), Code Review (`hve-core-code-review`), and Session Log (`hve-core-session-log`) |
 
-Each marketplace choice resolves to a different directory with its own `plugin.json`. All points to the repository root. Its manifest draws from the same sources as the focused manifests; there are no copied topic payloads or plugin archives.
+Each marketplace choice resolves to a different directory with its own `plugin.json`. All points to the repository root. Its manifest draws from the same sources as the focused manifests, with no copied topic payloads or plugin archives.
 
 ## Limitations
 
 * The registration follows `main`. It has no PreRelease or Stable channel and no published-release assurance.
-* Installing the plugin next to another route, such as the extension or a declared clone, lists each agent more than once. Keep one route.
-* In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi`.
+* Installer-level version pinning is not supported by VS Code plugin install steps, `copilot plugin install`, or `copilot plugin update`. Some Copilot CLI versions (such as `0.0.407`) reject a `#ref` suffix on marketplace sources, and any branch catalog or local tag checkout carries no release attestation.
+* For a pinned source checkout, use the [Git Submodule](submodule) method. For attested Marketplace release channels, install the [VS Code extension](extension), whose publish workflow verifies build-provenance attestations before uploading each channel's current release (the extension follows the current release of its selected channel rather than pinning an older version).
+* Installing the plugin next to another route, such as the extension or a declared clone, lists each skill and subagent more than once. Keep one route.
+* In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi` (for All) or `/hve-base:rpi` (for `hve-base`).
 
 ## Using Skills After Installation
 
@@ -183,34 +209,35 @@ After you install the plugin, its skills, instructions, and guard-isolated subag
 
 ### Invoking Skills
 
-Invoke HVE Core workflows directly from the default chat mode via slash commands (or let Copilot trigger model-invocable skills automatically):
+Invoke HVE Core workflows directly from the default chat mode via slash commands, or let Copilot trigger model-invocable skills automatically:
 
-| Workflow      | VS Code (`hve-core`)      | Copilot CLI      | Behavior                                                                 |
-|---------------|---------------------------|------------------|--------------------------------------------------------------------------|
-| RPI lifecycle | `/hve-core:rpi`           | `/rpi`           | Runs one phase (research, plan, implement, review, etc.) or full session |
-| Code review   | `/hve-core:code-review`   | `/code-review`   | Runs functional code review with optional Code Review canvas             |
-| Git workflow  | `/hve-core:git-workflow`  | `/git-workflow`  | Handles commits, PRs/MRs, merge prep, and GitLab CLI tasks               |
-| Documentation | `/hve-core:documentation` | `/documentation` | Audits, authors, and validates documentation                             |
+| Workflow      | VS Code (`hve-core` / focused)                             | Copilot CLI      | Behavior                                                                                                                                          |
+|---------------|------------------------------------------------------------|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| RPI lifecycle | `/hve-core:rpi` or `/hve-base:rpi`                         | `/rpi`           | Runs one phase (`phase=research`, `plan`, `implement`, `review`, `refine`, `critique`, `challenge`, `walkthrough`) or full session (`phase=full`) |
+| Code review   | `/hve-core:code-review` or `/hve-base:code-review`         | `/code-review`   | Runs standalone functional code review with optional Code Review canvas (`hve-core-code-review`)                                                  |
+| HVE Setup     | `/hve-core:hve-setup` or `/hve-base:hve-setup`             | `/hve-setup`     | Guides installation, repository adoption, gitignore, and MCP setup                                                                                |
+| Git workflow  | `/hve-core:git-workflow` or `/hve-delivery:git-workflow`   | `/git-workflow`  | Handles commits, PRs/MRs, merge prep, Azure Pipelines builds, and GitLab CLI tasks                                                                |
+| Documentation | `/hve-core:documentation` or `/hve-delivery:documentation` | `/documentation` | Audits, detects drift in, authors, and validates documentation                                                                                    |
 
-Five distributable skills set `disable-model-invocation: true`: `investigation` (formal outage triage and RCA) plus the four opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+Twenty-one of the 26 distributable skills are model-invocable. Five distributable skills set `disable-model-invocation: true`: `investigation` (formal outage triage and RCA) plus the four opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
 This blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents so only direct human `/slash` commands or `.agent.md` `skills:` preloads load them.
 All other core plugin skills keep model invocation enabled so both interactive and delegated workflows can invoke them directly.
 For manual-only skill status in Copilot CLI, see [github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).
 
 ### Example: Research Workflow
 
-Invoke the `/rpi` skill directly for a single phase or a coordinated session:
+Invoke `/rpi phase=research` for a single research phase (or `/rpi phase=full` for a full resumable lifecycle with the RPI Workflow canvas `hve-core-rpi-workflow`):
 
 ```text
-> /rpi research topic="API authentication patterns"
+> /rpi phase=research API authentication patterns for REST APIs
 [Skill executes the research phase and creates a research document]
 ```
+
+In VS Code with the `hve-core` plugin installed, use `/hve-core:rpi phase=research` (or `/hve-base:rpi phase=research` with `hve-base`).
 
 Continue with follow-up questions in the same session:
 
 ```text
-> What are common API authentication patterns for REST APIs?
-[Research conversation continues]
 > How do OAuth2 and API keys compare for microservices?
 [Follow-up within same session context]
 ```

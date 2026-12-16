@@ -34,14 +34,12 @@ description: "Reviews pull request changes for style, correctness, and security 
 
 More complex agents add `tools`, `skills`, `model`, and invocation fields such as `user-invocable` and `disable-model-invocation`. See the [Frontmatter Reference](#frontmatter-reference) section for the complete field set.
 
-Agent files live in `.github/agents/{package-id}/`. Subagents go in a `subagents/` subdirectory within their package folder. Copilot discovers `.github/agents` at any folder depth, so these folders need no settings:
+In a consumer repository, agent files live under `.github/agents/`. Copilot discovers `.github/agents` at any folder depth, so these folders need no settings (in HVE Core itself, distributable guard-isolated subagents live directly under `plugins/<pkg>/agents/` with a flat layout):
 
 ```text
 .github/agents/
-├── contoso/
-│   ├── code-reviewer.agent.md
-│   └── subagents/
-│       └── security-checker.agent.md
+├── code-reviewer.agent.md
+└── security-checker.agent.md
 ```
 
 ## Loading Skills and Instructions
@@ -81,7 +79,7 @@ Walk through improving the current Security Assessor subagent using `hve-builder
 ### Step 1: Identify the target and requirements
 
 ```text
-Security Assessor target: .github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md
+Security Assessor target: plugins/trust-and-safety/agents/security-assessor.agent.md
 Requirements: Preserve its read-only tool scope (`search`, `read`), return-only contract,
 and structured findings/report payload format.
 ```
@@ -90,7 +88,7 @@ and structured findings/report payload format.
 
 ```text
 Use hve-builder with mode=improve and
-targets=.github/plugins/trust-and-safety/agents/security/subagents/security-assessor.agent.md.
+targets=plugins/trust-and-safety/agents/security-assessor.agent.md.
 Preserve its existing capability-bearing frontmatter and read-only review contract.
 ```
 
@@ -302,8 +300,7 @@ model: GPT-6 Sol (copilot)
 The [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration) defines `model` as `string` for GitHub.com, the Copilot CLI, and supported IDEs, and HVE Core's frontmatter schema accepts only a string.
 Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array of fallback models with `model: Expected string, received array` and dropped the agent, so a single value is the portable choice.
 
-Omit `model` unless the agent needs a stable Medium or Low profile; High-responsibility agents inherit the user's selection. Low, such as `GPT-6 Luna (copilot)`, fits bounded, literal, mechanical execution, and Medium, such as `GPT-6 Sol (copilot)`, fits semantic discovery, authoring, or calibrated review. Resolve current model names from GitHub's Copilot model documentation rather than copying them from another agent.
-Accepted models are those in `scripts/linting/model-catalog.json` whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate.
+Omit `model` on reusable `.agent.md` subagents so callers route by live subagent tool options at dispatch time (host and explicit user restrictions first, live tool options next, task complexity last). When an agent genuinely needs a fixed model, select a current model from the live Copilot model list rather than copying one from another agent.
 
 `reasoning-effort` sets the reasoning effort for the agent's model. Omit it to let a value from the dispatcher, the session, or the model default apply.
 

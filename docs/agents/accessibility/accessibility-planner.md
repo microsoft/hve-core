@@ -14,7 +14,7 @@ tags:
   - agents
   - accessibility
 author: Microsoft
-ms.date: 2026-12-06
+ms.date: 2026-12-14
 ms.topic: concept
 estimated_reading_time: 7
 ---
@@ -117,12 +117,11 @@ See [Cross-Planner Integration](../../getting-started/cross-planner-integration.
 
 ## Related Files
 
-| File type    | Location                                                                                                                                                           |
-|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Agent        | `.github/agents/accessibility/accessibility-planner.agent.md`                                                                                                      |
-| State schema | `scripts/linting/schemas/accessibility-state.schema.json`                                                                                                          |
-| Skill        | `.github/skills/accessibility/accessibility/SKILL.md`                                                                                                              |
-| Instructions | `.github/instructions/accessibility/accessibility-identity.instructions.md` and `.github/instructions/accessibility/accessibility-license-posture.instructions.md` |
+| File type    | Location                                                                                                                                                          |
+|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skill        | `plugins/trust-and-safety/skills/accessibility/SKILL.md`                                                                                                          |
+| State schema | `scripts/linting/schemas/accessibility-state.schema.json`                                                                                                         |
+| References   | `plugins/trust-and-safety/skills/accessibility/references/planning-identity.md` and `plugins/trust-and-safety/skills/accessibility/references/license-posture.md` |
 
 The instructions directory contains only the identity and license-posture guidance files. Per-phase planner guidance for framework selection, capture coaching, impact assessment, and backlog handoff loads on demand through the consolidated accessibility skill.
 

@@ -115,6 +115,26 @@ Describe 'Get-FileTypeInfo' -Tag 'Unit' {
         }
     }
 
+    Context 'Focused plugin artifacts' {
+        It 'Classifies a flat plugin <Kind> without treating nested docs as documentation' -ForEach @(
+            @{ Kind = 'agent'; RelativePath = 'plugins/base/agents/helper.agent.md'; Property = 'IsAgent' }
+            @{ Kind = 'instruction'; RelativePath = 'plugins/base/instructions/helper.instructions.md'; Property = 'IsInstruction' }
+            @{ Kind = 'skill reference'; RelativePath = 'plugins/base/skills/helper/docs/guide.md'; Property = $null }
+        ) {
+            $filePath = Join-Path $script:TempTestDir $RelativePath
+            New-Item -ItemType Directory -Path (Split-Path $filePath -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $filePath -Value 'test'
+
+            $result = Get-FileTypeInfo -File (Get-Item $filePath) -RepoRoot $script:TempTestDir
+
+            $result.IsGitHub | Should -BeTrue
+            $result.IsDocsFile | Should -BeFalse
+            if ($Property) {
+                $result.$Property | Should -BeTrue
+            }
+        }
+    }
+
     Context 'Prompt files' {
         It 'Identifies *.prompt.md as prompt file' {
             $filePath = Join-Path $script:TempTestDir '.github/prompts/build.prompt.md'
@@ -1440,6 +1460,19 @@ Content
             $parseErrors | Should -BeNullOrEmpty
             $defaultValue | Should -Match ([regex]::Escape("'docs/docusaurus/playwright-report/**'"))
             $defaultValue | Should -Match ([regex]::Escape("'docs/docusaurus/test-results/**'"))
+        }
+
+        It 'Does not exclude focused plugin source files by default' {
+            $scriptAst = [System.Management.Automation.Language.Parser]::ParseFile(
+                $scriptPath,
+                [ref]$null,
+                [ref]$null
+            )
+            $excludeParameter = $scriptAst.ParamBlock.Parameters | Where-Object {
+                $_.Name.VariablePath.UserPath -eq 'ExcludePaths'
+            }
+
+            $excludeParameter.DefaultValue.Extent.Text | Should -Not -Match ([regex]::Escape("'plugins/**'"))
         }
 
         It 'Matches glob pattern with double asterisk for relative paths' {

@@ -5,31 +5,29 @@
 
 <#
 .SYNOPSIS
-    Synchronizes root plugin.json and focused .github/plugins/<pkg>/plugin.json manifests.
+    Synchronizes root plugin.json and focused plugins/<pkg>/plugin.json manifests.
 
 .DESCRIPTION
     Derives the root All plugin manifest and every focused manifest under
-    .github/plugins/<pkg>/plugin.json from git-tracked files under the
-    .github artifact discovery root. Inclusion is a closed path-and-license
-    classification:
+    plugins/<pkg>/plugin.json from git-tracked files under the plugins/
+    artifact discovery root. Inclusion is a closed path-and-license classification:
 
-    - agents/<package>/**/*.agent.md
-    - prompts/<package>/**/*.prompt.md
-    - instructions/<package>/**/*.instructions.md
-    - skills/<package>/<skill>/SKILL.md, unless the parsed top-level license
+    - plugins/<package>/agents/<name>.agent.md
+    - plugins/<package>/prompts/<name>.prompt.md
+    - plugins/<package>/instructions/<name>.instructions.md
+    - plugins/<package>/skills/<skill>/SKILL.md, unless the parsed top-level license
       carries a noncommercial qualifier
-    - extensions/<package>/<extension>/extension.mjs, declared through the
-      package container folder (.github/extensions/<package>) that holds the
-      extension folders
+    - plugins/<package>/extensions/<extension>/extension.mjs, declared through
+      the extensions container plugins/<package>/extensions
 
-    Repository-root artifacts, which have no package segment, are excluded.
-    Opt-in plugins (such as .github/plugins/experimentation or plugins tagged
+    Repository-maintainer artifacts under .github/ are excluded.
+    Opt-in plugins (such as plugins/experimentation or plugins tagged
     with the opt-in or experimental keyword) are excluded from root plugin.json
     and VS Code extension packaging while still synced and validated against
     the tracked distributable inventory.
 
     Paths are unique and ordinal-sorted, root manifest metadata is preserved,
-    focused plugin manifests under .github/plugins/<pkg>/ derive metadata from
+    focused plugin manifests under plugins/<pkg>/ derive metadata from
     .github/plugin/marketplace.json, and versions follow the root package.json.
     The extensions field is emitted only when at least one extension container
     exists. The manifest declares no hooks: hooks support was removed with the
@@ -69,7 +67,8 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'PluginCatalog.psm1') -Force
 
-$script:ArtifactRoot = '.github'
+$script:ArtifactRoot = 'plugins'
+$script:InspectedRoot = @($script:ArtifactRoot, '.github')
 $script:PluginManifestFile = 'plugin.json'
 $script:RequiredPluginMetadata = @('plugin.json', 'README.md', 'LICENSE')
 $script:ManifestMetadataKey = @('author', 'homepage', 'repository', 'license', 'keywords')
@@ -109,12 +108,11 @@ function Get-TrackedPluginIndex {
         [string]$RepoRoot
     )
 
-    $output = & git -C $RepoRoot ls-files -s -z --full-name -- $script:ArtifactRoot $script:RequiredPluginMetadata ':(glob)**/plugin.json'
+    $output = & git -C $RepoRoot ls-files -s -z --full-name -- $script:InspectedRoot $script:RequiredPluginMetadata ':(glob)**/plugin.json'
     if ($LASTEXITCODE -ne 0) {
         throw "git ls-files failed with exit code $LASTEXITCODE in $RepoRoot"
     }
 
-    $prefix = "$script:ArtifactRoot/"
     $paths = @()
     $violations = @()
     $mode = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
@@ -125,16 +123,13 @@ function Get-TrackedPluginIndex {
 
         $path = $Matches['Path']
         $mode[$path] = $Matches['Mode']
-        if (-not $path.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
-            continue
-        }
-
-        $relativePath = $path.Substring($prefix.Length)
         if ($Matches['Mode'] -eq '120000') {
-            $violations += "Tracked plugin path is a symbolic link: $relativePath"
+            $violations += "Tracked plugin path is a symbolic link: $path"
             continue
         }
-        $paths += $relativePath
+        if ($path.StartsWith("$script:ArtifactRoot/", [System.StringComparison]::Ordinal)) {
+            $paths += $path
+        }
     }
 
     return [ordered]@{
@@ -147,13 +142,13 @@ function Get-TrackedPluginIndex {
 function Get-TrackedPluginFile {
     <#
     .SYNOPSIS
-        Lists git-tracked files under the artifact discovery root.
+        Lists git-tracked distributable files under the plugins discovery root.
 
     .PARAMETER RepoRoot
         Root directory of the repository.
 
     .OUTPUTS
-        [string[]] Artifact-root-relative forward-slash paths.
+        [string[]] Repository-relative forward-slash paths.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -243,13 +238,13 @@ function Test-NoncommercialLicense {
 function Test-ManagedFocusedPlugin {
     <#
     .SYNOPSIS
-        Indicates whether a catalog source is a managed focused plugin under .github/plugins/.
+        Indicates whether a catalog source is a managed focused plugin under plugins/.
 
     .PARAMETER Source
         Repository-relative plugin source path.
 
     .OUTPUTS
-        [bool] True when the source matches .github/plugins/<pkg>.
+        [bool] True when the source matches plugins/<pkg>.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -260,7 +255,7 @@ function Test-ManagedFocusedPlugin {
     )
 
     $normalized = (($Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
-    return [bool]($normalized -cmatch '^\.github/plugins/[^/]+$')
+    return [bool]($normalized -cmatch '^plugins/[^/]+$')
 }
 
 function Test-OptInPlugin {
@@ -269,7 +264,7 @@ function Test-OptInPlugin {
         Indicates whether a plugin is opt-in and excluded from root All and VSIX membership.
 
     .DESCRIPTION
-        Matches the experimentation plugin root (.github/plugins/experimentation),
+        Matches the experimentation plugin root (plugins/experimentation),
         the hve-experimentation plugin name, or any catalog locator declaring the
         opt-in or experimental keyword.
 
@@ -295,7 +290,7 @@ function Test-OptInPlugin {
     )
 
     $normalized = (($Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
-    if ($normalized -ceq '.github/plugins/experimentation') {
+    if ($normalized -ceq 'plugins/experimentation') {
         return $true
     }
 
@@ -335,7 +330,7 @@ function Get-OptInPluginSource {
     )
 
     $sources = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
-    [void]$sources.Add('.github/plugins/experimentation')
+    [void]$sources.Add('plugins/experimentation')
 
     if ($null -ne $Catalog -and $Catalog.Contains('Entries')) {
         foreach ($entry in @($Catalog['Entries'])) {
@@ -361,7 +356,7 @@ function Get-PluginComponentSet {
         Root directory of the repository.
 
     .PARAMETER TrackedPath
-        Prevalidated artifact-root-relative tracked paths.
+        Prevalidated repository-relative tracked paths.
 
     .PARAMETER ExcludeSource
         Optional repository-relative plugin source roots whose components are
@@ -392,13 +387,10 @@ function Get-PluginComponentSet {
         $TrackedPath = Get-TrackedPluginFile -RepoRoot $RepoRoot
     }
 
-    $artifactPrefix = "$script:ArtifactRoot/"
     $excludedPrefixes = @(foreach ($source in $ExcludeSource) {
             if ([string]::IsNullOrWhiteSpace($source)) { continue }
             $normalized = (($source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
-            if ($normalized.StartsWith($artifactPrefix, [System.StringComparison]::Ordinal)) {
-                $normalized.Substring($artifactPrefix.Length) + '/'
-            }
+            $normalized + '/'
         })
 
     $agents = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
@@ -419,29 +411,28 @@ function Get-PluginComponentSet {
             continue
         }
 
-        # A topic preserves the collection layout; the declared path retains its real root.
-        switch -Regex ($path -creplace '^plugins/[^/]+/', '') {
-            '^agents/[^/]+/.+\.agent\.md$' { [void]$agents.Add($path); continue }
-            '^prompts/[^/]+/.+\.prompt\.md$' { [void]$commands.Add($path); continue }
-            '^instructions/[^/]+/.+\.instructions\.md$' { [void]$rules.Add($path); continue }
-            '^skills/[^/]+/[^/]+/SKILL\.md$' {
-                $license = Get-SkillLicense -Path (Join-Path $RepoRoot $script:ArtifactRoot $path)
+        switch -Regex ($path) {
+            '^plugins/[^/]+/agents/(?:.+/)?[^/]+\.agent\.md$' { [void]$agents.Add($path); continue }
+            '^plugins/[^/]+/prompts/[^/]+\.prompt\.md$' { [void]$commands.Add($path); continue }
+            '^plugins/[^/]+/instructions/[^/]+\.instructions\.md$' { [void]$rules.Add($path); continue }
+            '^plugins/[^/]+/skills/[^/]+/SKILL\.md$' {
+                $license = Get-SkillLicense -Path (Join-Path $RepoRoot $path)
                 if (-not (Test-NoncommercialLicense -License $license)) {
-                    [void]$skills.Add("$script:ArtifactRoot/$($path -replace '/SKILL\.md$', '')")
+                    [void]$skills.Add(($path -replace '/SKILL\.md$', ''))
                 }
                 continue
             }
-            '^extensions/[^/]+/[^/]+/extension\.mjs$' {
-                [void]$extensions.Add("$script:ArtifactRoot/$($path -replace '/[^/]+/extension\.mjs$', '')")
+            '^plugins/[^/]+/extensions/[^/]+/extension\.mjs$' {
+                [void]$extensions.Add(($path -replace '/[^/]+/extension\.mjs$', ''))
                 continue
             }
         }
     }
 
     return [ordered]@{
-        agents     = @($agents | ForEach-Object { "$script:ArtifactRoot/$_" })
-        commands   = @($commands | ForEach-Object { "$script:ArtifactRoot/$_" })
-        rules      = @($rules | ForEach-Object { "$script:ArtifactRoot/$_" })
+        agents     = @($agents)
+        commands   = @($commands)
+        rules      = @($rules)
         skills     = @($skills)
         extensions = @($extensions)
     }
@@ -456,7 +447,7 @@ function Get-FocusedPluginComponentSet {
         Full component inventory from Get-PluginComponentSet.
 
     .PARAMETER Source
-        Repository-relative plugin source path (for example .github/plugins/base).
+        Repository-relative plugin source path (for example plugins/base).
 
     .OUTPUTS
         [System.Collections.Specialized.OrderedDictionary] Source-relative

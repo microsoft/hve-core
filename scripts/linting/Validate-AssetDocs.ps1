@@ -175,8 +175,10 @@ function Get-AssetDocSourcePath {
         Maps an asset documentation page to its would-be source asset path.
     .DESCRIPTION
         Reverses the deterministic docs/reference path convention for agent,
-        prompt, instruction, and skill pages. Skill results are directory paths;
-        other kinds are file paths. Returns null for non-asset pages.
+        prompt, instruction, and skill pages. The plugin package segment is a
+        wildcard because flat reference pages do not encode that segment. Skill
+        results are directory paths; other kinds are file paths. Returns null for
+        non-asset pages.
     .PARAMETER DocPath
         Repo-relative asset documentation page path.
     .OUTPUTS
@@ -196,10 +198,10 @@ function Get-AssetDocSourcePath {
     $kind = $Matches['kind']
     $remainder = $Matches['remainder']
     switch ($kind) {
-        'agents' { return ".github/agents/$remainder.agent.md" }
-        'prompts' { return ".github/prompts/$remainder.prompt.md" }
-        'instructions' { return ".github/instructions/$remainder.instructions.md" }
-        'skills' { return ".github/skills/$remainder" }
+        'agents' { return "plugins/*/agents/$remainder.agent.md" }
+        'prompts' { return "plugins/*/prompts/$remainder.prompt.md" }
+        'instructions' { return "plugins/*/instructions/$remainder.instructions.md" }
+        'skills' { return "plugins/*/skills/$remainder" }
     }
 }
 
@@ -261,11 +263,16 @@ function Test-AssetDocOrphanChanged {
         if ([string]::Equals($normalized, $DocPath, [System.StringComparison]::Ordinal)) {
             return $true
         }
-        if ($sourcePath -and [string]::Equals($normalized, $sourcePath, [System.StringComparison]::Ordinal)) {
+        $pluginSourcePattern = $sourcePath
+        $legacySourcePath = if ($sourcePath) { $sourcePath -replace '^plugins/\*/', '.github/' }
+        if ($sourcePath -and ([string]::Equals($normalized, $sourcePath, [System.StringComparison]::Ordinal) -or
+                $normalized -like $pluginSourcePattern -or
+                [string]::Equals($normalized, $legacySourcePath, [System.StringComparison]::Ordinal))) {
             return $true
         }
-        if ($sourcePath -and $sourcePath.StartsWith('.github/skills/', [System.StringComparison]::Ordinal) -and
-            $normalized.StartsWith("$sourcePath/", [System.StringComparison]::Ordinal)) {
+        if ($sourcePath -and $sourcePath.StartsWith('plugins/*/skills/', [System.StringComparison]::Ordinal) -and
+            ($normalized -like "$pluginSourcePattern/*" -or
+                $normalized.StartsWith("$legacySourcePath/", [System.StringComparison]::Ordinal))) {
             return $true
         }
     }

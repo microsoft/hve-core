@@ -3,7 +3,7 @@
 
 # Validate-SkillStructure.ps1
 #
-# Purpose: Validates the structural integrity of skill directories under .github/skills/
+# Purpose: Validates the structural integrity of repository and focused-plugin skills.
 # Author: HVE Core Team
 #
 # .PARAMETER OutputPath
@@ -75,7 +75,7 @@ function Get-SkillFrontmatter {
     [hashtable] Parsed frontmatter key-value pairs, or $null if no valid frontmatter is found.
 
     .EXAMPLE
-    $fm = Get-SkillFrontmatter -Path '/repo/.github/skills/my-skill/SKILL.md'
+    $fm = Get-SkillFrontmatter -Path '/repo/plugins/base/skills/my-skill/SKILL.md'
     $fm['name']  # 'my-skill'
     #>
     [CmdletBinding()]
@@ -249,7 +249,7 @@ function Test-SecurityModelStructure {
     [string[]] Conformance errors (empty when the file conforms).
 
     .EXAMPLE
-    $errs = Test-SecurityModelStructure -Path '/repo/.github/plugins/delivery/skills/backlog/backlog/SECURITY.md' -RelativePath 'backlog/backlog'
+    $errs = Test-SecurityModelStructure -Path '/repo/plugins/delivery/skills/backlog/SECURITY.md' -RelativePath 'backlog'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -304,7 +304,7 @@ function Get-SkillScriptFile {
     [System.IO.FileInfo[]] Shipped non-test script files.
 
     .EXAMPLE
-    $scripts = Get-SkillScriptFile -Directory (Get-Item '.github/plugins/base/skills/rpi/rpi')
+    $scripts = Get-SkillScriptFile -Directory (Get-Item 'plugins/base/skills/rpi')
     #>
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo[]])]
@@ -444,7 +444,7 @@ function Test-SkillSecurityClassification {
     [string[]] Classification errors (empty when the skill conforms).
 
     .EXAMPLE
-    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi/rpi' -Classification $entries -RelativePath '.github/plugins/base/skills/rpi/rpi'
+    $errs = Test-SkillSecurityClassification -Directory $dir -SkillKey 'rpi' -Classification $entries -RelativePath 'plugins/base/skills/rpi'
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -648,7 +648,7 @@ function Test-SkillDirectory {
     [PSCustomObject] Validation result with SkillName, SkillPath, IsValid, Errors, and Warnings.
 
     .EXAMPLE
-    $dir = Get-Item '.github/plugins/planning/skills/media/presentation-media-production'
+    $dir = Get-Item 'plugins/planning/skills/presentation-media-production'
     $result = Test-SkillDirectory -Directory $dir -RepoRoot '/repo'
     #>
     [CmdletBinding()]
@@ -1030,7 +1030,7 @@ function Invoke-SkillStructureValidation {
 
         $skillRoots = @(Join-Path $repoRoot $SkillsPath)
         if ($SkillsPath -eq '.github/skills') {
-            $skillRoots += @(Get-Item -Path (Join-Path $repoRoot '.github/plugins/*/skills') -ErrorAction SilentlyContinue |
+            $skillRoots += @(Get-Item -Path (Join-Path $repoRoot 'plugins/*/skills') -ErrorAction SilentlyContinue |
                 Select-Object -ExpandProperty FullName)
         }
 

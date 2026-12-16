@@ -69,34 +69,63 @@ dependencies available.
 
 ## Dependency audit coverage
 
-`npm run audit:npm` audits the root, documentation, workflow validator and
-independently locked Marketplace publisher. `npm run audit:npm:publisher`
-checks only the publisher lock with the shared `audit-ci.json` policy; it does
-not require enabling publisher install hooks or publishing an extension.
+`npm run audit:npm` audits all 11 locked npm roots: the repository root,
+`docs/docusaurus`, `scripts/linting/workflow-validator`,
+`scripts/extension/marketplace-publisher`,
+`plugins/planning/skills/presentation-media-production/templates/deck`,
+`plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y`,
+`slides/hve-updates`, `slides/rai-planner`, `slides/rpi-with-hve`, `evals`
+(`audit:npm:evals`), and
+`plugins/trust-and-safety/skills/accessibility/scripts/scanner_npm`
+(`audit:npm:scanner`). Each root has an individual `audit:npm:*` script using
+the shared `audit-ci.json` policy. The accessibility scanner installs
+`@axe-core/cli` from its committed lockfile with `npm ci --ignore-scripts` and
+uses an operator-provided ChromeDriver on PATH instead of unlocked `npx`
+resolution. `npm run audit:npm:publisher` checks only the publisher lock and
+does not publish an extension.
 
-The local `npm run audit:pip` command discovers Python skill and scanner
-tool projects. PR validation uses separate audit-only Python discovery to cover
-scanner tool projects without adding them to the lightweight Python lint/test
-matrices. Discovery converts only native directory separators. A literal
-backslash in a Linux directory name is rejected, not rewritten into another
-project's path.
+The local `npm run audit:pip` command discovers Python skill and scanner tool
+projects across the repository. In CI, `pr-validation.yml` selects affected
+Python projects for `pip-audit` through `scripts/ci/Select-ChangedWork.ps1` in
+`change-range` (falling back to full mode when ranges are unavailable or on full
+runs), without adding scanner tool projects to lightweight lint or unit-test
+matrices unless selected. Discovery converts only native directory separators.
+A literal backslash in a Linux directory name is rejected, not rewritten into
+another project's path.
 
 Both Python audit entry points export with `uv export --locked`, including uv's
 default `dev` group, and use the OSV vulnerability service with pip resolution
-disabled for the already pinned requirements. A stale lock, failed export or
-empty dependency export stops the audit before scanning; temporary exports are
-removed on failure. The local command does not apply per-project ignore files,
-while reusable CI auditing reads `pip-audit-known-vulnerabilities.txt`.
+disabled for the already pinned requirements. A stale lock, failed export, or
+empty dependency export stops the audit before scanning, and temporary exports
+are removed on failure. The local command does not apply per-project ignore
+files, while reusable CI auditing reads `pip-audit-known-vulnerabilities.txt`.
 Configured npm audits apply the shared allowlist. Report unfiltered findings
 separately from policy passes.
 
-Publisher compatibility checks need a separate restore at
-`scripts/extension/marketplace-publisher`, using the exact Node version in
-`.node-version`. Its `.npmrc` disables lifecycle scripts by default. Only after
-explicit approval for that root, run
-`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts=false`
-to enable the native hooks required by the production preparation path.
-That permission does not authorize credentials, signing or publication.
+Publisher compatibility checks use a separate script-disabled restore at
+`scripts/extension/marketplace-publisher` with the exact Node version in
+`.node-version`:
+
+```bash
+npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+```
+
+The publisher toolchain requires no lifecycle scripts, so its `.npmrc` keeps
+`ignore-scripts=true`. Before Azure sign-in, `extension-marketplace-publish.yml`
+checks the extracted tree digest against
+`scripts/extension/marketplace-publisher/toolchain.sha256` on protected `main`,
+and `pr-validation.yml` invokes reusable `publisher-toolchain-digest.yml` after
+`osv-lockfile-gate` when publisher files, runtime pins, or consuming workflows
+change. After updating the publisher lockfile, recompute the digest on Linux
+x64 and verify it against the committed file:
+
+```bash
+bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher
+bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher \
+  --expected scripts/extension/marketplace-publisher/toolchain.sha256
+```
+
+That local digest check does not authorize credentials, signing, or publication.
 
 ## Python skill test baselines on Windows and Linux
 
@@ -111,7 +140,7 @@ this dependency install; ordinary unit tests do not require provisioning
 Chrome or starting NVDA.
 
 ```powershell
-Set-Location .github\plugins\security\skills\accessibility\accessibility
+Set-Location plugins\trust-and-safety\skills\accessibility
 uv sync --locked --dev
 Push-Location scripts\runtime_a11y
 $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
@@ -121,7 +150,7 @@ uv run pytest -q
 ```
 
 ```powershell
-Set-Location .github\plugins\delivery\skills\git\git-workflow\scripts\gitlab
+Set-Location plugins\delivery\skills\git-workflow\scripts\gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -133,14 +162,14 @@ prefer a separate Linux checkout for these commands: running `uv sync` or
 checkout's Windows virtual environment or Node dependencies.
 
 ```bash
-cd .github/plugins/trust-and-safety/skills/accessibility/accessibility
+cd plugins/trust-and-safety/skills/accessibility
 uv sync --locked --dev
 (cd scripts/runtime_a11y && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci)
 uv run pytest -q
 ```
 
 ```bash
-cd .github/plugins/delivery/skills/git/git-workflow/scripts/gitlab
+cd plugins/delivery/skills/git-workflow/scripts/gitlab
 uv sync --locked --dev
 uv run pytest -q
 ```
@@ -165,9 +194,9 @@ PR validation runs Node tests through one reusable lane. Discovery selects every
 directory that ships a `*.test.*` or `*.spec.*` module (`mjs`, `cjs`, or `js`)
 among these project kinds:
 
-* Skills: a directory that contains `SKILL.md` under `.github/skills/` or `.github/plugins/*/skills/`
+* Skills: a directory that contains `SKILL.md` under `.github/skills/` or `plugins/*/skills/`
 * Slide decks: a direct child of `slides/`
-* Copilot extensions and canvases: a directory under `.github/extensions/` or `.github/plugins/*/extensions/` that contains `extension.mjs`
+* Copilot extensions and canvases: a directory under `.github/extensions/` or `plugins/*/extensions/` that contains `extension.mjs`
 * The workflow validator under `scripts/linting/workflow-validator/`
 
 Each project runs `node --test` with coverage from its own directory and

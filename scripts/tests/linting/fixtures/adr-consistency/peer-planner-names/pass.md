@@ -11,11 +11,14 @@ success_criteria:
     source: README.md
 decisionMetadata:
   driverToTriggerMap:
-    Coverage of frontmatter rules: ASR-frontmatter-drift
-    Coverage of body rules: ASR-body-drift
+    Coverage of the security and responsible-ai skills: ASR-security-responsible-ai
+    Coverage of the supply-chain and architecture skills: ASR-supply-chain-architecture
 ---
 
 # 9999. Fixture base ADR
+
+This ADR references the consolidated security, responsible-ai, supply-chain, and
+architecture skills for decision validation.
 
 ## Context
 
@@ -26,8 +29,8 @@ audit passes.
 
 ## Decision Drivers
 
-* Coverage of frontmatter rules
-* Coverage of body rules
+* Coverage of the security and responsible-ai skills
+* Coverage of the supply-chain and architecture skills
 
 ## Considered Options
 
@@ -38,10 +41,10 @@ audit passes.
 
 Chosen option: Adopt registry-driven validation.
 
-| Driver                        | Adopt registry-driven validation | Keep ad-hoc reviewer checks |
-|-------------------------------|----------------------------------|-----------------------------|
-| Coverage of frontmatter rules | yes                              | partial                     |
-| Coverage of body rules        | yes                              | partial                     |
+| Driver                                               | Adopt registry-driven validation | Keep ad-hoc reviewer checks |
+|------------------------------------------------------|----------------------------------|-----------------------------|
+| Coverage of the security and responsible-ai skills   | yes                              | partial                     |
+| Coverage of the supply-chain and architecture skills | yes                              | partial                     |
 
 ### Consequences
 
@@ -65,7 +68,7 @@ Chosen option: Adopt registry-driven validation.
 
 ## Confirmation
 
-A focused pytest suite confirms each rule fires; the validator emits machine-readable JSON for CI.
+A focused pytest suite confirms each rule fires. The validator emits machine-readable JSON for CI.
 
 ## More Information
 
