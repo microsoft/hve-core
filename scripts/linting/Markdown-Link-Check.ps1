@@ -206,8 +206,6 @@ function Get-MarkdownTarget {
                 Where-Object { $_ -like '*.md' } |
                 Where-Object { $prefix -eq '' -or $_.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) } |
                 Where-Object { $_ -notlike 'scripts/tests/*fixtures/*' } |
-                # Generated output; 490 of its 504 markdown files symlink to sources already checked.
-                Where-Object { $_ -notlike 'plugins/*' } |
                 Where-Object { $null -eq $changedSet -or $changedSet.Contains($_) }
 
             if ($trackedFiles) {

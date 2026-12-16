@@ -49,7 +49,7 @@ on:
 
         gate_script="$(mktemp)"
         if ! gh api -H "Accept: application/vnd.github.raw" \
-             "repos/${REPO_SLUG}/contents/.github/plugins/trust-and-safety/skills/security/supply-chain/scripts/vex_gate.py" \
+             "repos/${REPO_SLUG}/contents/plugins/trust-and-safety/skills/supply-chain/scripts/vex_gate.py" \
              > "$gate_script" 2>/dev/null || [ ! -s "$gate_script" ]; then
           echo "VEX gate module unavailable; proceeding."
           exit 0
@@ -75,16 +75,13 @@ timeout-minutes: 20
 if: >-
   needs.pre_activation.outputs.vex_gate_result == 'success'
 
-imports:
-  - ../plugins/trust-and-safety/skills/security/supply-chain/SKILL.md
-
 checkout:
   sparse-checkout: |
     .github/copilot-instructions.md
-    .github/plugins/trust-and-safety/agents/security/subagents/cve-reachability-assessor.agent.md
-    .github/plugins/trust-and-safety/instructions/security/
+    plugins/trust-and-safety/agents/cve-reachability-assessor.agent.md
+    plugins/trust-and-safety/instructions/
     .github/instructions/content-policy-citation.instructions.md
-    .github/plugins/trust-and-safety/skills/security/supply-chain/
+    plugins/trust-and-safety/skills/supply-chain/
     security/vex/
     scripts/
     extension/
@@ -149,13 +146,14 @@ commit author is the accountable author of record, never the agent.
 
 ## Instruction Priority
 
-Follow the Workflow section below as the sole drafting procedure. The imported
-`supply-chain` skill, its `references/vex/` files, `CVE Reachability Assessor`
-guidance, and VEX standards instructions provide domain knowledge only: OpenVEX
-schema, status logic, evidence thresholds, confidence routing, and licensing
-posture. Ignore any interactive planning or posture-review orchestration from
-the imported files; this workflow drafts VEX statuses from an existing finding
-set non-interactively.
+Follow the Workflow section below as the sole drafting procedure. Read
+`plugins/trust-and-safety/skills/supply-chain/SKILL.md`, its
+`references/vex/` files, `plugins/trust-and-safety/agents/cve-reachability-assessor.agent.md`,
+and `plugins/trust-and-safety/instructions/vex-standards.instructions.md` from
+the checked-out workspace for domain knowledge only: OpenVEX schema, status
+logic, evidence thresholds, confidence routing, and licensing posture. Ignore
+any interactive planning or posture-review orchestration from those files; this
+workflow drafts VEX statuses from an existing finding set non-interactively.
 
 ## Workflow
 
@@ -164,8 +162,9 @@ set non-interactively.
    findings table to obtain the list of vulnerability IDs, aliases, affected
    packages, and current VEX status.
 
-2. **Load the canonical rules.** Read the OpenVEX skill and the VEX generation
-   and standards instructions referenced by the imported `supply-chain` skill. Honor the
+2. **Load the canonical rules.** Read `plugins/trust-and-safety/skills/supply-chain/SKILL.md`
+   and the VEX generation and standards instructions under
+   `plugins/trust-and-safety/instructions/`. Honor the
    document mutation contract for `security/vex/hve-core.openvex.json` and the
    forbidden-transition rules.
 
@@ -216,7 +215,7 @@ set non-interactively.
 
 9. **Open one pull request.** Emit a single `create-pull-request` safe output.
    Populate the PR body from the scaffold at
-   `.github/plugins/trust-and-safety/skills/security/supply-chain/assets/pr-body-scaffold.yml`: render the
+   `plugins/trust-and-safety/skills/supply-chain/assets/pr-body-scaffold.yml`: render the
    summary, the evidence checklist, and one CVE assessment block per finding
    (from `cve_assessment_template`) recording the drafted status, confidence
    band, code-citation evidence, upstream-bump issue link or reviewer filing

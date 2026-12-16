@@ -8,19 +8,19 @@ Follow [AGENTS.md](../AGENTS.md) for repository layout, priority rules, local-sa
 
 ## Cross-Kind Artifact Mechanics
 
-The Copilot agent harness does not load `#file:` directives; artifacts reach each other by name:
+The Copilot agent harness does not load `#file:` directives. Artifacts reach each other by name:
 
 * **Startup skill preload:** List skills an agent needs immediately in its `skills:` frontmatter so the harness preloads their bodies.
 * **On-demand skill activation:** List `skill` in `tools` and activate skills by name only when needed.
-* **Path-specific instructions:** Copilot applies scoped `.instructions.md` files only after a matching file is read or edited; read required instructions by name before deciding on edits.
+* **Path-specific instructions:** Copilot applies scoped `.instructions.md` files only after a matching file is read or edited. Read required instructions by name before deciding on edits.
 * **Bundled skill assets:** Link scripts, references, and templates inside a skill using paths relative to the skill root.
 * **Subagent isolation:** Subagents receive no custom instructions. A subagent gets its rules exclusively from its own body, preloaded skills, or its parent's dispatch prompt.
 
 ## Rare Subagents & Model Routing
 
 * Keep dedicated `.agent.md` subagent files rare (use them only when isolation, restricted tools, or distinct persona boundaries are required).
-* Group package subagents under `<plugin>/agents/<category>/subagents/` and dispatch them by their `name` value.
-* Explicitly pass `model`, `reasoning_effort`, and `context_tier` (defaulting to the latest models in the calling model's family exposed by the subagent tool) when dispatching subagents; see `hve-builder.instructions.md`.
+* Group package subagents under `plugins/<pkg>/agents/` and dispatch them by their `name` value.
+* Follow one subagent parameter precedence: host and explicit user restrictions first, live subagent tool options next (defaulting to the latest models in the calling model's family), and task complexity last. Pass supported `model`, `reasoning_effort`, and `context_tier` fields when permitted, and never infer an unavailable model or silently weaken isolation. See `hve-builder.instructions.md`.
 
 ## Copilot Tracking Workspace
 

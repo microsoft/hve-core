@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Agent Systems Catalog"
 pagination_label: Agent Systems Catalog
 author: Microsoft
-ms.date: 2026-11-06
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - github copilot
@@ -29,24 +29,22 @@ hve-core organizes specialized agents into functional groups. Each group combine
 | [Data Science](#data-science)             | 5        | Medium      | Data Science                                                                                                                   |
 | Experimental                              | 2        | Medium      | Experiment Designer                                                                                                            |
 | DevOps Quality                            | 1        | High        | Planned                                                                                                                        |
-| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/.github/agents/hve-core/documentation.agent.md) |
+| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) |
 | Infrastructure                            | 1        | Very High   | Planned                                                                                                                        |
 | [Design Thinking](#design-thinking)       | 2        | High        | Active                                                                                                                         |
 
 ## RPI Orchestration
 
-The Research, Plan, Implement, Review methodology separates complex tasks into specialized phases. RPI Agent coordinates `rpi-research`, `rpi-plan`, `rpi-implement`, and `rpi-review` through durable artifacts. The self-contained `rpi-challenger` skill complements the lifecycle by challenging a confirmed subject through adaptive skeptical questions. See the [RPI Documentation](../rpi/) for the full guide.
+The Research, Plan, Implement, Review methodology separates complex tasks into specialized phases. The consolidated `/rpi` skill coordinates `phase=research`, `phase=plan`, `phase=implement`, `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, `phase=walkthrough`, and full resumable lifecycles (`phase=full`) through durable `.copilot-tracking/` artifacts and the optional RPI Workflow canvas (`hve-core-rpi-workflow`). See the [RPI Documentation](../rpi/) for the full guide.
 
 ## Code Review
 
-Code Review runs through the `code-review` skill, from the `/code-review` command or the Code Review agent. It reviews a pull request, branch comparison, commit, local changes, or selected code against one captured snapshot with the functional, standards, accessibility, security, and readiness perspectives.
-Small reviews run inline, and larger independent work runs as parallel subagents. Depth (basic, standard, or comprehensive) sets how far each perspective traces the change. You get a report you can edit, and posting to a pull request needs your consent. See the [Code Review Documentation](code-review/) for usage guides and skill authoring.
+Code Review runs through the `/code-review` skill. It reviews a pull request, branch comparison, commit, local changes, or selected code against one captured snapshot, running functional review (`functional`, `standards`, `readiness`) by default and strictly opt-in non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`) only when explicitly requested.
+Small reviews run inline, and larger independent work runs as parallel subagents. Depth (`basic`, `standard`, or `comprehensive`) sets how far each perspective traces the change. You get a human-editable `review.md` report, and posting to a pull request requires your explicit consent. See the [Code Review Documentation](code-review/) for usage guides and canvas details.
 
 ## Backlog Management
 
-Automates work discovery, triage, sprint planning, task planning, and execution across Azure DevOps, GitHub, and Jira. One set of workflows serves all three: the commands resolve which tracker backs the workspace at runtime, so there is no per-platform variant to choose.
-
-`backlog-plan` covers the read-only half and `backlog-execute` covers every tracker mutation, gated by three-tier autonomy, dry-run preview, and content sanitization. The Backlog Manager agent orchestrates both across a longer session, and the Functional Planner agent converts a PRD into a planned hierarchy. See the [Backlog Management Documentation](backlog/README.md) for workflow guides and per-platform differences.
+Automates work discovery, triage, sprint planning, task planning, and execution across Azure DevOps, GitHub, and Jira through the `/backlog` skill. One workflow serves all three trackers by resolving the active tracker at runtime, gated by read-only planning modes, three-tier autonomy, dry-run preview, and content sanitization. See the [Backlog Management Documentation](backlog/README.md) for workflow guides and per-platform differences.
 
 ### Azure DevOps Delivery Workflows
 
@@ -96,12 +94,12 @@ Guides teams through a six-phase responsible AI assessment planning workflow cov
 
 ## Design Thinking
 
-The Design Thinking agents provide AI-assisted coaching through a nine-method, three-space framework for human-centered design.
+The `/design-thinking` skill provides AI-assisted coaching through a nine-method, three-space framework for human-centered design alongside the nine-module learning curriculum and optional FigJam or Figma export.
 
-| Agent               | Purpose                                                      |
-|---------------------|--------------------------------------------------------------|
-| `dt-coach`          | Coaches teams through all 9 DT methods with session tracking |
-| `dt-learning-tutor` | Teaches DT curriculum with exercises and assessments         |
+| Mode / Capability   | Purpose                                                       |
+|---------------------|---------------------------------------------------------------|
+| Coaching            | Guides teams through all 9 DT methods with session tracking   |
+| Learning curriculum | Teaches the 9-module DT curriculum with exercises and reviews |
 
 ---
 

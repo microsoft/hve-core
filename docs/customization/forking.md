@@ -2,7 +2,7 @@
 title: Forking and Extending HVE Core
 description: Fork HVE Core to create a fully customized prompt engineering framework with upstream sync and Copilot-assisted adaptation
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - forking
@@ -105,13 +105,12 @@ need the full set, distribute the fork as a plugin, as described in
 
 ### 2. Copilot Paths
 
-Agents, skills, and instructions live in package folders under `.github/agents/`,
-`.github/skills/`, and `.github/instructions/`. Copilot discovers them at any
-folder depth, so you can reorganize the package folders to match your
-organization's team topology or domain boundaries without changing any settings.
-Keep each artifact inside a package folder, because files placed directly in
-`.github/agents/`, `.github/instructions/`, or `.github/skills/` stay out of the
-plugin. Run `npm run plugin:sync` to reflect the new paths in root `plugin.json`.
+Distributable agents, skills, instructions, and extensions live in flat plugin
+directories under `plugins/<pkg>/` (`agents/`, `instructions/`, `skills/`,
+`extensions/`). Repository-maintainer-only files directly under
+`.github/{agents,instructions,skills,extensions}/` stay out of the plugin
+manifests and VSIX. Run `npm run plugin:sync` to reflect added or moved paths
+in root `plugin.json` and every focused `plugins/<pkg>/plugin.json`.
 
 ### 3. MCP Servers
 

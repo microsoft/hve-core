@@ -37,6 +37,13 @@ jobs:
           & scripts/linting/Test-ArtifactPathPortability.ps1
         continue-on-error: true
 
+      - name: Validate artifact notices
+        id: artifact-notices
+        shell: pwsh
+        run: |
+          & scripts/linting/Test-ArtifactNotices.ps1 -OutputPath logs/artifact-notices-results.json
+        continue-on-error: true
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -44,6 +51,7 @@ jobs:
           name: ai-artifact-results
           path: |
             logs/artifact-path-portability-results.json
+            logs/artifact-notices-results.json
           retention-days: 30
           if-no-files-found: ignore
 
@@ -51,8 +59,9 @@ jobs:
         if: >-
           always() &&
           !inputs.soft-fail &&
-          steps.artifact-portability.outcome == 'failure'
+          (steps.artifact-portability.outcome == 'failure' ||
+          steps.artifact-notices.outcome == 'failure')
         shell: pwsh
         run: |
-          Write-Error "AI artifact validation found violations; check uploaded results for details."
+          Write-Error "AI artifact validation found violations. Check uploaded results for details."
           exit 1

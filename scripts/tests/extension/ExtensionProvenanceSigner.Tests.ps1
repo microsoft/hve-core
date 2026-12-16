@@ -2,17 +2,16 @@
 # Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
-$script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-    Select-Object -First 1).Source
-$script:SkipShellFixtureTests = -not $script:BashCommand
-if (-not $script:SkipShellFixtureTests) {
-    & $script:BashCommand -c 'command -v jq >/dev/null' 2>$null
-    $script:SkipShellFixtureTests = $LASTEXITCODE -ne 0
-}
-
 BeforeAll {
-    $script:BashCommand = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1).Source
+    Import-Module (Join-Path $PSScriptRoot '../Helpers/WorkflowShellHelpers.psm1') -Force
+    $script:ShellEnv = Get-WorkflowShellEnvironment -RequiredTools @('jq')
+    $script:BashCommand = $script:ShellEnv.BashPath
+    $script:GnuShimDir = if ($script:ShellEnv.BashPath) {
+        New-GnuToolShimDirectory -ShellEnvironment $script:ShellEnv
+    }
+    else {
+        $null
+    }
     $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     $script:SignerPath = Join-Path $script:RepositoryRoot '.github/workflows/extension-provenance-signer.yml'
     $script:SignerText = Get-Content -LiteralPath $script:SignerPath -Raw -Encoding utf8
@@ -92,7 +91,24 @@ BeforeAll {
                 if ($LASTEXITCODE -ne 0) {
                     throw 'Unable to make fixture commands executable'
                 }
-                $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$PATH"; bash ./step.sh' 2>&1
+                $PreviousShimEnv = [Environment]::GetEnvironmentVariable('HVE_GNU_SHIM_DIR')
+                try {
+                    if ($script:GnuShimDir) {
+                        $env:HVE_GNU_SHIM_DIR = Format-UnixPathForBash -Path $script:GnuShimDir
+                        $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$HVE_GNU_SHIM_DIR:$PATH"; bash ./step.sh' 2>&1
+                    }
+                    else {
+                        $Output = & $script:BashCommand -c 'source ./environment.sh; export PATH="$PWD/bin:$PATH"; bash ./step.sh' 2>&1
+                    }
+                }
+                finally {
+                    if ($null -ne $PreviousShimEnv) {
+                        $env:HVE_GNU_SHIM_DIR = $PreviousShimEnv
+                    }
+                    else {
+                        Remove-Item -Path Env:HVE_GNU_SHIM_DIR -ErrorAction SilentlyContinue
+                    }
+                }
                 return [pscustomobject]@{
                     ExitCode = $LASTEXITCODE
                     Output   = [string]::Join("`n", [string[]]@($Output))
@@ -220,7 +236,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
     It 'Has one caller pinned to the merged signer revision' {
         $Callers = @(Get-ChildItem -LiteralPath (Join-Path $script:RepositoryRoot '.github/workflows') -Filter '*.yml' |
                 Where-Object { $_.FullName -ne $script:SignerPath } |
-                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@fc6017fd30d827d1fcc2182235709190435a44f3\s+# snapshot-20261207\s*$')
+                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@a2f0596280bff57996c534091194cbc92e73a472\s+# snapshot-20261215\s*$')
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
     }
@@ -290,7 +306,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         [string]$script:Signer['jobs']['package']['permissions']['contents'] | Should -BeExactly 'read'
         $PackageText = Get-SignerStepText -JobName 'package'
         $PackageText | Should -Match 'actions/checkout@'
-        $PackageText | Should -Match 'npm ci --ignore-scripts=false'
+        $PackageText | Should -Match 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts'
+        $PackageText | Should -Not -Match 'npm ci --ignore-scripts=false'
         $PackageText | Should -Match 'Package-Extension\.ps1'
         $PackageText | Should -Match 'Generate dependency SBOM|anchore/sbom-action@'
 
@@ -298,6 +315,46 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             (Get-SignerStepText -JobName $Job) |
                 Should -Not -Match 'actions/checkout@|npm ci|Package-Extension\.ps1|Prepare-Extension\.ps1|\.\/\.github\/actions\/'
         }
+    }
+
+    It 'Installs only the packaging toolchain with lifecycle scripts disabled' {
+        $PackageSteps = @($script:Signer['jobs']['package']['steps'])
+        $Installs = @($PackageSteps | Where-Object { ([string]$_['run']) -match '(^|\s)npm ci(\s|$)' })
+        $Installs | Should -HaveCount 1
+        [string]$Installs[0]['run'] |
+            Should -BeExactly 'npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts'
+        Test-Path -LiteralPath (
+            Join-Path $script:RepositoryRoot 'scripts/extension/marketplace-publisher/package-lock.json'
+        ) | Should -BeTrue
+    }
+
+    It 'Disables the PowerShell module cache in the package job' {
+        $Setup = @($script:Signer['jobs']['package']['steps'] |
+                Where-Object { [string]$_['name'] -eq 'Setup PowerShell modules' })
+        $Setup | Should -HaveCount 1
+        [string]$Setup[0]['uses'] | Should -BeExactly '$/.github/actions/setup-ps-modules'
+        [string]$Setup[0]['with']['enable-cache'] | Should -BeExactly 'false'
+    }
+
+    It 'Checks the toolchain digest before packaging and binds archive verification before SBOM' {
+        $Steps = @($script:Signer['jobs']['package']['steps'])
+        $Names = [string[]]@($Steps | ForEach-Object { [string]$_['name'] })
+        $Digest = $Names.IndexOf('Verify packaging toolchain digest')
+        $Verify = $Names.IndexOf('Verify packaged files match source')
+        $Digest | Should -BeGreaterOrEqual 0
+        $Digest | Should -BeLessThan $Names.IndexOf('Package extension')
+        $Names.IndexOf('Resolve packaged VSIX') | Should -BeLessThan $Verify
+        $Verify | Should -BeLessThan $Names.IndexOf('Generate per-VSIX SBOM')
+        [string]$Steps[$Digest]['run'] |
+            Should -Match 'publisher-toolchain-digest\.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain\.sha256'
+        [string]$Steps[$Verify]['run'] |
+            Should -Match 'Test-ExtensionArchiveMembership\.ps1'
+        [string]$Steps[$Verify]['run'] |
+            Should -Match '-ExpectedCommitSha \$env:SOURCE_SHA'
+        [string]$Steps[$Verify]['run'] |
+            Should -Match '-ReleaseMode'
+        [string]$Steps[$Verify]['env']['SOURCE_SHA'] |
+            Should -BeExactly '${{ github.sha }}'
     }
 
     It 'Binds the event-default checkout to the authorized source before execution' {
@@ -369,17 +426,19 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $script:ImmutableRuleset = '{"id":102,"name":"release-tags-immutable","target":"tag","source_type":"Repository","source":"microsoft/hve-core","enforcement":"active","current_user_can_bypass":"never","bypass_actors":[],"conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"},{"type":"non_fast_forward"}]}'
         }
 
-        It 'Accepts the exact Release App, release, containment, and governance state' -Skip:$script:SkipShellFixtureTests {
+        It 'Accepts the exact Release App, release, containment, and governance state' {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
             $Result.ExitCode | Should -Be 0
         }
 
-        It 'Rejects invalid <Name> identity or caller input before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> identity or caller input before packaging' -ForEach @(
             @{ Name = 'actor'; Key = 'EVENT_ACTOR'; Value = 'octocat'; Error = 'expected Release App principal' }
             @{ Name = 'source'; Key = 'INPUT_SOURCE_REF'; Value = '2222222222222222222222222222222222222222'; Error = 'immutable release event identity' }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Environment = @{} + $script:AuthorizationEnvironment
             $Environment[$Key] = $Value
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
@@ -389,10 +448,11 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match $Error
         }
 
-        It 'Rejects invalid <Name> release discovery before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> release discovery before packaging' -ForEach @(
             @{ Name = 'absent release'; Releases = '[]'; Error = 'Exact draft release identity' }
             @{ Name = 'malformed release pages'; Releases = '{"malformed":true}'; Error = 'malformed response' }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset `
@@ -401,7 +461,8 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match $Error
         }
 
-        It 'Rejects a release commit outside its channel branch' -Skip:$script:SkipShellFixtureTests {
+        It 'Rejects a release commit outside its channel branch' {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $script:RulesetList `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset `
@@ -410,7 +471,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
             $Result.Output | Should -Match 'not contained in the expected release/stable branch'
         }
 
-        It 'Rejects invalid <Name> governance discovery before packaging' -Skip:$script:SkipShellFixtureTests -ForEach @(
+        It 'Rejects invalid <Name> governance discovery before packaging' -ForEach @(
             @{
                 Name = 'missing ruleset'
                 List = '[{"id":101,"name":"release-tags-creation-by-release-app"}]'
@@ -422,11 +483,18 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
                 Error = 'malformed response'
             }
         ) {
+            if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
             $Result = Invoke-ReleaseAuthorizationShellStep -Body $script:AuthorizationBody `
                 -Environment $script:AuthorizationEnvironment -RulesetList $List `
                 -CreationRuleset $script:CreationRuleset -ImmutableRuleset $script:ImmutableRuleset
             $Result.ExitCode | Should -Not -Be 0
             $Result.Output | Should -Match $Error
         }
+    }
+}
+
+AfterAll {
+    if ($script:GnuShimDir -and (Test-Path -LiteralPath $script:GnuShimDir)) {
+        Remove-Item -LiteralPath $script:GnuShimDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

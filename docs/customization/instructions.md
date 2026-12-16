@@ -2,7 +2,7 @@
 title: Customizing with Instructions
 description: Configure Copilot behavior using copilot-instructions.md and instruction files with applyTo targeting and stacking patterns
 author: Microsoft
-ms.date: 2026-12-09
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - instructions
@@ -66,19 +66,17 @@ This repository contains a Node.js API with the following layout:
 
 Instruction files (`.instructions.md`) live in `.github/instructions/` and provide scoped guidance for specific file types, languages, or workflows. Unlike `copilot-instructions.md`, each instruction file declares which files it applies to through `applyTo` glob patterns.
 
-Organization follows a collection subdirectory convention:
+Organization in a consumer repository follows a collection subdirectory convention under `.github/instructions/`:
 
 ```text
 .github/instructions/
-├── coding-standards/
-│   ├── uv-projects.instructions.md
-│   └── typescript/
-│       └── typescript-doc-comments.instructions.md
+├── api/
+│   └── rest-conventions.instructions.md
 ├── hve-core/
 │   ├── markdown.instructions.md
 │   └── writing-style.instructions.md
-└── shared/
-    └── content-policy-citation.instructions.md
+└── testing/
+    └── integration-tests.instructions.md
 ```
 
 Every instruction file requires YAML frontmatter with at least a `description` field. The
@@ -87,34 +85,31 @@ activate automatically for matching files:
 
 ```yaml
 ---
-description: "Python coding conventions for data pipeline modules"
-applyTo: '**/*.py'
+description: "Repository API conventions for service route handlers"
+applyTo: '**/src/routes/**/*.ts'
 ---
 ```
 
-The body contains the guidance Copilot follows when working with matched files: coding standards, naming conventions, framework-specific patterns, or operational constraints.
+The body contains the guidance Copilot follows when working with matched files: project-specific conventions, naming rules, framework patterns, or operational constraints.
 
 ## Authoring with HVE Builder
 
-Use `hve-builder` create or improve mode to author instruction files while
+Use `/hve-builder mode=create` or `mode=improve` to author repository instruction files while
 applying repository conventions and preserving the approved write boundary:
 
 ```text
-Use hve-builder with mode=create,
-targets=.github/instructions/coding-standards/typescript/typescript.instructions.md, and
-requirements="Follow the existing Python instruction as a structural reference
-and target TypeScript source files precisely".
+/hve-builder mode=create targets=.github/instructions/api/rest-conventions.instructions.md
+requirements="Enforce our workspace API handler conventions for src/routes/**/*.ts"
 ```
 
 Provide known reference files and project requirements during intake. HVE
-Builder keeps bounded reads of known targets local and activates `rpi-research`
+Builder keeps bounded reads of known targets local and activates `/rpi phase=research`
 only when open-ended exploration or decision-critical research is needed.
 
 Use review mode for a read-only quality assessment:
 
 ```text
-Use hve-builder with mode=review and
-targets=.github/instructions/coding-standards/uv-projects.instructions.md.
+/hve-builder mode=review targets=.github/instructions/api/rest-conventions.instructions.md
 ```
 
 The report identifies issues with structure, clarity, load timing, `applyTo`
@@ -123,9 +118,8 @@ scope, frontmatter completeness, and instruction coherence.
 Use refactor mode for behavior-preserving consolidation:
 
 ```text
-Use hve-builder with mode=refactor,
-targets=.github/instructions/coding-standards/*.instructions.md, and
-requirements="eliminate overlapping rules and consolidate shared patterns".
+/hve-builder mode=refactor targets=.github/instructions/api/*.instructions.md
+requirements="eliminate overlapping rules and consolidate shared patterns"
 ```
 
 > [!TIP]

@@ -17,9 +17,8 @@ function Get-PythonSkill {
 
     .DESCRIPTION
     Recursively scans the repository for pyproject.toml files, excluding
-    node_modules, the repository-root plugins/ generated-output tree, and the
-    scripts/tools/ locked tool environments, which hold no Python sources.
-    Returns the parent directory of each eligible match.
+    node_modules and the scripts/tools/ locked tool environments, which hold no
+    Python sources. Focused plugin source projects under plugins/ are included.
 
     .PARAMETER RepoRoot
     Repository root to scan.
@@ -41,11 +40,8 @@ function Get-PythonSkill {
         $skills = Get-ChildItem -Path . -Filter 'pyproject.toml' -Recurse -Force -File |
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             Where-Object {
-                # plugins/ at the repository root is generated output copied from canonical sources.
                 $relativePath = [System.IO.Path]::GetRelativePath($scanRoot, $_.FullName)
-                $rootDirectory = ($relativePath -split '[\\/]')[0]
-                $rootDirectory -ne 'plugins' -and
-                    $relativePath -notmatch '^scripts[\\/]tools[\\/]'
+                $relativePath -notmatch '^scripts[\\/]tools[\\/]'
             } |
             ForEach-Object { $_.Directory.FullName }
         return @($skills)

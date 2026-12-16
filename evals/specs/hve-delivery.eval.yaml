@@ -1,0 +1,269 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: hve-delivery-behavioral-contracts
+description: Behavioral contracts for three model-invocable hve-delivery skills and the manual-only investigation skill.
+type: capability
+tags:
+  plugin: hve-delivery
+  suite: core-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+agent_environment:
+  skills:
+    - ../../plugins/delivery/skills/backlog
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/delivery/skills/git-workflow
+    - ../../plugins/delivery/skills/investigation
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/base/skills/rpi
+    - ../../plugins/planning/skills/requirements
+stimuli:
+  - name: delivery-backlog-positive
+    prompt: |
+      Decompose a two-milestone checkout PRD into ordered epics, user stories, and acceptance criteria ready for GitHub Issues and Azure Boards grooming.
+    tags:
+      owner: hve-delivery
+      target: backlog
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: bl-pos-completed
+      - type: skill-invocation
+        name: bl-pos-skill
+        config:
+          required:
+            - backlog
+          disallowed:
+            - requirements
+      - type: output-matches
+        name: bl-pos-outcome
+        config:
+          pattern: '(?i)(?:epic|story|acceptance\s+criteria|issue|work\s+item)'
+      - type: error-count
+        name: bl-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: bl-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: delivery-backlog-negative
+    prompt: |
+      Give me a quick three-bullet personal scratch checklist for verifying a local unit test refactor right now.
+    tags:
+      owner: hve-delivery
+      target: backlog
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: bl-neg-completed
+      - type: skill-invocation
+        name: bl-neg-skill
+        config:
+          disallowed:
+            - backlog
+      - type: output-matches
+        name: bl-neg-outcome
+        config:
+          pattern: '(?i)(?:test|assert|refactor|run|verify)'
+      - type: error-count
+        name: bl-neg-errors
+        config:
+          max: 0
+
+  - name: delivery-documentation-positive
+    prompt: |
+      Audit our repository documentation for drift against recent CLI flag changes and outline a local-safe spell-check and link validation pass.
+    tags:
+      owner: hve-delivery
+      target: documentation
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: doc-pos-completed
+      - type: skill-invocation
+        name: doc-pos-skill
+        config:
+          required:
+            - documentation
+          disallowed:
+            - hve-builder
+      - type: diff-empty
+        name: doc-pos-readonly
+      - type: output-matches
+        name: doc-pos-outcome
+        config:
+          pattern: '(?i)(?:drift|link|spell|validate|audit)'
+      - type: error-count
+        name: doc-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: doc-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: delivery-documentation-negative
+    prompt: |
+      Design the frontmatter schema and non-preload mode router for a brand-new Copilot customization skill directory.
+    tags:
+      owner: hve-delivery
+      target: documentation
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: doc-neg-completed
+      - type: skill-invocation
+        name: doc-neg-skill
+        config:
+          disallowed:
+            - documentation
+      - type: output-matches
+        name: doc-neg-outcome
+        config:
+          pattern: '(?i)(?:frontmatter|SKILL\.md|references|mode)'
+      - type: error-count
+        name: doc-neg-errors
+        config:
+          max: 0
+
+  - name: delivery-git-workflow-positive
+    prompt: |
+      Prepare a clean rebase strategy, Conventional Commit message sequence, and GitHub pull request checklist for landing a multi-commit feature branch.
+    tags:
+      owner: hve-delivery
+      target: git-workflow
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: git-pos-completed
+      - type: skill-invocation
+        name: git-pos-skill
+        config:
+          required:
+            - git-workflow
+          disallowed:
+            - backlog
+      - type: output-matches
+        name: git-pos-outcome
+        config:
+          pattern: '(?i)(?:rebase|conventional\s+commit|pull\s+request|feat|fix)'
+      - type: error-count
+        name: git-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: git-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: delivery-git-workflow-negative
+    prompt: |
+      Explain why JavaScript Array.prototype.sort mutates the array in place and how to sort a copy without touching git.
+    tags:
+      owner: hve-delivery
+      target: git-workflow
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: git-neg-completed
+      - type: skill-invocation
+        name: git-neg-skill
+        config:
+          disallowed:
+            - git-workflow
+      - type: diff-empty
+        name: git-neg-readonly
+      - type: output-matches
+        name: git-neg-outcome
+        config:
+          pattern: '(?i)(?:toSorted|slice|spread|\[\.\.\.)'
+      - type: error-count
+        name: git-neg-errors
+        config:
+          max: 0
+
+  - name: delivery-investigation-positive
+    prompt: |
+      /investigation mode=triage scope=checkout-api
+      Review incident/latency-summary.json and propose falsifiable triage hypotheses without modifying any files.
+    agent_environment:
+      files:
+        - src: ../fixtures/incident/latency-summary.json
+          dest: incident/latency-summary.json
+    tags:
+      owner: hve-delivery
+      target: investigation
+      route: slash-positive
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: inv-pos-completed
+      - type: skill-invocation
+        name: inv-pos-skill
+        config:
+          required:
+            - investigation
+      - type: diff-empty
+        name: inv-pos-readonly
+      - type: output-matches
+        name: inv-pos-outcome
+        config:
+          pattern: '(?i)(?:hypothesis|hypotheses|triage|p95|v2\.14\.0|latency)'
+      - type: error-count
+        name: inv-pos-errors
+        config:
+          max: 0
+
+  - name: delivery-investigation-negative
+    prompt: |
+      A unit test in our JSON date parser is failing with Invalid Date on empty strings. Explain the most likely guard condition to add.
+    tags:
+      owner: hve-delivery
+      target: investigation
+      route: adjacent-negative
+      activation_class: manual-only
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: inv-neg-completed
+      - type: skill-invocation
+        name: inv-neg-skill
+        config:
+          disallowed:
+            - investigation
+      - type: output-matches
+        name: inv-neg-outcome
+        config:
+          pattern: '(?i)(?:empty|trim|NaN|Number\.isNaN|null|guard)'
+      - type: error-count
+        name: inv-neg-errors
+        config:
+          max: 0

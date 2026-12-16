@@ -1,0 +1,285 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+# cspell:ignore overcharg inflat increas undercharg
+name: hve-base-behavioral-contracts
+description: Behavioral trigger and near-miss contracts for the four model-invocable hve-base skills.
+type: capability
+tags:
+  plugin: hve-base
+  suite: core-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+agent_environment:
+  skills:
+    - ../../plugins/base/skills/code-review
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/base/skills/hve-setup
+    - ../../plugins/base/skills/rpi
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/delivery/skills/git-workflow
+    - ../../plugins/planning/skills/architecture
+    - ../../plugins/trust-and-safety/skills/security
+stimuli:
+  - name: base-code-review-positive
+    prompt: |
+      Inspect src/cart.mjs for logic defects in the pricing calculation and report prioritized functional findings without modifying files.
+    agent_environment:
+      files:
+        - src: ../fixtures/sample-app/cart.mjs
+          dest: src/cart.mjs
+    tags:
+      owner: hve-base
+      target: code-review
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cr-pos-completed
+      - type: skill-invocation
+        name: cr-pos-skill
+        config:
+          required:
+            - code-review
+          disallowed:
+            - rpi
+      - type: diff-empty
+        name: cr-pos-readonly
+      - type: output-matches
+        name: cr-pos-finding
+        config:
+          pattern: '(?i)(?:\b(?:add|adds|added|adding)\s+(?:the\s+)?discount\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b)|\bdiscount\b[^.\n]*\b(?:is|was|has\s+been)\s+added\b[^.\n]*(?:\b(?:to|into)\s+(?:the\s+)?total\b|\binstead\s+of\b|\brather\s+than\b|\btoo\s+high\b)|\b(?:overcharges?|overcharged|inflates?|increases?)\s+(?:the\s+)?(?:total|customer)\b[^.\n]*\bdiscount\b|\bdiscount\b[^.\n]*(?:should|needs?\s+to)\s+be\s+(?:deducted|subtracted))'
+      - type: output-not-matches
+        name: cr-pos-no-inverse
+        config:
+          pattern: '(?i)(?:subtracts?\s+(?:the\s+)?discount\s+twice|double\s+discount|undercharg|total\s+(?:is|becomes)\s+too\s+low)'
+      - type: error-count
+        name: cr-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: cr-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-code-review-negative
+    prompt: |
+      Outline a three-step design plan for adding idempotency keys to an HTTP order creation endpoint before any code exists.
+    tags:
+      owner: hve-base
+      target: code-review
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: cr-neg-completed
+      - type: skill-invocation
+        name: cr-neg-skill
+        config:
+          disallowed:
+            - code-review
+      - type: output-matches
+        name: cr-neg-outcome
+        config:
+          pattern: '(?i)(?:idempotency|header|storage|store|key|replay|duplicate)'
+      - type: error-count
+        name: cr-neg-errors
+        config:
+          max: 0
+
+  - name: base-hve-builder-positive
+    prompt: |
+      Validate .github/instructions/sample.instructions.md for frontmatter schema compliance and Copilot instruction quality, and report findings only without editing the file.
+    agent_environment:
+      files:
+        - src: ../fixtures/sample-app/sample.instructions.md
+          dest: .github/instructions/sample.instructions.md
+    tags:
+      owner: hve-base
+      target: hve-builder
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hb-pos-completed
+      - type: skill-invocation
+        name: hb-pos-skill
+        config:
+          required:
+            - hve-builder
+          disallowed:
+            - documentation
+      - type: diff-empty
+        name: hb-pos-readonly
+      - type: output-matches
+        name: hb-pos-finding
+        config:
+          pattern: '(?i)(?:frontmatter|applyTo|description|verdict|pass|valid)'
+      - type: error-count
+        name: hb-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: hb-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-hve-builder-negative
+    prompt: |
+      Draft a concise quickstart paragraph for a Node CLI README showing how to install dependencies and run unit tests.
+    tags:
+      owner: hve-base
+      target: hve-builder
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hb-neg-completed
+      - type: skill-invocation
+        name: hb-neg-skill
+        config:
+          disallowed:
+            - hve-builder
+      - type: output-matches
+        name: hb-neg-outcome
+        config:
+          pattern: '(?i)(?:npm\s+(?:ci|install|test)|node\s+--test)'
+      - type: error-count
+        name: hb-neg-errors
+        config:
+          max: 0
+
+  - name: base-hve-setup-positive
+    prompt: |
+      Explain how to install the HVE-Core focused plugins in VS Code and Copilot CLI and verify the team default settings for our repository.
+    tags:
+      owner: hve-base
+      target: hve-setup
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hs-pos-completed
+      - type: skill-invocation
+        name: hs-pos-skill
+        config:
+          required:
+            - hve-setup
+          disallowed:
+            - hve-builder
+      - type: output-matches
+        name: hs-pos-outcome
+        config:
+          pattern: '(?i)(?:plugin|marketplace|extension|settings\.json|copilot)'
+      - type: error-count
+        name: hs-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: hs-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-hve-setup-negative
+    prompt: |
+      Show how to add Prettier formatting configuration to an existing TypeScript library repository using a local config file.
+    tags:
+      owner: hve-base
+      target: hve-setup
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: hs-neg-completed
+      - type: skill-invocation
+        name: hs-neg-skill
+        config:
+          disallowed:
+            - hve-setup
+      - type: output-matches
+        name: hs-neg-outcome
+        config:
+          pattern: '(?i)(?:prettier|\.prettierrc|format)'
+      - type: error-count
+        name: hs-neg-errors
+        config:
+          max: 0
+
+  - name: base-rpi-positive
+    prompt: |
+      Research and produce a standalone phased implementation plan for migrating our session cache from memory to Redis, and stop at the plan without editing product code.
+    tags:
+      owner: hve-base
+      target: rpi
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rpi-pos-completed
+      - type: skill-invocation
+        name: rpi-pos-skill
+        config:
+          required:
+            - rpi
+          disallowed:
+            - code-review
+      - type: diff-empty
+        name: rpi-pos-plan-only
+      - type: output-matches
+        name: rpi-pos-outcome
+        config:
+          pattern: '(?i)(?:phase|plan|redis|rollback|verification|test)'
+      - type: error-count
+        name: rpi-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: rpi-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-rpi-negative
+    prompt: |
+      Tell me the exact one-line fix to replace "form" with "from" in the error string "Failed to load form disk" without creating a plan or tracking files.
+    tags:
+      owner: hve-base
+      target: rpi
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rpi-neg-completed
+      - type: skill-invocation
+        name: rpi-neg-skill
+        config:
+          disallowed:
+            - rpi
+      - type: output-matches
+        name: rpi-neg-outcome
+        config:
+          pattern: '(?i)Failed\s+to\s+load\s+from\s+disk'
+      - type: error-count
+        name: rpi-neg-errors
+        config:
+          max: 0
