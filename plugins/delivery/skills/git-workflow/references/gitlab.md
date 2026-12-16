@@ -90,7 +90,7 @@ Obtain explicit user confirmation before executing mutating commands (`mr-create
 | `mr-notes`          | `<mr-iid> [max]`           | List merge request notes, excluding system notes when using `--fields` |
 | `pipeline-get`      | `<pipeline-id>`            | Get one pipeline by numeric ID                                         |
 | `pipeline-run`      | `<branch-or-tag>`          | Trigger a pipeline for a branch or tag                                 |
-| `pipeline-jobs`     | `<pipeline-id>`            | List jobs for a pipeline                                               |
+| `pipeline-jobs`     | `<pipeline-id>`            | List all jobs for a pipeline across pages, up to 1,000 jobs            |
 | `job-log`           | `<job-id>`                 | Print raw log output for a job (redacted and truncated)                |
 
 ## Examples
