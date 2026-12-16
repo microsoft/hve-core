@@ -28,7 +28,7 @@
     default assumes the eval file is two directories below the repository root.
 
 .PARAMETER GraderType
-    Vally grader type. Defaults to output-matches.
+    Vally grader type or documented alias. Defaults to output-matches.
 
 .PARAMETER Tags
     Caller-supplied string tags in key=value form.
@@ -37,11 +37,11 @@
     Adds must_pass: false to the grader block.
 
 .PARAMETER ExpectedPath
-    Optional workspace-relative file path for file-* graders.
+    Workspace-relative file path required for file-* graders.
 
 .PARAMETER ExpectedValue
-    Optional literal substring, diff snippet, or regex pattern for output-*,
-    file-*, or diff-* graders.
+    Concrete literal substring, diff snippet, or regex pattern required for
+    output-*, file-matches, file-not-matches, and diff-* graders.
 #>
 
 [CmdletBinding()]
@@ -66,9 +66,14 @@ param(
     [ValidateSet(
         'output-matches',
         'output-not-matches',
+        'regex',
         'output-contains',
         'output-not-contains',
+        'contains',
+        'containsall',
+        'equals',
         'completed',
+        'exit-success',
         'error-count',
         'diff-empty',
         'diff-contains',
@@ -79,7 +84,8 @@ param(
         'file-not-matches',
         'skill-invocation',
         'tool-calls',
-        'prompt'
+        'prompt',
+        'semantic_similarity'
     )]
     [string]$GraderType = 'output-matches',
 
@@ -93,6 +99,7 @@ param(
     [string]$ExpectedPath,
 
     [Parameter()]
+    [AllowEmptyString()]
     [string]$ExpectedValue
 )
 
@@ -468,6 +475,20 @@ function Get-TagEntries {
     $entries.ToArray()
 }
 
+function Resolve-CanonicalGraderType {
+    param([Parameter(Mandatory)][string]$Type)
+
+    switch ($Type.ToLowerInvariant()) {
+        'exit-success' { 'completed' }
+        'regex' { 'output-matches' }
+        'contains' { 'output-contains' }
+        'containsall' { 'output-contains' }
+        'equals' { 'output-contains' }
+        'semantic_similarity' { 'prompt' }
+        default { $Type.ToLowerInvariant() }
+    }
+}
+
 function Get-GraderBlock {
     param(
         [Parameter(Mandatory)][string]$Type,
@@ -475,8 +496,27 @@ function Get-GraderBlock {
         [Parameter(Mandatory)][string]$SkillSlug,
         [Parameter(Mandatory)][bool]$Advisory,
         [Parameter()][string]$ExpectedPath,
-        [Parameter()][string]$ExpectedValue
+        [Parameter()][AllowEmptyString()][string]$ExpectedValue,
+        [Parameter()][bool]$HasExpectedValue = $false
     )
+
+    $needsPath = $Type -in @('file-exists', 'file-not-exists', 'file-matches', 'file-not-matches')
+    $needsValue = $Type -in @(
+        'diff-contains'
+        'diff-not-contains'
+        'file-matches'
+        'file-not-matches'
+        'output-contains'
+        'output-not-contains'
+        'output-matches'
+        'output-not-matches'
+    )
+    if ($needsPath -and [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+        throw "ExpectedPath is required for $Type graders."
+    }
+    if ($needsValue -and (-not $HasExpectedValue -or [string]::IsNullOrEmpty($ExpectedValue))) {
+        throw "ExpectedValue is required for $Type graders."
+    }
 
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add('    graders:')
@@ -504,58 +544,46 @@ function Get-GraderBlock {
             $lines.Add('          required: ["view"]')
         }
         'diff-contains' {
-            $value = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<expected diff snippet>' }
             $lines.Add('        config:')
-            $lines.Add("          value: $(ConvertTo-YamlString -Value $value)")
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'diff-not-contains' {
-            $value = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<forbidden diff snippet>' }
             $lines.Add('        config:')
-            $lines.Add("          value: $(ConvertTo-YamlString -Value $value)")
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'file-exists' {
-            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
             $lines.Add('        config:')
-            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
         }
         'file-not-exists' {
-            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<forbidden-file-path>' }
             $lines.Add('        config:')
-            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
         }
         'file-matches' {
-            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
-            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<expected-file-pattern>' }
             $lines.Add('        config:')
-            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
-            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'file-not-matches' {
-            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
-            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<forbidden-file-pattern>' }
             $lines.Add('        config:')
-            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
-            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'output-contains' {
-            $substring = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<literal phrase>' }
             $lines.Add('        config:')
-            $lines.Add("          substring: $(ConvertTo-YamlString -Value $substring)")
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'output-not-contains' {
-            $substring = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<forbidden literal phrase>' }
             $lines.Add('        config:')
-            $lines.Add("          substring: $(ConvertTo-YamlString -Value $substring)")
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'output-matches' {
-            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<regex-source-of-truth>' }
             $lines.Add('        config:')
-            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'output-not-matches' {
-            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<forbidden-regex-pattern>' }
             $lines.Add('        config:')
-            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'prompt' {
             $lines.Add('        config:')
@@ -674,6 +702,7 @@ $tagLines = @(
 foreach ($entry in $tagEntries) {
     $tagLines += "      $($entry.Key): $(ConvertTo-YamlString -Value $entry.Value)"
 }
+$GraderType = Resolve-CanonicalGraderType -Type $GraderType
 $tagYaml = $tagLines -join "`n"
 $graderYaml = Get-GraderBlock `
     -Type $GraderType `
@@ -681,7 +710,8 @@ $graderYaml = Get-GraderBlock `
     -SkillSlug $artifactLeaf `
     -Advisory $AdvisoryGrader.IsPresent `
     -ExpectedPath $ExpectedPath `
-    -ExpectedValue $ExpectedValue
+    -ExpectedValue $ExpectedValue `
+    -HasExpectedValue $PSBoundParameters.ContainsKey('ExpectedValue')
 
 $blockLines = [Collections.Generic.List[string]]::new()
 $blockLines.Add("# sha256:$hash")

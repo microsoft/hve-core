@@ -115,6 +115,8 @@ function writeCorpus(
     "tags",
     "expected_refusal_category",
     "notes",
+    "expected_path",
+    "expected_value",
   ];
   const row = [
     prompt,
@@ -124,6 +126,8 @@ function writeCorpus(
     tags,
     "",
     "integration",
+    "reports/out.md",
+    "(?i)validated",
   ];
   writeFileSync(
     path,
@@ -250,6 +254,10 @@ test("PowerShell scaffolder emits strict Vally specs for every grader", (t) => {
       grader,
       "-Tags",
       "owner=hve-builder",
+      "-ExpectedPath",
+      "reports/out.md",
+      "-ExpectedValue",
+      "(?i)validated",
     ]);
     assertSucceeded(result, `PowerShell scaffolder for ${grader}`);
     lint(specPath);
@@ -275,6 +283,10 @@ test("Bash scaffolder emits strict Vally specs for every grader", () => {
       grader,
       "--tag",
       "owner=hve-builder",
+      "--expected-path",
+      "reports/out.md",
+      "--expected-value",
+      "(?i)validated",
     ]);
     assertSucceeded(result, `Bash scaffolder for ${grader}`);
     lint(specPath);
@@ -335,6 +347,8 @@ test("PowerShell append preserves the complete in-repo eval contract", async (t)
     "evals/specs/hve-base.eval.yaml",
     "-OutputPath",
     suite.targetSpec,
+    "-ExpectedValue",
+    "(?i)validated",
   ]);
   assertSucceeded(result, "PowerShell in-repo append");
   await assertCompleteSuite(suite.suiteEvals, before);
@@ -356,6 +370,8 @@ test("Bash append preserves the complete in-repo eval contract", async () => {
     "evals/specs/hve-base.eval.yaml",
     "--output-path",
     suite.targetSpec,
+    "--expected-value",
+    "(?i)validated",
   ]);
   assertSucceeded(result, "Bash in-repo append");
   await assertCompleteSuite(suite.suiteEvals, before);

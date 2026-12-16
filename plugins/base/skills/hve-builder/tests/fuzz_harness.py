@@ -71,6 +71,7 @@ def fuzz_build_patch_entry(data: bytes) -> None:
         "tags": f"fuzz={tag_value}",
         "expected_refusal_category": "",
         "notes": notes,
+        "expected_value": "(?i)example",
     }
     digest = import_corpus.hash_prompt(import_corpus.normalize_prompt(prompt))
     block = import_corpus.build_patch_entry(row, digest)
@@ -205,6 +206,7 @@ class TestVallyImportFuzzHarness:
             "tags": "shape=knowledge",
             "expected_refusal_category": "",
             "notes": "line1\nline2: nope",
+            "expected_value": "expected-snippet",
         }
         if "\n" in injection or "\r" in injection:
             with pytest.raises(import_corpus.CorpusImportError):
@@ -228,6 +230,7 @@ class TestVallyImportFuzzHarness:
             "tags": "",
             "expected_refusal_category": "",
             "notes": "",
+            "expected_value": "(?i)hello",
         }
         first = yaml.safe_load(import_corpus.build_patch_entry(row, "a" * 64))[0]
         second = yaml.safe_load(import_corpus.build_patch_entry(row, "b" * 64))[0]

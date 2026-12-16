@@ -67,9 +67,9 @@ function Get-CandidateFiles {
             Write-Warning "Path not found: $p"
             continue
         }
-        $item = Get-Item -LiteralPath $p
+        $item = Get-Item -LiteralPath $p -Force
         if ($item.PSIsContainer) {
-            Get-ChildItem -LiteralPath $p -Recurse -File -Include *.yml, *.yaml, *.csv, *.md, *.txt
+            Get-ChildItem -LiteralPath $p -Recurse -File -Force -Include *.yml, *.yaml, *.csv, *.md, *.txt
         }
         else {
             $item

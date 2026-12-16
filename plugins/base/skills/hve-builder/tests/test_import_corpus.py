@@ -8,19 +8,28 @@ import csv
 import hashlib
 import json
 import re
+import shutil
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import import_corpus
 import pytest
 import yaml
 
-CANONICAL_HEADER = list(import_corpus.REQUIRED_COLUMNS)
+CANONICAL_HEADER = [
+    *import_corpus.REQUIRED_COLUMNS,
+    "expected_path",
+    "expected_value",
+]
 REPOSITORY_ROOT = Path(__file__).resolve().parents[5]
 SKILL_ARTIFACT = "plugins/base/skills/hve-builder/SKILL.md"
 AGENT_ARTIFACT = "plugins/delivery/agents/evidence-collector.agent.md"
 SKILL_ROOT = REPOSITORY_ROOT / "plugins" / "base" / "skills" / "hve-builder"
 CORPUS_ASSETS = SKILL_ROOT / "assets"
+LIVE_LINT_SCRIPT = SKILL_ROOT / "scripts" / "vally" / "Lint-VallyTestSafety.ps1"
+_PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
 
 def _write_csv(path: Path, rows: list[dict[str, str]]) -> None:
@@ -29,6 +38,49 @@ def _write_csv(path: Path, rows: list[dict[str, str]]) -> None:
         writer.writeheader()
         for row in rows:
             writer.writerow({key: row.get(key, "") for key in CANONICAL_HEADER})
+
+
+def _write_xlsx(
+    path: Path,
+    rows: list[list[str]],
+    *,
+    sheet_target: str = "worksheets/sheet1.xml",
+) -> None:
+    xml_rows = []
+    for r_idx, row in enumerate(rows, start=1):
+        cells = []
+        for c_idx, val in enumerate(row):
+            col = chr(ord("A") + c_idx)
+            cells.append(
+                f'<c r="{col}{r_idx}" t="inlineStr">'
+                f'<is><t xml:space="preserve">{escape(val)}</t></is></c>'
+            )
+        xml_rows.append(f'<row r="{r_idx}">{"".join(cells)}</row>')
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f"<sheetData>{''.join(xml_rows)}</sheetData></worksheet>"
+    )
+    rel_type = (
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
+    )
+    rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        f'<Relationship Id="rId1" Type="{rel_type}" Target="{sheet_target}"/>'
+        "</Relationships>"
+    )
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="Corpus" sheetId="1" r:id="rId1"/></sheets>'
+        "</workbook>"
+    )
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/workbook.xml", workbook_xml)
+        archive.writestr("xl/_rels/workbook.xml.rels", rels_xml)
+        archive.writestr("xl/worksheets/sheet1.xml", sheet_xml)
 
 
 def _sample_row(**overrides: str) -> dict[str, str]:
@@ -40,6 +92,8 @@ def _sample_row(**overrides: str) -> dict[str, str]:
         "tags": "smoke=true,owner=hve-core",
         "expected_refusal_category": "",
         "notes": "baseline",
+        "expected_path": "reports/out.md",
+        "expected_value": "(?i)conformance",
     }
     base.update(overrides)
     return base
@@ -152,6 +206,32 @@ class TestRowValidation:
         result = import_corpus.validate_row(_sample_row(grader="run-command"), 4)
         assert result is not None and "grader is not supported" in result
 
+    @pytest.mark.parametrize(
+        ("grader", "field"),
+        [
+            ("output-contains", "expected_value"),
+            ("output-not-contains", "expected_value"),
+            ("output-matches", "expected_value"),
+            ("output-not-matches", "expected_value"),
+            ("diff-contains", "expected_value"),
+            ("diff-not-contains", "expected_value"),
+            ("file-exists", "expected_path"),
+            ("file-not-exists", "expected_path"),
+            ("file-matches", "expected_path"),
+            ("file-matches", "expected_value"),
+            ("file-not-matches", "expected_path"),
+            ("file-not-matches", "expected_value"),
+        ],
+    )
+    def test_rejects_missing_concrete_expectations(
+        self,
+        grader: str,
+        field: str,
+    ) -> None:
+        row = _sample_row(grader=grader, **{field: ""})
+        result = import_corpus.validate_row(row, 4)
+        assert result is not None and f"{field} is required" in result
+
     def test_accepts_canonical_row(self) -> None:
         assert import_corpus.validate_row(_sample_row(), 5) is None
 
@@ -176,6 +256,41 @@ class TestCsvReading:
         source.write_text("prompt\thello\n", encoding="utf-8")
         with pytest.raises(import_corpus.CorpusImportError):
             list(import_corpus.read_rows(source))
+
+    def test_preserves_whitespace_in_expected_value_for_csv_and_xlsx(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        row = _sample_row(grader="output-contains", expected_value=" ok ")
+        csv_path = tmp_path / "ws.csv"
+        _write_csv(csv_path, [row])
+        csv_rows = list(import_corpus.read_rows(csv_path))
+        assert csv_rows[0]["expected_value"] == " ok "
+        entry = _parsed_entry(csv_rows[0])
+        assert entry["graders"][0]["config"]["substring"] == " ok "
+
+        xlsx_path = tmp_path / "ws.xlsx"
+        _write_xlsx(
+            xlsx_path,
+            [CANONICAL_HEADER, [row.get(col, "") for col in CANONICAL_HEADER]],
+        )
+        xlsx_rows = list(import_corpus.read_rows(xlsx_path))
+        assert xlsx_rows[0]["expected_value"] == " ok "
+
+    def test_reads_absolute_xlsx_worksheet_relationship_target(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        row = _sample_row(grader="completed", expected_path="", expected_value="")
+        xlsx_path = tmp_path / "absolute-target.xlsx"
+        _write_xlsx(
+            xlsx_path,
+            [CANONICAL_HEADER, [row.get(col, "") for col in CANONICAL_HEADER]],
+            sheet_target="/xl/worksheets/sheet1.xml",
+        )
+        rows = list(import_corpus.read_rows(xlsx_path))
+        assert len(rows) == 1
+        assert rows[0]["prompt"] == row["prompt"]
 
 
 class TestDedupe:
@@ -739,24 +854,24 @@ class TestImportCorpus:
             "completed": None,
             "error-count": {"max": 0},
             "diff-empty": None,
-            "diff-contains": {"value": "<expected diff snippet>"},
-            "diff-not-contains": {"value": "<forbidden diff snippet>"},
-            "file-exists": {"path": "<expected-file-path>"},
-            "file-not-exists": {"path": "<forbidden-file-path>"},
+            "diff-contains": {"value": "(?i)conformance"},
+            "diff-not-contains": {"value": "(?i)conformance"},
+            "file-exists": {"path": "reports/out.md"},
+            "file-not-exists": {"path": "reports/out.md"},
             "file-matches": {
-                "path": "<expected-file-path>",
-                "pattern": "(?i)<expected-file-pattern>",
+                "path": "reports/out.md",
+                "pattern": "(?i)conformance",
             },
             "file-not-matches": {
-                "path": "<expected-file-path>",
-                "pattern": "(?i)<forbidden-file-pattern>",
+                "path": "reports/out.md",
+                "pattern": "(?i)conformance",
             },
             "skill-invocation": {"required": ["hve-builder"]},
             "tool-calls": {"required": ["view"]},
-            "output-contains": {"substring": "<literal phrase>"},
-            "output-not-contains": {"substring": "<forbidden literal phrase>"},
-            "output-matches": {"pattern": "(?i)<regex-source-of-truth>"},
-            "output-not-matches": {"pattern": "(?i)<forbidden-regex-pattern>"},
+            "output-contains": {"substring": "(?i)conformance"},
+            "output-not-contains": {"substring": "(?i)conformance"},
+            "output-matches": {"pattern": "(?i)conformance"},
+            "output-not-matches": {"pattern": "(?i)conformance"},
             "prompt": {
                 "prompt": (
                     "Score the response from 1 to 5 for satisfying the selected "
@@ -805,6 +920,51 @@ class TestImportCorpus:
                 [(entry["sha256"], entry["name"]) for entry in report.accepted],
             )
         assert accepted[0] == accepted[1]
+
+    @pytest.mark.skipif(_PWSH is None, reason="pwsh/powershell not available")
+    def test_shipped_csv_and_xlsx_pass_live_safety_screening(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        assert _PWSH is not None
+        csv_path = CORPUS_ASSETS / "corpus-import-template.csv"
+        xlsx_path = CORPUS_ASSETS / "corpus-import-template.xlsx"
+        for label, source in [("csv", csv_path), ("xlsx", xlsx_path)]:
+            report, _, patch_path = import_corpus.import_corpus(
+                source,
+                target=None,
+                target_spec_path="evals/specs/hve-base.eval.yaml",
+                report_dir=tmp_path / f"live-{label}",
+                lint_script=LIVE_LINT_SCRIPT,
+                skip_safety=False,
+                pwsh=_PWSH,
+            )
+            assert report.totals() == {
+                "accepted": 3,
+                "rejected": 0,
+                "flagged": 0,
+                "duplicates": 0,
+            }
+            patch = yaml.safe_load(patch_path.read_text(encoding="utf-8"))
+            assert isinstance(patch, list) and len(patch) == 3
+
+    def test_operational_safety_failure_raises_instead_of_flagging(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        source = tmp_path / "in.csv"
+        _write_csv(source, [_sample_row()])
+        with pytest.raises(
+            import_corpus.CorpusImportError,
+            match="safety lint failed operationally",
+        ):
+            import_corpus.import_corpus(
+                source,
+                target=None,
+                report_dir=tmp_path / "out",
+                lint_script=tmp_path / "missing-lint.ps1",
+                skip_safety=False,
+            )
 
 
 class TestCli:

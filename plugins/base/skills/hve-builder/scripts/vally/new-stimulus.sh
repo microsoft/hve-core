@@ -83,7 +83,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --tag)
             require_value "$1" "${2-}"
-            tags[$tag_count]="$2"
+            tags[tag_count]="$2"
             ((tag_count += 1))
             shift 2
             ;;
@@ -121,11 +121,41 @@ case "$kind" in
         ;;
 esac
 
+canonical_grader_type() {
+    local normalized
+    normalized="$(LC_ALL=C printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    case "$normalized" in
+        exit-success) printf 'completed' ;;
+        regex) printf 'output-matches' ;;
+        contains|containsall|equals) printf 'output-contains' ;;
+        semantic_similarity) printf 'prompt' ;;
+        output-matches|output-not-matches|output-contains|output-not-contains|completed|error-count|diff-empty|diff-contains|diff-not-contains|file-exists|file-not-exists|file-matches|file-not-matches|skill-invocation|tool-calls|prompt)
+            printf '%s' "$normalized"
+            ;;
+        *)
+            printf 'invalid grader type: %s\n' "$1" >&2
+            return 1
+            ;;
+    esac
+}
+
+grader_type="$(canonical_grader_type "$grader_type")" || exit 2
+
 case "$grader_type" in
-    output-matches|output-not-matches|output-contains|output-not-contains|completed|error-count|diff-empty|diff-contains|diff-not-contains|file-exists|file-not-exists|file-matches|file-not-matches|skill-invocation|tool-calls|prompt) ;;
-    *)
-        printf 'invalid grader type: %s\n' "$grader_type" >&2
-        exit 2
+    file-exists|file-not-exists|file-matches|file-not-matches)
+        if [[ -z "${expected_path// /}" ]]; then
+            printf 'ExpectedPath is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
+        ;;
+esac
+
+case "$grader_type" in
+    diff-contains|diff-not-contains|file-matches|file-not-matches|output-contains|output-not-contains|output-matches|output-not-matches)
+        if [[ -z "$expected_value" ]]; then
+            printf 'ExpectedValue is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
         ;;
 esac
 
@@ -293,12 +323,11 @@ parse_tags() {
     local tag
     local key
     local value
-    local existing
     tag_keys=()
     tag_values=()
     tag_key_count=0
     for ((tag_index = 0; tag_index < tag_count; tag_index++)); do
-        tag="${tags[$tag_index]}"
+        tag="${tags[tag_index]}"
         if [[ "$tag" != *=* ]]; then
             printf "Tag '%s' must use key=value form.\n" "$tag" >&2
             return 1
@@ -320,13 +349,13 @@ parse_tags() {
                 ;;
         esac
         for ((key_index = 0; key_index < tag_key_count; key_index++)); do
-            if [[ "${tag_keys[$key_index]}" == "$key" ]]; then
+            if [[ "${tag_keys[key_index]}" == "$key" ]]; then
                 printf "Tag '%s' is specified more than once.\n" "$key" >&2
                 return 1
             fi
         done
-        tag_keys[$tag_key_count]="$key"
-        tag_values[$tag_key_count]="$value"
+        tag_keys[tag_key_count]="$key"
+        tag_values[tag_key_count]="$value"
         ((tag_key_count += 1))
     done
 }
@@ -349,6 +378,18 @@ grader_block() {
     local type="$1"
     local name="$2"
     local skill_slug="$3"
+    local quoted_slug=""
+    local quoted_path=""
+    local quoted_value=""
+    if [[ "$type" == "skill-invocation" ]]; then
+        quoted_slug="$(yaml_dquote "$skill_slug")" || return 1
+    fi
+    if [[ -n "$expected_path" ]]; then
+        quoted_path="$(yaml_dquote "$expected_path")" || return 1
+    fi
+    if [[ -n "$expected_value" ]]; then
+        quoted_value="$(yaml_dquote "$expected_value")" || return 1
+    fi
     printf '    graders:\n'
     printf '      - type: %s\n' "$type"
     printf '        name: %s\n' "$name"
@@ -363,65 +404,32 @@ grader_block() {
             ;;
         skill-invocation)
             printf '        config:\n'
-            printf '          required: [%s]\n' "$(yaml_dquote "$skill_slug")"
+            printf '          required: [%s]\n' "$quoted_slug"
             ;;
         tool-calls)
             printf '        config:\n'
             printf '          required: ["view"]\n'
             ;;
-        diff-contains)
-            local val="${expected_value:-<expected diff snippet>}"
+        diff-contains|diff-not-contains)
             printf '        config:\n'
-            printf '          value: %s\n' "$(yaml_dquote "$val")"
+            printf '          value: %s\n' "$quoted_value"
             ;;
-        diff-not-contains)
-            local val="${expected_value:-<forbidden diff snippet>}"
+        file-exists|file-not-exists)
             printf '        config:\n'
-            printf '          value: %s\n' "$(yaml_dquote "$val")"
+            printf '          path: %s\n' "$quoted_path"
             ;;
-        file-exists)
-            local path_val="${expected_path:-<expected-file-path>}"
+        file-matches|file-not-matches)
             printf '        config:\n'
-            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            printf '          path: %s\n' "$quoted_path"
+            printf '          pattern: %s\n' "$quoted_value"
             ;;
-        file-not-exists)
-            local path_val="${expected_path:-<forbidden-file-path>}"
+        output-contains|output-not-contains)
             printf '        config:\n'
-            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            printf '          substring: %s\n' "$quoted_value"
             ;;
-        file-matches)
-            local path_val="${expected_path:-<expected-file-path>}"
-            local pat_val="${expected_value:-(?i)<expected-file-pattern>}"
+        output-matches|output-not-matches)
             printf '        config:\n'
-            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
-            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
-            ;;
-        file-not-matches)
-            local path_val="${expected_path:-<expected-file-path>}"
-            local pat_val="${expected_value:-(?i)<forbidden-file-pattern>}"
-            printf '        config:\n'
-            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
-            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
-            ;;
-        output-contains)
-            local sub_val="${expected_value:-<literal phrase>}"
-            printf '        config:\n'
-            printf '          substring: %s\n' "$(yaml_dquote "$sub_val")"
-            ;;
-        output-not-contains)
-            local sub_val="${expected_value:-<forbidden literal phrase>}"
-            printf '        config:\n'
-            printf '          substring: %s\n' "$(yaml_dquote "$sub_val")"
-            ;;
-        output-matches)
-            local pat_val="${expected_value:-(?i)<regex-source-of-truth>}"
-            printf '        config:\n'
-            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
-            ;;
-        output-not-matches)
-            local pat_val="${expected_value:-(?i)<forbidden-regex-pattern>}"
-            printf '        config:\n'
-            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
+            printf '          pattern: %s\n' "$quoted_value"
             ;;
         prompt)
             printf '        config:\n'
@@ -466,8 +474,8 @@ if is_in_repo_spec "$target_spec_path"; then
             printf 'Owner tag is required when the artifact owner cannot be derived.\n' >&2
             exit 2
         fi
-        tag_keys[$tag_key_count]="owner"
-        tag_values[$tag_key_count]="$owner"
+        tag_keys[tag_key_count]="owner"
+        tag_values[tag_key_count]="$owner"
         ((tag_key_count += 1))
     fi
 fi

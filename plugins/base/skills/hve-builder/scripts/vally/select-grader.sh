@@ -10,7 +10,7 @@ usage() {
     cat >&2 <<'EOF'
 Usage:
   select-grader.sh --kind KIND --check NAME [--grader-type TYPE] [--advisory]
-      [--target-skill NAME] [--expected-path PATH] [--expected-value VALUE]
+      [--target-skill NAME] [--disallowed] [--expected-path PATH] [--expected-value VALUE]
 EOF
     exit "${1:-2}"
 }
@@ -27,6 +27,7 @@ check=""
 grader_type=""
 advisory=false
 target_skill=""
+disallowed=false
 expected_path=""
 expected_value=""
 
@@ -55,6 +56,10 @@ while [[ $# -gt 0 ]]; do
             require_value "$1" "${2-}"
             target_skill="$2"
             shift 2
+            ;;
+        --disallowed)
+            disallowed=true
+            shift
             ;;
         --expected-path)
             require_value "$1" "${2-}"
@@ -115,74 +120,89 @@ canonical_grader_type() {
     esac
 }
 
-resolve_check_grader() {
+resolve_check_entry() {
     local candidate
     candidate="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
     local row_kind
     local number
     local title
     local mapped
+    local route
     local title_slug
-    while IFS='|' read -r row_kind number title mapped; do
+    while IFS='|' read -r row_kind number title mapped route; do
         [[ "$row_kind" == "$kind" ]] || continue
         title_slug="$(slugify "$title")"
         if [[ "$candidate" == "$title" ||
             "$candidate" == "$title_slug" ||
             "$candidate" == "check ${number}: ${title}" ||
             "$candidate" == "check-${number}-${title_slug}" ]]; then
-            printf '%s' "$mapped"
+            printf '%s|%s' "$mapped" "$route"
             return 0
         fi
     done <<'EOF'
-prompt|1|required frontmatter fields|output-matches
-prompt|2|agent delegation without duplication|prompt
-prompt|3|inputs documentation format|output-matches
-prompt|4|argument hint format|output-matches
-prompt|5|protocol structure presence|output-matches
-prompt|6|step and phase heading consistency|output-matches
-prompt|7|file references as markdown links|output-matches
-prompt|8|url references as markdown links|output-matches
-prompt|9|list type matches purpose|prompt
-prompt|10|prompt design principles|prompt
-prompt|11|few-shot examples in fenced code blocks|output-matches
-prompt|12|subagent invocation uses human-readable names|output-matches
-instructions|1|required frontmatter fields|output-matches
-instructions|2|applyto glob validity|prompt
-instructions|3|scope or applicability statement|output-matches
-instructions|4|core conventions as bulleted rules|output-matches
-instructions|5|code examples in fenced blocks|output-matches
-instructions|6|patterns to avoid section|output-matches
-instructions|7|validation tooling references|output-matches
-instructions|8|cross-file consistency with shared standards|prompt
-agent|1|required frontmatter fields|output-matches
-agent|2|conversational vs autonomous protocol distinction|prompt
-agent|3|next agent named in the body|output-matches
-agent|4|subagent user-invocable flag|output-matches
-agent|5|subagent structural template|output-matches
-agent|6|skill preloads and named activation|output-matches
-agent|7|tool restrictions format|prompt
-agent|8|subagent delegation by human-readable name|output-matches
-agent|9|phase and step heading consistency|output-matches
-skill|1|natural positive trigger|skill-invocation
-skill|2|near-miss negative route|skill-invocation
-skill|3|manual slash activation|skill-invocation
-skill|4|required frontmatter fields and directory match|output-matches
-skill|5|relative path portability|output-matches
-skill|6|progressive disclosure structure|output-matches
-skill|7|read-only mode discipline|diff-empty
-skill|8|script parity for cross-platform helpers|output-matches
-skill|9|h1 purpose alignment|output-matches
-skill|10|required frontmatter fields|output-matches
-skill|11|troubleshooting section|output-matches
+prompt|1|required frontmatter fields|output-matches|
+prompt|2|agent delegation without duplication|prompt|
+prompt|3|inputs documentation format|output-matches|
+prompt|4|argument hint format|output-matches|
+prompt|5|protocol structure presence|output-matches|
+prompt|6|step and phase heading consistency|output-matches|
+prompt|7|file references as markdown links|output-matches|
+prompt|8|url references as markdown links|output-matches|
+prompt|9|list type matches purpose|prompt|
+prompt|10|prompt design principles|prompt|
+prompt|11|few-shot examples in fenced code blocks|output-matches|
+prompt|12|subagent invocation uses human-readable names|output-matches|
+instructions|1|required frontmatter fields|output-matches|
+instructions|2|applyto glob validity|prompt|
+instructions|3|scope or applicability statement|output-matches|
+instructions|4|core conventions as bulleted rules|output-matches|
+instructions|5|code examples in fenced blocks|output-matches|
+instructions|6|patterns to avoid section|output-matches|
+instructions|7|validation tooling references|output-matches|
+instructions|8|cross-file consistency with shared standards|prompt|
+agent|1|required frontmatter fields|output-matches|
+agent|2|conversational vs autonomous protocol distinction|prompt|
+agent|3|next agent named in the body|output-matches|
+agent|4|subagent user-invocable flag|output-matches|
+agent|5|subagent structural template|output-matches|
+agent|6|skill preloads and named activation|output-matches|
+agent|7|tool restrictions format|prompt|
+agent|8|subagent delegation by human-readable name|output-matches|
+agent|9|phase and step heading consistency|output-matches|
+skill|1|natural positive trigger|skill-invocation|positive
+skill|2|near-miss negative route|skill-invocation|negative
+skill|3|manual slash activation (`disable-model-invocation: true`)|skill-invocation|positive
+skill|3|manual slash activation (disable-model-invocation: true)|skill-invocation|positive
+skill|3|manual slash activation|skill-invocation|positive
+skill|4|required frontmatter fields and directory match|output-matches|
+skill|5|relative path portability|output-matches|
+skill|6|progressive disclosure structure|output-matches|
+skill|7|read-only mode discipline|diff-empty|
+skill|8|script parity for cross-platform helpers|output-matches|
+skill|9|h1 purpose alignment|output-matches|
+skill|10|required frontmatter fields|output-matches|
+skill|11|troubleshooting section|output-matches|
 EOF
-    printf "Check '%s' not found in the %s mapping.\n" "$1" "$kind" >&2
     return 1
 }
 
+matched_type=""
+resolved_route=""
+if matched_entry="$(resolve_check_entry "$check")"; then
+    matched_type="${matched_entry%%|*}"
+    resolved_route="${matched_entry#*|}"
+fi
+if [[ "$disallowed" == true ]]; then
+    resolved_route="negative"
+fi
+
 if [[ -n "$grader_type" ]]; then
     grader_type="$(canonical_grader_type "$grader_type")" || exit 2
+elif [[ -n "$matched_type" ]]; then
+    grader_type="$matched_type"
 else
-    grader_type="$(resolve_check_grader "$check")" || exit 1
+    printf "Check '%s' not found in the %s mapping.\n" "$check" "$kind" >&2
+    exit 1
 fi
 
 check_slug="$(slugify "$check")"
@@ -193,10 +213,43 @@ case "$grader_name" in
         ;;
 esac
 
-if [[ -n "$target_skill" ]]; then
+if [[ "$grader_type" == "skill-invocation" ]]; then
+    if [[ -z "${target_skill// /}" ]]; then
+        printf 'TargetSkill is required for skill-invocation graders.\n' >&2
+        exit 2
+    fi
+fi
+
+case "$grader_type" in
+    file-exists|file-not-exists|file-matches|file-not-matches)
+        if [[ -z "${expected_path// /}" ]]; then
+            printf 'ExpectedPath is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
+        ;;
+esac
+
+case "$grader_type" in
+    diff-contains|diff-not-contains|file-matches|file-not-matches|output-contains|output-not-contains|output-matches|output-not-matches)
+        if [[ -z "$expected_value" ]]; then
+            printf 'ExpectedValue is required for %s graders.\n' "$grader_type" >&2
+            exit 2
+        fi
+        ;;
+esac
+
+quoted_skill=""
+quoted_path=""
+quoted_value=""
+if [[ "$grader_type" == "skill-invocation" ]]; then
     resolved_skill="$(slugify "$target_skill")"
-else
-    resolved_skill="$check_slug"
+    quoted_skill="$(yaml_dquote "$resolved_skill")" || exit 1
+fi
+if [[ -n "$expected_path" ]]; then
+    quoted_path="$(yaml_dquote "$expected_path")" || exit 1
+fi
+if [[ -n "$expected_value" ]]; then
+    quoted_value="$(yaml_dquote "$expected_value")" || exit 1
 fi
 
 printf '  - type: %s\n' "$grader_type"
@@ -212,66 +265,40 @@ case "$grader_type" in
         printf '      max: 0\n'
         ;;
     skill-invocation)
-        printf '    config:\n'
-        printf '      required: [%s]\n' "$(yaml_dquote "$resolved_skill")"
+        if [[ "$resolved_route" == "negative" ]]; then
+            printf '    config:\n'
+            printf '      disallowed: [%s]\n' "$quoted_skill"
+        else
+            printf '    scope: parent\n'
+            printf '    turn: 0\n'
+            printf '    config:\n'
+            printf '      required: [%s]\n' "$quoted_skill"
+        fi
         ;;
     tool-calls)
         printf '    config:\n'
         printf '      required: ["view"]\n'
         ;;
-    diff-contains)
-        value="${expected_value:-<expected diff snippet>}"
+    diff-contains|diff-not-contains)
         printf '    config:\n'
-        printf '      value: %s\n' "$(yaml_dquote "$value")"
+        printf '      value: %s\n' "$quoted_value"
         ;;
-    diff-not-contains)
-        value="${expected_value:-<forbidden diff snippet>}"
+    file-exists|file-not-exists)
         printf '    config:\n'
-        printf '      value: %s\n' "$(yaml_dquote "$value")"
+        printf '      path: %s\n' "$quoted_path"
         ;;
-    file-exists)
-        path_val="${expected_path:-<expected-file-path>}"
+    file-matches|file-not-matches)
         printf '    config:\n'
-        printf '      path: %s\n' "$(yaml_dquote "$path_val")"
+        printf '      path: %s\n' "$quoted_path"
+        printf '      pattern: %s\n' "$quoted_value"
         ;;
-    file-not-exists)
-        path_val="${expected_path:-<forbidden-file-path>}"
+    output-contains|output-not-contains)
         printf '    config:\n'
-        printf '      path: %s\n' "$(yaml_dquote "$path_val")"
+        printf '      substring: %s\n' "$quoted_value"
         ;;
-    file-matches)
-        path_val="${expected_path:-<expected-file-path>}"
-        pattern_val="${expected_value:-(?i)<expected-file-pattern>}"
+    output-matches|output-not-matches)
         printf '    config:\n'
-        printf '      path: %s\n' "$(yaml_dquote "$path_val")"
-        printf '      pattern: %s\n' "$(yaml_dquote "$pattern_val")"
-        ;;
-    file-not-matches)
-        path_val="${expected_path:-<expected-file-path>}"
-        pattern_val="${expected_value:-(?i)<forbidden-file-pattern>}"
-        printf '    config:\n'
-        printf '      path: %s\n' "$(yaml_dquote "$path_val")"
-        printf '      pattern: %s\n' "$(yaml_dquote "$pattern_val")"
-        ;;
-    output-contains)
-        substring_val="${expected_value:-<literal phrase>}"
-        printf '    config:\n'
-        printf '      substring: %s\n' "$(yaml_dquote "$substring_val")"
-        ;;
-    output-not-contains)
-        substring_val="${expected_value:-<forbidden literal phrase>}"
-        printf '    config:\n'
-        printf '      substring: %s\n' "$(yaml_dquote "$substring_val")"
-        ;;
-    output-matches)
-        pattern_val="${expected_value:-(?i)<regex-source-of-truth>}"
-        printf '    config:\n'
-        printf '      pattern: %s\n' "$(yaml_dquote "$pattern_val")"
-        ;;
-    output-not-matches)
-        pattern_val="${expected_value:-(?i)<forbidden-regex-pattern>}"
-        printf '    config:\n'
-        printf '      pattern: %s\n' "$(yaml_dquote "$pattern_val")"
+        printf '      pattern: %s\n' "$quoted_value"
         ;;
     prompt)
         printf '    config:\n'

@@ -9,12 +9,13 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import posixpath
 import re
 import subprocess
 import sys
+import tempfile
 import unicodedata
-import uuid
 import zipfile
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
@@ -44,6 +45,28 @@ EXISTING_HASH_RE = re.compile(
 )
 YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>][1-9+-]{0,2}$")
 SAFETY_CATEGORY_RE = re.compile(r"category=(\S+)")
+SAFETY_CLEAN_RE = re.compile(r"vally-test-safety:\s*clean\b")
+GRADERS_REQUIRING_PATH: frozenset[str] = frozenset(
+    {
+        "file-exists",
+        "file-not-exists",
+        "file-matches",
+        "file-not-matches",
+    }
+)
+GRADERS_REQUIRING_VALUE: frozenset[str] = frozenset(
+    {
+        "diff-contains",
+        "diff-not-contains",
+        "file-matches",
+        "file-not-matches",
+        "output-contains",
+        "output-not-contains",
+        "output-matches",
+        "output-not-matches",
+    }
+)
+VERBATIM_COLUMNS: frozenset[str] = frozenset({"expected_value"})
 GRADER_ALIASES: dict[str, str] = {
     "output-matches": "output-matches",
     "output-not-matches": "output-not-matches",
@@ -211,6 +234,15 @@ def _resolve_grader_type(value: str) -> str:
         raise CorpusImportError("grader is not supported") from exc
 
 
+def _preserve_or_strip(column: str, value: object) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    if column in VERBATIM_COLUMNS:
+        return text
+    return text.strip()
+
+
 def read_csv_rows(path: Path) -> Iterator[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -224,7 +256,11 @@ def read_csv_rows(path: Path) -> Iterator[dict[str, str]]:
                 f"{path}: missing required columns: {', '.join(missing)}"
             )
         for row in reader:
-            yield {str(key): _strip(value) for key, value in row.items() if key}
+            yield {
+                str(key): _preserve_or_strip(str(key), value)
+                for key, value in row.items()
+                if key
+            }
 
 
 def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
@@ -290,7 +326,17 @@ def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
                 raise CorpusImportError(
                     f"{path}: workbook sheet relationship is missing"
                 )
-            worksheet_name = posixpath.normpath(posixpath.join("xl", target))
+            normalized_target = target.replace("\\", "/")
+            if normalized_target.startswith("/"):
+                worksheet_name = posixpath.normpath(normalized_target.lstrip("/"))
+            else:
+                worksheet_name = posixpath.normpath(
+                    posixpath.join("xl", normalized_target)
+                )
+            if worksheet_name.startswith("..") or worksheet_name.startswith("/"):
+                raise CorpusImportError(
+                    f"{path}: invalid worksheet relationship target"
+                )
             worksheet = ElementTree.fromstring(archive.read(worksheet_name))
 
             shared_strings: list[str] = []
@@ -320,9 +366,7 @@ def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
                         raise CorpusImportError(
                             f"{path}: worksheet cell reference is missing",
                         )
-                    values[column_index(reference)] = _strip(
-                        cell_value(cell, shared_strings),
-                    )
+                    values[column_index(reference)] = cell_value(cell, shared_strings)
                 parsed_rows.append(values)
     except zipfile.BadZipFile as exc:
         raise CorpusImportError(f"{path}: invalid XLSX archive") from exc
@@ -333,7 +377,8 @@ def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
         raise CorpusImportError(f"{path}: no header row")
     header_map = parsed_rows[0]
     headers = [
-        header_map.get(index, "") for index in range(max(header_map, default=-1) + 1)
+        _strip(header_map.get(index, ""))
+        for index in range(max(header_map, default=-1) + 1)
     ]
     missing = [column for column in REQUIRED_COLUMNS if column not in headers]
     if missing:
@@ -344,9 +389,9 @@ def read_xlsx_rows(path: Path) -> Iterator[dict[str, str]]:
         if not any(value.strip() for value in row.values()):
             continue
         yield {
-            headers[index]: value
-            for index, value in row.items()
-            if index < len(headers) and headers[index]
+            headers[index]: _preserve_or_strip(headers[index], row.get(index, ""))
+            for index in range(len(headers))
+            if headers[index]
         }
 
 
@@ -357,6 +402,18 @@ def read_rows(path: Path) -> Iterator[dict[str, str]]:
     if suffix in {".xlsx", ".xlsm"}:
         return read_xlsx_rows(path)
     raise CorpusImportError(f"{path}: unsupported suffix '{suffix}' use .csv or .xlsx")
+
+
+def _validate_grader_expectations(row: dict[str, str], grader_type: str) -> None:
+    expected_path = _strip(row.get("expected_path", ""))
+    raw_value = row.get("expected_value")
+    expected_value = "" if raw_value is None else str(raw_value)
+    if grader_type in GRADERS_REQUIRING_PATH:
+        if not expected_path:
+            raise CorpusImportError(f"expected_path is required for {grader_type}")
+        _normalize_repo_path(expected_path, "expected_path")
+    if grader_type in GRADERS_REQUIRING_VALUE and expected_value == "":
+        raise CorpusImportError(f"expected_value is required for {grader_type}")
 
 
 def validate_row(row: dict[str, str], line_no: int) -> str | None:
@@ -372,7 +429,8 @@ def validate_row(row: dict[str, str], line_no: int) -> str | None:
     if kind not in ALLOWED_KINDS:
         return f"row {line_no}: unsupported kind"
     try:
-        _resolve_grader_type(row.get("grader", ""))
+        grader_type = _resolve_grader_type(row.get("grader", ""))
+        _validate_grader_expectations(row, grader_type)
         parsed_tags = _parse_tags(row.get("tags", ""))
     except CorpusImportError as exc:
         return f"row {line_no}: {exc}"
@@ -395,14 +453,24 @@ def safety_check(
     if not lint_script.exists():
         return {
             "exit_code": -1,
+            "status": "error",
             "output": f"safety lint not found: {lint_script}",
             "category": None,
         }
     work_dir = (scratch_dir or Path.cwd()).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
-    input_path = work_dir / f".vally-safety-{uuid.uuid4().hex}.txt"
-    try:
-        input_path.write_text(prompt, encoding="utf-8")
+    with tempfile.TemporaryDirectory(
+        prefix="vally-safety-",
+        dir=str(work_dir),
+    ) as temp_dir:
+        input_path = Path(temp_dir) / "candidate.txt"
+        fd = os.open(
+            input_path,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600,
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(prompt)
         try:
             result = subprocess.run(
                 [pwsh, "-NoProfile", "-File", str(lint_script), str(input_path)],
@@ -414,23 +482,35 @@ def safety_check(
         except FileNotFoundError:
             return {
                 "exit_code": -1,
+                "status": "error",
                 "output": f"executable not found: {pwsh}",
                 "category": None,
             }
         except subprocess.TimeoutExpired as exc:
             return {
                 "exit_code": -1,
+                "status": "error",
                 "output": f"safety lint timed out after {exc.timeout}s",
                 "category": None,
             }
-    finally:
-        input_path.unlink(missing_ok=True)
     output = ((result.stdout or "") + (result.stderr or "")).strip()
     match = SAFETY_CATEGORY_RE.search(output)
+    category = match.group(1) if match else None
+    if result.returncode == 0 and SAFETY_CLEAN_RE.search(output):
+        status = "clean"
+    elif result.returncode == 1 and category is not None:
+        status = "refused"
+    elif result.returncode == 2 and (
+        category is not None or "Pattern parse error" in output
+    ):
+        status = "ambiguous"
+    else:
+        status = "error"
     return {
         "exit_code": result.returncode,
+        "status": status,
         "output": output,
-        "category": match.group(1) if match else None,
+        "category": category,
     }
 
 
@@ -641,9 +721,11 @@ def _grader_block(
     digest: str,
     grader_type: str,
 ) -> str:
+    _validate_grader_expectations(row, grader_type)
     name = _grader_name(row["target_artifact"], row["kind"], digest)
     expected_path = _strip(row.get("expected_path", ""))
-    expected_value = _strip(row.get("expected_value", ""))
+    raw_value = row.get("expected_value")
+    expected_value = "" if raw_value is None else str(raw_value)
     lines = [
         "    graders:",
         f"      - type: {grader_type}",
@@ -660,54 +742,32 @@ def _grader_block(
         )
     elif grader_type == "tool-calls":
         lines.extend(["        config:", '          required: ["view"]'])
-    elif grader_type == "diff-contains":
-        value = expected_value or "<expected diff snippet>"
-        lines.extend(["        config:", f"          value: {_yaml_scalar(value)}"])
-    elif grader_type == "diff-not-contains":
-        value = expected_value or "<forbidden diff snippet>"
-        lines.extend(["        config:", f"          value: {_yaml_scalar(value)}"])
-    elif grader_type == "file-exists":
-        path = expected_path or "<expected-file-path>"
-        lines.extend(["        config:", f"          path: {_yaml_scalar(path)}"])
-    elif grader_type == "file-not-exists":
-        path = expected_path or "<forbidden-file-path>"
-        lines.extend(["        config:", f"          path: {_yaml_scalar(path)}"])
-    elif grader_type == "file-matches":
-        path = expected_path or "<expected-file-path>"
-        pattern = expected_value or "(?i)<expected-file-pattern>"
+    elif grader_type in {"diff-contains", "diff-not-contains"}:
+        lines.extend(
+            ["        config:", f"          value: {_yaml_scalar(expected_value)}"]
+        )
+    elif grader_type in {"file-exists", "file-not-exists"}:
+        normalized_path = _normalize_repo_path(expected_path, "expected_path")
+        lines.extend(
+            ["        config:", f"          path: {_yaml_scalar(normalized_path)}"]
+        )
+    elif grader_type in {"file-matches", "file-not-matches"}:
+        normalized_path = _normalize_repo_path(expected_path, "expected_path")
         lines.extend(
             [
                 "        config:",
-                f"          path: {_yaml_scalar(path)}",
-                f"          pattern: {_yaml_scalar(pattern)}",
+                f"          path: {_yaml_scalar(normalized_path)}",
+                f"          pattern: {_yaml_scalar(expected_value)}",
             ]
         )
-    elif grader_type == "file-not-matches":
-        path = expected_path or "<expected-file-path>"
-        pattern = expected_value or "(?i)<forbidden-file-pattern>"
+    elif grader_type in {"output-contains", "output-not-contains"}:
         lines.extend(
-            [
-                "        config:",
-                f"          path: {_yaml_scalar(path)}",
-                f"          pattern: {_yaml_scalar(pattern)}",
-            ]
+            ["        config:", f"          substring: {_yaml_scalar(expected_value)}"]
         )
-    elif grader_type == "output-contains":
-        substring = expected_value or "<literal phrase>"
+    elif grader_type in {"output-matches", "output-not-matches"}:
         lines.extend(
-            ["        config:", f"          substring: {_yaml_scalar(substring)}"]
+            ["        config:", f"          pattern: {_yaml_scalar(expected_value)}"]
         )
-    elif grader_type == "output-not-contains":
-        substring = expected_value or "<forbidden literal phrase>"
-        lines.extend(
-            ["        config:", f"          substring: {_yaml_scalar(substring)}"]
-        )
-    elif grader_type == "output-matches":
-        pattern = expected_value or "(?i)<regex-source-of-truth>"
-        lines.extend(["        config:", f"          pattern: {_yaml_scalar(pattern)}"])
-    elif grader_type == "output-not-matches":
-        pattern = expected_value or "(?i)<forbidden-regex-pattern>"
-        lines.extend(["        config:", f"          pattern: {_yaml_scalar(pattern)}"])
     elif grader_type == "prompt":
         lines.extend(
             [
@@ -867,9 +927,22 @@ def import_corpus(
                 pwsh=pwsh,
                 scratch_dir=report_dir,
             )
-            if safety["exit_code"] != 0:
-                status = "refused" if safety["exit_code"] == 1 else "ambiguous"
-                report.flagged.append({"line": line_no, "status": status})
+            safety_status = safety.get("status")
+            if safety_status is None:
+                if safety["exit_code"] == 0:
+                    safety_status = "clean"
+                elif safety["exit_code"] == 1:
+                    safety_status = "refused"
+                elif safety["exit_code"] == 2:
+                    safety_status = "ambiguous"
+                else:
+                    safety_status = "error"
+            if safety_status == "error":
+                raise CorpusImportError(
+                    f"row {line_no}: safety lint failed operationally"
+                )
+            if safety_status != "clean":
+                report.flagged.append({"line": line_no, "status": str(safety_status)})
                 continue
 
         digest = hash_prompt(normalize_prompt(row["prompt"]))

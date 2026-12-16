@@ -49,8 +49,31 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 [string]$ExpectedPath,
 
                 [Parameter()]
-                [string]$ExpectedValue
+                [AllowEmptyString()]
+                [string]$ExpectedValue,
+
+                [Parameter()]
+                [switch]$OmitDefaultExpectation
             )
+
+            $effectiveValue = if ($PSBoundParameters.ContainsKey('ExpectedValue')) {
+                $ExpectedValue
+            }
+            elseif (-not $OmitDefaultExpectation.IsPresent -and ([string]::IsNullOrWhiteSpace($GraderType) -or $GraderType -in @('output-matches', 'output-not-matches', 'output-contains', 'output-not-contains', 'diff-contains', 'diff-not-contains', 'file-matches', 'file-not-matches', 'regex', 'contains', 'containsall', 'equals'))) {
+                'concrete-expected-value'
+            }
+            else {
+                $null
+            }
+            $effectivePath = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+                $ExpectedPath
+            }
+            elseif (-not $OmitDefaultExpectation.IsPresent -and $GraderType -in @('file-exists', 'file-not-exists', 'file-matches', 'file-not-matches')) {
+                'out/report.md'
+            }
+            else {
+                $null
+            }
 
             if ($Implementation -eq 'PowerShell') {
                 $parameters = @{
@@ -73,11 +96,11 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 if ($AdvisoryGrader.IsPresent) {
                     $parameters.AdvisoryGrader = $true
                 }
-                if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
-                    $parameters.ExpectedPath = $ExpectedPath
+                if ($null -ne $effectivePath) {
+                    $parameters.ExpectedPath = $effectivePath
                 }
-                if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) {
-                    $parameters.ExpectedValue = $ExpectedValue
+                if ($null -ne $effectiveValue) {
+                    $parameters.ExpectedValue = $effectiveValue
                 }
                 $output = & $script:scriptPath @parameters 2>&1 | Out-String
             }
@@ -106,11 +129,11 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 if ($AdvisoryGrader.IsPresent) {
                     $arguments += '--advisory-grader'
                 }
-                if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
-                    $arguments += @('--expected-path', $ExpectedPath)
+                if ($null -ne $effectivePath) {
+                    $arguments += @('--expected-path', $effectivePath)
                 }
-                if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) {
-                    $arguments += @('--expected-value', $ExpectedValue)
+                if ($null -ne $effectiveValue) {
+                    $arguments += @('--expected-value', $effectiveValue)
                 }
                 $output = & bash @arguments 2>&1 | Out-String
                 if ($LASTEXITCODE -ne 0) {
@@ -355,10 +378,10 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             @{ Implementation = 'Bash'; Type = 'skill-invocation'; Marker = 'required: ["hve-builder"]' }
             @{ Implementation = 'PowerShell'; Type = 'tool-calls'; Marker = 'required: ["view"]' }
             @{ Implementation = 'Bash'; Type = 'tool-calls'; Marker = 'required: ["view"]' }
-            @{ Implementation = 'PowerShell'; Type = 'output-contains'; Marker = 'substring: "<literal phrase>"' }
-            @{ Implementation = 'Bash'; Type = 'output-contains'; Marker = 'substring: "<literal phrase>"' }
-            @{ Implementation = 'PowerShell'; Type = 'output-matches'; Marker = 'pattern: "(?i)<regex-source-of-truth>"' }
-            @{ Implementation = 'Bash'; Type = 'output-matches'; Marker = 'pattern: "(?i)<regex-source-of-truth>"' }
+            @{ Implementation = 'PowerShell'; Type = 'output-contains'; Marker = 'substring: "concrete-expected-value"' }
+            @{ Implementation = 'Bash'; Type = 'output-contains'; Marker = 'substring: "concrete-expected-value"' }
+            @{ Implementation = 'PowerShell'; Type = 'output-matches'; Marker = 'pattern: "concrete-expected-value"' }
+            @{ Implementation = 'Bash'; Type = 'output-matches'; Marker = 'pattern: "concrete-expected-value"' }
             @{ Implementation = 'PowerShell'; Type = 'prompt'; Marker = 'scoring: scale_1_5' }
             @{ Implementation = 'Bash'; Type = 'prompt'; Marker = 'scoring: scale_1_5' }
         ) {
@@ -367,6 +390,55 @@ Describe 'New-Stimulus' -Tag 'Unit' {
             $block | Should -Match ([Regex]::Escape($Marker))
             if ($Type -in @('completed', 'diff-empty')) {
                 $block | Should -Not -Match '(?m)^\s+config:'
+            }
+        }
+
+        It 'Rejects missing concrete expectations for <Type> in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; Type = 'output-contains' }
+            @{ Implementation = 'Bash'; Type = 'output-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'output-not-contains' }
+            @{ Implementation = 'Bash'; Type = 'output-not-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'output-matches' }
+            @{ Implementation = 'Bash'; Type = 'output-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'output-not-matches' }
+            @{ Implementation = 'Bash'; Type = 'output-not-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'diff-contains' }
+            @{ Implementation = 'Bash'; Type = 'diff-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'diff-not-contains' }
+            @{ Implementation = 'Bash'; Type = 'diff-not-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'file-exists' }
+            @{ Implementation = 'Bash'; Type = 'file-exists' }
+            @{ Implementation = 'PowerShell'; Type = 'file-not-exists' }
+            @{ Implementation = 'Bash'; Type = 'file-not-exists' }
+            @{ Implementation = 'PowerShell'; Type = 'file-matches' }
+            @{ Implementation = 'Bash'; Type = 'file-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'file-not-matches' }
+            @{ Implementation = 'Bash'; Type = 'file-not-matches' }
+        ) {
+            {
+                Invoke-StimulusScaffolder -Implementation $Implementation `
+                    -ArtifactPath $script:skillArtifact -Kind skill `
+                    -GraderType $Type -OmitDefaultExpectation
+            } | Should -Throw
+        }
+
+        It 'Normalizes aliases and casing <InputType> to <ExpectedType> consistently in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; InputType = 'regex'; ExpectedType = 'output-matches' }
+            @{ Implementation = 'Bash'; InputType = 'regex'; ExpectedType = 'output-matches' }
+            @{ Implementation = 'PowerShell'; InputType = 'contains'; ExpectedType = 'output-contains' }
+            @{ Implementation = 'Bash'; InputType = 'contains'; ExpectedType = 'output-contains' }
+            @{ Implementation = 'PowerShell'; InputType = 'ERROR-COUNT'; ExpectedType = 'error-count' }
+            @{ Implementation = 'Bash'; InputType = 'ERROR-COUNT'; ExpectedType = 'error-count' }
+            @{ Implementation = 'PowerShell'; InputType = 'semantic_similarity'; ExpectedType = 'prompt' }
+            @{ Implementation = 'Bash'; InputType = 'semantic_similarity'; ExpectedType = 'prompt' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -GraderType $InputType -ExpectedValue ' ok '
+            $grader = (ConvertFrom-StimulusBlock -Block $block).graders[0]
+            $grader.type | Should -BeExactly $ExpectedType
+            if ($ExpectedType -eq 'output-contains') {
+                $grader.config.substring | Should -BeExactly ' ok '
             }
         }
 
@@ -591,11 +663,11 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                     $grader.config.required | Should -Be @('view')
                 }
                 'output-contains' {
-                    $grader.config.substring | Should -BeExactly '<literal phrase>'
+                    $grader.config.substring | Should -BeExactly 'concrete-expected-value'
                 }
                 'output-matches' {
                     $grader.config.pattern |
-                        Should -BeExactly '(?i)<regex-source-of-truth>'
+                        Should -BeExactly 'concrete-expected-value'
                 }
                 'prompt' {
                     $grader.config.scoring | Should -BeExactly 'scale_1_5'
