@@ -10,7 +10,7 @@
     }
   },
   "features": {
-    "ghcr.io/devcontainers/features/node:1": {
+    "ghcr.io/devcontainers/features/node:2": {
       "version": "26.13.1",
       "pnpmVersion": "none"
     },
