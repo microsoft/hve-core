@@ -3,7 +3,7 @@ title: Fuzzing
 description: OSSF Scorecard fuzz harness convention and compliance for HVE Core Python skills
 sidebar_position: 7
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - fuzzing
@@ -44,7 +44,7 @@ The `validate:skills` npm script enforces companion `pyproject.toml` fuzz settin
 ### pytest Mode (CI Default)
 
 ```bash
-cd .github/plugins/planning/skills/design-thinking/design-thinking
+cd plugins/planning/skills/design-thinking
 uv run pytest tests/fuzz_harness.py -v
 ```
 
@@ -53,7 +53,7 @@ Runs property-based tests without requiring Atheris. This is the default CI path
 ### Atheris Mode (Local Fuzzing)
 
 ```bash
-cd .github/plugins/planning/skills/design-thinking/design-thinking
+cd plugins/planning/skills/design-thinking
 uv sync --group fuzz
 uv run python tests/fuzz_harness.py
 ```

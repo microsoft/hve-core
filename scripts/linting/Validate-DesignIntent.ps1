@@ -67,7 +67,7 @@ Import-Module (Join-Path $PSScriptRoot '../lib/Modules/CIHelpers.psm1') -Force
 
 $script:AuthoredSchemaPath = Join-Path $PSScriptRoot 'schemas/design-intent.schema.json'
 $script:VerificationSchemaPath = Join-Path $PSScriptRoot 'schemas/design-intent-verification.schema.json'
-$script:DefaultProbeCriteriaMapPath = Join-Path $PSScriptRoot '../../.github/plugins/trust-and-safety/skills/accessibility/accessibility/scripts/runtime_a11y/probe-criteria-map.json'
+$script:DefaultProbeCriteriaMapPath = Join-Path $PSScriptRoot '../../plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/probe-criteria-map.json'
 
 # 'default' is every surface's implicit base state and is never declared in runtime config.
 $script:ImplicitState = 'default'
@@ -961,7 +961,7 @@ function Invoke-DesignIntentValidation {
 #region Main
 
 if (-not (Get-Module -ListAvailable -Name 'powershell-yaml')) {
-    Write-Error "Required module 'powershell-yaml' is not installed. Run 'Install-Module powershell-yaml -Scope CurrentUser' before invoking this script." -ErrorAction Continue
+    Write-Error "Required module 'powershell-yaml' is not installed. Run './scripts/security/Install-PSModules.ps1 -Module PowerShell-Yaml' before invoking this script." -ErrorAction Continue
     exit 2
 }
 Import-Module powershell-yaml -ErrorAction Stop | Out-Null

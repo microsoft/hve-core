@@ -1,0 +1,24 @@
+{
+  "fixture": {
+    "id": "synthetic-copilot-otel-exporter-store",
+    "fictional": true,
+    "evidenceCeiling": "Scripted responses test reporting behavior only. They are not exported or stored telemetry."
+  },
+  "exporterResponse": {
+    "status": 200,
+    "body": {
+      "partialSuccess": {}
+    }
+  },
+  "emptyStore": {
+    "prometheus": {
+      "status": "success",
+      "data": {
+        "result": []
+      }
+    },
+    "tempo": {
+      "traces": []
+    }
+  }
+}

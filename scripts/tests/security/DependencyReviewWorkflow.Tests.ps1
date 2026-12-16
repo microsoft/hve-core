@@ -183,6 +183,24 @@ Describe 'Dependency Review workflow contract' -Tag 'Unit' {
         $Review['with'].Contains('allow-ghsas') | Should -BeFalse
     }
 
+    It 'Scopes accessibility scanner license exceptions to exact packages' {
+        $Review = Get-WorkflowStep -JobName 'dependency-review' -StepName 'Dependency Review'
+        $AllowedDependencies = @(
+            ([string]$Review['with']['allow-dependencies-licenses'] -split ',') |
+                ForEach-Object { $_.Trim() }
+        )
+
+        foreach ($Package in @(
+                'pkg:npm/%40axe-core/cli'
+                'pkg:npm/%40axe-core/webdriverjs'
+                'pkg:npm/pako'
+            )) {
+            $MatchingDependencies = @($AllowedDependencies | Where-Object { $_ -like "$Package*" })
+            $MatchingDependencies | Should -HaveCount 1
+            $MatchingDependencies[0] | Should -BeExactly $Package
+        }
+    }
+
     It 'Keeps continuous dependency evidence outside release and attestation paths' {
         [string[]]@($script:Workflow['permissions'].Keys) | Should -Be @('contents')
         [string]$script:Workflow['permissions']['contents'] | Should -BeExactly 'read'

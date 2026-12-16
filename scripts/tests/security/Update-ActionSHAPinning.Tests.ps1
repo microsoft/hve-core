@@ -89,6 +89,10 @@ Describe 'Get-ActionReference' -Tag 'Unit' {
 }
 
 Describe 'Get-SHAForAction' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -147,6 +151,10 @@ Describe 'Get-SHAForAction' -Tag 'Unit' {
 }
 
 Describe 'Update-WorkflowFile' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -228,6 +236,10 @@ Describe 'Update-WorkflowFile' -Tag 'Unit' {
 }
 
 Describe 'Update-WorkflowFile -WhatIf' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -301,7 +313,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 return @{ data = 'success after retry' }
             }
 
-            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 5
+            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 5 -WarningAction SilentlyContinue
 
             $result.data | Should -Be 'success after retry'
             $script:AttemptCount | Should -Be 3
@@ -309,6 +321,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
         }
 
         It 'Returns null after exceeding MaxRetries' {
+            Mock Write-Error {} -ModuleName SecurityHelpers
             Mock Invoke-RestMethod -ModuleName SecurityHelpers {
                 $script:AttemptCount++
                 $response = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::Forbidden)
@@ -316,7 +329,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 throw $exception
             }
 
-            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 2
+            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 2 -WarningAction SilentlyContinue
             $result | Should -BeNullOrEmpty
             $script:AttemptCount | Should -Be 2
         }
@@ -334,7 +347,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 return @{ data = 'success' }
             }
 
-            Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -InitialDelaySeconds 2
+            Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -InitialDelaySeconds 2 -WarningAction SilentlyContinue
 
             # Verify exponential backoff pattern
             $script:delays[0] | Should -Be 2   # First delay
@@ -344,6 +357,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
 
     Context 'Non-retryable errors' {
         It 'Returns null on non-rate-limit error' {
+            Mock Write-Error {} -ModuleName SecurityHelpers
             Mock Invoke-RestMethod -ModuleName SecurityHelpers {
                 $script:AttemptCount++
                 throw [System.Net.WebException]::new('Not Found')
@@ -374,6 +388,10 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
 }
 
 Describe 'Get-LatestCommitSHA' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'

@@ -33,7 +33,7 @@ copilot plugin install hve-trust-and-safety@hve-core
 
 In VS Code, choose `hve-trust-and-safety` in the same marketplace. Pair with [`hve-base`](hve-base) for RPI workflows, HVE Builder, and opt-in code review vectors if useful; no companion install is required. If you already use [All](hve-core), it contains this topic.
 
-See [Security](../reference/skills/security/), [Supply Chain](../reference/skills/security/supply-chain), [Privacy](../reference/skills/privacy/), [Responsible AI](../reference/skills/rai/responsible-ai), or [Accessibility](../reference/skills/accessibility/) for an entry point.
+See [Security](../reference/skills/security), [Supply Chain](../reference/skills/supply-chain), [Privacy](../reference/skills/privacy), [Responsible AI](../reference/skills/responsible-ai), or [Accessibility](../reference/skills/accessibility) for an entry point.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

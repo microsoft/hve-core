@@ -1,9 +1,9 @@
 ---
 title: Migrate to the HVE Core Identity
-description: Move retired package installations to the single HVE Core plugin or extension and find replacements for retired slash commands
+description: Move retired package, plugin, agent, and command installations to the current HVE Core plugins and consolidated skills
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - migration
@@ -17,35 +17,59 @@ keywords:
 estimated_reading_time: 10
 ---
 
-Keep `hve-core` for the complete plugin. The same marketplace also offers [focused plugins](../plugins/hve-core#choose-a-plugin); these are new install identities, not replacements required for an existing All install. The single VS Code extension remains `ise-hve-essentials.hve-core`. [HVE Core Identity and Channels](packages) explains how they relate.
+Keep `hve-core` for the complete plugin (All). The same marketplace also offers four core [focused plugins](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`) plus opt-in `hve-experimentation`.
+
+Do not combine All (`hve-core`) with the four core focused plugins, because shared skills appear twice. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The single VS Code extension remains `ise-hve-essentials.hve-core`. [HVE Core Identity and Channels](packages) explains how they relate.
 
 Neither GitHub Copilot nor VS Code migrates automatically between different published identities, so follow the steps for your host below.
 
-HVE Core also retired its prompt files. If a slash command you relied on no longer resolves, [Retired Prompt Commands](#retired-prompt-commands) names its replacement.
+HVE Core also consolidated retired prompt files, standalone top-level agents, and per-phase micro-skills into 26 distributable skills across these plugins. If a slash command or agent picker entry you relied on no longer resolves, [Retired Prompt Commands](#retired-prompt-commands) and [Retired Package Identities](#retired-package-identities) map each historical name to its current replacement.
 
 ## Replace Retired Identities
 
-Remove any retired domain, utility, or `hve-core-all` plugin registration before installing `hve-core`. Remove any package-suffixed HVE Core extension before installing the single HVE Core extension.
+Remove any retired focused plugin (`hve-sdlc`, `hve-sdlc-git`, `hve-sdlc-azure-devops`, `hve-project-planning`, `hve-sdlc-security`, or `hve-core-all`) and install its mapped replacement below, or install `hve-core` for All. Remove any package-suffixed HVE Core VS Code extension before installing `ise-hve-essentials.hve-core`.
 
 ## GitHub Copilot Plugin Selection
 
-Changing a Copilot marketplace registration is a configuration operation. It does not delete files from your repository or modify a cloned HVE Core installation.
+### Normal Upgrades
 
-Register the repository as a marketplace. The registration tracks `main`:
+Follow this sequence whenever you upgrade plugins from the `microsoft/hve-core` marketplace:
 
-```bash
-copilot plugin marketplace add microsoft/hve-core
-```
+1. Inventory your existing marketplace aliases and installed plugin selections across both user scope (`~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json` and `.github/copilot/settings.local.json`):
 
-There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. To follow `main`, remove any registration that names a branch or tag and register again:
+   ```bash
+   copilot plugin marketplace list
+   copilot plugin list
+   ```
 
-```bash
-copilot plugin marketplace remove hve-core --force
-copilot plugin marketplace add microsoft/hve-core
-copilot plugin install hve-core@hve-core
-```
+2. Refresh the marketplace catalog first, then update each selected plugin:
 
-The `--force` option also uninstalls plugins installed from that marketplace. To update the plugin later, see [Update the Plugin](install#update-the-plugin).
+   ```bash
+   copilot plugin marketplace update hve-core
+   copilot plugin update hve-core@hve-core
+   ```
+
+   If you use core focused plugins (or opt-in `hve-experimentation`), update each installed plugin by name, such as `copilot plugin update hve-base@hve-core` or `copilot plugin update hve-experimentation@hve-core`.
+
+> [!WARNING]
+> Never run `copilot plugin marketplace remove --force` as a normal upgrade. It uninstalls every plugin selection installed from that marketplace across your setup without creating a restoration plan.
+
+### Replacing a Pinned Branch or Tag Registration
+
+There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. Some Copilot CLI versions (such as `0.0.407`) reject a `#ref` suffix on the marketplace source, so registrations on those client versions always follow `main`.
+
+Only when replacing an earlier pinned branch or tag registration so you track `main`:
+
+1. Inventory every marketplace alias and plugin selection across user scope (`copilot plugin marketplace list`, `copilot plugin list`, `~/.copilot/settings.json`) and repo scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`), and write down the exact replacement plugins you will restore.
+2. Remove the obsolete registration, add `microsoft/hve-core`, and reinstall each recorded replacement plugin from your restoration plan:
+
+   ```bash
+   copilot plugin marketplace remove hve-core --force
+   copilot plugin marketplace add microsoft/hve-core
+   copilot plugin install hve-core@hve-core
+   ```
+
+To update the plugin afterward, use the normal upgrade steps above or see [Update the Plugin](install#update-the-plugin).
 
 ## VS Code Extension Selection
 
@@ -56,7 +80,7 @@ The sole extension identity is `ise-hve-essentials.hve-core`. Stable and PreRele
 Copy HVE Core into your repository when the repository should own and review its HVE Core files.
 
 1. Pin or clone the HVE Core source version you intend to adopt.
-2. Invoke `hve-core-installer`, which copies every manifest component.
+2. Invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code), which copies every manifest component declared by root `plugin.json`.
 3. Review the components and collisions before allowing writes.
 4. Review the resulting `.hve-tracking.json` manifest before committing adopted files.
 
@@ -66,171 +90,229 @@ Schema version 2 stores `selection.profile` and `selection.components`, and its 
 
 ## Retired Package Identities
 
-Thirteen package identities are retired. Their capabilities now ship through the complete `hve-core` plugin and extension. The Marketplace offers no deprecation or tombstone signal, so an already-installed retired extension keeps surfacing commands that no longer resolve. Install `ise-hve-essentials.hve-core`, verify the replacement, then uninstall each retired extension listed below.
+### Retired focused plugins
 
-The source tree still groups capabilities by areas such as `project-planning` and `security`, but those areas are no longer separate extension identities.
+Earlier focused Copilot plugins were consolidated into four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) plus opt-in `hve-experimentation`. Install All (`hve-core`) or the mapped focused plugins below:
+
+| Retired focused plugin  | Replacement focused plugin                                                                                                      |
+|-------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `hve-core-all`          | `hve-core` (All)                                                                                                                |
+| `hve-sdlc`              | `hve-base` (RPI, code review, HVE Builder, HVE Setup, canvases) or `hve-delivery` (Git, backlogs, docs, investigation), by task |
+| `hve-sdlc-git`          | `hve-delivery`                                                                                                                  |
+| `hve-sdlc-azure-devops` | `hve-delivery`                                                                                                                  |
+| `hve-project-planning`  | `hve-planning` (and `hve-delivery` for work items and backlogs)                                                                 |
+| `hve-sdlc-security`     | `hve-trust-and-safety`                                                                                                          |
 
 ### Retired extension identities
 
-| If you installed                          | Install instead               |
-|-------------------------------------------|-------------------------------|
-| `ise-hve-essentials.hve-ado`              | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-coding-standards` | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-data-science`     | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-design-thinking`  | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-experimental`     | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-github`           | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-installer`        | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-jira`             | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-gitlab`           | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-core-all`         | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-project-planning` | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-rpi`              | `ise-hve-essentials.hve-core` |
-| `ise-hve-essentials.hve-security`         | `ise-hve-essentials.hve-core` |
+Thirteen VS Code extension identities are retired. Their capabilities now ship through the complete `hve-core` plugin and extension. The Marketplace offers no deprecation or tombstone signal, so an already-installed retired extension keeps surfacing commands that no longer resolve. Install `ise-hve-essentials.hve-core`, verify the replacement, then uninstall each retired extension listed below.
 
-### Retired read-only commands
+| If you installed                          | Install instead                                                                                          |
+|-------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| `ise-hve-essentials.hve-ado`              | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-coding-standards` | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-data-science`     | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-design-thinking`  | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-experimental`     | `ise-hve-essentials.hve-core` (and `hve-experimentation@hve-core` plugin for opt-in experimental skills) |
+| `ise-hve-essentials.hve-github`           | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-installer`        | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-jira`             | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-gitlab`           | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-core-all`         | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-project-planning` | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-rpi`              | `ise-hve-essentials.hve-core`                                                                            |
+| `ise-hve-essentials.hve-security`         | `ise-hve-essentials.hve-core`                                                                            |
 
-Each replacement resolves your tracker from the workspace, so you no longer choose a platform variant.
+### Retired read-only backlog commands
 
-| Retired command                                | Replacement               |
-|------------------------------------------------|---------------------------|
-| `/ado-discover-work-items`                     | `/backlog-plan discover`  |
-| `/github-discover-issues`                      | `/backlog-plan discover`  |
-| `/jira-discover-issues`                        | `/backlog-plan discover`  |
-| `/ado-triage-work-items`                       | `/backlog-plan triage`    |
-| `/github-triage-issues`                        | `/backlog-plan triage`    |
-| `/jira-triage-issues`                          | `/backlog-plan triage`    |
-| `/ado-sprint-plan`                             | `/backlog-plan sprint`    |
-| `/github-sprint-plan`                          | `/backlog-plan sprint`    |
-| `/ado-get-my-work-items`                       | `/backlog-plan my-work`   |
-| `/ado-process-my-work-items-for-task-planning` | `/backlog-plan task-plan` |
-| `/github-suggest`                              | `/backlog-plan resume`    |
+Each replacement resolves your tracker from the workspace, so you no longer choose a platform variant. In VS Code with a plugin installed, add the plugin prefix such as `/hve-core:backlog` or `/hve-delivery:backlog`.
 
-### Retired mutation commands
+| Retired command                                | Replacement                    |
+|------------------------------------------------|--------------------------------|
+| `/ado-discover-work-items`                     | `/backlog mode=plan discover`  |
+| `/github-discover-issues`                      | `/backlog mode=plan discover`  |
+| `/jira-discover-issues`                        | `/backlog mode=plan discover`  |
+| `/ado-triage-work-items`                       | `/backlog mode=plan triage`    |
+| `/github-triage-issues`                        | `/backlog mode=plan triage`    |
+| `/jira-triage-issues`                          | `/backlog mode=plan triage`    |
+| `/ado-sprint-plan`                             | `/backlog mode=plan sprint`    |
+| `/github-sprint-plan`                          | `/backlog mode=plan sprint`    |
+| `/ado-get-my-work-items`                       | `/backlog mode=plan my-work`   |
+| `/ado-process-my-work-items-for-task-planning` | `/backlog mode=plan task-plan` |
+| `/github-suggest`                              | `/backlog mode=plan resume`    |
+| `/backlog-plan`                                | `/backlog mode=plan`           |
 
-| Retired command           | Replacement            |
-|---------------------------|------------------------|
-| `/ado-add-work-item`      | `/backlog-execute add` |
-| `/github-add-issue`       | `/backlog-execute add` |
-| `/ado-update-wit-items`   | `/backlog-execute run` |
-| `/github-execute-backlog` | `/backlog-execute run` |
-| `/jira-execute-backlog`   | `/backlog-execute run` |
+### Retired mutation backlog commands
+
+| Retired command           | Replacement                 |
+|---------------------------|-----------------------------|
+| `/ado-add-work-item`      | `/backlog mode=execute add` |
+| `/github-add-issue`       | `/backlog mode=execute add` |
+| `/ado-update-wit-items`   | `/backlog mode=execute run` |
+| `/github-execute-backlog` | `/backlog mode=execute run` |
+| `/jira-execute-backlog`   | `/backlog mode=execute run` |
+| `/backlog-execute`        | `/backlog mode=execute`     |
 
 ### Commands absorbed elsewhere
 
-| Retired command    | Replacement                                      |
-|--------------------|--------------------------------------------------|
-| `/jira-prd-to-wit` | The `Functional Planner` agent                   |
-| `/jira-setup`      | The Credential Setup section of the `jira` skill |
+| Retired command       | Replacement                                                       |
+|-----------------------|-------------------------------------------------------------------|
+| `/jira-prd-to-wit`    | `/backlog mode=decompose`                                         |
+| `/jira-setup`         | `/backlog mode=jira` (credential setup guidance inside `backlog`) |
+| `/hve-core-installer` | `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup`)     |
+| `/rai`                | `/responsible-ai`                                                 |
+
+### Retired RPI per-phase commands and installer skills
+
+| Retired command or skill | Replacement                                                                              |
+|--------------------------|------------------------------------------------------------------------------------------|
+| `/rpi-research`          | `/rpi phase=research` (`/hve-core:rpi phase=research` or `/hve-base:rpi phase=research`) |
+| `/rpi-plan`              | `/rpi phase=plan`                                                                        |
+| `/rpi-plan-critique`     | `/rpi phase=critique`                                                                    |
+| `/rpi-implement`         | `/rpi phase=implement`                                                                   |
+| `/rpi-review`            | `/rpi phase=review`                                                                      |
+| `/rpi-refine`            | `/rpi phase=refine`                                                                      |
+| `/rpi-challenger`        | `/rpi phase=challenge`                                                                   |
+| `/rpi-walkthrough`       | `/rpi phase=walkthrough`                                                                 |
+| `hve-core-installer`     | `/hve-setup`                                                                             |
 
 ### Relocated skills within HVE Core
 
-| Skill              | Source capability area |
-|--------------------|------------------------|
-| `jira`             | `project-planning`     |
-| `gitlab`           | `project-planning`     |
-| `gh-code-scanning` | `security`             |
+| Former standalone skill | Consolidated skill and plugin                              |
+|-------------------------|------------------------------------------------------------|
+| `jira`                  | `/backlog mode=jira` (`hve-delivery`)                      |
+| `gitlab`                | `/git-workflow mode=gitlab` (`hve-delivery`)               |
+| `gh-code-scanning`      | `/security mode=code-scanning` (`hve-trust-and-safety`)    |
+| `video-to-gif`          | `/presentation-media-production mode=gif` (`hve-planning`) |
 
 ### Retired agents
 
-| Retired agent             | Where its capability went                                                                                                                                     |
-|---------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ADO Backlog Manager`     | The `Backlog Manager` agent, using `/backlog-plan` for read-only work and `/backlog-execute` for tracker changes                                              |
-| `GitHub Backlog Manager`  | The `Backlog Manager` agent, using `/backlog-plan` for read-only work and `/backlog-execute` for tracker changes                                              |
-| `Jira Backlog Manager`    | The `Backlog Manager` agent, using `/backlog-plan` for read-only work and `/backlog-execute` for tracker changes                                              |
-| `ADO PRD to WIT`          | The `Functional Planner` agent, which plans read-only and emits a handoff for `/backlog-execute run`                                                          |
-| `Jira PRD to WIT`         | The `Functional Planner` agent, which plans read-only and emits a handoff for `/backlog-execute run`                                                          |
-| `Agile Coach`             | The work-item quality reference inside the backlog skill, applied during requirements-to-backlog work                                                         |
-| `Product Manager Advisor` | Evidence-quality questioning and prioritization lenses in the `requirements-author` skill; hypothesis validation was already covered by `Experiment Designer` |
+Standalone top-level agents were consolidated into domain skills. Guard-isolated subagents (`evidence-collector`, `outlook-drafter`, `privacy-control-assessor`, `rai-governance-assessor`, `cve-reachability-assessor`, `security-assessor`, `security-verifier`) remain as `.agent.md` subagents dispatched automatically by their owning skills.
+
+| Retired agent                                      | Where its capability went                                                                                    |
+|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `RPI Agent`                                        | `/rpi phase=full` (and `/rpi phase=<phase>` for single phases, with optional `hve-core-rpi-workflow` canvas) |
+| `Task Researcher`                                  | `/rpi phase=research`                                                                                        |
+| `Task Planner`                                     | `/rpi phase=plan`                                                                                            |
+| `Task Implementor`                                 | `/rpi phase=implement`                                                                                       |
+| `Task Reviewer`                                    | `/rpi phase=review`                                                                                          |
+| `Code Review`                                      | `/code-review` (with optional `hve-core-code-review` canvas)                                                 |
+| `Documentation`                                    | `/documentation` (`mode=audit`, `drift`, `validate`, `author`, `spell-check`)                                |
+| `ADO Backlog Manager`                              | `/backlog` (`mode=plan`, `execute`, `decompose`, `groom`)                                                    |
+| `GitHub Backlog Manager`                           | `/backlog` (`mode=plan`, `execute`, `decompose`, `groom`)                                                    |
+| `Jira Backlog Manager`                             | `/backlog` (`mode=plan`, `execute`, `decompose`, `groom`, `jira`)                                            |
+| `Backlog Manager`                                  | `/backlog`                                                                                                   |
+| `ADO PRD to WIT`                                   | `/backlog mode=decompose` (read-only planning, then `/backlog mode=execute run`)                             |
+| `Jira PRD to WIT`                                  | `/backlog mode=decompose` (read-only planning, then `/backlog mode=execute run`)                             |
+| `Functional Planner`                               | `/backlog mode=decompose`                                                                                    |
+| `Agile Coach`                                      | Work-item grooming and story quality references inside `/backlog mode=groom`                                 |
+| `Product Manager Advisor`                          | Evidence-quality questioning and prioritization inside `/requirements`                                       |
+| `BRD Builder` / `PRD Builder`                      | `/requirements` (`mode=brd`, `mode=prd`, `mode=proposal`, `mode=hypothesis`, `mode=meeting-intake`)          |
+| `Meeting Analyst`                                  | `/requirements mode=meeting-intake`                                                                          |
+| `ADR Creator`                                      | `/architecture mode=adr`                                                                                     |
+| `DT Coach` / `DT Learning Tutor`                   | `/design-thinking` (`mode=coach`, `mode=learn`, `mode=export`, `mode=customer-cards`, `mode=rpi-handoff`)    |
+| `UX/UI Designer`                                   | `/ux-design` (`mode=coach`, `mode=artifact`)                                                                 |
+| `Data Science and Engineering Coach`               | `/data-science`, `/data-engineering`, and `/ai-evaluation`                                                   |
+| `Experiment Designer`                              | `/data-science mode=experiment` and `/requirements mode=hypothesis`                                          |
+| `Engagement Report Generator`                      | `/engagement-reporting` (`mode=report`, `mode=review`, `mode=council`, `mode=distribute`)                    |
+| `Security Planner` / `Security Reviewer`           | `/security` (`mode=planning`, `mode=review`, `mode=drift`, `mode=tm7`, `mode=code-scanning`)                 |
+| `SSSC Planner` / `SSSC Reviewer`                   | `/supply-chain` (`mode=posture`, `mode=planning`, `mode=vex`)                                                |
+| `RAI Planner`                                      | `/responsible-ai` (`mode=planning`, `mode=review`, `mode=mural`)                                             |
+| `Accessibility Planner` / `Accessibility Reviewer` | `/accessibility` (`mode=planning`, `mode=review`, `mode=coverage`, `mode=probe`, `mode=verify-intent`)       |
 
 ### Behavior that got wider
 
 Runtime tracker resolution removed restrictions the platform-specific commands carried:
 
-* `/github-suggest` resumed GitHub sessions only. `/backlog-plan resume` resumes on any supported tracker.
-* `/ado-get-my-work-items` and the task-planning pair were Azure DevOps only. Both now work on any supported tracker.
-* Single-item creation used a fixed list of five Azure DevOps work item types. It now discovers the types your tracker actually offers.
+* `/github-suggest` resumed GitHub sessions only. `/backlog mode=plan resume` resumes on any supported tracker.
+* `/ado-get-my-work-items` and the task-planning pair were Azure DevOps only. Both now work on any supported tracker through `/backlog mode=plan`.
+* Single-item creation used a fixed list of five Azure DevOps work item types. `/backlog mode=execute add` now discovers the types your tracker actually offers.
 
 Autonomy tiers, content sanitization, dry-run preview, planning file locations and formats, and MCP server configuration are unchanged.
 
 ## Retired Prompt Commands
 
-HVE Core no longer ships prompt files. Each workflow a prompt started now lives in the agent, skill, or instruction that owns it, so the behavior has one source instead of a prompt copy that can drift. When a replacement is an agent, select it from the agent picker in VS Code or with `/agent` in Copilot CLI, then make the request shown.
-
-### Commands that kept their names
-
-These commands became skills with the same name, so the slash command still works:
-
-* `/accessibility-coverage-matrix`
-* `/cspell-config`
-* `/dt-figma-export`
-* `/engagement-report-council-critique`
-* `/git-commit`
-* `/git-merge`, which now asks for the branch instead of defaulting to `origin/dev`
-* `/git-setup`
-* `/incident-response`
-* `/risk-register`
-* `/rpi`
-* `/synth-data-generate`
+HVE Core no longer ships prompt files. Each workflow a former prompt started now lives in one of the 26 consolidated skills, so behavior has a single source of truth. In Copilot CLI, invoke the skill name directly (for example `/rpi phase=plan`). In VS Code with a plugin installed, add the plugin prefix (for example `/hve-core:rpi phase=plan` for All or `/hve-base:rpi phase=plan` for `hve-base`).
 
 > [!NOTE]
-> Every skill in this list except `/dt-figma-export` and `/rpi` sets `disable-model-invocation: true`, so agents do not start it for you; type its slash command to run it. For Copilot CLI support, see [Invoking Skills](methods/cli-plugins#invoking-skills).
+> Twenty-one of the 26 distributable skills are model-invocable, so Copilot can activate them automatically from natural language as well as through slash commands. Only five skills (`investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) set `disable-model-invocation: true` and require direct human `/slash` invocation. See [Invoking Skills](methods/cli-plugins#invoking-skills).
+
+### Former prompt commands mapped to consolidated skills
+
+| Retired command                       | Replacement                                                                                                                             |
+|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `/accessibility-coverage-matrix`      | `/accessibility mode=coverage`                                                                                                          |
+| `/cspell-config`                      | `/documentation mode=spell-check`                                                                                                       |
+| `/dt-figma-export`                    | `/design-thinking mode=export`                                                                                                          |
+| `/engagement-report-council-critique` | `/engagement-reporting mode=council`                                                                                                    |
+| `/git-commit`                         | `/git-workflow mode=commit`                                                                                                             |
+| `/git-merge`                          | `/git-workflow mode=merge` (asks for the target branch)                                                                                 |
+| `/git-setup`                          | `/git-workflow mode=setup`                                                                                                              |
+| `/incident-response`                  | `/investigation mode=triage` or `/investigation mode=rca` (escalate confirmed security breaches to human-led security incident command) |
+| `/risk-register`                      | `/requirements mode=risk-register`                                                                                                      |
+| `/rpi`                                | `/rpi` (`phase=full` or `phase=<single-phase>`)                                                                                         |
+| `/synth-data-generate`                | `/data-engineering mode=synth-data`                                                                                                     |
 
 ### Security and supply chain
 
-| Retired command            | Replacement                                                                                                                                             |
-|----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `/security-review`         | The `Security Reviewer` agent, which defaults to `audit` mode and accepts the same `mode`, `scope`, `targetSkill`, and `plan` inputs                    |
-| `/security-review-llm`     | The `Security Reviewer` agent; ask for an LLM and agentic review, which sets `skills=owasp-llm,owasp-agentic`                                           |
-| `/security-review-web`     | The `Security Reviewer` agent; ask for a web application review, which sets `targetSkill=owasp-top-10`                                                  |
-| `/security-review-sbd`     | The `Security Reviewer` agent; ask for a Secure by Design review, which sets `targetSkill=secure-by-design`                                             |
-| `/security-capture`        | The `Security Planner` agent; start without a PRD or BRD to use `capture` mode                                                                          |
-| `/security-plan-from-prd`  | The `Security Planner` agent; ask to start from your PRD or BRD to use `from-prd` mode                                                                  |
-| `/sssc-capture`            | The `SSSC Planner` agent; start without a PRD, BRD, or security plan to use `capture` mode                                                              |
-| `/sssc-from-prd`           | The `SSSC Planner` agent; ask to start from your PRD to use `from-prd` mode                                                                             |
-| `/sssc-from-brd`           | The `SSSC Planner` agent; ask to start from your BRD to use `from-brd` mode                                                                             |
-| `/sssc-from-security-plan` | The `SSSC Planner` agent; ask to extend a completed security plan to use `from-security-plan` mode, including when the `Security Planner` recommends it |
-| `/vex-implement`           | The `SSSC Planner` agent; ask to plan VEX for your project. It plans the stand-up as backlog work rather than changing the project                      |
-| `/vex-scan`                | The `SSSC Reviewer` agent; ask for a VEX scan, optionally with `scope` and `product`                                                                    |
-| `/vex-triage`              | The `SSSC Reviewer` agent; ask to triage an existing Trivy, OSV-Scanner, or SPDX report, and attach it or pass `report=<path>`                          |
+| Retired command            | Replacement                                                                       |
+|----------------------------|-----------------------------------------------------------------------------------|
+| `/security-review`         | `/security mode=review` (accepts `scope`, framework target, and `plan` inputs)    |
+| `/security-review-llm`     | `/security mode=review` targeting OWASP LLM and agentic frameworks                |
+| `/security-review-web`     | `/security mode=review` targeting OWASP Top 10                                    |
+| `/security-review-sbd`     | `/security mode=review` targeting Secure by Design                                |
+| `/security-capture`        | `/security mode=planning` (start without a PRD or BRD for capture)                |
+| `/security-plan-from-prd`  | `/security mode=planning` seeded from your PRD or BRD                             |
+| `/sssc-capture`            | `/supply-chain mode=planning` (start without a PRD, BRD, or security plan)        |
+| `/sssc-from-prd`           | `/supply-chain mode=planning` seeded from your PRD                                |
+| `/sssc-from-brd`           | `/supply-chain mode=planning` seeded from your BRD                                |
+| `/sssc-from-security-plan` | `/supply-chain mode=planning` extending a completed security plan                 |
+| `/vex-implement`           | `/supply-chain mode=planning` focused on VEX backlog stand-up                     |
+| `/vex-scan`                | `/supply-chain mode=vex` with optional `scope` and `product`                      |
+| `/vex-triage`              | `/supply-chain mode=vex` targeting an existing Trivy, OSV-Scanner, or SPDX report |
 
 ### Responsible AI
 
-| Retired command                | Replacement                                                                                                                                                |
-|--------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `/rai-capture`                 | The `RAI Planner` agent; start without a PRD or security plan to use `capture` mode                                                                        |
-| `/rai-plan-from-prd`           | The `RAI Planner` agent; ask to start from your PRD or BRD to use `from-prd` mode                                                                          |
-| `/rai-plan-from-security-plan` | The `RAI Planner` agent; ask to start from a completed security plan to use `from-security-plan` mode, including when the `Security Planner` recommends it |
+| Retired command                | Replacement                                                            |
+|--------------------------------|------------------------------------------------------------------------|
+| `/rai`                         | `/responsible-ai`                                                      |
+| `/rai-capture`                 | `/responsible-ai mode=planning` (start without a PRD or security plan) |
+| `/rai-plan-from-prd`           | `/responsible-ai mode=planning` seeded from your PRD or BRD            |
+| `/rai-plan-from-security-plan` | `/responsible-ai mode=planning` extending a completed security plan    |
 
 ### Design Thinking
 
-| Retired command                    | Replacement                                                                                                  |
-|------------------------------------|--------------------------------------------------------------------------------------------------------------|
-| `/dt-start-project`                | The `DT Coach` agent; describe the project you want coaching on                                              |
-| `/dt-resume-coaching`              | The `DT Coach` agent; ask to resume, and it lists your existing projects                                     |
-| `/dt-method-next`                  | The `DT Coach` agent; ask which method comes next, and it recommends one from its method sequencing rules    |
-| `/dt-method-04-ideation`           | The `DT Coach` agent; ask for Method 4 (Brainstorming) ideation                                              |
-| `/dt-method-04-convergence`        | The `DT Coach` agent; ask to cluster Method 4 ideas into themes                                              |
-| `/dt-method-05-concepts`           | The `DT Coach` agent; ask to turn brainstorming themes into Method 5 (User Concepts) concepts                |
-| `/dt-method-05-evaluation`         | The `DT Coach` agent; ask to evaluate Method 5 concepts with stakeholders                                    |
-| `/dt-method-06-planning`           | The `DT Coach` agent; ask to plan a Method 6 (Low-Fidelity Prototypes) prototype                             |
-| `/dt-method-06-building`           | The `DT Coach` agent; ask to build the Method 6 prototype                                                    |
-| `/dt-method-06-testing`            | The `DT Coach` agent; ask to test the Method 6 prototype                                                     |
-| `/dt-canonical-deck`               | The `DT Coach` agent; ask to create or refresh the canonical deck or to generate customer-card slide content |
-| `/dt-handoff-problem-space`        | The `DT Coach` agent; ask to hand off the Problem Space to RPI                                               |
-| `/dt-handoff-solution-space`       | The `DT Coach` agent; ask to hand off the Solution Space to RPI                                              |
-| `/dt-handoff-implementation-space` | The `DT Coach` agent; ask to hand off the Implementation Space to RPI                                        |
+| Retired command                    | Replacement                                                               |
+|------------------------------------|---------------------------------------------------------------------------|
+| `/dt-start-project`                | `/design-thinking mode=coach` describing the project                      |
+| `/dt-resume-coaching`              | `/design-thinking mode=coach` asking to resume an existing project        |
+| `/dt-method-next`                  | `/design-thinking mode=coach` asking which method comes next              |
+| `/dt-method-04-ideation`           | `/design-thinking mode=coach method=4` for brainstorming ideation         |
+| `/dt-method-04-convergence`        | `/design-thinking mode=coach method=4` to cluster ideas into themes       |
+| `/dt-method-05-concepts`           | `/design-thinking mode=coach method=5` for user concepts                  |
+| `/dt-method-05-evaluation`         | `/design-thinking mode=coach method=5` for stakeholder concept evaluation |
+| `/dt-method-06-planning`           | `/design-thinking mode=coach method=6` to plan a low-fidelity prototype   |
+| `/dt-method-06-building`           | `/design-thinking mode=coach method=6` to build the prototype             |
+| `/dt-method-06-testing`            | `/design-thinking mode=coach method=6` to test the prototype              |
+| `/dt-canonical-deck`               | `/design-thinking mode=customer-cards`                                    |
+| `/dt-handoff-problem-space`        | `/design-thinking mode=rpi-handoff` for Problem Space handoff             |
+| `/dt-handoff-solution-space`       | `/design-thinking mode=rpi-handoff` for Solution Space handoff            |
+| `/dt-handoff-implementation-space` | `/design-thinking mode=rpi-handoff` for Implementation Space handoff      |
 
 ### Development workflow
 
-| Retired command            | Replacement                                                                                                                                         |
-|----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `/pr-review`               | The `Code Review` agent, which reviews the pull request you name or the open one for your branch, and otherwise a branch diff or your local changes |
-| `/git-commit-message`      | `/git-commit mode=message-only`, which writes a message for your staged changes without committing                                                  |
-| `/vally-test-write`        | `/vally-tests mode=from-artifact`, with `files=<path>`                                                                                              |
-| `/evals-import`            | `/vally-tests mode=corpus-import`, with `path=<corpus>`                                                                                             |
-| `/ado-create-pull-request` | `/ado-pull-request`, which prepares or creates an Azure Repos pull request with optional work items and reviewers                                   |
-| `/ado-get-build-info`      | `/ado-build-info`, which inspects Azure Pipelines build status, failures, logs, and changes                                                         |
+| Retired command            | Replacement                                                                                                                            |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `/pr-review`               | `/code-review` (reviews a named PR, open branch PR, branch diff, commit, or local changes with optional `hve-core-code-review` canvas) |
+| `/git-commit-message`      | `/git-workflow mode=commit` asking for a message only without committing                                                               |
+| `/vally-test-write`        | `/hve-builder mode=conformance-tests` with `targets=<path>` (in-repo evals follow current `hve-builder` guidance)                      |
+| `/evals-import`            | `/hve-builder mode=conformance-tests` for corpus import (in-repo evals follow current `hve-builder` guidance)                          |
+| `/vally-tests`             | `/hve-builder mode=conformance-tests` (in-repo evals follow current `hve-builder` guidance)                                            |
+| `/pull-request`            | `/git-workflow mode=pr-github`                                                                                                         |
+| `/ado-create-pull-request` | `/git-workflow mode=pr-ado`                                                                                                            |
+| `/ado-pull-request`        | `/git-workflow mode=pr-ado`                                                                                                            |
+| `/ado-get-build-info`      | `/git-workflow mode=build-ado`                                                                                                         |
+| `/ado-build-info`          | `/git-workflow mode=build-ado`                                                                                                         |
 
 ## Historical Catalog Support
 
@@ -240,7 +322,7 @@ migration commands.
 
 ## Verify the Result
 
-Confirm the plugin's agents, instructions, and skills are available in the host. For a repository copy, verify that `.hve-tracking.json` records the profile and components you expect. Review the [HVE Core identity and channels](packages) and [installation guide](install) for the current distribution contract.
+Confirm the plugin's skills, instructions, and guard-isolated subagents are available in the host (`copilot skill list` in Copilot CLI, or `/` in Copilot Chat in VS Code). For a repository copy, verify that `.hve-tracking.json` records the profile and components you expect. Review the [HVE Core identity and channels](packages) and [installation guide](install) for the current distribution contract.
 
 ---
 

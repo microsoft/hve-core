@@ -13,7 +13,7 @@ The posture is enforced at authoring time rather than at runtime. Contributors a
 
 These rules apply to any file that summarizes, quotes, or reproduces upstream standards material under either tree:
 
-* `.github/skills/**` and `.github/plugins/**/skills/**`: skill packages, including `references/*.md` files and `templates/*.md` files that paraphrase, quote, or vendor upstream text.
+* `.github/skills/**` and `plugins/*/skills/**`: skill packages, including `references/*.md` files and `templates/*.md` files that paraphrase, quote, or vendor upstream text.
 * `.copilot-tracking/**`: tracking artifacts, including planning notes, review logs, and excerpts pasted into tracking files during a session.
 
 Domain-specific overlays (for example, accessibility frameworks or RAI standards) map their particular standards onto the source classes defined here and add any domain-specific gating hooks. The default rule everywhere is **paraphrase-first**: prefer paraphrased prose with a source link, and reserve verbatim quotation for cases where the source license explicitly permits it or the source is in the public domain.

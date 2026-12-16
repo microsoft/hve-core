@@ -3,7 +3,7 @@ title: TTS Voice-Over Skill
 description: Generate per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - tts
@@ -14,11 +14,11 @@ keywords:
 estimated_reading_time: 5
 ---
 
-The voice-over workflow in the `presentation-media-production` skill generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
+The voice-over workflow in `/presentation-media-production mode=voiceover` generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
 
 ## Overview
 
-This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use the same `presentation-media-production` skill's video or demo-material modes to assemble narration with visuals or run the HTML/frame/MP4/caption workflow. Presentation-file embedding is retired.
+This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML acronym aliases, and produces one WAV per slide. Use `/presentation-media-production mode=video` or `/presentation-media-production mode=demo-material` to assemble narration with visuals or run the HTML, frame, MP4, and caption workflow. Presentation-file embedding is retired.
 
 ## Prerequisites
 
@@ -34,8 +34,8 @@ This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML
 ### Install Dependencies
 
 ```bash
-cd .github/plugins/planning/skills/media/presentation-media-production/scripts/voiceover
-uv sync
+cd plugins/planning/skills/presentation-media-production/scripts/voiceover
+uv sync --locked
 ```
 
 ### Configure Authentication
@@ -69,21 +69,21 @@ The narration is a synthetic voice. Tell listeners so, following the [disclosure
 Preview the SSML that will be sent to Azure without generating audio:
 
 ```bash
-uv run scripts/generate_voiceover.py --dry-run --content-dir path/to/content
+uv run --locked scripts/generate_voiceover.py --dry-run --content-dir path/to/content
 ```
 
 ### 2. Generate Voice-Over WAV Files
 
 ```bash
-uv run scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
+uv run --locked scripts/generate_voiceover.py --content-dir path/to/content --output-dir voice-over
 ```
 
 ### 3. Assemble Narration with Visuals
 
-Hand the WAVs and matching frames or clips to `demo-video`. For levelled training,
-use `hve-demo-material`, which renders HTML through HVE Slides, exports matching
+Hand the WAVs and matching frames or clips to `/presentation-media-production mode=video`. For leveled training,
+use `/presentation-media-production mode=demo-material`, which renders HTML through HVE Slides, exports matching
 frames, and retains captions and a transcript. Standalone HTML and narrated MP4
-are separate deliverables; the HTML deck does not embed audio/video.
+are separate deliverables. The HTML deck does not embed audio or video.
 
 ## Cross-Platform Wrappers
 
@@ -92,7 +92,7 @@ Bash and PowerShell wrappers manage the Python virtual environment automatically
 ### Bash
 
 ```bash
-./scripts/generate-voiceover.sh --dry-run --content-dir content
+bash scripts/generate-voiceover.sh --dry-run --content-dir content
 ```
 
 ### PowerShell
@@ -101,7 +101,7 @@ Bash and PowerShell wrappers manage the Python virtual environment automatically
 ./scripts/Invoke-GenerateVoiceover.ps1 -DryRun -ContentDir content
 ```
 
-Both wrappers accept `--skip-venv-setup` / `-SkipVenvSetup` to skip `uv sync` when the environment is already initialized.
+Both wrappers accept `--skip-venv-setup` / `-SkipVenvSetup` to skip `uv sync --locked` when the environment is already initialized.
 
 ## Acronym Lexicon
 
@@ -144,7 +144,7 @@ content/
 
 ## Related Resources
 
-* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/planning/skills/media/presentation-media-production/SKILL.md): Full skill reference with parameters and SSML template details
+* [SKILL.md](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/presentation-media-production/SKILL.md): Full skill reference with parameters and SSML template details
 * [Contributing Skills](../contributing/skills): Guidelines for contributing skills to HVE Core
 
 ---

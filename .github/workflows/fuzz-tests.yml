@@ -112,6 +112,10 @@ jobs:
           INPUT_CHANGED_FILES_ONLY: ${{ inputs.changed-files-only }}
         run: |
           if (-not (Test-Path "$env:INPUT_WORKING_DIRECTORY/tests/fuzz_harness.py")) {
+            if ($env:INPUT_CHANGED_FILES_ONLY -eq 'false') {
+              Write-Output "::error::Selected fuzz project $env:INPUT_WORKING_DIRECTORY does not contain tests/fuzz_harness.py."
+              exit 1
+            }
             Write-Host "No fuzz harness in $env:INPUT_WORKING_DIRECTORY, skipping"
             return
           }
@@ -190,7 +194,7 @@ jobs:
         continue-on-error: ${{ inputs.soft-fail }}
 
       - name: Upload crash artifacts
-        if: always() && env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '0'
+        if: always() && env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '' && steps.fuzz.outputs.crash_count != '0'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.meta.outputs.artifact-name }}
@@ -294,10 +298,23 @@ jobs:
           $summary = ($summary -split "`n" | ForEach-Object { $_.TrimStart() }) -join "`n"
           $summary >> $env:GITHUB_STEP_SUMMARY
 
-      - name: Fail job if crashes found
-        if: "env.SHOULD_FUZZ == 'true' && steps.fuzz.outputs.crash_count != '' && steps.fuzz.outputs.crash_count != '0' && !inputs.soft-fail"
+      - name: Verify fuzz test results
+        if: "always() && env.SHOULD_FUZZ == 'true' && !inputs.soft-fail"
         env:
           FUZZ_CRASH_COUNT: ${{ steps.fuzz.outputs.crash_count }}
+          FUZZ_EXIT_CODE: ${{ steps.fuzz.outputs.exit_code }}
+          FUZZ_OUTCOME: ${{ steps.fuzz.outcome }}
         run: |
-          Write-Host "Fuzz testing found $env:FUZZ_CRASH_COUNT crash(es)"
-          exit 1
+          if ([string]::IsNullOrWhiteSpace($env:FUZZ_CRASH_COUNT) -or $env:FUZZ_CRASH_COUNT -notmatch '^\d+$') {
+            Write-Output "::error::Fuzz testing did not report a valid crash_count output."
+            exit 1
+          }
+          if ([int]$env:FUZZ_CRASH_COUNT -gt 0) {
+            Write-Output "::error::Fuzz testing found $env:FUZZ_CRASH_COUNT crash(es)."
+            exit 1
+          }
+          if ($env:FUZZ_OUTCOME -ne 'success' -or $env:FUZZ_EXIT_CODE -ne '0') {
+            Write-Output "::error::Fuzz testing failed with exit code '$env:FUZZ_EXIT_CODE' (outcome: '$env:FUZZ_OUTCOME')."
+            exit 1
+          }
+          Write-Output 'Fuzz testing completed with zero crashes.'

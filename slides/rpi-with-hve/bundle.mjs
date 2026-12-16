@@ -9,7 +9,7 @@ import {
   createStandaloneHtml,
   neutralizeRevealSinks,
   readRevealVersion
-} from '../../.github/plugins/planning/skills/media/presentation-media-production/templates/deck/bundle.mjs';
+} from '../../plugins/planning/skills/presentation-media-production/templates/deck/bundle.mjs';
 
 export { createStandaloneHtml, neutralizeRevealSinks, readRevealVersion };
 

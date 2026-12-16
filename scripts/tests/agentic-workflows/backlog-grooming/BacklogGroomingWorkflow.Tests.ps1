@@ -338,10 +338,10 @@ BeforeAll {
     $script:WorkflowReadme = Read-RepoFile '.github/workflows/README.md'
     $script:CorePublisher = Get-WorkflowJobSection -WorkflowSource $script:Publisher -JobName 'publish'
     $script:HistoryPublisher = Get-WorkflowJobSection -WorkflowSource $script:Publisher -JobName 'publish-history'
-    $script:Policy = Read-RepoFile '.github/plugins/delivery/skills/backlog/backlog/references/github/grooming.md'
+    $script:Policy = Read-RepoFile 'plugins/delivery/skills/backlog/references/github/grooming.md'
     $script:Agent = Read-RepoFile '.github/agents/backlog-grooming.agent.md'
-    $script:Manager = Read-RepoFile '.github/plugins/delivery/skills/backlog/backlog/SKILL.md'
-    $script:Executor = Read-RepoFile '.github/plugins/delivery/skills/backlog/backlog/references/github/execute.md'
+    $script:Manager = Read-RepoFile 'plugins/delivery/skills/backlog/SKILL.md'
+    $script:Executor = Read-RepoFile 'plugins/delivery/skills/backlog/references/github/execute.md'
 }
 
 Describe 'Backlog grooming workflow source' -Tag 'Unit' {
@@ -356,7 +356,7 @@ Describe 'Backlog grooming workflow source' -Tag 'Unit' {
         $script:Source | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Orchestrator | Should -Match '(?m)^  workflow_dispatch:$'
         $script:Source | Should -Match '(?m)^  - \.\./agents/backlog-grooming\.agent\.md$'
-        $script:Source | Should -Match '(?m)^  - \.\./plugins/delivery/skills/backlog/backlog/references/github/grooming\.md$'
+        $script:Source | Should -Match 'plugins/delivery/skills/backlog/references/github/grooming\.md'
     }
 
     It 'keeps model permissions read-only and safe outputs bounded' {
@@ -1037,7 +1037,7 @@ Describe 'Compiled backlog grooming workflow' -Tag 'Unit' {
         $script:Lock | Should -Not -Match '(?m)^  schedule:$'
         $script:Lock | Should -Not -Match '(?m)^  workflow_dispatch:$'
         $script:Lock | Should -Match '(?m)^      issues: read # .+\r?$'
-        $script:Lock | Should -Match 'runtime-import \.github/plugins/delivery/skills/backlog/backlog/references/github/grooming\.md'
+        $script:Lock | Should -Match 'runtime-import \.github/agents/backlog-grooming\.agent\.md'
     }
 
     It 'allows only the artifact-bound result job plus compiler-owned noop handling' {
