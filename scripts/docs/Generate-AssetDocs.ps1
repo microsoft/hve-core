@@ -28,8 +28,9 @@
     ambiguous content are preserved and reported as needing attention.
 
 .PARAMETER RepoRoot
-    Repository root directory. Assets are discovered under <RepoRoot>/.github
-    and pages are written under <RepoRoot>/docs/reference.
+    Repository root directory. Assets are discovered under <RepoRoot>/plugins
+    and package-scoped legacy <RepoRoot>/.github directories, and pages are
+    written under <RepoRoot>/docs/reference.
 
 .PARAMETER TemplatePath
     Path to the asset documentation template. Defaults to the template shipped
@@ -201,10 +202,9 @@ function Get-AssetDocKeyword {
     .SYNOPSIS
         Derives the frontmatter keywords for an asset reference page.
     .DESCRIPTION
-        Combines the asset kind, its owning collection segment, and its artifact
-        key into a deduplicated, order-stable keyword list. The collection segment
-        is the directory immediately under docs/reference/<kindDir>/ and is omitted
-        for assets that sit directly in the kind directory.
+        Combines the asset kind, any optional nested reference folder, and its
+        artifact key into a deduplicated, order-stable keyword list. Canonical
+        plugin pages sit directly under docs/reference/<kindDir>/.
     .PARAMETER Model
         Page model from New-AssetPageModel.
     .OUTPUTS

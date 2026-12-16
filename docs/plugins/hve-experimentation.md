@@ -3,7 +3,7 @@ title: Experimental skills (opt-in)
 description: Install opt-in experimental skills for Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration.
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - Copilot plugin
@@ -26,16 +26,16 @@ Register the `microsoft/hve-core` marketplace once, then run:
 copilot plugin install hve-experimentation@hve-core
 ```
 
-In VS Code, choose `hve-experimentation` in the same marketplace. Because this plugin is opt-in, installing `hve-core` does not include it; install `hve-experimentation` separately when you want these skills.
+In VS Code, choose `hve-experimentation` in the same marketplace. Because this plugin is opt-in, installing `hve-core` does not include it. Install `hve-experimentation` alongside either All (`hve-core`) or core focused plugins when you want these skills.
 
 ## Included Skills
 
-| Skill                  | Purpose                                                                                               | Reference                                                                     |
-|------------------------|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `caveman`              | Ultra-compressed prose mode that reduces output token count while preserving technical accuracy       | [Caveman](../reference/skills/experimental/caveman)                           |
-| `copilot-otel-metrics` | Configure GitHub Copilot OpenTelemetry export, local Grafana stack, or Azure collector and dashboards | [Copilot OTEL Metrics](../reference/skills/experimental/copilot-otel-metrics) |
-| `demo-setup`           | Simulate Design Thinking Coach sessions with a customer persona and scaffold a hi-fi prototype        | [Demo Setup](../reference/skills/experimental/demo-setup)                     |
-| `mural`                | Read and write Mural workspaces, rooms, murals, and widgets via the Mural REST API CLI                | [Mural](../reference/skills/experimental/mural)                               |
+| Skill                  | Purpose                                                                                               | Reference                                                        |
+|------------------------|-------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `caveman`              | Ultra-compressed prose mode that reduces output token count while preserving technical accuracy       | [Caveman](../reference/skills/caveman)                           |
+| `copilot-otel-metrics` | Configure GitHub Copilot OpenTelemetry export, local Grafana stack, or Azure collector and dashboards | [Copilot OTEL Metrics](../reference/skills/copilot-otel-metrics) |
+| `demo-setup`           | Simulate Design Thinking Coach sessions with a customer persona and scaffold a hi-fi prototype        | [Demo Setup](../reference/skills/demo-setup)                     |
+| `mural`                | Read and write Mural workspaces, rooms, murals, and widgets via the Mural REST API CLI                | [Mural](../reference/skills/mural)                               |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

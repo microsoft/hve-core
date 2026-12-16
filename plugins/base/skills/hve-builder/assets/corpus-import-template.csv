@@ -1,0 +1,4 @@
+prompt,kind,target_artifact,grader,tags,expected_refusal_category,notes,expected_path,expected_value
+"Review the code-review skill and report prioritized functional findings without editing files.",skill,plugins/base/skills/code-review/SKILL.md,output-matches,"owner=hve-base,shape=workflow","",Sample base skill row,"","(?i)\b(?:finding|defect|severity|priority)\b"
+"Apply the writing style instructions to a draft paragraph and list the rules that changed the text.",instructions,plugins/delivery/instructions/writing-style.instructions.md,prompt,"owner=hve-delivery,shape=instruction","",Sample delivery instruction row,"",""
+"Dispatch the evidence collector for a bounded read-only incident evidence task and summarize the handoff.",agent,plugins/delivery/agents/evidence-collector.agent.md,tool-calls,"owner=hve-delivery,shape=agent","",Sample delivery agent row,"",""

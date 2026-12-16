@@ -8,14 +8,15 @@ BeforeAll {
     Mock Write-Host {}
     Mock Start-Sleep {}
 
-    $script:FixtureConfig = @'
-{
-  "modules": {
-    "FakeModuleA": { "version": "1.0.0", "purpose": "Test module A" },
-    "FakeModuleB": { "version": "2.5.0", "purpose": "Test module B" }
-  }
-}
-'@
+    $script:HashA = '1' * 64
+    $script:HashB = '2' * 64
+    $script:HashMismatch = '3' * 64
+    $script:FixtureConfig = [ordered]@{
+        modules = [ordered]@{
+            FakeModuleA = [ordered]@{ version = '1.0.0'; sha256 = $script:HashA; purpose = 'Test module A' }
+            FakeModuleB = [ordered]@{ version = '2.5.0'; sha256 = $script:HashB; purpose = 'Test module B' }
+        }
+    } | ConvertTo-Json -Depth 4
 }
 
 Describe 'Resolve-ConfigPath' -Tag 'Unit' {
@@ -526,6 +527,10 @@ Describe 'Invoke-PSModuleInstall end-to-end' -Tag 'Unit' {
     BeforeAll {
         $script:ConfigFile = Join-Path $TestDrive 'ps-module-versions.json'
         $script:FixtureConfig | Set-Content -Path $script:ConfigFile -Encoding UTF8
+        Mock Get-InstalledModuleBase { Join-Path $TestDrive "modules/$Name/$Version" }
+        Mock Get-PSModuleContentHash {
+            if ($Path -like '*FakeModuleA*') { $script:HashA } else { $script:HashB }
+        }
     }
 
     Context 'when all modules are already installed (idempotent skip)' {
@@ -649,6 +654,178 @@ Describe 'Invoke-PSModuleInstall end-to-end' -Tag 'Unit' {
             { Invoke-PSModuleInstall -ConfigPath (Join-Path $TestDrive 'nonexistent.json') } |
                 Should -Throw '*Config file not found*'
         }
+    }
+}
+
+Describe 'Resolve-RecordedHash' -Tag 'Unit' {
+    It 'Returns the recorded lowercase SHA-256' {
+        Resolve-RecordedHash -Name 'FakeModuleA' -Version '1.0.0' -Sha256 $script:HashA -ConfigPath 'ps.json' |
+            Should -Be $script:HashA
+    }
+
+    It 'Rejects a recorded hash that is <Label>' -ForEach @(
+        @{ Label = 'missing'; Sha256 = $null }
+        @{ Label = 'empty'; Sha256 = '' }
+        @{ Label = 'too short'; Sha256 = 'abc123' }
+        @{ Label = 'uppercase'; Sha256 = ('A' * 64) }
+    ) {
+        { Resolve-RecordedHash -Name 'FakeModuleA' -Version '1.0.0' -Sha256 $Sha256 -ConfigPath 'ps.json' } |
+            Should -Throw '*No valid SHA-256 is recorded for FakeModuleA 1.0.0*'
+    }
+}
+
+Describe 'Assert-InstalledModuleHash' -Tag 'Unit' {
+    Context 'when the installed copy matches the recorded hash' {
+        BeforeAll {
+            Mock Get-InstalledModuleBase { 'C:\modules\FakeModuleA\1.0.0' }
+            Mock Get-PSModuleContentHash { $script:HashA }
+        }
+
+        It 'Accepts the copy' {
+            { Assert-InstalledModuleHash -Name 'FakeModuleA' -Version '1.0.0' -ExpectedHash $script:HashA } |
+                Should -Not -Throw
+        }
+    }
+
+    Context 'when the installed copy differs from the recorded hash' {
+        BeforeAll {
+            Mock Get-InstalledModuleBase { 'C:\modules\FakeModuleA\1.0.0' }
+            Mock Get-PSModuleContentHash { $script:HashMismatch }
+        }
+        BeforeEach {
+            $script:OrigGA = $env:GITHUB_ACTIONS
+        }
+        AfterEach {
+            $env:GITHUB_ACTIONS = $script:OrigGA
+        }
+
+        It 'Throws a mismatch that names the module, the recorded hash, and the found hash' {
+            { Assert-InstalledModuleHash -Name 'FakeModuleA' -Version '1.0.0' -ExpectedHash $script:HashA } |
+                Should -Throw "*Content hash mismatch for FakeModuleA 1.0.0*recorded $script:HashA, found $script:HashMismatch*"
+        }
+
+        It 'Emits a GitHub error annotation when running in GitHub Actions' {
+            $env:GITHUB_ACTIONS = 'true'
+            { Assert-InstalledModuleHash -Name 'FakeModuleA' -Version '1.0.0' -ExpectedHash $script:HashA } |
+                Should -Throw
+
+            Should -Invoke Write-Host -ParameterFilter { $Object -like '::error::Content hash mismatch*' } -Times 1 -Exactly
+        }
+    }
+
+    Context 'when more than one copy of the version is installed' {
+        BeforeAll {
+            Mock Get-InstalledModuleBase { @('C:\modules\FakeModuleA\1.0.0', 'C:\extra\FakeModuleA\1.0.0') }
+            Mock Get-PSModuleContentHash {
+                if ($Path -like 'C:\extra*') { $script:HashMismatch } else { $script:HashA }
+            }
+        }
+
+        It 'Throws when a later copy differs, even though the first copy matches' {
+            { Assert-InstalledModuleHash -Name 'FakeModuleA' -Version '1.0.0' -ExpectedHash $script:HashA } |
+                Should -Throw '*Content hash mismatch*'
+        }
+    }
+
+    Context 'when no installed copy of the version is found' {
+        BeforeAll {
+            Mock Get-InstalledModuleBase { @() }
+        }
+
+        It 'Throws because there is nothing to verify' {
+            { Assert-InstalledModuleHash -Name 'FakeModuleA' -Version '1.0.0' -ExpectedHash $script:HashA } |
+                Should -Throw '*No installed copy of FakeModuleA 1.0.0*'
+        }
+    }
+}
+
+Describe 'Invoke-PSModuleInstall hash verification' -Tag 'Unit' {
+    BeforeAll {
+        $script:ConfigFile = Join-Path $TestDrive 'ps-module-versions.json'
+        $script:FixtureConfig | Set-Content -Path $script:ConfigFile -Encoding UTF8
+        Mock Get-PSRepository {
+            [PSCustomObject]@{ Name = 'PSGallery' }
+        }
+        Mock Register-PSRepository {}
+        Mock Install-Module {}
+        Mock Import-Module {}
+    }
+
+    Context 'when a selected module has no recorded hash' {
+        BeforeAll {
+            $script:NoHashConfig = Join-Path $TestDrive 'no-hash.json'
+            [ordered]@{
+                modules = [ordered]@{
+                    FakeModuleA = [ordered]@{ version = '1.0.0'; sha256 = $script:HashA }
+                    FakeModuleB = [ordered]@{ version = '2.5.0' }
+                }
+            } | ConvertTo-Json -Depth 4 | Set-Content -Path $script:NoHashConfig -Encoding UTF8
+            Mock Get-Module {}
+        }
+
+        It 'Fails before any module is installed' {
+            { Invoke-PSModuleInstall -ConfigPath $script:NoHashConfig } |
+                Should -Throw '*No valid SHA-256 is recorded for FakeModuleB 2.5.0*'
+
+            Should -Invoke Install-Module -Times 0 -Exactly
+        }
+    }
+
+    Context 'when a module that is already present fails verification' {
+        BeforeAll {
+            Mock Get-Module {
+                param($Name)
+                switch ($Name) {
+                    'FakeModuleA' { [PSCustomObject]@{ Version = [version]'1.0.0' } }
+                    'FakeModuleB' { [PSCustomObject]@{ Version = [version]'2.5.0' } }
+                }
+            }
+            Mock Get-InstalledModuleBase { Join-Path $TestDrive "modules/$Name/$Version" }
+            Mock Get-PSModuleContentHash { $script:HashMismatch }
+        }
+
+        It 'Fails without reinstalling or importing the module' {
+            { Invoke-PSModuleInstall -ConfigPath $script:ConfigFile -Import } |
+                Should -Throw '*Content hash mismatch for FakeModuleA 1.0.0*'
+
+            Should -Invoke Install-Module -Times 0 -Exactly
+            Should -Invoke Import-Module -Times 0 -Exactly
+        }
+    }
+
+    Context 'when a freshly installed module fails verification' {
+        BeforeAll {
+            Mock Get-Module {}
+            Mock Get-InstalledModuleBase { Join-Path $TestDrive "modules/$Name/$Version" }
+            Mock Get-PSModuleContentHash { $script:HashMismatch }
+        }
+
+        It 'Stops at the first mismatched install and does not import it' {
+            { Invoke-PSModuleInstall -ConfigPath $script:ConfigFile -Import } |
+                Should -Throw '*Content hash mismatch for FakeModuleA 1.0.0*'
+
+            Should -Invoke Install-Module -Times 1 -Exactly
+            Should -Invoke Import-Module -Times 0 -Exactly
+        }
+    }
+}
+
+Describe 'Install-PSModules.ps1 command line' -Tag 'Unit' {
+    BeforeAll {
+        $script:CliConfigFile = Join-Path $TestDrive 'cli-ps-module-versions.json'
+        $script:FixtureConfig | Set-Content -Path $script:CliConfigFile -Encoding UTF8
+    }
+
+    It 'Honors -ConfigPath and -Module, which a helper script must not overwrite' {
+        $installerPath = Join-Path $PSScriptRoot '../../security/Install-PSModules.ps1'
+
+        $output = pwsh -NoProfile -File $installerPath -ConfigPath $script:CliConfigFile -Module 'UnpinnedModule' 2>&1
+        $exitCode = $LASTEXITCODE
+
+        $exitCode | Should -Not -Be 0
+        $text = $output -join "`n"
+        $text | Should -Match 'not pinned.*UnpinnedModule'
+        $text | Should -Match ([regex]::Escape($script:CliConfigFile))
     }
 }
 

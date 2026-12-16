@@ -9,9 +9,18 @@ on:
     tags:
       - "v*"
       - "prerelease-v*"
+  # Rebuilds an existing App-authored draft after a defective tagged producer.
+  # Only refs/heads/main may dispatch; the reusable signer re-authorizes the tag,
+  # draft, rulesets, and caller workflow before packaging.
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: "Existing canonical release tag whose draft release must be rebuilt (e.g. v4.0.0)"
+        required: true
+        type: string
 
 concurrency:
-  group: release-vsix-${{ github.ref }}
+  group: release-vsix-${{ inputs.release-tag || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -31,7 +40,8 @@ jobs:
       channel: ${{ steps.identity.outputs.channel }}
       version: ${{ steps.identity.outputs.version }}
       tag-name: ${{ steps.identity.outputs.tag-name }}
-      source-sha: ${{ steps.identity.outputs.source-sha }}
+      mode: ${{ steps.identity.outputs.mode }}
+      source-sha: ${{ steps.source.outputs.source-sha }}
       release-id: ${{ steps.release.outputs.release-id }}
       release-state: ${{ steps.release.outputs.release-state }}
     steps:
@@ -47,38 +57,50 @@ jobs:
           EVENT_REF_PROTECTED: ${{ github.ref_protected }}
           EVENT_REF_TYPE: ${{ github.ref_type }}
           EVENT_SHA: ${{ github.sha }}
+          INPUT_RELEASE_TAG: ${{ inputs.release-tag }}
         run: |
           set -euo pipefail
           readonly EXPECTED_ACTOR='hve-core-release-please[bot]'
           readonly EXPECTED_ACTOR_ID='254602402'
-          if [ "$EVENT_NAME" != 'push' ] || [ "$EVENT_REF_TYPE" != 'tag' ]; then
-            echo "::error::Release producer requires a push event for a tag"
+          if [ "$EVENT_NAME" = 'push' ] && [ "$EVENT_REF_TYPE" = 'tag' ]; then
+            MODE='push'
+            if [ "$EVENT_ACTOR" != "$EXPECTED_ACTOR" ] || [ "$EVENT_ACTOR_ID" != "$EXPECTED_ACTOR_ID" ]; then
+              echo "::error::Release tag push was not created by the expected Release App principal"
+              exit 1
+            fi
+            if [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
+              echo "::error::Release ref $EVENT_REF is not the exact tag ref for $EVENT_REF_NAME"
+              exit 1
+            fi
+            if [ "$EVENT_REF_PROTECTED" != 'true' ]; then
+              echo "::error::Release tag $EVENT_REF_NAME is not protected by an active ruleset"
+              exit 1
+            fi
+            RELEASE_TAG=$EVENT_REF_NAME
+          elif [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
+            MODE='recovery'
+            if [ "$EVENT_REF_TYPE" != 'branch' ] || [ "$EVENT_REF" != 'refs/heads/main' ] \
+              || [ "$EVENT_REF_PROTECTED" != 'true' ]; then
+              echo "::error::Release recovery requires workflow_dispatch from protected refs/heads/main"
+              exit 1
+            fi
+            RELEASE_TAG=$INPUT_RELEASE_TAG
+          else
+            echo "::error::Release producer requires a push event for a tag or a main recovery dispatch"
             exit 1
           fi
-          if [ "$EVENT_ACTOR" != "$EXPECTED_ACTOR" ] || [ "$EVENT_ACTOR_ID" != "$EXPECTED_ACTOR_ID" ]; then
-            echo "::error::Release tag push was not created by the expected Release App principal"
-            exit 1
-          fi
-          if [ "$EVENT_REF" != "refs/tags/$EVENT_REF_NAME" ]; then
-            echo "::error::Release ref $EVENT_REF is not the exact tag ref for $EVENT_REF_NAME"
-            exit 1
-          fi
-          if [ "$EVENT_REF_PROTECTED" != 'true' ]; then
-            echo "::error::Release tag $EVENT_REF_NAME is not protected by an active ruleset"
-            exit 1
-          fi
-          if [[ "$EVENT_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             CHANNEL='Stable'
             VERSION=${BASH_REMATCH[1]}
-          elif [[ "$EVENT_REF_NAME" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          elif [[ "$RELEASE_TAG" =~ ^prerelease-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             CHANNEL='PreRelease'
             VERSION=${BASH_REMATCH[1]}
           else
-            echo "::error::Release tag $EVENT_REF_NAME does not use canonical vMAJOR.MINOR.PATCH or prerelease-vMAJOR.MINOR.PATCH grammar"
+            echo "::error::Release tag $RELEASE_TAG does not use canonical vMAJOR.MINOR.PATCH or prerelease-vMAJOR.MINOR.PATCH grammar"
             exit 1
           fi
           if [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Tag event carries an invalid source commit"
+            echo "::error::Release event carries an invalid commit"
             exit 1
           fi
           MINOR=${VERSION#*.}
@@ -92,10 +114,10 @@ jobs:
             exit 1
           fi
           {
+            echo "mode=$MODE"
             echo "channel=$CHANNEL"
             echo "version=$VERSION"
-            echo "tag-name=$EVENT_REF_NAME"
-            echo "source-sha=$EVENT_SHA"
+            echo "tag-name=$RELEASE_TAG"
           } >> "$GITHUB_OUTPUT"
 
       - name: Checkout channel history
@@ -106,10 +128,12 @@ jobs:
           persist-credentials: false
 
       - name: Validate tag source and committed release state
+        id: source
         shell: bash
         env:
           CHANNEL: ${{ steps.identity.outputs.channel }}
           EVENT_SHA: ${{ github.sha }}
+          RELEASE_MODE: ${{ steps.identity.outputs.mode }}
           RELEASE_TAG: ${{ steps.identity.outputs.tag-name }}
           RELEASE_VERSION: ${{ steps.identity.outputs.version }}
         run: |
@@ -122,15 +146,17 @@ jobs:
             echo "::error::$RELEASE_TAG does not peel to a commit"
             exit 1
           fi
-          if [ "$TAG_SHA" != "$EVENT_SHA" ]; then
+          # A tag push must build its own commit; recovery builds the commit the immutable tag names.
+          if [ "$RELEASE_MODE" = 'push' ] && [ "$TAG_SHA" != "$EVENT_SHA" ]; then
             echo "::error::$RELEASE_TAG peels to $TAG_SHA instead of tag event commit $EVENT_SHA"
             exit 1
           fi
-          if ! git merge-base --is-ancestor "$EVENT_SHA" HEAD; then
-            echo "::error::Release commit $EVENT_SHA is not contained in the expected $CHANNEL channel branch"
+          SOURCE_SHA=$TAG_SHA
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" HEAD; then
+            echo "::error::Release commit $SOURCE_SHA is not contained in the expected $CHANNEL channel branch"
             exit 1
           fi
-          git checkout --detach "$EVENT_SHA"
+          git checkout --detach "$SOURCE_SHA"
 
           MANIFEST='.release-please-manifest.json'
           CONFIG='release-please-config.json'
@@ -138,7 +164,14 @@ jobs:
             MANIFEST='.release-please-prerelease-manifest.json'
             CONFIG='release-please-prerelease-config.json'
           fi
-          for entry in "package.json:.version" "package-lock.json:.version" "$MANIFEST:.\".\"" "extension/templates/package.template.json:.version" "plugin.json:.version" ".github/plugin/marketplace.json:.metadata.version"; do
+          for entry in \
+            'package.json:.version' \
+            'package-lock.json:.version' \
+            'package-lock.json:.packages[""].version' \
+            "$MANIFEST:.\".\"" \
+            'extension/templates/package.template.json:.version' \
+            'plugin.json:.version' \
+            '.github/plugin/marketplace.json:.metadata.version'; do
             file=${entry%%:*}
             path=${entry#*:}
             actual=$(jq -r "$path" "$file")
@@ -168,6 +201,7 @@ jobs:
             echo "::error::$CONFIG still carries stale release-as $STALE_INTENT"
             exit 1
           fi
+          echo "source-sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Generate GitHub App Token
         id: app-token
@@ -182,7 +216,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_CHANNEL: ${{ steps.identity.outputs.channel }}
-          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ steps.source.outputs.source-sha }}
           EXPECTED_TAG: ${{ steps.identity.outputs.tag-name }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPOSITORY: ${{ github.repository }}
@@ -225,6 +259,10 @@ jobs:
             echo "::error::$EXPECTED_TAG has an invalid release id"
             exit 1
           }
+          if [[ ! "$RELEASE_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::$EXPECTED_TAG has an invalid release id"
+            exit 1
+          fi
           TARGET=$(printf '%s' "$MATCHED_RELEASES" | jq -er '.[0].target_commitish | select(type == "string")') || {
             echo "::error::$EXPECTED_TAG has an invalid target commit"
             exit 1
@@ -249,6 +287,16 @@ jobs:
             echo "::error::Published $EXPECTED_TAG prerelease state $PRERELEASE does not match PreRelease"
             exit 1
           fi
+          if [ "$EXPECTED_CHANNEL" = 'PreRelease' ] && [ "$DRAFT" = 'true' ] && [ "$PRERELEASE" != 'true' ]; then
+            gh api --method PATCH "/repos/$REPOSITORY/releases/$RELEASE_ID" -F prerelease=true > /dev/null
+            RECHECK_FILE="$RUNNER_TEMP/prerelease-recheck.json"
+            gh api "/repos/$REPOSITORY/releases/$RELEASE_ID" > "$RECHECK_FILE"
+            if ! jq -e --argjson id "$RELEASE_ID" --arg tag "$EXPECTED_TAG" --arg sha "$EXPECTED_SHA" '.id == $id and .tag_name == $tag and .target_commitish == $sha and .draft == true and .prerelease == true' "$RECHECK_FILE" >/dev/null; then
+              echo "::error::$EXPECTED_TAG still-draft release $RELEASE_ID failed prerelease flag verification"
+              exit 1
+            fi
+            PRERELEASE='true'
+          fi
           RELEASE_STATE='draft'
           if [ "$DRAFT" != 'true' ]; then
             RELEASE_STATE='published'
@@ -258,16 +306,46 @@ jobs:
             echo "release-state=$RELEASE_STATE"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Authorize recovery draft
+        if: ${{ steps.identity.outputs.mode == 'recovery' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE_ID: ${{ steps.release.outputs.release-id }}
+          RELEASE_STATE: ${{ steps.release.outputs.release-state }}
+          RELEASE_TAG: ${{ steps.identity.outputs.tag-name }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ steps.source.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE_STATE" != 'draft' ]; then
+            echo "::error::Recovery rebuilds only a draft release; $RELEASE_TAG is $RELEASE_STATE"
+            exit 1
+          fi
+          RELEASE_FILE="$RUNNER_TEMP/recovery-release.json"
+          gh api "/repos/$REPOSITORY/releases/$RELEASE_ID" > "$RELEASE_FILE"
+          if ! jq -e --arg tag "$RELEASE_TAG" --arg sha "$SOURCE_SHA" '
+            .tag_name == $tag and .target_commitish == $sha and .draft == true
+            and .author.login == "hve-core-release-please[bot]" and .author.id == 254602402
+            and .author.type == "Bot"
+          ' "$RELEASE_FILE" >/dev/null; then
+            echo "::error::Recovery draft $RELEASE_TAG is not the exact Release App draft at $SOURCE_SHA"
+            exit 1
+          fi
+
       - name: Setup PowerShell modules for published verification
         if: ${{ steps.release.outputs.release-state == 'published' }}
         uses: $/.github/actions/setup-ps-modules
+        with:
+          # This job holds the Release App key, so modules are installed fresh, never restored from a cache.
+          enable-cache: 'false'
 
       - name: Verify published release assets
         if: ${{ steps.release.outputs.release-state == 'published' }}
         shell: bash
         env:
           CHANNEL: ${{ steps.identity.outputs.channel }}
-          EXPECTED_SHA: ${{ steps.identity.outputs.source-sha }}
+          EXPECTED_SHA: ${{ steps.source.outputs.source-sha }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.release.outputs.release-id }}
           RELEASE_TAG: ${{ steps.identity.outputs.tag-name }}
@@ -315,19 +393,23 @@ jobs:
             -ArtifactDirectory "$ARTIFACT_DIRECTORY" \
             -Repository "$REPOSITORY" \
             -ExpectedSourceSha "$EXPECTED_SHA" \
-            -ExpectedSignerSha "fc6017fd30d827d1fcc2182235709190435a44f3" \
+            -ExpectedSignerSha "041f28a0af66d86ff76556c16b1698de967b6b87" \
+            -ExpectedProfile push \
             -ReleaseTag "$RELEASE_TAG"
 
   extension-provenance:
     name: Package and Attest VS Code Extension
     needs: [validate-release]
     if: ${{ needs.validate-release.outputs.release-state == 'draft' }}
-    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3 # snapshot-20261207
+    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@041f28a0af66d86ff76556c16b1698de967b6b87 # snapshot-20261216
     with:
-      source-ref: ${{ github.sha }}
+      source-ref: ${{ needs.validate-release.outputs.source-sha }}
       version: ${{ needs.validate-release.outputs.version }}
       channel: ${{ needs.validate-release.outputs.channel }}
       release-tag: ${{ needs.validate-release.outputs.tag-name }}
+      recovery-mode: ${{ needs.validate-release.outputs.mode == 'recovery' }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
     permissions:
       contents: read
       id-token: write # Sigstore OIDC identity for the signer's attestations
@@ -341,6 +423,7 @@ jobs:
     uses: $/.github/workflows/vex-attest.yml
     with:
       version: ${{ needs.validate-release.outputs.tag-name }}
+      source-ref: ${{ needs.validate-release.outputs.source-sha }}
       sbom-artifact: sbom-dependencies
     permissions:
       contents: write # upload the attested VEX document to the draft release
@@ -354,7 +437,7 @@ jobs:
     if: ${{ always() && !cancelled() && !failure() && needs.validate-release.outputs.release-state == 'draft' }}
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write # read draft release VEX asset for provenance verification
       attestations: read # verify the release asset attestations
     steps:
       - name: Checkout verification script
@@ -386,7 +469,12 @@ jobs:
         env:
           ARTIFACT_DIRECTORY: ./artifacts
           EXPECTED_SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
-          EXPECTED_SIGNER_SHA: fc6017fd30d827d1fcc2182235709190435a44f3
+          EXPECTED_SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
+          EXPECTED_PROFILE: ${{ needs.validate-release.outputs.mode }}
+          # Recovery attestations are signed from the main dispatch commit; the VEX
+          # workflow is local, so its signer is that same commit.
+          EXPECTED_RECOVERY_CALLER_SHA: ${{ needs.validate-release.outputs.mode == 'recovery' && github.sha || '' }}
+          EXPECTED_VEX_SIGNER_SHA: ${{ needs.validate-release.outputs.mode == 'recovery' && github.sha || '' }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           REPOSITORY: ${{ github.repository }}
@@ -396,6 +484,9 @@ jobs:
             -Repository $env:REPOSITORY `
             -ExpectedSourceSha $env:EXPECTED_SOURCE_SHA `
             -ExpectedSignerSha $env:EXPECTED_SIGNER_SHA `
+            -ExpectedVexSignerSha $env:EXPECTED_VEX_SIGNER_SHA `
+            -ExpectedProfile $env:EXPECTED_PROFILE `
+            -ExpectedRecoveryCallerSha $env:EXPECTED_RECOVERY_CALLER_SHA `
             -ReleaseTag $env:RELEASE_TAG
 
   sbom-diff:
@@ -499,6 +590,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RECOVERY_CALLER_SHA: ${{ needs.validate-release.outputs.mode == 'recovery' && github.sha || '' }}
+          RELEASE_MODE: ${{ needs.validate-release.outputs.mode }}
           REPOSITORY: ${{ github.repository }}
           TAG: ${{ needs.validate-release.outputs.tag-name }}
         run: |
@@ -520,17 +613,17 @@ jobs:
 
           gh attestation verify <file>.vsix --repo microsoft/hve-core \
             --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-            --signer-digest fc6017fd30d827d1fcc2182235709190435a44f3 \
+            --signer-digest 041f28a0af66d86ff76556c16b1698de967b6b87 \
             --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
           ```
 
           ## VEX (Vulnerability Exploitability eXchange)
 
-          This release includes a foundational [OpenVEX](https://openvex.dev/) document
-          (`hve-core.openvex.json`). It establishes the signed, attested VEX artifact that future
-          releases populate with per-CVE exploitability statements. Until statements are added, the
-          document carries no vulnerability assessments and is not authoritative triage. Once
-          populated, use it alongside the SBOM to filter false positives in vulnerability scanners:
+          This release includes the signed, attested [OpenVEX](https://openvex.dev/) document
+          (`hve-core.openvex.json`) containing maintainer-reviewed exploitability statements for
+          repository dependencies. Use it alongside `dependencies.spdx.json` to inspect triaged
+          statuses (`not_affected`, `fixed`, `affected`, and `under_investigation`) in vulnerability
+          scanners:
 
           ```bash
           gh attestation verify hve-core.openvex.json --repo microsoft/hve-core \
@@ -548,6 +641,7 @@ jobs:
           <!-- hve-core:verification:end -->
           EOF
           python3 <<'PYTHON'
+          import os
           import pathlib
           import re
           import sys
@@ -556,6 +650,21 @@ jobs:
           end = '<!-- hve-core:verification:end -->'
           current = pathlib.Path('notes.current.md').read_text(encoding='utf-8')
           block = pathlib.Path('verification-block.md').read_text(encoding='utf-8').rstrip('\n')
+          if os.environ['RELEASE_MODE'] == 'recovery':
+            # Recovery attestations name the main dispatch commit as their source and
+            # bind the exact tag commit as a signed resolved dependency.
+            caller = os.environ['RECOVERY_CALLER_SHA']
+            if not re.fullmatch(r'[0-9a-f]{40}', caller):
+              print('::error::Recovery release notes require the recovery caller commit')
+              sys.exit(1)
+            block = block.replace(
+              '--source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"',
+              f'--source-digest {caller} --source-ref refs/heads/main')
+            block = block.replace(
+              'Resolve the expected source from the exact Stable tag before verifying subjects:',
+              'This release was rebuilt by the post-tag recovery dispatch from `main`. Its attestations '
+              'name that run commit as their source and record the exact tag commit as a signed '
+              'resolved dependency:')
           owned_markers = re.findall(r'<!-- hve-core:verification:[^>]*-->', current)
           if any(marker not in {start, end} for marker in owned_markers):
             print('::error::Stable release notes contain an unknown verification marker')
@@ -595,7 +704,7 @@ jobs:
       name: release-governance
       deployment: false # use the environment's key and ref rules without deployment records
     permissions:
-      contents: read
+      contents: write # read draft release metadata and assets before publication
     steps:
       - name: Download verified extension artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -613,6 +722,7 @@ jobs:
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           RELEASE_VERSION: ${{ needs.validate-release.outputs.version }}
           REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
         run: |
           set -euo pipefail
           VSIX="hve-core-$RELEASE_VERSION.vsix"
@@ -627,7 +737,7 @@ jobs:
 
           RELEASE_FILE="$RUNNER_TEMP/current-draft.json"
           gh api "/repos/$REPOSITORY/releases/$RELEASE_ID" > "$RELEASE_FILE"
-          if ! jq -e --arg tag "$RELEASE_TAG" --arg sha "$GITHUB_SHA" \
+          if ! jq -e --arg tag "$RELEASE_TAG" --arg sha "$SOURCE_SHA" \
             '.tag_name == $tag and .target_commitish == $sha and .draft == true' "$RELEASE_FILE" >/dev/null; then
             echo "::error::Release identity or draft state changed before extension upload"
             exit 1

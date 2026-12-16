@@ -159,6 +159,20 @@ Describe 'Set-RepositoryVersion' -Tag 'Unit' {
             $lock['packages']['node_modules/left-pad']['version'] | Should -BeExactly '1.2.3'
         }
 
+        It 'Updates the lockfile root package version when the top-level version already matches' {
+            $root = New-VersionFixture -Root (Join-Path $TestDrive 'lock-root-slot')
+            $lockPath = Join-Path $root 'package-lock.json'
+            $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json -AsHashtable
+            $lock['version'] = '3.3.0'
+            $lock | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $lockPath -Encoding utf8NoBOM
+
+            Set-RepositoryVersion -RepoRoot $root -Version '3.3.0' | Out-Null
+
+            $updated = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json -AsHashtable
+            $updated['version'] | Should -BeExactly '3.3.0'
+            $updated['packages']['']['version'] | Should -BeExactly '3.3.0'
+        }
+
         It 'Leaves an earlier nested package version untouched' {
             $package = Get-Content -LiteralPath (Join-Path $script:Root 'package.json') -Raw | ConvertFrom-Json
             $package.metadata.version | Should -BeExactly '0.1.0'
@@ -226,6 +240,21 @@ Describe 'Set-RepositoryVersion' -Tag 'Unit' {
 
             { Set-RepositoryVersion -RepoRoot $root -Version '3.3.0' } |
                 Should -Throw "Member location 'metadata.version' has no member 'version'."
+
+            Get-FixtureInventory -Root $root | ConvertTo-Json |
+                Should -BeExactly ($before | ConvertTo-Json)
+        }
+
+        It 'Writes no file when the lockfile root package version is missing' {
+            $root = New-VersionFixture -Root (Join-Path $TestDrive 'missing-lock-root-version')
+            $lockPath = Join-Path $root 'package-lock.json'
+            $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json -AsHashtable
+            $lock['packages'][''].Remove('version')
+            $lock | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $lockPath -Encoding utf8NoBOM
+            $before = Get-FixtureInventory -Root $root
+
+            { Set-RepositoryVersion -RepoRoot $root -Version '3.3.0' } |
+                Should -Throw "*Member location 'packages..version' has no member 'version'.*"
 
             Get-FixtureInventory -Root $root | ConvertTo-Json |
                 Should -BeExactly ($before | ConvertTo-Json)

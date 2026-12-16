@@ -2,7 +2,7 @@
 title: HVE Core
 description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - hypervelocity engineering
@@ -35,9 +35,10 @@ The central principle driving HVE Core is **"AI carries the rules, humans keep t
 
 HVE Core provides structured workflow building blocks:
 
-* Agents for specialized tasks such as research, planning, implementation, and review
-* Instructions that apply coding standards automatically
-* Skills that add reusable workflows and tool capabilities, including entry points you run as slash commands
+* Consolidated domain skills that add reusable workflows, slash commands, and tool capabilities (`/rpi`, `/code-review`, `/hve-setup`, `/hve-builder`, and domain skills across delivery, planning, and trust and safety)
+* Guard-isolated specialist subagents invoked by owning skills for read-only security, privacy, Responsible AI, supply-chain, and evidence workflows
+* Eight distributable workflow, documentation, and governance instructions that apply automatically to matching files (`markdown`, `writing-style`, `backlog-guardrails`, `copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `telemetry-overlay`, and `vex-standards`)
+* Interactive canvases (`hve-core-rpi-workflow`, `hve-core-code-review`, and `hve-core-session-log`) bundled in the plugin
 
 > [!CAUTION]
 > HVE Core is a highly opinionated, rapidly evolving agentic SDLC framework. It is best treated as a source of patterns and learning rather than a stable platform, foundation, or production dependency.
@@ -47,15 +48,19 @@ HVE Core provides structured workflow building blocks:
 
 ## Where to Start
 
-1. Choose [All or a focused plugin](docs/plugins/hve-core.md#choose-a-plugin). For the complete set, keep the existing `hve-core` install. In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
+1. Choose [All (`hve-core`) or core focused plugins](docs/plugins/hve-core.md#choose-a-plugin). All (`hve-core`) includes the four core plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and can be paired with opt-in `hve-experimentation`. Do not combine All with core focused plugins. In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
 
    ```bash
    copilot plugin marketplace add microsoft/hve-core
    copilot plugin install hve-core@hve-core
    ```
 
-2. Open any project and launch GitHub Copilot Chat (`Ctrl+Alt+I`).
-3. Select **RPI Agent** from the agent picker, then describe the task you want to complete.
+2. Open any project and launch GitHub Copilot Chat (`Ctrl+Alt+I`) or Copilot CLI.
+3. Run your first command:
+   * Research a topic: `/rpi phase=research <topic>` in Copilot CLI, or `/hve-core:rpi phase=research <topic>` in VS Code (replace `hve-core` with your focused plugin prefix such as `hve-base` if you installed focused plugins).
+   * Start a full RPI session with the RPI Workflow canvas: `/rpi phase=full <task>` (or `/hve-core:rpi phase=full <task>` in VS Code).
+   * Review local changes or a pull request: `/code-review` (or `/hve-core:code-review` in VS Code).
+   * Install, upgrade, or validate HVE Core in a repository: `/hve-setup` (or `/hve-core:hve-setup` in VS Code).
 
 > [!TIP]
 > Prefer the VS Code Marketplace? Install the

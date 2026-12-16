@@ -3,7 +3,7 @@ title: Testing Architecture
 description: PowerShell Pester test infrastructure and conventions
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - testing
@@ -68,7 +68,7 @@ Code coverage analyzes scripts in production directories while excluding test fi
 | Output path       | `logs/coverage.xml` |
 | Excluded patterns | `*.Tests.ps1`       |
 
-Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, and `tests/`, plus skill scripts under `.github/skills/` and `.github/plugins/*/skills/` (resolved separately further down in the config).
+Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, and `tests/`, plus skill scripts under `.github/skills/` and `plugins/*/skills/` (resolved separately further down in the config).
 
 When code coverage is enabled, the [pester-tests.yml](https://github.com/microsoft/hve-core/blob/main/.github/workflows/pester-tests.yml)
 workflow enforces the coverage target through its **Coverage Threshold Check** step. The step sources both the measured
@@ -210,10 +210,10 @@ See [scripts/tests/README.md](https://github.com/microsoft/hve-core/blob/main/sc
 
 ## Skills Testing
 
-Skill scripts use a co-located test pattern instead of the mirror directory structure used by `scripts/`. Each skill contains its own `tests/` subdirectory under `.github/plugins/<plugin>/skills/<category>/<skill-name>/` (or `.github/skills/<skill-name>/` for repo-only skills):
+Skill scripts use a co-located test pattern instead of the mirror directory structure used by `scripts/`. Each skill contains its own `tests/` subdirectory under `plugins/<plugin>/skills/<skill-name>/` (or `.github/skills/<skill-name>/` for repo-only skills):
 
 ```text
-.github/plugins/<plugin>/skills/<category>/<skill-name>/
+plugins/<plugin>/skills/<skill-name>/
 ├── scripts/
 │   ├── convert.ps1
 │   └── convert.sh
@@ -225,7 +225,7 @@ Skill scripts use a co-located test pattern instead of the mirror directory stru
 
 The Pester configuration at `scripts/tests/pester.config.ps1` resolves skill scripts from the repository root for code coverage analysis. When you include a skill `tests/` directory in an `Invoke-Pester -Path` argument or test run configuration, Pester discovers the skill test files through the `.Tests.ps1` naming convention.
 
-Coverage path resolution for skills scans `.github/skills` and `.github/plugins/*/skills` from the repository root rather than `$scriptRoot` (which points to `scripts/`).
+Coverage path resolution for skills scans `.github/skills` and `plugins/*/skills` from the repository root rather than `$scriptRoot` (which points to `scripts/`).
 
 ### Packaging Exclusion
 

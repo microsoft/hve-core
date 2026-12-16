@@ -36,7 +36,7 @@ env:
   VSCODE_CLI_SHA256: 651bc54695531375589c837b907a4e784bc2892076592e2464da12ead994d4bd
   # A bundle older than this is re-uploaded so it never reaches the 90-day artifact expiry.
   REFRESH_AFTER_DAYS: 60
-  LOOKUP: .github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py
+  LOOKUP: plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py
 
 jobs:
   resolve:
@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material/scripts
+          sparse-checkout: plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts
 
       - name: Find the previous bundle
         id: previous
@@ -404,8 +404,8 @@ jobs:
           UV_PROJECT_ENVIRONMENT: ${{ env.LEVEL_DIR }}/.venv/vscode-playwright
         run: |
           set -euo pipefail
-          uv sync --frozen --directory .github/plugins/planning/skills/media/presentation-media-production/scripts/capture
-          uv run --frozen --directory .github/plugins/planning/skills/media/presentation-media-production/scripts/capture \
+          uv sync --frozen --directory plugins/planning/skills/presentation-media-production/scripts/capture
+          uv run --frozen --directory plugins/planning/skills/presentation-media-production/scripts/capture \
             playwright install --with-deps chromium
 
       # ubuntu-24.04 blocks unprivileged user namespaces through AppArmor; the
@@ -445,12 +445,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash .github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material/scripts/render-level.sh \
+          bash plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/render-level.sh \
             --level "${LEVEL}" \
             --level-dir "${LEVEL_DIR}" \
             --workspace "${GITHUB_WORKSPACE}" \
             --narration none \
-            --slides-skill-root "${GITHUB_WORKSPACE}/.github/plugins/planning/skills/media/presentation-media-production"
+            --slides-skill-root "${GITHUB_WORKSPACE}/plugins/planning/skills/presentation-media-production"
 
       - name: Collect render outputs
         if: ${{ always() }}
@@ -506,7 +506,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material/scripts
+          sparse-checkout: plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts
 
       - name: Download the previous bundle
         if: ${{ needs.resolve.outputs.previous-artifact-id != '' }}
