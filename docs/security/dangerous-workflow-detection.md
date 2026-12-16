@@ -3,7 +3,7 @@ title: Dangerous Workflow Detection
 description: How the hybrid dangerous-workflow control combines a homegrown template-injection gate with the Poutine supply-chain scanner for GitHub Actions workflows
 sidebar_position: 8
 author: Microsoft
-ms.date: 2026-11-09
+ms.date: 2026-12-15
 ms.topic: reference
 keywords:
   - security
@@ -175,12 +175,6 @@ Review expectations:
   [Marketplace listing](https://github.com/marketplace/actions/release-please-action)
   verifies the creator, but Poutine's static list omits it. Remove when a pinned scanner
   upgrade recognizes the verified publisher.
-* Marketplace preparation: rule `untrusted_checkout_exec`, selectors
-  `path: .github/workflows/extension-marketplace-publish.yml` and `job: prepare-publisher`.
-  Preparation checks out an API-resolved `main` commit, verifies `HEAD` before installation,
-  and has only `contents: read`, with no protected environment or marketplace credential.
-  Publication happens in a separate protected job. Re-review or remove if the protected-main
-  trust assumption, checkout source, digest checks, permissions, or credential separation changes.
 * gh-aw activation: rule `untrusted_checkout_exec`, selectors `job: activation` and
   `path: .github/workflows/backlog-groom.lock.yml` or `.github/workflows/pr-review.lock.yml`.
   The activation job's sparse `.github` checkout pins the base or default-branch SHA, and
@@ -198,6 +192,11 @@ Review expectations:
   monitoring. Reassess on action updates or a change in publisher verification.
 
 Maintainers should verify each removal against hosted SARIF, not job success alone.
+
+Marketplace publication needs no checkout acknowledgment: verification consumes the
+attested asset without source checkout, and preparation fetches only the Node version
+and two publisher manifests at the validated protected-main commit SHA. Preparation
+remains read-only and separate from the protected publishing credential.
 
 ## Triage flow
 

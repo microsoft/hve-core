@@ -2,7 +2,7 @@
 title: Agentic Workflows
 description: End-to-end process flow for AI-driven issue triage, implementation, and review workflows in hve-core
 author: HVE Core Team
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ms.topic: concept
 sidebar_position: 4
 keywords:
@@ -142,6 +142,20 @@ Each workflow file declares permissions, safe output limits, and activation guar
 
 The `*.lock.yml` files under `.github/workflows/` are generated outputs of `gh aw compile`. Editing them directly is not supported: the next compile overwrites the change. Edit the source `.md` workflow instead, then recompile.
 
+For backlog grooming, use the repository entrypoint instead of calling the compiler directly:
+
+```powershell
+pwsh -NoProfile -File scripts/agentic-workflows/Compile-BacklogGroomWorkflow.ps1
+```
+
+It invokes gh-aw v1.2.2 with pinned action mode, then binds activation checkout
+to its default event repository/commit after validating that the executing workflow
+SHA equals that event SHA. This enforces the required same-commit `$/` self-repository caller;
+same-repository cross-ref calls fail closed. Runtime paths use toolkit serialization.
+It validates the two generated step shapes and restores the previous lock bytes
+if compilation or hardening fails. This adapter is necessary because the pinned
+compiler has no replacement hook for those steps; do not hand-edit the lock.
+
 Because these files are generated, Dependabot is configured to leave them alone. `.github/dependabot.yml` excludes the `.github/workflows/*.lock.yml` path and the `github/gh-aw-actions/*` action family, so action bumps inside a lock file never arrive as a pull request.
 
 ### Upgrading gh-aw
@@ -158,7 +172,7 @@ To upgrade:
 
 1. Download the target release's `linux-amd64` asset and `checksums.txt`, and confirm the binary's SHA-256 matches.
 2. Update the `gh-aw` entry (version and per-architecture checksums from `checksums.txt`) and the `gh-aw-firewall` entry (version and image digests) in `scripts/security/tool-checksums.json`. Confirm each image digest against the registry.
-3. Recompile every workflow: `gh aw compile --action-mode action --action-tag vX.Y.Z`.
+3. Review and update `scripts/agentic-workflows/Compile-BacklogGroomWorkflow.ps1` and its fixtures for the new compiler version and generated shapes. Recompile every workflow: `gh aw compile --action-mode action --action-tag vX.Y.Z`, then run the backlog entrypoint to apply its required hardening.
 4. Update the `container_pins` keys in `aw.json` when the compiler moves to new MCP gateway or MCP server image tags, then recompile.
 5. Run `npm run lint:workflow-runner`, `npm run lint:tool-version-consistency`, `npm run lint:dependency-pinning`, `npm run lint:action-pin-provenance`, and `npm run lint:zizmor`. Findings the compiler cannot avoid are recorded as `generated-code` exceptions with an upstream issue.
 6. Commit `.github/aw/actions-lock.json`, `aw.json`, `tool-checksums.json`, the regenerated lock files, and `agentics-maintenance.yml` together.

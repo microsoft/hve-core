@@ -194,12 +194,6 @@ jobs:
       contents: read
       attestations: read # verify the VSIX provenance attestations
     steps:
-      - name: Checkout release commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.validate-inputs.outputs.release-digest }}
-          persist-credentials: false
-
       - name: Download attested VSIX from GitHub Release
         id: select
         shell: bash
@@ -236,11 +230,6 @@ jobs:
           RECOVERY_SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
         run: |
           set -euo pipefail
-          CHECKOUT_DIGEST=$(git rev-parse HEAD)
-          if [ "$RELEASE_DIGEST" != "$CHECKOUT_DIGEST" ]; then
-            echo "::error::Validation resolved $RELEASE_DIGEST but the verifier checked out $CHECKOUT_DIGEST"
-            exit 1
-          fi
           case "$PROVENANCE_PROFILE" in
             push)
               EXPECTED_SIGNER_SHA="$SIGNER_SHA"
@@ -303,23 +292,25 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout protected publisher commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.validate-inputs.outputs.publisher-digest }}
-          persist-credentials: false
-
-      - name: Confirm protected publisher checkout
+      - name: Fetch protected publisher manifests
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           PUBLISHER_DIGEST: ${{ needs.validate-inputs.outputs.publisher-digest }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          CHECKOUT_DIGEST=$(git rev-parse HEAD)
-          if [ "$PUBLISHER_DIGEST" != "$CHECKOUT_DIGEST" ]; then
-            echo "::error::Validation resolved $PUBLISHER_DIGEST but preparation checked out $CHECKOUT_DIGEST"
+          if [[ ! "$PUBLISHER_DIGEST" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Publisher digest must be a full commit SHA"
             exit 1
           fi
+          for file in .node-version \
+            scripts/extension/marketplace-publisher/package.json \
+            scripts/extension/marketplace-publisher/package-lock.json; do
+            mkdir -p "$(dirname "$file")"
+            gh api "repos/$REPOSITORY/contents/$file?ref=$PUBLISHER_DIGEST" \
+              -H 'Accept: application/vnd.github.raw+json' > "$file"
+          done
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -485,7 +476,6 @@ jobs:
             echo "::error::Publisher toolchain does not contain an executable vsce binary"
             exit 1
           fi
-          echo "VSCE_BIN=$VSCE_BIN" >> "$GITHUB_ENV"
 
       # Runs before any extracted file executes, so the committed digest gates vsce.
       - name: Verify publisher toolchain digest
@@ -533,6 +523,7 @@ jobs:
         shell: bash
         env:
           PUBLISHER_ROOT: ${{ runner.temp }}/publisher
+          VSCE_BIN: ${{ runner.temp }}/publisher/node_modules/.bin/vsce
         run: |
           set -euo pipefail
           EXPECTED_VERSION=$(jq -r '.dependencies["@vscode/vsce"]' "$PUBLISHER_ROOT/package.json")
@@ -555,6 +546,7 @@ jobs:
         id: publish
         env:
           PRE_RELEASE: ${{ inputs.pre-release }}
+          VSCE_BIN: ${{ runner.temp }}/publisher/node_modules/.bin/vsce
         run: |
           set -euo pipefail
           VSIX_VERSION=$(basename "$VSIX_FILE" .vsix | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$')

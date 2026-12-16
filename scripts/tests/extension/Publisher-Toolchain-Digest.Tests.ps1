@@ -172,6 +172,71 @@ AfterAll {
     }
 }
 
+Describe 'Protected publisher manifest fetch' -Tag 'Unit', 'ProtectedPublisherManifests' {
+    BeforeAll {
+        $publisher = Get-Content -Raw -LiteralPath $script:PublishWorkflowPath | ConvertFrom-Yaml
+        $script:ManifestBody = [string]@($publisher['jobs']['prepare-publisher']['steps'] |
+                Where-Object { $_['name'] -eq 'Fetch protected publisher manifests' })[0]['run']
+    }
+
+    BeforeEach {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:RawApiShellEnv) { return }
+        $script:FetchRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $bin = Join-Path $script:FetchRoot 'bin'
+        New-Item -ItemType Directory -Path $bin -Force | Out-Null
+        $fakeGh = Join-Path $bin 'gh'
+        [IO.File]::WriteAllText($fakeGh, @'
+#!/bin/sh
+printf '%s\n' "$2" >> "$REQUEST_LOG"
+case "$2" in
+  *"$FAIL_FILE?ref="*) exit 7 ;;
+esac
+printf '%s' '{"fixture":true}'
+'@, [Text.UTF8Encoding]::new($false))
+        & $script:BashCommand -c 'chmod +x "$1"' -- (Format-UnixPathForBash -Path $fakeGh)
+        $script:FetchEnvironment = @{
+            PUBLISHER_DIGEST = '2' * 40
+            REPOSITORY = 'microsoft/hve-core'
+            REQUEST_LOG = Join-Path $script:FetchRoot 'requests'
+            FAIL_FILE = 'never-match'
+            PATH = "$bin$([IO.Path]::PathSeparator)$env:PATH"
+        }
+    }
+
+    It 'Fetches only the three required files at the validated immutable SHA' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:RawApiShellEnv) { return }
+        $result = Invoke-StepBody -Body $script:ManifestBody -WorkingDirectory $script:FetchRoot -Environment $script:FetchEnvironment
+        $result.ExitCode | Should -Be 0 -Because $result.Output
+        $files = @('.node-version', 'scripts/extension/marketplace-publisher/package.json', 'scripts/extension/marketplace-publisher/package-lock.json')
+        $requests = @(Get-Content -LiteralPath $script:FetchEnvironment.REQUEST_LOG)
+        $requests | Should -Be @($files | ForEach-Object { "repos/microsoft/hve-core/contents/$_`?ref=$('2' * 40)" })
+        foreach ($file in $files) {
+            Get-Content -Raw -LiteralPath (Join-Path $script:FetchRoot $file) | Should -BeExactly '{"fixture":true}'
+        }
+    }
+
+    It 'Rejects a malformed or newline-bearing digest before any request' -ForEach @(
+        @{ Digest = 'main' }
+        @{ Digest = "$('2' * 40)`nINJECTED=yes" }
+    ) {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:RawApiShellEnv) { return }
+        $script:FetchEnvironment.PUBLISHER_DIGEST = $Digest
+        $result = Invoke-StepBody -Body $script:ManifestBody -WorkingDirectory $script:FetchRoot -Environment $script:FetchEnvironment
+        $result.ExitCode | Should -Not -Be 0
+        $result.Output | Should -Match 'Publisher digest must be a full commit SHA'
+        Test-Path -LiteralPath $script:FetchEnvironment.REQUEST_LOG | Should -BeFalse
+    }
+
+    It 'Stops after a contents API failure instead of installing partial input' {
+        if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:RawApiShellEnv) { return }
+        $script:FetchEnvironment.FAIL_FILE = 'package.json'
+        $result = Invoke-StepBody -Body $script:ManifestBody -WorkingDirectory $script:FetchRoot -Environment $script:FetchEnvironment
+        $result.ExitCode | Should -Be 7
+        @(Get-Content -LiteralPath $script:FetchEnvironment.REQUEST_LOG) | Should -HaveCount 2
+        Test-Path -LiteralPath (Join-Path $script:FetchRoot 'scripts/extension/marketplace-publisher/package-lock.json') | Should -BeFalse
+    }
+}
+
 Describe 'Publisher toolchain digest script' -Tag 'Unit' {
     BeforeEach {
         $script:Tree = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))

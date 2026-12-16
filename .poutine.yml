@@ -16,13 +16,6 @@ skip:
       - .github/workflows/extension-provenance-signer.yml
     job:
       - package
-  # Publisher dependencies execute at an API-resolved main digest with only
-  # contents: read, outside the protected marketplace publication job.
-  - rule: untrusted_checkout_exec
-    path:
-      - .github/workflows/extension-marketplace-publish.yml
-    job:
-      - prepare-publisher
   # gh-aw's activation job executes only compiler-installed scripts from
   # RUNNER_TEMP; its sparse .github checkout cannot supply those scripts.
   # Upstream: https://github.com/boostsecurityio/poutine/issues/457
