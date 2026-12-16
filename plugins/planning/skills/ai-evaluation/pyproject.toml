@@ -8,9 +8,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pytest>=9.0",
+    "pytest>=9.2.0",
     "pytest-cov>=7.0",
-    "ruff>=0.15",
+    "ruff>=0.17.6",
 ]
 fuzz = [
     "atheris>=3.0",
