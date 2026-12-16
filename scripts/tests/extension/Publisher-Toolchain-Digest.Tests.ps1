@@ -416,6 +416,8 @@ esac
             GH_TOKEN = 'fixture-token'
             INPUT_TAG = 'v2.4.6'
             INPUT_PRE_RELEASE = 'false'
+            INPUT_PROVENANCE_PROFILE = 'push'
+            INPUT_RECOVERY_CALLER_SHA = ''
             REPOSITORY = 'microsoft/hve-core'
             RUNNER_TEMP = $runnerTemp
             GITHUB_OUTPUT = Join-Path $root 'github-output'

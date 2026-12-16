@@ -475,8 +475,15 @@ row:
 3. Draft exists and tag is absent: rerun release-please to materialize the tag.
     The pre-tag run may report a duplicate release, but the App-created tag can
     start the producer after it independently validates the existing draft.
-4. Tag and matching draft exist: rerun the workflow created by the original
-    immutable tag-push event.
+4. Tag and matching draft exist:
+    * If the tagged workflow definition is unchanged and the failure was
+      transient, rerun the workflow created by the original immutable tag-push
+      event.
+    * If the tagged workflow or pinned signer is defective, do not keep rerunning
+      it. Fix and review the source on `main`, create the annotated signer
+      snapshot, and merge the matching pin-rotation PR first. Only after those
+      steps, use the protected `main` recovery dispatch with the exact
+      `release-tag` input.
 5. Tag and published release exist: rerun the original tag workflow for
     asset-set and provenance verification only. Do not rebuild or change release
     state.
@@ -484,11 +491,49 @@ row:
     replace or restore draft assets, but publication remains blocked until every
     required job and provenance check passes.
 
-The producer has no default `workflow_dispatch` recovery path. Never move,
-delete, or recreate the tag; convert a published release back to draft; create
-a replacement release identity; or treat a failed release-please run as
-authority for post-tag work. Every producer attempt revalidates the protected
-tag, source commit, channel branch, committed state, and exact release target.
+The normal producer remains a tag-push workflow. A source defect at that
+immutable tag cannot be repaired by rerunning the failed run, because the run
+continues to use the tagged workflow. The explicit recovery dispatch is
+activated only with a reviewed signer snapshot and matching pin rotation.
+
+Recovery uses a distinct provenance profile. The signer verifies:
+
+* `workflow_dispatch` ran from protected `main`;
+* the requested tag is canonical and resolves to the supplied source commit;
+* the matching draft is authored by `hve-core-release-please[bot]`;
+* the channel contains the tag commit and the creation/immutability rulesets
+  remain correct;
+* the attestation's signed predicate records the `main` workflow context and
+  the exact tag commit as its resolved dependency.
+
+That recovery evidence is not an ordinary `push` provenance profile. Never
+represent it as one or use it to claim SLSA Build Level 3.
+
+Every verifier names the profile it expects instead of inferring it from the
+attestation, and an attestation of the other profile fails:
+
+| Profile    | Selected by                                                            | Certificate source identity                                     | Tag binding                                                         |
+|------------|------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run      | The release tag ref and its commit                              | Certificate source                                                  |
+| `recovery` | Only a manual Marketplace dispatch, after recovery dispatch activation | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+
+Because a recovered release is signed from `main`, the automatic Marketplace
+run that follows its publication fails closed. Publish it with a manual
+Marketplace dispatch that selects `provenance-profile=recovery` and supplies
+the recovery run's `main` commit as `recovery-caller-sha`. Recovery stays
+disabled in the Marketplace publisher and the Marketplace release watch until
+the activation change registers the reviewed recovery signer in both places.
+
+The tag-push producer does not pass `RELEASE_APP_PRIVATE_KEY` to the reusable
+signer until that activation change lands. Until then, every post-tag producer
+run fails at signer authorization. Complete the activation before tagging the
+next release.
+
+Never move, delete, or recreate the tag; convert a published release back to
+draft; create a replacement release identity; or treat a failed release-please
+run as authority for post-tag work. Every producer attempt revalidates the
+protected tag, source commit, channel branch, committed state, and exact
+release target.
 
 Stop without mutation if the ruleset aggregate is unclear, the state does not
 match one row, release lookup is inaccessible or ambiguous, source or channel
@@ -676,7 +721,10 @@ matching channel workflow dispatch fallback:
     published release for that channel
 5. Optionally enable dry-run mode to validate the version and catalog without
     publishing
-6. Click **Run workflow**
+6. Keep `provenance-profile` as `push` unless the release was rebuilt by the
+    post-tag recovery dispatch; then select `recovery` and supply its `main`
+    commit as `recovery-caller-sha`
+7. Click **Run workflow**
 
 ### When to Publish
 

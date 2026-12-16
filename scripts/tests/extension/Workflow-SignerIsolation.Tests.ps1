@@ -21,8 +21,10 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
             EVENT_REF_NAME    = 'v3.4.0'
             EVENT_REF_TYPE    = 'tag'
             EVENT_SHA         = '1111111111111111111111111111111111111111'
+            CALLER_WORKFLOW_REF = 'microsoft/hve-core/.github/workflows/release-vsix-publish.yml@refs/tags/v3.4.0'
             GH_TOKEN          = 'fixture-token'
             INPUT_CHANNEL     = 'Stable'
+            INPUT_RECOVERY_MODE = 'false'
             INPUT_RELEASE_TAG = 'v3.4.0'
             INPUT_SOURCE_REF  = '1111111111111111111111111111111111111111'
             INPUT_VERSION     = '3.4.0'
@@ -85,10 +87,14 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string]$authorize['environment'] | Should -BeExactly 'release-governance'
         [string[]]@($document['jobs']['package']['needs']) | Should -Be @('authorize')
 
-        $document['on']['workflow_call'].Contains('secrets') | Should -BeFalse
+        $document['on']['workflow_call'].Contains('secrets') | Should -BeTrue
+        [bool]$document['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] |
+            Should -BeTrue
         $token = Get-NamedJobStep -Document $document -JobName 'authorize' `
             -StepName 'Generate governance-read Release App token'
         $token['with'].Contains('permission-administration') | Should -BeFalse
+        $token['with'].Contains('app-id') | Should -BeFalse
+        [string]$token['with']['client-id'] | Should -BeExactly '${{ vars.RELEASE_APP_CLIENT_ID }}'
         [string]$token['with']['private-key'] | Should -BeExactly '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'
 
         $authorizeText = (Get-JobStepText -Document $document -JobName 'authorize') -join "`n"
@@ -96,7 +102,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
                 'release-tags-immutable', 'target == "tag"', 'enforcement == "active"',
             'source_type == "Repository"', 'conditions\.ref_name\.include',
             'conditions\.ref_name\.exclude', 'rules\[\]\.type', '/releases\?per_page=100',
-            '/compare/\$EVENT_SHA\.\.\.\$BRANCH_SHA', 'Exact draft release identity',
+            '/compare/\$SOURCE_SHA\.\.\.\$BRANCH_SHA', 'Exact draft release identity',
             'current_user_can_bypass', 'bypass_actors', 'actor_type', 'actor_id', 'bypass_mode')) {
             $authorizeText | Should -Match $contract
         }
@@ -231,7 +237,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string[]]@($exceptions[0]['purl']) | Should -Be @('pkg:githubactions/astral-sh/setup-uv')
     }
 
-    It 'Verifies the event-default signer checkout before source execution' {
+    It 'Verifies the trusted signer event checkout before source execution' {
         $document = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
         $checkout = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Checkout code'
         $checkout['with'].Contains('ref') | Should -BeFalse
@@ -239,6 +245,9 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         [string]$verify['env']['EXPECTED_SOURCE'] | Should -BeExactly '${{ github.sha }}'
         [string]$verify['run'] | Should -Match 'git rev-parse HEAD'
         [string]$verify['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EXPECTED_SOURCE'
+        $select = Get-NamedJobStep -Document $document -JobName 'package' -StepName 'Checkout authorized release source'
+        [string]$select['run'] | Should -Match 'git fetch --no-tags --depth 1 origin'
+        [string]$select['run'] | Should -Match 'git checkout --detach'
     }
 
     It 'Checks out the run commit for release verification' {
@@ -269,7 +278,7 @@ Describe 'Retained provenance and SBOM assurance' -Tag 'Unit', 'SignerIsolation'
         $packageSteps = Get-JobStepText -Document $script:ProvenanceDocument -JobName 'package'
         @($packageSteps | Where-Object { $_ -match 'anchore/sbom-action@' }) | Should -HaveCount 2
         @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest-build-provenance@' }) | Should -HaveCount 1
-        @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest@' }) | Should -HaveCount 2
+        @($script:ProvenanceSteps | Where-Object { $_ -match 'actions/attest@' }) | Should -HaveCount 3
 
         $text = Get-WorkflowText -Name 'extension-provenance-signer.yml'
         $text | Should -Match 'sbom-path: input/\$\{\{ steps\.policy\.outputs\.sbom-name \}\}'

@@ -355,7 +355,7 @@ function Invoke-ReleaseAuthorizationShellStep {
         [string]$ImmutableRuleset,
 
         [Parameter(Mandatory = $false)]
-        [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false}]',
+        [string]$ReleaseList = '[{"id":201,"tag_name":"v3.4.0","target_commitish":"1111111111111111111111111111111111111111","draft":true,"prerelease":false,"author":{"login":"hve-core-release-please[bot]","id":254602402,"type":"Bot"}}]',
 
         [Parameter(Mandatory = $false)]
         [ValidateSet('ahead', 'identical', 'behind', 'diverged')]
@@ -397,6 +397,13 @@ case "$1" in
         ;;
     /users/hve-core-release-please%5Bbot%5D)
         printf '%s\n' '{"id":254602402,"login":"hve-core-release-please[bot]","type":"Bot"}'
+        ;;
+    */git/ref/tags/*)
+        if [ "${3-}" = '.object.type + " " + .object.sha' ]; then
+            printf '%s\n' 'commit 1111111111111111111111111111111111111111'
+        else
+            printf '%s\n' '{"object":{"type":"commit","sha":"1111111111111111111111111111111111111111"}}'
+        fi
         ;;
     */git/ref/heads/release/stable)
         printf '%s\n' '{"object":{"sha":"3333333333333333333333333333333333333333"}}'

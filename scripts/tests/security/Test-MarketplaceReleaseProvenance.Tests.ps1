@@ -336,6 +336,7 @@ Describe 'Read-VersionAllowlist and Read-AcceptedSigner' -Tag 'Unit' {
         @{ Name = 'no digests'; Json = '{"signers":[{"signerWorkflow":"microsoft/hve-core/.github/workflows/x.yml","digests":[]}]}'; Pattern = 'lists no digests' }
         @{ Name = 'a short digest'; Json = '{"signers":[{"signerWorkflow":"microsoft/hve-core/.github/workflows/x.yml","digests":["abc"]}]}'; Pattern = 'lowercase 40-character' }
         @{ Name = 'an empty list'; Json = '{"signers":[]}'; Pattern = 'is empty' }
+        @{ Name = 'an unknown profile'; Json = '{"signers":[{"signerWorkflow":"microsoft/hve-core/.github/workflows/x.yml","digests":["' + ('a' * 40) + '"],"profile":"dispatch"}]}'; Pattern = 'expected push or recovery' }
     ) {
         $path = Join-Path $TestDrive "signers-$([guid]::NewGuid()).json"
         Set-Content -LiteralPath $path -Value $Json -Encoding utf8
@@ -355,6 +356,7 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         $script:AcceptedSigners = @([pscustomobject]@{
                 SignerWorkflow = $script:SignerWorkflow
                 Digests        = @(('c' * 40), $script:SignerDigest)
+                Profile        = 'push'
             })
     }
 
@@ -367,6 +369,42 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
         $result.Passed | Should -BeTrue
         $result.SignerWorkflow | Should -Be $script:SignerWorkflow
         Should -Invoke gh -ParameterFilter { $args -contains 'refs/tags/v3.4.0' } -Times 1 -Exactly
+    }
+
+    It 'verifies a recovery signer against main and the signed release tag dependency: <Name>' -ForEach @(
+        @{ Name = 'tag bound'; DependencyRef = 'refs/tags/v3.4.0'; Passed = $true }
+        @{ Name = 'other tag'; DependencyRef = 'refs/tags/v3.2.0'; Passed = $false }
+    ) {
+        $recoverySigners = @([pscustomobject]@{
+                SignerWorkflow = $script:SignerWorkflow
+                Digests        = @($script:SignerDigest)
+                Profile        = 'recovery'
+            })
+        $script:RecoveryStatement = ConvertTo-Json -Depth 30 -Compress -InputObject @(@{
+                verificationResult = @{
+                    statement = @{
+                        predicate = @{
+                            buildDefinition = @{
+                                externalParameters   = @{ workflow = @{ ref = 'refs/heads/main' } }
+                                internalParameters   = @{ github = @{ event_name = 'workflow_dispatch' } }
+                                resolvedDependencies = @(@{
+                                        uri    = "git+https://github.com/$script:Repository@$DependencyRef"
+                                        digest = @{ gitCommit = ('1' * 40) }
+                                    })
+                            }
+                        }
+                    }
+                }
+            })
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            return $script:RecoveryStatement
+        }
+        $result = Test-PackageAttestation -FilePath 'hve-core-3.4.0.vsix' -Repository $script:Repository -AcceptedSigners $recoverySigners -SourceRef 'refs/tags/v3.4.0'
+        $result.Passed | Should -Be $Passed
+        Should -Invoke gh -Times 1 -Exactly -ParameterFilter {
+            $args -contains 'refs/heads/main' -and $args -notcontains 'refs/tags/v3.4.0' -and $args -contains '--format'
+        }
     }
 
     It 'tries each accepted digest until one verifies' {
@@ -443,6 +481,7 @@ try {
         -AcceptedSigners @([pscustomobject]@{
             SignerWorkflow = $SignerWorkflow
             Digests = @($SignerDigest)
+            Profile = 'push'
         }) `
         -SourceRef 'refs/tags/v3.4.0'
     if ($result.Passed) { exit 0 }

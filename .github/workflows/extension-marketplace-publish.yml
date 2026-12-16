@@ -14,6 +14,16 @@ on:
         required: false
         type: boolean
         default: false
+      provenance-profile:
+        description: "push for a Release App tag build, or recovery for a main workflow_dispatch rebuild of the tag"
+        required: false
+        type: string
+        default: push
+      recovery-caller-sha:
+        description: "Full main commit SHA of the recovery run; required only for the recovery profile"
+        required: false
+        type: string
+        default: ""
     secrets:
       AZURE_CLIENT_ID:
         description: "Client ID of the federated Azure identity used to publish"
@@ -35,6 +45,8 @@ jobs:
       release-digest: ${{ steps.validate.outputs.release-digest }}
       publisher-digest: ${{ steps.validate.outputs.publisher-digest }}
       toolchain-digest: ${{ steps.validate.outputs.toolchain-digest }}
+      provenance-profile: ${{ steps.validate.outputs.provenance-profile }}
+      recovery-caller-sha: ${{ steps.validate.outputs.recovery-caller-sha }}
     steps:
       - name: Validate publication inputs
         id: validate
@@ -43,9 +55,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_PRE_RELEASE: ${{ inputs.pre-release }}
+          INPUT_PROVENANCE_PROFILE: ${{ inputs.provenance-profile }}
+          INPUT_RECOVERY_CALLER_SHA: ${{ inputs.recovery-caller-sha }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          case "$INPUT_PROVENANCE_PROFILE" in
+            push)
+              if [ -n "$INPUT_RECOVERY_CALLER_SHA" ]; then
+                echo "::error::recovery-caller-sha is only valid with the recovery provenance profile"
+                exit 1
+              fi
+              ;;
+            recovery)
+              if [[ ! "$INPUT_RECOVERY_CALLER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::The recovery provenance profile requires a full lowercase recovery-caller-sha"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::provenance-profile must be push or recovery"
+              exit 1
+              ;;
+          esac
           case "$INPUT_PRE_RELEASE" in
             true)
               expected_pattern='^prerelease-v[0-9]+\.[0-9]+\.[0-9]+$'
@@ -150,6 +182,8 @@ jobs:
             echo "release-digest=$OBJECT_SHA"
             echo "publisher-digest=$PUBLISHER_DIGEST"
             echo "toolchain-digest=$TOOLCHAIN_DIGEST"
+            echo "provenance-profile=$INPUT_PROVENANCE_PROFILE"
+            echo "recovery-caller-sha=$INPUT_RECOVERY_CALLER_SHA"
           } >> "$GITHUB_OUTPUT"
 
   verify:
@@ -195,6 +229,11 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           SIGNER_SHA: a2f0596280bff57996c534091194cbc92e73a472
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
+          RELEASE_TAG: ${{ inputs.tag }}
+          PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
+          RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
+          # Empty until a reviewed recovery-capable signer snapshot is activated; recovery fails closed.
+          RECOVERY_SIGNER_SHA: ""
         run: |
           set -euo pipefail
           CHECKOUT_DIGEST=$(git rev-parse HEAD)
@@ -202,10 +241,51 @@ jobs:
             echo "::error::Validation resolved $RELEASE_DIGEST but the verifier checked out $CHECKOUT_DIGEST"
             exit 1
           fi
+          case "$PROVENANCE_PROFILE" in
+            push)
+              EXPECTED_SIGNER_SHA="$SIGNER_SHA"
+              SOURCE_DIGEST="$RELEASE_DIGEST"
+              SOURCE_REF="refs/tags/$RELEASE_TAG"
+              ;;
+            recovery)
+              if [[ ! "$RECOVERY_SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::No recovery signer is trusted for Marketplace publication"
+                exit 1
+              fi
+              EXPECTED_SIGNER_SHA="$RECOVERY_SIGNER_SHA"
+              SOURCE_DIGEST="$RECOVERY_CALLER_SHA"
+              SOURCE_REF='refs/heads/main'
+              ;;
+            *)
+              echo "::error::Unsupported provenance profile $PROVENANCE_PROFILE"
+              exit 1
+              ;;
+          esac
+          VERIFIED_FILE="$RUNNER_TEMP/vsix-provenance-$GITHUB_JOB.json"
           gh attestation verify "$VSIX_FILE" --repo "$REPOSITORY" \
             --signer-workflow "$SIGNER_WORKFLOW" \
-            --signer-digest "$SIGNER_SHA" \
-            --source-digest "$RELEASE_DIGEST"
+            --signer-digest "$EXPECTED_SIGNER_SHA" \
+            --source-digest "$SOURCE_DIGEST" \
+            --source-ref "$SOURCE_REF" \
+            --predicate-type https://slsa.dev/provenance/v1 \
+            --format json > "$VERIFIED_FILE"
+          if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
+            # A recovery build is signed from main, so the release tag commit is bound
+            # through the signed resolved dependency instead of the certificate source.
+            if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
+              --arg sha "$RELEASE_DIGEST" --arg caller "$RECOVERY_CALLER_SHA" '
+                length == 1 and (.[0].verificationResult.statement.predicate as $p |
+                  $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
+                  $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
+                  ($p.buildDefinition.resolvedDependencies | length) == 1 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha and
+                  $p.runDetails.metadata.callerSha == $caller)
+              ' "$VERIFIED_FILE" >/dev/null; then
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST to caller $RECOVERY_CALLER_SHA"
+              exit 1
+            fi
+          fi
 
       # No conditional override: this artifact exists only after verification.
       - name: Upload verified VSIX
@@ -317,12 +397,58 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           SIGNER_SHA: a2f0596280bff57996c534091194cbc92e73a472
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
+          RELEASE_TAG: ${{ inputs.tag }}
+          PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
+          RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
+          # Empty until a reviewed recovery-capable signer snapshot is activated; recovery fails closed.
+          RECOVERY_SIGNER_SHA: ""
         run: |
           set -euo pipefail
+          case "$PROVENANCE_PROFILE" in
+            push)
+              EXPECTED_SIGNER_SHA="$SIGNER_SHA"
+              SOURCE_DIGEST="$RELEASE_DIGEST"
+              SOURCE_REF="refs/tags/$RELEASE_TAG"
+              ;;
+            recovery)
+              if [[ ! "$RECOVERY_SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::No recovery signer is trusted for Marketplace publication"
+                exit 1
+              fi
+              EXPECTED_SIGNER_SHA="$RECOVERY_SIGNER_SHA"
+              SOURCE_DIGEST="$RECOVERY_CALLER_SHA"
+              SOURCE_REF='refs/heads/main'
+              ;;
+            *)
+              echo "::error::Unsupported provenance profile $PROVENANCE_PROFILE"
+              exit 1
+              ;;
+          esac
+          VERIFIED_FILE="$RUNNER_TEMP/vsix-provenance-$GITHUB_JOB.json"
           gh attestation verify "$VSIX_FILE" --repo "$REPOSITORY" \
             --signer-workflow "$SIGNER_WORKFLOW" \
-            --signer-digest "$SIGNER_SHA" \
-            --source-digest "$RELEASE_DIGEST"
+            --signer-digest "$EXPECTED_SIGNER_SHA" \
+            --source-digest "$SOURCE_DIGEST" \
+            --source-ref "$SOURCE_REF" \
+            --predicate-type https://slsa.dev/provenance/v1 \
+            --format json > "$VERIFIED_FILE"
+          if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
+            # A recovery build is signed from main, so the release tag commit is bound
+            # through the signed resolved dependency instead of the certificate source.
+            if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
+              --arg sha "$RELEASE_DIGEST" --arg caller "$RECOVERY_CALLER_SHA" '
+                length == 1 and (.[0].verificationResult.statement.predicate as $p |
+                  $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
+                  $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
+                  ($p.buildDefinition.resolvedDependencies | length) == 1 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha and
+                  $p.runDetails.metadata.callerSha == $caller)
+              ' "$VERIFIED_FILE" >/dev/null; then
+              echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST to caller $RECOVERY_CALLER_SHA"
+              exit 1
+            fi
+          fi
 
       - name: Download publisher toolchain
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -25,10 +25,15 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         [string[]]@($script:PublishDocument['jobs']['publish']['needs']) | Should -Be @('validate-inputs', 'verify', 'prepare-publisher')
     }
 
-    It 'Requires only the release tag and channel flag' {
+    It 'Requires the release tag and accepts only the channel flag and provenance profile inputs' {
         $inputs = $script:PublishDocument['on']['workflow_call']['inputs']
-        [string[]]@($inputs.Keys) | Sort-Object | Should -Be @('pre-release', 'tag')
+        [string[]]@($inputs.Keys) | Sort-Object |
+            Should -Be @('pre-release', 'provenance-profile', 'recovery-caller-sha', 'tag')
         $inputs['tag']['required'] | Should -BeTrue
+        [string]$inputs['provenance-profile']['default'] | Should -BeExactly 'push'
+        $validate = (Get-JobStepText -Document $script:PublishDocument -JobName 'validate-inputs') -join "`n"
+        $validate | Should -Match 'provenance-profile must be push or recovery'
+        $validate | Should -Match 'recovery-caller-sha is only valid with the recovery provenance profile'
     }
 
     It 'Validates the channel tag namespace and minor parity before any credential' {
@@ -45,13 +50,45 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
     }
 
     It 'Verifies attested provenance in both the verify and publish jobs' {
+        $profileBodies = @()
         foreach ($job in @('verify', 'publish')) {
             $steps = Get-JobStepText -Document $script:PublishDocument -JobName $job
             @($steps | Where-Object { $_ -match 'gh attestation verify "\$VSIX_FILE"' }) |
                 Should -HaveCount 1 -Because "job '$job' verifies before it trusts the artifact"
             @($steps | Where-Object { $_ -match '--signer-workflow "?\$SIGNER_WORKFLOW"?' }) | Should -HaveCount 1
-            @($steps | Where-Object { $_ -match '--source-digest "\$RELEASE_DIGEST"' }) | Should -HaveCount 1
+            @($steps | Where-Object { $_ -match '--source-digest "\$SOURCE_DIGEST"' }) | Should -HaveCount 1
+            @($steps | Where-Object { $_ -match '--source-ref "\$SOURCE_REF"' }) | Should -HaveCount 1
+            $body = [string]@($steps | Where-Object { $_ -match 'gh attestation verify' })[0]
+            $body | Should -Match 'SOURCE_DIGEST="\$RELEASE_DIGEST"'
+            $body | Should -Match 'SOURCE_REF="refs/tags/\$RELEASE_TAG"'
+            $body | Should -Match 'No recovery signer is trusted for Marketplace publication'
+            $body | Should -Match 'resolvedDependencies\[0\]\.digest\.gitCommit == \$sha'
+            $profileBodies += $body.Substring($body.IndexOf('case "$PROVENANCE_PROFILE"'))
         }
+        $profileBodies[0] | Should -BeExactly $profileBodies[1] -Because 'both jobs apply one profile policy'
+    }
+
+    It 'Keeps recovery fail-closed until a recovery signer is activated' {
+        foreach ($job in @('verify', 'publish')) {
+            $step = @($script:PublishDocument['jobs'][$job]['steps'] |
+                    Where-Object { ([string]$_['run']) -match 'gh attestation verify' })[0]
+            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly ''
+            [string]$step['env']['PROVENANCE_PROFILE'] |
+                Should -BeExactly '${{ needs.validate-inputs.outputs.provenance-profile }}'
+        }
+    }
+
+    It 'Lets only a manual <Workflow> dispatch select the recovery profile' -ForEach @(
+        @{ Workflow = 'release-marketplace-stable.yml' }
+        @{ Workflow = 'release-marketplace-prerelease.yml' }
+    ) {
+        $document = Get-WorkflowDocument -Name $Workflow
+        $with = $document['jobs']['publish']['with']
+        [string]$with['provenance-profile'] |
+            Should -BeExactly "`${{ github.event_name == 'workflow_dispatch' && inputs.provenance-profile || 'push' }}"
+        [string]$with['recovery-caller-sha'] |
+            Should -BeExactly "`${{ github.event_name == 'workflow_dispatch' && inputs.recovery-caller-sha || '' }}"
+        [string]$document['on']['workflow_dispatch']['inputs']['provenance-profile']['default'] | Should -BeExactly 'push'
     }
 
     # Publish credentials become active only in the protected environment job,
@@ -206,6 +243,21 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         @($verifySteps | Where-Object { $_ -match "\-p 'hve-core\.openvex\.json'" }) | Should -HaveCount 1
         [string[]]@($document['jobs']['verify-provenance']['needs']) | Should -Contain 'vex-attest'
         [string[]]@($document['jobs']['publish-release']['needs']) | Should -Contain 'vex-attest'
+    }
+
+    It 'Binds the VEX checkout to the authorized release source' {
+        $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
+        [string]$producer['jobs']['vex-attest']['with']['source-ref'] | Should -BeExactly '${{ github.sha }}'
+
+        $vex = Get-WorkflowDocument -Name 'vex-attest.yml'
+        [bool]$vex['on']['workflow_call']['inputs']['source-ref']['required'] | Should -BeTrue
+        $steps = @($vex['jobs']['attest']['steps'])
+        $checkout = $steps | Where-Object { [string]$_['name'] -eq 'Checkout VEX document' } | Select-Object -First 1
+        $checkout['with'].Contains('ref') | Should -BeFalse
+        [string]($steps | Where-Object { [string]$_['name'] -eq 'Verify trusted VEX event source' } |
+                Select-Object -First 1)['run'] | Should -Match 'CHECKED_OUT_SOURCE.*EVENT_SHA'
+        [string]($steps | Where-Object { [string]$_['name'] -eq 'Checkout authorized VEX source' } |
+                Select-Object -First 1)['run'] | Should -Match 'git checkout --detach'
     }
 
     It 'Documents source-bound subject-specific verification without a plugin ZIP instruction' {
