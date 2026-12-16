@@ -191,6 +191,14 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         $result.Output | Should -Match 'version must be canonical MAJOR.MINOR.PATCH'
     }
 
+    It 'Defers one named signer secret until the new signer pin is active' {
+        $producer = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
+        $producer['jobs']['extension-provenance'].Contains('secrets') | Should -BeFalse
+
+        $signer = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
+        [bool]$signer['on']['workflow_call']['secrets']['RELEASE_APP_PRIVATE_KEY']['required'] | Should -BeTrue
+    }
+
     # The builder and the attest workflow must agree on one artifact name, so
     # they can never disagree about what was signed within a run.
     It 'Matches the VSIX artifact producer and consumer names' {
@@ -200,8 +208,8 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
     }
 }
 
-# A caller-supplied ref must never select a checked-out tree; the run's own
-# commit is the only trusted selector, and the gates below are what make it so.
+# The checkout action never derives its ref from caller inputs. A later guarded
+# git step may fetch and select an exact authorized source after source validation.
 
 Describe 'Release workflow consumers and metadata' -Tag 'Unit' {
     It 'Runs Scorecard on the default branch after the post-tag producer publishes' {

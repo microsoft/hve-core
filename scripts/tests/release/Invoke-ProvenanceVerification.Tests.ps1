@@ -104,6 +104,34 @@ BeforeAll {
 
         return ($Fixture | ConvertTo-Json -Depth 30 | ConvertFrom-Json -Depth 30)
     }
+
+    $script:CallerSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    function Set-RecoveryFixture {
+        <#
+        .SYNOPSIS
+            Converts the current fixture into a main-dispatch recovery statement and certificate.
+        .PARAMETER CertificateRef
+            Workflow ref recorded on the signing certificate.
+        #>
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string]$CertificateRef
+        )
+
+        $Definition = $script:Fixture.verificationResult.statement.predicate.buildDefinition
+        $Definition.internalParameters.github.event_name = 'workflow_dispatch'
+        $Definition.externalParameters.workflow.ref = 'refs/heads/main'
+        $Certificate = $script:Fixture.verificationResult.signature.certificate
+        $Certificate | Add-Member -Force -NotePropertyName githubWorkflowTrigger -NotePropertyValue 'workflow_dispatch'
+        $Certificate | Add-Member -Force -NotePropertyName githubWorkflowRef -NotePropertyValue $CertificateRef
+        $Certificate | Add-Member -Force -NotePropertyName githubWorkflowRepository -NotePropertyValue $script:Repository
+        $Certificate | Add-Member -Force -NotePropertyName githubWorkflowSHA -NotePropertyValue $script:CallerSha
+        $script:Fixture.verificationResult.statement.predicate.runDetails.metadata |
+            Add-Member -Force -NotePropertyName callerSha -NotePropertyValue $script:CallerSha
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+    }
 }
 
 Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
@@ -134,12 +162,67 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
 
     It 'Accepts one cryptographically verified VSIX with the expected policy' {
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Not -Throw
     }
 
-    It 'Invokes cryptographic verification before policy parsing with the exact VSIX arguments' {
-        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+    It 'Accepts an explicit recovery provenance profile' {
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Not -Throw
+    }
+
+    It 'Rejects recovery provenance whose certificate context does not match main' {
+        Set-RecoveryFixture -CertificateRef "refs/tags/$script:ReleaseTag"
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*recovery workflow ref*'
+    }
+
+    It 'Rejects recovery provenance whose caller SHA differs from the caller-supplied SHA' {
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha ('c' * 40) -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*recovery caller SHA*'
+    }
+
+    It 'Rejects a recovery statement when the caller expects push' {
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*expected push profile*'
+    }
+
+    It 'Rejects a push statement when the caller expects recovery' {
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*expected recovery profile*'
+    }
+
+    It 'Rejects an invalid profile and caller SHA combination: <Name>' -ForEach @(
+        @{ Name = 'missing profile'; Profile = ''; Caller = ''; Error = '*ExpectedProfile*' }
+        @{ Name = 'unknown profile'; Profile = 'dispatch'; Caller = ''; Error = '*ExpectedProfile*' }
+        @{ Name = 'differently cased profile'; Profile = 'RECOVERY'; Caller = ('a' * 40); Error = '*ExpectedProfile*' }
+        @{ Name = 'recovery without caller'; Profile = 'recovery'; Caller = ''; Error = '*requires a full lowercase ExpectedRecoveryCallerSha*' }
+        @{ Name = 'push with caller'; Profile = 'push'; Caller = ('a' * 40); Error = '*push profile must not supply*' }
+    ) {
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile $Profile -ExpectedRecoveryCallerSha $Caller -ReleaseTag $script:ReleaseTag
+        } | Should -Throw $Error
+        Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
+    }
+
+    It 'Invokes cryptographic verification with exact <Profile> source identity arguments' -ForEach @(
+        @{ Profile = 'push'; Caller = ''; Digest = '0123456789abcdef0123456789abcdef01234567'; Ref = 'refs/tags/prerelease-v3.3.0' }
+        @{ Profile = 'recovery'; Caller = ('a' * 40); Digest = ('a' * 40); Ref = 'refs/heads/main' }
+    ) {
+        if ($Profile -eq 'recovery') { Set-RecoveryFixture -CertificateRef 'refs/heads/main' }
+        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile $Profile -ExpectedRecoveryCallerSha $Caller -ReleaseTag $script:ReleaseTag
 
         $ExpectedArguments = @(
             'attestation', 'verify', [System.IO.Path]::GetFullPath($script:vsixPath),
@@ -147,8 +230,8 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             '--bundle', $script:SigstorePath,
             '--signer-workflow', "$script:Repository/.github/workflows/extension-provenance-signer.yml",
             '--signer-digest', $script:SignerSha,
-            '--source-digest', $script:SourceSha,
-            '--source-ref', "refs/tags/$script:ReleaseTag",
+            '--source-digest', $Digest,
+            '--source-ref', $Ref,
             '--predicate-type', 'https://slsa.dev/provenance/v1',
             '--deny-self-hosted-runners',
             '--format', 'json'
@@ -166,7 +249,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Remove-Item -LiteralPath $script:IntotoPath
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*No release artifacts found*'
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -176,7 +259,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Set-Content -LiteralPath (Join-Path $script:tempDir 'plugin.zip') -Value 'zip'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*exactly one VSIX*'
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -185,7 +268,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Set-Content -LiteralPath (Join-Path $script:tempDir 'second.vsix') -Value 'second'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*exactly one VSIX*'
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -194,7 +277,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = '{not-json'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*malformed JSON*'
         Should -Invoke Invoke-ExternalCommand -Times 1 -Exactly
     }
@@ -206,7 +289,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*authenticated bundle differs from released Sigstore sidecar*'
     }
 
@@ -215,7 +298,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*released in-toto sidecar differs from the authenticated bundle envelope*'
     }
 
@@ -223,7 +306,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = $script:Fixture | ConvertTo-Json -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*authenticated verification output must be an array*'
     }
 
@@ -239,7 +322,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         }
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*exactly one result*'
     }
 
@@ -248,7 +331,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*verification result has a missing or unknown field*'
     }
 
@@ -257,7 +340,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*verified attestation has a missing or unknown field*'
     }
 
@@ -266,7 +349,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*verified attestation has a missing or unknown field*'
     }
 
@@ -275,7 +358,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*verificationResult has a missing or unknown field*'
     }
 
@@ -287,7 +370,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw "*verified attestation $Field must be a string*"
     }
 
@@ -297,7 +380,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Not -Throw
     }
 
@@ -309,7 +392,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw $Error
     }
 
@@ -327,7 +410,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*exactly one subject*'
     }
 
@@ -343,8 +426,8 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.buildType = 'https://example.invalid/build' }
         }
         @{
-            Name   = 'event name'
-            Error  = '*event name*'
+            Name   = 'event and ref pair'
+            Error  = '*expected push profile*'
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github.event_name = 'pull_request' }
         }
         @{
@@ -363,8 +446,8 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.internalParameters.github.repository_owner_id = 'owner' }
         }
         @{
-            Name   = 'external workflow ref'
-            Error  = '*external workflow ref*'
+            Name   = 'external workflow ref and event pair'
+            Error  = '*expected push profile*'
             Mutate = { param($Fixture) $Fixture.verificationResult.statement.predicate.buildDefinition.externalParameters.workflow.ref = 'refs/heads/main' }
         }
         @{
@@ -442,7 +525,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw $Error
     }
 
@@ -453,7 +536,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Set-Content -LiteralPath $UnrelatedPath -Value '{not-trusted}'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Not -Throw
 
         Should -Invoke Invoke-ExternalCommand -Times 2 -Exactly
@@ -467,7 +550,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Set-Content -LiteralPath (Join-Path $script:tempDir 'hve-core.openvex.json') -Value '{"sanitized":true}'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*PreRelease artifacts must not contain an OpenVEX document*'
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -479,7 +562,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Set-Content -LiteralPath (Join-Path $script:tempDir $Add) -Value '{"sanitized":true}'
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag 'v3.4.0'
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag 'v3.4.0'
         } | Should -Throw "*$Missing*"
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -493,7 +576,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         Rename-Item -LiteralPath (Join-Path $script:tempDir $Canonical) -NewName $Variant
 
         {
-            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag 'v3.4.0'
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag 'v3.4.0'
         } | Should -Throw "*exactly one $Subject*"
         Should -Invoke Invoke-ExternalCommand -Times 0 -Exactly
     }
@@ -512,7 +595,7 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
         $script:Fixture.attestation.bundle.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
             Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
 
-        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ReleaseTag $script:ReleaseTag
+        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile push -ReleaseTag $script:ReleaseTag
 
         Should -Invoke Invoke-ExternalCommand -Times 3 -Exactly
         Should -Invoke Invoke-ExternalCommand -Times 1 -Exactly -ParameterFilter {
@@ -526,6 +609,34 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
             $Command -eq 'gh' -and $Arguments[2] -eq [System.IO.Path]::GetFullPath($DependencySbomPath) -and
             $Arguments -contains "$script:Repository/.github/workflows/vex-attest.yml" -and
             $Arguments -contains 'https://openvex.dev/ns/v0.2.0'
+        }
+    }
+
+    It 'Binds recovery VEX and OpenVEX to the main caller identity with a separate VEX signer' {
+        $VexPath = Join-Path $script:tempDir 'hve-core.openvex.json'
+        $DependencySbomPath = Join-Path $script:tempDir 'dependencies.spdx.json'
+        Set-Content -LiteralPath $VexPath -Value '{"sanitized":true}'
+        Set-Content -LiteralPath $DependencySbomPath -Value '{"spdxVersion":"SPDX-2.3"}'
+
+        $script:ReleaseTag = 'v3.4.0'
+        $script:Fixture = New-VerifiedResultFixture -VsixPath $script:vsixPath
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+        $script:Fixture.attestation.bundle | ConvertTo-Json -Depth 30 -Compress |
+            Set-Content -LiteralPath $script:SigstorePath -Encoding utf8NoBOM
+        $script:Fixture.attestation.bundle.dsseEnvelope | ConvertTo-Json -Depth 30 -Compress |
+            Set-Content -LiteralPath $script:IntotoPath -Encoding utf8NoBOM
+        $VexSignerSha = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+        Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository `
+            -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha `
+            -ExpectedVexSignerSha $VexSignerSha -ExpectedProfile recovery `
+            -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+
+        Should -Invoke Invoke-ExternalCommand -Times 2 -Exactly -ParameterFilter {
+            $Joined = $Arguments -join [char]0
+            $Command -eq 'gh' -and $Arguments -contains "$script:Repository/.github/workflows/vex-attest.yml" -and
+            $Joined.Contains((@('--signer-digest', $VexSignerSha) -join [char]0)) -and
+            $Joined.Contains((@('--source-digest', $script:CallerSha, '--source-ref', 'refs/heads/main') -join [char]0))
         }
     }
 }
