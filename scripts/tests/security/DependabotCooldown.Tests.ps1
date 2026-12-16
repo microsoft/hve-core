@@ -264,7 +264,8 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
         }
     }
 
-    It 'Declares the three expected multi-ecosystem-groups with weekly schedules and commit prefixes' {
+    It 'Declares Dependabot version 2 and the three expected multi-ecosystem-groups with weekly schedules and commit prefixes' {
+        $script:Config['version'] | Should -Be 2
         $script:Config.Contains('multi-ecosystem-groups') | Should -BeTrue
         $groups = $script:Config['multi-ecosystem-groups']
         @($groups.Keys | Sort-Object) | Should -BeExactly @('devcontainer', 'hve-core', 'plugins')
@@ -281,7 +282,7 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
         }
     }
 
-    It 'Assigns every update entry to a declared multi-ecosystem-group with patterns and no group-only keys' {
+    It 'Assigns every update entry to a declared multi-ecosystem-group with wildcard patterns and no group-only keys' {
         $declaredGroups = @('devcontainer', 'hve-core', 'plugins')
         $forbiddenKeys = @(
             'commit-message'
@@ -294,7 +295,7 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
         )
 
         $invalidGroup = [System.Collections.Generic.List[string]]::new()
-        $missingPatterns = [System.Collections.Generic.List[string]]::new()
+        $invalidPatterns = [System.Collections.Generic.List[string]]::new()
         $forbiddenFound = [System.Collections.Generic.List[string]]::new()
         $usedGroups = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 
@@ -315,13 +316,13 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
             }
 
             $patterns = if ($entry.Contains('patterns')) {
-                @($entry['patterns'] | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+                @($entry['patterns'] | ForEach-Object { [string]$_ })
             }
             else {
                 @()
             }
-            if ($patterns.Count -eq 0) {
-                $missingPatterns.Add($label)
+            if ($patterns.Count -ne 1 -or $patterns[0] -cne '*') {
+                $invalidPatterns.Add("$label -> [$($patterns -join ', ')]")
             }
 
             foreach ($key in $forbiddenKeys) {
@@ -332,9 +333,49 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
         }
 
         $invalidGroup | Should -BeNullOrEmpty
-        $missingPatterns | Should -BeNullOrEmpty
+        $invalidPatterns | Should -BeNullOrEmpty
         $forbiddenFound | Should -BeNullOrEmpty
         @($usedGroups | Sort-Object) | Should -BeExactly $declaredGroups
+    }
+
+    It 'Preserves GitHub Actions coverage, lockfile exclusion, and protected ignores under hve-core' {
+        $actionsEntries = @($script:Updates | Where-Object { $_['package-ecosystem'] -eq 'github-actions' })
+        $actionsEntries | Should -HaveCount 1
+
+        $actions = $actionsEntries[0]
+        [string]$actions['multi-ecosystem-group'] | Should -BeExactly 'hve-core'
+        @(Get-UpdateDirectory -Entry $actions) | Should -BeExactly @('/')
+        @($actions['exclude-paths']) | Should -Contain '.github/workflows/*.lock.yml'
+
+        $ignoredNames = @($actions['ignore'] | ForEach-Object { [string]$_['dependency-name'] })
+        $ignoredNames | Should -Contain 'github/gh-aw-actions'
+        $ignoredNames | Should -Contain 'github/gh-aw-actions/**'
+        $ignoredNames | Should -Contain 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml'
+    }
+
+    It 'Keeps core and plugin npm groups homogeneous and preserves the eslint >=10 hold on both' {
+        $npmEntries = @($script:Updates | Where-Object { $_['package-ecosystem'] -eq 'npm' })
+        $npmEntries | Should -HaveCount 2
+
+        $coreNpm = @($npmEntries | Where-Object { $_['multi-ecosystem-group'] -eq 'hve-core' })
+        $pluginNpm = @($npmEntries | Where-Object { $_['multi-ecosystem-group'] -eq 'plugins' })
+        $coreNpm | Should -HaveCount 1
+        $pluginNpm | Should -HaveCount 1
+
+        @(Get-UpdateDirectory -Entry $coreNpm[0]) | ForEach-Object {
+            $_ | Should -Not -Match '^/plugins/'
+        }
+        @(Get-UpdateDirectory -Entry $pluginNpm[0]) | ForEach-Object {
+            $_ | Should -Match '^/plugins/'
+        }
+
+        foreach ($entry in $npmEntries) {
+            $eslintHold = @($entry['ignore'] | Where-Object {
+                    [string]$_['dependency-name'] -ceq 'eslint' -and
+                    @($_['versions']) -ccontains '>=10'
+                })
+            $eslintHold | Should -HaveCount 1
+        }
     }
 
     It 'Routes core, devcontainer, and plugin ecosystems to their designated multi-ecosystem-groups' {
@@ -357,8 +398,10 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
                 $group | Should -BeExactly 'plugins'
             }
             elseif ($ecosystem -eq 'npm') {
-                $allPlugins = @($dirs | Where-Object { $_ -notmatch '^/plugins/' }).Count -eq 0
-                $expectedGroup = if ($allPlugins) { 'plugins' } else { 'hve-core' }
+                $pluginDirs = @($dirs | Where-Object { $_ -match '^/plugins/' })
+                $coreDirs = @($dirs | Where-Object { $_ -notmatch '^/plugins/' })
+                ($pluginDirs.Count -eq 0 -or $coreDirs.Count -eq 0) | Should -BeTrue
+                $expectedGroup = if ($pluginDirs.Count -gt 0) { 'plugins' } else { 'hve-core' }
                 $group | Should -BeExactly $expectedGroup
             }
         }

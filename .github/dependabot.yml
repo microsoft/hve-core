@@ -122,6 +122,12 @@ updates:
       - /plugins/planning/skills/presentation-media-production/templates/deck
       - /plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y
       - /plugins/trust-and-safety/skills/accessibility/scripts/scanner_npm
+    ignore:
+      # Hold eslint on 9.x deliberately across all npm roots until the eslint 10
+      # migration is planned.
+      - dependency-name: "eslint"
+        versions:
+          - ">=10"
     labels:
       - npm
     cooldown:

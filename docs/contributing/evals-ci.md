@@ -126,7 +126,7 @@ runs offline only. The funded pilot job enforces a direct-dispatch boundary
 (`github.event_name == 'workflow_dispatch' && github.workflow == 'Eval contracts' && github.ref == 'refs/heads/main'`),
 and the weekly live evals job enforces a direct-schedule boundary on `main`
 (`github.event_name == 'schedule' && github.workflow == 'Eval contracts' && github.ref == 'refs/heads/main' && vars.WEEKLY_LIVE_EVALS_ENABLED != 'false'`).
-Neither pull requests, fork repositories, merge groups, nor a manual
+Neither pull requests including those from forks, merge groups, nor a manual
 `workflow_dispatch` of `pr-validation.yml` on `main` (whose `workflow_call`
 inherits the caller's event name) can enter `funded-pilot` or `weekly-live-evals`.
 
