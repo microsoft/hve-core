@@ -20,6 +20,17 @@
 
 .PARAMETER Advisory
     Adds must_pass: false to the emitted grader.
+
+.PARAMETER TargetSkill
+    Optional target skill name for skill-invocation graders, separated from the
+    grader name slug.
+
+.PARAMETER ExpectedPath
+    Optional workspace-relative file path for file-* graders.
+
+.PARAMETER ExpectedValue
+    Optional literal substring, diff snippet, or regex pattern for output-*,
+    file-*, or diff-* graders.
 #>
 
 [CmdletBinding()]
@@ -34,20 +45,41 @@ param(
     [Parameter()]
     [ValidateSet(
         'completed',
+        'exit-success',
+        'error-count',
         'skill-invocation',
         'tool-calls',
         'diff-empty',
+        'diff-contains',
+        'diff-not-contains',
+        'file-exists',
+        'file-not-exists',
+        'file-matches',
+        'file-not-matches',
         'output-contains',
+        'output-not-contains',
         'output-matches',
+        'output-not-matches',
         'prompt',
         'regex',
         'contains',
+        'containsall',
+        'equals',
         'semantic_similarity'
     )]
     [string]$GraderType,
 
     [Parameter()]
-    [switch]$Advisory
+    [switch]$Advisory,
+
+    [Parameter()]
+    [string]$TargetSkill,
+
+    [Parameter()]
+    [string]$ExpectedPath,
+
+    [Parameter()]
+    [string]$ExpectedValue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,15 +122,17 @@ $checkTable = @{
         [pscustomobject]@{ Number = 9; Title = 'Phase and Step Heading Consistency'; Type = 'output-matches' }
     )
     skill = @(
-        [pscustomobject]@{ Number = 1; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
-        [pscustomobject]@{ Number = 2; Title = 'Name Matches Directory'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 4; Title = 'H1 Title Matches Skill Purpose'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 5; Title = 'Required Content Sections'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 6; Title = 'Relative Path Portability'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 7; Title = 'Progressive Disclosure Structure'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 8; Title = 'Script Parity for Cross-Platform Helpers'; Type = 'prompt' }
-        [pscustomobject]@{ Number = 9; Title = 'Troubleshooting Section'; Type = 'output-matches' }
-        [pscustomobject]@{ Number = 10; Title = 'Semantic Invocation Alignment'; Type = 'prompt' }
+        [pscustomobject]@{ Number = 1; Title = 'Natural Positive Trigger'; Type = 'skill-invocation' }
+        [pscustomobject]@{ Number = 2; Title = 'Near-Miss Negative Route'; Type = 'skill-invocation' }
+        [pscustomobject]@{ Number = 3; Title = 'Manual Slash Activation'; Type = 'skill-invocation' }
+        [pscustomobject]@{ Number = 4; Title = 'Required Frontmatter Fields and Directory Match'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 5; Title = 'Relative Path Portability'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 6; Title = 'Progressive Disclosure Structure'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 7; Title = 'Read-Only Mode Discipline'; Type = 'diff-empty' }
+        [pscustomobject]@{ Number = 8; Title = 'Script Parity for Cross-Platform Helpers'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 9; Title = 'H1 Purpose Alignment'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 10; Title = 'Required Frontmatter Fields'; Type = 'output-matches' }
+        [pscustomobject]@{ Number = 11; Title = 'Troubleshooting Section'; Type = 'output-matches' }
     )
 }
 
@@ -116,14 +150,23 @@ function ConvertTo-Slug {
     $slug
 }
 
+function ConvertTo-YamlString {
+    param([Parameter(Mandatory)][string]$Value)
+
+    ConvertTo-Json -InputObject $Value -Compress
+}
+
 function Resolve-CanonicalGraderType {
     param([Parameter(Mandatory)][string]$Type)
 
-    switch ($Type) {
+    switch ($Type.ToLowerInvariant()) {
+        'exit-success' { 'completed' }
         'regex' { 'output-matches' }
         'contains' { 'output-contains' }
+        'containsall' { 'output-contains' }
+        'equals' { 'output-contains' }
         'semantic_similarity' { 'prompt' }
-        default { $Type }
+        default { $Type.ToLowerInvariant() }
     }
 }
 
@@ -158,18 +201,69 @@ else {
     $GraderType = Resolve-CanonicalGraderType -Type $GraderType
 }
 
-$graderName = ConvertTo-Slug -Value $Check
+$checkSlug = ConvertTo-Slug -Value $Check
+$graderName = $checkSlug
 $graderTypeNames = @(
     'completed'
+    'exit-success'
+    'error-count'
     'skill-invocation'
     'tool-calls'
     'diff-empty'
+    'diff-contains'
+    'diff-not-contains'
+    'file-exists'
+    'file-not-exists'
+    'file-contains'
+    'file-not-contains'
+    'file-matches'
+    'file-not-matches'
     'output-contains'
+    'output-not-contains'
     'output-matches'
+    'output-not-matches'
+    'transcript-contains'
+    'transcript-not-contains'
+    'transcript-matches'
+    'transcript-not-matches'
+    'assistant-contains-tool-output'
+    'system-event'
+    'custom-metrics'
+    'max-repeat'
+    'loop-outcome'
+    'run-command'
+    'program'
     'prompt'
+    'panel'
+    'turn-count'
+    'token-budget'
+    'tool-call-count'
+    'step-count'
+    'wall-time'
 )
 if ($graderTypeNames -contains $graderName) {
     $graderName = ConvertTo-Slug -Value "$graderName-check"
+}
+
+$resolvedSkill = if (-not [string]::IsNullOrWhiteSpace($TargetSkill)) {
+    ConvertTo-Slug -Value $TargetSkill
+}
+else {
+    $checkSlug
+}
+
+$resolvedPath = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+    $ExpectedPath
+}
+else {
+    $null
+}
+
+$resolvedValue = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) {
+    $ExpectedValue
+}
+else {
+    $null
 }
 
 $lines = [Collections.Generic.List[string]]::new()
@@ -184,22 +278,72 @@ switch ($GraderType) {
     }
     'diff-empty' {
     }
-    'skill-invocation' {
-        $required = ConvertTo-Slug -Value $Check
+    'error-count' {
         $lines.Add('    config:')
-        $lines.Add("      required: [""$required""]")
+        $lines.Add('      max: 0')
+    }
+    'skill-invocation' {
+        $quotedSkill = ConvertTo-YamlString -Value $resolvedSkill
+        $lines.Add('    config:')
+        $lines.Add("      required: [$quotedSkill]")
     }
     'tool-calls' {
         $lines.Add('    config:')
         $lines.Add('      required: ["view"]')
     }
-    'output-contains' {
+    'diff-contains' {
+        $value = if ($null -ne $resolvedValue) { $resolvedValue } else { '<expected diff snippet>' }
         $lines.Add('    config:')
-        $lines.Add('      substring: "<literal phrase>"')
+        $lines.Add("      value: $(ConvertTo-YamlString -Value $value)")
+    }
+    'diff-not-contains' {
+        $value = if ($null -ne $resolvedValue) { $resolvedValue } else { '<forbidden diff snippet>' }
+        $lines.Add('    config:')
+        $lines.Add("      value: $(ConvertTo-YamlString -Value $value)")
+    }
+    'file-exists' {
+        $path = if ($null -ne $resolvedPath) { $resolvedPath } else { '<expected-file-path>' }
+        $lines.Add('    config:')
+        $lines.Add("      path: $(ConvertTo-YamlString -Value $path)")
+    }
+    'file-not-exists' {
+        $path = if ($null -ne $resolvedPath) { $resolvedPath } else { '<forbidden-file-path>' }
+        $lines.Add('    config:')
+        $lines.Add("      path: $(ConvertTo-YamlString -Value $path)")
+    }
+    'file-matches' {
+        $path = if ($null -ne $resolvedPath) { $resolvedPath } else { '<expected-file-path>' }
+        $pattern = if ($null -ne $resolvedValue) { $resolvedValue } else { '(?i)<expected-file-pattern>' }
+        $lines.Add('    config:')
+        $lines.Add("      path: $(ConvertTo-YamlString -Value $path)")
+        $lines.Add("      pattern: $(ConvertTo-YamlString -Value $pattern)")
+    }
+    'file-not-matches' {
+        $path = if ($null -ne $resolvedPath) { $resolvedPath } else { '<expected-file-path>' }
+        $pattern = if ($null -ne $resolvedValue) { $resolvedValue } else { '(?i)<forbidden-file-pattern>' }
+        $lines.Add('    config:')
+        $lines.Add("      path: $(ConvertTo-YamlString -Value $path)")
+        $lines.Add("      pattern: $(ConvertTo-YamlString -Value $pattern)")
+    }
+    'output-contains' {
+        $substring = if ($null -ne $resolvedValue) { $resolvedValue } else { '<literal phrase>' }
+        $lines.Add('    config:')
+        $lines.Add("      substring: $(ConvertTo-YamlString -Value $substring)")
+    }
+    'output-not-contains' {
+        $substring = if ($null -ne $resolvedValue) { $resolvedValue } else { '<forbidden literal phrase>' }
+        $lines.Add('    config:')
+        $lines.Add("      substring: $(ConvertTo-YamlString -Value $substring)")
     }
     'output-matches' {
+        $pattern = if ($null -ne $resolvedValue) { $resolvedValue } else { '(?i)<regex-source-of-truth>' }
         $lines.Add('    config:')
-        $lines.Add('      pattern: "(?i)<regex-source-of-truth>"')
+        $lines.Add("      pattern: $(ConvertTo-YamlString -Value $pattern)")
+    }
+    'output-not-matches' {
+        $pattern = if ($null -ne $resolvedValue) { $resolvedValue } else { '(?i)<forbidden-regex-pattern>' }
+        $lines.Add('    config:')
+        $lines.Add("      pattern: $(ConvertTo-YamlString -Value $pattern)")
     }
     'prompt' {
         $lines.Add('    config:')
@@ -207,6 +351,8 @@ switch ($GraderType) {
         $lines.Add('        Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.')
         $lines.Add('      scoring: scale_1_5')
         $lines.Add('      threshold: 0.85')
+        $lines.Add('      evidence:')
+        $lines.Add('        - trajectory')
     }
 }
 

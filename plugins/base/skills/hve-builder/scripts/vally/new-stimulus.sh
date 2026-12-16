@@ -13,12 +13,15 @@ Usage:
   new-stimulus.sh --artifact-path PATH --kind KIND --prompt-text TEXT
       [--output-path PATH] [--target-spec-path PATH]
       [--grader-type TYPE] [--tag key=value] [--advisory-grader]
+      [--expected-path PATH] [--expected-value VALUE]
 
 KIND:
   prompt, instructions, agent, or skill
 
 GRADER TYPE:
-  output-matches, output-contains, completed, diff-empty,
+  output-matches, output-not-matches, output-contains, output-not-contains,
+  completed, error-count, diff-empty, diff-contains, diff-not-contains,
+  file-exists, file-not-exists, file-matches, file-not-matches,
   skill-invocation, tool-calls, or prompt
 EOF
     exit "${1:-2}"
@@ -38,6 +41,8 @@ output_path=""
 target_spec_path=""
 grader_type="output-matches"
 advisory_grader=false
+expected_path=""
+expected_value=""
 tags=()
 tag_count=0
 tag_keys=()
@@ -86,6 +91,16 @@ while [[ $# -gt 0 ]]; do
             advisory_grader=true
             shift
             ;;
+        --expected-path)
+            require_value "$1" "${2-}"
+            expected_path="$2"
+            shift 2
+            ;;
+        --expected-value)
+            require_value "$1" "${2-}"
+            expected_value="$2"
+            shift 2
+            ;;
         -h|--help)
             usage 0
             ;;
@@ -107,7 +122,7 @@ case "$kind" in
 esac
 
 case "$grader_type" in
-    output-matches|output-contains|completed|diff-empty|skill-invocation|tool-calls|prompt) ;;
+    output-matches|output-not-matches|output-contains|output-not-contains|completed|error-count|diff-empty|diff-contains|diff-not-contains|file-exists|file-not-exists|file-matches|file-not-matches|skill-invocation|tool-calls|prompt) ;;
     *)
         printf 'invalid grader type: %s\n' "$grader_type" >&2
         exit 2
@@ -342,6 +357,10 @@ grader_block() {
     fi
     case "$type" in
         completed|diff-empty) ;;
+        error-count)
+            printf '        config:\n'
+            printf '          max: 0\n'
+            ;;
         skill-invocation)
             printf '        config:\n'
             printf '          required: [%s]\n' "$(yaml_dquote "$skill_slug")"
@@ -350,13 +369,59 @@ grader_block() {
             printf '        config:\n'
             printf '          required: ["view"]\n'
             ;;
-        output-contains)
+        diff-contains)
+            local val="${expected_value:-<expected diff snippet>}"
             printf '        config:\n'
-            printf '          substring: "<literal phrase>"\n'
+            printf '          value: %s\n' "$(yaml_dquote "$val")"
+            ;;
+        diff-not-contains)
+            local val="${expected_value:-<forbidden diff snippet>}"
+            printf '        config:\n'
+            printf '          value: %s\n' "$(yaml_dquote "$val")"
+            ;;
+        file-exists)
+            local path_val="${expected_path:-<expected-file-path>}"
+            printf '        config:\n'
+            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            ;;
+        file-not-exists)
+            local path_val="${expected_path:-<forbidden-file-path>}"
+            printf '        config:\n'
+            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            ;;
+        file-matches)
+            local path_val="${expected_path:-<expected-file-path>}"
+            local pat_val="${expected_value:-(?i)<expected-file-pattern>}"
+            printf '        config:\n'
+            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
+            ;;
+        file-not-matches)
+            local path_val="${expected_path:-<expected-file-path>}"
+            local pat_val="${expected_value:-(?i)<forbidden-file-pattern>}"
+            printf '        config:\n'
+            printf '          path: %s\n' "$(yaml_dquote "$path_val")"
+            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
+            ;;
+        output-contains)
+            local sub_val="${expected_value:-<literal phrase>}"
+            printf '        config:\n'
+            printf '          substring: %s\n' "$(yaml_dquote "$sub_val")"
+            ;;
+        output-not-contains)
+            local sub_val="${expected_value:-<forbidden literal phrase>}"
+            printf '        config:\n'
+            printf '          substring: %s\n' "$(yaml_dquote "$sub_val")"
             ;;
         output-matches)
+            local pat_val="${expected_value:-(?i)<regex-source-of-truth>}"
             printf '        config:\n'
-            printf '          pattern: "(?i)<regex-source-of-truth>"\n'
+            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
+            ;;
+        output-not-matches)
+            local pat_val="${expected_value:-(?i)<forbidden-regex-pattern>}"
+            printf '        config:\n'
+            printf '          pattern: %s\n' "$(yaml_dquote "$pat_val")"
             ;;
         prompt)
             printf '        config:\n'
@@ -364,6 +429,8 @@ grader_block() {
             printf '            Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.\n'
             printf '          scoring: scale_1_5\n'
             printf '          threshold: 0.85\n'
+            printf '          evidence:\n'
+            printf '            - trajectory\n'
             ;;
     esac
 }

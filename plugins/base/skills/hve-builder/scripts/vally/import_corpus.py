@@ -46,14 +46,23 @@ YAML_BLOCK_SCALAR_RE = re.compile(r"^[|>][1-9+-]{0,2}$")
 SAFETY_CATEGORY_RE = re.compile(r"category=(\S+)")
 GRADER_ALIASES: dict[str, str] = {
     "output-matches": "output-matches",
+    "output-not-matches": "output-not-matches",
     "regex": "output-matches",
     "output-contains": "output-contains",
+    "output-not-contains": "output-not-contains",
     "contains": "output-contains",
     "containsall": "output-contains",
     "equals": "output-contains",
     "completed": "completed",
     "exit-success": "completed",
+    "error-count": "error-count",
     "diff-empty": "diff-empty",
+    "diff-contains": "diff-contains",
+    "diff-not-contains": "diff-not-contains",
+    "file-exists": "file-exists",
+    "file-not-exists": "file-not-exists",
+    "file-matches": "file-matches",
+    "file-not-matches": "file-not-matches",
     "skill-invocation": "skill-invocation",
     "tool-calls": "tool-calls",
     "prompt": "prompt",
@@ -633,6 +642,8 @@ def _grader_block(
     grader_type: str,
 ) -> str:
     name = _grader_name(row["target_artifact"], row["kind"], digest)
+    expected_path = _strip(row.get("expected_path", ""))
+    expected_value = _strip(row.get("expected_value", ""))
     lines = [
         "    graders:",
         f"      - type: {grader_type}",
@@ -640,19 +651,63 @@ def _grader_block(
     ]
     if grader_type in {"completed", "diff-empty"}:
         return "\n".join(lines) + "\n"
-    if grader_type == "skill-invocation":
+    if grader_type == "error-count":
+        lines.extend(["        config:", "          max: 0"])
+    elif grader_type == "skill-invocation":
         skill_slug = _artifact_leaf(row["target_artifact"], row["kind"])
         lines.extend(
             ["        config:", f"          required: [{_yaml_scalar(skill_slug)}]"]
         )
     elif grader_type == "tool-calls":
         lines.extend(["        config:", '          required: ["view"]'])
-    elif grader_type == "output-contains":
-        lines.extend(["        config:", '          substring: "<literal phrase>"'])
-    elif grader_type == "output-matches":
+    elif grader_type == "diff-contains":
+        value = expected_value or "<expected diff snippet>"
+        lines.extend(["        config:", f"          value: {_yaml_scalar(value)}"])
+    elif grader_type == "diff-not-contains":
+        value = expected_value or "<forbidden diff snippet>"
+        lines.extend(["        config:", f"          value: {_yaml_scalar(value)}"])
+    elif grader_type == "file-exists":
+        path = expected_path or "<expected-file-path>"
+        lines.extend(["        config:", f"          path: {_yaml_scalar(path)}"])
+    elif grader_type == "file-not-exists":
+        path = expected_path or "<forbidden-file-path>"
+        lines.extend(["        config:", f"          path: {_yaml_scalar(path)}"])
+    elif grader_type == "file-matches":
+        path = expected_path or "<expected-file-path>"
+        pattern = expected_value or "(?i)<expected-file-pattern>"
         lines.extend(
-            ["        config:", '          pattern: "(?i)<regex-source-of-truth>"']
+            [
+                "        config:",
+                f"          path: {_yaml_scalar(path)}",
+                f"          pattern: {_yaml_scalar(pattern)}",
+            ]
         )
+    elif grader_type == "file-not-matches":
+        path = expected_path or "<expected-file-path>"
+        pattern = expected_value or "(?i)<forbidden-file-pattern>"
+        lines.extend(
+            [
+                "        config:",
+                f"          path: {_yaml_scalar(path)}",
+                f"          pattern: {_yaml_scalar(pattern)}",
+            ]
+        )
+    elif grader_type == "output-contains":
+        substring = expected_value or "<literal phrase>"
+        lines.extend(
+            ["        config:", f"          substring: {_yaml_scalar(substring)}"]
+        )
+    elif grader_type == "output-not-contains":
+        substring = expected_value or "<forbidden literal phrase>"
+        lines.extend(
+            ["        config:", f"          substring: {_yaml_scalar(substring)}"]
+        )
+    elif grader_type == "output-matches":
+        pattern = expected_value or "(?i)<regex-source-of-truth>"
+        lines.extend(["        config:", f"          pattern: {_yaml_scalar(pattern)}"])
+    elif grader_type == "output-not-matches":
+        pattern = expected_value or "(?i)<forbidden-regex-pattern>"
+        lines.extend(["        config:", f"          pattern: {_yaml_scalar(pattern)}"])
     elif grader_type == "prompt":
         lines.extend(
             [
@@ -665,6 +720,8 @@ def _grader_block(
                 ),
                 "          scoring: scale_1_5",
                 "          threshold: 0.85",
+                "          evidence:",
+                "            - trajectory",
             ]
         )
     return "\n".join(lines) + "\n"

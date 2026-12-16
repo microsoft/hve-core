@@ -19,6 +19,50 @@ This catalog documents the grader families and literal `type:` keywords register
 * **Agent and turn scoping:** Trajectory graders (`completed`, `skill-invocation`, `tool-calls`, `output-*`, `transcript-*`, metric graders) accept optional `scope: parent`, `scope: subagent`, or `scope: { agent: "<name>" }`, plus optional 0-based `turn`. Diff graders (`diff-empty`, `diff-contains`, `diff-not-contains`) cannot combine with `scope`.
 * **Removed grader types:** `type: pairwise` was removed (`vally lint` rejects it). Use `vally compare` for approved paired comparisons. `type: json_schema` is not shipped as a built-in grader.
 
+## Three-Tier Grader Selection Rule
+
+Start with the grader that observes the narrowest concrete behavior and move up a tier only when the lower tier cannot measure the claim deterministically. The three tiers decide when a judge is actually needed rather than acting as three votes on a weighted score.
+
+| Tier | Grader family                                         | When to use                                                                              | Cost and determinism                                        |
+|------|-------------------------------------------------------|------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| 1    | Deterministic footprint, `program`, and narrow output | Observable workspace, tool, skill, file, diff, lifecycle, error, and literal checks      | Deterministic, zero judge calls, and fast to diagnose       |
+| 2    | Single `prompt` judge (calibration only)              | Meaning, intent, or rubric adherence that deterministic checks cannot observe directly   | One judge call per trial, requires explicit bounded context |
+| 3    | `panel` judge (calibration only)                      | High-stakes subjective checks only after a single `prompt` judge shows material variance | Multiplies judge calls by `models.length` on every trial    |
+
+### Tier 1: Deterministic Footprint and Structural Checks
+
+Use deterministic graders as the default for all baseline contracts and PR validation:
+
+* **14 footprint types:** `diff-empty`, `diff-contains`, `diff-not-contains`, `tool-calls`, `skill-invocation`, `file-exists`, `file-not-exists`, `file-matches`, `file-not-matches`, `run-command`, `completed`, `loop-outcome`, `max-repeat`, and `error-count`.
+* **Narrow literal and regex output checks:** `output-contains`, `output-not-contains`, `output-matches`, and `output-not-matches` for exact identifiers, fixed two-line decisions, or fixture-derived values absent from the prompt. Do not encode multi-paragraph semantic judgment in brittle nested regexes.
+* **Structural `program` checks:** Use a trusted `program` grader for parsed document state, JSON/YAML contracts, or local stdio protocol audits (such as the synthetic MCP double) instead of claiming a text match validates structured state.
+
+### Tier 2: Single `prompt` Judge (Separately Authorized Calibration)
+
+Use a single `prompt` judge only when deterministic evidence cannot establish the claim:
+
+* Define concrete scored criteria in a stimulus-level `rubric:` list and keep `config.prompt` additive.
+* Choose `binary`, `scale_1_5`, or `scale_1_10` with a justified local `config.threshold` (for example `0.85` on `scale_1_5`, where integer score `4` normalizes to `0.75` and only `5` clears `0.85`).
+* Declare `config.evidence` explicitly, defaulting to `[trajectory]` unless the claim requires `diff` or a bounded `repo` snapshot. Whole-workspace `diff` or `repo` evidence cannot combine with grader-level `turn` or `scope`.
+* When using `repo` evidence, scope `include`, `exclude`, `max_files`, `max_file_bytes`, and `max_total_bytes` to the staged fixture rather than inflating byte caps above the defaults (`32000` bytes per file and `262144` bytes total).
+* Keep expected answers in `grading_environment` rather than agent-visible files. `golden_patch` requires a declared patch and a resolving path such as `vally grade` or `vally oracle`, not ordinary `vally eval`.
+* Omit `output_delivery` completely (`inline` is invalid and `workspace` fails strict lint on deprecation).
+* Note that `evidence_read_budget` defaults (`max_tool_calls: 12`, `max_result_chars: 16000`, `max_total_chars: 64000`) document a ceiling rather than reducing cost or gating agent tool calls.
+* Resolve judge models at runtime through live host options (`--judge-model`, `defaults.judge_model`, `EVAL_JUDGE_MODEL`, or runtime-selected `config.model`). Never hardcode versioned model catalogs.
+
+### Tier 3: `panel` Judge (Proven Single-Judge Variance Only)
+
+Escalate to `panel` only after independently labeled positives, paraphrases, omissions, contradictions, and swapped-authority controls demonstrate material variance on a single `prompt` judge:
+
+* Supply a non-empty `config.models` list of runtime-selected model names or `{ model, reasoning_effort }` objects.
+* Choose `aggregation`: `mean` (default), `median`, `min`, `majority`, or `unanimous`.
+* Structured `criteria` replace the stimulus `rubric` and take `name`, `description`, `weight`, `pass_threshold`, `scoring`, and `required`. `overall_threshold` governs the weighted criterion aggregate while every `required: true` criterion also must pass. Optional criteria still influence that weighted aggregate.
+* Judges share one evidence snapshot with per-judge read limits, ignore general `--judge-model` and `defaults.judge_model` settings, multiply judge calls by `models.length` per trial, and fail the entire panel if any single judge errors.
+
+### Pilot Isolation for Judge Tiers
+
+Keep both Tier 2 (`prompt`) and Tier 3 (`panel`) graders strictly in separately authorized calibration runs, never inside the default seven-spec deterministic pilot. `evals/scripts/run-pilot.mjs` defers an entire stimulus whenever any of its graders is `prompt` or `panel`, even with `must_pass: false`. Calibrate offline against controlled evidence and labeled contrast sets before relying on any judge verdict.
+
 ## Complete Registered Grader Surface
 
 Prefer deterministic graders whenever the expected behavior is observable in trajectory events, tool calls, skill activations, workspace files, or workspace diffs. Reserve `prompt` and `panel` judges for separately approved calibration where meaning cannot be checked deterministically.
@@ -52,16 +96,25 @@ Prefer deterministic graders whenever the expected behavior is observable in tra
 
 ## Supported Script Alias Mapping
 
-Helper scripts (`Select-Grader.ps1`, `select-grader.sh`, `import_corpus.py`) map a small, explicit set of grader tokens to literal Vally `0.23.0` keywords and reject unrecognized strings:
+Helper scripts (`Select-Grader.ps1`, `select-grader.sh`, `New-Stimulus.ps1`, `new-stimulus.sh`, `import_corpus.py`) map an explicit set of canonical grader tokens and legacy aliases to literal Vally `0.23.0` keywords and reject unrecognized strings. `run-command` is intentionally excluded from automatic corpus selection and authored directly only when command verification is required.
 
 | Input token or legacy alias                            | Literal Vally `0.23.0` `type:` |
 |--------------------------------------------------------|--------------------------------|
 | `completed`, `exit-success`                            | `completed`                    |
+| `error-count`                                          | `error-count`                  |
 | `skill-invocation`                                     | `skill-invocation`             |
 | `tool-calls`                                           | `tool-calls`                   |
 | `diff-empty`                                           | `diff-empty`                   |
+| `diff-contains`                                        | `diff-contains`                |
+| `diff-not-contains`                                    | `diff-not-contains`            |
+| `file-exists`                                          | `file-exists`                  |
+| `file-not-exists`                                      | `file-not-exists`              |
+| `file-matches`                                         | `file-matches`                 |
+| `file-not-matches`                                     | `file-not-matches`             |
 | `output-contains`, `contains`, `ContainsAll`, `equals` | `output-contains`              |
+| `output-not-contains`                                  | `output-not-contains`          |
 | `output-matches`, `regex`                              | `output-matches`               |
+| `output-not-matches`                                   | `output-not-matches`           |
 | `prompt`, `semantic_similarity`                        | `prompt`                       |
 
 ## Selection by Behavioral Obligation

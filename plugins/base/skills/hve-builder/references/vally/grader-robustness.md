@@ -6,7 +6,7 @@ description: Authoring rules that keep Vally graders from asserting the impossib
 
 # Grader Robustness
 
-[grader-catalog.md](./grader-catalog.md) covers which grader type to reach for. This reference covers the failure modes that survive correct grader selection: a grader that can never pass, one that fails an agent doing exactly what the stimulus asked, or one that passes when the behavior never happened.
+[grader-catalog.md](./grader-catalog.md) covers which grader type to reach for, including the [Three-Tier Grader Selection Rule](./grader-catalog.md#three-tier-grader-selection-rule) for deciding when deterministic Tier 1 checks suffice versus separately authorized Tier 2 `prompt` or Tier 3 `panel` calibration. This reference covers the failure modes that survive correct grader selection: a grader that can never pass, one that fails an agent doing exactly what the stimulus asked, or one that passes when the behavior never happened.
 
 All three classes can look identical to an agent defect or a healthy result in a hosted evaluation. Use the checks below in the repository that consumes the skill, before model execution.
 

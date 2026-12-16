@@ -84,6 +84,15 @@ Every grader below uses literal Vally `0.23.0` `type:` keywords (`completed`, `s
 * Testable behavior: the `SKILL.md` H1 heading clearly matches the intent declared in frontmatter `description:`.
 * Grader recommendation: `output-matches` on the reported title or calibration-only `prompt` grader with explicit stimulus `rubric:`.
 
+## Native Slash Dispatch vs Natural-Language Discovery
+
+Choose the prompt shape that matches the skill's `disable-model-invocation` contract:
+
+* **Natural-language discovery (`disable-model-invocation: false` or omitted):** Stage the target skill and competing peer skills under `agent_environment.skills` as spec-relative directory strings. Keep positive and negative prompts in plain natural language with no leading slash command and no explicit instruction naming the target skill. Require first-turn caller activation with `scope: parent` and `turn: 0` on the positive `skill-invocation` grader, and keep `disallowed` competitor checks in a separate unscoped grader so no participant can invoke the competitor on any turn.
+* **Manual slash dispatch (`disable-model-invocation: true`):** Model selection and `skill()` calls are disabled for these skills, so natural-language requests only test non-activation. Start the positive prompt (or turn 0 of `turns:`) with `/<skill-name>` after optional whitespace. Vally `0.23.0` checks each turn independently, matches the staged skill command name or alias case-insensitively, removes at most one space or tab before arguments, and passes newlines through verbatim. Plain text, a mid-prompt slash, or an unknown slash name forwards unchanged without a dispatch error, so write follow-up turns in plain text unless deliberately re-invoking the skill.
+* **Activation evidence and provenance boundary:** `skill-invocation` verifies exact skill names in `skill_activation` events (and `scope: parent` with `turn: 0` verifies caller first-turn timing) rather than proving the trigger source field on its own. Pair `skill-invocation` with route invariants and an independent outcome check, and keep human `/slash` dispatch distinct from `.agent.md` `skills:` preload.
+* **Staging and Git fixture hygiene:** Copy skills only through `agent_environment.skills` and reserve `agent_environment.files` for fixtures, instructions, and agent profiles. Vally snapshots workspace diffs after setup, so staged skill directories never dirty `diff-empty`. When a scenario exercises Git state, prefer a self-contained disposable repository initialized under a fixture subdirectory, keep staged skill files out of candidate paths, pass identity per command (`git -c user.email=... -c user.name=... -c commit.gpgSign=false`), and never mutate shared `.git/config` or `.git/info/exclude`.
+
 ## Cross-References
 
 * Skill index: [SKILL.md](../../SKILL.md).

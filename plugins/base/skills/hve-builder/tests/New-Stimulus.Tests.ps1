@@ -43,7 +43,13 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 [string[]]$Tags = @(),
 
                 [Parameter()]
-                [switch]$AdvisoryGrader
+                [switch]$AdvisoryGrader,
+
+                [Parameter()]
+                [string]$ExpectedPath,
+
+                [Parameter()]
+                [string]$ExpectedValue
             )
 
             if ($Implementation -eq 'PowerShell') {
@@ -66,6 +72,12 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 }
                 if ($AdvisoryGrader.IsPresent) {
                     $parameters.AdvisoryGrader = $true
+                }
+                if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+                    $parameters.ExpectedPath = $ExpectedPath
+                }
+                if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) {
+                    $parameters.ExpectedValue = $ExpectedValue
                 }
                 $output = & $script:scriptPath @parameters 2>&1 | Out-String
             }
@@ -93,6 +105,12 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 }
                 if ($AdvisoryGrader.IsPresent) {
                     $arguments += '--advisory-grader'
+                }
+                if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+                    $arguments += @('--expected-path', $ExpectedPath)
+                }
+                if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) {
+                    $arguments += @('--expected-value', $ExpectedValue)
                 }
                 $output = & bash @arguments 2>&1 | Out-String
                 if ($LASTEXITCODE -ne 0) {
@@ -360,6 +378,52 @@ Describe 'New-Stimulus' -Tag 'Unit' {
                 -ArtifactPath $script:skillArtifact -Kind skill -AdvisoryGrader
             (ConvertFrom-StimulusBlock -Block $block).graders[0].must_pass |
                 Should -BeFalse
+        }
+
+        It 'Emits expanded deterministic grader <Type> with concrete values in <Implementation>' -ForEach @(
+            @{ Implementation = 'PowerShell'; Type = 'error-count' }
+            @{ Implementation = 'Bash'; Type = 'error-count' }
+            @{ Implementation = 'PowerShell'; Type = 'output-not-contains' }
+            @{ Implementation = 'Bash'; Type = 'output-not-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'output-not-matches' }
+            @{ Implementation = 'Bash'; Type = 'output-not-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'file-exists' }
+            @{ Implementation = 'Bash'; Type = 'file-exists' }
+            @{ Implementation = 'PowerShell'; Type = 'file-not-exists' }
+            @{ Implementation = 'Bash'; Type = 'file-not-exists' }
+            @{ Implementation = 'PowerShell'; Type = 'file-matches' }
+            @{ Implementation = 'Bash'; Type = 'file-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'file-not-matches' }
+            @{ Implementation = 'Bash'; Type = 'file-not-matches' }
+            @{ Implementation = 'PowerShell'; Type = 'diff-contains' }
+            @{ Implementation = 'Bash'; Type = 'diff-contains' }
+            @{ Implementation = 'PowerShell'; Type = 'diff-not-contains' }
+            @{ Implementation = 'Bash'; Type = 'diff-not-contains' }
+        ) {
+            $block = Invoke-StimulusScaffolder -Implementation $Implementation `
+                -ArtifactPath $script:skillArtifact -Kind skill `
+                -GraderType $Type `
+                -ExpectedPath 'out/report "1".md' `
+                -ExpectedValue 'marker: "checked"'
+            $grader = (ConvertFrom-StimulusBlock -Block $block).graders[0]
+            $grader.type | Should -BeExactly $Type
+            switch ($Type) {
+                'error-count' { $grader.config.max | Should -Be 0 }
+                'output-not-contains' { $grader.config.substring | Should -BeExactly 'marker: "checked"' }
+                'output-not-matches' { $grader.config.pattern | Should -BeExactly 'marker: "checked"' }
+                'file-exists' { $grader.config.path | Should -BeExactly 'out/report "1".md' }
+                'file-not-exists' { $grader.config.path | Should -BeExactly 'out/report "1".md' }
+                'file-matches' {
+                    $grader.config.path | Should -BeExactly 'out/report "1".md'
+                    $grader.config.pattern | Should -BeExactly 'marker: "checked"'
+                }
+                'file-not-matches' {
+                    $grader.config.path | Should -BeExactly 'out/report "1".md'
+                    $grader.config.pattern | Should -BeExactly 'marker: "checked"'
+                }
+                'diff-contains' { $grader.config.value | Should -BeExactly 'marker: "checked"' }
+                'diff-not-contains' { $grader.config.value | Should -BeExactly 'marker: "checked"' }
+            }
         }
     }
 

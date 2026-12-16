@@ -122,14 +122,23 @@ class TestRowValidation:
         [
             "",
             "output-matches",
+            "output-not-matches",
             "regex",
             "output-contains",
+            "output-not-contains",
             "contains",
             "containsall",
             "equals",
             "completed",
             "exit-success",
+            "error-count",
             "diff-empty",
+            "diff-contains",
+            "diff-not-contains",
+            "file-exists",
+            "file-not-exists",
+            "file-matches",
+            "file-not-matches",
             "skill-invocation",
             "tool-calls",
             "prompt",
@@ -138,6 +147,10 @@ class TestRowValidation:
     )
     def test_accepts_explicit_grader_mapping(self, grader: str) -> None:
         assert import_corpus.validate_row(_sample_row(grader=grader), 4) is None
+
+    def test_rejects_run_command_in_corpus_selection(self) -> None:
+        result = import_corpus.validate_row(_sample_row(grader="run-command"), 4)
+        assert result is not None and "grader is not supported" in result
 
     def test_accepts_canonical_row(self) -> None:
         assert import_corpus.validate_row(_sample_row(), 5) is None
@@ -357,12 +370,21 @@ class TestPatchEntry:
         ("grader", "expected_type", "marker"),
         [
             ("", "output-matches", "pattern"),
+            ("output-not-matches", "output-not-matches", "pattern"),
             ("regex", "output-matches", "pattern"),
+            ("output-not-contains", "output-not-contains", "substring"),
             ("contains", "output-contains", "substring"),
             ("containsall", "output-contains", "substring"),
             ("equals", "output-contains", "substring"),
             ("exit-success", "completed", None),
+            ("error-count", "error-count", "max"),
             ("diff-empty", "diff-empty", None),
+            ("diff-contains", "diff-contains", "value"),
+            ("diff-not-contains", "diff-not-contains", "value"),
+            ("file-exists", "file-exists", "path"),
+            ("file-not-exists", "file-not-exists", "path"),
+            ("file-matches", "file-matches", "pattern"),
+            ("file-not-matches", "file-not-matches", "pattern"),
             ("skill-invocation", "skill-invocation", "required"),
             ("tool-calls", "tool-calls", "required"),
             ("semantic_similarity", "prompt", "scoring"),
@@ -643,11 +665,20 @@ class TestImportCorpus:
         "grader",
         [
             "completed",
+            "error-count",
             "diff-empty",
+            "diff-contains",
+            "diff-not-contains",
+            "file-exists",
+            "file-not-exists",
+            "file-matches",
+            "file-not-matches",
             "skill-invocation",
             "tool-calls",
             "output-contains",
+            "output-not-contains",
             "output-matches",
+            "output-not-matches",
             "prompt",
         ],
     )
@@ -706,11 +737,26 @@ class TestImportCorpus:
         assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", selected["name"])
         expected_config = {
             "completed": None,
+            "error-count": {"max": 0},
             "diff-empty": None,
+            "diff-contains": {"value": "<expected diff snippet>"},
+            "diff-not-contains": {"value": "<forbidden diff snippet>"},
+            "file-exists": {"path": "<expected-file-path>"},
+            "file-not-exists": {"path": "<forbidden-file-path>"},
+            "file-matches": {
+                "path": "<expected-file-path>",
+                "pattern": "(?i)<expected-file-pattern>",
+            },
+            "file-not-matches": {
+                "path": "<expected-file-path>",
+                "pattern": "(?i)<forbidden-file-pattern>",
+            },
             "skill-invocation": {"required": ["hve-builder"]},
             "tool-calls": {"required": ["view"]},
             "output-contains": {"substring": "<literal phrase>"},
+            "output-not-contains": {"substring": "<forbidden literal phrase>"},
             "output-matches": {"pattern": "(?i)<regex-source-of-truth>"},
+            "output-not-matches": {"pattern": "(?i)<forbidden-regex-pattern>"},
             "prompt": {
                 "prompt": (
                     "Score the response from 1 to 5 for satisfying the selected "
@@ -719,6 +765,7 @@ class TestImportCorpus:
                 ),
                 "scoring": "scale_1_5",
                 "threshold": 0.85,
+                "evidence": ["trajectory"],
             },
         }[grader]
         assert selected.get("config") == expected_config

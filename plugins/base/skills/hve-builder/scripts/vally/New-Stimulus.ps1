@@ -35,6 +35,13 @@
 
 .PARAMETER AdvisoryGrader
     Adds must_pass: false to the grader block.
+
+.PARAMETER ExpectedPath
+    Optional workspace-relative file path for file-* graders.
+
+.PARAMETER ExpectedValue
+    Optional literal substring, diff snippet, or regex pattern for output-*,
+    file-*, or diff-* graders.
 #>
 
 [CmdletBinding()]
@@ -58,9 +65,18 @@ param(
     [Parameter()]
     [ValidateSet(
         'output-matches',
+        'output-not-matches',
         'output-contains',
+        'output-not-contains',
         'completed',
+        'error-count',
         'diff-empty',
+        'diff-contains',
+        'diff-not-contains',
+        'file-exists',
+        'file-not-exists',
+        'file-matches',
+        'file-not-matches',
         'skill-invocation',
         'tool-calls',
         'prompt'
@@ -71,7 +87,13 @@ param(
     [string[]]$Tags = @(),
 
     [Parameter()]
-    [switch]$AdvisoryGrader
+    [switch]$AdvisoryGrader,
+
+    [Parameter()]
+    [string]$ExpectedPath,
+
+    [Parameter()]
+    [string]$ExpectedValue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -451,7 +473,9 @@ function Get-GraderBlock {
         [Parameter(Mandatory)][string]$Type,
         [Parameter(Mandatory)][string]$Name,
         [Parameter(Mandatory)][string]$SkillSlug,
-        [Parameter(Mandatory)][bool]$Advisory
+        [Parameter(Mandatory)][bool]$Advisory,
+        [Parameter()][string]$ExpectedPath,
+        [Parameter()][string]$ExpectedValue
     )
 
     $lines = [Collections.Generic.List[string]]::new()
@@ -466,6 +490,10 @@ function Get-GraderBlock {
         }
         'diff-empty' {
         }
+        'error-count' {
+            $lines.Add('        config:')
+            $lines.Add('          max: 0')
+        }
         'skill-invocation' {
             $quotedSlug = ConvertTo-YamlString -Value $SkillSlug
             $lines.Add('        config:')
@@ -475,13 +503,59 @@ function Get-GraderBlock {
             $lines.Add('        config:')
             $lines.Add('          required: ["view"]')
         }
-        'output-contains' {
+        'diff-contains' {
+            $value = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<expected diff snippet>' }
             $lines.Add('        config:')
-            $lines.Add('          substring: "<literal phrase>"')
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $value)")
+        }
+        'diff-not-contains' {
+            $value = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<forbidden diff snippet>' }
+            $lines.Add('        config:')
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $value)")
+        }
+        'file-exists' {
+            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+        }
+        'file-not-exists' {
+            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<forbidden-file-path>' }
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+        }
+        'file-matches' {
+            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
+            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<expected-file-pattern>' }
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+        }
+        'file-not-matches' {
+            $path = if (-not [string]::IsNullOrWhiteSpace($ExpectedPath)) { $ExpectedPath } else { '<expected-file-path>' }
+            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<forbidden-file-pattern>' }
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $path)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+        }
+        'output-contains' {
+            $substring = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<literal phrase>' }
+            $lines.Add('        config:')
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $substring)")
+        }
+        'output-not-contains' {
+            $substring = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '<forbidden literal phrase>' }
+            $lines.Add('        config:')
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $substring)")
         }
         'output-matches' {
+            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<regex-source-of-truth>' }
             $lines.Add('        config:')
-            $lines.Add('          pattern: "(?i)<regex-source-of-truth>"')
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
+        }
+        'output-not-matches' {
+            $pattern = if (-not [string]::IsNullOrWhiteSpace($ExpectedValue)) { $ExpectedValue } else { '(?i)<forbidden-regex-pattern>' }
+            $lines.Add('        config:')
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $pattern)")
         }
         'prompt' {
             $lines.Add('        config:')
@@ -489,6 +563,8 @@ function Get-GraderBlock {
             $lines.Add('            Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.')
             $lines.Add('          scoring: scale_1_5')
             $lines.Add('          threshold: 0.85')
+            $lines.Add('          evidence:')
+            $lines.Add('            - trajectory')
         }
     }
     $lines -join "`n"
@@ -603,7 +679,9 @@ $graderYaml = Get-GraderBlock `
     -Type $GraderType `
     -Name $graderName `
     -SkillSlug $artifactLeaf `
-    -Advisory $AdvisoryGrader.IsPresent
+    -Advisory $AdvisoryGrader.IsPresent `
+    -ExpectedPath $ExpectedPath `
+    -ExpectedValue $ExpectedValue
 
 $blockLines = [Collections.Generic.List[string]]::new()
 $blockLines.Add("# sha256:$hash")

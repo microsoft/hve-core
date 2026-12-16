@@ -1,26 +1,38 @@
 # Vally 0.23.0 grader template for hve-builder (mode=conformance-tests)
 #
-# Copy the block matching the behavior under test from references/vally/grader-catalog.md.
+# Copy the block matching the behavior under test from references/vally/grader-catalog.md
+# following the Three-Tier Grader Selection Rule (Tier 1 deterministic by default).
 # Every grader name must match ^[a-z0-9][a-z0-9-]*$, stay at most 60 characters,
 # remain unique across the eval file, and never equal another grader's type.
 # Graders are must-pass by default. Set must_pass: false on advisory graders.
 # Do not use deprecated scoring.threshold or scoring.weights.
 
 graders:
-  # Completion check (non-empty output, zero errors, at least one completed turn)
+  # Tier 1: Completion and zero-error lifecycle checks
   - type: completed
     name: <stimulus-slug>-completed
 
-  # Skill activation check (always pair disallowed with completed + positive outcome)
+  - type: error-count
+    name: <stimulus-slug>-errors
+    config:
+      max: 0
+
+  # Tier 1: Caller first-turn skill activation (keep competitor prohibitions broad)
   - type: skill-invocation
     name: <stimulus-slug>-skill
+    scope: parent
+    turn: 0
     config:
       required:
         - <expected-skill>
+
+  - type: skill-invocation
+    name: <stimulus-slug>-no-competitor
+    config:
       disallowed:
         - <competing-skill>
 
-  # Tool call check (supports optional scope: parent, subagent, or { agent: "<name>" })
+  # Tier 1: Tool call check (supports optional scope: parent, subagent, or { agent: "<name>" })
   - type: tool-calls
     name: <stimulus-slug>-dispatch
     scope: parent
@@ -30,24 +42,67 @@ graders:
           args:
             agent_type: "<Subagent Name>"
 
-  # Read-only workspace invariant
+  # Tier 1: Workspace diff invariants (cannot combine with scope)
   - type: diff-empty
     name: <stimulus-slug>-readonly
 
-  # Literal final-output check
+  - type: diff-contains
+    name: <stimulus-slug>-diff-has
+    config:
+      value: "<expected diff snippet>"
+
+  - type: diff-not-contains
+    name: <stimulus-slug>-diff-no
+    config:
+      value: "<forbidden diff snippet>"
+
+  # Tier 1: Workspace file presence and content checks
+  - type: file-exists
+    name: <stimulus-slug>-file-present
+    config:
+      path: "<expected-file-path>"
+
+  - type: file-not-exists
+    name: <stimulus-slug>-file-absent
+    config:
+      path: "<forbidden-file-path>"
+
+  - type: file-matches
+    name: <stimulus-slug>-file-shape
+    config:
+      path: "<expected-file-path>"
+      pattern: "(?i)<expected-file-pattern>"
+
+  - type: file-not-matches
+    name: <stimulus-slug>-file-no-bad
+    config:
+      path: "<expected-file-path>"
+      pattern: "(?i)<forbidden-file-pattern>"
+
+  # Tier 1: Literal and regex final-output checks (positive and negative)
   - type: output-contains
     name: <stimulus-slug>-contains
     config:
       substring: "<literal phrase>"
       case_sensitive: true
 
-  # Regex final-output check
+  - type: output-not-contains
+    name: <stimulus-slug>-not-contains
+    config:
+      substring: "<forbidden literal phrase>"
+      case_sensitive: true
+
   - type: output-matches
     name: <stimulus-slug>-matches
     config:
       pattern: "(?i)<regex-source-of-truth>"
 
-  # Advisory tool check (must_pass: false keeps verdict non-blocking)
+  - type: output-not-matches
+    name: <stimulus-slug>-not-matches
+    config:
+      pattern: "(?i)<forbidden-regex-pattern>"
+
+  # Tier 1: Advisory tool check (must_pass: false keeps verdict non-blocking)
   - type: tool-calls
     name: <stimulus-slug>-advisory-read
     must_pass: false
@@ -56,8 +111,8 @@ graders:
         - name: "^view$"
           path: "<expected-file-path>"
 
-  # Single semantic judge (calibration only, keep off ordinary PR runs)
-  # Define scored criteria in stimulus-level rubric: []
+  # Tier 2: Single semantic judge (calibration only, keep off default 7-spec pilot)
+  # Define scored criteria in stimulus-level rubric: [] and resolve model at runtime.
   - type: prompt
     name: <stimulus-slug>-judge
     config:
@@ -65,3 +120,34 @@ graders:
         Apply the stimulus rubric to the response substance only.
       scoring: scale_1_5
       threshold: 0.85
+      evidence:
+        - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
+
+  # Tier 3: Judge panel (calibration only after proven Tier 2 variance)
+  # Supply runtime-selected model names and structured criteria.
+  - type: panel
+    name: <stimulus-slug>-panel
+    config:
+      models:
+        - "<runtime-selected-model-a>"
+        - model: "<runtime-selected-model-b>"
+          reasoning_effort: high
+      aggregation: mean
+      criteria:
+        - name: contract-substance
+          description: The response satisfies the documented contract boundary.
+          weight: 1
+          pass_threshold: 0.85
+          scoring: scale_1_5
+          required: true
+      overall_threshold: 0.85
+      evidence:
+        - trajectory
+      evidence_read_budget:
+        max_tool_calls: 12
+        max_result_chars: 16000
+        max_total_chars: 64000
