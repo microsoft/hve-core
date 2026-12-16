@@ -28,13 +28,20 @@
     default assumes the eval file is two directories below the repository root.
 
 .PARAMETER GraderType
-    Vally grader type. Defaults to output-matches.
+    Vally grader type or documented alias. Defaults to output-matches.
 
 .PARAMETER Tags
     Caller-supplied string tags in key=value form.
 
 .PARAMETER AdvisoryGrader
     Adds must_pass: false to the grader block.
+
+.PARAMETER ExpectedPath
+    Workspace-relative file path required for file-* graders.
+
+.PARAMETER ExpectedValue
+    Concrete literal substring, diff snippet, or regex pattern required for
+    output-*, file-matches, file-not-matches, and diff-* graders.
 #>
 
 [CmdletBinding()]
@@ -58,12 +65,27 @@ param(
     [Parameter()]
     [ValidateSet(
         'output-matches',
+        'output-not-matches',
+        'regex',
         'output-contains',
+        'output-not-contains',
+        'contains',
+        'containsall',
+        'equals',
         'completed',
+        'exit-success',
+        'error-count',
         'diff-empty',
+        'diff-contains',
+        'diff-not-contains',
+        'file-exists',
+        'file-not-exists',
+        'file-matches',
+        'file-not-matches',
         'skill-invocation',
         'tool-calls',
-        'prompt'
+        'prompt',
+        'semantic_similarity'
     )]
     [string]$GraderType = 'output-matches',
 
@@ -71,7 +93,14 @@ param(
     [string[]]$Tags = @(),
 
     [Parameter()]
-    [switch]$AdvisoryGrader
+    [switch]$AdvisoryGrader,
+
+    [Parameter()]
+    [string]$ExpectedPath,
+
+    [Parameter()]
+    [AllowEmptyString()]
+    [string]$ExpectedValue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -446,13 +475,48 @@ function Get-TagEntries {
     $entries.ToArray()
 }
 
+function Resolve-CanonicalGraderType {
+    param([Parameter(Mandatory)][string]$Type)
+
+    switch ($Type.ToLowerInvariant()) {
+        'exit-success' { 'completed' }
+        'regex' { 'output-matches' }
+        'contains' { 'output-contains' }
+        'containsall' { 'output-contains' }
+        'equals' { 'output-contains' }
+        'semantic_similarity' { 'prompt' }
+        default { $Type.ToLowerInvariant() }
+    }
+}
+
 function Get-GraderBlock {
     param(
         [Parameter(Mandatory)][string]$Type,
         [Parameter(Mandatory)][string]$Name,
         [Parameter(Mandatory)][string]$SkillSlug,
-        [Parameter(Mandatory)][bool]$Advisory
+        [Parameter(Mandatory)][bool]$Advisory,
+        [Parameter()][string]$ExpectedPath,
+        [Parameter()][AllowEmptyString()][string]$ExpectedValue,
+        [Parameter()][bool]$HasExpectedValue = $false
     )
+
+    $needsPath = $Type -in @('file-exists', 'file-not-exists', 'file-matches', 'file-not-matches')
+    $needsValue = $Type -in @(
+        'diff-contains'
+        'diff-not-contains'
+        'file-matches'
+        'file-not-matches'
+        'output-contains'
+        'output-not-contains'
+        'output-matches'
+        'output-not-matches'
+    )
+    if ($needsPath -and [string]::IsNullOrWhiteSpace($ExpectedPath)) {
+        throw "ExpectedPath is required for $Type graders."
+    }
+    if ($needsValue -and (-not $HasExpectedValue -or [string]::IsNullOrEmpty($ExpectedValue))) {
+        throw "ExpectedValue is required for $Type graders."
+    }
 
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add('    graders:')
@@ -466,6 +530,10 @@ function Get-GraderBlock {
         }
         'diff-empty' {
         }
+        'error-count' {
+            $lines.Add('        config:')
+            $lines.Add('          max: 0')
+        }
         'skill-invocation' {
             $quotedSlug = ConvertTo-YamlString -Value $SkillSlug
             $lines.Add('        config:')
@@ -475,13 +543,47 @@ function Get-GraderBlock {
             $lines.Add('        config:')
             $lines.Add('          required: ["view"]')
         }
+        'diff-contains' {
+            $lines.Add('        config:')
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
+        'diff-not-contains' {
+            $lines.Add('        config:')
+            $lines.Add("          value: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
+        'file-exists' {
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+        }
+        'file-not-exists' {
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+        }
+        'file-matches' {
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
+        'file-not-matches' {
+            $lines.Add('        config:')
+            $lines.Add("          path: $(ConvertTo-YamlString -Value $ExpectedPath)")
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
         'output-contains' {
             $lines.Add('        config:')
-            $lines.Add('          substring: "<literal phrase>"')
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
+        'output-not-contains' {
+            $lines.Add('        config:')
+            $lines.Add("          substring: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'output-matches' {
             $lines.Add('        config:')
-            $lines.Add('          pattern: "(?i)<regex-source-of-truth>"')
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
+        }
+        'output-not-matches' {
+            $lines.Add('        config:')
+            $lines.Add("          pattern: $(ConvertTo-YamlString -Value $ExpectedValue)")
         }
         'prompt' {
             $lines.Add('        config:')
@@ -489,6 +591,8 @@ function Get-GraderBlock {
             $lines.Add('            Score the response from 1 to 5 for satisfying the selected contract. Use 5 for complete satisfaction and 1 for no satisfaction.')
             $lines.Add('          scoring: scale_1_5')
             $lines.Add('          threshold: 0.85')
+            $lines.Add('          evidence:')
+            $lines.Add('            - trajectory')
         }
     }
     $lines -join "`n"
@@ -598,12 +702,16 @@ $tagLines = @(
 foreach ($entry in $tagEntries) {
     $tagLines += "      $($entry.Key): $(ConvertTo-YamlString -Value $entry.Value)"
 }
+$GraderType = Resolve-CanonicalGraderType -Type $GraderType
 $tagYaml = $tagLines -join "`n"
 $graderYaml = Get-GraderBlock `
     -Type $GraderType `
     -Name $graderName `
     -SkillSlug $artifactLeaf `
-    -Advisory $AdvisoryGrader.IsPresent
+    -Advisory $AdvisoryGrader.IsPresent `
+    -ExpectedPath $ExpectedPath `
+    -ExpectedValue $ExpectedValue `
+    -HasExpectedValue $PSBoundParameters.ContainsKey('ExpectedValue')
 
 $blockLines = [Collections.Generic.List[string]]::new()
 $blockLines.Add("# sha256:$hash")

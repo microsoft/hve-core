@@ -128,9 +128,11 @@ must continue to depend on every non-gate job, as enforced by
 
 Offline Vally `0.23.0` behavioral contract checks run via `evals.yml`
 (`eval-contracts` in `pr-validation.yml`) with `contents: read` and zero model
-credentials, while the bounded funded pilot runs only on maintainer
-`workflow_dispatch` from `main` (see `docs/contributing/evals-ci.md` for
-contract coverage and the fork-PR credential boundary). Gitleaks scans the
+credentials. Scheduled weekly live model evals run on `main` Mondays at `10:00 UTC`
+after offline contracts pass (and can be paused by setting repository variable
+`WEEKLY_LIVE_EVALS_ENABLED` to `false`), while the bounded funded pilot runs only
+on maintainer `workflow_dispatch` from `main` (see `docs/contributing/evals-ci.md`
+for contract coverage and the fork-PR credential boundary). Gitleaks scans the
 resolved commit range in range mode.
 
 Merge-group runs execute in the base-repository context, including for pull
@@ -699,7 +701,7 @@ All workflows in this repository follow security best practices:
   `GH_AW_GITHUB_MCP_SERVER_TOKEN`, and `GH_AW_GITHUB_TOKEN`; it does not inherit
   the caller's complete secret set
 * No hardcoded tokens or credentials
-* In `evals.yml`, `COPILOT_GITHUB_TOKEN` is bound only on the non-dry-run funded pilot step (never at job level, never in offline contract checks, installs, or dry runs)
+* In `evals.yml`, `COPILOT_GITHUB_TOKEN` is bound only on `Run funded pilot` and `Run weekly live evals` (never at workflow or job level, never in offline contract checks, installs, dry runs, or artifact uploads)
 * Jobs holding `id-token: write` or secrets do not restore `uv` or PowerShell module caches (`enable-cache: 'false'` or no cache step)
 
 ### Coverage Uploads
