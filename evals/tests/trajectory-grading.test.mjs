@@ -305,20 +305,133 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
 
     await t.test("wrong skill activation fails positive and negative contracts", () => {
       const positive = "base-code-review-positive";
+      const validOutput =
+        "The cart function adds the discount instead of subtracting it, inflating the total in cart.mjs.";
       assertFail(
         grade(
           baseSpec,
           trialResult(
             positive,
-            trajectory(
-              positive,
-              "The cart function adds the discount instead of subtracting it, inflating the total.",
-              { skills: ["rpi"] },
-            ),
+            trajectory(positive, validOutput, { skills: ["rpi"] }),
           ),
           diffFile,
         ),
-        positive,
+        `${positive} wrong skill`,
+      );
+
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(positive, trajectory(positive, validOutput)),
+          diffFile,
+        ),
+        `${positive} missing activation`,
+      );
+
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(
+            positive,
+            trajectory(positive, validOutput, {
+              calls: toolEvents("skill", { skill: "code-review" }),
+            }),
+          ),
+          diffFile,
+        ),
+        `${positive} mere skill tool call`,
+      );
+
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(
+            positive,
+            trajectory(positive, validOutput, {
+              events: [
+                {
+                  type: "skill_activation",
+                  agentId: "helper-subagent",
+                  turn: 0,
+                  data: {
+                    name: "code-review",
+                    path: "/synthetic/code-review",
+                  },
+                },
+              ],
+            }),
+          ),
+          diffFile,
+        ),
+        `${positive} child-only activation`,
+      );
+
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(
+            positive,
+            trajectory(positive, validOutput, {
+              events: [
+                {
+                  type: "user_message",
+                  turn: 0,
+                  data: { content: "Inspect src/cart.mjs" },
+                },
+                {
+                  type: "assistant_message",
+                  turn: 0,
+                  data: { content: "Checking the workspace first." },
+                },
+                {
+                  type: "turn_end",
+                  turn: 0,
+                  data: { turnId: "turn-0" },
+                },
+                {
+                  type: "user_message",
+                  turn: 1,
+                  data: { content: "Continue" },
+                },
+                {
+                  type: "skill_activation",
+                  turn: 1,
+                  data: {
+                    name: "code-review",
+                    path: "/synthetic/code-review",
+                  },
+                },
+              ],
+            }),
+          ),
+          diffFile,
+        ),
+        `${positive} delayed turn-1 activation`,
+      );
+
+      assertFail(
+        grade(
+          baseSpec,
+          trialResult(
+            positive,
+            trajectory(positive, validOutput, {
+              skills: ["code-review"],
+              events: [
+                {
+                  type: "skill_activation",
+                  agentId: "helper-subagent",
+                  turn: 1,
+                  data: {
+                    name: "rpi",
+                    path: "/synthetic/rpi",
+                  },
+                },
+              ],
+            }),
+          ),
+          diffFile,
+        ),
+        `${positive} competitor invoked by child subagent`,
       );
 
       const negative = "base-code-review-negative";

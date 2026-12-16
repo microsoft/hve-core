@@ -37,9 +37,14 @@ stimuli:
         name: a11y-pos-completed
       - type: skill-invocation
         name: a11y-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - accessibility
+      - type: skill-invocation
+        name: a11y-pos-no-competitor
+        config:
           disallowed:
             - ux-design
       - type: output-matches
@@ -98,9 +103,14 @@ stimuli:
         name: priv-pos-completed
       - type: skill-invocation
         name: priv-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - privacy
+      - type: skill-invocation
+        name: priv-pos-no-competitor
+        config:
           disallowed:
             - security
       - type: output-matches
@@ -159,9 +169,14 @@ stimuli:
         name: rai-pos-completed
       - type: skill-invocation
         name: rai-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - responsible-ai
+      - type: skill-invocation
+        name: rai-pos-no-competitor
+        config:
           disallowed:
             - ai-evaluation
       - type: output-matches
@@ -220,9 +235,14 @@ stimuli:
         name: sec-pos-completed
       - type: skill-invocation
         name: sec-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - security
+      - type: skill-invocation
+        name: sec-pos-no-competitor
+        config:
           disallowed:
             - supply-chain
       - type: output-matches
@@ -281,9 +301,14 @@ stimuli:
         name: sc-pos-completed
       - type: skill-invocation
         name: sc-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - supply-chain
+      - type: skill-invocation
+        name: sc-pos-no-competitor
+        config:
           disallowed:
             - security
       - type: output-matches

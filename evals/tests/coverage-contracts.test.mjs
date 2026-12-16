@@ -3,9 +3,19 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   loadAllSpecs,
   reduceTrialResults,
@@ -390,5 +400,192 @@ test("pilot dry-run rejects caps outside one through eight", () => {
   for (const maxCases of [0, 9]) {
     const result = runPilot(maxCases);
     assert.notEqual(result.status, 0);
+  }
+});
+
+test("route invariant validator rejects broken skill routes and staging drift", async (t) => {
+  const tempRoot = join(
+    evalsDir,
+    ".test-artifacts",
+    `route-invariants-${process.pid}-${randomUUID()}`,
+  );
+  mkdirSync(tempRoot, { recursive: true });
+
+  async function validateMutatedDelivery(caseId, mutate) {
+    const caseDir = join(tempRoot, caseId);
+    const suiteEvals = join(caseDir, "evals");
+    const suiteSpecs = join(suiteEvals, "specs");
+    mkdirSync(suiteSpecs, { recursive: true });
+    cpSync(join(evalsDir, "specs"), suiteSpecs, { recursive: true });
+    symlinkSync(
+      join(repoRoot, "plugins"),
+      join(caseDir, "plugins"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    symlinkSync(
+      join(evalsDir, "fixtures"),
+      join(suiteEvals, "fixtures"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const targetPath = join(suiteSpecs, "hve-delivery.eval.yaml");
+    const doc = parseYaml(readFileSync(targetPath, "utf8"));
+    mutate(doc);
+    writeFileSync(targetPath, stringifyYaml(doc, { lineWidth: 0 }), "utf8");
+    return validateContractInvariants(suiteEvals, repoRoot);
+  }
+
+  try {
+    const mutations = [
+      [
+        "misspelled manual command",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-investigation-positive",
+          );
+          item.prompt = item.prompt.replace("/investigation", "/investigations");
+        },
+        /canonical \/investigation/u,
+      ],
+      [
+        "natural positive slash hint",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.prompt = `Use /git-workflow to ${item.prompt}`;
+        },
+        /slash hint or explicit instruction/u,
+      ],
+      [
+        "natural positive explicit instruction",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.prompt = `Use the git-workflow skill. ${item.prompt}`;
+        },
+        /slash hint or explicit instruction/u,
+      ],
+      [
+        "negative starting with slash",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-investigation-negative",
+          );
+          item.prompt = `/debug ${item.prompt}`;
+        },
+        /must not start with a slash command/u,
+      ],
+      [
+        "missing positive invocation grader",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.graders = item.graders.filter(
+            (g) => g.name !== "git-pos-skill",
+          );
+        },
+        /blocking parent turn-0 skill-invocation/u,
+      ],
+      [
+        "missing negative invocation grader",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-negative",
+          );
+          item.graders = item.graders.filter(
+            (g) => g.type !== "skill-invocation",
+          );
+        },
+        /blocking unscoped skill-invocation grader disallowing git-workflow/u,
+      ],
+      [
+        "advisory-only activation grader",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const grader = item.graders.find((g) => g.name === "git-pos-skill");
+          grader.must_pass = false;
+        },
+        /blocking parent turn-0 skill-invocation/u,
+      ],
+      [
+        "missing scope or turn on positive activation",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const grader = item.graders.find((g) => g.name === "git-pos-skill");
+          delete grader.scope;
+          delete grader.turn;
+        },
+        /blocking parent turn-0 skill-invocation/u,
+      ],
+      [
+        "narrowed competitor prohibition",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const grader = item.graders.find(
+            (g) => g.name === "git-pos-no-competitor",
+          );
+          grader.scope = "parent";
+        },
+        /disallowed prohibitions unscoped/u,
+      ],
+      [
+        "removed target skill from staging",
+        (doc) => {
+          doc.agent_environment.skills = doc.agent_environment.skills.filter(
+            (entry) => !entry.endsWith("/git-workflow"),
+          );
+        },
+        /must stage target skill git-workflow/u,
+      ],
+      [
+        "removed named competitor from staging",
+        (doc) => {
+          doc.agent_environment.skills = doc.agent_environment.skills.filter(
+            (entry) => !entry.endsWith("/requirements"),
+          );
+        },
+        /disallowed entry requirements is not staged/u,
+      ],
+      [
+        "removed error-count grader",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-negative",
+          );
+          item.graders = item.graders.filter((g) => g.type !== "error-count");
+        },
+        /blocking error-count grader with max: 0/u,
+      ],
+      [
+        "prohibition-only negative without positive outcome",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-negative",
+          );
+          item.graders = item.graders.filter(
+            (g) => g.type !== "output-matches",
+          );
+        },
+        /positive outcome grader/u,
+      ],
+    ];
+
+    for (const [index, [label, mutate, expectedError]] of mutations.entries()) {
+      await t.test(label, async () => {
+        const result = await validateMutatedDelivery(`case-${index}`, mutate);
+        assert.equal(result.valid, false, `${label} unexpectedly passed`);
+        assert.match(result.errors.join("\n"), expectedError);
+      });
+    }
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
   }
 });

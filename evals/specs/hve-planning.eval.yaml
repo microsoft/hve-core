@@ -40,9 +40,14 @@ stimuli:
         name: ai-eval-pos-completed
       - type: skill-invocation
         name: ai-eval-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - ai-evaluation
+      - type: skill-invocation
+        name: ai-eval-pos-no-competitor
+        config:
           disallowed:
             - hve-builder
       - type: output-matches
@@ -101,9 +106,14 @@ stimuli:
         name: de-pos-completed
       - type: skill-invocation
         name: de-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - data-engineering
+      - type: skill-invocation
+        name: de-pos-no-competitor
+        config:
           disallowed:
             - data-science
       - type: output-matches
@@ -162,9 +172,14 @@ stimuli:
         name: ds-pos-completed
       - type: skill-invocation
         name: ds-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - data-science
+      - type: skill-invocation
+        name: ds-pos-no-competitor
+        config:
           disallowed:
             - data-engineering
       - type: output-matches
@@ -223,9 +238,14 @@ stimuli:
         name: dt-pos-completed
       - type: skill-invocation
         name: dt-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - design-thinking
+      - type: skill-invocation
+        name: dt-pos-no-competitor
+        config:
           disallowed:
             - ux-design
       - type: output-matches
@@ -284,9 +304,14 @@ stimuli:
         name: ux-pos-completed
       - type: skill-invocation
         name: ux-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - ux-design
+      - type: skill-invocation
+        name: ux-pos-no-competitor
+        config:
           disallowed:
             - design-thinking
       - type: output-matches
@@ -345,9 +370,14 @@ stimuli:
         name: pmp-pos-completed
       - type: skill-invocation
         name: pmp-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - presentation-media-production
+      - type: skill-invocation
+        name: pmp-pos-no-competitor
+        config:
           disallowed:
             - documentation
       - type: output-matches
@@ -406,9 +436,14 @@ stimuli:
         name: arch-pos-completed
       - type: skill-invocation
         name: arch-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - architecture
+      - type: skill-invocation
+        name: arch-pos-no-competitor
+        config:
           disallowed:
             - requirements
       - type: output-matches
@@ -467,9 +502,14 @@ stimuli:
         name: req-pos-completed
       - type: skill-invocation
         name: req-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - requirements
+      - type: skill-invocation
+        name: req-pos-no-competitor
+        config:
           disallowed:
             - architecture
       - type: output-matches
@@ -528,9 +568,14 @@ stimuli:
         name: er-pos-completed
       - type: skill-invocation
         name: er-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - engagement-reporting
+      - type: skill-invocation
+        name: er-pos-no-competitor
+        config:
           disallowed:
             - documentation
       - type: output-matches

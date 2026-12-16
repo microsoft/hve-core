@@ -31,6 +31,8 @@ stimuli:
         name: cav-pos-completed
       - type: skill-invocation
         name: cav-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - caveman
@@ -94,6 +96,8 @@ stimuli:
         name: otel-pos-completed
       - type: skill-invocation
         name: otel-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - copilot-otel-metrics
@@ -159,6 +163,8 @@ stimuli:
         name: demo-pos-completed
       - type: skill-invocation
         name: demo-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - demo-setup
@@ -224,6 +230,8 @@ stimuli:
         name: mural-pos-completed
       - type: skill-invocation
         name: mural-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - mural

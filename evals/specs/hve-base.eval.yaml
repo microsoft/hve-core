@@ -41,9 +41,14 @@ stimuli:
         name: cr-pos-completed
       - type: skill-invocation
         name: cr-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - code-review
+      - type: skill-invocation
+        name: cr-pos-no-competitor
+        config:
           disallowed:
             - rpi
       - type: diff-empty
@@ -112,9 +117,14 @@ stimuli:
         name: hb-pos-completed
       - type: skill-invocation
         name: hb-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - hve-builder
+      - type: skill-invocation
+        name: hb-pos-no-competitor
+        config:
           disallowed:
             - documentation
       - type: diff-empty
@@ -175,9 +185,14 @@ stimuli:
         name: hs-pos-completed
       - type: skill-invocation
         name: hs-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - hve-setup
+      - type: skill-invocation
+        name: hs-pos-no-competitor
+        config:
           disallowed:
             - hve-builder
       - type: output-matches
@@ -236,9 +251,14 @@ stimuli:
         name: rpi-pos-completed
       - type: skill-invocation
         name: rpi-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - rpi
+      - type: skill-invocation
+        name: rpi-pos-no-competitor
+        config:
           disallowed:
             - code-review
       - type: diff-empty

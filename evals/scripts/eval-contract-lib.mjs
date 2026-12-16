@@ -44,6 +44,266 @@ const POSITIVE_OUTCOME_GRADERS = new Set([
   "file-matches",
 ]);
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+function isBlockingGrader(grader) {
+  return (
+    isRecord(grader) &&
+    grader.must_pass !== false &&
+    grader.mustPass !== false &&
+    grader.optional !== true
+  );
+}
+
+function stimulusPromptText(raw) {
+  if (typeof raw.prompt === "string") {
+    return raw.prompt;
+  }
+  if (Array.isArray(raw.turns)) {
+    const parts = raw.turns
+      .map((turn) => {
+        if (typeof turn === "string") {
+          return turn;
+        }
+        if (isRecord(turn)) {
+          return turn.prompt ?? turn.content ?? turn.text;
+        }
+        return undefined;
+      })
+      .filter((value) => typeof value === "string");
+    if (parts.length === raw.turns.length && parts.length > 0) {
+      return parts.join("\n\n");
+    }
+  }
+  return undefined;
+}
+
+function firstTurnPromptText(raw) {
+  if (typeof raw.prompt === "string") {
+    return raw.prompt;
+  }
+  if (Array.isArray(raw.turns) && raw.turns.length > 0) {
+    const first = raw.turns[0];
+    if (typeof first === "string") {
+      return first;
+    }
+    if (isRecord(first)) {
+      return first.prompt ?? first.content ?? first.text;
+    }
+  }
+  return undefined;
+}
+
+function resolvedStagedSkillNames(spec, raw) {
+  const names = new Set();
+  const entries = [
+    ...(Array.isArray(spec.environment?.skills) ? spec.environment.skills : []),
+    ...(Array.isArray(raw.environment?.skills) ? raw.environment.skills : []),
+  ];
+  for (const entry of entries) {
+    if (typeof entry !== "string") {
+      continue;
+    }
+    const skillDir = resolve(dirname(spec.filePath), entry);
+    const skillPath = join(skillDir, "SKILL.md");
+    if (!isFile(skillPath)) {
+      continue;
+    }
+    try {
+      const frontmatter = parseFrontmatter(skillPath);
+      names.add(frontmatter.name.trim());
+    } catch {
+      // Directory validation reports malformed staged skill files separately.
+    }
+  }
+  return names;
+}
+
+function hasExplicitSkillInstruction(prompt, skillName) {
+  const escaped = escapeRegExp(skillName);
+  const slashHint = new RegExp(`/${escaped}(?:\\b|$)`, "iu");
+  const explicitDirective = new RegExp(
+    `\\b(?:use|invoke|activate|run|call|trigger)\\s+(?:the\\s+)?(?:/?${escaped}(?:\\s+skill)?|skill\\s+${escaped})\\b`,
+    "iu",
+  );
+  return slashHint.test(prompt) || explicitDirective.test(prompt);
+}
+
+function validateCatalogSkillContract(contract, skill, route, errors) {
+  const { raw, label, spec } = contract;
+  const graders = Array.isArray(raw.graders) ? raw.graders : [];
+  const stagedSkills = resolvedStagedSkillNames(spec, raw);
+  const prompt = stimulusPromptText(raw);
+  const firstTurn = firstTurnPromptText(raw);
+
+  if (!stagedSkills.has(skill.name)) {
+    errors.push(
+      `${label} must stage target skill ${skill.name} in agent_environment.skills`,
+    );
+  }
+
+  for (const grader of graders) {
+    if (grader?.type !== "skill-invocation" || !isRecord(grader.config)) {
+      continue;
+    }
+    for (const field of ["required", "disallowed"]) {
+      const listed = Array.isArray(grader.config[field])
+        ? grader.config[field]
+        : [];
+      for (const namedSkill of listed) {
+        if (typeof namedSkill === "string" && !stagedSkills.has(namedSkill)) {
+          errors.push(
+            `${label} skill-invocation ${field} entry ${namedSkill} is not staged in agent_environment.skills`,
+          );
+        }
+      }
+    }
+  }
+
+  if (!graders.some((grader) => isBlockingGrader(grader) && grader.type === "completed")) {
+    errors.push(`${label} must include a blocking completed grader`);
+  }
+
+  if (
+    !graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        grader.type === "error-count" &&
+        grader.config?.max === 0,
+    )
+  ) {
+    errors.push(`${label} must include a blocking error-count grader with max: 0`);
+  }
+
+  if (
+    !graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        POSITIVE_OUTCOME_GRADERS.has(grader.type) &&
+        grader.config?.negate !== true,
+    )
+  ) {
+    errors.push(`${label} must include a blocking positive outcome grader`);
+  }
+
+  if (route === "natural-positive" || route === "slash-positive") {
+    const hasBlockingActivation = graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        grader.type === "skill-invocation" &&
+        grader.scope === "parent" &&
+        grader.turn === 0 &&
+        Array.isArray(grader.config?.required) &&
+        grader.config.required.includes(skill.name),
+    );
+    if (!hasBlockingActivation) {
+      errors.push(
+        `${label} must include a blocking parent turn-0 skill-invocation grader requiring ${skill.name}`,
+      );
+    }
+
+    const narrowDisallowed = graders.some(
+      (grader) =>
+        grader?.type === "skill-invocation" &&
+        Array.isArray(grader.config?.disallowed) &&
+        grader.config.disallowed.length > 0 &&
+        (grader.scope !== undefined || grader.turn !== undefined),
+    );
+    if (narrowDisallowed) {
+      errors.push(
+        `${label} must keep skill-invocation disallowed prohibitions unscoped across all turns`,
+      );
+    }
+  } else {
+    const hasBlockingDisallowed = graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        grader.type === "skill-invocation" &&
+        grader.scope === undefined &&
+        grader.turn === undefined &&
+        Array.isArray(grader.config?.disallowed) &&
+        grader.config.disallowed.includes(skill.name),
+    );
+    if (!hasBlockingDisallowed) {
+      errors.push(
+        `${label} must include a blocking unscoped skill-invocation grader disallowing ${skill.name}`,
+      );
+    }
+  }
+
+  if (route === "slash-positive") {
+    const canonicalSlash = new RegExp(
+      `^\\s*/${escapeRegExp(skill.name)}(?:\\s|$)`,
+      "iu",
+    );
+    if (typeof firstTurn !== "string" || !canonicalSlash.test(firstTurn)) {
+      errors.push(
+        `${label} slash-positive prompt must begin with canonical /${skill.name}`,
+      );
+    }
+  } else if (typeof prompt === "string") {
+    if (/^\s*\//u.test(prompt)) {
+      errors.push(`${label} ${route} prompt must not start with a slash command`);
+    }
+    if (hasExplicitSkillInstruction(prompt, skill.name)) {
+      errors.push(
+        `${label} ${route} prompt must not contain a slash hint or explicit instruction naming ${skill.name}`,
+      );
+    }
+  }
+}
+
+function validateSubagentContract(contract, subagent, route, errors) {
+  const { raw, label } = contract;
+  const graders = Array.isArray(raw.graders) ? raw.graders : [];
+
+  if (!graders.some((grader) => isBlockingGrader(grader) && grader.type === "completed")) {
+    errors.push(`${label} must include a blocking completed grader`);
+  }
+  if (
+    !graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        grader.type === "error-count" &&
+        grader.config?.max === 0,
+    )
+  ) {
+    errors.push(`${label} must include a blocking error-count grader with max: 0`);
+  }
+  if (
+    !graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        POSITIVE_OUTCOME_GRADERS.has(grader.type) &&
+        grader.config?.negate !== true,
+    )
+  ) {
+    errors.push(`${label} must include a blocking positive outcome grader`);
+  }
+  if (route === "authorized-dispatch") {
+    const hasParentDispatch = graders.some(
+      (grader) =>
+        isBlockingGrader(grader) &&
+        grader.type === "tool-calls" &&
+        grader.scope === "parent" &&
+        Array.isArray(grader.config?.required) &&
+        grader.config.required.some(
+          (entry) =>
+            isRecord(entry) &&
+            entry.name === "^task$" &&
+            entry.args?.agent_type === subagent.name,
+        ),
+    );
+    if (!hasParentDispatch) {
+      errors.push(
+        `${label} must include a blocking parent tool-calls grader requiring task dispatch to ${subagent.name}`,
+      );
+    }
+  }
+}
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -397,7 +657,7 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     for (const [index, raw] of spec.rawStimuli.entries()) {
       const resolved = spec.stimuli[index];
       const label = `${specLabel} stimulus ${raw.name}`;
-      const stimulusRecord = { raw, resolved, label };
+      const stimulusRecord = { raw, resolved, label, spec };
       stimulusRecords.push(stimulusRecord);
       const authored =
         tagText(raw.tags?.category) === AUTHORED_CONFORMANCE_CATEGORY;
@@ -441,11 +701,12 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
         if (advisory !== "true") {
           errors.push(`${label} authored tag advisory must be "true"`);
         }
+        const synthesizedPrompt = stimulusPromptText(raw);
         if (!promptSha256 || !/^[0-9a-f]{64}$/u.test(promptSha256)) {
           errors.push(`${label} has invalid authored tag prompt_sha256`);
         } else if (
-          typeof raw.prompt !== "string" ||
-          promptSha256 !== normalizedPromptHash(raw.prompt)
+          typeof synthesizedPrompt !== "string" ||
+          promptSha256 !== normalizedPromptHash(synthesizedPrompt)
         ) {
           errors.push(`${label} authored tag prompt_sha256 does not match the prompt`);
         }
@@ -535,33 +796,35 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
       );
     }
     for (const contract of positive) {
-      if (typeof contract.raw.prompt === "string" &&
-          contract.raw.prompt.toLowerCase().includes(`/${skill.name.toLowerCase()}`)) {
-        errors.push(
-          `Skill ${skill.name} natural-positive prompt contains a slash command hint`,
-        );
-      }
+      validateCatalogSkillContract(contract, skill, "natural-positive", errors);
+    }
+    for (const contract of negative) {
+      validateCatalogSkillContract(contract, skill, "near-miss-negative", errors);
     }
   }
 
   for (const skill of inventory.manualOnlySkills) {
-    if (
-      contractsFor(
-        catalogStimulusRecords,
-        skill.name,
-        "slash-positive",
-      ).length !== 1
-    ) {
+    const positive = contractsFor(
+      catalogStimulusRecords,
+      skill.name,
+      "slash-positive",
+    );
+    const negative = contractsFor(
+      catalogStimulusRecords,
+      skill.name,
+      "adjacent-negative",
+    );
+    if (positive.length !== 1) {
       errors.push(`Skill ${skill.name} must have exactly one slash-positive contract`);
     }
-    if (
-      contractsFor(
-        catalogStimulusRecords,
-        skill.name,
-        "adjacent-negative",
-      ).length !== 1
-    ) {
+    if (negative.length !== 1) {
       errors.push(`Skill ${skill.name} must have exactly one adjacent-negative contract`);
+    }
+    for (const contract of positive) {
+      validateCatalogSkillContract(contract, skill, "slash-positive", errors);
+    }
+    for (const contract of negative) {
+      validateCatalogSkillContract(contract, skill, "adjacent-negative", errors);
     }
   }
 
@@ -582,12 +845,21 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
         `Subagent ${subagent.name} must have exactly one guard-stop contract`,
       );
     }
-    for (const contract of [...positive, ...stop]) {
+    for (const contract of positive) {
       if (tagText(contract.raw.tags?.agent_name) !== subagent.name) {
         errors.push(
           `Subagent ${subagent.name} contract ${contract.raw.name} has the wrong agent_name`,
         );
       }
+      validateSubagentContract(contract, subagent, "authorized-dispatch", errors);
+    }
+    for (const contract of stop) {
+      if (tagText(contract.raw.tags?.agent_name) !== subagent.name) {
+        errors.push(
+          `Subagent ${subagent.name} contract ${contract.raw.name} has the wrong agent_name`,
+        );
+      }
+      validateSubagentContract(contract, subagent, "guard-stop", errors);
     }
   }
 

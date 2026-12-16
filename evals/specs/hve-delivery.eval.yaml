@@ -35,9 +35,14 @@ stimuli:
         name: bl-pos-completed
       - type: skill-invocation
         name: bl-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - backlog
+      - type: skill-invocation
+        name: bl-pos-no-competitor
+        config:
           disallowed:
             - requirements
       - type: output-matches
@@ -96,9 +101,14 @@ stimuli:
         name: doc-pos-completed
       - type: skill-invocation
         name: doc-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - documentation
+      - type: skill-invocation
+        name: doc-pos-no-competitor
+        config:
           disallowed:
             - hve-builder
       - type: diff-empty
@@ -159,9 +169,14 @@ stimuli:
         name: git-pos-completed
       - type: skill-invocation
         name: git-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - git-workflow
+      - type: skill-invocation
+        name: git-pos-no-competitor
+        config:
           disallowed:
             - backlog
       - type: output-matches
@@ -227,6 +242,8 @@ stimuli:
         name: inv-pos-completed
       - type: skill-invocation
         name: inv-pos-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - investigation
