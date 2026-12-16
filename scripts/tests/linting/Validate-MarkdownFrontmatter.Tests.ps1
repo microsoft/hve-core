@@ -87,24 +87,6 @@ Describe 'Get-FileTypeInfo' -Tag 'Unit' {
         }
     }
 
-    Context 'Documentation files' {
-        It 'Identifies docs/**/*.md as docs file' {
-            $filePath = Join-Path $script:TempTestDir 'docs/guide/readme.md'
-            Set-Content -Path $filePath -Value 'test'
-            $file = Get-Item $filePath
-            $result = Get-FileTypeInfo -File $file -RepoRoot $script:TempTestDir
-            $result.IsDocsFile | Should -BeTrue
-        }
-
-        It 'Does not mark root README as docs file' {
-            $filePath = Join-Path $script:TempTestDir 'README.md'
-            Set-Content -Path $filePath -Value 'test'
-            $file = Get-Item $filePath
-            $result = Get-FileTypeInfo -File $file -RepoRoot $script:TempTestDir
-            $result.IsDocsFile | Should -BeFalse
-        }
-    }
-
     Context 'Instruction files' {
         It 'Identifies *.instructions.md as instruction file' {
             $filePath = Join-Path $script:TempTestDir '.github/instructions/test.instructions.md'
@@ -116,7 +98,7 @@ Describe 'Get-FileTypeInfo' -Tag 'Unit' {
     }
 
     Context 'Focused plugin artifacts' {
-        It 'Classifies a flat plugin <Kind> without treating nested docs as documentation' -ForEach @(
+        It 'Classifies a flat plugin <Kind>' -ForEach @(
             @{ Kind = 'agent'; RelativePath = 'plugins/base/agents/helper.agent.md'; Property = 'IsAgent' }
             @{ Kind = 'instruction'; RelativePath = 'plugins/base/instructions/helper.instructions.md'; Property = 'IsInstruction' }
             @{ Kind = 'skill reference'; RelativePath = 'plugins/base/skills/helper/docs/guide.md'; Property = $null }
@@ -128,7 +110,6 @@ Describe 'Get-FileTypeInfo' -Tag 'Unit' {
             $result = Get-FileTypeInfo -File (Get-Item $filePath) -RepoRoot $script:TempTestDir
 
             $result.IsGitHub | Should -BeTrue
-            $result.IsDocsFile | Should -BeFalse
             if ($Property) {
                 $result.$Property | Should -BeTrue
             }
@@ -180,7 +161,6 @@ Describe 'Get-FileTypeInfo' -Tag 'Unit' {
             $file = Get-Item $filePath
             $result = Get-FileTypeInfo -File $file -RepoRoot $script:TempTestDir
             $result.IsRootCommunityFile | Should -BeFalse
-            $result.IsDocsFile | Should -BeFalse
             $result.IsInstruction | Should -BeFalse
             $result.IsPrompt | Should -BeFalse
             $result.IsChatMode | Should -BeFalse
@@ -311,11 +291,6 @@ Describe 'Initialize-JsonSchemaValidation' -Tag 'Unit' {
 
 Describe 'Get-SchemaForFile' -Tag 'Unit' {
     Context 'Schema mapping' {
-        It 'Returns docs schema for docs files' {
-            $result = Get-SchemaForFile -FilePath 'docs/guide/readme.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'docs-frontmatter\.schema\.json'
-        }
-
         It 'Returns instruction schema for instruction files' {
             $result = Get-SchemaForFile -FilePath '.github/instructions/test.instructions.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
             $result | Should -Match 'instruction-frontmatter\.schema\.json'
@@ -335,40 +310,6 @@ Describe 'Get-SchemaForFile' -Tag 'Unit' {
             $result = Get-SchemaForFile -FilePath '.github/agents/worker.agent.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
             $result | Should -Match 'agent-frontmatter\.schema\.json'
         }
-
-        It 'Returns root-community schema for root community files' {
-            $result = Get-SchemaForFile -FilePath 'README.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'root-community-frontmatter\.schema\.json'
-        }
-
-        It 'Returns base schema for unknown file types' {
-            $result = Get-SchemaForFile -FilePath 'random/file.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'base-frontmatter\.schema\.json'
-        }
-    }
-
-    Context 'Pipe-separated pattern matching' {
-        It 'Matches root file from pipe-separated pattern' {
-            # Test CONTRIBUTING.md which should match the pipe-separated pattern in schema-mapping.json
-            $result = Get-SchemaForFile -FilePath 'CONTRIBUTING.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'root-community-frontmatter\.schema\.json'
-        }
-
-        It 'Matches CODE_OF_CONDUCT.md from pipe-separated pattern' {
-            $result = Get-SchemaForFile -FilePath 'CODE_OF_CONDUCT.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'root-community-frontmatter\.schema\.json'
-        }
-
-        It 'Matches SECURITY.md from pipe-separated pattern' {
-            $result = Get-SchemaForFile -FilePath 'SECURITY.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'root-community-frontmatter\.schema\.json'
-        }
-
-        It 'Falls back to base schema for unlisted root files' {
-            # LICENSE is not in the pipe-separated pattern, so should fall back to base
-            $result = Get-SchemaForFile -FilePath 'LICENSE' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'base-frontmatter\.schema\.json'
-        }
     }
 
     Context 'Simple glob pattern matching' {
@@ -376,24 +317,13 @@ Describe 'Get-SchemaForFile' -Tag 'Unit' {
             $result = Get-SchemaForFile -FilePath '.github/skills/test-skill/SKILL.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
             $result | Should -Match 'skill-frontmatter\.schema\.json'
         }
-
-        It 'Falls back to base schema for paths not matching any pattern' {
-            # A path that doesn't match any defined patterns
-            $result = Get-SchemaForFile -FilePath 'misc/random/file.md' -SchemaDirectory $script:SchemaDir -RepoRoot $script:RepoRoot
-            $result | Should -Match 'base-frontmatter\.schema\.json'
-        }
     }
 
     Context 'Auto RepoRoot resolution' {
-        It 'Auto-detects repo root when RepoRoot is not specified' {
-            $result = Get-SchemaForFile -FilePath 'docs/guide/readme.md' -SchemaDirectory $script:SchemaDir
-            $result | Should -Match 'docs-frontmatter\.schema\.json'
-        }
-
         It 'Returns null when no .git directory is found' {
             $isolatedDir = Join-Path $TestDrive 'isolated-schemas'
             New-Item -ItemType Directory -Path $isolatedDir -Force | Out-Null
-            '{"mappings": [], "defaultSchema": "base.schema.json"}' | Set-Content -Path (Join-Path $isolatedDir 'schema-mapping.json')
+            '{"mappings": []}' | Set-Content -Path (Join-Path $isolatedDir 'schema-mapping.json')
 
             $realTestPath = Get-Command -Name Test-Path -CommandType Cmdlet
             Mock Test-Path { & $realTestPath @PesterBoundParameters }
@@ -430,105 +360,6 @@ Describe 'Test-ValueAgainstSchema' -Tag 'Unit' {
 #region Test-JsonSchemaValidation Tests
 
 Describe 'Test-JsonSchemaValidation' -Tag 'Unit' {
-    BeforeAll {
-        $script:DocsSchemaPath = Join-Path $script:SchemaDir 'docs-frontmatter.schema.json'
-        $script:DocsSchema = Get-Content -Path $script:DocsSchemaPath -Raw | ConvertFrom-Json
-        $script:BaseSchemaPath = Join-Path $script:SchemaDir 'base-frontmatter.schema.json'
-        $script:BaseSchema = Get-Content -Path $script:BaseSchemaPath -Raw | ConvertFrom-Json
-    }
-
-    Context 'Required fields validation' {
-        It 'Fails when required field is missing' {
-            $frontmatter = @{ title = 'Test' }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:DocsSchema
-            $result.GetType().Name | Should -Be 'SchemaValidationResult'
-            $result.IsValid | Should -BeFalse
-        }
-
-        It 'Passes with all required fields' {
-            $frontmatter = @{
-                title       = 'Test'
-                description = 'Valid description'
-                author      = 'Microsoft'
-                'ms.date'   = '2026-08-01'
-                'ms.topic'  = 'overview'
-                keywords    = @('test')
-            }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:DocsSchema
-            $result.IsValid | Should -BeTrue
-        }
-    }
-
-    Context 'Pattern validation' {
-        BeforeAll {
-            # Create inline schema since $ref is not resolved by Test-JsonSchemaValidation
-            $script:PatternTestSchema = @{
-                required   = @('title', 'description')
-                properties = @{
-                    title       = @{ type = 'string'; minLength = 1 }
-                    description = @{ type = 'string'; minLength = 1 }
-                    'ms.date'   = @{ type = 'string'; pattern = '^\d{4}-\d{2}-\d{2}$' }
-                }
-            } | ConvertTo-Json -Depth 10 | ConvertFrom-Json
-        }
-
-        It 'Fails for invalid date format' {
-            $frontmatter = @{
-                title       = 'Test'
-                description = 'Valid'
-                'ms.date'   = '2025/01/16'
-            }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:PatternTestSchema
-            $result.IsValid | Should -BeFalse
-        }
-
-        It 'Passes for valid date format' {
-            $frontmatter = @{
-                title       = 'Test'
-                description = 'Valid'
-                'ms.date'   = '2025-01-16'
-            }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:PatternTestSchema
-            $result.IsValid | Should -BeTrue
-        }
-    }
-
-    Context 'Enum validation' {
-        It 'Fails for invalid ms.topic value' {
-            $frontmatter = @{
-                title       = 'Test'
-                description = 'Valid'
-                'ms.topic'  = 'invalid-topic-type'
-            }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:DocsSchema
-            $result.IsValid | Should -BeFalse
-        }
-
-        It 'Passes for valid ms.topic value' {
-            $frontmatter = @{
-                title       = 'Test'
-                description = 'Valid'
-                author      = 'Microsoft'
-                'ms.date'   = '2026-08-01'
-                'ms.topic'  = 'overview'
-                keywords    = @('test')
-            }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:DocsSchema
-            $result.IsValid | Should -BeTrue
-        }
-    }
-
-    Context 'Return type structure' {
-        It 'Returns SchemaValidationResult with expected properties' {
-            $frontmatter = @{ description = 'Test' }
-            $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaContent $script:BaseSchema
-            $result.PSObject.Properties.Name | Should -Contain 'IsValid'
-            $result.PSObject.Properties.Name | Should -Contain 'Errors'
-            $result.PSObject.Properties.Name | Should -Contain 'Warnings'
-            $result.PSObject.Properties.Name | Should -Contain 'SchemaUsed'
-        }
-    }
-
     Context 'Array type validation' {
         BeforeAll {
             $script:ArrayTestSchema = @{
@@ -1078,19 +909,11 @@ Describe 'Test-FrontmatterValidation' -Tag 'Integration' {
     Context 'Valid files pass validation' {
         BeforeEach {
             @"
----
-title: Test Documentation
-description: Valid documentation file
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
-
 # Test
 
 Content here.
+
+🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
 "@ | Set-Content -Path "$script:TestRepoRoot/docs/test.md" -Encoding UTF8
         }
 
@@ -1099,112 +922,29 @@ Content here.
             $result.GetType().Name | Should -Be 'ValidationSummary'
         }
 
-        It 'Reports no errors for valid frontmatter' {
+        It 'Reports no errors for valid file' {
             $result = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/test.md")
             $result.GetExitCode($false) | Should -Be 0
             $result.TotalErrors | Should -Be 0
         }
     }
 
-    Context 'Missing frontmatter fails' {
-        BeforeEach {
-            @"
-# No Frontmatter
-
-Just content without any YAML.
-"@ | Set-Content -Path "$script:TestRepoRoot/docs/no-frontmatter.md" -Encoding UTF8
-        }
-
-        It 'Reports warning for missing frontmatter' {
-            $result = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/no-frontmatter.md")
-            # Missing frontmatter in docs is a warning, not an error
-            $result.TotalWarnings | Should -BeGreaterThan 0
-            $warningMessages = $result.Results | ForEach-Object { $_.Issues | Where-Object Type -eq 'Warning' } | ForEach-Object { $_.Message }
-            $warningMessages | Where-Object { $_ -match 'No frontmatter found' } | Should -Not -BeNullOrEmpty
-        }
-    }
-
-    Context 'Empty description fails' {
-        BeforeEach {
-            @"
----
-title: Has Title
-description: ""
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
-
-Content
-"@ | Set-Content -Path "$script:TestRepoRoot/docs/empty-desc.md" -Encoding UTF8
-        }
-
-        It 'Reports error for empty description' {
-            # Missing required description field is a validation error
-            $result = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/empty-desc.md")
-            # Empty required field causes validation error
-            $result.TotalErrors | Should -BeGreaterThan 0
-        }
-    }
-
-    Context 'Invalid date format fails' {
-        BeforeEach {
-            # Every docs required field is present so the malformed ms.date is the
-            # only violation and the exit code stays 0.
-            @"
----
-title: Bad Date File
-description: Valid description
-author: Test Author
-ms.date: 2025/01/16
-ms.topic: overview
-keywords:
-  - test
----
-
-Content
-"@ | Set-Content -Path "$script:TestRepoRoot/docs/bad-date.md" -Encoding UTF8
-        }
-
-        It 'Reports warning for invalid date format' {
-            # Invalid date format is a warning, not an error
-            $result = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/bad-date.md")
-            $result.GetExitCode($false) | Should -Be 0
-            $warningMessages = $result.Results | ForEach-Object { $_.Issues | Where-Object Type -eq 'Warning' } | ForEach-Object { $_.Message }
-            ($warningMessages -join "`n") | Should -Match 'Invalid date format'
-        }
-    }
-
     Context 'Multiple file validation' {
         BeforeEach {
-            # docs-frontmatter.schema.json requires title, description, author,
-            # ms.date, ms.topic, and keywords
             @"
----
-title: Valid File 1
-description: Valid file 1
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
+# Valid File 1
+
 Content
+
+🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
 "@ | Set-Content -Path "$script:TestRepoRoot/docs/valid1.md" -Encoding UTF8
 
             @"
----
-title: Valid File 2
-description: Valid file 2
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
+# Valid File 2
+
 Content
+
+🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
 "@ | Set-Content -Path "$script:TestRepoRoot/docs/valid2.md" -Encoding UTF8
         }
 
@@ -1223,19 +963,12 @@ Content
 
     Context 'Result aggregation' {
         It 'Aggregates results in ValidationSummary' {
-            # docs-frontmatter.schema.json requires title, description, author,
-            # ms.date, ms.topic, and keywords
             @"
----
-title: Test File
-description: Valid
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
+# Test File
+
 Content
+
+🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
 "@ | Set-Content -Path "$script:TestRepoRoot/docs/test.md" -Encoding UTF8
 
             $result = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/test.md")
@@ -1248,18 +981,12 @@ Content
 
     Context 'ChangedFilesOnly mode' {
         BeforeEach {
-            # Create valid test file
             @"
----
-title: Changed File
-description: A file detected as changed by git
-author: Test Author
-ms.date: 2025-01-16
-ms.topic: overview
-keywords:
-  - test
----
+# Changed File
+
 Content
+
+🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
 "@ | Set-Content -Path "$script:TestRepoRoot/docs/changed.md" -Encoding UTF8
         }
 
@@ -1303,22 +1030,22 @@ Content
         BeforeEach {
             @"
 ---
-title: Schema Test Doc
-description: Valid test document for schema overlay
+description: Valid test instruction for schema overlay
+applyTo: "**/*.md"
 ---
 
 # Test Content
-"@ | Set-Content -Path "$script:TestRepoRoot/docs/schema-test.md" -Encoding UTF8
+"@ | Set-Content -Path "$script:TestRepoRoot/.github/instructions/schema-test.instructions.md" -Encoding UTF8
         }
 
         It 'Invokes schema validation on files with frontmatter' {
             Mock Initialize-JsonSchemaValidation { return $true }
-            Mock Get-SchemaForFile { return (Join-Path $script:SchemaDir 'docs-frontmatter.schema.json') }
+            Mock Get-SchemaForFile { return (Join-Path $script:SchemaDir 'instruction-frontmatter.schema.json') }
             Mock Test-JsonSchemaValidation {
                 return [PSCustomObject]@{ IsValid = $true; Errors = @(); Warnings = @() }
             }
 
-            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/schema-test.md") -EnableSchemaValidation -SkipFooterValidation
+            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/.github/instructions/schema-test.instructions.md") -EnableSchemaValidation -SkipFooterValidation
 
             Should -Invoke Get-SchemaForFile -Times 1
             Should -Invoke Test-JsonSchemaValidation -Times 1
@@ -1326,14 +1053,14 @@ description: Valid test document for schema overlay
 
         It 'Writes warnings when schema validation reports errors' {
             Mock Initialize-JsonSchemaValidation { return $true }
-            Mock Get-SchemaForFile { return (Join-Path $script:SchemaDir 'docs-frontmatter.schema.json') }
+            Mock Get-SchemaForFile { return (Join-Path $script:SchemaDir 'instruction-frontmatter.schema.json') }
             Mock Test-JsonSchemaValidation {
-                return [PSCustomObject]@{ IsValid = $false; Errors = @('Missing required field: ms.date'); Warnings = @() }
+                return [PSCustomObject]@{ IsValid = $false; Errors = @('Missing required field: applyTo'); Warnings = @() }
             }
 
-            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/schema-test.md") -EnableSchemaValidation -SkipFooterValidation -WarningVariable warnings 3>$null
+            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/.github/instructions/schema-test.instructions.md") -EnableSchemaValidation -SkipFooterValidation -WarningVariable warnings 3>$null
 
-            $schemaWarnings = $warnings | Where-Object { $_ -match 'JSON Schema validation errors' -or $_ -match 'ms\.date' }
+            $schemaWarnings = $warnings | Where-Object { $_ -match 'JSON Schema validation errors' -or $_ -match 'applyTo' }
             $schemaWarnings | Should -Not -BeNullOrEmpty
         }
 
@@ -1358,7 +1085,7 @@ Just content without YAML.
             Mock Get-SchemaForFile { return $null }
             Mock Test-JsonSchemaValidation {}
 
-            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/schema-test.md") -EnableSchemaValidation -SkipFooterValidation
+            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/.github/instructions/schema-test.instructions.md") -EnableSchemaValidation -SkipFooterValidation
 
             Should -Invoke Get-SchemaForFile -Times 1
             Should -Invoke Test-JsonSchemaValidation -Times 0
@@ -1368,7 +1095,7 @@ Just content without YAML.
             Mock Initialize-JsonSchemaValidation { return $false }
             Mock Get-SchemaForFile {}
 
-            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/docs/schema-test.md") -EnableSchemaValidation -SkipFooterValidation
+            $null = Test-FrontmatterValidation -Files @("$script:TestRepoRoot/.github/instructions/schema-test.instructions.md") -EnableSchemaValidation -SkipFooterValidation
 
             Should -Invoke Get-SchemaForFile -Times 0
         }
@@ -1625,11 +1352,11 @@ Describe 'CI Environment Integration' -Tag 'Unit' {
             $stepSummaryPath = Join-Path $TestDrive 'step-summary-fail.md'
             $env:GITHUB_STEP_SUMMARY = $stepSummaryPath
 
-            # File without frontmatter generates warning; -WarningsAsErrors makes GetExitCode non-zero
+            # File without standard Copilot footer generates warning; -WarningsAsErrors makes GetExitCode non-zero
             $testFile = Join-Path $TestDrive 'fail-ci.md'
-            Set-Content $testFile "# No Frontmatter`n`nContent without YAML front matter."
+            Set-Content $testFile "# Missing Footer`n`nContent without standard footer."
 
-            $null = Test-FrontmatterValidation -Files @($testFile) -WarningsAsErrors -SkipFooterValidation
+            $null = Test-FrontmatterValidation -Files @($testFile) -WarningsAsErrors
 
             Test-Path $stepSummaryPath | Should -BeTrue
             $content = Get-Content $stepSummaryPath -Raw

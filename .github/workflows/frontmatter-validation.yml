@@ -21,7 +21,7 @@ on:
         type: string
         default: ''
       soft-fail:
-        description: 'Whether to continue on frontmatter validation errors'
+        description: 'Whether to continue on typed-artifact frontmatter or Markdown footer errors'
         required: false
         type: boolean
         default: false
@@ -31,7 +31,7 @@ on:
         type: boolean
         default: true
       skip-footer-validation:
-        description: 'Skip Copilot footer validation'
+        description: 'Skip Copilot footer validation across markdown files'
         required: false
         type: boolean
         default: false
@@ -51,7 +51,7 @@ permissions:
 
 jobs:
   frontmatter-validation:
-    name: Validate Markdown Frontmatter
+    name: Validate Artifact Frontmatter and Footers
     runs-on: ubuntu-24.04
     permissions:
       contents: read
