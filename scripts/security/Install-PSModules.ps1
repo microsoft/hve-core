@@ -15,6 +15,11 @@
     visible, installation uses a temporary repository at the canonical
     endpoint and removes it afterward.
 
+    Every installed copy of a pinned version is checked against the SHA-256 content hash recorded for it
+    in the manifest, whether the copy was just installed or was already present, for example when it was
+    restored from a cache. A missing or malformed recorded hash stops the run before anything is installed,
+    and a mismatch stops the run before the module is imported. See Get-PSModuleHash.ps1 for the hash method.
+
     Colocation rationale: this script lives in scripts/security/ because it
     consumes ps-module-versions.json (the pinned-version manifest that the
     security scanners enforce) and its correct operation is a supply-chain
@@ -91,6 +96,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSGallerySourceUri = 'https://www.powershellgallery.com/api/v2'
 
+Import-Module (Join-Path $PSScriptRoot 'Modules/PSModuleHash.psm1') -Force
+
 #region Functions
 
 function Resolve-ConfigPath {
@@ -156,6 +163,110 @@ function Test-ModulePresent {
     $installed = Get-Module -Name $Name -ListAvailable -ErrorAction SilentlyContinue |
         Where-Object { $_.Version -eq [version]$Version }
     return [bool]$installed
+}
+
+function Get-InstalledModuleBase {
+    <#
+    .SYNOPSIS
+        Lists the install directory of every installed copy of a module version.
+    .OUTPUTS
+        [string[]] Module version directories.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Name,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Version
+    )
+
+    return @(Get-Module -Name $Name -ListAvailable -ErrorAction SilentlyContinue |
+            Where-Object { $_.Version -eq [version]$Version } |
+            ForEach-Object { $_.ModuleBase })
+}
+
+function Resolve-RecordedHash {
+    <#
+    .SYNOPSIS
+        Returns the SHA-256 content hash recorded for a pinned module version.
+    .DESCRIPTION
+        Fails when the manifest entry has no hash or the value is not 64 lowercase hexadecimal characters.
+    .OUTPUTS
+        [string] Recorded hash.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Name,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Version,
+
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [AllowEmptyString()]
+        [string]$Sha256,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$ConfigPath
+    )
+
+    if ($Sha256 -cnotmatch '^[0-9a-f]{64}$') {
+        throw "No valid SHA-256 is recorded for $Name $Version in ${ConfigPath}. Record the value that Get-PSModuleHash.ps1 -Generate reports for a reviewed version."
+    }
+    return $Sha256
+}
+
+function Assert-InstalledModuleHash {
+    <#
+    .SYNOPSIS
+        Verifies that every installed copy of a pinned module version matches its recorded content hash.
+    .DESCRIPTION
+        Checks each copy, not only the one PowerShell would load first. A missing copy or a mismatch throws.
+        In GitHub Actions, a mismatch also emits an error annotation.
+    .OUTPUTS
+        [void]
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Name,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Version,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$ExpectedHash
+    )
+
+    $moduleBases = @(Get-InstalledModuleBase -Name $Name -Version $Version)
+    if ($moduleBases.Count -eq 0) {
+        throw "No installed copy of $Name $Version was found to verify."
+    }
+    foreach ($moduleBase in $moduleBases) {
+        $actualHash = Get-PSModuleContentHash -Path $moduleBase
+        if ($actualHash -cne $ExpectedHash) {
+            $message = "Content hash mismatch for $Name $Version at ${moduleBase}: recorded $ExpectedHash, found $actualHash. " +
+                "Uninstall that version (Uninstall-Module -Name $Name -RequiredVersion $Version) and rerun the installer."
+            if ($env:GITHUB_ACTIONS -eq 'true') {
+                Write-Host "::error::$message"
+            }
+            throw $message
+        }
+    }
+    Write-Host "🔒 Verified $Name $Version content hash" -ForegroundColor DarkCyan
 }
 
 function Register-DefaultPSGallery {
@@ -359,6 +470,13 @@ function Invoke-PSModuleInstall {
     $installedCount = 0
     $skippedCount = 0
 
+    # Resolve every recorded hash before installing anything, so a missing hash fails the run early.
+    $recordedHashes = @{}
+    foreach ($prop in $modules) {
+        $recordedHashes[$prop.Name] = Resolve-RecordedHash -Name $prop.Name -Version $prop.Value.version `
+            -Sha256 $prop.Value.sha256 -ConfigPath $resolvedConfig
+    }
+
     Write-Host "Installing $totalCount module(s) from $resolvedConfig (scope: $resolvedScope)" -ForegroundColor Cyan
 
     foreach ($prop in $modules) {
@@ -366,12 +484,14 @@ function Invoke-PSModuleInstall {
         $version = $prop.Value.version
 
         if (-not $Force -and (Test-ModulePresent -Name $name -Version $version)) {
-            Write-Host "⏭️  $name $version already installed, skipping" -ForegroundColor DarkGray
+            Assert-InstalledModuleHash -Name $name -Version $version -ExpectedHash $recordedHashes[$name]
+            Write-Host "⏭️  $name $version already installed and verified, skipping" -ForegroundColor DarkGray
             $skippedCount++
         }
         else {
             Install-SingleModule -Name $name -Version $version -Scope $resolvedScope `
                 -Repository $Repository -MaxAttempts $MaxAttempts -BaseDelaySeconds $BaseDelaySeconds
+            Assert-InstalledModuleHash -Name $name -Version $version -ExpectedHash $recordedHashes[$name]
             $installedCount++
         }
 

@@ -12,7 +12,7 @@ tags:
   - agents
   - accessibility
 author: Microsoft
-ms.date: 2026-10-02
+ms.date: 2026-12-14
 ms.topic: concept
 estimated_reading_time: 5
 ---
@@ -59,9 +59,9 @@ The engine computes adequate coverage by taking the number of applicable cells t
 
 ## Surface Inventory and Runtime Harness
 
-The accessibility-surface-inventory subagent is the sole producer of `a11y-runtime.config.json`. It should inspect the codebase profile, infer the appropriate runtime discovery strategy, and emit a reviewable config that conforms to the schema at `.github/skills/accessibility/accessibility/scripts/runtime_a11y/config-schema.json`.
+The accessibility-surface-inventory workflow is the sole producer of `a11y-runtime.config.json`. It should inspect the codebase profile, infer the appropriate runtime discovery strategy, and emit a reviewable config that conforms to the schema at `plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/config-schema.json`.
 
-The runtime harness lives under `.github/skills/accessibility/accessibility/scripts/runtime_a11y/`. The workflow uses that package directory to run the matrix engine and to execute probes against the inventory that the config file describes.
+The runtime harness lives under `plugins/trust-and-safety/skills/accessibility/scripts/runtime_a11y/`. The workflow uses that package directory to run the matrix engine and to execute probes against the inventory that the config file describes.
 
 ## Output Artifacts
 
@@ -72,13 +72,13 @@ The workflow persists two runtime artifacts under `.copilot-tracking/accessibili
 
 ## Related Files
 
-| File type     | Location                                                                          |
-|---------------|-----------------------------------------------------------------------------------|
-| Skill         | `.github/skills/accessibility/accessibility-coverage-matrix/SKILL.md`             |
-| Subagent      | `.github/agents/accessibility/subagents/accessibility-surface-inventory.agent.md` |
-| Skill         | `.github/skills/accessibility/accessibility/SKILL.md`                             |
-| Reviewer page | [Accessibility Reviewer](accessibility-reviewer)                                  |
-| Planner page  | [Accessibility Planner](accessibility-planner)                                    |
+| File type     | Location                                                                                  |
+|---------------|-------------------------------------------------------------------------------------------|
+| Skill         | `plugins/trust-and-safety/skills/accessibility/SKILL.md`                                  |
+| Matrix guide  | `plugins/trust-and-safety/skills/accessibility/references/workflows/coverage-matrix.md`   |
+| Inventory     | `plugins/trust-and-safety/skills/accessibility/references/workflows/surface-inventory.md` |
+| Reviewer page | [Accessibility Reviewer](accessibility-reviewer)                                          |
+| Planner page  | [Accessibility Planner](accessibility-planner)                                            |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

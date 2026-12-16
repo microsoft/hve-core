@@ -69,6 +69,8 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
+            scripts/release/Assert-ReleasePromotionParity.ps1
+            scripts/release/Merge-ReleasePromotion.ps1
             scripts/release/Resolve-ReleasePromotionVersion.ps1
             scripts/release/Set-RepositoryVersion.ps1
             scripts/plugins/PluginCatalog.psm1
@@ -100,7 +102,7 @@ jobs:
           # target-owned restore can replace that file with a copy the seeded
           # branch predates or never carried.
           BOOTSTRAP_SHA=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
-          if ! printf '%s' "$BOOTSTRAP_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::$TARGET_CONFIG carries no lowercase 40-character bootstrap-sha anchor"
             exit 1
           fi
@@ -273,8 +275,8 @@ jobs:
             echo "::error::A GitHub release already exists for prerelease-v$VERSION"
             exit 1
           fi
-          if ! printf '%s\n' "$PROBE" | grep -Eq '^HTTP/[0-9.]+ 404|\(HTTP 404\)'; then
-            STATUS_LINE=$(printf '%s\n' "$PROBE" | grep -m1 -E '^HTTP/[0-9.]+ [0-9]{3}' || true)
+          if ! grep -Eq '^HTTP/[0-9.]+ 404|\(HTTP 404\)' <<< "$PROBE"; then
+            STATUS_LINE=$(grep -m1 -E '^HTTP/[0-9.]+ [0-9]{3}' <<< "$PROBE" || true)
             echo "::error::Release lookup for prerelease-v$VERSION returned no explicit not-found result: ${STATUS_LINE:-no HTTP status}"
             exit 1
           fi
@@ -296,37 +298,12 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-          ALLOWLIST=$(printf '%s\n' \
-            'CHANGELOG.md' \
-            "$TARGET_CONFIG" \
-            "$TARGET_MANIFEST" \
-            'package.json' \
-            'package-lock.json' \
-            'extension/templates/package.template.json' \
-            'plugin.json' \
-            '.github/plugin/marketplace.json')
+          RELEASE_OWNED_FILES=( 'CHANGELOG.md' "$TARGET_CONFIG" "$TARGET_MANIFEST" 'package.json' 'package-lock.json' 'extension/templates/package.template.json' 'plugin.json' '.github/plugin/marketplace.json' )
 
-          merge_ref() {
-            local ref="$1"
-            local favor="$2"
-            if git merge --no-edit "$ref"; then
-              return 0
-            fi
-            local conflicts unexpected
-            conflicts=$(git diff --name-only --diff-filter=U)
-            unexpected=$(printf '%s\n' "$conflicts" | grep -vxF "$ALLOWLIST" || true)
-            git merge --abort
-            if [ -n "$unexpected" ]; then
-              echo "::error::Merging $ref conflicts outside release-owned files:"
-              printf '%s\n' "$unexpected"
-              exit 1
-            fi
-            # Every remaining conflict is release-owned state that the
-            # restore below rewrites from the target branch.
-            git merge --no-edit -X "$favor" "$ref"
-          }
+          INITIAL_PROMOTION_HEAD_SHA=$(git ls-remote origin "refs/heads/$PROMOTION_HEAD" | awk '{print $1}')
+          echo "initial-head-sha=$INITIAL_PROMOTION_HEAD_SHA" >> "$GITHUB_OUTPUT"
 
-          if git ls-remote --exit-code --heads origin "$PROMOTION_HEAD" >/dev/null 2>&1; then
+          if [ -n "$INITIAL_PROMOTION_HEAD_SHA" ]; then
             git fetch --no-tags origin "+refs/heads/$PROMOTION_HEAD:refs/remotes/origin/$PROMOTION_HEAD"
             git checkout -B "$PROMOTION_HEAD" "refs/remotes/origin/$PROMOTION_HEAD"
           else
@@ -335,8 +312,22 @@ jobs:
 
           # The per-hop head is stable: fast-forward it from the target,
           # then merge the current source. Neither step force-updates it.
-          merge_ref "refs/remotes/origin/$BASE_BRANCH" theirs
-          merge_ref "$SOURCE_SHA" theirs
+          EXPECTED_HEAD_SHA=$(git rev-parse HEAD)
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Merge-ReleasePromotion.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceRef "refs/remotes/origin/$BASE_BRANCH" \
+              -MergeKind Base \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -ExpectedHeadSha "$EXPECTED_HEAD_SHA"
+          EXPECTED_HEAD_SHA=$(git rev-parse HEAD)
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Merge-ReleasePromotion.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceRef "$SOURCE_SHA" \
+              -MergeKind Source \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -ExpectedHeadSha "$EXPECTED_HEAD_SHA"
 
           # Target-owned release state is restored whole, so a promotion
           # never carries a source changelog forward.
@@ -384,7 +375,7 @@ jobs:
           # The captured config anchor owns the seeded branch identity. It comes
           # from the current source configuration, never from the restored
           # target copy the seed can predate.
-          if ! printf '%s' "$BOOTSTRAP_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Captured bootstrap-sha anchor is not a lowercase 40-character commit id"
             exit 1
           fi
@@ -407,14 +398,15 @@ jobs:
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Set-RepositoryVersion.ps1" \
               -Version "$TARGET_VERSION" \
               -RepoRoot "$PWD"
-            pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$PWD"
 
           # The captured changelog cutoff and the exact release intent are
           # written last, so the effective target configuration carries both
           # whether it was restored from the branch or merged from the source.
           jq --arg version "$VERSION" --arg bootstrap "$BOOTSTRAP_SHA" '
-            .packages["."]["bootstrap-sha"] = $bootstrap
+            .["bootstrap-sha"] = $bootstrap
+            | .packages["."]["bootstrap-sha"] = $bootstrap
             | .packages["."]["release-as"] = $version
           ' "$TARGET_CONFIG" > "$TARGET_CONFIG.promotion"
           mv "$TARGET_CONFIG.promotion" "$TARGET_CONFIG"
@@ -423,21 +415,38 @@ jobs:
             echo "::error::$TARGET_CONFIG carries release-as $WRITTEN_INTENT instead of $VERSION"
             exit 1
           fi
-          WRITTEN_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
-          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
-            echo "::error::$TARGET_CONFIG carries bootstrap-sha $WRITTEN_ANCHOR instead of $BOOTSTRAP_SHA"
+          WRITTEN_ANCHOR=$(jq -r '.["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          WRITTEN_PACKAGE_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ] || [ "$WRITTEN_PACKAGE_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$TARGET_CONFIG carries bootstrap-sha anchors $WRITTEN_ANCHOR and $WRITTEN_PACKAGE_ANCHOR instead of $BOOTSTRAP_SHA"
             exit 1
           fi
 
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$PWD" \
               -Check
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Assert-ReleasePromotionParity.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceSha "$SOURCE_SHA" \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -TargetVersion "$TARGET_VERSION"
 
-          git add --all
+          git add -- "${RELEASE_OWNED_FILES[@]}"
+          # Stage only tracked manifests from the checked catalog.
+          jq -j '.plugins[] | (.source + "/plugin.json"), "\u0000"' .github/plugin/marketplace.json |
+            while IFS= read -r -d '' manifest; do
+              git --literal-pathspecs add -u -- "$manifest"
+            done
           if git diff --cached --quiet; then
             git reset --quiet
           else
             git commit -m "chore(release): promote $SOURCE_BRANCH to $BASE_BRANCH as $VERSION"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Promotion head retains unstaged or untracked files"
+            git status --short
+            exit 1
           fi
 
           if [ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/remotes/origin/$BASE_BRANCH")" ]; then
@@ -454,10 +463,16 @@ jobs:
       - name: Push the promotion head
         if: ${{ steps.promote.outputs.promote == 'true' }}
         env:
+          INITIAL_PROMOTION_HEAD_SHA: ${{ steps.promote.outputs.initial-head-sha }}
           PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE/promotion"
+          CURRENT_REMOTE_SHA=$(git ls-remote origin "refs/heads/$PROMOTION_HEAD" | awk '{print $1}')
+          if [ "$CURRENT_REMOTE_SHA" != "$INITIAL_PROMOTION_HEAD_SHA" ]; then
+            echo "::error::Promotion head $PROMOTION_HEAD moved on origin during preparation"
+            exit 1
+          fi
           auth="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::${auth}"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
