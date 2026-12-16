@@ -123,6 +123,10 @@ BeforeAll {
         $Definition = $script:Fixture.verificationResult.statement.predicate.buildDefinition
         $Definition.internalParameters.github.event_name = 'workflow_dispatch'
         $Definition.externalParameters.workflow.ref = 'refs/heads/main'
+        $Definition.resolvedDependencies = @(
+            [pscustomobject]@{ uri = "git+https://github.com/$script:Repository@refs/heads/main"; digest = [pscustomobject]@{ gitCommit = $script:CallerSha } }
+            $Definition.resolvedDependencies[0]
+        )
         $Certificate = $script:Fixture.verificationResult.signature.certificate
         $Certificate | Add-Member -Force -NotePropertyName githubWorkflowTrigger -NotePropertyValue 'workflow_dispatch'
         $Certificate | Add-Member -Force -NotePropertyName githubWorkflowRef -NotePropertyValue $CertificateRef
@@ -182,10 +186,33 @@ Describe 'Invoke-ProvenanceVerification' -Tag 'Unit' {
 
     It 'Rejects recovery provenance whose certificate caller differs from the caller-supplied SHA' {
         Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+        $script:Fixture.verificationResult.statement.predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit = 'c' * 40
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
 
         {
             Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha ('c' * 40) -ReleaseTag $script:ReleaseTag
         } | Should -Throw '*recovery certificate caller SHA*'
+    }
+
+    It 'Rejects recovery provenance that binds only the release tag' {
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+        $Definition = $script:Fixture.verificationResult.statement.predicate.buildDefinition
+        $Definition.resolvedDependencies = @($Definition.resolvedDependencies[1])
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*exactly two entries*'
+    }
+
+    It 'Rejects recovery provenance whose caller dependency differs from the certificate caller' {
+        Set-RecoveryFixture -CertificateRef 'refs/heads/main'
+        $script:Fixture.verificationResult.statement.predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit = 'b' * 40
+        $script:VerificationJson = ConvertTo-Json -InputObject @($script:Fixture) -Depth 30 -Compress
+
+        {
+            Invoke-ProvenanceVerification -ArtifactDirectory $script:tempDir -Repository $script:Repository -ExpectedSourceSha $script:SourceSha -ExpectedSignerSha $script:SignerSha -ExpectedProfile recovery -ExpectedRecoveryCallerSha $script:CallerSha -ReleaseTag $script:ReleaseTag
+        } | Should -Throw '*recovery caller dependency digest*'
     }
 
     It 'Rejects a recovery statement when the caller expects push' {

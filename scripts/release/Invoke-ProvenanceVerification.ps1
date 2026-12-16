@@ -396,16 +396,28 @@ function Assert-VsixProvenancePolicy {
     }
 
     Assert-JsonArray -Value $BuildDefinition.resolvedDependencies -Invariant 'resolved dependencies'
-    if ($BuildDefinition.resolvedDependencies.Count -ne 1) {
-        throw 'Provenance invariant failed: resolved dependencies must contain exactly one entry'
+    # A recovery build is signed from main, so its first dependency is the caller commit and the
+    # release tag commit is bound as the second; a push build has only the release tag.
+    $ExpectedDependencies = @(@{ Uri = "git+https://github.com/$Repository@refs/tags/$ReleaseTag"; Commit = $ExpectedSourceSha; Name = 'resolved dependency' })
+    if ($IsRecovery) {
+        $ExpectedDependencies = @(
+            @{ Uri = "git+https://github.com/$Repository@refs/heads/main"; Commit = $ExpectedRecoveryCallerSha; Name = 'recovery caller dependency' },
+            $ExpectedDependencies[0]
+        )
     }
-    $Dependency = $BuildDefinition.resolvedDependencies[0]
-    Assert-JsonObject -Value $Dependency -Invariant 'resolved dependency'
-    Assert-PropertySet -Value $Dependency -Required @('uri', 'digest') -Allowed @('uri', 'digest') -Invariant 'resolved dependency'
-    Assert-ExactString -Actual $Dependency.uri -Expected "git+https://github.com/$Repository@refs/tags/$ReleaseTag" -Invariant 'resolved dependency URI'
-    Assert-JsonObject -Value $Dependency.digest -Invariant 'resolved dependency digest'
-    Assert-PropertySet -Value $Dependency.digest -Required @('gitCommit') -Allowed @('gitCommit') -Invariant 'resolved dependency digest'
-    Assert-ExactString -Actual $Dependency.digest.gitCommit -Expected $ExpectedSourceSha -Invariant 'resolved dependency digest'
+    if ($BuildDefinition.resolvedDependencies.Count -ne $ExpectedDependencies.Count) {
+        throw "Provenance invariant failed: resolved dependencies must contain exactly $(@('one entry', 'two entries')[$ExpectedDependencies.Count - 1])"
+    }
+    for ($Index = 0; $Index -lt $ExpectedDependencies.Count; $Index++) {
+        $Dependency = $BuildDefinition.resolvedDependencies[$Index]
+        $Expected = $ExpectedDependencies[$Index]
+        Assert-JsonObject -Value $Dependency -Invariant $Expected.Name
+        Assert-PropertySet -Value $Dependency -Required @('uri', 'digest') -Allowed @('uri', 'digest') -Invariant $Expected.Name
+        Assert-ExactString -Actual $Dependency.uri -Expected $Expected.Uri -Invariant "$($Expected.Name) URI"
+        Assert-JsonObject -Value $Dependency.digest -Invariant "$($Expected.Name) digest"
+        Assert-PropertySet -Value $Dependency.digest -Required @('gitCommit') -Allowed @('gitCommit') -Invariant "$($Expected.Name) digest"
+        Assert-ExactString -Actual $Dependency.digest.gitCommit -Expected $Expected.Commit -Invariant "$($Expected.Name) digest"
+    }
 
     $RunDetails = $Predicate.runDetails
     Assert-JsonObject -Value $RunDetails -Invariant 'run details'

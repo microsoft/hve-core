@@ -62,7 +62,9 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
             $body | Should -Match 'SOURCE_DIGEST="\$RELEASE_DIGEST"'
             $body | Should -Match 'SOURCE_REF="refs/tags/\$RELEASE_TAG"'
             $body | Should -Match 'No recovery signer is trusted for Marketplace publication'
-            $body | Should -Match 'resolvedDependencies\[0\]\.digest\.gitCommit == \$sha'
+            $body | Should -Match 'resolvedDependencies \| length\) == 2'
+            $body | Should -Match 'resolvedDependencies\[0\]\.digest\.gitCommit == \$caller'
+            $body | Should -Match 'resolvedDependencies\[1\]\.digest\.gitCommit == \$sha'
             $profileBodies += $body.Substring($body.IndexOf('case "$PROVENANCE_PROFILE"'))
         }
         $profileBodies[0] | Should -BeExactly $profileBodies[1] -Because 'both jobs apply one profile policy'

@@ -691,6 +691,8 @@ jobs:
             echo '::error::Recovery signer ref does not match its immutable job workflow SHA'
             exit 1
           fi
+          # GitHub requires the first resolved dependency to match the certificate source
+          # (main at the caller commit); the release tag commit is bound as the second.
           jq -n \
             --arg repo "$REPOSITORY" --arg server "$SERVER_URL" \
             --arg eventName "$EVENT_NAME" --arg eventRef "$EVENT_REF" \
@@ -716,10 +718,16 @@ jobs:
                       runner_environment: "github-hosted"
                     }
                   },
-                  resolvedDependencies: [{
-                    uri: "git+\($server)/\($repo)@refs/tags/\($releaseTag)",
-                    digest: {gitCommit: $sourceSha}
-                  }]
+                  resolvedDependencies: [
+                    {
+                      uri: "git+\($server)/\($repo)@\($eventRef)",
+                      digest: {gitCommit: $eventSha}
+                    },
+                    {
+                      uri: "git+\($server)/\($repo)@refs/tags/\($releaseTag)",
+                      digest: {gitCommit: $sourceSha}
+                    }
+                  ]
                 },
                 runDetails: {
                   builder: {

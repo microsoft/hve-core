@@ -270,16 +270,20 @@ jobs:
             --predicate-type https://slsa.dev/provenance/v1 \
             --format json > "$VERIFIED_FILE"
           if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
-            # A recovery build is signed from main, so the release tag commit is bound
-            # through the signed resolved dependency instead of the certificate source.
+            # A recovery build is signed from main: the first resolved dependency is the
+            # caller commit and the release tag commit is bound through the second.
             if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
-              --arg sha "$RELEASE_DIGEST" '
+              --arg sha "$RELEASE_DIGEST" \
+              --arg callerUri "git+https://github.com/$REPOSITORY@refs/heads/main" \
+              --arg caller "$RECOVERY_CALLER_SHA" '
                 length == 1 and (.[0].verificationResult.statement.predicate as $p |
                   $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
                   $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
-                  ($p.buildDefinition.resolvedDependencies | length) == 1 and
-                  $p.buildDefinition.resolvedDependencies[0].uri == $uri and
-                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha)
+                  ($p.buildDefinition.resolvedDependencies | length) == 2 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $callerUri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $caller and
+                  $p.buildDefinition.resolvedDependencies[1].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[1].digest.gitCommit == $sha)
               ' "$VERIFIED_FILE" >/dev/null; then
               echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
               exit 1
@@ -432,16 +436,20 @@ jobs:
             --predicate-type https://slsa.dev/provenance/v1 \
             --format json > "$VERIFIED_FILE"
           if [ "$PROVENANCE_PROFILE" = 'recovery' ]; then
-            # A recovery build is signed from main, so the release tag commit is bound
-            # through the signed resolved dependency instead of the certificate source.
+            # A recovery build is signed from main: the first resolved dependency is the
+            # caller commit and the release tag commit is bound through the second.
             if ! jq -e --arg uri "git+https://github.com/$REPOSITORY@refs/tags/$RELEASE_TAG" \
-              --arg sha "$RELEASE_DIGEST" '
+              --arg sha "$RELEASE_DIGEST" \
+              --arg callerUri "git+https://github.com/$REPOSITORY@refs/heads/main" \
+              --arg caller "$RECOVERY_CALLER_SHA" '
                 length == 1 and (.[0].verificationResult.statement.predicate as $p |
                   $p.buildDefinition.internalParameters.github.event_name == "workflow_dispatch" and
                   $p.buildDefinition.externalParameters.workflow.ref == "refs/heads/main" and
-                  ($p.buildDefinition.resolvedDependencies | length) == 1 and
-                  $p.buildDefinition.resolvedDependencies[0].uri == $uri and
-                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $sha)
+                  ($p.buildDefinition.resolvedDependencies | length) == 2 and
+                  $p.buildDefinition.resolvedDependencies[0].uri == $callerUri and
+                  $p.buildDefinition.resolvedDependencies[0].digest.gitCommit == $caller and
+                  $p.buildDefinition.resolvedDependencies[1].uri == $uri and
+                  $p.buildDefinition.resolvedDependencies[1].digest.gitCommit == $sha)
               ' "$VERIFIED_FILE" >/dev/null; then
               echo "::error::Recovery provenance does not bind $RELEASE_TAG at $RELEASE_DIGEST"
               exit 1

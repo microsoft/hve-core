@@ -372,25 +372,35 @@ Describe 'Test-PackageAttestation' -Tag 'Unit' {
     }
 
     It 'verifies a recovery signer against main and the signed release tag dependency: <Name>' -ForEach @(
-        @{ Name = 'tag bound'; DependencyRef = 'refs/tags/v3.4.0'; Passed = $true }
-        @{ Name = 'other tag'; DependencyRef = 'refs/tags/v3.2.0'; Passed = $false }
+        @{ Name = 'tag bound'; DependencyRef = 'refs/tags/v3.4.0'; CallerDigest = ('2' * 40); TagOnly = $false; Passed = $true }
+        @{ Name = 'other tag'; DependencyRef = 'refs/tags/v3.2.0'; CallerDigest = ('2' * 40); TagOnly = $false; Passed = $false }
+        @{ Name = 'caller differs from certificate'; DependencyRef = 'refs/tags/v3.4.0'; CallerDigest = ('3' * 40); TagOnly = $false; Passed = $false }
+        @{ Name = 'tag without caller'; DependencyRef = 'refs/tags/v3.4.0'; CallerDigest = ('2' * 40); TagOnly = $true; Passed = $false }
     ) {
         $recoverySigners = @([pscustomobject]@{
                 SignerWorkflow = $script:SignerWorkflow
                 Digests        = @($script:SignerDigest)
                 Profile        = 'recovery'
             })
+        $tagDependency = @{
+            uri    = "git+https://github.com/$script:Repository@$DependencyRef"
+            digest = @{ gitCommit = ('1' * 40) }
+        }
+        $dependencies = if ($TagOnly) { @($tagDependency) } else {
+            @(
+                @{ uri = "git+https://github.com/$script:Repository@refs/heads/main"; digest = @{ gitCommit = $CallerDigest } }
+                $tagDependency
+            )
+        }
         $script:RecoveryStatement = ConvertTo-Json -Depth 30 -Compress -InputObject @(@{
                 verificationResult = @{
+                    signature = @{ certificate = @{ sourceRepositoryDigest = ('2' * 40) } }
                     statement = @{
                         predicate = @{
                             buildDefinition = @{
                                 externalParameters   = @{ workflow = @{ ref = 'refs/heads/main' } }
                                 internalParameters   = @{ github = @{ event_name = 'workflow_dispatch' } }
-                                resolvedDependencies = @(@{
-                                        uri    = "git+https://github.com/$script:Repository@$DependencyRef"
-                                        digest = @{ gitCommit = ('1' * 40) }
-                                    })
+                                resolvedDependencies = $dependencies
                             }
                         }
                     }

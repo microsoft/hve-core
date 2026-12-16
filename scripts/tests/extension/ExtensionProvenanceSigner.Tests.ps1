@@ -438,7 +438,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $AttestText | Should -Match '\.intoto\.jsonl'
     }
 
-    It 'Generates a schema-valid recovery predicate that records the tag as its dependency' {
+    It 'Generates a schema-valid recovery predicate that binds the caller commit and then the tag' {
         if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $Predicate = @($script:Signer['jobs']['attest']['steps'] |
             Where-Object { [string]$_['name'] -eq 'Generate recovery build provenance predicate' })[0]
@@ -467,10 +467,13 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $PredicateJson = $Result.Output | ConvertFrom-Json
         $PredicateJson.buildDefinition.externalParameters.workflow.ref | Should -BeExactly 'refs/heads/main'
         $PredicateJson.buildDefinition.internalParameters.github.event_name | Should -BeExactly 'workflow_dispatch'
-        $PredicateJson.buildDefinition.resolvedDependencies[0].uri |
-            Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/tags/v4.0.0'
-        $PredicateJson.buildDefinition.resolvedDependencies[0].digest.gitCommit |
-            Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
+        $Dependencies = @($PredicateJson.buildDefinition.resolvedDependencies)
+        $Dependencies.Count | Should -Be 2
+        # GitHub requires the first dependency to match the certificate source (main at the caller).
+        $Dependencies[0].uri | Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/heads/main'
+        $Dependencies[0].digest.gitCommit | Should -BeExactly 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $Dependencies[1].uri | Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/tags/v4.0.0'
+        $Dependencies[1].digest.gitCommit | Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
         $PredicateJson.runDetails.builder.id |
             Should -BeExactly 'https://github.com/microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
