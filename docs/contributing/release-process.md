@@ -512,9 +512,9 @@ represent it as one or use it to claim SLSA Build Level 3.
 Every verifier names the profile it expects instead of inferring it from the
 attestation, and an attestation of the other profile fails:
 
-| Profile    | Selected by                                                            | Certificate source identity                                    | Tag binding                                                          |
-|------------|------------------------------------------------------------------------|----------------------------------------------------------------|----------------------------------------------------------------------|
-| `push`     | The tag-push producer and every published-release Marketplace run      | The release tag ref and its commit                             | Certificate source                                                   |
+| Profile    | Selected by                                                            | Certificate source identity                                     | Tag binding                                                         |
+|------------|------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run      | The release tag ref and its commit                              | Certificate source                                                  |
 | `recovery` | Only a manual Marketplace dispatch, after recovery dispatch activation | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
 
 Because a recovered release is signed from `main`, the automatic Marketplace
