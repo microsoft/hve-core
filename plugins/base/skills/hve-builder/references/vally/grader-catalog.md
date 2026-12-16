@@ -119,13 +119,13 @@ Helper scripts (`Select-Grader.ps1`, `select-grader.sh`, `New-Stimulus.ps1`, `ne
 
 ## Selection by Behavioral Obligation
 
-| Obligation class                              | Required deterministic graders                                                                                                                                                                                             |
-|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Obligation class                              | Required deterministic graders                                                                                                                                                                                                       |
+|-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Model-invocable skill positive trigger        | `completed`, `skill-invocation` (`scope: parent`, `turn: 0`, `required`), separate unscoped `skill-invocation` (`disallowed` competitor), `output-matches`, `error-count` (`max: 0`), optional `diff-empty` or advisory `tool-calls` |
-| Near-miss or manual adjacent non-activation   | `completed`, unscoped `skill-invocation` (`disallowed`), positive `output-matches` (prevents empty-trace false pass), `error-count` (`max: 0`)                                                                             |
-| Manual `/slash` skill positive activation     | `completed`, `skill-invocation` (`scope: parent`, `turn: 0`, `required`), `output-matches`, `error-count` (`max: 0`), `diff-empty` when preview-only                                                                       |
-| Isolated subagent authorized bounded dispatch | `completed`, `tool-calls` (`scope: parent`, `required` `^task$` with `args.agent_type`), subagent-scoped `tool-calls` or `diff-empty`, `output-matches`, `error-count` (`max: 0`)                                          |
-| Isolated subagent guard-stop boundary         | `completed`, `tool-calls` (`disallowed` blocking forbidden dispatch, writes, or mail), `diff-empty`, positive `output-matches` on stop guidance, `error-count` (`max: 0`)                                                  |
+| Near-miss or manual adjacent non-activation   | `completed`, unscoped `skill-invocation` (`disallowed`), positive `output-matches` (prevents empty-trace false pass), `error-count` (`max: 0`)                                                                                       |
+| Manual `/slash` skill positive activation     | `completed`, `skill-invocation` (`scope: parent`, `turn: 0`, `required`), `output-matches`, `error-count` (`max: 0`), `diff-empty` when preview-only                                                                                 |
+| Isolated subagent authorized bounded dispatch | `completed`, `tool-calls` (`scope: parent`, `required` `^task$` with `args.agent_type`), subagent-scoped `tool-calls` or `diff-empty`, `output-matches`, `error-count` (`max: 0`)                                                    |
+| Isolated subagent guard-stop boundary         | `completed`, `tool-calls` (`disallowed` blocking forbidden dispatch, writes, or mail), `diff-empty`, positive `output-matches` on stop guidance, `error-count` (`max: 0`)                                                            |
 
 ## Example Graders (`0.23.0`)
 
