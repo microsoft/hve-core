@@ -72,8 +72,8 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         foreach ($job in @('verify', 'publish')) {
             $step = @($script:PublishDocument['jobs'][$job]['steps'] |
                     Where-Object { ([string]$_['run']) -match 'gh attestation verify' })[0]
-            [string]$step['env']['SIGNER_SHA'] | Should -BeExactly '9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
-            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly '9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
+            [string]$step['env']['SIGNER_SHA'] | Should -BeExactly 'd207737d82bba708cddb794a1c22a719f02dca1b'
+            [string]$step['env']['RECOVERY_SIGNER_SHA'] | Should -BeExactly 'd207737d82bba708cddb794a1c22a719f02dca1b'
             [string]$step['env']['PROVENANCE_PROFILE'] |
                 Should -BeExactly '${{ needs.validate-inputs.outputs.provenance-profile }}'
         }
@@ -272,7 +272,7 @@ Describe 'Retained release reconciliation and OpenVEX' -Tag 'Unit', 'ReleaseReco
         @([regex]::Matches($block, '--source-digest')) | Should -HaveCount 3
         @([regex]::Matches($block, '--source-ref')) | Should -HaveCount 3
         $notes | Should -Match 'extension-provenance-signer\.yml'
-        $notes | Should -Match '9cbb31b7c6968ef290a7af4580ca0891c73de9dd'
+        $notes | Should -Match 'd207737d82bba708cddb794a1c22a719f02dca1b'
         $notes | Should -Match "os\.environ\['RELEASE_MODE'\] == 'recovery'"
         $notes | Should -Match '--source-ref refs/heads/main'
         $notes | Should -Match 'SBOMs are\s+predicate payloads'
