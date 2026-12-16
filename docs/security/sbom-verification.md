@@ -69,7 +69,7 @@ TAG='v<version>'
 SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
 gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
   --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-  --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
+  --signer-digest 041f28a0af66d86ff76556c16b1698de967b6b87 \
   --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG" \
   --predicate-type https://spdx.dev/Document/v2.3
 
@@ -78,7 +78,7 @@ TAG='prerelease-v<version>'
 SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
 gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
   --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-  --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
+  --signer-digest 041f28a0af66d86ff76556c16b1698de967b6b87 \
   --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG" \
   --predicate-type https://spdx.dev/Document/v2.3
 ```

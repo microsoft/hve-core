@@ -271,11 +271,10 @@ fresh or restored locally.
 
 `release-vsix-publish.yml` passes `enable-cache: 'false'` to `setup-ps-modules`
 so release verification never restores or saves a module cache. Production
-`release-vsix-publish.yml` keeps the immutable signer pin
-`a2f0596280bff57996c534091194cbc92e73a472` (tagged `snapshot-20261215`), so the
-updated signer packaging, digest, cache-off, and source-bound archive checks
-activate in production only after an eligible signer commit lands on `main` and
-a reviewed follow-up updates the immutable pin across `release-vsix-publish.yml`,
+`release-vsix-publish.yml` pins the immutable signer
+`041f28a0af66d86ff76556c16b1698de967b6b87` (tagged `snapshot-20261216`). A signer change takes
+effect only after it lands on `main`, receives an annotated snapshot tag, and a
+reviewed follow-up updates the pin across `release-vsix-publish.yml`,
 `extension-marketplace-publish.yml`, `scripts/security/accepted-signers.json`
 (retaining historical signers), extension tests, and verification guides.
 
@@ -512,22 +511,20 @@ represent it as one or use it to claim SLSA Build Level 3.
 Every verifier names the profile it expects instead of inferring it from the
 attestation, and an attestation of the other profile fails:
 
-| Profile    | Selected by                                                            | Certificate source identity                                     | Tag binding                                                         |
-|------------|------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
-| `push`     | The tag-push producer and every published-release Marketplace run      | The release tag ref and its commit                              | Certificate source                                                  |
-| `recovery` | Only a manual Marketplace dispatch, after recovery dispatch activation | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+| Profile    | Selected by                                                               | Certificate source identity                                     | Tag binding                                                         |
+|------------|---------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run         | The release tag ref and its commit                              | Certificate source                                                  |
+| `recovery` | The producer's `main` recovery dispatch and a manual Marketplace dispatch | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+
+To recover, run **Release VSIX Publish** from `main` with the exact
+`release-tag`. The run rebuilds, attests, verifies, and publishes the existing
+App-authored draft without moving the tag.
 
 Because a recovered release is signed from `main`, the automatic Marketplace
 run that follows its publication fails closed. Publish it with a manual
 Marketplace dispatch that selects `provenance-profile=recovery` and supplies
-the recovery run's `main` commit as `recovery-caller-sha`. Recovery stays
-disabled in the Marketplace publisher and the Marketplace release watch until
-the activation change registers the reviewed recovery signer in both places.
-
-The tag-push producer does not pass `RELEASE_APP_PRIVATE_KEY` to the reusable
-signer until that activation change lands. Until then, every post-tag producer
-run fails at signer authorization. Complete the activation before tagging the
-next release.
+the recovery run's `main` commit (the dispatch run's head SHA) as
+`recovery-caller-sha`.
 
 Never move, delete, or recreate the tag; convert a published release back to
 draft; create a replacement release identity; or treat a failed release-please

@@ -904,7 +904,7 @@ exit 1
             $exitCodes = [System.Collections.Generic.List[int]]::new()
             $capturedOutput = [System.Collections.Generic.List[string]]::new()
             for ($run = 1; $run -le $RunCount; $run++) {
-                $runOutput = & $shellEnv.BashPath -c 'export PATH="$PWD/bin:$PWD/gnu-bin:$PATH"; export GH_TOKEN=fixture-token REPOSITORY=microsoft/hve-core TAG=v3.4.0 MOCK_RELEASE_BODY="$PWD/release-body.md" MOCK_EDIT_COUNT="$PWD/edit-count.txt"; bash ./step.sh' 2>&1
+                $runOutput = & $shellEnv.BashPath -c 'export PATH="$PWD/bin:$PWD/gnu-bin:$PATH"; export GH_TOKEN=fixture-token REPOSITORY=microsoft/hve-core TAG=v3.4.0 RELEASE_MODE=push RECOVERY_CALLER_SHA= MOCK_RELEASE_BODY="$PWD/release-body.md" MOCK_EDIT_COUNT="$PWD/edit-count.txt"; bash ./step.sh' 2>&1
                 $exitCode = $LASTEXITCODE
                 foreach ($line in @($runOutput)) {
                     $capturedOutput.Add([string]$line)
