@@ -10,7 +10,7 @@ BeforeAll {
     $script:PackagingWorkflow = Get-PackagingWorkflowList
 }
 
-Describe 'Retained marketplace publication' -Tag 'Unit' {
+Describe 'Retained marketplace publication' -Tag 'Unit', 'MarketplacePublication' {
     BeforeAll {
         $script:PublishDocument = Get-WorkflowDocument -Name 'extension-marketplace-publish.yml'
     }
@@ -47,6 +47,22 @@ Describe 'Retained marketplace publication' -Tag 'Unit' {
         $steps = Get-JobStepText -Document $script:PublishDocument -JobName 'verify'
         @($steps | Where-Object { $_ -match "--pattern 'hve-core-\*\.vsix'" }) | Should -HaveCount 1
         @($steps | Where-Object { $_ -match 'Expected exactly one hve-core VSIX' }) | Should -HaveCount 1
+    }
+
+    It 'Uses no source checkout anywhere in the publisher workflow' {
+        foreach ($job in $script:PublishDocument['jobs'].Values) {
+            @($job['steps'] | Where-Object { $_['uses'] -like 'actions/checkout@*' }) |
+                Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Maps the verified executable path locally without a shell environment export' {
+        foreach ($name in @('Check publisher toolchain version', 'Publish to VS Code Marketplace')) {
+            $step = Get-NamedJobStep -Document $script:PublishDocument -JobName 'publish' -StepName $name
+            $step['env']['VSCE_BIN'] | Should -BeExactly '${{ runner.temp }}/publisher/node_modules/.bin/vsce'
+        }
+        $extract = Get-NamedJobStep -Document $script:PublishDocument -JobName 'publish' -StepName 'Extract publisher toolchain'
+        $extract['run'] | Should -Not -Match 'GITHUB_ENV'
     }
 
     It 'Verifies attested provenance in both the verify and publish jobs' {

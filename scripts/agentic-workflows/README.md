@@ -2,7 +2,7 @@
 title: Agentic Workflow Runtime Scripts
 description: Trusted runtime support for compiled Agentic Workflows
 author: HVE Core Team
-ms.date: 2026-10-22
+ms.date: 2026-12-15
 ms.topic: reference
 keywords:
   - agentic workflows
@@ -14,6 +14,20 @@ estimated_reading_time: 2
 Trusted scripts in this directory perform deterministic processing for
 compiled Agentic Workflows. They do not make semantic decisions assigned to
 the model.
+
+## Backlog workflow compilation
+
+Regenerate the backlog lock with the repository-owned entrypoint:
+
+```powershell
+pwsh -NoProfile -File scripts/agentic-workflows/Compile-BacklogGroomWorkflow.ps1
+```
+
+The script invokes gh-aw v1.2.2, then hardens the activation checkout identity
+and runtime path serialization. A pre-checkout identity gate enforces the required
+same-commit `$/` self-repository caller. It accepts only the expected generated shapes
+and restores the previous lock bytes on failure. Compiler upgrades must review
+the adapter and its tests alongside the regenerated lock.
 
 ## Backlog Grooming
 

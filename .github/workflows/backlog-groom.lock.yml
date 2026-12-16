@@ -318,13 +318,23 @@ jobs:
           echo "::error::COPILOT_GITHUB_TOKEN must be configured in the CALLER repository's secrets."
           echo "::error::For cross-repo workflow_call, secrets must be set in the repository that triggers the workflow."
           echo "::error::See: https://github.github.com/gh-aw/patterns/central-repo-ops/#cross-repo-setup"
+      - name: Validate activation checkout identity
+        if: steps.resolve-host-repo.outputs.target_repo == github.repository
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          JOB_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        with:
+          script: |
+            const jobSha = process.env.JOB_WORKFLOW_SHA || '';
+            if (jobSha.length !== 40 || /[^0-9a-f]/.test(jobSha) || jobSha !== process.env.EVENT_SHA) {
+              throw new Error('Backlog activation requires the same-commit self-repository workflow caller.');
+            }
       - name: Checkout .github and .agents folders
         if: steps.resolve-host-repo.outputs.target_repo == github.repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          repository: ${{ steps.resolve-host-repo.outputs.target_repo }}
-          ref: ${{ steps.resolve-host-repo.outputs.target_checkout_ref }}
           sparse-checkout: |
             .github
             .agents
@@ -730,17 +740,18 @@ jobs:
           GH_AW_SETUP_AW_CONTEXT: ${{ inputs.aw_context }}
       - name: Set runtime paths
         id: set-runtime-paths
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           GH_AW_RUNNER_TOOL_CACHE: ${{ runner.tool_cache }}
-        run: | # zizmor: ignore[github-env] - runner.tool_cache is set by GitHub Actions, not user input.
-          if [ -z "${RUNNER_TOOL_CACHE:-}" ]; then
-            echo "RUNNER_TOOL_CACHE=${GH_AW_RUNNER_TOOL_CACHE}" >> "$GITHUB_ENV"
-          fi
-          {
-            echo "GH_AW_SAFE_OUTPUTS=${RUNNER_TEMP}/gh-aw/safeoutputs/outputs.jsonl"
-            echo "GH_AW_SAFE_OUTPUTS_CONFIG_PATH=${RUNNER_TEMP}/gh-aw/safeoutputs/config.json"
-            echo "GH_AW_SAFE_OUTPUTS_TOOLS_PATH=${RUNNER_TEMP}/gh-aw/safeoutputs/tools.json"
-          } >> "$GITHUB_OUTPUT"
+        with:
+          script: |
+            if (!process.env.RUNNER_TOOL_CACHE) {
+              core.exportVariable('RUNNER_TOOL_CACHE', process.env.GH_AW_RUNNER_TOOL_CACHE);
+            }
+            const root = `${process.env.RUNNER_TEMP}/gh-aw/safeoutputs`;
+            core.setOutput('GH_AW_SAFE_OUTPUTS', `${root}/outputs.jsonl`);
+            core.setOutput('GH_AW_SAFE_OUTPUTS_CONFIG_PATH', `${root}/config.json`);
+            core.setOutput('GH_AW_SAFE_OUTPUTS_TOOLS_PATH', `${root}/tools.json`);
       - name: Mask OTLP telemetry headers
         run: bash "${RUNNER_TEMP}/gh-aw/actions/mask_otlp_headers.sh"
       - name: Check OTLP telemetry configuration

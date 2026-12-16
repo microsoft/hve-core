@@ -96,34 +96,26 @@ Describe 'Poutine baseline triage and weekly coverage' -Tag 'Unit', 'Poutine' {
             }) | Should -BeNullOrEmpty
     }
 
-    It 'Scopes the marketplace checkout acknowledgment to preparation only' {
+    It 'Needs no marketplace checkout acknowledgment' {
         $exceptions = @($script:PoutineConfig['skip'] | Where-Object {
                 @($_['path']) -contains '.github/workflows/extension-marketplace-publish.yml'
             })
-        $exceptions | Should -HaveCount 1
-        @($exceptions[0].Keys | Sort-Object) | Should -Be @('job', 'path', 'rule')
-        @($exceptions[0]['rule']) | Should -Be @('untrusted_checkout_exec')
-        @($exceptions[0]['path']) | Should -Be @('.github/workflows/extension-marketplace-publish.yml')
-        @($exceptions[0]['job']) | Should -Be @('prepare-publisher')
+        $exceptions | Should -BeNullOrEmpty
     }
 
-    It 'Binds acknowledged publisher preparation to read-only immutable main content' {
+    It 'Binds publisher preparation to read-only immutable main manifests' {
         $document = Get-WorkflowDocument -Name 'extension-marketplace-publish.yml'
         $job = $document['jobs']['prepare-publisher']
         @($job['permissions'].Keys) | Should -Be @('contents')
         $job['permissions']['contents'] | Should -BeExactly 'read'
         $job.Contains('environment') | Should -BeFalse
-        $checkout = Get-NamedJobStep -Document $document -JobName 'prepare-publisher' -StepName 'Checkout protected publisher commit'
-        $checkout['with']['ref'] | Should -BeExactly '${{ needs.validate-inputs.outputs.publisher-digest }}'
-        $checkout['with']['persist-credentials'] | Should -BeFalse
-        $verify = Get-NamedJobStep -Document $document -JobName 'prepare-publisher' -StepName 'Confirm protected publisher checkout'
-        $verify['env']['PUBLISHER_DIGEST'] | Should -BeExactly '${{ needs.validate-inputs.outputs.publisher-digest }}'
-        $verify['run'] | Should -Match 'git rev-parse HEAD'
-        $verify['run'] | Should -Match 'PUBLISHER_DIGEST.*!=.*CHECKOUT_DIGEST'
+        $fetch = Get-NamedJobStep -Document $document -JobName 'prepare-publisher' -StepName 'Fetch protected publisher manifests'
+        $fetch['env']['PUBLISHER_DIGEST'] | Should -BeExactly '${{ needs.validate-inputs.outputs.publisher-digest }}'
+        $fetch['run'] | Should -Match '\?ref=\$PUBLISHER_DIGEST'
         $steps = [string[]]@($job['steps'] | ForEach-Object { $_['name'] })
         $install = @($job['steps'] | Where-Object { $_['run'] -match 'npm ci' })
         $install | Should -HaveCount 1
-        $steps.IndexOf('Confirm protected publisher checkout') | Should -BeLessThan $steps.IndexOf($install[0]['name'])
+        $steps.IndexOf('Fetch protected publisher manifests') | Should -BeLessThan $steps.IndexOf($install[0]['name'])
         $validation = Get-NamedJobStep -Document $document -JobName 'validate-inputs' -StepName 'Validate publication inputs'
         $validation['run'] | Should -Match 'git/ref/heads/main'
         $validation['run'] | Should -Match 'MAIN_TYPE.*!=.*commit'
