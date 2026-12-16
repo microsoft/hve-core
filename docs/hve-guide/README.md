@@ -7,7 +7,7 @@ sidebar_custom_props:
   accessibleName: "Overview: HVE Guide"
 pagination_label: HVE Guide
 author: Microsoft
-ms.date: 2026-10-07
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - hve guide
@@ -19,13 +19,13 @@ estimated_reading_time: 3
 
 ## Overview
 
-The HVE Guide combines two complementary perspectives on AI-assisted engineering: the project lifecycle that defines *what* happens at each stage of delivery, and the role guides that define *how* each team member participates. Together, they provide a complete map of HVE Core tooling organized by both workflow stage and team responsibility.
+The HVE Guide combines two complementary perspectives on AI-assisted engineering: the project lifecycle that defines *what* happens at each stage of delivery, and the role guides that define *how* each team member participates. Together, they provide a map of HVE Core skills, instructions, and guard-isolated subagents organized by both workflow stage and team responsibility.
 
 ## Sections
 
 ### AI-Assisted Project Lifecycle
 
-A 9-stage lifecycle from initial setup through ongoing operations, with AI-assisted tooling at each stage. Every stage maps to specific agents, instructions, and skills that accelerate your work.
+A 9-stage lifecycle from initial setup through ongoing operations, with AI-assisted tooling at each stage. Every stage maps to specific consolidated skills, auto-applied instructions, and guard-isolated subagents.
 
 ```mermaid
 flowchart LR
@@ -46,19 +46,19 @@ flowchart LR
 ```
 
 > [!TIP]
-> [Design Thinking](../design-thinking/using-together.md) can feed into this lifecycle at three exit points. See the [DT-RPI integration guide](../design-thinking/dt-rpi-integration.md) for details.
+> [Design Thinking](../design-thinking/using-together) can feed into this lifecycle at three exit points. See the [DT-RPI integration guide](../design-thinking/dt-rpi-integration) for details.
 
-| Stage   | Name               | Key Tools                                                                                                                      |
-|---------|--------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| Stage 1 | Setup              | hve-core-installer (skill), git-setup                                                                                          |
-| Stage 2 | Discovery          | rpi-research, brd-builder, security-planner, dt-coach, sssc-planner, rai-planner                                               |
-| Stage 3 | Product Definition | prd-builder, requirements-author skill, adr-creation, architecture-diagrams skill, security-planner, sssc-planner, rai-planner |
-| Stage 4 | Decomposition      | functional-planner, backlog-manager                                                                                            |
-| Stage 5 | Sprint Planning    | backlog-manager, backlog-management                                                                                            |
-| Stage 6 | Implementation     | RPI Agent, rpi-plan, rpi-implement, hve-builder, coding-standards                                                              |
-| Stage 7 | Review             | rpi-review, code-review, hve-builder                                                                                           |
-| Stage 8 | Delivery           | pull-request, git-commit, git-merge, backlog-management                                                                        |
-| Stage 9 | Operations         | documentation, hve-builder, incident-response                                                                                  |
+| Stage   | Name               | Key Skills and Instructions                                                                                                                             |
+|---------|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Stage 1 | Setup              | `/hve-setup`, `/git-workflow mode=setup`                                                                                                                |
+| Stage 2 | Discovery          | `/rpi phase=research`, `/requirements`, `/design-thinking`, `/ux-design`, `/security`, `/supply-chain`, `/responsible-ai`, `/privacy`, `/accessibility` |
+| Stage 3 | Product Definition | `/requirements`, `/architecture`, `/data-engineering`, `/security`, `/supply-chain`, `/responsible-ai`, `/privacy`, `/accessibility`                    |
+| Stage 4 | Decomposition      | `/backlog mode=decompose`, `/backlog mode=plan`                                                                                                         |
+| Stage 5 | Sprint Planning    | `/backlog mode=plan`, `/backlog mode=groom`, `/backlog mode=execute`                                                                                    |
+| Stage 6 | Implementation     | `/rpi phase=full`, `/rpi phase=plan`, `/rpi phase=implement`, `/hve-builder`, `/data-science`, coding-standard instructions                             |
+| Stage 7 | Review             | `/rpi phase=review`, `/rpi phase=refine`, `/code-review`, `/hve-builder mode=review`, `/documentation mode=validate`                                    |
+| Stage 8 | Delivery           | `/git-workflow` (`commit`, `merge`, `pr-github`, `pr-ado`, `build-ado`, `gitlab`), `/backlog mode=execute`                                              |
+| Stage 9 | Operations         | `/documentation`, `/hve-builder`, `/investigation`                                                                                                      |
 
 > Cross-cutting: each workflow persists its own durable state, evidence, and
 > handoff artifacts when work must span conversations.
@@ -67,20 +67,20 @@ flowchart LR
 
 ### Role Guides
 
-Nine role-specific guides covering recommended capabilities, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
+Ten role-specific guides covering recommended skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
 
-| Role                     | Primary Stages                              | Guide                                                         |
-|--------------------------|---------------------------------------------|---------------------------------------------------------------|
-| Engineer                 | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Engineer](roles/engineer.md)                                 |
-| TPM                      | Stage 2, Stage 3, Stage 4, Stage 5, Stage 8 | [TPM](roles/tpm.md)                                           |
-| Tech Lead / Architect    | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [Tech Lead](roles/tech-lead.md)                               |
-| Security Architect       | Stage 2, Stage 3, Stage 7, Stage 9          | [Security Architect](roles/security-architect.md)             |
-| Data Scientist           | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Data Scientist](roles/data-scientist.md)                     |
-| SRE / Operations         | Stage 1, Stage 3, Stage 6, Stage 8, Stage 9 | [SRE / Operations](roles/sre-operations.md)                   |
-| Business Program Manager | Stage 2, Stage 3, Stage 4, Stage 5          | [Business Program Manager](roles/business-program-manager.md) |
-| New Contributor          | Stage 1, Stage 2, Stage 6, Stage 7          | [New Contributor](roles/new-contributor.md)                   |
-| UX Designer              | Stage 2, Stage 3, Stage 6, Stage 7          | [UX Designer](roles/ux-designer.md)                           |
-| Utility                  | All                                         | [Utility](roles/utility.md)                                   |
+| Role                     | Primary Stages                              | Guide                                                      |
+|--------------------------|---------------------------------------------|------------------------------------------------------------|
+| Engineer                 | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Engineer](roles/engineer)                                 |
+| TPM                      | Stage 2, Stage 3, Stage 4, Stage 5, Stage 8 | [TPM](roles/tpm)                                           |
+| Tech Lead / Architect    | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [Tech Lead](roles/tech-lead)                               |
+| Security Architect       | Stage 2, Stage 3, Stage 7, Stage 9          | [Security Architect](roles/security-architect)             |
+| Data Scientist           | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Data Scientist](roles/data-scientist)                     |
+| SRE / Operations         | Stage 1, Stage 3, Stage 6, Stage 8, Stage 9 | [SRE / Operations](roles/sre-operations)                   |
+| Business Program Manager | Stage 2, Stage 3, Stage 4, Stage 5          | [Business Program Manager](roles/business-program-manager) |
+| New Contributor          | Stage 1, Stage 2, Stage 6, Stage 7          | [New Contributor](roles/new-contributor)                   |
+| UX Designer              | Stage 2, Stage 3, Stage 6, Stage 7          | [UX Designer](roles/ux-designer)                           |
+| Utility                  | All                                         | [Utility](roles/utility)                                   |
 
 **[Browse All Role Guides →](roles/)**
 

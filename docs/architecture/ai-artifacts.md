@@ -3,7 +3,7 @@ title: AI Artifacts Architecture
 description: Agent, skill, and instruction model for Copilot customizations in the Copilot harness
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - ai artifacts
@@ -88,11 +88,11 @@ Instructions answer the question "what standards apply to this context?" and ens
 Instructions placed at the root of `.github/instructions/` (without a subdirectory) are scoped to the hve-core repository itself and MUST NOT be included in plugin membership. These files govern internal repository concerns (CI/CD workflows, repo-specific conventions) that are not applicable outside the repository. Root-level artifacts are intentionally excluded from artifact selection and plugin composition.
 
 > [!IMPORTANT]
-> Root-level files under `.github/instructions/` (no subdirectory) are repo-specific and never distributed. Files in package subdirectories such as `hve-core/`, `ado/`, and `shared/` are eligible for distribution.
+> Root-level files under `.github/instructions/` are repo-specific and never distributed. Distributable instruction files live under `plugins/<pkg>/instructions/`.
 
 ### Skills
 
-Skills (`.github/skills/<name>/SKILL.md`) package reusable workflows, domain knowledge, and executable utilities. HVE Core also uses them for two jobs: a user-invocable skill is an entry point that runs as a slash command, such as `/rpi-research`, and a shared protocol, such as `disclaimer-language`, lives in a skill that several agents preload.
+Skills (`plugins/<pkg>/skills/<name>/SKILL.md` in HVE Core, or `.github/skills/<name>/SKILL.md` when copied into a consumer repository) package reusable workflows, domain knowledge, and executable utilities. HVE Core also uses them for two jobs: a user-invocable skill is an entry point that runs as a slash command, such as `/rpi`, and a shared protocol lives in a skill that several agents preload.
 
 #### Core Characteristics
 
@@ -105,7 +105,7 @@ Skills (`.github/skills/<name>/SKILL.md`) package reusable workflows, domain kno
 #### Directory Structure (by Convention)
 
 ```text
-.github/skills/{package-id}/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 ├── SKILL.md           # Required entry point with frontmatter
 ├── scripts/
 │   ├── convert.sh     # Bash implementation
@@ -120,9 +120,8 @@ An entry-point skill that only users start:
 
 ```yaml
 ---
-name: git-merge
-description: 'Integrate branches with merge or rebase, resolve conflicts, and push when explicitly authorized'
-argument-hint: 'operation={merge|rebase|rebase-onto} branch=<ref> [onto=<ref>]'
+name: caveman
+description: 'Speak in terse caveman prose while preserving full technical accuracy'
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -147,11 +146,11 @@ user-invocable: false
 
 #### Invocation Fields
 
-| Field                      | Effect                                                                    |
-|----------------------------|---------------------------------------------------------------------------|
-| `argument-hint`            | Shows the arguments a slash command expects                               |
-| `user-invocable`           | `false` hides the slash command for a skill that only agents load         |
-| `disable-model-invocation` | `true` hides the skill from the model, so only its slash command loads it |
+| Field                      | Effect                                                                                                                                                                                                                                                                                                |
+|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `argument-hint`            | Shows the arguments a slash command expects                                                                                                                                                                                                                                                           |
+| `user-invocable`           | `false` hides the slash command for a skill that only agents load                                                                                                                                                                                                                                     |
+| `disable-model-invocation` | `true` hides the skill from `<available_skills>` and blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents, allowing only direct human `/slash` input and `.agent.md` `skills:` preloads (reserved for `investigation` and the 4 opt-in `hve-experimentation` skills) |
 
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Distribution is determined by tracked path and license classification, not skill maturity metadata. See [Plugin Identity](#plugin-identity).
 
@@ -246,40 +245,42 @@ An agent that depends on a path-specific instruction before it touches a matchin
 Skills provide self-contained capabilities through the `SKILL.md` file:
 
 ```text
-.github/skills/{package-id}/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 ├── SKILL.md                    # Entry point documentation
-├── convert.sh                  # Bash implementation
-├── convert.ps1                 # PowerShell implementation
+├── scripts/
+│   ├── convert.sh              # Bash implementation
+│   └── convert.ps1             # PowerShell implementation
 └── examples/
     └── README.md
 ```
 
-The `{package-id}` path segment reflects the conventional organization; artifacts can reside in any subfolder.
+Each focused plugin under `plugins/<pkg>/` uses a flat directory layout with no category subdirectory.
 
 Copilot loads a skill when the user types its slash command, when its description matches the current task, when an agent preloads it, or when an agent activates it by name. A skill takes its input from the user's message. Its `argument-hint` shows the expected arguments, and its body names each input and its default.
 In VS Code, skills installed with the HVE Core plugin carry the plugin name as a prefix, such as `/hve-core:rpi-research`, while skills copied into a project's own `.github/skills` folder appear as `/rpi-research`. The skill's `SKILL.md` documents prerequisites, parameters, and usage patterns. Cross-platform scripts ensure consistent behavior across operating systems.
 
 ## Plugin Identity
 
-Root `plugin.json` is the sole component-membership authority for the `hve-core` plugin and VSIX. `.github/plugin/marketplace.json` contains one relative locator to the repository root and does not repeat membership. The plugin details surface resolves root `README.md` and `LICENSE`; the VSIX keeps `extension/README.md` and `extension/LICENSE` as its separate metadata surface.
+Root `plugin.json` is the sole component-membership authority for the `hve-core` plugin and VSIX. `.github/plugin/marketplace.json` contains a relative locator to the repository root (`.`) for All and one locator per focused plugin (`"source": "./plugins/<pkg>"`), and does not repeat membership. The plugin details surface resolves root `README.md` and `LICENSE`, while the VSIX keeps `extension/README.md` and `extension/LICENSE` as its separate metadata surface.
 
-The one product identity includes every distributable agent, instruction, and skill. Stable and PreRelease use the same manifest membership.
+The one product identity includes every distributable non-experimental agent, instruction, and skill. Stable and PreRelease use the same manifest membership.
 
 ### Deterministic Membership
 
-`npm run plugin:sync` derives manifest membership from tracked canonical paths:
+`npm run plugin:sync` derives manifest membership from tracked flat canonical paths under `plugins/<pkg>/` (excluding opt-in `plugins/experimentation/` from root `plugin.json`):
 
-* `agents/<package>/**/*.agent.md`
-* `instructions/<package>/**/*.instructions.md`
-* `skills/<package>/<skill>/SKILL.md`, unless its top-level license has a noncommercial qualifier
+* `plugins/<pkg>/agents/<name>.agent.md`
+* `plugins/<pkg>/instructions/<name>.instructions.md`
+* `plugins/<pkg>/skills/<skill>/SKILL.md`, unless its top-level license has a noncommercial qualifier
+* `plugins/<pkg>/extensions/<ext>/extension.mjs`
 
-Repository-root artifacts without a package segment are excluded. Paths are unique and ordinal-sorted. The manifest declares a hook only while one ships under the plugin root; the repository ships none today.
+Repository-maintainer-only artifacts under `.github/{agents,instructions,skills,extensions}/` are excluded. Paths are unique and ordinal-sorted. The manifest declares a hook only while one ships under the plugin root, and the repository ships none today.
 
-`npm run plugin:validate` checks manifest drift, one-entry locator parity and containment, declared component coverage, and hooks without modifying files.
+`npm run plugin:validate` checks root and focused manifest drift, each locator's metadata and source containment, declared component coverage, and hooks without modifying files.
 
 ### Direct Outputs
 
-Copilot CLI and VS Code install the plugin directly from the repository root, where `plugin.json` lives. Extension preparation consumes the same manifest and produces one `hve-core` VSIX. The architecture has no package dependencies, package matrix, copied plugin tree, or plugin ZIP.
+Copilot CLI and VS Code install the plugin directly from the repository root (where `plugin.json` lives) or from a focused plugin directory (`plugins/<pkg>/`). Extension preparation consumes root `plugin.json` and produces one `hve-core` VSIX. The architecture has no package dependencies, package matrix, copied plugin tree, or plugin ZIP.
 
 ## Extension Integration
 
@@ -287,13 +288,13 @@ The VS Code extension contributes HVE Core's agents, instructions, and skills to
 
 ### Discovery Mechanism
 
-Copilot discovers these folders in a workspace at any depth, with no settings required:
+In a consumer workspace, Copilot discovers these folders at any depth with no settings required:
 
-* `.github/agents/{package-id}/` for specialized behaviors
-* `.github/instructions/{package-id}/` for technology standards
-* `.github/skills/{package-id}/` for skills and slash commands
+* `.github/agents/` for custom agents and subagents
+* `.github/instructions/` for technology standards
+* `.github/skills/` for skills and slash commands
 
-These paths reflect the conventional directory structure. Plugin and extension membership is controlled by root `plugin.json`, whose declarations are repository-relative `.github/...` paths. Artifacts directly under `.github/{type}/` with no package subdirectory are repo-specific, excluded from plugin membership, and never packaged into extension builds.
+Inside `hve-core`, plugin and extension membership is controlled by root `plugin.json` and focused `plugins/<pkg>/plugin.json` manifests, whose declarations are repository-relative `plugins/<pkg>/...` paths (and plugin-relative paths inside each focused manifest). Artifacts directly under `.github/{agents,instructions,skills,extensions}/` are repo-specific, excluded from plugin membership, and never packaged into extension builds.
 
 Extension preparation writes the manifest's agents, instructions, and skills into the extension's contribution points. VS Code forwards the extension's agents and skills to Copilot sessions, but the extension's instructions may not reach those sessions, so install the plugin when you need HVE Core's instructions.
 
@@ -301,13 +302,13 @@ Stable and PreRelease differ in source ownership, cadence, and version, not comp
 
 ### Extension Identities
 
-HVE Core has one Copilot plugin root at the repository root and one VSIX identity, `ise-hve-essentials.hve-core`. Artifact discovery remains bounded to eligible package-scoped paths under `.github`.
+HVE Core has one root Copilot plugin at the repository root, five focused plugin packages under `plugins/<pkg>/`, and one VSIX identity, `ise-hve-essentials.hve-core`. Artifact discovery remains bounded to eligible flat plugin roots under `plugins/<pkg>/`.
 
 The VS Code extension is prepared with `Prepare-Extension.ps1` and packaged with `Package-Extension.ps1`. Both Stable and PreRelease preparation write the same component set to the single extension manifest and README. No Copilot package assembly step exists.
 
 The plugin ships no hooks. Telemetry is opt-in through the `copilot-otel-metrics` skill, which the user installs and configures deliberately.
 
-For a repository-owned selection, the installer validates chosen component paths against root `plugin.json`. It converts repository-relative manifest declarations to installer form, then copies agents, instructions, and complete distributable skill directories while preserving canonical `.github` target paths; hooks are not copied.
+For a repository-owned selection, the installer validates chosen component paths against root `plugin.json`. It converts repository-relative `plugins/<pkg>/...` manifest declarations to installer form, then copies agents, instructions, and complete distributable skill directories into flat `.github/{agents,instructions,skills}/` target paths. Hooks are not copied.
 
 ### Activation Context
 

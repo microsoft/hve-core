@@ -53,8 +53,9 @@ jobs:
       && needs.resolve-merge.outputs.base-ref == 'release/stable'
       && needs.resolve-merge.outputs.head-repository == github.repository
       && (
-        needs.resolve-merge.outputs.head-ref == 'release-please--branches--release/stable'
+        needs.resolve-merge.outputs.head-ref == 'release-please--branches--release/stable--components--hve-core'
         || startsWith(needs.resolve-merge.outputs.head-ref, 'release-promotion--release-prerelease--to--release-stable--prerelease-v')
+        || needs.resolve-merge.outputs.head-ref == 'release-promotion--main--to--release-stable--bootstrap'
       )
     runs-on: ubuntu-24.04
     permissions:
@@ -73,7 +74,8 @@ jobs:
           EVENT_SHA: ${{ github.sha }}
           HEAD_REF: ${{ needs.resolve-merge.outputs.head-ref }}
           HEAD_REPOSITORY: ${{ needs.resolve-merge.outputs.head-repository }}
-          MANAGED_HEAD: release-please--branches--release/stable
+          BOOTSTRAP_HEAD: release-promotion--main--to--release-stable--bootstrap
+          MANAGED_HEAD: release-please--branches--release/stable--components--hve-core
           MERGED: ${{ needs.resolve-merge.outputs.merged }}
           MERGE_SHA: ${{ needs.resolve-merge.outputs.merge-sha }}
           REPOSITORY: ${{ github.repository }}
@@ -91,6 +93,8 @@ jobs:
           SOURCE_TAG=''
           if [ "$HEAD_REF" = "$MANAGED_HEAD" ]; then
             MODE='managed'
+          elif [ "$HEAD_REF" = "$BOOTSTRAP_HEAD" ]; then
+            MODE='bootstrap'
           elif [[ "$HEAD_REF" =~ ^release-promotion--release-prerelease--to--release-stable--(prerelease-v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             MODE='promotion'
             SOURCE_TAG=${BASH_REMATCH[1]}
@@ -163,8 +167,15 @@ jobs:
             exit 1
           fi
 
-          release_state=$(gh api "/repos/$REPOSITORY/releases/tags/$SOURCE_TAG" \
-            --jq '[.draft, .prerelease, (.published_at != null), .tag_name] | @tsv' 2>/dev/null || true)
+          release_state=$(gh api --paginate --slurp "/repos/$REPOSITORY/releases?per_page=100" |
+            jq -er --arg tag "$SOURCE_TAG" '
+              if type == "array" and length > 0 and all(.[]; type == "array") then
+                [.[][] | select(.tag_name == $tag)] as $matches
+                | select(($matches | length) == 1)
+                | [$matches[0].draft, $matches[0].prerelease, ($matches[0].published_at != null), $matches[0].tag_name]
+                | @tsv
+              else empty end
+            ' 2>/dev/null || true)
           if [ "$release_state" != $'false\ttrue\ttrue\t'"$SOURCE_TAG" ]; then
             echo "::error::$SOURCE_TAG is not a published, non-draft GitHub PreRelease"
             exit 1
@@ -228,6 +239,78 @@ jobs:
           fi
 
           echo "source-sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+      # One-time bootstrap: the first Stable release may promote a main commit
+      # directly, only while no Stable tag exists.
+      - name: Validate bootstrap promotion source and intent
+        id: bootstrap
+        if: ${{ steps.identity.outputs.mode == 'bootstrap' }}
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.resolve-merge.outputs.head-sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ ! "$EVENT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable bootstrap event carries an invalid commit SHA"
+            exit 1
+          fi
+
+          STABLE_TAGS=$(gh api --paginate "/repos/$REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          if [ -n "$STABLE_TAGS" ]; then
+            echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+
+          SOURCE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::main did not resolve to a commit SHA"
+            exit 1
+          fi
+          # The seed anchor comes from main, never from the merged promotion.
+          BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$SOURCE_SHA" \
+            | jq -r '.packages["."]["bootstrap-sha"] // ""')
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::main release-please-config.json carries no bootstrap-sha anchor"
+            exit 1
+          fi
+          SEED_CONTAINMENT=$(gh api "/repos/$REPOSITORY/compare/$BOOTSTRAP_SHA...$HEAD_SHA" --jq '.status')
+          if [ "$SEED_CONTAINMENT" != 'ahead' ] && [ "$SEED_CONTAINMENT" != 'identical' ]; then
+            echo "::error::Bootstrap head $HEAD_SHA does not build on the release/stable seed $BOOTSTRAP_SHA"
+            exit 1
+          fi
+          MERGE_BASE=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+          if [ "$MERGE_BASE" = "$BOOTSTRAP_SHA" ]; then
+            echo "::error::Bootstrap head $HEAD_SHA carries no main commit beyond the seed"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$EVENT_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$EVENT_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable bootstrap candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::Stable bootstrap proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
 
       - name: Validate managed release intent was consumed
         id: managed
@@ -376,18 +459,54 @@ jobs:
             exit 1
           fi
 
-          release_file="$RUNNER_TEMP/managed-release.json"
-          gh api "/repos/$REPOSITORY/releases/tags/$EXPECTED_TAG" > "$release_file"
-          if ! jq -e 'type == "object"' "$release_file" >/dev/null; then
+          release_pages="$RUNNER_TEMP/managed-release-pages.json"
+          if ! gh api --paginate --slurp "/repos/$REPOSITORY/releases?per_page=100" > "$release_pages"; then
+            echo "::error::$EXPECTED_TAG release lookup API failed"
+            exit 1
+          fi
+          if ! jq -e 'type == "array" and length > 0 and all(.[]; type == "array")' "$release_pages" >/dev/null; then
             echo "::error::$EXPECTED_TAG release lookup returned a malformed response"
             exit 1
           fi
-          release_tag=$(jq -er '.tag_name | select(type == "string")' "$release_file")
-          release_target=$(jq -er '.target_commitish | select(type == "string")' "$release_file")
-          release_draft=$(jq -er '.draft | select(type == "boolean") | tostring' "$release_file")
-          release_prerelease=$(jq -er '.prerelease | select(type == "boolean") | tostring' "$release_file")
-          if [ "$release_tag" != "$EXPECTED_TAG" ] || [ "$release_target" != "$EXPECTED_SHA" ]; then
-            echo "::error::$EXPECTED_TAG release does not target managed merge $EXPECTED_SHA"
+          release_matches=$(jq -c --arg tag "$EXPECTED_TAG" '[.[][] | select(.tag_name == $tag)]' "$release_pages") || {
+            echo "::error::$EXPECTED_TAG release lookup returned a malformed response"
+            exit 1
+          }
+          release_match_count=$(printf '%s' "$release_matches" | jq -r 'length')
+          if [ "$release_match_count" -ne 1 ]; then
+            echo "::error::$EXPECTED_TAG release lookup returned match count $release_match_count"
+            exit 1
+          fi
+          release_id=$(printf '%s' "$release_matches" | jq -er '.[0].id | select(type == "number")') || {
+            echo "::error::$EXPECTED_TAG release has an invalid id"
+            exit 1
+          }
+          if [[ ! "$release_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::$EXPECTED_TAG release has an invalid id"
+            exit 1
+          fi
+          release_tag=$(printf '%s' "$release_matches" | jq -er '.[0].tag_name | select(type == "string")') || {
+            echo "::error::$EXPECTED_TAG release has an invalid tag"
+            exit 1
+          }
+          release_target=$(printf '%s' "$release_matches" | jq -er '.[0].target_commitish | select(type == "string")') || {
+            echo "::error::$EXPECTED_TAG release has an invalid target"
+            exit 1
+          }
+          release_draft=$(printf '%s' "$release_matches" | jq -er '.[0].draft | select(type == "boolean") | tostring') || {
+            echo "::error::$EXPECTED_TAG release has an invalid draft state"
+            exit 1
+          }
+          release_prerelease=$(printf '%s' "$release_matches" | jq -er '.[0].prerelease | select(type == "boolean") | tostring') || {
+            echo "::error::$EXPECTED_TAG release has an invalid prerelease state"
+            exit 1
+          }
+          if [ "$release_tag" != "$EXPECTED_TAG" ]; then
+            echo "::error::$EXPECTED_TAG release $release_id identity does not match managed tag"
+            exit 1
+          fi
+          if [ "$release_target" != "$EXPECTED_SHA" ]; then
+            echo "::error::$EXPECTED_TAG release $release_id does not target managed merge $EXPECTED_SHA"
             exit 1
           fi
           if [ "$EXPECTED_CHANNEL" = 'Stable' ] && [ "$release_prerelease" != 'false' ]; then
@@ -407,6 +526,7 @@ jobs:
         id: release-pr
         env:
           PRS_CREATED: ${{ steps.release.outputs.prs_created }}
+          MANAGED_HEAD: release-please--branches--release/stable--components--hve-core
           RELEASE_PR: ${{ steps.release.outputs.pr }}
           VALIDATED_MODE: ${{ needs.validate-trigger.outputs.mode }}
         run: |
@@ -414,12 +534,12 @@ jobs:
           branch=''
           if [ "$PRS_CREATED" = 'true' ]; then
             branch=$(printf '%s' "$RELEASE_PR" | jq -r '.headBranchName // ""')
-            if ! printf '%s' "$branch" | grep -Eq '^release-please--[A-Za-z0-9._/-]+$'; then
-              echo "::error::release-please reported an unexpected preparation branch"
+            if [ "$branch" != "$MANAGED_HEAD" ]; then
+              echo "::error::$branch is not a managed release preparation branch"
               exit 1
             fi
           fi
-          if [ "$VALIDATED_MODE" = 'promotion' ] && [ -z "$branch" ]; then
+          if { [ "$VALIDATED_MODE" = 'promotion' ] || [ "$VALIDATED_MODE" = 'bootstrap' ]; } && [ -z "$branch" ]; then
             echo "::error::release-please prepared no release pull request for the reviewed promotion"
             exit 1
           fi
@@ -451,6 +571,7 @@ jobs:
           ref: ${{ github.sha }}
           sparse-checkout: |
             scripts/release/Set-RepositoryVersion.ps1
+            scripts/plugins/PluginCatalog.psm1
             scripts/plugins/Sync-PluginManifest.ps1
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -462,12 +583,14 @@ jobs:
         id: preparation
         env:
           GH_TOKEN: ${{ github.token }}
+          MANAGED_HEAD: release-please--branches--release/stable--components--hve-core
           RELEASE_BRANCH: ${{ needs.release-please.outputs.release-pr-branch }}
           REPOSITORY: ${{ github.repository }}
           SERVER_URL: ${{ github.server_url }}
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_BRANCH" =~ ^release-please--[A-Za-z0-9._/-]+$ ]]; then
+          # release-please-- branches are accepted only when they equal MANAGED_HEAD.
+          if [ "$RELEASE_BRANCH" != "$MANAGED_HEAD" ]; then
             echo "::error::$RELEASE_BRANCH is not a managed release preparation branch"
             exit 1
           fi
@@ -521,10 +644,10 @@ jobs:
           # and every version field is normalized to the managed release
           # version. Neither step transforms a source ref or records a
           # release candidate.
-          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
-              -RepoRoot "$RELEASE_REPO"
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Set-RepositoryVersion.ps1" \
               -Version "$VERSION" \
+              -RepoRoot "$RELEASE_REPO"
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$RELEASE_REPO"
 
           cd "$RELEASE_REPO"

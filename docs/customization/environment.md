@@ -2,7 +2,7 @@
 title: Environment Customization
 description: Configure DevContainers, VS Code settings, MCP servers, and coding agent environments for your team
 author: Microsoft
-ms.date: 2026-11-23
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - devcontainer
@@ -143,33 +143,33 @@ The workspace sets these editor behaviors:
 
 ### Copilot Discovery
 
-Copilot finds agents under `.github/agents/`, skills under `.github/skills/`, and
-instructions under `.github/instructions/` at any folder depth. A new package
-folder needs no settings for Copilot sessions:
+Repository-maintainer-only rules and tooling live under `.github/`.
+Distributable focused content lives in flat packages under `plugins/<pkg>/` beside each manifest:
 
 ```text
-.github/
-  agents/{package-id}/{name}.agent.md
-  instructions/{package-id}/{name}.instructions.md
-  skills/{package-id}/{skill-name}/SKILL.md
+plugins/
+  {pkg}/plugin.json
+  {pkg}/agents/{name}.agent.md
+  {pkg}/instructions/{name}.instructions.md
+  {pkg}/skills/{skill-name}/SKILL.md
+  {pkg}/extensions/{ext-name}/extension.mjs
 ```
 
 VS Code keeps its list of path-specific instructions for the life of the window.
 After you add or edit instruction files, run **Developer: Reload Window** so new
 chat sessions pick up the change.
 
-This workspace also lists its own `.github` package folders in the
-`chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and
-`chat.agentSkillsLocations` settings for contributors who still use VS Code's
-Local harness, which may not find nested agents and skills without them. HVE
-Core supports only the Copilot harness, as
-[Use the Copilot Harness](../getting-started/install#use-the-copilot-harness)
-explains, so these settings serve as a bridge while contributors switch. They
-are editor-only: VS Code forwards files from those folders to Copilot sessions,
-which already find the folders on their own, and Copilot CLI and the GitHub
-Copilot app do not read them. When you add or rename a package folder, add it to
-the matching setting so Local sessions keep finding it, and list an agent
-package's `subagents` folder as its own entry.
+VS Code's `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, and
+`chat.agentSkillsLocations` serve different component types. Update
+`.vscode/settings.json` when adding a new plugin root.
+These settings do not configure the standalone CLI or desktop Copilot apps.
+To test focused plugins live across VS Code, VS Code Agents App, GitHub Copilot
+App, and Copilot CLI without copying files or modifying manifests, run the
+repository-only `/setup-local-dev` skill or `npm run plugin:local:install -- <plugin>`
+(see [Live Directory Marketplace](../getting-started/methods/cli-plugins#live-directory-marketplace)).
+For one-off CLI checks without installing, use `--plugin-dir` from outside the
+checkout. Shipping or mounting a rule does not establish automatic policy
+application.
 
 In a project that uses HVE Core, settings entries that point at an HVE Core
 clone, such as `../hve-core` or `lib/hve-core`, load HVE Core a second time next
@@ -202,13 +202,13 @@ YAML extension (`redhat.vscode-yaml`) is installed.
 ### Commit Message Instructions
 
 VS Code's commit message generation follows the same conventions file that the
-`/git-commit` skill uses:
+`/git-workflow` skill uses:
 
 ```json
 {
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
-      "file": ".github/skills/hve-core/git-commit/references/commit-message.md"
+      "file": "plugins/delivery/skills/git-workflow/references/commit-message.md"
     }
   ]
 }

@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'npm'
@@ -76,6 +76,10 @@ jobs:
               echo '```text'
               cat typescript-check-output.txt
               echo '```'
+            elif grep -q "No TypeScript sources matched" typescript-check-output.txt; then
+              echo "ℹ️ **Status**: No TypeScript sources matched"
+              echo ""
+              echo "No TypeScript sources matched \`scripts/**/*.mts\` (no-work check)."
             else
               echo "✅ **Status**: Passed"
               echo ""

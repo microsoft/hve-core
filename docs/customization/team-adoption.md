@@ -2,7 +2,7 @@
 title: Team Adoption and Governance
 description: Establish governance practices, naming conventions, onboarding patterns, and change management for team-wide HVE Core adoption
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - governance
@@ -98,12 +98,12 @@ glance. Follow kebab-case patterns throughout.
 
 ### File Naming Patterns
 
-| Artifact Type  | Pattern                                        | Example                               |
-|----------------|------------------------------------------------|---------------------------------------|
-| Instructions   | `{topic}.instructions.md`                      | `python-script.instructions.md`       |
-| Agents         | `{workflow}.agent.md`                          | `code-review.agent.md`                |
-| Skills         | `{skill-name}/SKILL.md`                        | `pr-reference/SKILL.md`               |
-| Manifest paths | Plugin manifest and `docs/plugins/hve-core.md` | `.github/agents/ado/example.agent.md` |
+| Artifact Type  | Pattern                                        | Example                                               |
+|----------------|------------------------------------------------|-------------------------------------------------------|
+| Instructions   | `{topic}.instructions.md`                      | `uv-projects.instructions.md`                         |
+| Agents         | `{workflow}.agent.md`                          | `code-review.agent.md`                                |
+| Skills         | `{skill-name}/SKILL.md`                        | `pr-reference/SKILL.md`                               |
+| Manifest paths | Plugin manifest and `docs/plugins/hve-core.md` | `plugins/delivery/agents/evidence-collector.agent.md` |
 
 ### Namespace IDs
 

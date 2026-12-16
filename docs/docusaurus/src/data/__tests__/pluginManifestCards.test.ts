@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   countPluginComponents,
   loadPackageCards,
+  resolvePluginMaturity,
   summarizePluginComponents,
 } from "../pluginManifestCards";
 import { labelRegistry } from "../labelRegistry";
@@ -24,26 +25,27 @@ interface PluginManifest {
 const catalog = JSON.parse(fs.readFileSync(pluginLocatorPath, "utf-8")) as {
   plugins: Array<{ name: string; source: string; version: string }>;
 };
-const [locator] = catalog.plugins;
-const manifestPath = path.resolve(
-  __dirname,
-  `../../../../../${locator.source}/plugin.json`,
-);
-const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as PluginManifest;
+const repoRoot = path.resolve(path.dirname(pluginLocatorPath), "../..");
+function readManifest(source: string): PluginManifest {
+  return JSON.parse(fs.readFileSync(path.resolve(repoRoot, source, "plugin.json"), "utf-8"));
+}
+const manifest = readManifest(".");
 
 // Independent re-derivation of the component tally so expected values come from
 // the manifest itself rather than from the function under test or a magic number.
 const componentFields = ["agents", "commands", "rules", "skills"];
-const expectedContents = [
-  { field: "agents", kind: "agents", label: "Agents", href: "/docs/reference/agents" },
-  { field: "commands", kind: "prompts", label: "Prompts", href: "/docs/reference/prompts" },
-  { field: "rules", kind: "instructions", label: "Instructions", href: "/docs/reference/instructions" },
-  { field: "skills", kind: "skills", label: "Skills", href: "/docs/reference/skills" },
-].flatMap(({ field, ...definition }) => {
-  const value = manifest[field];
-  const count = typeof value === "string" ? 1 : Array.isArray(value) ? value.length : 0;
-  return count === 0 ? [] : [{ ...definition, count }];
-});
+function expectedContents(entry: PluginManifest) {
+  return [
+    { field: "agents", kind: "agents", label: "Agents", href: "/docs/reference/agents" },
+    { field: "commands", kind: "prompts", label: "Prompts", href: "/docs/reference/prompts" },
+    { field: "rules", kind: "instructions", label: "Instructions", href: "/docs/reference/instructions" },
+    { field: "skills", kind: "skills", label: "Skills", href: "/docs/reference/skills" },
+  ].flatMap(({ field, ...definition }) => {
+    const value = entry[field];
+    const count = typeof value === "string" ? 1 : Array.isArray(value) ? value.length : 0;
+    return count === 0 ? [] : [{ ...definition, count }];
+  });
+}
 
 function expectedComponentCount(entry: PluginManifest): number {
   return componentFields.reduce((total, field) => {
@@ -57,16 +59,21 @@ function expectedComponentCount(entry: PluginManifest): number {
 const packageCards = loadPackageCards(pluginLocatorPath);
 
 describe("loadPackageCards against the canonical plugin manifest", () => {
-  it("derives one stable card from the locator and plugin manifest", () => {
-    expect(packageCards).toEqual([{
-      name: locator.name,
-      title: labelRegistry.hveCore,
-      description: manifest.description,
-      href: `/docs/plugins/${locator.name}`,
-      maturity: labelRegistry.stable,
-      artifacts: expectedComponentCount(manifest),
-      contents: expectedContents,
-    }]);
+  it("derives each package card from its own locator and plugin manifest", () => {
+    expect(packageCards).toEqual(catalog.plugins.map(({ name, source }) => {
+      const local = readManifest(source);
+      return {
+        name,
+        title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
+        description: local.description,
+        href: `/docs/plugins/${name}`,
+        maturity: name === "hve-experimentation"
+          ? labelRegistry.experimental
+          : labelRegistry.stable,
+        artifacts: expectedComponentCount(local),
+        contents: expectedContents(local),
+      };
+    }));
   });
 });
 
@@ -119,7 +126,7 @@ describe("countPluginComponents", () => {
   });
 
   it("summarizes non-empty component kinds in display order", () => {
-    expect(summarizePluginComponents(manifest)).toEqual(expectedContents);
+    expect(summarizePluginComponents(manifest)).toEqual(expectedContents(manifest));
   });
 
   it("omits component kinds with no declared entries", () => {
@@ -132,5 +139,28 @@ describe("countPluginComponents", () => {
       { kind: "agents", label: "Agents", count: 1, href: "/docs/reference/agents" },
       { kind: "skills", label: "Skills", count: 1, href: "/docs/reference/skills" },
     ]);
+  });
+});
+
+describe("resolvePluginMaturity", () => {
+  it("maps hve-experimentation to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-experimentation", { name: "hve-experimentation" }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps plugins declaring an experimental keyword to experimental maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-labs", { keywords: ["hve", "Experimental"] }),
+    ).toBe(labelRegistry.experimental);
+    expect(
+      resolvePluginMaturity("hve-labs", {}, { keywords: ["experimental"] }),
+    ).toBe(labelRegistry.experimental);
+  });
+
+  it("maps standard plugins to stable maturity", () => {
+    expect(
+      resolvePluginMaturity("hve-base", { keywords: ["hve", "rpi"] }),
+    ).toBe(labelRegistry.stable);
   });
 });

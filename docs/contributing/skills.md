@@ -3,7 +3,7 @@ title: Contributing Skills to HVE Core
 description: Requirements and standards for contributing skill packages to hve-core
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - skills
@@ -56,10 +56,10 @@ The following skill types will likely be rejected:
 
 ### Location
 
-Skill files are typically organized in a package subdirectory by convention:
+Distributable skill packages live directly under `plugins/<pkg>/skills/<skill-name>/` using a flat layout with no category subdirectory. Repository-maintainer-only skills live directly under `.github/skills/<skill-name>/`:
 
 ```text
-.github/skills/{package-id}/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 ├── SKILL.md                    # Main skill definition (required)
 ├── SECURITY.md                 # STRIDE model (required for executable runtimes)
 ├── scripts/                    # Executable scripts or Python package entry points (optional)
@@ -79,9 +79,9 @@ Skill files are typically organized in a package subdirectory by convention:
 ```
 
 > [!NOTE]
-> Tracked skills beneath a `.github/skills/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`, unless the skill's top-level license has a noncommercial qualifier.
+> Tracked skills under `plugins/<pkg>/skills/<skill-name>/` are included automatically when `npm run plugin:sync` derives focused `plugins/<pkg>/plugin.json` manifests and root `plugin.json` (excluding opt-in `plugins/experimentation/` and any skill whose top-level license has a noncommercial qualifier). Repository-only contributor skills directly under `.github/skills/<skill-name>/` (such as `setup-local-dev`) stay excluded from plugin manifests and VSIX packaging.
 
-The `scripts/` directory is **optional**. When present, it **MUST** contain at least one PowerShell script for PowerShell or cross-platform skills, and it **SHOULD** contain at least one `.sh` file when a bash implementation is also provided. Python skills may instead package executable modules under `scripts/<package>/__init__.py` and still satisfy the scripts requirement. Skills without scripts are valid and function as documentation-driven knowledge packages.
+The `scripts/` directory is **optional**. When present, it **MUST** contain at least one PowerShell script (and a `.sh` twin for Bash) for PowerShell/cross-platform skills, or executable modules for Python (`scripts/<package>/__init__.py`) or Node.js (`scripts/**/*.mjs`, `.cjs`, or `.js`, paired with `tests/*.test.mjs` unit tests). Skills without scripts are valid and function as documentation-driven knowledge packages.
 
 ### Skill Security Model
 
@@ -145,13 +145,13 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 
 **`disable-model-invocation`** (boolean, optional)
 
-| Property   | Value                                                                                                        |
-|------------|--------------------------------------------------------------------------------------------------------------|
-| Purpose    | Controls whether Copilot automatically loads the skill via semantic matching                                 |
-| Default    | `false`                                                                                                      |
-| When false | Copilot loads the skill automatically when the task description semantically matches the `description` field |
-| When true  | Skill loads only when a user types its `/skill-name` slash command                                           |
-| Use case   | Set `true` for skills with high token cost or niche applicability that should not load automatically         |
+| Property   | Value                                                                                                                                                                             |
+|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                              |
+| Default    | `false`                                                                                                                                                                           |
+| When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                              |
+| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload        |
+| Use case   | Reserve for strictly human-triggered skills (`investigation` and the 4 `hve-experimentation` skills) or internal `.agent.md`-preloaded skills; keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
 
@@ -199,14 +199,17 @@ Recognized metadata fields:
 
 ### Invocation Control Matrix
 
-| `user-invocable` | `disable-model-invocation` | `/` Menu | Semantic Loading | Invocation Method                                                   |
-|------------------|----------------------------|----------|------------------|---------------------------------------------------------------------|
-| `true` (default) | `false` (default)          | Yes      | Yes              | Automatic + manual                                                  |
-| `true`           | `true`                     | Yes      | No               | Manual `/skill-name` only                                           |
-| `false`          | `false`                    | No       | Yes              | Semantic match, `skills:` preload, or activation by name            |
-| `false`          | `true`                     | No       | No               | Neither the `/` menu nor the model loads it; avoid this combination |
+| `user-invocable` | `disable-model-invocation` | `/` Menu | `skill()` / Semantic Loading | Invocation Method                                                                                                   |
+|------------------|----------------------------|----------|------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `true` (default) | `false` (default)          | Yes      | Yes                          | Automatic, `skill()` from parent/coordinator or `general-purpose` subagents, and manual `/skill-name`               |
+| `true`           | `true`                     | Yes      | No (blocked)                 | Direct human `/skill-name` or `.agent.md` `skills:` preload only (`investigation` and opt-in `hve-experimentation`) |
+| `false`          | `false`                    | No       | Yes                          | Semantic match, `skills:` preload, or `skill()` activation by name                                                  |
+| `false`          | `true`                     | No       | No (blocked)                 | Hidden internal skill loaded only via `.agent.md` `skills:` preload; unreachable from `/` or `skill()`              |
 
-In VS Code, plugin installs prefix the plugin name to the slash command, so HVE Core's Research skill appears as `/hve-core:rpi-research`. Skills copied into a project's own `.github/skills` folder appear without the prefix, as `/rpi-research`.
+> [!NOTE]
+> Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it omitted (or `false`) on general core skills. When a `disable-model-invocation: true` skill (such as `investigation`) dispatches a `general-purpose` subagent, pass exact absolute file paths resolved from `<skill-context>` `Base directory` so the subagent reads references via `view` rather than calling `skill()`.
+
+In VS Code, plugin installs prefix the plugin name to the slash command, so HVE Core's RPI skill appears as `/hve-core:rpi` (or `/hve-base:rpi` for `hve-base`). Skills copied into a project's own `.github/skills` folder appear without the prefix, as `/rpi`.
 
 ### Frontmatter Example with Optional Fields
 
@@ -243,9 +246,9 @@ This example demonstrates a skill incorporating third-party content with provena
 
 ## Plugin Manifest Registration
 
-Distributable skills must use the canonical path `.github/skills/<package>/<skill>/SKILL.md`, and the directory name must equal the skill `name`. Skills whose top-level license contains a noncommercial qualifier are not distributed.
+Distributable skills must use the canonical path `plugins/<pkg>/skills/<skill>/SKILL.md`, and the directory name must equal the skill `name`. Skills whose top-level license contains a noncommercial qualifier are not distributed, and opt-in `plugins/experimentation/` skills appear only in `plugins/experimentation/plugin.json`.
 
-Run `npm run plugin:sync` to add the repository-relative `.github/...` skill directory to the `skills` array in root `plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible skill surface changes, then run `npm run plugin:validate`, `npm run validate:skills`, and `npm run docs:generate:check`.
+Run `npm run plugin:sync` to add the repository-relative `plugins/<pkg>/skills/<skill>` directory to the `skills` array in root `plugin.json` and `skills/<skill>` to `plugins/<pkg>/plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible skill surface changes, then run `npm run plugin:validate`, `npm run validate:skills`, and `npm run docs:generate:check`.
 
 ## SKILL.md Content Structure
 
@@ -372,7 +375,7 @@ Verify the dependency is in your PATH...
 
 #### 8. Attribution Footer
 
-Do not add the standard Copilot attribution footer to `SKILL.md`. Skill definition files under `.github/skills/*/SKILL.md` must remain free of the attribution footer, and the footer should be omitted from skill documentation entirely.
+Do not add the standard Copilot attribution footer to `SKILL.md`. Skill definition files under `plugins/*/skills/*/SKILL.md` and `.github/skills/*/SKILL.md` must remain free of the attribution footer, and the footer should be omitted from skill documentation entirely.
 
 ## Script Requirements
 
@@ -389,7 +392,7 @@ Bash scripts MUST:
 * Check for required dependencies
 * Handle platform differences (macOS vs Linux)
 
-See [bash.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/instructions/coding-standards/bash/bash.instructions.md) for complete standards.
+Validate Bash scripts with ShellCheck (`npm run lint:workflows` / repository shell checks) and mirror the behavior of the companion PowerShell script.
 
 ### PowerShell Scripts
 
@@ -402,7 +405,7 @@ PowerShell scripts MUST:
 * Check for required dependencies
 * Use proper error handling
 
-See [powershell.instructions.md](https://github.com/microsoft/hve-core/blob/main/.github/instructions/coding-standards/powershell/powershell.instructions.md) for complete standards.
+Validate PowerShell scripts with PSScriptAnalyzer (`npm run lint:ps`) and Pester (`npm run test:ps`).
 
 ## Unit Testing Requirements
 
@@ -413,7 +416,7 @@ All skill scripts MUST include unit tests that achieve a minimum of 80% code cov
 Place test files in a `tests/` subdirectory within the skill directory:
 
 ```text
-.github/skills/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 └── tests/
     └── <script-name>.Tests.ps1
 ```
@@ -423,7 +426,7 @@ Place test files in a `tests/` subdirectory within the skill directory:
 PowerShell skill scripts require Pester 6.x tests:
 
 * Use `.Tests.ps1` suffix matching the source script name
-* Follow the same conventions as `scripts/tests/` (see [Testing Architecture](../architecture/testing.md))
+* Follow the same conventions as `scripts/tests/` (see [Testing Architecture](../architecture/testing))
 * Pester configuration is defined at `scripts/tests/pester.config.ps1`; co-located skill tests run when their `tests/` directories are included in the Pester run paths (for example via CI or explicit test invocation)
 
 Minimal example:
@@ -444,13 +447,13 @@ Python skill scripts require pytest:
 * Place tests in the `tests/` subdirectory alongside PowerShell tests
 * Configure pytest and ruff in a `pyproject.toml` at the skill root
 * When a Python skill has a `tests/` directory, `[tool.ruff.lint].select` in `pyproject.toml` MUST include `"I"` so isort enforcement is active for test files
-* Commit `uv.lock` alongside `pyproject.toml` at the skill root so Dependabot can resolve and patch Python dependencies under `.github/skills/**`
+* Commit `uv.lock` alongside `pyproject.toml` at the skill root so Dependabot can resolve and patch Python dependencies under `plugins/*/skills/**`
 * `npm run validate:skills` warns when `pyproject.toml` is present without `uv.lock`, and it fails when the validation run is executed with `-WarningsAsErrors`
 * To suppress a pip-audit finding that has no available fix or that the supplier disputes, add a `pip-audit-known-vulnerabilities.txt` file at the skill root, next to `pyproject.toml`
   * The `pip-audit.yml` workflow runs with the skill root as its working directory and reads the file from there, so a file in any other location is ignored
-  * List one vulnerability ID per line (for example `PYSEC-2025-183`); blank lines and lines starting with `#` are skipped, and each remaining ID is passed to pip-audit as `--ignore-vuln`
+  * List one vulnerability ID per line (for example `PYSEC-2025-183`). Blank lines and lines starting with `#` are skipped, and each remaining ID is passed to pip-audit as `--ignore-vuln`
   * Precede each ID with a `#` comment that names the advisory, explains why it is suppressed, and states the condition for removing the entry, such as an upstream fix or a changed disposition
-  * See `.github/skills/experimental/tts-voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
+  * See `plugins/planning/skills/presentation-media-production/scripts/voiceover/pip-audit-known-vulnerabilities.txt` for a worked example
 
 <!-- cspell:ignore conftest mktemp -->
 Do not commit opaque binary test fixtures such as `.pptx` or `.xlsx` files. Binary
@@ -488,6 +491,13 @@ Python skills with a `tests/` directory **MUST** include a fuzz harness for OSSF
 * The harness uses `try: import atheris` to detect availability and degrade gracefully when not installed
 * Validation enforces this convention: builds fail when a Python skill has tests but no fuzz harness
 
+### Node.js Tests
+
+Node.js skill scripts (`.mjs`, `.cjs`, or `.js` under `scripts/`) require `node:test` unit tests:
+
+* Place `*.test.mjs` (or `*.spec.*`) modules under the skill's `tests/` directory so `npm run validate:skills` (`Test-NodeSkillConfig`) and the PR validation `node-tests` lane discover them automatically
+* Prefer Node.js built-in `node:*` modules to avoid adding third-party dependencies
+
 ### Packaging Note
 
 Co-located `tests/` directories are automatically excluded from the VSIX extension package. No additional contributor action is needed.
@@ -496,11 +506,12 @@ Co-located `tests/` directories are automatically excluded from the VSIX extensi
 
 Skills may include scripts in any of these supported languages. Each language has specific tooling and CI expectations.
 
-| Language   | Script Extension | Test Framework | Linter / Analyzer                           | CI Coverage        |
-|------------|------------------|----------------|---------------------------------------------|--------------------|
-| Bash       | `.sh`            | N/A            | shellcheck                                  | Lint only          |
-| PowerShell | `.ps1`           | Pester 6.x     | PSScriptAnalyzer                            | Full (lint + test) |
-| Python     | `.py`            | pytest         | ruff (line-length=88, target-version=py311) | Full (lint + test) |
+| Language   | Script Extension    | Test Framework | Linter / Analyzer                           | CI Coverage        |
+|------------|---------------------|----------------|---------------------------------------------|--------------------|
+| Bash       | `.sh`               | N/A            | shellcheck                                  | Lint only          |
+| Node.js    | `.mjs`/`.cjs`/`.js` | `node:test`    | `validate:skills` (`Test-NodeSkillConfig`)  | Test + coverage    |
+| PowerShell | `.ps1`              | Pester 6.x     | PSScriptAnalyzer                            | Full (lint + test) |
+| Python     | `.py`               | pytest         | ruff (line-length=88, target-version=py311) | Full (lint + test) |
 
 ### Requesting New Language Support
 
@@ -524,16 +535,16 @@ The `examples/` subdirectory **SHOULD** include:
 
 Skill packages are self-contained and relocatable. The skill root directory varies by distribution context:
 
-| Context                         | Skill Root Example                                   |
-|---------------------------------|------------------------------------------------------|
-| In-repo                         | `.github/skills/<package>/<skill>/`                  |
-| Plugin (VS Code or Copilot CLI) | `<plugin-root>/.github/skills/<package>/<skill>/`    |
-| VS Code extension               | `<extension-root>/.github/skills/<package>/<skill>/` |
+| Context                         | Skill Root Example                                                                               |
+|---------------------------------|--------------------------------------------------------------------------------------------------|
+| In-repo                         | `plugins/<pkg>/skills/<skill>/`                                                                  |
+| Plugin (VS Code or Copilot CLI) | `<plugin-root>/skills/<skill>/` (focused) or `<plugin-root>/plugins/<pkg>/skills/<skill>/` (All) |
+| VS Code extension               | `<extension-root>/plugins/<pkg>/skills/<skill>/`                                                 |
 
-A workspace-root path such as `.github/skills/...` resolves against the consumer's workspace, not against the installed plugin or extension. All file references and script paths within a skill must be relative to the skill root, never repo-root-relative.
+A workspace-root path such as `plugins/<pkg>/skills/...` or `.github/skills/...` resolves against the consumer's workspace, not against the installed plugin or extension. All file references and script paths within a skill must be relative to the skill root, never repo-root-relative.
 
-* Use `./scripts/<script-name>.sh` instead of `./.github/skills/<package>/<skill>/scripts/<script-name>.sh`
-* Use `references/<reference-name>.md` instead of `.github/skills/<package>/<skill>/references/<reference-name>.md`
+* Use `./scripts/<script-name>.sh` instead of `./plugins/<pkg>/skills/<skill>/scripts/<script-name>.sh`
+* Use `references/<reference-name>.md` instead of `plugins/<pkg>/skills/<skill>/references/<reference-name>.md`
 * From files in subdirectories (such as `references/`), use `../scripts/` to reach sibling directories
 
 This rule applies to all files in the skill: SKILL.md, reference documents, assets, and code examples in documentation. Repo-root-relative paths break portability and will fail validation.
@@ -605,7 +616,7 @@ Before submitting your skill, verify:
 
 * [ ] `scripts/` directory contains at least one `.ps1` file
 * [ ] PowerShell script passes PSScriptAnalyzer
-* [ ] If bash scripts are included: follows bash.instructions.md
+* [ ] If bash scripts are included: uses strict mode (`set -euo pipefail`) and passes ShellCheck
 * [ ] When both exist, scripts implement equivalent functionality
 * [ ] Help and usage documentation included
 

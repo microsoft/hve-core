@@ -3,7 +3,7 @@ title: BRD & PRD Builders
 description: Twin agents for creating business and product requirements documents through guided Q&A
 sidebar_position: 2
 author: Microsoft
-ms.date: 2026-11-26
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - brd builder
@@ -66,7 +66,7 @@ Both agents support output modes for reviewing document content:
 
 ### Template-Driven Generation
 
-Both agents use templates to structure their output, ensuring consistent section coverage across documents. Both load their canonical templates from the `requirements-author` skill: the BRD Builder uses `.github/skills/project-planning/requirements-author/templates/brd/brd-full.md`, and the PRD Builder uses `.github/skills/project-planning/requirements-author/templates/prd/prd-full.md`.
+Both agents use templates to structure their output, ensuring consistent section coverage across documents. Both load their canonical templates from the `requirements` skill: the BRD Builder uses `plugins/planning/skills/requirements/templates/brd/brd-full.md`, and the PRD Builder uses `plugins/planning/skills/requirements/templates/prd/prd-full.md`.
 
 ### Quality Controls
 
@@ -77,13 +77,13 @@ Both agents use templates to structure their output, ensuring consistent section
 
 ## Key Differences
 
-| Aspect            | BRD Builder                                               | PRD Builder                                               |
-|-------------------|-----------------------------------------------------------|-----------------------------------------------------------|
-| Agent file        | `.github/agents/project-planning/brd-builder.agent.md`    | `.github/agents/project-planning/prd-builder.agent.md`    |
-| Lifecycle         | Three-phase (Discover, Define, Govern)                    | Seven-phase (Assess through Finalize)                     |
-| Template strategy | `requirements-author` skill (`templates/brd/brd-full.md`) | `requirements-author` skill (`templates/prd/prd-full.md`) |
-| Focus             | Business justification and stakeholder scope              | Product specifications with measurable requirements       |
-| Session directory | `.copilot-tracking/brd-sessions/`                         | `.copilot-tracking/prd-sessions/`                         |
+| Aspect            | BRD Builder                                                  | PRD Builder                                                  |
+|-------------------|--------------------------------------------------------------|--------------------------------------------------------------|
+| Skill definition  | `plugins/planning/skills/requirements/SKILL.md` (`mode=brd`) | `plugins/planning/skills/requirements/SKILL.md` (`mode=prd`) |
+| Lifecycle         | Three-phase (Discover, Define, Govern)                       | Seven-phase (Assess through Finalize)                        |
+| Template strategy | `requirements-author` skill (`templates/brd/brd-full.md`)    | `requirements-author` skill (`templates/prd/prd-full.md`)    |
+| Focus             | Business justification and stakeholder scope                 | Product specifications with measurable requirements          |
+| Session directory | `.copilot-tracking/brd-sessions/`                            | `.copilot-tracking/prd-sessions/`                            |
 
 The PRD Builder's longer lifecycle reflects its deeper requirement-building, integration, and validation phases for handling detailed product specifications.
 

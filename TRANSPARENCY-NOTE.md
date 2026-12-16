@@ -2,7 +2,7 @@
 title: "Transparency Note for HVE Core"
 description: "What HVE Core does, how we test it, its limitations, and what you should know before using it with GitHub Copilot."
 author: HVE Core Maintainers
-ms.date: 2026-10-29
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - responsible-ai
@@ -51,15 +51,15 @@ The [agent catalog](docs/reference/agents/README.md) and
 They cover software development, documentation, planning, backlog management,
 Design Thinking, and security, privacy, accessibility, and Responsible AI work.
 
-| What can happen                                                                       | What HVE Core provides                                                                          | What you should do                                                                                         | Learn more                                                                         |
-|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| A plan or review can influence a consequential decision                               | Workflows for recording evidence, assumptions, decisions, and review needs                      | Treat outputs as drafts. Ask a qualified person to check findings and make the final decision              | [Agents](docs/reference/agents/README.md)                                          |
-| An agent can edit files, run commands, or update a tracker                            | Workflow instructions for scope, approval, and delegated tasks                                  | Review the permissions you grant and the changes an agent proposes                                         | [Security model](docs/security/security-model.md)                                  |
-| A tool can send data to an external service                                           | Optional API tools and guidance for configuring them                                            | Check the provider's terms, use limited credentials, and send only data you are authorized to share        | [Skills](docs/reference/skills/README.md)                                          |
-| Saved files or memory can retain sensitive context                                    | Local tracking conventions and workflows that can use Copilot memory                            | Inspect saved content, control access, and remove it when it is no longer needed                           | [Security model](docs/security/security-model.md)                                  |
-| Slides, voice-over, or personas can be mistaken for authentic accounts of real people | Tools for turning authored material into media; customer cards use template-based slide content | Remove identifying details, label synthetic content, check for stereotypes, and review sharing permissions | [Customer Card Render](docs/reference/skills/experimental/customer-card-render.md) |
-| A document, issue, or web page can contain instructions that try to redirect an agent | Some workflows explicitly tell agents to treat imported content as data, not instructions       | Treat external content as untrusted and review tool actions; instruction coverage varies                   | [Security model](docs/security/security-model.md)                                  |
-| The same task can produce different results across models or clients                  | Supported-client guidance and tests for selected workflows                                      | Test with the model, tools, language, and environment you plan to use                                      | [AI artifact architecture](docs/architecture/ai-artifacts.md)                      |
+| What can happen                                                                       | What HVE Core provides                                                                          | What you should do                                                                                         | Learn more                                                    |
+|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| A plan or review can influence a consequential decision                               | Workflows for recording evidence, assumptions, decisions, and review needs                      | Treat outputs as drafts. Ask a qualified person to check findings and make the final decision              | [Agents](docs/reference/agents/README.md)                     |
+| An agent can edit files, run commands, or update a tracker                            | Workflow instructions for scope, approval, and delegated tasks                                  | Review the permissions you grant and the changes an agent proposes                                         | [Security model](docs/security/security-model.md)             |
+| A tool can send data to an external service                                           | Optional API tools and guidance for configuring them                                            | Check the provider's terms, use limited credentials, and send only data you are authorized to share        | [Skills](docs/reference/skills/README.md)                     |
+| Saved files or memory can retain sensitive context                                    | Local tracking conventions and workflows that can use Copilot memory                            | Inspect saved content, control access, and remove it when it is no longer needed                           | [Security model](docs/security/security-model.md)             |
+| Slides, voice-over, or personas can be mistaken for authentic accounts of real people | Tools for turning authored material into media; customer cards use template-based slide content | Remove identifying details, label synthetic content, check for stereotypes, and review sharing permissions | [Design Thinking](docs/reference/skills/design-thinking.md)   |
+| A document, issue, or web page can contain instructions that try to redirect an agent | Some workflows explicitly tell agents to treat imported content as data, not instructions       | Treat external content as untrusted and review tool actions; instruction coverage varies                   | [Security model](docs/security/security-model.md)             |
+| The same task can produce different results across models or clients                  | Supported-client guidance and tests for selected workflows                                      | Test with the model, tools, language, and environment you plan to use                                      | [AI artifact architecture](docs/architecture/ai-artifacts.md) |
 
 ## Intended uses and uses requiring extra care
 
@@ -114,9 +114,9 @@ Your Copilot plan, organization policies, and model-provider terms determine
 how that data is handled.
 
 Optional tools have separate data paths.
-[Mural](docs/reference/skills/experimental/mural.md),
-[Jira](docs/reference/skills/project-planning/jira.md), and
-[GitLab](docs/reference/skills/project-planning/gitlab.md) use configured APIs.
+[Mural](docs/reference/skills/mural.md),
+[Jira (Backlog)](docs/reference/skills/backlog.md), and
+[GitLab (Git Workflow)](docs/reference/skills/git-workflow.md) use configured APIs.
 If you use a Microsoft AI Service covered by Microsoft Product Terms, follow the
 [Code of Conduct for Microsoft AI Services](https://learn.microsoft.com/legal/ai-code-of-conduct).
 That code governs covered services; it is not HVE Core's license or a substitute
@@ -130,11 +130,11 @@ Use the credential storage and permissions documented for each tool.
 HVE Core does not include generative media models. Each media type uses a
 different path:
 
-| Media  | What HVE Core does                                                      | Service used                                                       | What leaves your machine | Learn more                                                                                                                         |
-|--------|-------------------------------------------------------------------------|--------------------------------------------------------------------|--------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Audio  | Turns slide speaker notes into narration, including demo-material video | Azure AI Speech neural voices in the region you configure          | Speaker-notes text       | [TTS Voice-over](docs/reference/skills/experimental/tts-voiceover.md)                                                              |
-| Video  | Combines slide images, screen captures, and narration                   | None; FFmpeg assembles the video locally                           | Nothing                  | [Demo Video](docs/reference/skills/experimental/demo-video.md), [Video to GIF](docs/reference/skills/experimental/video-to-gif.md) |
-| Images | Writes text prompts for simple stick-figure concept sketches            | None; you choose whether to paste a prompt into another image tool | Only what you paste      | [Design Thinking methods](docs/reference/skills/design-thinking/dt-methods.md)                                                     |
+| Media  | What HVE Core does                                                      | Service used                                                       | What leaves your machine | Learn more                                                                              |
+|--------|-------------------------------------------------------------------------|--------------------------------------------------------------------|--------------------------|-----------------------------------------------------------------------------------------|
+| Audio  | Turns slide speaker notes into narration, including demo-material video | Azure AI Speech neural voices in the region you configure          | Speaker-notes text       | [Presentation Media Production](docs/reference/skills/presentation-media-production.md) |
+| Video  | Combines slide images, screen captures, and narration                   | None; FFmpeg assembles the video locally                           | Nothing                  | [Presentation Media Production](docs/reference/skills/presentation-media-production.md) |
+| Images | Writes text prompts for simple stick-figure concept sketches            | None; you choose whether to paste a prompt into another image tool | Only what you paste      | [Design Thinking](docs/reference/skills/design-thinking.md)                             |
 
 For narration:
 
@@ -219,28 +219,34 @@ instructions alone do not prevent prompt injection.
 
 ## How we test changes
 
-Every pull request that changes an HVE Core agent, prompt, instruction, or skill
-runs that artifact through the repository's evaluation pipeline. Results appear
-on the pull request as blocking failures or advisory findings. These checks
-help catch regressions, but they do not guarantee identical behavior across
-every model, host, or use case.
+Every pull request runs repository validation across changed artifacts, scripts,
+documentation, and security policies. These checks help catch structural,
+tooling, and security regressions, though they do not guarantee identical AI
+behavior across every model, host, or use case.
 
 Different checks answer different questions:
 
-| Check                | What it tests                                                                                                                           |
-|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| File checks          | Whether files have the expected structure, metadata, links, and configuration                                                           |
-| Script tests         | Whether covered code paths in the supporting tools behave as expected                                                                   |
-| Vally behavior tests | Whether selected prompts and workflows meet their expected behavior with the configured models and grading rules                        |
-| Planner checks       | Whether the accessibility, Design Thinking, privacy, Responsible AI, security, and SSSC planners follow selected workflow requirements  |
-| Content moderation   | Whether evaluation content raises concerns under the configured safety checks                                                           |
-| Baseline comparisons | Whether selected answers change when HVE Core instructions are added; these comparisons are currently advisory and limited to RPI Agent |
-| Human review         | Whether changes and their test results are suitable for release                                                                         |
+| Check                     | What it tests                                                                                                        |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------|
+| File and schema checks    | Whether artifacts, manifests, frontmatter, links, and configuration meet repository contracts                        |
+| Artifact notice checks    | Whether required skill disclaimers, unchecked review templates, and prompt-injection guards stay intact on every run |
+| Script and runtime tests  | Whether covered PowerShell, Python, Node.js, and documentation code paths behave as expected                         |
+| Security and supply chain | Whether workflows, dependencies, lockfiles, and secrets hygiene comply with repository security gates                |
+| Human review              | Whether changes and their validation results are suitable for release                                                |
 
-Checks that call AI models require CI credentials and do not run on fork pull
-requests. See [Evals in CI](docs/contributing/evals-ci.md) for execution rules,
-coverage, and result reporting. A passing merge check does not mean every
-advisory finding passed.
+The legacy PyTorch and Detoxify ML content-moderation stack is permanently
+retired. That stack existed solely to screen the retired 844-stimulus Vally
+eval transcripts and is replaced by deterministic artifact notice and checkbox
+linting (`npm run lint:artifact-notices`, running read-only on pull requests,
+forks, and merge groups), two-approver CODEOWNERS review, Gitleaks secret
+scanning, and CodeQL analysis.
+
+Legacy Vally behavioral evals, `agent-conformance.yml`, and
+`eval-validation.yml` were retired during repository consolidation pending a
+lean skill-native Vally (`>=0.23.0`) rebuild. Checks that call AI models
+require CI credentials and do not run on fork pull requests. See
+[Evals in CI](docs/contributing/evals-ci.md) for the authentication contract,
+fork-PR policy, and current status.
 
 ## Safeguards and human review
 

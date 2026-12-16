@@ -30,9 +30,26 @@ BeforeAll {
         )
 
         $fixture = New-ExtensionFixtureRepo -Path $Path
-        # The marketplace catalog must not participate in preparation; removing it
-        # makes any surviving catalog read fail loudly instead of passing silently.
+        # Removing the catalog proves that preparation has no catalog dependency.
         Remove-Item -LiteralPath $fixture.CatalogPath -Force
+        $document = @(
+            '---'
+            'title: Fixture Core'
+            'description: Fixture Core durable document'
+            '---'
+            ''
+            'Fixture Core intro paragraph with [opt-in experimentation](hve-experimentation).'
+            ''
+            '## Choose a Plugin'
+            ''
+            'Plugin combination advice that must not reach the extension.'
+            ''
+            '### Canvases'
+            ''
+            'Leaked canvas body marker.'
+            ''
+        ) -join "`n"
+        Set-FixtureFile -Path (Join-Path $fixture.RepoRoot 'docs/plugins/hve-core.md') -Value $document
         if ($null -ne $Manifest) {
             Set-FixtureFile -Path (Join-Path $fixture.RepoRoot 'plugin.json') `
                 -Value (($Manifest | ConvertTo-Json -Depth 8) + "`n")
@@ -53,12 +70,12 @@ BeforeAll {
 
         return [ordered]@{
             name        = 'hve-core'
-            description = 'Manifest fixture description'
+            description = 'Manifest fixture description advertises live canvases and plugin combinations'
             version     = '9.9.9'
-            agents      = @('.github/agents/labs/gamma.agent.md', '.github/agents/core/alpha.agent.md')
-            commands    = @('.github/prompts/core/build.prompt.md')
-            rules       = @('.github/instructions/core/style.instructions.md')
-            skills      = @('.github/skills/labs/probe', '.github/skills/core/toolkit')
+            agents      = @('plugins/base/agents/gamma.agent.md', 'plugins/base/agents/alpha.agent.md')
+            commands    = @('plugins/base/prompts/build.prompt.md')
+            rules       = @('plugins/base/instructions/style.instructions.md')
+            skills      = @('plugins/base/skills/probe', 'plugins/base/skills/toolkit')
             hooks       = '.github/hooks/core/session.json'
         }
     }
@@ -73,7 +90,8 @@ Describe 'Prepare-Extension plugin manifest reading' -Tag 'Unit' {
     }
 
     It 'Reads the manifest as the component authority' {
-        (Get-PluginManifest -Path $script:ManifestPath).description | Should -BeExactly 'Manifest fixture description'
+        (Get-PluginManifest -Path $script:ManifestPath).description |
+            Should -BeExactly 'Manifest fixture description advertises live canvases and plugin combinations'
     }
 
     It 'Throws with the manifest path when the manifest is absent' {
@@ -94,11 +112,11 @@ Describe 'Prepare-Extension component projection' -Tag 'Unit' {
         $script:Components = @(Get-PluginComponent -Manifest ([pscustomobject](Get-PluginManifestFixture)))
     }
 
-    It 'Maps <Field> entries to kind <Kind> under .github' -ForEach @(
-        @{ Field = 'agents'; Kind = 'agent'; Expected = @('.github/agents/labs/gamma.agent.md', '.github/agents/core/alpha.agent.md') }
-        @{ Field = 'commands'; Kind = 'prompt'; Expected = @('.github/prompts/core/build.prompt.md') }
-        @{ Field = 'rules'; Kind = 'instruction'; Expected = @('.github/instructions/core/style.instructions.md') }
-        @{ Field = 'skills'; Kind = 'skill'; Expected = @('.github/skills/labs/probe', '.github/skills/core/toolkit') }
+    It 'Maps <Field> entries to kind <Kind> under plugins' -ForEach @(
+        @{ Field = 'agents'; Kind = 'agent'; Expected = @('plugins/base/agents/gamma.agent.md', 'plugins/base/agents/alpha.agent.md') }
+        @{ Field = 'commands'; Kind = 'prompt'; Expected = @('plugins/base/prompts/build.prompt.md') }
+        @{ Field = 'rules'; Kind = 'instruction'; Expected = @('plugins/base/instructions/style.instructions.md') }
+        @{ Field = 'skills'; Kind = 'skill'; Expected = @('plugins/base/skills/probe', 'plugins/base/skills/toolkit') }
     ) {
         @($script:Components | Where-Object { $_.Kind -eq $Kind } | ForEach-Object { $_.SourcePath }) | Should -Be $Expected
     }
@@ -113,8 +131,8 @@ Describe 'Prepare-Extension component projection' -Tag 'Unit' {
     }
 
     It 'Skips empty manifest fields' {
-        $manifest = [pscustomobject]@{ agents = @('.github/agents/core/alpha.agent.md'); commands = @(); rules = $null; skills = @('') }
-        @(Get-PluginComponent -Manifest $manifest).SourcePath | Should -Be @('.github/agents/core/alpha.agent.md')
+        $manifest = [pscustomobject]@{ agents = @('plugins/base/agents/alpha.agent.md'); commands = @(); rules = $null; skills = @('') }
+        @(Get-PluginComponent -Manifest $manifest).SourcePath | Should -Be @('plugins/base/agents/alpha.agent.md')
     }
 
     It 'Rejects malformed <Field> path <Path>' -ForEach @(
@@ -140,22 +158,22 @@ Describe 'Prepare-Extension contributions' -Tag 'Unit' {
 
     It 'Emits the exact agent contribution inventory sorted by name' {
         @($script:Contributions.Agents.name) | Should -Be @('alpha', 'gamma')
-        @($script:Contributions.Agents.path) | Should -Be @('./.github/agents/core/alpha.agent.md', './.github/agents/labs/gamma.agent.md')
+        @($script:Contributions.Agents.path) | Should -Be @('./plugins/base/agents/alpha.agent.md', './plugins/base/agents/gamma.agent.md')
     }
 
     It 'Emits the exact prompt contribution inventory' {
         @($script:Contributions.Prompts.name) | Should -Be @('build')
-        @($script:Contributions.Prompts.path) | Should -Be @('./.github/prompts/core/build.prompt.md')
+        @($script:Contributions.Prompts.path) | Should -Be @('./plugins/base/prompts/build.prompt.md')
     }
 
     It 'Suffixes instruction contribution names and keeps canonical paths' {
         @($script:Contributions.Instructions.name) | Should -Be @('style-instructions')
-        @($script:Contributions.Instructions.path) | Should -Be @('./.github/instructions/core/style.instructions.md')
+        @($script:Contributions.Instructions.path) | Should -Be @('./plugins/base/instructions/style.instructions.md')
     }
 
     It 'Points skill contributions at the SKILL.md entry file' {
         @($script:Contributions.Skills.name) | Should -Be @('probe', 'toolkit')
-        @($script:Contributions.Skills.path) | Should -Be @('./.github/skills/labs/probe/SKILL.md', './.github/skills/core/toolkit/SKILL.md')
+        @($script:Contributions.Skills.path) | Should -Be @('./plugins/base/skills/probe/SKILL.md', './plugins/base/skills/toolkit/SKILL.md')
     }
 
     It 'Exposes exactly the four VS Code contribution buckets' {
@@ -206,15 +224,20 @@ Describe 'Prepare-Extension one-package preparation' -Tag 'Unit' {
         $script:Result.ErrorMessage | Should -BeExactly ''
         $script:Result.Version | Should -BeExactly '9.9.9'
         $script:Result.AgentCount | Should -Be 2
+        $script:Result.UserInvocableAgentCount | Should -Be 2
+        $script:Result.SubagentCount | Should -Be 0
         $script:Result.PromptCount | Should -Be 1
         $script:Result.InstructionCount | Should -Be 1
         $script:Result.SkillCount | Should -Be 2
     }
 
-    It 'Keeps the single template identity and takes the manifest description' {
+    It 'Keeps the single template identity and derives the extension description' {
         $script:Package.name | Should -BeExactly 'hve-core'
         $script:Package.displayName | Should -BeExactly 'Fixture Core'
-        $script:Package.description | Should -BeExactly 'Manifest fixture description'
+        $script:Package.description |
+            Should -BeExactly 'HVE Core skills, chat agents, prompts, and instructions for GitHub Copilot in VS Code.'
+        $script:Package.description | Should -Not -Match '(?i)canvases'
+        $script:Package.description | Should -Not -Match '(?i)plugin combinations'
     }
 
     It 'Writes every manifest component into the extension contributions' {
@@ -237,11 +260,21 @@ Describe 'Prepare-Extension one-package preparation' -Tag 'Unit' {
         Test-Path -LiteralPath (Join-Path $script:Fixture.ExtensionDirectory 'README.obsolete.md') | Should -BeTrue
     }
 
-    It 'Renders the README from the manifest description and durable document' {
+    It 'Renders the README from the extension description and durable introduction' {
         $readme = Get-Content -LiteralPath (Join-Path $script:Fixture.ExtensionDirectory 'README.md') -Raw
         $readme | Should -Match '(?m)^# Fixture Core$'
-        $readme | Should -Match '(?m)^> Manifest fixture description$'
-        $readme | Should -Match 'Fixture Core intro paragraph\.'
+        $readme |
+            Should -Match '(?m)^> HVE Core skills, chat agents, prompts, and instructions for GitHub Copilot in VS Code\.$'
+        $readme | Should -Match 'Fixture Core intro paragraph'
+        $readme |
+            Should -Match '\[opt-in experimentation\]\(https://github\.com/microsoft/hve-core/blob/main/docs/plugins/hve-experimentation\.md\)'
+    }
+
+    It 'Does not render sections after the first durable level-two heading' {
+        $readme = Get-Content -LiteralPath (Join-Path $script:Fixture.ExtensionDirectory 'README.md') -Raw
+        $readme | Should -Not -Match 'Plugin combination advice that must not reach the extension'
+        $readme | Should -Not -Match 'Leaked canvas body marker'
+        $readme | Should -Not -Match '(?im)^### Canvases\s*$'
     }
 
     It 'Renders artifact tables without a maturity column' {
@@ -255,6 +288,29 @@ Describe 'Prepare-Extension one-package preparation' -Tag 'Unit' {
     It 'Excludes the durable document artifact table' {
         Get-Content -LiteralPath (Join-Path $script:Fixture.ExtensionDirectory 'README.md') -Raw |
             Should -Not -Match 'Durable table that must never reach the extension README'
+    }
+
+    It 'Partitions chat agents from non-user-invocable subagents' {
+        $gammaPath = Join-Path $script:Fixture.RepoRoot 'plugins/base/agents/gamma.agent.md'
+        Set-FixtureFile -Path $gammaPath -Value @'
+---
+name: Gamma Agent
+description: Gamma fixture agent
+user-invocable: false
+---
+
+Fixture body.
+'@
+        $items = @(Get-PluginComponent -Manifest ([pscustomobject](Get-PluginManifestFixture)))
+        $section = New-ExtensionArtifactSection -Items $items -RepoRoot $script:Fixture.RepoRoot
+
+        $section | Should -Match '(?m)^### Subagents \(Non-User-Invocable\)$'
+        $section |
+            Should -Match 'These subagents declare user-invocable: false and are dispatched automatically by skills rather than selected in the Copilot Chat agent picker\.'
+        $section | Should -Match '(?s)### Subagents.*\*\*gamma\*\*.*### Chat Agents'
+        $section | Should -Match '(?s)### Chat Agents.*\*\*alpha\*\*'
+        $section | Should -Not -Match '(?s)### Chat Agents.*\*\*gamma\*\*'
+        Test-AgentUserInvocable -FilePath $gammaPath | Should -BeFalse
     }
 }
 
@@ -341,6 +397,81 @@ Describe 'Prepare-Extension failure and dry-run behavior' -Tag 'Unit' {
         $result = Invoke-PrepareExtension -ExtensionDirectory $script:FailureFixture.ExtensionDirectory -RepoRoot $script:FailureFixture.RepoRoot
         $result.Success | Should -BeFalse
         $result.ErrorMessage | Should -BeExactly "README template not found: $readmeTemplatePath"
+    }
+}
+
+Describe 'Prepare-Extension real repository projection' -Tag 'Unit' {
+    BeforeAll {
+        $script:RealRepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+        $componentPaths = [ordered]@{
+            Skills       = @()
+            Agents       = @()
+            Commands     = @()
+            Instructions = @()
+        }
+        foreach ($owner in @('base', 'delivery', 'planning', 'trust-and-safety')) {
+            $manifestPath = Join-Path $script:RealRepositoryRoot "plugins/$owner/plugin.json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 |
+                ConvertFrom-Json
+            $sourceRoot = "plugins/$owner"
+            $componentPaths.Skills += @($manifest.skills |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                    ForEach-Object { "$sourceRoot/$_" })
+            $componentPaths.Agents += @($manifest.agents |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                    ForEach-Object { "$sourceRoot/$_" })
+            $componentPaths.Commands += @($manifest.commands |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                    ForEach-Object { "$sourceRoot/$_" })
+            $componentPaths.Instructions += @($manifest.rules |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } |
+                    ForEach-Object { "$sourceRoot/$_" })
+        }
+        foreach ($kind in @($componentPaths.Keys)) {
+            $componentPaths[$kind] = @($componentPaths[$kind] |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+                    Sort-Object -Unique)
+        }
+
+        $subagents = @($componentPaths.Agents | Where-Object {
+                $content = Get-Content -LiteralPath (Join-Path $script:RealRepositoryRoot $_) `
+                    -Raw -Encoding utf8
+                $frontmatter = [regex]::Match(
+                    $content,
+                    '(?s)^---\s*\r?\n(.*?)\r?\n---(?:\s*\r?\n|$)'
+                )
+                $frontmatter.Success -and
+                ($frontmatter.Groups[1].Value -match '(?im)^user-invocable:\s*false\s*$')
+            })
+        $script:ExpectedRealProjection = [pscustomobject]@{
+            SkillCount              = @($componentPaths.Skills).Count
+            AgentCount              = @($componentPaths.Agents).Count
+            UserInvocableAgentCount = @($componentPaths.Agents).Count - $subagents.Count
+            SubagentCount           = $subagents.Count
+            InstructionCount        = @($componentPaths.Instructions).Count
+            PromptCount             = @($componentPaths.Commands).Count
+        }
+    }
+
+    It 'Reports the live non-experimental extension inventory' {
+        $result = Invoke-PrepareExtension `
+            -ExtensionDirectory (Join-Path $script:RealRepositoryRoot 'extension') `
+            -RepoRoot $script:RealRepositoryRoot -DryRun
+
+        $result.Success | Should -BeTrue
+        $result.SkillCount | Should -Be $script:ExpectedRealProjection.SkillCount
+        $result.SkillCount | Should -BeGreaterThan 0
+        $result.AgentCount | Should -Be $script:ExpectedRealProjection.AgentCount
+        $result.UserInvocableAgentCount |
+            Should -Be $script:ExpectedRealProjection.UserInvocableAgentCount
+        $result.UserInvocableAgentCount | Should -Be 0
+        $result.SubagentCount | Should -Be $script:ExpectedRealProjection.SubagentCount
+        $result.SubagentCount | Should -BeGreaterThan 0
+        $result.SubagentCount | Should -Be $result.AgentCount
+        $result.InstructionCount | Should -Be $script:ExpectedRealProjection.InstructionCount
+        $result.InstructionCount | Should -BeGreaterThan 0
+        $result.PromptCount | Should -Be $script:ExpectedRealProjection.PromptCount
+        $result.PromptCount | Should -Be 0
     }
 }
 

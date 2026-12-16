@@ -3,7 +3,7 @@ title: Copilot OpenTelemetry Metrics
 description: Capture GitHub Copilot Chat OpenTelemetry signals on your own machine in a local Grafana stack, or across an organization through Azure
 sidebar_position: 11
 author: Microsoft
-ms.date: 2026-12-02
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - opentelemetry
@@ -23,7 +23,7 @@ GitHub Copilot Chat can export traces, metrics, and events over OpenTelemetry. P
 Everything up to [Configuring this for an organization](#configuring-this-for-an-organization) runs on one machine, in two containers, and sends nothing anywhere. You do not need an administrator to try it. The sections after that cover pushing the same configuration to a fleet and collecting it in Azure, which does need one.
 
 :::tip Let the skill do it
-The [`copilot-otel-metrics` skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md) walks this guide for you.
+The [`copilot-otel-metrics` skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md) (in the opt-in `hve-experimentation` plugin) walks this guide for you.
 Invoke it explicitly with `/copilot-otel-metrics`; it does not activate on its own.
 
 It has four modes, and you can name one directly or describe what you want and let it pick:
@@ -244,10 +244,10 @@ The filter decides what is stored. It does not change what the extension emits, 
 
 Two artifacts in this guide are not copy-pasteable. The dashboard is roughly 24 kilobytes of JSON, and the Collector configuration is shown above only as an excerpt. The compose file bind-mounts `./otel-collector-local.yaml`, so the Collector cannot start without the complete file: Docker creates an empty directory at that path instead. Take both from the skill rather than from this page.
 Runnable copies of the compose file, the full Collector configuration, the dashboard, and the helper scripts live in the
-[copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md),
-whose [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples)
-holds [the Collector configuration](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/examples/otel-collector-local.yaml)
-and [the dashboard JSON](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/examples/dashboards/copilot-otel.json)
+[copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md),
+whose [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples)
+holds [the Collector configuration](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/examples/otel-collector-local.yaml)
+and [the dashboard JSON](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/examples/dashboards/copilot-otel.json)
 to import into Grafana. The compose YAML above is the shipped `compose.yaml` without its header comment.
 
 ## Turn on export
@@ -429,7 +429,7 @@ Comparing those last two panels is the most valuable thing on the dashboard. Acr
 
 ## The helper scripts
 
-Five small Python scripts sit beside the dashboard in the skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples). They use only the standard library, so there is nothing to install, and each answers a question this page raises but cannot answer for your machine.
+Five small Python scripts sit beside the dashboard in the skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples). They use only the standard library, so there is nothing to install, and each answers a question this page raises but cannot answer for your machine.
 
 | Script                  | Answers                                                                     |
 |-------------------------|-----------------------------------------------------------------------------|
@@ -664,8 +664,8 @@ To stop exporting, set `github.copilot.chat.otel.enabled` to `false` and reload 
 
 ## Related reading
 
-* The [copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/copilot-otel-metrics/SKILL.md) walks this guide for you and generates the local stack, both dashboards, and the Azure collector and infrastructure templates. It is invoked explicitly and never activates on its own.
-* The skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples) holds runnable copies of everything on this page: the compose file, the Collector configuration, both dashboards, the helper scripts, and the [Azure templates](https://github.com/microsoft/hve-core/tree/main/.github/skills/experimental/copilot-otel-metrics/examples/azure) with their own deploy guide.
+* The [copilot-otel-metrics skill](https://github.com/microsoft/hve-core/blob/main/plugins/experimentation/skills/copilot-otel-metrics/SKILL.md) walks this guide for you and generates the local stack, both dashboards, and the Azure collector and infrastructure templates. It is invoked explicitly and never activates on its own.
+* The skill's [examples directory](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples) holds runnable copies of everything on this page: the compose file, the Collector configuration, both dashboards, the helper scripts, and the [Azure templates](https://github.com/microsoft/hve-core/tree/main/plugins/experimentation/skills/copilot-otel-metrics/examples/azure) with their own deploy guide.
 * [Monitor agent usage with OpenTelemetry](https://code.visualstudio.com/docs/agents/guides/monitoring-agents) is the upstream reference for signal names and settings.
 * [Manage AI settings in enterprise environments](https://code.visualstudio.com/docs/enterprise/ai-settings) documents the managed settings channels in full.
 * [Visualize Azure Monitor data with Grafana](https://learn.microsoft.com/azure/azure-monitor/visualize/visualize-grafana-overview) compares the two Grafana products in Microsoft's own words.

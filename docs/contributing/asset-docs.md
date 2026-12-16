@@ -3,7 +3,7 @@ title: Asset reference documentation
 description: How contributors generate, author, and validate reference pages for agents, instructions, and skills
 sidebar_position: 12
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - asset documentation
@@ -17,29 +17,29 @@ estimated_reading_time: 7
 ---
 
 Every documentable agent, instruction, and skill has a paired page in the
-[Asset Catalog](../reference/README.md). Treat that page as part of the artifact,
+[Asset Catalog](../reference/). Treat that page as part of the artifact,
 not as optional follow-up documentation. The generator keeps source metadata in
 sync, while contributors own the usage guidance that requires human judgment.
 
 ## Which assets require a page
 
-The generator discovers package-scoped assets under `.github/` and creates one
-reference page for each asset. Root-level repo-specific artifacts and files under
-deprecated directories are excluded.
+The generator discovers distributable assets under `plugins/<pkg>/` and creates
+one flat reference page for each asset. Root-level repo-specific artifacts under
+`.github/` and files under deprecated directories are excluded.
 
-| Source asset                                               | Reference page                                 |
-|------------------------------------------------------------|------------------------------------------------|
-| `.github/agents/<path>/<name>.agent.md`                    | `docs/reference/agents/<path>/<name>.md`       |
-| `.github/instructions/<path>/<name>.instructions.md`       | `docs/reference/instructions/<path>/<name>.md` |
-| `.github/skills/<path>/<skill>/SKILL.md` and support files | `docs/reference/skills/<path>/<skill>.md`      |
+| Source asset                                              | Reference page                          |
+|-----------------------------------------------------------|-----------------------------------------|
+| `plugins/<pkg>/agents/<name>.agent.md`                    | `docs/reference/agents/<name>.md`       |
+| `plugins/<pkg>/instructions/<name>.instructions.md`       | `docs/reference/instructions/<name>.md` |
+| `plugins/<pkg>/skills/<skill>/SKILL.md` and support files | `docs/reference/skills/<skill>.md`      |
 
-The generator and validator still recognize a `prompt` kind under `.github/prompts/`, but
-HVE Core no longer accepts prompt files, so no prompt pages exist. A reusable slash
-command is a user-invocable skill and gets a skill page.
+The generator and validator still recognize a `prompt` kind, but HVE Core no
+longer accepts prompt files, so no prompt pages exist. A reusable slash command
+is a user-invocable skill and gets a skill page.
 
-Nested paths are preserved. For example,
-`.github/agents/hve-core/subagents/rpi-researcher.agent.md` maps to
-`docs/reference/agents/hve-core/subagents/rpi-researcher.md`.
+Assets use a flat layout with no category or `subagents/` nesting. For example,
+`plugins/trust-and-safety/agents/security-assessor.agent.md` maps to
+`docs/reference/agents/security-assessor.md`.
 
 ## Know which regions you own
 
@@ -74,7 +74,7 @@ catalog index pages by hand. A later generation run will replace those edits.
 
 Use this sequence whenever you add, change, move, or remove a documentable asset:
 
-1. Edit the source artifact under `.github/`.
+1. Edit the source artifact under `plugins/<pkg>/`.
 2. Run `npm run docs:generate` from the repository root.
 3. Review the generated diff under `docs/reference/`. Confirm new, moved, and
    removed pages match the source change.
@@ -117,7 +117,7 @@ prerequisites, and any confirmation or human-review boundary.
 ### Draft examples with HVE Builder
 
 For user-invocable agents and skills, use the
-[hve-builder](../reference/skills/hve-core/hve-builder.md) authoring path to
+[hve-builder](../reference/skills/hve-builder) authoring path to
 develop and review a representative example while creating or improving the source
 artifact. HVE Builder applies a review pass against its requirements catalog and
 host validation, so the example can reflect reviewed behavior
@@ -127,10 +127,10 @@ Invoke `hve-builder` from Copilot Chat with the target path, the paired referenc
 page, and your requirements. A focused request can use this shape:
 
 ```text
-Use hve-builder in improve mode on .github/agents/<package>/<name>.agent.md and
+Use hve-builder in improve mode on plugins/<pkg>/agents/<name>.agent.md and
 draft one representative usage example. Include the user request, invocation,
 expected output, and success indicators so I can add the verified example to the
-authored Example usage section of docs/reference/agents/<package>/<name>.md.
+authored Example usage section of docs/reference/agents/<name>.md.
 ```
 
 Copy only the reviewed example into the authored tail. Do not ask HVE Builder or

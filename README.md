@@ -2,7 +2,7 @@
 title: HVE Core
 description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - hypervelocity engineering
@@ -35,9 +35,10 @@ The central principle driving HVE Core is **"AI carries the rules, humans keep t
 
 HVE Core provides structured workflow building blocks:
 
-* Agents for specialized tasks such as research, planning, implementation, and review
-* Instructions that apply coding standards automatically
-* Skills that add reusable workflows and tool capabilities, including entry points you run as slash commands
+* Consolidated domain skills that add reusable workflows, slash commands, and tool capabilities (`/rpi`, `/code-review`, `/hve-setup`, `/hve-builder`, and domain skills across delivery, planning, and trust and safety)
+* Guard-isolated specialist subagents invoked by owning skills for read-only security, privacy, Responsible AI, supply-chain, and evidence workflows
+* Eight distributable workflow, documentation, and governance instructions that apply automatically to matching files (`markdown`, `writing-style`, `backlog-guardrails`, `copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `telemetry-overlay`, and `vex-standards`)
+* Interactive canvases (`hve-core-rpi-workflow`, `hve-core-code-review`, and `hve-core-session-log`) bundled in the plugin
 
 > [!CAUTION]
 > HVE Core is a highly opinionated, rapidly evolving agentic SDLC framework. It is best treated as a source of patterns and learning rather than a stable platform, foundation, or production dependency.
@@ -47,15 +48,19 @@ HVE Core provides structured workflow building blocks:
 
 ## Where to Start
 
-1. Install the `hve-core` plugin. In VS Code, run **Chat: Open Customizations**, select **Browse**, add the `microsoft/hve-core` marketplace through **Configure Marketplaces**, and install `hve-core`. In GitHub Copilot CLI, run:
+1. Choose [All (`hve-core`) or core focused plugins](docs/plugins/hve-core.md#choose-a-plugin). All (`hve-core`) includes the four core plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and can be paired with opt-in `hve-experimentation`. Do not combine All with core focused plugins. In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
 
    ```bash
    copilot plugin marketplace add microsoft/hve-core
    copilot plugin install hve-core@hve-core
    ```
 
-2. Open any project and launch GitHub Copilot Chat (`Ctrl+Alt+I`).
-3. Select **RPI Agent** from the agent picker, then describe the task you want to complete.
+2. Open any project and launch GitHub Copilot Chat (`Ctrl+Alt+I`) or Copilot CLI.
+3. Run your first command:
+   * Research a topic: `/rpi phase=research <topic>` in Copilot CLI, or `/hve-core:rpi phase=research <topic>` in VS Code (replace `hve-core` with your focused plugin prefix such as `hve-base` if you installed focused plugins).
+   * Start a full RPI session with the RPI Workflow canvas: `/rpi phase=full <task>` (or `/hve-core:rpi phase=full <task>` in VS Code).
+   * Review local changes or a pull request: `/code-review` (or `/hve-core:code-review` in VS Code).
+   * Install, upgrade, or validate HVE Core in a repository: `/hve-setup` (or `/hve-core:hve-setup` in VS Code).
 
 > [!TIP]
 > Prefer the VS Code Marketplace? Install the
@@ -72,19 +77,20 @@ HVE Core provides structured workflow building blocks:
 
 * New to HVE-Core: Start with [Start Here](docs/getting-started/README.md) to complete your first workflow quickly.
 * Leading a team: Use the [Team Adoption Guide](docs/customization/team-adoption.md) to roll out standards and onboarding.
-* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills.
+* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills, and use `/setup-local-dev` or `npm run plugin:local:*` ([Live Directory Marketplace](docs/getting-started/methods/cli-plugins.md#live-directory-marketplace)) to test local plugin changes live across hosts.
 
 ## Navigate This Repository
 
-| Goal                         | Go here                                                            |
-|------------------------------|--------------------------------------------------------------------|
-| Getting Started              | [docs/getting-started/README.md](docs/getting-started/README.md)   |
-| Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md) |
-| Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                           |
-| Browse docs by topic         | [docs/README.md](docs/README.md)                                   |
-| Explore agents               | [.github/CUSTOM-AGENTS.md](.github/CUSTOM-AGENTS.md)               |
-| Explore instructions         | [.github/instructions/README.md](.github/instructions/README.md)   |
-| Explore skills               | [.github/skills/](.github/skills/)                                 |
+| Goal                         | Go here                                                                        |
+|------------------------------|--------------------------------------------------------------------------------|
+| Getting Started              | [docs/getting-started/README.md](docs/getting-started/README.md)               |
+| Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md)             |
+| Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                                       |
+| Browse docs by topic         | [docs/README.md](docs/README.md)                                               |
+| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)                           |
+| Explore agents               | [docs/reference/agents/README.md](docs/reference/agents/README.md)             |
+| Explore instructions         | [docs/reference/instructions/README.md](docs/reference/instructions/README.md) |
+| Explore skills               | [docs/reference/skills/README.md](docs/reference/skills/README.md)             |
 
 ## Documentation
 
@@ -94,13 +100,13 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 |------------------------------------------------------------------|--------------------------------------------------|
 | [Getting Started](docs/getting-started/README.md)                | Setup and first workflow tutorial                |
 | [HVE Core Identity](docs/getting-started/packages.md)            | Distribution channels and lifecycle disclosure   |
-| [Plugin Inventory](docs/plugins/hve-core.md)                     | One-plugin identity and included capabilities    |
+| [Plugin Inventory](docs/plugins/hve-core.md)                     | Install names and capabilities by topic          |
 | [Package Migration](docs/getting-started/package-migration.md)   | Move from retired distribution identities        |
 | [RPI Workflow](docs/rpi/README.md)                               | Deep dive into Research, Plan, Implement, Review |
 | [RPI Workflow Canvas](docs/rpi/rpi-workflow-canvas.md)           | Follow and steer an RPI session beside the chat  |
 | [Contributing](docs/contributing/README.md)                      | Create custom agents, instructions, and skills   |
-| [Agents Reference](.github/CUSTOM-AGENTS.md)                     | All available agents                             |
-| [Instructions Reference](.github/instructions/README.md)         | All coding instructions                          |
+| [Agents Reference](docs/reference/agents/README.md)              | All available agents                             |
+| [Instructions Reference](docs/reference/instructions/README.md)  | All coding instructions                          |
 | [AI Artifacts Architecture](docs/architecture/ai-artifacts.md)   | Prompt engineering framework and artifact types  |
 | [Validation Standards](docs/contributing/ai-artifacts-common.md) | CI/CD validation pipeline and quality gates      |
 
@@ -108,7 +114,7 @@ Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
 
 We appreciate contributions! Whether you're fixing typos or adding new components:
 
-1. Read our [Contributing Guide](CONTRIBUTING.md).
+1. Read our [Contributing Guide](CONTRIBUTING.md) and [Local Development Setup](CONTRIBUTING.md#local-development-setup) to test focused plugins live from your clone with `/setup-local-dev` or `npm run plugin:local:*`.
 2. Check out [open issues](https://github.com/microsoft/hve-core/issues).
 3. Join the [discussion](https://github.com/microsoft/hve-core/discussions).
 

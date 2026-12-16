@@ -3,7 +3,7 @@ title: RPI Walkthrough
 description: Explore code, features, interfaces, or RPI artifacts through a guided, evidence-linked explanation
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-12
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - rpi walkthrough
@@ -14,38 +14,37 @@ keywords:
 estimated_reading_time: 5
 ---
 
-Use `/rpi-walkthrough` when you want to understand code or an artifact before
-deciding what to change. The walkthrough traces the target first, divides it
-into coherent segments, and explains one segment at a time with links to the
-relevant evidence.
+Use standalone `/rpi phase=walkthrough` whenever you want to understand code, UI flows, or `.copilot-tracking/` artifacts before deciding what to change. In VS Code with a plugin installed, use `/hve-core:rpi phase=walkthrough` (for All) or `/hve-base:rpi phase=walkthrough` (for `hve-base`).
 
-The skill is read-only by default. It records a decisions-and-changes ledger
+Invoke it directly in chat anytime. It inspects the target first, splits it into coherent segments, and explains one segment at a time with navigable links (or delivers all segments at once when requested or running non-interactively).
+
+Walkthrough mode is read-only by default. It records a decisions-and-changes ledger
 only when you make a material decision or request a change during the
 conversation.
 
 ## Start a Walkthrough
 
-Invoke the skill with a target and optional detail level:
+Invoke `/rpi phase=walkthrough` with a target and optional detail level:
 
 ```text
-/rpi-walkthrough target=README.md detail=deep
+/rpi phase=walkthrough target=README.md detail=deep
 ```
 
 You can also use an open or attached file as the target:
 
 ```text
-/rpi-walkthrough detail=normal chat
+/rpi phase=walkthrough detail=normal chat
 ```
 
 The available inputs are:
 
-| Input           | Purpose                                                                          |
-|-----------------|----------------------------------------------------------------------------------|
-| `target=...`    | Select a file, feature, UI or UX area, library, or `.copilot-tracking` artifact  |
-| `detail=brief`  | Focus on purpose, structure, and the main flow                                   |
-| `detail=normal` | Balance the main flow with important implementation details; this is the default |
-| `detail=deep`   | Trace detailed behavior, dependencies, and design rationale                      |
-| `chat`          | Use the current conversation to refine the target and starting point             |
+| Input           | Purpose                                                                         |
+|-----------------|---------------------------------------------------------------------------------|
+| `target=...`    | Select a file, feature, UI or UX area, library, or `.copilot-tracking` artifact |
+| `detail=brief`  | Focus on purpose, structure, and the main flow                                  |
+| `detail=normal` | Balance the main flow with important implementation details (the default)       |
+| `detail=deep`   | Trace detailed behavior, dependencies, and design rationale                     |
+| `chat`          | Use the current conversation to refine the target and starting point            |
 
 When no target can be inferred, the skill asks what you want to explore. When
 several unrelated targets match, it asks you to choose one before continuing.
@@ -105,19 +104,18 @@ request and its disposition without interrupting the remaining explanation.
 
 ## Continue into RPI Work
 
-A walkthrough may use `/rpi-research` to gather external evidence needed for an
-accurate explanation. In a standalone walkthrough, it does not automatically
-continue into downstream RPI work. At closeout, it recommends the smallest
-applicable RPI command when a ledger entry was handed off or still needs further
-work:
+A walkthrough may pull in research evidence needed for an accurate explanation.
+In a standalone walkthrough, it does not automatically continue into downstream
+RPI work. At closeout, it recommends the smallest applicable `/rpi` command
+when a ledger entry was handed off or still needs further work:
 
-| Need                                                       | Recommended command |
-|------------------------------------------------------------|---------------------|
-| A decision depends on missing evidence                     | `/rpi-research`     |
-| A requested change needs a durable implementation strategy | `/rpi-plan`         |
-| A scoped, approved change is ready to apply                | `/rpi-implement`    |
-| Completed work needs acceptance review                     | `/rpi-review`       |
-| Completed work needs subtractive simplification or rework  | `/rpi-refine`       |
+| Need                                                       | Recommended command    |
+|------------------------------------------------------------|------------------------|
+| A decision depends on missing evidence                     | `/rpi phase=research`  |
+| A requested change needs a durable implementation strategy | `/rpi phase=plan`      |
+| A scoped, approved change is ready to apply                | `/rpi phase=implement` |
+| Completed work needs acceptance review                     | `/rpi phase=review`    |
+| Completed work needs subtractive simplification or rework  | `/rpi phase=refine`    |
 
 When an active RPI parent workflow owns continuation, the walkthrough returns
 the ledger and evidence to that parent instead of selecting the next command.
@@ -126,9 +124,9 @@ handoff.
 
 ## Next Steps
 
-* [Understanding the RPI Workflow](./) - Choose the RPI entry surface that owns your next action
-* [Using RPI Together](using-together) - See how RPI lifecycle concepts connect through durable evidence
-* [Context Engineering](context-engineering) - Manage conversation context across longer workflows
+* [Understanding the RPI Workflow](./): Choose the `/rpi` phase that owns your next action
+* [Using RPI Together](using-together): See how RPI lifecycle concepts connect through durable evidence
+* [Context Engineering](context-engineering): Manage conversation context across longer workflows
 
 ---
 

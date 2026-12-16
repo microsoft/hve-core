@@ -84,6 +84,15 @@ Describe 'Release app key governance' -Tag 'Unit' {
                 [string]$environment | Should -BeExactly 'release-governance'
                 continue
             }
+            # A job that calls a reusable workflow cannot set an environment; it may
+            # only hand the key by name to the pinned signer, whose authorize job
+            # reads it inside release-governance (asserted above).
+            if ($job.Value.Contains('uses') -and [string]$job.Value['uses'] -match '^microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@[0-9a-f]{40}$') {
+                [string[]]@($job.Value['secrets'].Keys) | Should -Be @('RELEASE_APP_PRIVATE_KEY')
+                [string]$job.Value['secrets']['RELEASE_APP_PRIVATE_KEY'] | Should -BeExactly '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'
+                ($job.Value['with'] | ConvertTo-Json -Depth 6 -Compress) | Should -Not -Match 'RELEASE_APP_PRIVATE_KEY'
+                continue
+            }
             $environment | Should -BeOfType [System.Collections.IDictionary] -Because "job '$($job.Key)' reads the release app key"
             [string]$environment['name'] | Should -BeExactly 'release-governance'
             $environment['deployment'] | Should -BeFalse

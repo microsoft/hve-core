@@ -27,33 +27,41 @@ BeforeAll {
     function New-PluginFixture {
         <#
         .SYNOPSIS
-            Builds a git-tracked fixture repository with one plugin root.
+            Builds a git-tracked fixture repository with an optional focused manifest.
         #>
         param(
             [string]$Root,
-            [string]$Version = '1.2.3'
+            [string]$Version = '1.2.3',
+            [switch]$WithFocusedPlugin
         )
+
+        $plugins = Join-Path $Root 'plugins'
+        foreach ($relative in @(
+                'alpha/agents/one.agent.md',
+                'alpha/agents/two.agent.md',
+                'alpha/prompts/one.prompt.md',
+                'beta/instructions/one.instructions.md',
+                'alpha/agents/notes.md'
+            )) {
+            $path = Join-Path $plugins $relative
+            New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $path -Value "content for $relative" -Encoding UTF8
+        }
+
+        New-SkillFile -Path (Join-Path $plugins 'alpha/skills/open-skill/SKILL.md') -Name 'open-skill' -License 'MIT'
+        New-SkillFile -Path (Join-Path $plugins 'alpha/skills/unlicensed-skill/SKILL.md') -Name 'unlicensed-skill'
+        New-SkillFile -Path (Join-Path $plugins 'beta/skills/noncommercial-skill/SKILL.md') -Name 'noncommercial-skill' -License 'CC-BY-NC-SA-4.0'
 
         $github = Join-Path $Root '.github'
         foreach ($relative in @(
-                'agents/alpha/one.agent.md',
-                'agents/alpha/subagents/two.agent.md',
                 'agents/root-only.agent.md',
-                'prompts/alpha/one.prompt.md',
                 'prompts/root-only.prompt.md',
-                'instructions/beta/one.instructions.md',
-                'instructions/root-only.instructions.md',
-                'README.md',
-                'agents/alpha/notes.md'
+                'instructions/root-only.instructions.md'
             )) {
             $path = Join-Path $github $relative
             New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
             Set-Content -LiteralPath $path -Value "content for $relative" -Encoding UTF8
         }
-
-        New-SkillFile -Path (Join-Path $github 'skills/alpha/open-skill/SKILL.md') -Name 'open-skill' -License 'MIT'
-        New-SkillFile -Path (Join-Path $github 'skills/alpha/unlicensed-skill/SKILL.md') -Name 'unlicensed-skill'
-        New-SkillFile -Path (Join-Path $github 'skills/beta/noncommercial-skill/SKILL.md') -Name 'noncommercial-skill' -License 'CC-BY-NC-SA-4.0'
         New-SkillFile -Path (Join-Path $github 'skills/root-only/SKILL.md') -Name 'root-only' -License 'MIT'
 
         Set-Content -LiteralPath (Join-Path $Root 'package.json') `
@@ -97,6 +105,13 @@ BeforeAll {
                     keywords    = @('hve', 'agents')
                 }
             )
+        }
+        if ($WithFocusedPlugin) {
+            $metadata = [ordered]@{ name = 'focus'; description = 'Focused plugin'; version = $Version }
+            $source = 'plugins/alpha'
+            Set-Content -LiteralPath (Join-Path $Root $source 'plugin.json') `
+                -Value (ConvertTo-PluginManifestJson -Manifest ($metadata + @{ agents = @('agents/one.agent.md') })) -NoNewline
+            $catalog.plugins = @($metadata + @{ source = "./$source" }) + $catalog.plugins
         }
         Set-Content -LiteralPath $catalogPath -Value (($catalog | ConvertTo-Json -Depth 10) + "`n") -Encoding UTF8 -NoNewline
 
@@ -182,17 +197,18 @@ Describe 'Test-NoncommercialLicense' -Tag 'Unit' {
 Describe 'Get-TrackedPluginFile' -Tag 'Unit' {
     BeforeAll {
         $script:TrackedRoot = New-PluginFixture -Root (Join-Path $TestDrive 'tracked')
-        $untracked = Join-Path $script:TrackedRoot '.github/agents/alpha/untracked.agent.md'
+        $untracked = Join-Path $script:TrackedRoot 'plugins/alpha/agents/untracked.agent.md'
         Set-Content -LiteralPath $untracked -Value 'untracked' -Encoding UTF8
         $script:Tracked = Get-TrackedPluginFile -RepoRoot $script:TrackedRoot
     }
 
-    It 'Returns plugin-root-relative paths' {
-        $script:Tracked | Should -Contain 'agents/alpha/one.agent.md'
+    It 'Returns repository-relative plugin paths' {
+        $script:Tracked | Should -Contain 'plugins/alpha/agents/one.agent.md'
+        $script:Tracked | Should -Not -Contain '.github/agents/root-only.agent.md'
     }
 
     It 'Excludes untracked files' {
-        $script:Tracked | Should -Not -Contain 'agents/alpha/untracked.agent.md'
+        $script:Tracked | Should -Not -Contain 'plugins/alpha/agents/untracked.agent.md'
     }
 }
 
@@ -202,43 +218,43 @@ Describe 'Get-PluginComponentSet' -Tag 'Unit' {
         $script:Components = Get-PluginComponentSet -RepoRoot $script:ClassifyRoot
     }
 
-    It 'Includes package-scoped agents from nested directories' {
+    It 'Includes flat package-scoped agents' {
         $script:Components.agents | Should -Be @(
-            '.github/agents/alpha/one.agent.md',
-            '.github/agents/alpha/subagents/two.agent.md'
+            'plugins/alpha/agents/one.agent.md',
+            'plugins/alpha/agents/two.agent.md'
         )
     }
 
     It 'Includes package-scoped prompts as commands' {
-        $script:Components.commands | Should -Be @('.github/prompts/alpha/one.prompt.md')
+        $script:Components.commands | Should -Be @('plugins/alpha/prompts/one.prompt.md')
     }
 
     It 'Includes package-scoped instructions as rules' {
-        $script:Components.rules | Should -Be @('.github/instructions/beta/one.instructions.md')
+        $script:Components.rules | Should -Be @('plugins/beta/instructions/one.instructions.md')
     }
 
     It 'Includes skill roots whose license permits distribution' {
         $script:Components.skills | Should -Be @(
-            '.github/skills/alpha/open-skill',
-            '.github/skills/alpha/unlicensed-skill'
+            'plugins/alpha/skills/open-skill',
+            'plugins/alpha/skills/unlicensed-skill'
         )
     }
 
     It 'Excludes skills carrying a noncommercial license' {
-        $script:Components.skills | Should -Not -Contain 'skills/beta/noncommercial-skill'
+        $script:Components.skills | Should -Not -Contain 'plugins/beta/skills/noncommercial-skill'
     }
 
     It 'Excludes repository-root <Kind> artifacts' -ForEach @(
-        @{ Kind = 'agent'; Path = 'agents/root-only.agent.md'; Set = 'agents' }
-        @{ Kind = 'prompt'; Path = 'prompts/root-only.prompt.md'; Set = 'commands' }
-        @{ Kind = 'instruction'; Path = 'instructions/root-only.instructions.md'; Set = 'rules' }
-        @{ Kind = 'skill'; Path = 'skills/root-only'; Set = 'skills' }
+        @{ Kind = 'agent'; Path = '.github/agents/root-only.agent.md'; Set = 'agents' }
+        @{ Kind = 'prompt'; Path = '.github/prompts/root-only.prompt.md'; Set = 'commands' }
+        @{ Kind = 'instruction'; Path = '.github/instructions/root-only.instructions.md'; Set = 'rules' }
+        @{ Kind = 'skill'; Path = '.github/skills/root-only'; Set = 'skills' }
     ) {
         $script:Components[$Set] | Should -Not -Contain $Path
     }
 
     It 'Ignores files that match no component convention' {
-        @($script:Components.Values | ForEach-Object { $_ }) | Should -Not -Contain 'agents/alpha/notes.md'
+        @($script:Components.Values | ForEach-Object { $_ }) | Should -Not -Contain 'plugins/alpha/agents/notes.md'
     }
 
     It 'Orders <Set> ordinally without duplicates' -ForEach @(
@@ -416,16 +432,16 @@ Describe 'Invoke-PluginManifestSync failure atomicity' -Tag 'Unit' {
     It 'Rejects a tracked symbolic link before component discovery' {
         $root = New-PluginFixture -Root (Join-Path $TestDrive 'symlink')
         $targetPath = Join-Path $root 'link-target.txt'
-        Set-Content -LiteralPath $targetPath -Value 'agents/alpha/one.agent.md' -Encoding UTF8 -NoNewline
+        Set-Content -LiteralPath $targetPath -Value 'plugins/alpha/agents/one.agent.md' -Encoding UTF8 -NoNewline
         $blob = (& git -C $root hash-object -w $targetPath).Trim()
         Remove-Item -LiteralPath $targetPath -Force
-        & git -C $root update-index --add --cacheinfo 120000 $blob '.github/agents/alpha/link.agent.md'
+        & git -C $root update-index --add --cacheinfo 120000 $blob 'plugins/alpha/agents/link.agent.md'
         $LASTEXITCODE | Should -Be 0
 
         $result = Invoke-PluginManifestSync -RepoRoot $root
 
-        $result.Violations -join "`n" | Should -Match 'symbolic link: agents/alpha/link\.agent\.md'
-        $result.Manifest['agents'] | Should -Not -Contain 'agents/alpha/link.agent.md'
+        $result.Violations -join "`n" | Should -Match 'symbolic link: plugins/alpha/agents/link\.agent\.md'
+        $result.Manifest['agents'] | Should -Not -Contain 'plugins/alpha/agents/link.agent.md'
     }
 }
 
@@ -456,7 +472,7 @@ Describe 'Invoke-PluginManifestSync check mode' -Tag 'Unit' {
 
     It 'Leaves the manifest untouched when drift exists' {
         Set-FixtureManifest -Root $script:CheckRoot -Transform {
-            param($m) $m['agents'] = @('agents/alpha/one.agent.md'); $m
+            param($m) $m['agents'] = @('plugins/alpha/agents/one.agent.md'); $m
         }
         $before = (Get-FileHash $script:CheckManifestPath -Algorithm SHA256).Hash
         Invoke-PluginManifestSync -RepoRoot $script:CheckRoot -Check | Out-Null
@@ -464,15 +480,15 @@ Describe 'Invoke-PluginManifestSync check mode' -Tag 'Unit' {
     }
 
     It 'Names components missing from the committed manifest' {
-        $committed = New-CommittedManifest -Override @{ agents = @('.github/agents/alpha/one.agent.md') }
+        $committed = New-CommittedManifest -Override @{ agents = @('plugins/alpha/agents/one.agent.md') }
         (Compare-PluginManifest -Committed $committed -Expected $script:CheckExpected) -join "`n" |
-            Should -Match 'agents missing 1: \.github/agents/alpha/subagents/two\.agent\.md'
+            Should -Match 'agents missing 1: plugins/alpha/agents/two\.agent\.md'
     }
 
     It 'Names components the committed manifest adds' {
-        $committed = New-CommittedManifest -Override @{ skills = @($script:CheckExpected['skills']) + 'skills/beta/noncommercial-skill' }
+        $committed = New-CommittedManifest -Override @{ skills = @($script:CheckExpected['skills']) + 'plugins/beta/skills/noncommercial-skill' }
         (Compare-PluginManifest -Committed $committed -Expected $script:CheckExpected) -join "`n" |
-            Should -Match 'skills unexpected 1: skills/beta/noncommercial-skill'
+            Should -Match 'skills unexpected 1: plugins/beta/skills/noncommercial-skill'
     }
 
     It 'Detects stale version drift' {
@@ -533,38 +549,24 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
     BeforeAll {
         $script:CatalogRoot = New-PluginFixture -Root (Join-Path $TestDrive 'catalog')
         $script:CatalogManifest = (Invoke-PluginManifestSync -RepoRoot $script:CatalogRoot).Manifest
+        $script:CatalogPath = Join-Path $script:CatalogRoot '.github/plugin/marketplace.json'
+        $script:CatalogBytes = [System.IO.File]::ReadAllBytes($script:CatalogPath)
     }
 
     AfterEach {
-        Set-FixtureCatalog -Root $script:CatalogRoot -Transform {
-            param($c)
-            $c['plugins'] = @(
-                [ordered]@{
-                    name        = 'hve-core'
-                    source      = '.'
-                    description = 'Fixture plugin'
-                    version     = $c['metadata']['version']
-                    author      = [ordered]@{ name = 'Microsoft'; url = 'https://www.microsoft.com' }
-                    homepage    = 'https://github.com/microsoft/hve-core'
-                    repository  = 'https://github.com/microsoft/hve-core'
-                    license     = 'MIT'
-                    keywords    = @('hve', 'agents')
-                }
-            )
-            $c
-        }
+        [System.IO.File]::WriteAllBytes($script:CatalogPath, $script:CatalogBytes)
     }
 
     It 'Accepts one relative locator entry' {
         Get-PluginCatalogViolations -RepoRoot $script:CatalogRoot -Manifest $script:CatalogManifest | Should -HaveCount 0
     }
 
-    It 'Rejects more than one entry' {
+    It 'Rejects an empty catalog' {
         Set-FixtureCatalog -Root $script:CatalogRoot -Transform {
-            param($c) $c['plugins'] = @($c['plugins']) + @([ordered]@{ name = 'extra'; source = '.github'; version = '1.2.3' }); $c
+            param($c) $c.plugins = @(); $c
         }
         (Get-PluginCatalogMetadataViolations -RepoRoot $script:CatalogRoot -Manifest $script:CatalogManifest).Violations -join "`n" |
-            Should -Match 'declares 2 entries'
+            Should -Match 'non-empty array'
     }
 
     It 'Rejects a name that differs from the manifest' {
@@ -590,9 +592,6 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
         (Get-PluginCatalogMetadataViolations -RepoRoot $script:CatalogRoot -Manifest $script:CatalogManifest).Violations -join "`n" |
             Should -Match 'metadata version'
 
-        Set-FixtureCatalog -Root $script:CatalogRoot -Transform {
-            param($c) $c['metadata']['version'] = $script:CatalogManifest['version']; $c
-        }
     }
 
     It 'Rejects duplicated field <Field> that differs from the manifest' -ForEach @(
@@ -613,11 +612,11 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
     }
 
     It 'Rejects retired package recipe field <Field>' -ForEach @(
-        @{ Field = 'agents'; Value = @('agents/alpha/one.agent.md') }
-        @{ Field = 'commands'; Value = @('prompts/alpha/one.prompt.md') }
-        @{ Field = 'rules'; Value = @('instructions/beta/one.instructions.md') }
-        @{ Field = 'skills'; Value = @('skills/alpha/open-skill') }
-        @{ Field = 'extensions'; Value = @('.github/extensions/alpha') }
+        @{ Field = 'agents'; Value = @('plugins/alpha/agents/one.agent.md') }
+        @{ Field = 'commands'; Value = @('plugins/alpha/prompts/one.prompt.md') }
+        @{ Field = 'rules'; Value = @('plugins/beta/instructions/one.instructions.md') }
+        @{ Field = 'skills'; Value = @('plugins/alpha/skills/open-skill') }
+        @{ Field = 'extensions'; Value = @('plugins/base/extensions') }
         @{ Field = 'hooks'; Value = 'hooks/shared/telemetry.json' }
         @{ Field = 'x-hve'; Value = @{ displayName = 'HVE Core' } }
     ) {
@@ -657,7 +656,7 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
     It 'Reports a declared component that does not exist' {
         $manifest = [ordered]@{}
         foreach ($key in $script:CatalogManifest.Keys) { $manifest[$key] = $script:CatalogManifest[$key] }
-        $manifest['agents'] = @('.github/agents/alpha/absent.agent.md')
+        $manifest['agents'] = @('plugins/alpha/agents/absent.agent.md')
 
         (Get-PluginCatalogViolations -RepoRoot $script:CatalogRoot -Manifest $manifest) -join "`n" |
             Should -Match 'agents path does not exist'
@@ -673,8 +672,8 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
     }
 
     It 'Reports a declared component whose <Scenario> link resolves outside the plugin root' -ForEach @(
-        @{ Scenario = 'leaf'; TargetName = 'outside-leaf.agent.md'; TargetIsDirectory = $false; LinkRelative = '.github/agents/alpha/outside.agent.md'; Component = '.github/agents/alpha/outside.agent.md' }
-        @{ Scenario = 'parent'; TargetName = 'outside-parent'; TargetIsDirectory = $true; LinkRelative = '.github/agents/gamma'; Component = '.github/agents/gamma/nested.agent.md' }
+        @{ Scenario = 'leaf'; TargetName = 'outside-leaf.agent.md'; TargetIsDirectory = $false; LinkRelative = 'plugins/alpha/agents/outside.agent.md'; Component = 'plugins/alpha/agents/outside.agent.md' }
+        @{ Scenario = 'parent'; TargetName = 'outside-parent'; TargetIsDirectory = $true; LinkRelative = 'plugins/gamma/agents'; Component = 'plugins/gamma/agents/nested.agent.md' }
     ) {
         $target = Join-Path $TestDrive $TargetName
         if ($TargetIsDirectory) {
@@ -684,6 +683,8 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
         else {
             Set-Content -LiteralPath $target -Value 'outside' -Encoding UTF8
         }
+        $linkParent = Split-Path (Join-Path $script:CatalogRoot $LinkRelative) -Parent
+        New-Item -ItemType Directory -Path $linkParent -Force | Out-Null
         New-Item -ItemType SymbolicLink -Path (Join-Path $script:CatalogRoot $LinkRelative) -Target $target | Out-Null
 
         $manifest = [ordered]@{}
@@ -692,6 +693,99 @@ Describe 'Plugin catalog validation' -Tag 'Unit' {
 
         (Get-PluginCatalogViolations -RepoRoot $script:CatalogRoot -Manifest $manifest) -join "`n" |
             Should -Match 'agents path resolves outside the plugin root'
+    }
+}
+
+Describe 'Multiple catalog sources' -Tag 'Unit' {
+    BeforeAll {
+        $script:MultiRoot = New-PluginFixture -Root (Join-Path $TestDrive 'multi') -WithFocusedPlugin
+        $script:FocusRoot = Join-Path $script:MultiRoot 'plugins/alpha'
+        $script:FocusFile = Join-Path $script:FocusRoot 'plugin.json'
+        $script:FocusBytes = [System.IO.File]::ReadAllBytes($script:FocusFile)
+        $script:FocusCatalog = Join-Path $script:MultiRoot '.github/plugin/marketplace.json'
+        $script:LocatorBytes = [System.IO.File]::ReadAllBytes($script:FocusCatalog)
+        $script:MultiSync = Invoke-PluginManifestSync -RepoRoot $script:MultiRoot
+        New-Item -ItemType Directory -Path (Join-Path $script:FocusRoot 'agents') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $script:FocusRoot 'agents/untracked.agent.md') -Value 'not in git'
+    }
+
+    AfterEach {
+        [System.IO.File]::WriteAllBytes($script:FocusFile, $script:FocusBytes)
+        [System.IO.File]::WriteAllBytes($script:FocusCatalog, $script:LocatorBytes)
+    }
+
+    It 'Syncs All and the focused manifest with the same tracked components' {
+        $script:MultiSync.Changed | Should -BeTrue
+        $script:MultiSync.Violations | Should -HaveCount 0
+        $script:MultiSync.Manifest.agents | Should -Contain 'plugins/alpha/agents/one.agent.md'
+        [System.IO.File]::ReadAllBytes($script:FocusFile) | Should -Not -Be $script:FocusBytes
+        $focused = Get-Content -LiteralPath $script:FocusFile -Raw | ConvertFrom-Json -AsHashtable
+        $focused.agents | Should -Be @('agents/one.agent.md', 'agents/two.agent.md')
+        (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations | Should -HaveCount 0
+    }
+
+    It 'Rejects drift in the focused manifest, not just the root' {
+        Set-FixtureManifest -Root $script:FocusRoot -Transform { param($m) $m.description = 'Stale'; $m }
+        (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations -join "`n" |
+            Should -Match "field 'description' does not match the manifest: plugins/alpha/plugin.json"
+    }
+
+    It 'Rejects <Case> focused membership' -ForEach @(
+        @{ Case = 'untracked'; Paths = @('agents/untracked.agent.md'); Error = 'not a tracked distributable' }
+        @{ Case = 'tracked but ineligible'; Paths = @('agents/notes.md'); Error = 'not a tracked distributable' }
+        @{ Case = 'escaping'; Paths = @('../elsewhere'); Error = 'escapes the plugin root' }
+        @{ Case = 'duplicate'; Paths = @('./agents/one.agent.md', 'agents/one.agent.md'); Error = 'duplicated' }
+    ) {
+        Set-FixtureManifest -Root $script:FocusRoot -Transform { param($m) $m.agents = $Paths; $m }.GetNewClosure()
+        (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations -join "`n" | Should -Match $Error
+    }
+
+    It 'Rejects duplicate names and normalized source aliases' {
+        Set-FixtureCatalog -Root $script:MultiRoot -Transform {
+            param($c) $c.plugins += @{ name = 'FOCUS'; source = 'plugins/./alpha/' }; $c
+        }
+        $violations = (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations -join "`n"
+        $violations | Should -Match 'Duplicate catalog entry name'
+        $violations | Should -Match 'Duplicate catalog entry source'
+    }
+
+    It 'Requires a locator for the root All plugin' {
+        Set-FixtureCatalog -Root $script:MultiRoot -Transform { param($c) $c.plugins = @($c.plugins[0]); $c }
+        (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations -join "`n" |
+            Should -Match 'missing the root plugin locator'
+    }
+
+    It 'Rejects a locator manifest that is not tracked' {
+        & git -C $script:MultiRoot rm --cached --quiet -- 'plugins/alpha/plugin.json'
+        try {
+            (Invoke-PluginManifestSync -RepoRoot $script:MultiRoot -Check).Violations -join "`n" |
+                Should -Match 'not a tracked regular file: plugins/alpha/plugin.json'
+        }
+        finally {
+            & git -C $script:MultiRoot add -- 'plugins/alpha/plugin.json'
+        }
+    }
+
+    It 'Validates a focused plugin declaring an extension container with multiple extensions' {
+        $root = New-PluginFixture -Root (Join-Path $TestDrive 'multi-extensions')
+        $pluginRoot = Join-Path $root 'plugins/hve-base'
+        foreach ($name in @('rpi-workflow', 'session-log', 'code-review')) {
+            $entry = Join-Path $pluginRoot "extensions/$name/extension.mjs"
+            New-Item -ItemType Directory -Path (Split-Path $entry -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $entry -Value '// fixture' -Encoding UTF8
+        }
+        $meta = [ordered]@{ name = 'hve-base'; description = 'Base focused plugin'; version = '1.2.3' }
+        Set-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') `
+            -Value (ConvertTo-PluginManifestJson -Manifest ($meta + @{ extensions = @('extensions') })) -Encoding UTF8 -NoNewline
+        Set-FixtureCatalog -Root $root -Transform {
+            param($c) $c.plugins = @($c.plugins) + @($meta + @{ source = './plugins/hve-base' }); $c
+        }
+        & git -C $root add --all
+
+        $sync = Invoke-PluginManifestSync -RepoRoot $root
+        $sync.Violations | Should -HaveCount 0
+        $sync.Manifest.extensions | Should -Be @('plugins/hve-base/extensions')
+        (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
     }
 }
 
@@ -747,20 +841,22 @@ Describe 'Extension containers' -Tag 'Unit' {
             param([string]$Root)
 
             $root = New-PluginFixture -Root $Root
-            $github = Join-Path $root '.github'
+            $plugins = Join-Path $root 'plugins'
             foreach ($relative in @(
-                    'extensions/alpha/session-log/extension.mjs',
-                    'extensions/alpha/session-log/lib/nested/extension.mjs',
-                    'extensions/alpha/helper/lib.mjs',
-                    'extensions/beta/other/extension.mjs',
-                    'extensions/root-ext/extension.mjs'
+                    'alpha/extensions/session-log/extension.mjs',
+                    'alpha/extensions/session-log/lib/nested/extension.mjs',
+                    'alpha/extensions/helper/lib.mjs',
+                    'beta/extensions/other/extension.mjs'
                 )) {
-                $path = Join-Path $github $relative
+                $path = Join-Path $plugins $relative
                 New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
                 Set-Content -LiteralPath $path -Value '// fixture' -Encoding UTF8
             }
+            $repoOnlyEntry = Join-Path $root '.github/extensions/root-ext/extension.mjs'
+            New-Item -ItemType Directory -Path (Split-Path $repoOnlyEntry -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $repoOnlyEntry -Value '// repository-only fixture' -Encoding UTF8
             & git -C $root add --all
-            $untracked = Join-Path $github 'extensions/gamma/untracked/extension.mjs'
+            $untracked = Join-Path $plugins 'gamma/extensions/untracked/extension.mjs'
             New-Item -ItemType Directory -Path (Split-Path $untracked -Parent) -Force | Out-Null
             Set-Content -LiteralPath $untracked -Value '// untracked' -Encoding UTF8
             return $root
@@ -771,14 +867,14 @@ Describe 'Extension containers' -Tag 'Unit' {
     }
 
     It 'Declares one container per package that holds an extension entry file' {
-        $script:ExtensionComponents.extensions | Should -Be @('.github/extensions/alpha', '.github/extensions/beta')
+        $script:ExtensionComponents.extensions | Should -Be @('plugins/alpha/extensions', 'plugins/beta/extensions')
     }
 
     It 'Excludes unpackaged, nested, and untracked entry files' {
-        $script:ExtensionComponents.extensions | Should -Not -Contain '.github/extensions'
+        $script:ExtensionComponents.extensions | Should -Not -Contain 'plugins'
         $script:ExtensionComponents.extensions | Should -Not -Contain '.github/extensions/root-ext'
-        $script:ExtensionComponents.extensions | Should -Not -Contain '.github/extensions/gamma'
-        $script:ExtensionComponents.extensions | Should -Not -Contain '.github/extensions/alpha/session-log'
+        $script:ExtensionComponents.extensions | Should -Not -Contain 'plugins/gamma/extensions'
+        $script:ExtensionComponents.extensions | Should -Not -Contain 'plugins/alpha/extensions/session-log'
     }
 
     It 'Emits extensions after skills only when containers exist' {
@@ -796,22 +892,22 @@ Describe 'Extension containers' -Tag 'Unit' {
         $first.Changed | Should -BeTrue
 
         $written = Get-Content -LiteralPath (Join-Path $root 'plugin.json') -Raw | ConvertFrom-Json -AsHashtable
-        @($written['extensions']) | Should -Be @('.github/extensions/alpha', '.github/extensions/beta')
+        @($written['extensions']) | Should -Be @('plugins/alpha/extensions', 'plugins/beta/extensions')
 
         (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
         (Invoke-PluginManifestSync -RepoRoot $root).Changed | Should -BeFalse
     }
 
     It 'Names extension containers missing from or added to the committed manifest' {
-        $expected = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @(); extensions = @('.github/extensions/alpha') }
+        $expected = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @(); extensions = @('plugins/alpha/extensions') }
         $missing = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @() }
         (Compare-PluginManifest -Committed $missing -Expected $expected) -join "`n" |
-            Should -Match 'extensions missing 1: \.github/extensions/alpha'
+            Should -Match 'extensions missing 1: plugins/alpha/extensions'
 
         $withoutExtensions = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @() }
-        $extra = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @(); extensions = @('.github/extensions/zeta') }
+        $extra = [ordered]@{ version = '1.2.3'; agents = @(); commands = @(); rules = @(); skills = @(); extensions = @('plugins/zeta/extensions') }
         (Compare-PluginManifest -Committed $extra -Expected $withoutExtensions) -join "`n" |
-            Should -Match 'extensions unexpected 1: \.github/extensions/zeta'
+            Should -Match 'extensions unexpected 1: plugins/zeta/extensions'
     }
 
     It 'Reports no extension drift or coverage calls when neither manifest declares extensions' {
@@ -825,10 +921,10 @@ Describe 'Extension containers' -Tag 'Unit' {
     It 'Reports a declared container without an extension entry file' {
         $root = New-ExtensionFixture -Root (Join-Path $TestDrive 'extensions-empty-container')
         $manifest = (Invoke-PluginManifestSync -RepoRoot $root).Manifest
-        $manifest['extensions'] = @('.github/extensions/alpha/helper')
+        $manifest['extensions'] = @('plugins/alpha/extensions/helper')
 
         Get-PluginComponentCoverageViolations -RepoRoot $root -SourcePath '.' -Manifest $manifest |
-            Should -Match 'extensions path holds no extension folder with extension\.mjs: \.github/extensions/alpha/helper'
+            Should -Match 'extensions path holds no extension folder with extension\.mjs: plugins/alpha/extensions/helper'
     }
 
     It 'Reports a declared container that escapes the plugin root' {
@@ -843,14 +939,14 @@ Describe 'Extension containers' -Tag 'Unit' {
     Context 'Packages without a direct entry file' {
         BeforeAll {
             $root = New-PluginFixture -Root (Join-Path $TestDrive 'extensions-isolated')
-            $github = Join-Path $root '.github'
+            $plugins = Join-Path $root 'plugins'
             foreach ($relative in @(
-                    'extensions/delta/tool/lib.mjs',
-                    'extensions/epsilon/tool/lib/nested/extension.mjs',
-                    'extensions/zeta/one/extension.mjs',
-                    'extensions/zeta/two/extension.mjs'
+                    'delta/extensions/tool/lib.mjs',
+                    'epsilon/extensions/tool/lib/nested/extension.mjs',
+                    'zeta/extensions/one/extension.mjs',
+                    'zeta/extensions/two/extension.mjs'
                 )) {
-                $path = Join-Path $github $relative
+                $path = Join-Path $plugins $relative
                 New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
                 Set-Content -LiteralPath $path -Value '// fixture' -Encoding UTF8
             }
@@ -859,20 +955,48 @@ Describe 'Extension containers' -Tag 'Unit' {
         }
 
         It 'Yields no container for a package holding only a non-entry file' {
-            $script:IsolatedExtensions | Should -Not -Contain '.github/extensions/delta'
+            $script:IsolatedExtensions | Should -Not -Contain 'plugins/delta/extensions'
         }
 
         It 'Yields no container for a package holding only a nested entry file' {
-            $script:IsolatedExtensions | Should -Not -Contain '.github/extensions/epsilon'
+            $script:IsolatedExtensions | Should -Not -Contain 'plugins/epsilon/extensions'
         }
 
         It 'Yields one container for a package holding two extensions' {
-            $script:IsolatedExtensions | Should -BeExactly @('.github/extensions/zeta')
+            $script:IsolatedExtensions | Should -BeExactly @('plugins/zeta/extensions')
         }
     }
 }
 
 Describe 'Committed repository manifest' -Tag 'Unit' {
+    It 'Ships the same components through each independent topic and All' -Tag 'Marketplace' {
+        $catalog = Get-PluginCatalog -RepoRoot $script:RepositoryRoot
+        $all = Get-PluginComponentSet -RepoRoot $script:RepositoryRoot
+        $rootManifest = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'plugin.json') -Raw | ConvertFrom-Json -AsHashtable
+        $topics = @($catalog.Entries | Where-Object { $_.Source -ne '.' })
+        $topics | Should -HaveCount 5
+        foreach ($topic in $topics) {
+            $local = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot $topic.ManifestPath) -Raw | ConvertFrom-Json -AsHashtable
+            $local.skills.Count | Should -BeGreaterThan 0
+            $isOptIn = Test-OptInPlugin -Source $topic.Source -Locator $topic.Locator
+            foreach ($kind in $all.Keys) {
+                $expected = @($all[$kind] | Where-Object { $_.StartsWith("$($topic.Source)/", [StringComparison]::Ordinal) } |
+                    ForEach-Object { $_.Substring($topic.Source.Length + 1) })
+                @($local[$kind] | Where-Object { $_ } | Sort-Object) -join "`n" |
+                    Should -BeExactly (@($expected | Sort-Object) -join "`n")
+
+                $rootExpected = @($rootManifest[$kind] | Where-Object { $_ -and $_.StartsWith("$($topic.Source)/", [StringComparison]::Ordinal) })
+                if ($isOptIn) {
+                    $rootExpected | Should -BeNullOrEmpty
+                }
+                else {
+                    @($rootExpected | ForEach-Object { $_.Substring($topic.Source.Length + 1) } | Sort-Object) -join "`n" |
+                        Should -BeExactly (@($expected | Sort-Object) -join "`n")
+                }
+            }
+        }
+    }
+
     It 'Passes check mode without drift, catalog violations, or retired hooks' {
         Test-Path -LiteralPath (Join-Path $script:RepositoryRoot '.github/hooks') | Should -BeFalse
 
@@ -884,8 +1008,163 @@ Describe 'Committed repository manifest' -Tag 'Unit' {
         $result.Violations -join "`n" | Should -BeExactly ''
     }
 
-    It 'Excludes the tracked noncommercial skill' {
-        (Get-PluginComponentSet -RepoRoot $script:RepositoryRoot).skills |
-            Should -Not -Contain '.github/skills/security/owasp-docker'
+    It 'Includes no tracked skill carrying a noncommercial license in plugin.json' {
+        $committed = Get-Content -LiteralPath (Join-Path $script:RepositoryRoot 'plugin.json') -Raw |
+            ConvertFrom-Json -AsHashtable
+        $committedSkills = @($committed.skills)
+        $committedSkills.Count | Should -BeGreaterThan 0
+
+        $noncommercial = @(foreach ($skillDir in $committedSkills) {
+                $skillMd = Join-Path $script:RepositoryRoot $skillDir 'SKILL.md'
+                $license = Get-SkillLicense -Path $skillMd
+                if (Test-NoncommercialLicense -License $license) {
+                    "$skillDir ($license)"
+                }
+            })
+        $noncommercial | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Managed focused plugin auto-sync and opt-in exclusion' -Tag 'Unit' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot '../../extension/Prepare-Extension.ps1')
+
+        function New-ManagedPluginsFixture {
+            param([string]$Root)
+
+            $repo = New-PluginFixture -Root $Root -Version '2.0.0'
+            $corePkg = Join-Path $repo 'plugins/sample'
+            foreach ($relative in @(
+                    'agents/core.agent.md',
+                    'instructions/core.instructions.md',
+                    'extensions/canvas/extension.mjs'
+                )) {
+                $path = Join-Path $corePkg $relative
+                New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+                Set-Content -LiteralPath $path -Value "content for $relative" -Encoding UTF8
+            }
+            New-SkillFile -Path (Join-Path $corePkg 'skills/core-skill/SKILL.md') -Name 'core-skill' -License 'MIT'
+
+            $expPkg = Join-Path $repo 'plugins/experimentation'
+            $expAgent = Join-Path $expPkg 'agents/lab.agent.md'
+            New-Item -ItemType Directory -Path (Split-Path $expAgent -Parent) -Force | Out-Null
+            Set-Content -LiteralPath $expAgent -Value 'experimental agent' -Encoding UTF8
+            New-SkillFile -Path (Join-Path $expPkg 'skills/lab-skill/SKILL.md') -Name 'lab-skill' -License 'MIT'
+            New-SkillFile -Path (Join-Path $expPkg 'skills/nc-skill/SKILL.md') -Name 'nc-skill' -License 'CC-BY-NC-SA-4.0'
+
+            # Seed stale focused manifests to verify auto-sync replaces metadata, version, and components.
+            Set-Content -LiteralPath (Join-Path $corePkg 'plugin.json') `
+                -Value (ConvertTo-PluginManifestJson -Manifest ([ordered]@{ name = 'hve-sample'; description = 'Old'; version = '0.0.1'; skills = @() })) `
+                -Encoding UTF8 -NoNewline
+            Set-Content -LiteralPath (Join-Path $expPkg 'plugin.json') `
+                -Value (ConvertTo-PluginManifestJson -Manifest ([ordered]@{ name = 'hve-experimentation'; description = 'Old exp'; version = '0.0.1'; skills = @() })) `
+                -Encoding UTF8 -NoNewline
+
+            Set-FixtureCatalog -Root $repo -Transform {
+                param($c)
+                $c['plugins'] = @($c['plugins']) + @(
+                    [ordered]@{
+                        name        = 'hve-sample'
+                        source      = './plugins/sample'
+                        description = 'Sample focused plugin'
+                        version     = '2.0.0'
+                        author      = [ordered]@{ name = 'Microsoft'; url = 'https://www.microsoft.com' }
+                        homepage    = 'https://github.com/microsoft/hve-core'
+                        repository  = 'https://github.com/microsoft/hve-core'
+                        license     = 'MIT'
+                        keywords    = @('hve', 'sample')
+                    },
+                    [ordered]@{
+                        name        = 'hve-experimentation'
+                        source      = './plugins/experimentation'
+                        description = 'Experimental opt-in skills'
+                        version     = '2.0.0'
+                        author      = [ordered]@{ name = 'Microsoft'; url = 'https://www.microsoft.com' }
+                        homepage    = 'https://github.com/microsoft/hve-core'
+                        repository  = 'https://github.com/microsoft/hve-core'
+                        license     = 'MIT'
+                        keywords    = @('hve', 'experimental', 'opt-in')
+                    }
+                )
+                $c
+            }
+
+            & git -C $repo add --all
+            return $repo
+        }
+    }
+
+    It 'Auto-syncs focused plugin manifests from marketplace metadata and tracked files' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-autosync')
+
+        $sync = Invoke-PluginManifestSync -RepoRoot $root
+        $sync.Violations | Should -HaveCount 0
+        $sync.Changed | Should -BeTrue
+
+        $sampleManifest = Get-Content -LiteralPath (Join-Path $root 'plugins/sample/plugin.json') -Raw | ConvertFrom-Json -AsHashtable
+        $sampleManifest['name'] | Should -BeExactly 'hve-sample'
+        $sampleManifest['description'] | Should -BeExactly 'Sample focused plugin'
+        $sampleManifest['version'] | Should -BeExactly '2.0.0'
+        $sampleManifest['agents'] | Should -Be @('agents/core.agent.md')
+        $sampleManifest['rules'] | Should -Be @('instructions/core.instructions.md')
+        $sampleManifest['skills'] | Should -Be @('skills/core-skill')
+        $sampleManifest['extensions'] | Should -Be @('extensions')
+        $sampleManifest.Contains('commands') | Should -BeFalse
+
+        # Non-opt-in focused plugin components remain included in root All.
+        $sync.Manifest['skills'] | Should -Contain 'plugins/sample/skills/core-skill'
+
+        # Second sync is idempotent and check mode passes.
+        (Invoke-PluginManifestSync -RepoRoot $root).Changed | Should -BeFalse
+        (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
+    }
+
+    It 'Excludes opt-in experimentation plugin from root plugin.json and VSIX components without coverage violations' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'optin-exclusion')
+
+        $sync = Invoke-PluginManifestSync -RepoRoot $root
+        $sync.Violations | Should -HaveCount 0
+
+        # Opt-in plugin has its own focused manifest synced (excluding NC skill).
+        $expManifest = Get-Content -LiteralPath (Join-Path $root 'plugins/experimentation/plugin.json') -Raw | ConvertFrom-Json -AsHashtable
+        $expManifest['agents'] | Should -Be @('agents/lab.agent.md')
+        $expManifest['skills'] | Should -Be @('skills/lab-skill')
+        $expManifest['skills'] | Should -Not -Contain 'skills/nc-skill'
+
+        # Opt-in components are absent from root plugin.json and Prepare-Extension output.
+        $sync.Manifest['agents'] | Should -Not -Contain 'plugins/experimentation/agents/lab.agent.md'
+        $sync.Manifest['skills'] | Should -Not -Contain 'plugins/experimentation/skills/lab-skill'
+
+        $parsedRoot = Get-Content -LiteralPath (Join-Path $root 'plugin.json') -Raw | ConvertFrom-Json
+        $extensionItems = @(Get-PluginComponent -Manifest $parsedRoot)
+        ($extensionItems.SourcePath -join "`n") | Should -Not -Match 'plugins/experimentation'
+        ($extensionItems.SourcePath -join "`n") | Should -Match 'plugins/sample/skills/core-skill'
+
+        # Check mode passes with zero coverage violations.
+        (Invoke-PluginManifestSync -RepoRoot $root -Check).Violations | Should -HaveCount 0
+    }
+
+    It 'Reports focused manifest drift in check mode when tracked components change' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-drift')
+        Invoke-PluginManifestSync -RepoRoot $root | Out-Null
+
+        New-SkillFile -Path (Join-Path $root 'plugins/sample/skills/added-skill/SKILL.md') -Name 'added-skill' -License 'MIT'
+        & git -C $root add --all
+
+        $check = Invoke-PluginManifestSync -RepoRoot $root -Check
+        $check.Changed | Should -BeTrue
+        ($check.Violations -join "`n") | Should -Match 'plugins/sample/plugin\.json is out of sync with the derived manifest'
+        ($check.Violations -join "`n") | Should -Match 'skills missing 1: skills/added-skill'
+    }
+
+    It 'Reports a non-object focused manifest as a violation in check mode without throwing' {
+        $root = New-ManagedPluginsFixture -Root (Join-Path $TestDrive 'focused-non-object')
+        Invoke-PluginManifestSync -RepoRoot $root | Out-Null
+        Set-Content -LiteralPath (Join-Path $root 'plugins/sample/plugin.json') -Value "[]`n" -Encoding UTF8 -NoNewline
+
+        $check = Invoke-PluginManifestSync -RepoRoot $root -Check
+        $check.Changed | Should -BeTrue
+        ($check.Violations -join "`n") | Should -Match 'Plugin manifest must be an object: plugins/sample/plugin\.json'
+        ($check.Violations -join "`n") | Should -Match 'plugins/sample/plugin\.json is out of sync with the derived manifest'
     }
 }
