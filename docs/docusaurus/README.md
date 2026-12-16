@@ -1,14 +1,4 @@
----
-title: HVE Core Documentation Site
-description: Docusaurus 3 documentation site for HVE Core
-author: Microsoft
-ms.date: 2026-10-05
-ms.topic: reference
-keywords:
-  - docusaurus
-  - documentation site
-  - build
----
+# HVE Core Documentation Site
 
 ## Local Development
 

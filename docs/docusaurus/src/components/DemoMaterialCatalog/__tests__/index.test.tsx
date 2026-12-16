@@ -49,20 +49,18 @@ describe('DemoMaterialCatalog', () => {
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
-      const { DEFAULT_PARSE_FRONT_MATTER } = require('@docusaurus/utils');
       const { loadSiteConfig } = require('@docusaurus/core/lib/server/config');
       const { compileToJSX } = require('@docusaurus/mdx-loader/lib/utils');
 
       (async () => {
         const siteDir = process.cwd();
         const { siteConfig } = await loadSiteConfig({ siteDir });
-        const filePath = path.resolve(siteDir, '../demo-material/README.md');
+        const filePath = path.resolve(siteDir, '../demo-material/README.mdx');
         const fileContent = fs.readFileSync(filePath, 'utf8');
-        const { frontMatter } = await DEFAULT_PARSE_FRONT_MATTER({ fileContent });
         const compiled = await compileToJSX({
           filePath,
           fileContent,
-          frontMatter,
+          frontMatter: {},
           options: {
             ...siteConfig.presets[0][1].docs,
             siteDir,
