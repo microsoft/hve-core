@@ -143,12 +143,11 @@ Describe 'Get-CodeScanningExceptionStatus' -Tag 'Unit' {
 }
 
 Describe 'Get-ExceptionFieldValue' -Tag 'Unit' {
-    It 'returns the field from every shipped entry' {
-        $repoFile = Join-Path $PSScriptRoot '../../../security/code-scanning-exceptions.yml'
-        $shipped = @((Get-Content -LiteralPath $repoFile -Raw | ConvertFrom-Yaml)['exceptions'])
-        $tools = Get-ExceptionFieldValue -ExceptionsPath $repoFile -Field 'tool'
+    It 'returns the field from every fixture entry' {
+        $exceptions = Write-ExceptionsFile $script:Entry
+        $tools = Get-ExceptionFieldValue -ExceptionsPath $exceptions -Field 'tool'
 
-        $tools.Count | Should -Be $shipped.Count
+        $tools.Count | Should -Be 1
         $tools | Should -Contain 'CodeQL'
     }
 
