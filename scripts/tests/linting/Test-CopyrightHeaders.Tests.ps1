@@ -111,9 +111,6 @@ Describe 'Test-CopyrightHeaders Guidance Alignment' -Tag 'Unit' {
 
         $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
         $script:GuidanceFiles = @(
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/bash/bash.instructions.md')
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/powershell.instructions.md')
-            (Resolve-CanonicalArtifactPath -RepoRoot $repoRoot -Path '.github/instructions/coding-standards/powershell/pester.instructions.md')
             (Join-Path $repoRoot 'docs/contributing/copyright-headers.md')
         )
         $script:CanonicalHeaderLines = Get-CanonicalHeaderLines -CommentPrefix '#'
@@ -467,6 +464,39 @@ print("Hello World")
         $file.valid | Should -BeTrue
     }
 
+    It 'Scans JavaScript files with the default extension list' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-default'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+
+        $content = @"
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+console.log("Hello World")
+"@
+        Set-Content -Path (Join-Path $javascriptFixturePath 'valid.js') -Value $content
+
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+        Invoke-CopyrightHeaderCheck -Path $javascriptFixturePath -OutputPath $outputPath -FailOnMissing
+
+        $results = Get-Content $outputPath | ConvertFrom-Json
+        $file = $results.results | Where-Object { $_.file -like '*valid.js' }
+
+        $file.hasCopyright | Should -BeTrue
+        $file.hasSpdx | Should -BeTrue
+        $file.valid | Should -BeTrue
+    }
+
+    It 'Fails on JavaScript files missing headers with the default extension list' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-default-missing'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        Set-Content -Path (Join-Path $javascriptFixturePath 'missing.js') -Value 'console.log("Missing headers")'
+
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+        { Invoke-CopyrightHeaderCheck -Path $javascriptFixturePath -OutputPath $outputPath -FailOnMissing } |
+            Should -Throw '*missing required headers*'
+    }
+
     It 'Accepts FileExtensions parameter' {
         { Invoke-CopyrightHeaderCheck -Path $script:FixturesPath -FileExtensions @('*.ps1') -OutputPath (Join-Path $script:FixturesPath 'test.json') } | Should -Not -Throw
     }
@@ -483,6 +513,53 @@ Write-Host "No headers"
         Set-Content -Path (Join-Path $script:FixturesPath 'no-headers.ps1') -Value $content
 
         { Invoke-CopyrightHeaderCheck -Path $script:FixturesPath -FileExtensions @('no-headers.ps1') -OutputPath (Join-Path $script:FixturesPath 'fail-test.json') -FailOnMissing } | Should -Throw '*missing required headers*'
+    }
+}
+
+#endregion
+
+#region Command Line Default Extension Tests
+
+Describe 'Test-CopyrightHeaders Command Line JavaScript Defaults' -Tag 'Unit' {
+    It 'Exits with failure for a JavaScript file missing headers' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-cli-missing'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        Set-Content -Path (Join-Path $javascriptFixturePath 'missing.js') -Value 'console.log("Missing headers")'
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+
+        $processOutput = & pwsh -NoProfile -File $script:ScriptPath `
+            -Path $javascriptFixturePath `
+            -OutputPath $outputPath `
+            -FailOnMissing 2>&1
+        $exitCode = $LASTEXITCODE
+
+        $exitCode | Should -Be 1 -Because ($processOutput -join "`n")
+        $results = Get-Content -Path $outputPath | ConvertFrom-Json
+        $results.filesMissingHeaders | Should -Be 1
+    }
+
+    It 'Exits successfully for a JavaScript file with canonical headers' {
+        $javascriptFixturePath = Join-Path $script:FixturesPath 'javascript-cli-valid'
+        New-Item -ItemType Directory -Path $javascriptFixturePath -Force | Out-Null
+        $content = @"
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+console.log("Canonical")
+"@
+        Set-Content -Path (Join-Path $javascriptFixturePath 'valid.js') -Value $content
+        $outputPath = Join-Path $javascriptFixturePath 'results.json'
+
+        $processOutput = & pwsh -NoProfile -File $script:ScriptPath `
+            -Path $javascriptFixturePath `
+            -OutputPath $outputPath `
+            -FailOnMissing 2>&1
+        $exitCode = $LASTEXITCODE
+
+        $exitCode | Should -Be 0 -Because ($processOutput -join "`n")
+        $results = Get-Content -Path $outputPath | ConvertFrom-Json
+        $results.filesMissingHeaders | Should -Be 0
+        $results.results[0].valid | Should -BeTrue
     }
 }
 
@@ -1007,21 +1084,17 @@ Describe 'Get-FilesToCheck Exclusion Logic' -Tag 'Unit' {
         $uniqueNames.Count | Should -Be $srcFiles.Count
     }
 
-    It 'Excludes root plugins/ output while still scanning first-party scripts under .github/plugins/' {
-        $pluginRootDir = Join-Path $script:ExcludeTestRoot 'plugins/generated'
-        $githubPluginDir = Join-Path $script:ExcludeTestRoot '.github/plugins/base/scripts'
+    It 'Scans first-party scripts under root plugins/' {
+        $pluginRootDir = Join-Path $script:ExcludeTestRoot 'plugins/base/scripts'
         New-Item -ItemType Directory -Path $pluginRootDir -Force | Out-Null
-        New-Item -ItemType Directory -Path $githubPluginDir -Force | Out-Null
 
         $testContent = "# Copyright (c) Microsoft Corporation.`n# SPDX-License-Identifier: MIT`nWrite-Host 'test'"
-        Set-Content -Path (Join-Path $pluginRootDir 'out.ps1') -Value $testContent
-        Set-Content -Path (Join-Path $githubPluginDir 'owned.ps1') -Value $testContent
+        Set-Content -Path (Join-Path $pluginRootDir 'owned.ps1') -Value $testContent
 
         $files = Get-FilesToCheck -RootPath $script:ExcludeTestRoot -Extensions @('*.ps1') -Exclude $DefaultExcludePaths
         $relPaths = @($files | ForEach-Object { [System.IO.Path]::GetRelativePath($script:ExcludeTestRoot, $_.FullName) -replace '\\', '/' })
 
-        $relPaths | Should -Not -Contain 'plugins/generated/out.ps1'
-        $relPaths | Should -Contain '.github/plugins/base/scripts/owned.ps1'
+        $relPaths | Should -Contain 'plugins/base/scripts/owned.ps1'
     }
 }
 
@@ -1061,8 +1134,8 @@ Describe 'Invoke-CopyrightHeaderCheck Default Exclusions' -Tag 'Unit' {
         $script:DefaultExcludeValues | Should -Contain '.copilot-tracking'
     }
 
-    It 'Scopes plugins exclusion to repo root rather than excluding .github/plugins' {
-        $script:DefaultExcludeValues | Should -Contain '^plugins/'
+    It 'Does not exclude focused plugin source files' {
+        $script:DefaultExcludeValues | Should -Not -Contain '^plugins/'
         $script:DefaultExcludeValues | Should -Not -Contain 'plugins'
     }
 

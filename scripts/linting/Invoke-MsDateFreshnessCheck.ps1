@@ -69,7 +69,7 @@ function Get-MarkdownFiles {
         return @($files | Where-Object { Test-Path $_ -PathType Leaf })
     }
 
-    $excludeDirNames = @('node_modules', '.git', 'logs', '.copilot-tracking', 'plugins')
+    $excludeDirNames = @('node_modules', '.git', 'logs', '.copilot-tracking')
     $excludeFileNames = @('CHANGELOG.md')
     $allFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
 
@@ -93,7 +93,7 @@ function Get-MarkdownFiles {
         }
 
         # Stack-based walk that prunes excluded directories during traversal,
-        # avoiding descent into large excluded trees (node_modules, plugins, .git).
+        # avoiding descent into dependency and generated state trees.
         $pending = [System.Collections.Generic.Stack[string]]::new()
         $pending.Push($resolvedRoot)
 

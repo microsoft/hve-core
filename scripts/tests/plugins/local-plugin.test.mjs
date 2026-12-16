@@ -39,13 +39,13 @@ function createFixtureRepo(t) {
         name: 'hve-core',
         plugins: [
           { name: 'hve-core', source: '.', description: 'All plugins' },
-          { name: 'hve-base', source: './.github/plugins/base', description: 'Core RPI' },
-          { name: 'hve-delivery', source: './.github/plugins/delivery', description: 'Delivery' },
-          { name: 'hve-planning', source: './.github/plugins/planning', description: 'Planning' },
-          { name: 'hve-trust-and-safety', source: './.github/plugins/trust-and-safety', description: 'Trust and Safety' },
+          { name: 'hve-base', source: './plugins/base', description: 'Core RPI' },
+          { name: 'hve-delivery', source: './plugins/delivery', description: 'Delivery' },
+          { name: 'hve-planning', source: './plugins/planning', description: 'Planning' },
+          { name: 'hve-trust-and-safety', source: './plugins/trust-and-safety', description: 'Trust and Safety' },
           {
             name: 'hve-experimentation',
-            source: './.github/plugins/experimentation',
+            source: './plugins/experimentation',
             description: 'Opt-in experimental skills',
             keywords: ['hve', 'experimentation', 'experimental', 'opt-in'],
           },
@@ -252,11 +252,11 @@ describe('install, uninstall, mutual exclusion, and coexistence', () => {
         name: 'hve-core',
         plugins: [
           { name: 'hve-core', source: '.' },
-          { name: 'hve-base', source: './.github/plugins/base' },
-          { name: 'by-source', source: './.github/plugins/experimentation' },
-          { name: 'hve-experimentation', source: './.github/plugins/other' },
-          { name: 'by-opt-in-kw', source: './.github/plugins/lab1', keywords: ['opt-in'] },
-          { name: 'by-exp-kw', source: './.github/plugins/lab2', keywords: ['experimental'] },
+          { name: 'hve-base', source: './plugins/base' },
+          { name: 'by-source', source: './plugins/experimentation' },
+          { name: 'hve-experimentation', source: './plugins/other' },
+          { name: 'by-opt-in-kw', source: './plugins/lab1', keywords: ['opt-in'] },
+          { name: 'by-exp-kw', source: './plugins/lab2', keywords: ['experimental'] },
         ],
       })
     );

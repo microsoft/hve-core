@@ -1,14 +1,14 @@
 ---
 title: Your First Interaction
-description: Talk to an HVE Core agent and see it respond in under 60 seconds
+description: Invoke an HVE Core skill in Copilot Chat or Copilot CLI and see it respond in under 60 seconds
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-11-24
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - getting started
   - first interaction
-  - rpi agent
+  - rpi skill
   - github copilot
 estimated_reading_time: 2
 ---
@@ -16,41 +16,50 @@ estimated_reading_time: 2
 > [!NOTE]
 > Step 1 of 4 in the [Getting Started Journey](./).
 
-Before diving into workflows and methodologies, confirm that everything works.
-You need one agent interaction that produces a visible result.
+Before starting a multi-phase workflow, confirm that your installation works by
+running one slash command that produces a visible response.
 
-## Talk to RPI Agent
+## Run Your First `/rpi` Command
 
-1. Open GitHub Copilot Chat (`Ctrl+Alt+I` on Windows and Linux or
-   `Control+Command+I` on macOS).
-2. Select **RPI Agent** from the agent picker.
-3. Type this prompt:
+1. Open GitHub Copilot Chat in VS Code (`Ctrl+Alt+I` on Windows and Linux or
+   `Control+Command+I` on macOS), or start a Copilot CLI session.
+2. Invoke the `rpi` skill using the syntax for your client:
+   * **Copilot CLI** (or a repository copy in VS Code): `/rpi`
+   * **VS Code with All (`hve-core`) plugin:** `/hve-core:rpi`
+   * **VS Code with focused `hve-base` plugin:** `/hve-base:rpi`
+3. Send this prompt with the command:
 
-   > I am learning HVE Core. Explain when I should use the complete RPI
-   > lifecycle and when one phase skill is enough. Do not start a task yet.
+   ```text
+   /rpi I am learning HVE Core. Explain when I should use /rpi phase=full,
+   when a single phase such as phase=research or phase=plan is enough, and
+   when to use /code-review instead. Do not start a task yet.
+   ```
 
-4. The agent explains the coordinated lifecycle and the direct
-   `/rpi-research`, `/rpi-plan`, `/rpi-implement`, and `/rpi-review` entry
-   points.
+4. Copilot explains the full resumable lifecycle (`phase=full`), the
+   single-phase commands (`phase=research`, `phase=plan`, `phase=implement`,
+   `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, and
+   `phase=walkthrough`), and standalone `/code-review` for reviewing pull
+   requests, branches, or local changes.
 
-You just confirmed that HVE Core is installed, custom agents are available,
-and natural-language requests reach the intended workflow owner.
+You have confirmed that HVE Core is installed, its consolidated skills resolve
+in your Copilot session, and slash-command invocations reach the intended
+workflow.
 
 ## How Workflow Context Persists
 
-HVE Core workflows produce durable artifacts when work needs to span phases
-or sessions. RPI uses research, plan, critique, change, and review records.
-Backlog, planning, and documentation workflows use their own state and handoff
-files. Resume from those workflow-owned artifacts instead of relying on a
-generic conversation-memory or checkpoint command.
+HVE Core workflows produce durable artifacts when work spans phases or
+sessions. RPI stores research, plan, critique, change, and review records under
+`.copilot-tracking/`. Backlog, planning, and documentation skills maintain
+their own state and handoff files. Resume from those workflow-owned artifacts
+instead of relying on chat history alone.
 
-This artifact-first pattern keeps important context reviewable and lets a new
-chat continue from recorded evidence rather than reconstructed chat history.
+This artifact-first pattern keeps decisions and evidence reviewable and lets a
+new session continue from recorded files on disk.
 
 ## Next Step
 
-Now that you know agents work, try using one for real work:
-[Your First Research](first-research).
+Now that you have verified your setup, run a focused investigation against your
+own codebase in [Your First Research](first-research).
 
 ---
 

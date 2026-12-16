@@ -8,13 +8,13 @@
     {
       "noticeType": "session-start-disclaimer",
       "shownAt": "2026-05-09T14:32:00Z",
-      "source": ".github/instructions/security/security-identity.instructions.md",
+      "source": "plugins/trust-and-safety/skills/security/references/frameworks/mcsb/02-identity-management.md",
       "details": { "phase": "phase1" }
     },
     {
       "noticeType": "professional-review-reminder",
       "shownAt": "2026-05-09T16:20:00Z",
-      "source": ".github/instructions/security/security-identity.instructions.md",
+      "source": "plugins/trust-and-safety/skills/security/references/frameworks/mcsb/02-identity-management.md",
       "details": { "phase": "phase4" }
     }
   ],

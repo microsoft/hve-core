@@ -2,7 +2,7 @@
 title: Demo Material v2 Migration Runbook
 description: Maintainer procedure for publishing the first demo-material-site/v2 bundle while GitHub Pages still serves v1 demo material
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - demo material
@@ -98,7 +98,7 @@ Run the render workflow manually with `author-run-id` set to the chosen run and
    bundle` step logged no `WARNING` lines, and the uploaded artifact name
    matches the run ID.
 2. Download the artifact and run
-   `python3 .github/plugins/planning/skills/media/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py validate-site --target <download>`.
+   `python3 plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py validate-site --target <download>`.
 3. Confirm that the deployment run's `source-run-id` is the render run, and
    that the published `index.json` reports `demo-material-site/v2` with all
    four levels.

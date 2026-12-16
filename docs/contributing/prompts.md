@@ -29,7 +29,7 @@ A user-invocable skill takes the place of a prompt file. The skill's `name` beco
 
 | Prompt file                           | User-invocable skill                                                               |
 |---------------------------------------|------------------------------------------------------------------------------------|
-| File under `.github/prompts/`         | `SKILL.md` in `.github/skills/{package-id}/<skill-name>/`                          |
+| File under `.github/prompts/`         | `SKILL.md` in `plugins/<pkg>/skills/<skill-name>/`                                 |
 | Slash command named after the file    | Slash command named after the skill's `name`                                       |
 | `argument-hint`                       | `argument-hint` in the skill frontmatter, with the same conventions                |
 | `${input:...}` variables              | Values from the user's message, described in the body's `Inputs` section           |
@@ -112,7 +112,7 @@ Runs write author, review, and validation evidence under
 root. Read-only modes change nothing else.
 
 Authoring standards for all artifact kinds live in
-`.github/plugins/base/instructions/hve-core/hve-builder.instructions.md`.
+`plugins/base/instructions/hve-builder.instructions.md`.
 
 ## Automated Validation
 
@@ -130,7 +130,7 @@ All checks **MUST** pass before merge.
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. User-invocable skills such as `git-commit` and `rpi-research` show working slash commands, and the [hve-builder](../reference/skills/hve-core/hve-builder) skill can draft and validate a new one.
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. User-invocable skills such as `git-workflow` and `rpi` show working slash commands, and the [hve-builder](../reference/skills/hve-builder) skill can draft and validate a new one.
 
 ---
 

@@ -3,7 +3,7 @@ title: Peer Directory Clone Installation
 description: Clone HVE Core next to your project and load it via a live directory marketplace or as a plugin from source
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - peer directory
@@ -21,21 +21,23 @@ Peer Directory Clone keeps HVE Core in a sibling folder next to your project, an
 
 ✅ **Use this when:**
 
-* You're using local VS Code (no devcontainer)
-* You're working solo on a project
+* You are using local VS Code (no devcontainer)
+* You are working solo on a project
 * You want a copy of HVE Core on disk that you update or pin with Git
-* You're developing or testing HVE Core itself
+* You are developing or testing HVE Core itself
 
 ❌ **Consider alternatives when:**
 
-* You use devcontainers → [Git-Ignored Folder](git-ignored.md) or [Mounted Directory](mounted.md)
-* You use Codespaces → [GitHub Codespaces](codespaces.md)
-* Your team needs version control → [Submodule](submodule.md)
-* You maintain your organization's fork of HVE Core → [Multi-Root Workspace](multi-root.md)
+* You use devcontainers → [Git-Ignored Folder](git-ignored) or [Mounted Directory](mounted)
+* You use Codespaces → [GitHub Codespaces](codespaces)
+* Your team needs version control → [Submodule](submodule)
+* You maintain your organization's fork of HVE Core → [Multi-Root Workspace](multi-root)
 
 ## How It Works
 
-HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and six focused plugin manifests under `.github/plugins/`. Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `.github/plugins/<topic>` folder) as a plugin from source in VS Code.
+HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and five focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
+
+Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `plugins/<topic>` folder) as a plugin from source in VS Code.
 
 ```text
 projects/
@@ -43,12 +45,9 @@ projects/
 │
 └── hve-core/                # Sibling clone (live directory marketplace or plugin from source)
     ├── plugin.json          # Root manifest (All)
+    ├── plugins/             # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
     └── .github/
-        ├── plugin/marketplace.json
-        ├── plugins/         # Focused plugin roots (hve-base, hve-sdlc, ...)
-        ├── agents/
-        ├── instructions/
-        └── skills/
+        └── plugin/marketplace.json
 ```
 
 A project can also list customization folders in `.github/copilot/settings.json`, but only folders inside the project checkout. A sibling folder such as `../hve-core` is outside the checkout and cannot be listed there, so this method installs it as a plugin.
@@ -58,7 +57,7 @@ A project can also list customization folders in `.github/copilot/settings.json`
 
 ## Quick Start
 
-To use HVE Core without keeping a clone, install the `hve-core` plugin as described in [Install the Plugin](../install#install-the-plugin). For guided installation-method selection, MCP configuration, or copying HVE Core into your project, ask an agent to use the included `hve-core-installer` skill. Use the manual steps below to install from a peer clone.
+To use HVE Core without keeping a clone, install the `hve-core` plugin as described in [Install the Plugin](../install#install-the-plugin). For guided installation-method selection, MCP configuration, or copying HVE Core into your project, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code). Use the manual steps below to install from a peer clone.
 
 ## Manual Setup
 
@@ -102,7 +101,7 @@ A live directory marketplace loads All (`hve-core`) or individual focused plugin
 
 #### Option B: Install as a Plugin from Source in VS Code
 
-Install the clone's root folder (which holds `plugin.json` for All) or `.github/plugins/<topic>` (for a focused plugin) from the VS Code UI:
+Install the clone's root folder (which holds `plugin.json` for All) or `plugins/<topic>` (for a focused plugin) from the VS Code UI:
 
 1. Run **Chat: Open Customizations** from the Command Palette to open the Agent Customizations editor, and select **Plugins**.
 2. Select the add (`+`) button next to **User**.
@@ -117,8 +116,7 @@ Running **Chat: Install Plugin from Source** from the Command Palette (`Ctrl+Shi
 
 1. Run **Developer: Reload Window** from the Command Palette so new chat sessions pick up the plugin.
 2. Open Copilot Chat (`Ctrl+Alt+I`) with the Copilot harness, which is the VS Code default.
-3. Open the agent picker and confirm `RPI Agent` is listed.
-4. Type `/` and confirm skills such as `/hve-core:rpi-research` appear. VS Code prefixes a plugin's skills with the plugin name.
+3. Type `/` and confirm skills such as `/hve-core:rpi` and `/hve-core:code-review` appear (or `/hve-base:rpi` for focused `hve-base`). VS Code prefixes a plugin's skills with the plugin name.
 
 ## Updating HVE Core
 
@@ -133,7 +131,7 @@ Then run **Developer: Reload Window** so new chat sessions pick up the change. I
 
 ## Troubleshooting
 
-### Agents Not Appearing
+### Skills Not Appearing
 
 #### Check the clone
 
@@ -155,12 +153,12 @@ If the file is missing, verify:
 
 ### Doesn't Work in Devcontainer
 
-Peer directory clone doesn't work in devcontainers because the container can't access files outside the mounted workspace.
+Peer directory clone does not work in devcontainers because the container cannot access files outside the mounted workspace.
 
 #### Solutions
 
-* Use [Git-Ignored Folder](git-ignored.md) for self-contained installation
-* Use [Mounted Directory](mounted.md) to share HVE Core across projects
+* Use [Git-Ignored Folder](git-ignored) for self-contained installation
+* Use [Mounted Directory](mounted) to share HVE Core across projects
 
 ## Limitations
 
@@ -176,9 +174,9 @@ Peer directory clone doesn't work in devcontainers because the container can't a
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) - Try HVE Core with a real task
-* [Multi-Root Workspace](multi-root.md) - Open your organization's fork next to your project
-* [Submodule](submodule.md) - Add version control for teams
+* [Your First Workflow](../first-workflow): Try HVE Core with a real task
+* [Multi-Root Workspace](multi-root): Open your organization's fork next to your project
+* [Submodule](submodule): Add version control for teams
 
 ---
 
