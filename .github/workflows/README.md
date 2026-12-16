@@ -2,7 +2,7 @@
 title: GitHub Actions Workflows
 description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
 author: HVE Core Team
-ms.date: 2026-12-15
+ms.date: 2026-12-16
 ms.topic: reference
 keywords:
   - github actions
@@ -272,7 +272,7 @@ verifies archive membership and committed source bytes with
 before SBOM generation. The privileged `attest` job receives the fixed-name VSIX
 and dependency SBOM through digest-checked transfers and never installs or
 packages. No job both packages and signs. Production `release-vsix-publish.yml`
-pins the immutable signer `041f28a0af66d86ff76556c16b1698de967b6b87` (tagged `snapshot-20261216`) and passes it only
+pins the immutable signer `9cbb31b7c6968ef290a7af4580ca0891c73de9dd` (tagged `snapshot-20261216-2`) and passes it only
 `RELEASE_APP_PRIVATE_KEY`.
 
 Release verification is cryptographic first and semantic second. GitHub CLI

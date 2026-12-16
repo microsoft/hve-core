@@ -227,13 +227,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
+          SIGNER_SHA: 9cbb31b7c6968ef290a7af4580ca0891c73de9dd
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
           RELEASE_TAG: ${{ inputs.tag }}
           PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
           RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
-          # Reviewed recovery-capable signer snapshot (snapshot-20261216).
-          RECOVERY_SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
+          # Reviewed recovery-capable signer snapshot (snapshot-20261216-2).
+          RECOVERY_SIGNER_SHA: 9cbb31b7c6968ef290a7af4580ca0891c73de9dd
         run: |
           set -euo pipefail
           CHECKOUT_DIGEST=$(git rev-parse HEAD)
@@ -395,13 +395,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIGEST: ${{ needs.validate-inputs.outputs.release-digest }}
           REPOSITORY: ${{ github.repository }}
-          SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
+          SIGNER_SHA: 9cbb31b7c6968ef290a7af4580ca0891c73de9dd
           SIGNER_WORKFLOW: ${{ github.repository }}/.github/workflows/extension-provenance-signer.yml
           RELEASE_TAG: ${{ inputs.tag }}
           PROVENANCE_PROFILE: ${{ needs.validate-inputs.outputs.provenance-profile }}
           RECOVERY_CALLER_SHA: ${{ needs.validate-inputs.outputs.recovery-caller-sha }}
-          # Reviewed recovery-capable signer snapshot (snapshot-20261216).
-          RECOVERY_SIGNER_SHA: 041f28a0af66d86ff76556c16b1698de967b6b87
+          # Reviewed recovery-capable signer snapshot (snapshot-20261216-2).
+          RECOVERY_SIGNER_SHA: 9cbb31b7c6968ef290a7af4580ca0891c73de9dd
         run: |
           set -euo pipefail
           case "$PROVENANCE_PROFILE" in
