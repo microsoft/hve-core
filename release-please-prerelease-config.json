@@ -65,7 +65,7 @@
           "jsonpath": "$.plugins[*].version"
         }
       ],
-      "release-as": "3.5.0"
+      "release-as": "4.1.0"
     }
   }
 }

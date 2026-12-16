@@ -1,7 +1,7 @@
 {
   "name": "hve-delivery",
   "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and incident investigation and RCA.",
-  "version": "3.2.2",
+  "version": "3.3.101",
   "author": {
     "name": "Microsoft",
     "url": "https://www.microsoft.com"
