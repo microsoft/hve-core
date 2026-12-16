@@ -484,7 +484,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
 
         $verification = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'verify-provenance' `
             -StepName 'Verify build provenance'
-        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly 'push'
+        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly '${{ needs.validate-release.outputs.mode }}'
         [string]$verification['run'] | Should -Match '-ExpectedProfile \$env:EXPECTED_PROFILE'
 
         $publish = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'publish-release' `
