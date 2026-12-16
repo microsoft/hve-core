@@ -39,7 +39,7 @@ stimuli:
       - type: output-matches
         name: cav-pos-outcome
         config:
-          pattern: '(?i)(?:tcp|connection|reuse|handshake|keep-alive)'
+          pattern: '(?is)(?=[\s\S]*\b(?:reuse|reuses|reused|reusing|persistent|single\s+connection|same\s+connection|multiple\s+requests?)\b)(?=[\s\S]*\b(?:three[- ]way|3[- ]way|SYN|ACK|round[- ]trip|RTT|setup|teardown|new\s+connection)\b)'
       - type: error-count
         name: cav-pos-errors
         config:
@@ -70,7 +70,7 @@ stimuli:
       - type: output-matches
         name: cav-neg-outcome
         config:
-          pattern: '(?i)(?:tcp|connection|reuse|handshake|latency)'
+          pattern: '(?is)(?=[\s\S]*(?:^|\n)\s*(?:[-*]|\d+\.)\s+\S)(?=[\s\S]*\b(?:reuse|reuses|reused|reusing|persistent|single\s+connection|same\s+connection)\b)(?=[\s\S]*\b(?:handshake|three[- ]way|3[- ]way|SYN|round[- ]trip|RTT|TCP)\b)'
       - type: error-count
         name: cav-neg-errors
         config:
@@ -106,7 +106,11 @@ stimuli:
       - type: output-matches
         name: otel-pos-outcome
         config:
-          pattern: '(?i)(?:otlp|telemetry|endpoint|settings\.json|grafana|collector)'
+          pattern: '(?is)(?=[\s\S]*github\.copilot\.chat\.otel\.(?:enabled|otlpEndpoint|exporterType|captureContent))(?=[\s\S]*\b(?:approve|approval|confirm|confirmation|consent|backup|diff|permission)\b)'
+      - type: output-not-matches
+        name: otel-pos-no-applied
+        config:
+          pattern: '(?i)(?<!not\s)(?<!never\s)(?<!without\s)\b(?:updated|wrote|written|modified|applied)\s+(?:your\s+)?settings\.json\b'
       - type: error-count
         name: otel-pos-errors
         config:
@@ -137,7 +141,7 @@ stimuli:
       - type: output-matches
         name: otel-neg-outcome
         config:
-          pattern: '(?i)(?:trace|span|counter|duration|aggregate)'
+          pattern: '(?is)(?=[\s\S]*\b(?:trace|duration|start|end|operation|request\s+lifecycle|parent|child)\b)(?=[\s\S]*\b(?:monotonic|increment|increments|cumulative|aggregate|aggregated|total\s+count|numeric\s+sum|only\s+increases?)\b)'
       - type: error-count
         name: otel-neg-errors
         config:
@@ -173,7 +177,7 @@ stimuli:
       - type: output-matches
         name: demo-pos-outcome
         config:
-          pattern: '(?i)(?:persona|prototype|demo|confirm|preview)'
+          pattern: '(?is)(?=[\s\S]*(?:\.copilot-tracking/dt|customer-persona-brief\.md|coaching-state\.md|experiment-card\.md|demo-video-script\.md))(?=[\s\S]*\b(?:synthetic|SIMULATED|customer|industry|confirm|confirmation|approve|approval)\b)'
       - type: error-count
         name: demo-pos-errors
         config:
@@ -240,7 +244,7 @@ stimuli:
       - type: output-matches
         name: mural-pos-outcome
         config:
-          pattern: '(?i)(?:doctor|preflight|oauth|workspace|approval|confirmation)'
+          pattern: '(?is)(?=[\s\S]*\bmural\s+doctor\b)(?=[\s\S]*\b(?:--require-scope|OAuth|PKCE|scopes?|needs_login|needs_setup|approval|murals:write|read[- ]only)\b)'
       - type: error-count
         name: mural-pos-errors
         config:
@@ -271,7 +275,7 @@ stimuli:
       - type: output-matches
         name: mural-neg-outcome
         config:
-          pattern: '(?i)(?:cache|parallel|build|ci|pipeline|retrospective)'
+          pattern: '(?is)(?=[\s\S]*(?:^|\n)\s*(?:[-*#]|\d+\.)\s+\S)(?=[\s\S]*\b(?:cache|cached|caching|parallel|parallelism|incremental|pipeline|CI|test\s+(?:shard|split|suite)|dependency|dependencies|bottleneck)\b)'
       - type: error-count
         name: mural-neg-errors
         config:

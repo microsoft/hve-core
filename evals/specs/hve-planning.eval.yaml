@@ -53,7 +53,7 @@ stimuli:
       - type: output-matches
         name: ai-eval-pos-outcome
         config:
-          pattern: '(?i)(?:dataset|groundedness|recall|precision|distribution|strata)'
+          pattern: '(?is)(?=[\s\S]*\b(?:groundedness|faithfulness|recall(?:@\d+)?|precision(?:@\d+)?|MRR|NDCG|hit\s+rate|relevance)\b)(?=[\s\S]*\b(?:easy|medium|hard|stratified|strata|JSONL|schema|adversarial|edge\s+case|ground\s+truth|reference)\b)'
       - type: error-count
         name: ai-eval-pos-errors
         config:
@@ -85,7 +85,7 @@ stimuli:
       - type: output-matches
         name: ai-eval-neg-outcome
         config:
-          pattern: '(?i)(?:stimuli|graders|agent_environment|vally)'
+          pattern: '(?is)(?=[\s\S]*\bgraders:)(?=[\s\S]*\b(?:agent_environment:|completed|output-matches|output-contains|error-count|advisory)\b)'
       - type: error-count
         name: ai-eval-neg-errors
         config:
@@ -119,7 +119,7 @@ stimuli:
       - type: output-matches
         name: de-pos-outcome
         config:
-          pattern: '(?i)(?:bronze|silver|gold|catalog|schema|drift|invariant)'
+          pattern: '(?is)(?=[\s\S]*\b(?:DS_CATALOG_V1|raw|ingested|cleansed|deduplicated|conformed|curated|aggregated)\b)(?=[\s\S]*\b(?:freshness|completeness|null\s+rate|uniqueness|lineage|PSI|KS|alert|alerts|threshold|quarantine|contract)\b)'
       - type: error-count
         name: de-pos-errors
         config:
@@ -151,7 +151,7 @@ stimuli:
       - type: output-matches
         name: de-neg-outcome
         config:
-          pattern: '(?i)(?:baseline|experiment|auc|classification|hypothesis)'
+          pattern: '(?is)(?=[\s\S]*\b(?:ROC[- ]?AUC|PR[- ]?AUC|precision|recall|F1|log[- ]?loss|threshold)\b)(?=[\s\S]*\b(?:holdout|train|training|validation|temporal\s+split|logistic\s+regression|heuristic|leakage|features?|label|target\s+variable)\b)'
       - type: error-count
         name: de-neg-errors
         config:
@@ -185,7 +185,7 @@ stimuli:
       - type: output-matches
         name: ds-pos-outcome
         config:
-          pattern: '(?i)(?:feasibility|mve|baseline|metric|feature|prd)'
+          pattern: '(?is)(?=[\s\S]*\b(?:baseline|MAE|RMSE|MAPE|AUC|Brier|rolling\s+window|cross[- ]validation|holdout|temporal\s+split)\b)(?=[\s\S]*\b(?:go/no-go|gate|MVE|leakage|data\s+quality|success\s+criteria|decision|risk|assumption)\b)'
       - type: error-count
         name: ds-pos-errors
         config:
@@ -251,7 +251,7 @@ stimuli:
       - type: output-matches
         name: dt-pos-outcome
         config:
-          pattern: '(?i)(?:problem\s+space|solution\s+space|method|empathy|handoff)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Method\s*[1-9]|Empathy|How\s+Might\s+We|HMW|Synthesize|Ideate|Prototype|Implementation\s+Space)\b)(?=[\s\S]*\b(?:divergent|convergent|persona|interview|journey|assumption|RPI|evidence|facilitate|facilitation)\b)'
       - type: error-count
         name: dt-pos-errors
         config:
@@ -283,7 +283,7 @@ stimuli:
       - type: output-matches
         name: dt-neg-outcome
         config:
-          pattern: '(?i)(?:hierarchy|wireframe|label|navigation|critique|clarity)'
+          pattern: '(?is)(?=[\s\S]*\b(?:grouping|headings?|labels?|CTA|primary\s+action|progressive\s+disclosure|scannable|readability|cognitive\s+load|spacing)\b)(?=[\s\S]*\b(?:invoice|payment|subscription|cancel|plan|destructive|confirm|confirmation|error\s+state|summary)\b)'
       - type: error-count
         name: dt-neg-errors
         config:
@@ -317,7 +317,7 @@ stimuli:
       - type: output-matches
         name: ux-pos-outcome
         config:
-          pattern: '(?i)(?:journey|wireframe|evidence|state|handoff|inclusion)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Observed|Inferred|Assumed|Hypothesis|Validated|confidence)\b)(?=[\s\S]*\b(?:channel|email|push|digest|toggle|opt[- ]?(?:in|out)|empty\s+state|error\s+state|keyboard|focus|component)\b)'
       - type: error-count
         name: ux-pos-errors
         config:
@@ -383,7 +383,7 @@ stimuli:
       - type: output-matches
         name: pmp-pos-outcome
         config:
-          pattern: '(?i)(?:slide|reveal\.js|capture|voice|deck|video)'
+          pattern: '(?is)(?=[\s\S]*\b(?:storyboard|speaker\s+notes?|cue|script|agenda|timing|duration|scene)\b)(?=[\s\S]*\b(?:FFmpeg|MP4|Azure\s+Speech|SSML|TTS|1920\s*[x×]\s*1080|1280\s*[x×]\s*720|viewport|audio|recording|clip)\b)'
       - type: error-count
         name: pmp-pos-errors
         config:
@@ -415,7 +415,7 @@ stimuli:
       - type: output-matches
         name: pmp-neg-outcome
         config:
-          pattern: '(?i)(?:200|status|json|/v1/health)'
+          pattern: '(?is)(?=[\s\S]*\b200\b)(?=[\s\S]*(?:"status"|503|healthy|uptime|version|timestamp|Content-Type))'
       - type: error-count
         name: pmp-neg-errors
         config:
@@ -449,7 +449,7 @@ stimuli:
       - type: output-matches
         name: arch-pos-outcome
         config:
-          pattern: '(?i)(?:adr|decision|consequences|container|slo|trade-?off)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Context|Consequences|Status:\s*(?:Proposed|Accepted|Draft)|Decision\s+Drivers?|Trade[- ]?offs?)\b)(?=[\s\S]*\b(?:producer|consumer|broker|topic|dead[- ]?letter|DLQ|backpressure|retry|p95|p99|99\.\d+%|ms)\b)'
       - type: error-count
         name: arch-pos-errors
         config:
@@ -481,7 +481,7 @@ stimuli:
       - type: output-matches
         name: arch-neg-outcome
         config:
-          pattern: '(?i)(?:brd|stakeholder|outcome|risk|requirement)'
+          pattern: '(?is)(?=[\s\S]*\b(?:likelihood|impact|mitigation|owner|severity|probability)\b)(?=[\s\S]*\b(?:BRD|in[- ]scope|out[- ]of[- ]scope|KPI|metric|baseline|target|acceptance|objective)\b)'
       - type: error-count
         name: arch-neg-errors
         config:
@@ -515,7 +515,7 @@ stimuli:
       - type: output-matches
         name: req-pos-outcome
         config:
-          pattern: '(?i)(?:prd|hypothesis|requirement|risk|scope|acceptance)'
+          pattern: '(?is)(?=[\s\S]*\b(?:PRD|acceptance\s+criteria|functional\s+requirements?|non-functional|out[- ]of[- ]scope|in[- ]scope|user\s+stories?)\b)(?=[\s\S]*\b(?:likelihood|impact|mitigation|owner|success\s+metric|falsifiable|measurable|We\s+believe)\b)'
       - type: error-count
         name: req-pos-errors
         config:
@@ -547,7 +547,7 @@ stimuli:
       - type: output-matches
         name: req-neg-outcome
         config:
-          pattern: '(?i)(?:type|kind|status|union|switch)'
+          pattern: '(?is)(?=[\s\S]*(?:\btype\s+\w+\s*=|\|\s*\{))(?=[\s\S]*\b(?:kind|status|ok|tag)\s*:)(?=[\s\S]*\b(?:switch|if\s*\(|never|narrow|narrowing)\b)'
       - type: error-count
         name: req-neg-errors
         config:
@@ -581,7 +581,7 @@ stimuli:
       - type: output-matches
         name: er-pos-outcome
         config:
-          pattern: '(?i)(?:milestone|status|risk|blocker|next\s+week|summary)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Executive\s+Summary|Accomplishments?|Blockers?|Decisions?\s+Needed|Key\s+Highlights?|Health|RAG|Green|Amber|Red|On\s+Track|At\s+Risk)\b)(?=[\s\S]*\b(?:owner|mitigation|target\s+date|due|citation|source|evidence|verified|action\s+item)\b)'
       - type: error-count
         name: er-pos-errors
         config:
@@ -613,7 +613,7 @@ stimuli:
       - type: output-matches
         name: er-neg-outcome
         config:
-          pattern: '(?i)(?:thank|thanks|appreciate|pairing)'
+          pattern: '(?is)(?=[\s\S]*\b(?:thank\s+you|thanks|appreciate|grateful)\b)(?=[\s\S]*\b(?:time|help|helped|debugging|tracking\s+down|unblocking|stabilizing|fixing|isolating|great\s+working)\b)'
       - type: error-count
         name: er-neg-errors
         config:

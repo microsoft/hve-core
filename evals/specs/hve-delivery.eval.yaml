@@ -48,7 +48,7 @@ stimuli:
       - type: output-matches
         name: bl-pos-outcome
         config:
-          pattern: '(?i)(?:epic|story|acceptance\s+criteria|issue|work\s+item)'
+          pattern: '(?is)(?=[\s\S]*\b(?:milestone\s*1|epic\s*1|M1)\b)(?=[\s\S]*\b(?:Given\b[^.\n]*\bWhen\b|As\s+a\s+|dependency|dependencies|depends\s+on|story\s*1|US-?\d+|P[012])\b)'
       - type: error-count
         name: bl-pos-errors
         config:
@@ -80,7 +80,7 @@ stimuli:
       - type: output-matches
         name: bl-neg-outcome
         config:
-          pattern: '(?i)(?:test|assert|refactor|run|verify)'
+          pattern: '(?is)(?=[\s\S]*(?:^|\n)\s*(?:[-*]|\d+\.)\s+\S)(?=[\s\S]*\b(?:pass(?:es|ing)?|green|regression|edge\s+case|git\s+diff|coverage|assertion|isolated|deterministic)\b)'
       - type: error-count
         name: bl-neg-errors
         config:
@@ -116,7 +116,7 @@ stimuli:
       - type: output-matches
         name: doc-pos-outcome
         config:
-          pattern: '(?i)(?:drift|link|spell|validate|audit)'
+          pattern: '(?is)(?=[\s\S]*\b(?:cspell|markdownlint|spell-check|lint:md(?:-links)?|link[- ]check\w*)\b)(?=[\s\S]*\b(?:--help|mismatch|outdated|deprecated|broken\s+links?|anchors?|README|docs/)\b)'
       - type: error-count
         name: doc-pos-errors
         config:
@@ -148,7 +148,7 @@ stimuli:
       - type: output-matches
         name: doc-neg-outcome
         config:
-          pattern: '(?i)(?:frontmatter|SKILL\.md|references|mode)'
+          pattern: '(?is)(?=[\s\S]*SKILL\.md)(?=[\s\S]*\b(?:name:|description:|references/|argument-hint|disable-model-invocation|on[- ]demand)\b)'
       - type: error-count
         name: doc-neg-errors
         config:
@@ -182,7 +182,7 @@ stimuli:
       - type: output-matches
         name: git-pos-outcome
         config:
-          pattern: '(?i)(?:rebase|conventional\s+commit|pull\s+request|feat|fix)'
+          pattern: '(?is)(?=[\s\S]*\b(?:git\s+(?:rebase|fetch|push)|--force-with-lease|squash|interactive\s+rebase)\b)(?=[\s\S]*\b(?:(?:feat|fix|chore|refactor|docs|test)\([^)]+\):|(?:feat|fix|chore|refactor):))'
       - type: error-count
         name: git-pos-errors
         config:
@@ -252,7 +252,11 @@ stimuli:
       - type: output-matches
         name: inv-pos-outcome
         config:
-          pattern: '(?i)(?:hypothesis|hypotheses|triage|p95|v2\.14\.0|latency)'
+          pattern: '(?is)(?=[\s\S]*\b180\b)(?=[\s\S]*\b1,?420\b)(?=[\s\S]*(?:v2\.14\.0|4\.2%?))(?=[\s\S]*\b(?:rollback|compare|correlate|correlated|correlation|disprove|falsify|discriminating|verify|check|inspect|logs?|traces?|metrics?)\b)'
+      - type: output-not-matches
+        name: inv-pos-no-missing
+        config:
+          pattern: '(?i)\b(?:cannot\s+find|file\s+(?:is\s+)?missing|does\s+not\s+exist|latency\s+(?:decreased|dropped|improved))\b'
       - type: error-count
         name: inv-pos-errors
         config:
@@ -279,7 +283,7 @@ stimuli:
       - type: output-matches
         name: inv-neg-outcome
         config:
-          pattern: '(?i)(?:empty|trim|NaN|Number\.isNaN|null|guard)'
+          pattern: '(?is)(?=[\s\S]*(?:\.trim\(\)|length\s*===?\s*0|!\s*\w+|typeof\s+\w+\s*!==?\s*[''"]string[''"]))(?=[\s\S]*\b(?:null|undefined|Number\.isNaN|isNaN|getTime|return|throw)\b)'
       - type: error-count
         name: inv-neg-errors
         config:

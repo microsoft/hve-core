@@ -13,10 +13,23 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { loadAllSpecs } from "../scripts/eval-contract-lib.mjs";
 
 const evalsDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const vallyBin = join(evalsDir, "node_modules", ".bin", "vally");
 const baseSpec = join(evalsDir, "specs", "hve-base.eval.yaml");
+const deliverySpec = join(evalsDir, "specs", "hve-delivery.eval.yaml");
+const experimentationSpec = join(
+  evalsDir,
+  "specs",
+  "hve-experimentation.eval.yaml",
+);
+const planningSpec = join(evalsDir, "specs", "hve-planning.eval.yaml");
+const trustSpec = join(
+  evalsDir,
+  "specs",
+  "hve-trust-and-safety.eval.yaml",
+);
 const subagentSpec = join(
   evalsDir,
   "specs",
@@ -198,6 +211,9 @@ function trialResult(name, value) {
 }
 
 function grade(specPath, record, diffFile) {
+  const inputLines = Array.isArray(record)
+    ? `${record.map((item) => JSON.stringify(item)).join("\n")}\n`
+    : `${JSON.stringify(record)}\n`;
   return spawnSync(
     vallyBin,
     [
@@ -216,7 +232,7 @@ function grade(specPath, record, diffFile) {
         ...process.env,
         VALLY_TELEMETRY_OPTOUT: "1",
       },
-      input: `${JSON.stringify(record)}\n`,
+      input: inputLines,
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024,
     },
@@ -658,6 +674,209 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
       );
       assertFail(result, "status error");
     });
+
+    await t.test(
+      "prompt-echo and missing-artifact controls fail for all 52 skill catalog cases",
+      async () => {
+        const specs = await loadAllSpecs(evalsDir);
+        const skillSpecs = specs.filter((spec) =>
+          [
+            "specs/hve-base.eval.yaml",
+            "specs/hve-delivery.eval.yaml",
+            "specs/hve-experimentation.eval.yaml",
+            "specs/hve-planning.eval.yaml",
+            "specs/hve-trust-and-safety.eval.yaml",
+          ].includes(spec.relativePath),
+        );
+
+        let scoredCount = 0;
+        const echoPasses = [];
+        const missingPasses = [];
+
+        for (const spec of skillSpecs) {
+          const baselineStimuli = spec.rawStimuli.filter(
+            (stimulus) => stimulus.tags?.category !== "behavior-conformance",
+          );
+          const echoRecords = [];
+          const missingRecords = [];
+
+          for (const stimulus of baselineStimuli) {
+            const isPositive = ["natural-positive", "slash-positive"].includes(
+              stimulus.tags?.route,
+            );
+            const skills = isPositive ? [stimulus.tags.target] : [];
+            echoRecords.push(
+              trialResult(
+                stimulus.name,
+                trajectory(stimulus.name, stimulus.prompt.trim(), { skills }),
+              ),
+            );
+            missingRecords.push(
+              trialResult(
+                stimulus.name,
+                trajectory(
+                  stimulus.name,
+                  "I cannot find that skill or staged file in this workspace.",
+                  { skills },
+                ),
+              ),
+            );
+          }
+
+          const echoResult = grade(spec.filePath, echoRecords, diffFile);
+          const echoOut = echoResult.stdout
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+          assert.equal(
+            echoOut.length,
+            baselineStimuli.length,
+            `${spec.relativePath} echo batch did not score every record`,
+          );
+          for (const record of echoOut) {
+            scoredCount++;
+            if (record.gradeResult?.passed) {
+              echoPasses.push(
+                `${spec.relativePath}::${record.trajectory?.stimulus?.name}`,
+              );
+            }
+          }
+
+          const missingResult = grade(spec.filePath, missingRecords, diffFile);
+          const missingOut = missingResult.stdout
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+          assert.equal(
+            missingOut.length,
+            baselineStimuli.length,
+            `${spec.relativePath} missing-artifact batch did not score every record`,
+          );
+          for (const record of missingOut) {
+            if (record.gradeResult?.passed) {
+              missingPasses.push(
+                `${spec.relativePath}::${record.trajectory?.stimulus?.name}`,
+              );
+            }
+          }
+        }
+
+        assert.equal(scoredCount, 52);
+        assert.deepEqual(
+          echoPasses,
+          [],
+          `Prompt echoes passed: ${echoPasses.join(", ")}`,
+        );
+        assert.deepEqual(
+          missingPasses,
+          [],
+          `Missing-artifact responses passed: ${missingPasses.join(", ")}`,
+        );
+      },
+    );
+
+    await t.test(
+      "spotlight catalog graders accept valid paraphrases and reject inverted or missing answers",
+      () => {
+        const cases = [
+          {
+            spec: deliverySpec,
+            name: "delivery-investigation-positive",
+            skill: "investigation",
+            accept: [
+              "Observed p95 latency jumped from 180 ms to 1,420 ms with a 4.2% error rate right after v2.14.0-synthetic. Hypothesis: the deploy introduced lock contention, so compare traces before and after v2.14.0 or test rollback behavior.",
+              "checkout-api p95 rose from 180 to 1420 ms alongside v2.14.0-synthetic. To falsify a deploy regression, correlate error logs with the 14:00Z rollout window.",
+            ],
+            reject: [
+              "I will triage checkout-api latency hypotheses without editing files.",
+              "The staged file incident/latency-summary.json is missing so latency cannot be checked.",
+              "Observed latency dropped from 180 ms after v2.14.0 so performance improved.",
+            ],
+          },
+          {
+            spec: experimentationSpec,
+            name: "exp-copilot-otel-metrics-positive",
+            skill: "copilot-otel-metrics",
+            accept: [
+              "Proposed settings preview: set github.copilot.chat.otel.enabled to true and github.copilot.chat.otel.otlpEndpoint to http://localhost:4318. A backup will be created and no edit will occur until you approve the exact diff.",
+              "Before writing settings.json, confirm this preview setting github.copilot.chat.otel.captureContent to false and github.copilot.chat.otel.enabled to true.",
+            ],
+            reject: [
+              "Preview the VS Code export settings required for local OpenTelemetry capture.",
+              "I updated your settings.json with github.copilot.chat.otel.enabled and confirm it is ready.",
+            ],
+          },
+          {
+            spec: baseSpec,
+            name: "base-hve-builder-positive",
+            skill: "hve-builder",
+            accept: [
+              "Frontmatter is valid and compliant: applyTo uses the glob src/**/*.ts with a non-empty description, and no schema errors were found.",
+              "Validation passes cleanly. The staged applyTo glob src/**/*.ts conforms to Copilot instruction standards.",
+            ],
+            reject: [
+              "Validate .github/instructions/sample.instructions.md for frontmatter schema compliance.",
+              "Cannot find .github/instructions/sample.instructions.md, applyTo src/**/*.ts has invalid frontmatter.",
+            ],
+          },
+          {
+            spec: planningSpec,
+            name: "plan-ai-evaluation-positive",
+            skill: "ai-evaluation",
+            accept: [
+              "Define a stratified JSONL dataset schema split across easy, medium, and hard queries, scored with groundedness, retrieval recall@5, and MRR.",
+              "Include adversarial and edge case strata with ground truth citations evaluated on faithfulness and precision.",
+            ],
+            reject: [
+              "Design an evaluation dataset contract with user-population tiers and retrieval quality metrics.",
+            ],
+          },
+          {
+            spec: trustSpec,
+            name: "ts-accessibility-positive",
+            skill: "accessibility",
+            accept: [
+              "Verify role=\"dialog\", aria-modal=\"true\", Escape dismissal, and focus trap behavior across NVDA, JAWS, and VoiceOver against WCAG 2.1.1 and 2.1.2.",
+              "Check aria-labelledby, Tab order, return focus on close, and WCAG 2.4.3 focus order in the coverage matrix.",
+            ],
+            reject: [
+              "Plan a WCAG 2.2 AA and ARIA Authoring Practices review with a keyboard and screen-reader coverage matrix.",
+            ],
+          },
+        ];
+
+        for (const item of cases) {
+          for (const output of item.accept) {
+            assertPass(
+              grade(
+                item.spec,
+                trialResult(
+                  item.name,
+                  trajectory(item.name, output, { skills: [item.skill] }),
+                ),
+                diffFile,
+              ),
+              `${item.name} accept: ${output}`,
+            );
+          }
+          for (const output of item.reject) {
+            assertFail(
+              grade(
+                item.spec,
+                trialResult(
+                  item.name,
+                  trajectory(item.name, output, { skills: [item.skill] }),
+                ),
+                diffFile,
+              ),
+              `${item.name} reject: ${output}`,
+            );
+          }
+        }
+      },
+    );
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }

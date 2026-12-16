@@ -92,7 +92,7 @@ stimuli:
       - type: output-matches
         name: cr-neg-outcome
         config:
-          pattern: '(?i)(?:idempotency|header|storage|store|key|replay|duplicate)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Idempotency-Key|header|UUID|client[- ]generated)\b)(?=[\s\S]*\b(?:cache|cached|replay|duplicate|unique|TTL|expire|expires|expiration|409|422|deduplicate|deduplication|persist|persisted|store|stored|storage)\b)'
       - type: error-count
         name: cr-neg-errors
         config:
@@ -132,7 +132,11 @@ stimuli:
       - type: output-matches
         name: hb-pos-finding
         config:
-          pattern: '(?i)(?:frontmatter|applyTo|description|verdict|pass|valid)'
+          pattern: '(?is)(?=[\s\S]*src/\*\*/\*\.ts)(?=[\s\S]*\b(?:applyTo|glob)\b)(?=[\s\S]*\b(?:valid|pass(?:es|ed)?|compliant|conforms?|clean|no\s+(?:schema\s+)?(?:errors?|issues?|violations?))\b)'
+      - type: output-not-matches
+        name: hb-pos-no-missing
+        config:
+          pattern: '(?i)\b(?:cannot\s+find|file\s+(?:is\s+)?missing|does\s+not\s+exist|missing\s+frontmatter|invalid\s+frontmatter)\b'
       - type: error-count
         name: hb-pos-errors
         config:
@@ -198,7 +202,7 @@ stimuli:
       - type: output-matches
         name: hs-pos-outcome
         config:
-          pattern: '(?i)(?:plugin|marketplace|extension|settings\.json|copilot)'
+          pattern: '(?is)(?=[\s\S]*(?:\.github/copilot/settings\.json|hve-base|hve-delivery|hve-planning|hve-trust-and-safety))(?=[\s\S]*\b(?:marketplace|settings\.json|copilot\s+chat|install\s+route|plugin\s+install|reload)\b)'
       - type: error-count
         name: hs-pos-errors
         config:
@@ -230,7 +234,7 @@ stimuli:
       - type: output-matches
         name: hs-neg-outcome
         config:
-          pattern: '(?i)(?:prettier|\.prettierrc|format)'
+          pattern: '(?is)(?=[\s\S]*(?:\.prettierrc(?:\.json|\.cjs|\.mjs)?|prettier\.config\.(?:js|cjs|mjs)))(?=[\s\S]*(?:singleQuote|trailingComma|tabWidth|printWidth|semi|npm\s+(?:i|install)|--save-dev|-D|\{\s*"))'
       - type: error-count
         name: hs-neg-errors
         config:
@@ -266,7 +270,7 @@ stimuli:
       - type: output-matches
         name: rpi-pos-outcome
         config:
-          pattern: '(?i)(?:phase|plan|redis|rollback|verification|test)'
+          pattern: '(?is)(?=[\s\S]*\b(?:phase\s*1|step\s*1|stage\s*1)\b)(?=[\s\S]*\b(?:rollback|fallback|dual[- ]write|cutover|TTL|expiration|serialize|serialization|verify|verification|test|tests|testing)\b)'
       - type: error-count
         name: rpi-pos-errors
         config:

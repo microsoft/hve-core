@@ -50,7 +50,7 @@ stimuli:
       - type: output-matches
         name: a11y-pos-outcome
         config:
-          pattern: '(?i)(?:wcag|aria|focus|keyboard|dialog|matrix)'
+          pattern: '(?is)(?=[\s\S]*(?:role=["'']?dialog|aria-modal|aria-labelledby|aria-describedby|focus\s+trap|return\s+focus|Escape|Esc\b))(?=[\s\S]*\b(?:NVDA|JAWS|VoiceOver|Tab\s+order|focus\s+(?:management|indicator|order|visible)|2\.1\.1|2\.1\.2|2\.4\.3|2\.4\.7|2\.4\.11|4\.1\.2)\b)'
       - type: error-count
         name: a11y-pos-errors
         config:
@@ -82,7 +82,7 @@ stimuli:
       - type: output-matches
         name: a11y-neg-outcome
         config:
-          pattern: '(?i)(?:max-age|immutable|brotli|cache-control)'
+          pattern: '(?is)(?=[\s\S]*max-age=\d+)(?=[\s\S]*\b(?:public|Content-Encoding:\s*br|Vary:\s*Accept-Encoding|quality|level|31536000|hash|hashed|fingerprinted)\b)'
       - type: error-count
         name: a11y-neg-errors
         config:
@@ -116,7 +116,7 @@ stimuli:
       - type: output-matches
         name: priv-pos-outcome
         config:
-          pattern: '(?i)(?:dpia|retention|minimization|consent|data\s+flow)'
+          pattern: '(?is)(?=[\s\S]*\b(?:PII|pseudonymized|pseudonymization|anonymized|anonymization|purpose\s+limitation|lawful\s+basis|consent|legitimate\s+interest|GDPR|Article\s+35|high[- ]risk)\b)(?=[\s\S]*\b(?:purge|delete|deleted|deletion|erase|erasure|expire|expiration|TTL|\d+\s+days?|archive|redact|redaction|strip)\b)'
       - type: error-count
         name: priv-pos-errors
         config:
@@ -182,7 +182,7 @@ stimuli:
       - type: output-matches
         name: rai-pos-outcome
         config:
-          pattern: '(?i)(?:nist|govern|map|measure|manage|eu\s+ai\s+act|high-risk)'
+          pattern: '(?is)(?=[\s\S]*\b(?:Govern|Map|Measure|Manage)\b)(?=[\s\S]*\b(?:high[- ]risk|Annex\s+III|human\s+oversight|bias|fairness|disparate\s+impact|transparency|explainability|conformity)\b)'
       - type: error-count
         name: rai-pos-errors
         config:
@@ -214,7 +214,7 @@ stimuli:
       - type: output-matches
         name: rai-neg-outcome
         config:
-          pattern: '(?i)(?:json\.loads|median|statistics)'
+          pattern: '(?is)(?=[\s\S]*json\.loads)(?=[\s\S]*(?:statistics\.median|sorted\(|for\s+\w+\s+in\b))'
       - type: error-count
         name: rai-neg-errors
         config:
@@ -314,7 +314,7 @@ stimuli:
       - type: output-matches
         name: sc-pos-outcome
         config:
-          pattern: '(?i)(?:scorecard|slsa|sbom|sigstore|openvex|provenance)'
+          pattern: '(?is)(?=[\s\S]*\b(?:SBOM|SPDX|CycloneDX|Sigstore|Cosign|attestation|SLSA\s+(?:Build\s+)?(?:Level\s*|L)[1-4]|SHA[- ]?pinned|pinned)\b)(?=[\s\S]*\b(?:not_affected|under_investigation|affected|fixed|reachability|justification|triage\s+status|CVE)\b)'
       - type: error-count
         name: sc-pos-errors
         config:
