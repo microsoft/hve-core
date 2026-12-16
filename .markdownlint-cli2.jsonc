@@ -15,20 +15,14 @@
     "extension/README.md",
     "extension/README.*.md",
     "extension/CHANGELOG.md",
-    "plugins/**/agents/**",
-    "plugins/**/rules/**",
-    "plugins/**/commands/**",
-    "plugins/**/skills/**",
-    "plugins/**/docs/**",
-    "plugins/**/scripts/**",
+    "plugins/*/agents/**",
+    "plugins/*/instructions/**",
+    "plugins/*/skills/**",
     ".github/instructions/**",
     ".github/aw/logs/**",
     ".github/agents/**",
     ".github/prompts/**",
-    ".github/skills/**",
-    ".github/plugins/*/agents/**",
-    ".github/plugins/*/instructions/**",
-    ".github/plugins/*/skills/**"
+    ".github/skills/**"
   ],
   "customRules": [
     "markdownlint-rule-search-replace"

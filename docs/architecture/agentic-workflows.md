@@ -14,7 +14,7 @@ keywords:
   - process flow
 ---
 
-hve-core uses GitHub Agentic Workflows to support the journey from issue creation through implementation, code review, and dependency management. Six workflows connect specialized agents through labels, pull requests, comments, GitHub events, and manual slash commands.
+hve-core uses GitHub Agentic Workflows to support the journey from issue creation and backlog grooming through implementation, code review, dependency review, documentation drift detection, demo material authoring, and VEX drafting. Eight workflows connect repository agents and consolidated skills through labels, pull requests, comments, GitHub events, schedules, and manual slash commands.
 
 > [!NOTE]
 > GitHub Agentic Workflows is an experimental/beta feature. The workflows described here represent hve-core's early experiments with the technology and may evolve as the platform matures.
@@ -97,14 +97,16 @@ flowchart TD
 
 ## Workflow Details
 
-| Workflow                   | Trigger                                                                                                    | Execution Owner                                                                                                                                                                                           | Key Actions                                                                                                                                                                                                                                                                            |
-|----------------------------|------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Issue Triage               | Issue opened or labeled `needs-triage`                                                                     | [Issue Triage Agent](https://github.com/microsoft/hve-core/blob/main/.github/agents/issue-triage.agent.md)                                                                                                | Classify, detect duplicates, assess quality, label, evaluate readiness                                                                                                                                                                                                                 |
-| Issue Implementation       | Issue labeled `agent-ready`                                                                                | Workflow-owned procedure in `.github/workflows/issue-implement.md`                                                                                                                                        | Research codebase, plan changes, implement, open PR                                                                                                                                                                                                                                    |
-| PR Review                  | User with admin, maintainer, or write access posts `/review` in a PR conversation or inline review comment | Workflow-owned procedure that activates the [`code-review` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/SKILL.md) in host-managed mode | Add `review-passed` for clean reviews; request changes and add `needs-revision` for blocking non-maintainer findings; also convert non-maintainer PRs to draft for five or more critical findings; or submit `COMMENT` without an outcome label for advisory and non-blocking findings |
-| Dependabot PR Review       | Dependabot PR opened or updated                                                                            | [Dependency Reviewer Agent](https://github.com/microsoft/hve-core/blob/main/.github/agents/dependency-reviewer.agent.md)                                                                                  | Validate licensing, SHA pinning, and environment sync; post `COMMENT` or `REQUEST_CHANGES`; leave approval and merge to humans                                                                                                                                                         |
-| Documentation Update Check | Push to main                                                                                               | [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/documentation/documentation/SKILL.md) (drift mode)                                                | Map code changes to docs, flag stale documentation for follow-up                                                                                                                                                                                                                       |
-| VEX Draft                  | `workflow_dispatch` from VEX Detection after a successful default-branch scan, or manual dispatch          | [`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/supply-chain/SKILL.md)                                                            | Enrich CVEs, analyze reachability, open one PR with OpenVEX draft statements for human review                                                                                                                                                                                          |
+| Workflow                   | Trigger                                                                                                    | Execution Owner                                                                                                                                                                  | Key Actions                                                                                                                                                                                                                                                                       |
+|----------------------------|------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Issue Triage               | Issue opened or labeled `needs-triage`                                                                     | [Issue Triage Agent](https://github.com/microsoft/hve-core/blob/main/.github/agents/issue-triage.agent.md)                                                                       | Classify, detect duplicates, assess quality, label, and evaluate readiness                                                                                                                                                                                                        |
+| Backlog Grooming           | Called per bounded shard via `workflow_call` from the backlog grooming orchestrator                        | [Backlog Grooming Agent](https://github.com/microsoft/hve-core/blob/main/.github/agents/backlog-grooming.agent.md)                                                               | Assess open non-PR issue cohorts and emit immutable advisory result artifacts without mutating candidate issues                                                                                                                                                                   |
+| Issue Implementation       | Issue labeled `agent-ready`                                                                                | Workflow-owned procedure in [`.github/workflows/issue-implement.md`](https://github.com/microsoft/hve-core/blob/main/.github/workflows/issue-implement.md)                       | Research codebase, plan changes, implement, and open PR                                                                                                                                                                                                                           |
+| PR Review                  | User with admin, maintainer, or write access posts `/review` in a PR conversation or inline review comment | Workflow-owned procedure that activates the [`code-review` skill](https://github.com/microsoft/hve-core/blob/main/plugins/base/skills/code-review/SKILL.md) in host-managed mode | Add `review-passed` for clean reviews, request changes and add `needs-revision` for blocking non-maintainer findings, convert non-maintainer PRs to draft for five or more critical findings, or submit `COMMENT` without an outcome label for advisory and non-blocking findings |
+| Dependabot PR Review       | Dependabot PR opened or updated                                                                            | Workflow-owned procedure in [`.github/workflows/dependency-pr-review.md`](https://github.com/microsoft/hve-core/blob/main/.github/workflows/dependency-pr-review.md)             | Validate licensing, SHA pinning, and environment sync, post `COMMENT` or `REQUEST_CHANGES`, and leave approval and merge to humans                                                                                                                                                |
+| Documentation Update Check | Push to main                                                                                               | [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) (`mode=drift`)                                           | Map code changes to docs and flag stale documentation for follow-up                                                                                                                                                                                                               |
+| Demo Material Author       | Weekly schedule or manual dispatch (skipped when no level's pinned sources changed)                        | Workflow-owned procedure in [`.github/workflows/demo-material-author.md`](https://github.com/microsoft/hve-core/blob/main/.github/workflows/demo-material-author.md)             | Refresh L100 to L400 demo slide content when pinned sources change since the latest render                                                                                                                                                                                        |
+| VEX Draft                  | `workflow_dispatch` from VEX Detection after a successful default-branch scan, or manual dispatch          | [`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/SKILL.md) (`mode=vex`)                                       | Enrich CVEs, analyze reachability, and open one PR with OpenVEX draft statements for human review                                                                                                                                                                                 |
 
 > [!TIP]
 > The triage agent classifies issues, applies type, area, and priority labels, detects duplicates, assesses quality, and marks qualifying issues `agent-ready`. It does not create sub-issues, close issues, assign users, or modify issue titles.
@@ -121,17 +123,18 @@ flowchart TD
 
 ## Workflow Configuration
 
-These workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
+These eight workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
 
-| Workflow File             | Lock File                       | Trigger                                                                      | Execution Owner          |
-|---------------------------|---------------------------------|------------------------------------------------------------------------------|--------------------------|
-| `issue-triage.md`         | `issue-triage.lock.yml`         | Issue opened or labeled `needs-triage`                                       | Issue Triage Agent       |
-| `issue-implement.md`      | `issue-implement.lock.yml`      | Issue labeled `agent-ready`                                                  | Workflow-owned procedure |
-| `pr-review.md`            | `pr-review.lock.yml`            | User with admin, maintainer, or write access posts `/review` in a PR comment | Code Review skill        |
-| `dependency-pr-review.md` | `dependency-pr-review.lock.yml` | Dependabot PR opened or updated                                              | Dependency Reviewer      |
-| `doc-update-check.md`     | `doc-update-check.lock.yml`     | Push to main                                                                 | Documentation Agent      |
-| `vex-draft.md`            | `vex-draft.lock.yml`            | Dispatched by VEX Detection, or manual dispatch                              | SSSC Reviewer            |
-| `demo-material-author.md` | `demo-material-author.lock.yml` | Weekly schedule + dispatch; skipped when no level's sources changed          | Workflow-owned procedure |
+| Workflow File             | Lock File                       | Trigger                                                                      | Execution Owner                      |
+|---------------------------|---------------------------------|------------------------------------------------------------------------------|--------------------------------------|
+| `issue-triage.md`         | `issue-triage.lock.yml`         | Issue opened or labeled `needs-triage`                                       | Issue Triage Agent                   |
+| `backlog-groom.md`        | `backlog-groom.lock.yml`        | Called per shard via `workflow_call` from backlog grooming orchestrator      | Backlog Grooming Agent               |
+| `issue-implement.md`      | `issue-implement.lock.yml`      | Issue labeled `agent-ready`                                                  | Workflow-owned procedure             |
+| `pr-review.md`            | `pr-review.lock.yml`            | User with admin, maintainer, or write access posts `/review` in a PR comment | `code-review` skill (host-managed)   |
+| `dependency-pr-review.md` | `dependency-pr-review.lock.yml` | Dependabot PR opened or updated                                              | Workflow-owned procedure             |
+| `doc-update-check.md`     | `doc-update-check.lock.yml`     | Push to main                                                                 | `documentation` skill (`mode=drift`) |
+| `demo-material-author.md` | `demo-material-author.lock.yml` | Weekly schedule + dispatch, skipped when no level's sources changed          | Workflow-owned procedure             |
+| `vex-draft.md`            | `vex-draft.lock.yml`            | Dispatched by VEX Detection, or manual dispatch                              | `supply-chain` skill (`mode=vex`)    |
 
 Each workflow file declares permissions, safe output limits, and activation guards that prevent unintended execution.
 
@@ -197,7 +200,7 @@ side of the development lifecycle.
 
 ### RPI Orchestration
 
-The [`rpi` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/rpi/rpi/SKILL.md) (`/rpi`) coordinates Research, Plan, Implement, Review, and Follow-up across consolidated workflow phases:
+The [`rpi` skill](https://github.com/microsoft/hve-core/blob/main/plugins/base/skills/rpi/SKILL.md) (`/rpi`) coordinates Research, Plan, Implement, Review, and Follow-up across consolidated workflow phases:
 
 | Phase       | Responsibility                                                         |
 |-------------|------------------------------------------------------------------------|
@@ -223,35 +226,33 @@ By default, the main agent dispatches a standard read-only fresh-context subagen
 
 ### Security Review
 
-The [`security` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/trust-and-safety/skills/security/security/SKILL.md) orchestrates security planning, threat modeling, and review through guard-isolated subagents (`security-assessor`, `security-verifier`). It supports audit, diff, and plan modes across OWASP and Secure by Design frameworks.
+The [`security` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/security/SKILL.md) orchestrates security planning, threat modeling, and review through guard-isolated subagents (`security-assessor`, `security-verifier`). It supports audit, diff, and plan modes across OWASP and Secure by Design frameworks.
 
 ### Code Review
 
-The [`code-review` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/skills/coding-standards/code-review/SKILL.md) (`/code-review`) reviews a pull request, branch comparison, commit, local changes, or selected code against one immutable snapshot, using the functional, standards, accessibility, security, and readiness perspectives, and writes a report you can edit before anything is posted.
+The [`code-review` skill](https://github.com/microsoft/hve-core/blob/main/plugins/base/skills/code-review/SKILL.md) (`/code-review`) reviews a pull request, branch comparison, commit, local changes, or selected code against one immutable snapshot, using the functional, standards, accessibility, security, and readiness perspectives, and writes a report you can edit before anything is posted.
 Sweep mode continues after a compact scope summary, and guided mode waits for your choices.
 
 The PR Review workflow activates the same skill in host-managed, non-interactive mode with the `full` perspectives at `basic` depth. It reviews inline without subagents, and the workflow owns the review output. See the [Code Review documentation](../agents/code-review/) for both paths.
 
 ### Documentation Operations
 
-The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/documentation/documentation/SKILL.md) coordinates documentation audit, drift, authoring, and validation work through its four modes, covering style compliance, accuracy against implementation, and coverage gaps.
+The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) coordinates documentation audit, drift, authoring, and validation work through its four modes, covering style compliance, accuracy against implementation, and coverage gaps.
 
 ### Backlog Management
 
-The [`backlog` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/delivery/skills/backlog/backlog/SKILL.md) resolves the backing tracker at runtime and coordinates work discovery, triage, sprint planning, assigned-work retrieval, PRD-to-hierarchy functional planning, task planning, and execution across Azure DevOps, GitHub, and Jira.
+The [`backlog` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/backlog/SKILL.md) resolves the backing tracker at runtime and coordinates work discovery, triage, sprint planning, assigned-work retrieval, PRD-to-hierarchy functional planning, task planning, and execution across Azure DevOps, GitHub, and Jira.
 Its planning modes are read-only and produce reviewed handoffs, and a separate execution pass applies those handoffs under a three-tier autonomy model with dry-run preview.
 
 ### Project Planning
 
-Five agents support upstream planning activities:
+Three consolidated skills cover upstream planning activities:
 
-| Agent                       | Purpose                                  |
-|-----------------------------|------------------------------------------|
-| BRD Builder                 | Business Requirements Documents          |
-| PRD Builder                 | Product Requirements Documents           |
-| ADR Creation                | Architecture Decision Records            |
-| Architecture Diagrams Skill | ASCII system architecture diagrams       |
-| Security Plan Creator       | Security assessment and mitigation plans |
+| Skill                                                                                                           | Purpose                                                                          |
+|-----------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`requirements`](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/requirements/SKILL.md) | BRDs, PRDs, outcome hypotheses, meeting intake, proposals, and risk registers    |
+| [`architecture`](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) | ADRs, Well-Architected reviews, C4 and IaC diagrams, SLOs, ISA-95, and telemetry |
+| [`security`](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/security/SKILL.md) | STRIDE threat modeling, TM7 generation, security planning, and framework reviews |
 
 ## How It All Connects
 

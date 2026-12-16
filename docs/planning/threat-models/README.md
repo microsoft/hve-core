@@ -3,7 +3,7 @@ title: Threat Models
 description: Machine-readable threat-model specs for HVE Core and the generators that consume them
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-06
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - threat model
@@ -33,8 +33,8 @@ Machine-readable threat-model specs consumed by the `security-planning` skill ge
 Generate a `.tm7` from a spec:
 
 ```bash
-uv run --project .github/skills/project-planning/security-planning \
-  python .github/skills/project-planning/security-planning/scripts/generate_tm7.py \
+uv run --project plugins/trust-and-safety/skills/security \
+  python plugins/trust-and-safety/skills/security/scripts/generate_tm7.py \
   docs/planning/threat-models/hve-core-comprehensive.yaml \
   -o <output>.tm7
 ```
@@ -42,15 +42,15 @@ uv run --project .github/skills/project-planning/security-planning \
 Generate the synchronized markdown twin from the same spec:
 
 ```bash
-uv run --project .github/skills/project-planning/security-planning \
-  python .github/skills/project-planning/security-planning/scripts/generate_markdown.py \
+uv run --project plugins/trust-and-safety/skills/security \
+  python plugins/trust-and-safety/skills/security/scripts/generate_markdown.py \
   docs/planning/threat-models/hve-core-comprehensive.yaml \
   -o <output>.md
 ```
 
 Both commands read the same spec and use the same deterministic threat derivation, so regenerate them together to keep the pair consistent. Generating a large spec takes a while because layout packing runs per surface.
 
-Outputs are deterministic for a given spec and generator version, so they are regenerated on demand rather than stored. Validating a generated model against the native Threat Modeling Tool requires Windows and a pinned TMT version; see the skill's [README](https://github.com/microsoft/hve-core/blob/main/.github/skills/project-planning/security-planning/README.md) and the [operator runbook](https://github.com/microsoft/hve-core/blob/main/.github/skills/project-planning/security-planning/references/tm7-generation.md).
+Outputs are deterministic for a given spec and generator version, so they are regenerated on demand rather than stored. Validating a generated model against the native Threat Modeling Tool requires Windows and a pinned TMT version; see the skill's [SKILL.md](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/security/SKILL.md) and the [operator runbook](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/security/references/planning/tm7-generation.md).
 
 ## Reading a generated model
 

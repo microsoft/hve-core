@@ -6,7 +6,7 @@ sidebar_custom_props:
   accessibleName: "Overview: Setup Methods"
 sidebar_position: 0
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - setup
@@ -17,7 +17,9 @@ keywords:
 estimated_reading_time: 3
 ---
 
-HVE Core installs several ways. The Copilot Plugin is the starting point: choose All (`hve-core`) or any of six focused plugins, working across VS Code and Copilot CLI. The other methods suit teams that pin a version, customize components, develop local plugins live from a clone, or work in containers. For MCP setup or a repository copy, ask an agent to use the included `hve-core-installer` skill.
+HVE Core installs several ways. The Copilot Plugin is the starting point: choose All (`hve-core`) or any of four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), plus optional opt-in `hve-experimentation` (which can coexist with either All or core focused plugins). Do not combine All with the four core focused plugins.
+
+The other methods suit teams that pin a version, customize components, develop local plugins live from a clone, or work in containers. For MCP setup or a repository copy, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code).
 
 ## Available Methods
 
@@ -36,9 +38,9 @@ To offer HVE Core to everyone who opens a repository without copying any files, 
 
 ## Which Method Should You Choose?
 
-Start with the **Copilot Plugin**. Move to a **Git Submodule** when your team needs a pinned, version-controlled copy, or copy HVE Core into your repository when it should own and customize the files. Use one method at a time: Copilot keeps copies that arrive by different routes, and each agent then appears more than once.
+Start with the **Copilot Plugin**. Move to a **Git Submodule** when your team needs a pinned, version-controlled copy, or copy HVE Core into your repository when it should own and customize the files. Use one method at a time: Copilot keeps copies that arrive by different routes, and each skill or subagent then appears more than once.
 
-[Comparing Setup Methods](comparison.md) puts every method side by side. See the [Getting Started](../README.md) guide for the recommended onboarding sequence.
+[Comparing Setup Methods](comparison) puts every method side by side. See the [Getting Started](../) guide for the recommended onboarding sequence.
 
 ---
 

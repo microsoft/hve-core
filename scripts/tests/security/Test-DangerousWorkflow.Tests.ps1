@@ -9,6 +9,12 @@ BeforeAll {
     . (Join-Path $PSScriptRoot '../../security/Test-DangerousWorkflow.ps1')
 
     Mock Write-Host {}
+    Mock Write-Warning {}
+    Mock Write-CIAnnotation {}
+    Mock Write-SecurityLog {}
+    Mock Write-Host {} -ModuleName SecurityHelpers
+    Mock Write-Warning {} -ModuleName SecurityHelpers
+    Mock Write-CIAnnotation {} -ModuleName SecurityHelpers
 
     function New-DangerousWorkflowFixture {
         param(
