@@ -3,7 +3,7 @@ id: "0012"
 title: "Close the business-alignment loop between requirements and RPI implementations"
 description: "Extend the existing RPI plan, implement, and review skills so planning finds and cites BRD, PRD, and ADR sources and checks their status, implementation records alignment-affecting changes and compares completed work against them, and review rates drift by business stake and owner awareness, routes source updates and architecture review follow-ups, and offers a copy-ready note to the source owner; Code Review applies the same shared procedure to pull requests, with no automatic outbound action."
 author: "HVE Core Maintainers"
-ms.date: "2026-11-24"
+ms.date: "2026-12-14"
 ms.topic: "reference"
 status: "proposed"
 proposed_date: "2026-10-09"
@@ -23,19 +23,17 @@ tags:
   - "adr"
   - "review"
 affected_components:
-  - ".github/plugins/base/skills/rpi/rpi-plan/SKILL.md"
-  - ".github/plugins/base/skills/rpi/rpi-plan/references/planning.md"
-  - ".github/plugins/base/skills/rpi/rpi-implement/SKILL.md"
-  - ".github/plugins/base/skills/rpi/rpi-implement/references/implementation.md"
-  - ".github/plugins/base/skills/rpi/rpi-implement/templates/changes-log.md"
-  - ".github/plugins/base/skills/rpi/rpi-review/SKILL.md"
-  - ".github/plugins/base/skills/rpi/rpi-review/references/review.md"
-  - ".github/plugins/base/skills/rpi/rpi-review/references/business-alignment.md"
-  - ".github/plugins/base/skills/rpi/rpi-review/templates/review-log.md"
-  - ".github/plugins/base/agents/coding-standards/code-review.agent.md"
-  - ".github/plugins/base/skills/coding-standards/code-review/references/integrations.md"
-  - ".github/plugins/base/skills/coding-standards/code-review/references/review-contract.md"
-  - ".github/plugins/base/skills/coding-standards/code-review/templates/review.md"
+  - "plugins/base/skills/rpi/SKILL.md"
+  - "plugins/base/skills/rpi/references/plan.md"
+  - "plugins/base/skills/rpi/references/implement.md"
+  - "plugins/base/skills/rpi/templates/changes-log.md"
+  - "plugins/base/skills/rpi/references/review.md"
+  - "plugins/base/skills/rpi/references/business-alignment.md"
+  - "plugins/base/skills/rpi/templates/review-log.md"
+  - "plugins/base/skills/code-review/SKILL.md"
+  - "plugins/base/skills/code-review/references/integrations.md"
+  - "plugins/base/skills/code-review/references/review-contract.md"
+  - "plugins/base/skills/code-review/templates/review.md"
 supersedes: null
 superseded-by: null
 related:
@@ -53,15 +51,15 @@ success_criteria:
   - metric: "alignment-capture"
     target: "a plan update that touches a cited business source produces a Business Alignment entry naming the source, owner, change, and decision"
     measurement_window: "first RPI implementations after merge whose plans cite business sources"
-    source: ".github/plugins/base/skills/rpi/rpi-implement/templates/changes-log.md"
+    source: "plugins/base/skills/rpi/templates/changes-log.md"
   - metric: "review-alignment-routing"
     target: "review records divergence from a cited source as a routed finding and offers a copy-ready owner note without any outbound action"
     measurement_window: "first RPI reviews after merge whose plans cite business sources"
-    source: ".github/plugins/base/skills/rpi/rpi-review/references/business-alignment.md"
+    source: "plugins/base/skills/rpi/references/business-alignment.md"
   - metric: "knowledge-conformance"
     target: "advisory knowledge stimuli for the changed RPI skills pass"
     measurement_window: "every behavior-conformance eval run"
-    source: "evals/behavior-conformance/skill-behavior.eval.yaml"
+    source: "deferred until lean skill-native evals are rebuilt after repository consolidation"
   - metric: "code-review-alignment"
     target: "response-contract scenarios explain when confirmed BRD, PRD, or ADR context activates comparison, how assessed findings affect a future verdict, and when no alignment output applies"
     measurement_window: "every agent-behavior eval run after merge"
@@ -255,31 +253,29 @@ No data migration is required. Existing plans, changes records, and review recor
 
 ## Affected Components
 
-* .github/plugins/base/skills/rpi/rpi-plan/SKILL.md
-* .github/plugins/base/skills/rpi/rpi-plan/references/planning.md
-* .github/plugins/base/skills/rpi/rpi-implement/SKILL.md
-* .github/plugins/base/skills/rpi/rpi-implement/references/implementation.md
-* .github/plugins/base/skills/rpi/rpi-implement/templates/changes-log.md
-* .github/plugins/base/skills/rpi/rpi-review/SKILL.md
-* .github/plugins/base/skills/rpi/rpi-review/references/review.md
-* .github/plugins/base/skills/rpi/rpi-review/references/business-alignment.md
-* .github/plugins/base/skills/rpi/rpi-review/templates/review-log.md
-* .github/plugins/base/agents/coding-standards/code-review.agent.md
-* .github/plugins/base/skills/coding-standards/code-review/references/integrations.md
-* .github/plugins/base/skills/coding-standards/code-review/references/review-contract.md
-* .github/plugins/base/skills/coding-standards/code-review/templates/review.md
+* plugins/base/skills/rpi/SKILL.md
+* plugins/base/skills/rpi/references/plan.md
+* plugins/base/skills/rpi/references/implement.md
+* plugins/base/skills/rpi/templates/changes-log.md
+* plugins/base/skills/rpi/references/review.md
+* plugins/base/skills/rpi/references/business-alignment.md
+* plugins/base/skills/rpi/templates/review-log.md
+* plugins/base/skills/code-review/SKILL.md
+* plugins/base/skills/code-review/references/integrations.md
+* plugins/base/skills/code-review/references/review-contract.md
+* plugins/base/skills/code-review/templates/review.md
 
 ## More Information
 
-* Planning: `.github/skills/rpi/rpi-plan/SKILL.md` points to the citation and status rule in `.github/skills/rpi/rpi-plan/references/planning.md`.
-* Implementation: `.github/skills/rpi/rpi-implement/SKILL.md` points to the capture rule in `.github/skills/rpi/rpi-implement/references/implementation.md`, and `.github/skills/rpi/rpi-implement/templates/changes-log.md` defines the Business Alignment section.
-* Review: `.github/skills/rpi/rpi-review/SKILL.md` and `.github/skills/rpi/rpi-review/references/review.md` point to `.github/skills/rpi/rpi-review/references/business-alignment.md`, and `.github/skills/rpi/rpi-review/templates/review-log.md` defines the optional note section.
-* Code Review: `.github/agents/coding-standards/code-review.agent.md` preloads the `code-review` skill,
-  whose `.github/skills/coding-standards/code-review/references/integrations.md` loads the shared core and sub-sections
-  of `.github/skills/rpi/rpi-review/references/business-alignment.md` when explicitly requested and defines the comparison
+* Planning: `plugins/base/skills/rpi/SKILL.md` points to the citation and status rule in `plugins/base/skills/rpi/references/plan.md`.
+* Implementation: `plugins/base/skills/rpi/SKILL.md` points to the capture rule in `plugins/base/skills/rpi/references/implement.md`, and `plugins/base/skills/rpi/templates/changes-log.md` defines the Business Alignment section.
+* Review: `plugins/base/skills/rpi/SKILL.md` and `plugins/base/skills/rpi/references/review.md` point to `plugins/base/skills/rpi/references/business-alignment.md`, and `plugins/base/skills/rpi/templates/review-log.md` defines the optional note section.
+* Code Review: `plugins/base/skills/code-review/SKILL.md` loads `plugins/base/skills/code-review/references/integrations.md`,
+  which loads the shared core and sub-sections
+  of `plugins/base/skills/rpi/references/business-alignment.md` when explicitly requested and defines the comparison
   and its `context.businessAlignment` record. Finding fields and report sections are in
-  `.github/skills/coding-standards/code-review/references/review-contract.md` and
-  `.github/skills/coding-standards/code-review/templates/review.md`.
+  `plugins/base/skills/code-review/references/review-contract.md` and
+  `plugins/base/skills/code-review/templates/review.md`.
 * Source fields come from the requirements-author BRD and PRD templates (`owners`, `status`, `lineage`) and the ADR frontmatter (`deciders`, `status`, `superseded-by`).
 * The second increment is expected to touch the backlog-management per-platform references, the functional-planner skill, and the ADR handoff instructions. A later decision may refine its design when it is planned.
 

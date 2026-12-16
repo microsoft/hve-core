@@ -3,7 +3,7 @@ title: MCP Server Configuration
 description: Optional configuration for Model Context Protocol servers used by HVE Core agents in Copilot sessions
 sidebar_position: 7
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - mcp
@@ -18,16 +18,16 @@ keywords:
 estimated_reading_time: 8
 ---
 
-Some HVE Core agents use Model Context Protocol (MCP) servers to reach external services such as Azure DevOps, Microsoft Learn, or Figma. MCP configuration is optional: agents that depend on an MCP tool say so when the server is unavailable. Copilot sessions read MCP servers from `.mcp.json` at the root of your workspace and from your user file `~/.copilot/mcp-config.json`.
+Some HVE Core skills use Model Context Protocol (MCP) servers to reach external services such as Azure DevOps, Microsoft Learn, or Figma. MCP configuration is optional: skills that depend on an MCP tool say so when the server is unavailable. Copilot sessions read MCP servers from `.mcp.json` at the root of your workspace and from your user file `~/.copilot/mcp-config.json`.
 
 > [!TIP]
-> The `hve-core-installer` skill included with HVE Core can write `.mcp.json` with the curated servers on this page. Ask an agent to use the skill for guided setup. The sections below cover manual configuration.
+> The `/hve-setup` skill (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code) can write `.mcp.json` with the curated servers on this page. Invoke `/hve-setup` for guided setup. The sections below cover manual configuration.
 
 ## Where Copilot Reads MCP Servers
 
 | File                                                             | Scope                                                           | Server object |
 |------------------------------------------------------------------|-----------------------------------------------------------------|---------------|
-| `.mcp.json` at the workspace root                                | One project; commit it to share the servers with your team      | `mcpServers`  |
+| `.mcp.json` at the workspace root                                | One project. Commit it to share the servers with your team      | `mcpServers`  |
 | `~/.copilot/mcp-config.json`, or `$COPILOT_HOME/mcp-config.json` | Every project you open with Copilot, in VS Code and Copilot CLI | `mcpServers`  |
 | `.vscode/mcp.json`                                               | One project, forwarded to Copilot sessions by VS Code           | `servers`     |
 
@@ -41,24 +41,22 @@ Most teams use one primary platform for repository hosting and work item managem
 |-------------------------|-------------------------------------------------------|
 | GitHub                  | Nothing to add. Copilot includes a GitHub MCP server. |
 | Azure DevOps            | Add the `ado` server                                  |
-| GitLab, Bitbucket, etc. | Neither; these platforms are not covered here         |
+| GitLab, Bitbucket, etc. | Neither. These platforms are not covered here         |
 
-Backlog and work management does not require you to choose a platform up front. The `backlog-plan` and `backlog-execute` commands resolve the backing tracker at runtime from your workspace, so configure the server that matches the tracker you actually use. Jira and GitLab are reached through their own skills using credentials rather than an MCP server.
+Backlog and work management does not require you to choose a platform up front. The `/backlog` skill (`mode=plan`, `mode=execute`, `mode=decompose`, `mode=groom`, `mode=jira`) resolves the backing tracker at runtime from your workspace, so configure the server that matches the tracker you actually use. Jira and GitLab are reached through `/backlog mode=jira` and `/git-workflow mode=gitlab` using credentials rather than an MCP server.
 
-## Agent MCP Dependencies
+## Skill MCP Dependencies
 
-| Agent or Skill              | MCP Servers Used                | Notes                                                              |
-|-----------------------------|---------------------------------|--------------------------------------------------------------------|
-| backlog-plan                | ado, or Copilot's GitHub server | Read-only backlog planning; server depends on the resolved tracker |
-| backlog-execute             | ado, or Copilot's GitHub server | Backlog mutations; server depends on the resolved tracker          |
-| Functional Planner          | ado, microsoft-docs             | PRD-to-work-item hierarchy planning                                |
-| rpi-research                | context7, microsoft-docs        | Documentation lookup when available                                |
-| RPI Agent                   | Varies by activated skill       | Coordinates the applicable RPI phase skills                        |
-| dt-figma-export             | figma                           | DT artifact export to FigJam                                       |
-| Meeting Analyst             | workiq                          | Microsoft 365 meeting transcripts for PRD requirements             |
-| Engagement Report Generator | workiq                          | Microsoft 365 sources for engagement reports                       |
+| Skill                   | MCP Servers Used                                 | Notes                                                                    |
+|-------------------------|--------------------------------------------------|--------------------------------------------------------------------------|
+| `/backlog`              | `ado`, Copilot's GitHub server, `microsoft-docs` | Backlog planning, decomposition, grooming, and guarded tracker mutations |
+| `/rpi`                  | `context7`, `microsoft-docs`                     | Documentation lookup during `phase=research` and full lifecycle runs     |
+| `/design-thinking`      | `figma`                                          | Export Design Thinking artifacts to FigJam or Figma (`mode=export`)      |
+| `/ux-design`            | `figma`                                          | Optional Figma destination mapping for UX artifacts                      |
+| `/requirements`         | `workiq`                                         | Microsoft 365 meeting transcript intake (`mode=meeting-intake`)          |
+| `/engagement-reporting` | `workiq`                                         | Microsoft 365 sources for engagement reports                             |
 
-Agents without MCP dependencies work without any MCP configuration.
+Skills without MCP dependencies work without any MCP configuration.
 
 ## Curated MCP Servers
 
@@ -96,13 +94,13 @@ Azure DevOps work items, pipelines, and repositories.
 
 Figma and FigJam board creation and reading.
 
-| Property      | Value                             |
-|---------------|-----------------------------------|
-| Type          | http                              |
-| URL           | `https://mcp.figma.com/mcp`       |
-| Auth          | Browser-based OAuth on first call |
-| Local install | None                              |
-| Used by       | `dt-figma-export` skill           |
+| Property      | Value                                      |
+|---------------|--------------------------------------------|
+| Type          | http                                       |
+| URL           | `https://mcp.figma.com/mcp`                |
+| Auth          | Browser-based OAuth on first call          |
+| Local install | None                                       |
+| Used by       | `/design-thinking` and `/ux-design` skills |
 
 The Figma MCP server requires a Figma account with a Dev or Full seat on a Professional, Organization, or Enterprise plan for sustained usage. Starter plans are limited to 6 tool calls per month. Authentication happens automatically via browser OAuth on first use.
 
@@ -110,11 +108,11 @@ The Figma MCP server requires a Figma account with a Dev or Full seat on a Profe
 
 Microsoft 365 content such as meetings, email, and documents.
 
-| Property | Value                                        |
-|----------|----------------------------------------------|
-| Type     | stdio                                        |
-| Package  | `@microsoft/workiq`                          |
-| Used by  | Meeting Analyst, Engagement Report Generator |
+| Property | Value                                              |
+|----------|----------------------------------------------------|
+| Type     | stdio                                              |
+| Package  | `@microsoft/workiq`                                |
+| Used by  | `/requirements` and `/engagement-reporting` skills |
 
 See the [WorkIQ documentation](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview) for account requirements and the license agreement the agents accept before their first query.
 

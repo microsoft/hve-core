@@ -2,7 +2,7 @@
 title: Test Scripts
 description: Pester test runner, changed-file detection, and test directory organization
 author: HVE Core Team
-ms.date: 2026-11-02
+ms.date: 2026-12-13
 ms.topic: reference
 keywords:
   - powershell
@@ -87,7 +87,7 @@ changed production scripts.
   fetched locally, for example with `git fetch origin <BaseBranch>`)
 * `-FileFilter` - Glob patterns for filtering changed files (defaults to
   `*.ps1`, `*.psm1`)
-* `-SkillsRoot` - Root path for skill scripts (defaults to `.github/skills`)
+* `-SkillsRoot` - Root path for skill scripts (defaults to `.github/skills` and `plugins/*/skills`)
 * `-TestRoot` - Root path for test files (defaults to `scripts/tests`)
 
 The root defaults, the `git diff` path filter and the lookup for directly changed
@@ -142,10 +142,10 @@ tests/
 Test files use the `.Tests.ps1` suffix convention for automatic discovery by
 Pester.
 
-Planner-related tests are split intentionally: rule-validator suites (state
-schema, cadence ordering, startup blocks, risk-grid grammar) live under
-`linting/` alongside other linter tests, while artifact-signing and runtime
-concerns (e.g. `Sign-PlannerArtifacts.Tests.ps1`) live under `security/`.
+Domain state-schema tests (`Test-DomainStateSchemas.Tests.ps1`,
+`Test-AccessibilityStateSchema.Tests.ps1`) live under `linting/` alongside
+other linter tests, while artifact-signing tests
+(`Sign-PlannerArtifacts.Tests.ps1`) live under `security/`.
 
 ## PowerShell 7 and Pester gotchas
 

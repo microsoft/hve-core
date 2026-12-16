@@ -3,7 +3,7 @@ title: ADR Creator
 description: Redirect to the canonical ADR Creator agent and identity instructions
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-14
 ms.topic: tutorial
 keywords:
   - adr creator
@@ -11,9 +11,9 @@ keywords:
   - project planning
 ---
 
-The canonical agent definition has moved. The ADR Creator agent now lives alongside the other repository agents, and its identity protocol lives in the `adr-author` skill.
+ADR authoring is consolidated into the `architecture` skill (`hve-planning` plugin or All `hve-core`).
 
-See the live agent definition at [.github/agents/project-planning/adr-creation.agent.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/project-planning/agents/project-planning/adr-creation.agent.md) and the governing protocol at [.github/plugins/project-planning/skills/project-planning/adr-author/references/adr-identity.md](https://github.com/microsoft/hve-core/blob/main/.github/plugins/project-planning/skills/project-planning/adr-author/references/adr-identity.md).
+See the live skill definition at [`plugins/planning/skills/architecture/SKILL.md`](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) and the governing ADR identity protocol at [`plugins/planning/skills/architecture/references/adr/adr-identity.md`](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/references/adr/adr-identity.md).
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

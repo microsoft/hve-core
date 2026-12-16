@@ -3,7 +3,7 @@ title: Comparing Setup Methods
 description: Decision matrix, decision tree, and side-by-side comparison for choosing how to install HVE Core for the Copilot agent harness
 sidebar_position: 9
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - installation
@@ -24,7 +24,7 @@ Three questions narrow down the method:
    * No: install the plugin, or offer it to your team through repository settings
    * Yes: copy HVE Core into your repository or keep a clone
 2. Solo or team development?
-   * Solo: just you, no version control of HVE Core needed
+   * Solo: individual use, no version control of HVE Core needed
    * Team: multiple people who need a reproducible setup
 3. Where do you work?
    * Local VS Code, with or without a devcontainer
@@ -74,25 +74,25 @@ Prefer Marketplace release channels?
 
 Copilot reaches HVE Core through a plugin (from GitHub or a local directory marketplace), through the project's own `.github` folders, through folders listed in `.github/copilot/settings.json`, or through VS Code's extension forwarding. The route decides which components arrive.
 
-| Method                     | Copilot loads it through                                                          | Path-specific instructions                             | Version control      |
-|----------------------------|-----------------------------------------------------------------------------------|--------------------------------------------------------|----------------------|
-| Copilot Plugin             | Plugin (GitHub marketplace)                                                       | Yes (VS Code; CLI does not surface `.instructions.md`) | Follows `main`       |
-| Live Directory Marketplace | Plugin (local directory source, live from disk without copying)                   | Yes (VS Code; CLI does not surface `.instructions.md`) | Your local checkout  |
-| Repository default         | Plugin, offered by `.github/copilot/settings.json`                                | Yes (VS Code)                                          | Follows `main`       |
-| Repository copy            | The project's own `.github` folders                                               | Yes                                                    | Your repository      |
-| VS Code Extension          | VS Code extension forwarding                                                      | May not reach Copilot sessions                         | Marketplace channels |
-| Git Submodule              | Folders in repository settings, live directory marketplace, or plugin from source | Yes as a plugin (VS Code), not confirmed from settings | Pinned commit        |
-| Git-Ignored Folder         | Live directory marketplace, plugin from source, or folders in repository settings | Yes as a plugin (VS Code), not confirmed from settings | Manual `git pull`    |
-| Peer Directory Clone       | Live directory marketplace (recommended) or plugin from source                    | Yes (VS Code)                                          | Manual `git pull`    |
-| Multi-Root Workspace       | Live directory marketplace (recommended) or plugin from source                    | Yes (VS Code)                                          | Manual `git pull`    |
-| Mounted Directory          | Folders in repository settings, when inside the workspace                         | Not confirmed                                          | Shared host copy     |
-| GitHub Codespaces          | Repository default, or folders in repository settings                             | Yes with the default, not confirmed otherwise          | Depends on the route |
+| Method                     | Copilot loads it through                                                          | Path-specific instructions                               | Version control      |
+|----------------------------|-----------------------------------------------------------------------------------|----------------------------------------------------------|----------------------|
+| Copilot Plugin             | Plugin (GitHub marketplace)                                                       | Yes in VS Code (CLI does not surface `.instructions.md`) | Follows `main`       |
+| Live Directory Marketplace | Plugin (local directory source, live from disk without copying)                   | Yes in VS Code (CLI does not surface `.instructions.md`) | Your local checkout  |
+| Repository default         | Plugin, offered by `.github/copilot/settings.json`                                | Yes (VS Code)                                            | Follows `main`       |
+| Repository copy            | The project's own `.github` folders                                               | Yes                                                      | Your repository      |
+| VS Code Extension          | VS Code extension forwarding                                                      | May not reach Copilot sessions                           | Marketplace channels |
+| Git Submodule              | Folders in repository settings, live directory marketplace, or plugin from source | Yes as a plugin (VS Code), not confirmed from settings   | Pinned commit        |
+| Git-Ignored Folder         | Live directory marketplace, plugin from source, or folders in repository settings | Yes as a plugin (VS Code), not confirmed from settings   | Manual `git pull`    |
+| Peer Directory Clone       | Live directory marketplace (recommended) or plugin from source                    | Yes (VS Code)                                            | Manual `git pull`    |
+| Multi-Root Workspace       | Live directory marketplace (recommended) or plugin from source                    | Yes (VS Code)                                            | Manual `git pull`    |
+| Mounted Directory          | Folders in repository settings, when inside the workspace                         | Not confirmed                                            | Shared host copy     |
+| GitHub Codespaces          | Repository default, or folders in repository settings                             | Yes with the default, not confirmed otherwise            | Depends on the route |
 
-Use one method at a time. Copilot keeps copies that arrive by different routes, so a second route makes each agent appear twice.
+Use one method at a time. Copilot keeps copies that arrive by different routes, so a second route makes each skill and subagent appear twice.
 
 ## Still Not Sure?
 
-Start with the [Copilot Plugin](cli-plugins.md). If you outgrow it, move to a repository copy or a clone method, and uninstall the plugin when you switch.
+Start with the [Copilot Plugin](cli-plugins). If you outgrow it, move to a repository copy or a clone method, and uninstall the plugin when you switch.
 
 For detailed documentation on each method, see the [Setup Methods Overview](.).
 

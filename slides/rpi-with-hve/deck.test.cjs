@@ -419,7 +419,7 @@ test('catalog metadata is validated and cannot terminate the inert JSON block', 
 test('complete bundle has current local assets, derived filename and full library notice', async t => {
   const { bundleDeck, neutralizeRevealSinks, readRevealVersion } = await import('./bundle.mjs');
   const { buildDeck, sourceFiles } = await import('./build.mjs');
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'hve-deck-bundle-'));
+  const temporary = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hve-deck-bundle-')));
   t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
   const name = path.basename(__dirname);
   const output = path.join(temporary, 'slides', name, 'dist');

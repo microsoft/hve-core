@@ -2,7 +2,7 @@
 title: Backlog Management
 description: Cross-platform work item discovery, triage, sprint planning, and execution for Azure DevOps, GitHub, and Jira
 author: Microsoft
-ms.date: 2026-12-01
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - backlog management
@@ -26,10 +26,10 @@ Backlog management uses the same planning and execution workflows across Azure D
 
 The workflows divide on a single boundary: whether they change anything in your tracker.
 
-| Command                                                                         | Mutates a tracker | Covers                                                                   |
-|---------------------------------------------------------------------------------|-------------------|--------------------------------------------------------------------------|
-| [`backlog-plan`](../../reference/skills/project-planning/backlog-plan.md)       | No                | Discovery, triage, sprint planning, assigned work, task planning, resume |
-| [`backlog-execute`](../../reference/skills/project-planning/backlog-execute.md) | Yes               | Single-item creation, and applying a reviewed handoff file               |
+| Mode                                                      | Mutates a tracker | Covers                                                                   |
+|-----------------------------------------------------------|-------------------|--------------------------------------------------------------------------|
+| [`/backlog mode=plan`](../../reference/skills/backlog)    | No                | Discovery, triage, sprint planning, assigned work, task planning, resume |
+| [`/backlog mode=execute`](../../reference/skills/backlog) | Yes               | Single-item creation, and applying a reviewed handoff file               |
 
 `backlog-plan` reads from the tracker and writes planning files. Every create, update, transition, link, close, and comment belongs to `backlog-execute`. That separation is what makes it safe to explore a backlog without a confirmation prompt on every step.
 

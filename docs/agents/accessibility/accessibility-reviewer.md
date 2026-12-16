@@ -13,7 +13,7 @@ tags:
   - agents
   - accessibility
 author: Microsoft
-ms.date: 2026-10-02
+ms.date: 2026-12-14
 ms.topic: concept
 estimated_reading_time: 6
 ---
@@ -100,13 +100,12 @@ The reviewer's deterministic signals can be shared with the Security Planner's p
 
 ## Related Files
 
-| File type | Location                                                                          |
-|-----------|-----------------------------------------------------------------------------------|
-| Agent     | `.github/agents/accessibility/accessibility-reviewer.agent.md`                    |
-| Skill     | `.github/skills/accessibility/accessibility-coverage-matrix/SKILL.md`             |
-| Subagent  | `.github/agents/accessibility/subagents/accessibility-surface-inventory.agent.md` |
-| Skills    | `.github/skills/accessibility/`                                                   |
-| Reports   | `.copilot-tracking/accessibility/`                                                |
+| File type  | Location                                                                                                                                                                              |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skill      | `plugins/trust-and-safety/skills/accessibility/SKILL.md`                                                                                                                              |
+| Workflows  | `plugins/trust-and-safety/skills/accessibility/references/workflows/coverage-matrix.md` and `plugins/trust-and-safety/skills/accessibility/references/workflows/surface-inventory.md` |
+| References | `plugins/trust-and-safety/skills/accessibility/references/`                                                                                                                           |
+| Reports    | `.copilot-tracking/accessibility/`                                                                                                                                                    |
 
 ## Next Steps
 

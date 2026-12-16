@@ -3,7 +3,7 @@ title: HVE Core Documentation
 description: Documentation hub for HVE Core, a prompt engineering framework that brings AI-powered agents, instructions, and skills to your GitHub Copilot workflow
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: overview
 keywords:
   - hve core
@@ -122,13 +122,13 @@ HVE Core structures AI artifacts with protocol patterns, input variables, and ev
 
 ## Quick Links
 
-| Resource                                                                                | Description                        |
-|-----------------------------------------------------------------------------------------|------------------------------------|
-| [Customization Guide](customization/)                                                   | Adapt HVE Core to your workflow    |
-| [CHANGELOG](https://github.com/microsoft/hve-core/blob/main/CHANGELOG.md)               | Release history and version notes  |
-| [CONTRIBUTING](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md)         | Repository contribution guidelines |
-| [Scripts README](https://github.com/microsoft/hve-core/blob/main/scripts/README.md)     | Automation script reference        |
-| [Extension README](https://github.com/microsoft/hve-core/blob/main/extension/README.md) | VS Code extension documentation    |
+| Resource                                                                                      | Description                               |
+|-----------------------------------------------------------------------------------------------|-------------------------------------------|
+| [Customization Guide](customization/)                                                         | Adapt HVE Core to your workflow           |
+| [CHANGELOG](https://github.com/microsoft/hve-core/blob/main/CHANGELOG.md)                     | Release history and version notes         |
+| [CONTRIBUTING](https://github.com/microsoft/hve-core/blob/main/CONTRIBUTING.md)               | Repository contribution guidelines        |
+| [Scripts README](https://github.com/microsoft/hve-core/blob/main/scripts/README.md)           | Automation script reference               |
+| [Extension Packaging](https://github.com/microsoft/hve-core/blob/main/extension/PACKAGING.md) | VS Code extension packaging documentation |
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

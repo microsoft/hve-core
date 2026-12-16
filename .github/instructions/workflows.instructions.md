@@ -344,7 +344,7 @@ All workflows MUST pass the following validation checks:
 * Never expose secrets in logs or outputs
 * Never publish agent transcripts or raw model output as workflow artifacts; artifacts on a public repository are world-readable and a transcript can contain job environment contents
 * Classic personal access tokens (`ghp_`) MUST NOT be used in workflows
-* Fine-grained personal access tokens (`github_pat_`) are permitted only as a documented exception where no alternative credential works. The sole current exception is `COPILOT_GITHUB_TOKEN`, which the `@github/copilot` CLI requires and which `GITHUB_TOKEN` cannot satisfy; see `docs/contributing/evals-ci.md`
+* Fine-grained personal access tokens (`github_pat_`) are permitted only as a documented exception where no alternative credential works. When model-backed `@github/copilot` CLI eval workflows are enabled, `COPILOT_GITHUB_TOKEN` is the documented exception because `GITHUB_TOKEN` cannot satisfy the CLI; see `docs/contributing/evals-ci.md`
 * Prefer a GitHub App installation token minted in-run over any stored long-lived credential
 * Use event guards for release-specific operations when needed
 * Enable security features like CodeQL and dependency scanning
@@ -407,6 +407,21 @@ Avoid `format()` workarounds or environment variable indirection when the simple
 Every job defined in `pr-validation.yml`, except `pr-validation-success` itself, MUST appear in the `needs:` list of the `pr-validation-success` job. Omitting a job lets that job fail silently without blocking merge, which defeats the gate.
 
 The `gate-completeness-check` job enforces this rule in CI, failing the workflow whenever the gate's `needs:` list drifts out of sync with the defined jobs. Contributors can validate the gate locally by running `npm run lint:pr-gate` before pushing.
+
+## PowerShell Module Installation
+
+Workflows install PowerShell modules via the composite action `.github/actions/setup-ps-modules/action.yml`. This action caches modules keyed on `scripts/security/ps-module-versions.json` and retries installation with exponential backoff on PSGallery failures. Its `enable-cache` input defaults to `auto`, which caches on GitHub-hosted runners except for tag pushes and `release`, `workflow_run`, and `pull_request_target` events, and restores without saving on `merge_group`. Pass `enable-cache: 'false'` on release-critical callers (such as `release-vsix-publish.yml` and `extension-provenance-signer.yml`) to skip Actions cache restore and save. Disabling the Actions cache is distinct from `force: 'true'`, which forces a fresh PSGallery reinstall even when a matching version already exists locally.
+
+Every pinned module is verified against its recorded lowercase SHA-256 content hash in `scripts/security/ps-module-versions.json` after both fresh installation and cache restore, before any module is imported. Regenerate the recorded hashes with `scripts/security/Get-PSModuleHash.ps1 -Generate` and review the version diff on every pin bump. The action always installs to `CurrentUser` scope because the cache path targets the CurrentUser module location. Do not use inline `Install-Module` steps in workflows. Use the composite action instead.
+
+The `copilot-setup-steps.yml` workflow calls `scripts/security/Install-PSModules.ps1` directly with `-Scope CurrentUser` because the Copilot coding-agent runner is not elevated. `AllUsers` targets `/usr/local/share/powershell/Modules` and fails with admin-rights errors that retries cannot recover. `CurrentUser` installs to the same runner user's module path the agent reads, so no caching or elevation is required.
+
+## Environment Synchronization
+
+`copilot-setup-steps.yml` and `.devcontainer/scripts/on-create.sh` share most tools but differ intentionally (`gitleaks` is devcontainer-only). When adding or removing tools in either environment, evaluate whether both need the change and update accordingly.
+
+* Every downloaded tool's version and checksums come from `scripts/security/tool-checksums.json`; register a new tool there first, because `scripts/security/Test-ToolVersionConsistency.ps1` fails PR validation when a hard-coded copy disagrees.
+* Workflows install `uv` with the `.github/actions/setup-uv` composite action, which reads the manifest and verifies the checksum; do not use `astral-sh/setup-uv`.
 
 ## Enforcement Statement
 

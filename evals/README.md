@@ -1,134 +1,46 @@
 ---
-title: Evaluations
-description: 'Architecture overview and contributor guide for Vally evaluation specs'
-author: HVE Core Team
-ms.date: 2026-11-05
+title: HVE Core Vally 0.23.0 Evaluation Suite
+description: Isolated offline behavioral contract suite and bounded maintainer pilot harness for microsoft/hve-core
+author: Microsoft
+ms.date: 2026-12-14
+ms.topic: reference
+keywords:
+  - evals
+  - vally
+  - skills
+  - subagents
+  - conformance
 ---
+<!-- cspell:ignore OPTOUT -->
 
-This directory contains [Vally](https://www.npmjs.com/package/@microsoft/vally-cli) evaluation specs for hve-core.
+This private Node package pins `@microsoft/vally-cli@0.23.0` separately from the repository root. Ordinary PR validation and local development run only offline spec linting and deterministic synthetic-trajectory contract tests with zero paid model calls.
 
-## Architecture
+## Layout
 
-```text
-evals/
-├── skill-quality/        copilot-sdk evals testing skill behavior
-├── agent-behavior/       copilot-sdk evals testing agent responses
-├── agent-conformance/    copilot-sdk multi-turn behavioral conformance per planner agent
-├── script-validation/    copilot-sdk evals testing deterministic scripts
-├── baseline-equivalence/ parameterized baseline-vs-customized equivalence suite
-├── behavior-conformance/ Tier 3 advisory conformance for instructions and skill behavior
-├── rca-real-world/       blinded RCAEval case contract, runbook, and sanitized evidence
-└── skill-hygiene/        vally lint structural checks for .github/skills/
-```
+* `specs/`: Seven native Vally `0.23.0` spec files covering 84 baseline behavioral obligations (66 catalog contracts plus 18 skill-native `investigation` contracts):
+  * `hve-base.eval.yaml`: 8 contracts for the 4 model-invocable `hve-base` skills.
+  * `hve-delivery.eval.yaml`: 8 contracts for the 3 model-invocable `hve-delivery` skills plus manual-only `investigation`.
+  * `hve-planning.eval.yaml`: 18 contracts for the 9 model-invocable `hve-planning` skills.
+  * `hve-trust-and-safety.eval.yaml`: 10 contracts for the 5 model-invocable `hve-trust-and-safety` skills.
+  * `hve-experimentation.eval.yaml`: 8 contracts for the 4 opt-in manual-only `hve-experimentation` skills.
+  * `isolated-subagents.eval.yaml`: 14 contracts for the 7 guard-isolated `.agent.md` subagents.
+  * `investigation.eval.yaml`: 18 skill-native contracts for the consolidated `investigation` skill (8 structured decision and A/B evidence-flip contracts, 6 approval/handoff/triage/postmortem behavioral contracts, and 4 local synthetic MCP double scenarios tagged `requires: local-mcp`).
+* `fixtures/`: Strictly inert synthetic inputs staged for deterministic contracts, including the 3 ported RCA decision fixtures under `fixtures/investigation/` and the local stdio synthetic MCP double under `fixtures/investigation-mcp-double/`.
+* `scripts/`: Offline spec linter, contract helpers, and bounded maintainer-only pilot runner (automatically defers LLM judge and `local-mcp` scenarios by default).
+* `tests/`: Node test suite (`node --test`) verifying strict linting, full 84-obligation coverage, `investigation` structured decision/evidence-flip/Barnard-orientation contracts, synthetic MCP double protocol/redaction/post-decline checkpoint tests, and synthetic trajectory grading via `vally grade`.
 
-## Executors
+## Commands
 
-| Suite                  | Executor      | Purpose                                                                                              |
-|------------------------|---------------|------------------------------------------------------------------------------------------------------|
-| `skill-quality`        | `copilot-sdk` | Tests that skills provide accurate guidance via real agent conversation                              |
-| `agent-behavior`       | `copilot-sdk` | Tests that agents respond correctly to domain prompts                                                |
-| `agent-conformance`    | `copilot-sdk` | Two-turn behavioral conformance per planner agent: turn 0 launches the agent, turn 1 sends the case  |
-| `script-validation`    | `copilot-sdk` | Tests agent reasoning about validation rules (will migrate to mock when available)                   |
-| `baseline-equivalence` | `copilot-sdk` | Asserts hve-core agent customization preserves baseline model behavior beyond documented divergences |
-| `behavior-conformance` | `copilot-sdk` | Tier 3 advisory conformance for instructions and skill behavior (does not fail PR builds)            |
-| `skill-hygiene`        | `vally lint`  | Structural checks for every `SKILL.md` under `.github/skills/`; authoritative, no executor calls     |
-
-The `skill-hygiene` suite is the only entry that uses `vally lint` instead of `vally eval`. It is a README-only suite (no `eval.yaml`) that reuses the lint pipeline's static grader registry to validate the skill catalog on every PR that touches `.github/skills/`. See [`skill-hygiene/README.md`](skill-hygiene/README.md) for coverage and grader detail.
-
-The `agent-conformance` suites are the only entries that use `turns` stimuli and a model-judge (`type: prompt`) grader. Each suite carries one `eval.yaml` per agent, keyed to a `category: agent-conformance-<agent>` tag with a matching entry in `.vally.yaml`.
-
-Vally runs each trial in a temporary workspace that does not contain the repository tree. A conformance suite must therefore declare a suite-level `agent_environment` that stages its agent at the path turn 0 launches, along with the instruction files and skills that agent delegates to. Without it, the launch read fails and the judge grades general model knowledge rather than the agent. [`agent-conformance/rai-planner/eval.yaml`](agent-conformance/rai-planner/eval.yaml) shows the pattern.
-
-`scoring.weights` makes the judge the deciding grader; `wall-time` and `output-contains` are advisory budgets that cannot pass a stimulus on their own. These suites run from `.github/workflows/agent-conformance.yml`, which `weekly-validation.yml` invokes; they are not part of the PR changed-artifact lane.
-
-## Running Evals
+Run from `evals/` after `npm ci`:
 
 ```bash
-# Lint all eval specs (no execution, fast)
-npm run ci:eval:lint:vally   # vally schema lint
-npm run ci:eval:lint:schema  # PowerShell schema/shape lint
-npm run ci:eval:lint:skills  # vally lint over .github/skills/ (skill-hygiene suite)
-npm run ci:eval:lint:text    # alex.js + retext-profanities (corpus)
-
-# Run all maintained eval suites
-npm run ci:eval:run
-
-# Run a specific suite
-npm run ci:eval:run:skills
-npm run ci:eval:run:scripts
-npm run ci:eval:run:conformance
-
-# Compare a customized agent against the empty baseline
-npm run ci:eval:equivalence -- -Agent rpi-agent -Tier devloop
+npm run lint:eval-specs
+npm run test:eval-contracts
 ```
 
-## Execution Evidence
+Funded live execution is maintainer-only through `.github/workflows/evals.yml` (`workflow_dispatch`) and invokes `npm run ci:eval:pilot` under strict budget caps (at most 8 deterministic cases, 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, `--require-pass`, private `COPILOT_HOME`, `VALLY_TELEMETRY_OPTOUT=1`, and zero PR comments). The retired paid paired RCAEval benchmark (`evals/rca-real-world/`) is excluded from this suite and remains opt-in for a separate follow-up.
 
-Ordinary producer summaries expose a versioned `diagnostics` object per spec run.
-It includes configured scenario and grader identities, every outer attempt,
-hashed native trial IDs, trial indices, scores, execution and grader statuses,
-trajectory end reason, configured/observed/response turn counts, per-trial wall
-time, per-stimulus means, declared models, installed Vally versions, checkout
-identity, and input/selection digests. Raw responses, grader rationale, tool
-arguments, environment values and absolute paths are excluded from this projection.
-
-`thresholdPassed` follows the suite's existing score rule; `allGradersPassed`
-reports a distinct per-trial result. A passing mean or trial can still contain a
-failed required check. These fields do not replace suite thresholds or advisory
-classification. Ordinary execution uses `gpt-6-luna`; the separate baseline
-equivalence lane retains its own declared models.
-
-The selected attempt remains the one with the fewest trials lacking a grade, keeping
-the first on ties. All attempts remain visible. `integrity-failure` blocks a
-producer independently of advisory behavior when selected evidence is missing,
-duplicated, malformed, lacks usable grades or contains grader errors, apart from the
-advisory-only exception described below. Fan-in checks the
-contract, ownership, configured populations and aggregate arithmetic rather than
-treating absent diagnostics as success. Legitimate empty producers and the
-separate baseline schema retain their existing meanings.
-
-Within each attempt, a few transient executor errors are recovered before the attempt is
-recorded. When at most 20% of the attempt's expected trials errored without a trajectory,
-the runner re-runs only the affected stimuli through a filtered copy of the spec, written
-beside it as `.recovery-*.eval.yaml` and removed afterward, for up to two rounds. Each
-errored trial is replaced, in a copy of the run directory, by a successful recovery trial
-that takes its identity, so the attempt still reports the configured population. A larger
-share, or an error that survives recovery, stays with the attempt and its integrity check.
-
-Advisory verdicts never block a merge, so a spec whose selected stimuli are all advisory
-reports a small gap left by errored trials instead of blocking on it. The spec gets
-`advisory-fail` and an `integrityTolerance` record when every problem comes from trials
-that errored before producing a verdict, at most 20% of the configured trials errored
-(one errored trial is always allowed), and every stimulus kept at least one graded trial.
-Missing, duplicate or malformed evidence, grading problems on graded trials, and larger or
-systematic gaps still block. The shard runner and fan-in apply the same rule.
-
-Input digests cover the checkout's tracked evaluation artifacts and those not ignored,
-fixtures, scripts and root lockfile. They identify inputs, not agent behavior.
-
-## Adding New Evals
-
-1. Create a directory under `evals/` with an `eval.yaml`.
-2. Choose the executor:
-   * `copilot-sdk` for testing skill/agent behavior (non-deterministic, use `runs: 3`+).
-   * `mock` for testing scripts/validators with fixture files (deterministic, use `runs: 1`). Not yet available - use `copilot-sdk` until the mock executor plugin ships.
-3. Write per-stimulus graders (one stimulus per test case).
-4. Run `npm run ci:eval:lint:vally` (or `npm run ci:eval:lint:schema`) to validate the spec.
-5. Tag stimuli with `category` matching a suite filter in `.vally.yaml`.
-
-## Anti-Patterns
-
-* Don't use `runs: 1` for copilot-sdk evals (non-deterministic output needs multiple runs).
-* Don't set timeout below `120s` for copilot-sdk evals.
-* Don't use `output-contains` as the sole grader for qualitative agent output.
-* Don't bundle multiple test cases into one stimulus with an aggregate grader.
-* Don't pin models in eval specs.
-
-## Command guidance
-
-The `ci:eval:*` prefix identifies CI-owned lanes; it does not prevent direct
-local execution. These lanes are separate from `validate:local` because their
-dependencies, service access, and model cost vary. See [Validation Commands
-and CI-Owned Lanes](../docs/contributing/validation) before reproducing a lane.
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

@@ -2,7 +2,7 @@
 title: Build System and Validation
 description: Understand plugin manifest synchronization, schema validation, npm scripts, and CI checks for customizing HVE Core
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - build system
@@ -15,9 +15,9 @@ estimated_reading_time: 8
 
 ## Plugin Manifest Synchronization
 
-Root `plugin.json` is the deterministic distribution manifest for the one `hve-core` plugin and VSIX. Its component paths are repository-relative, while discovery remains scoped to eligible package directories under `.github`.
+Root `plugin.json` is the deterministic distribution manifest for the one `hve-core` plugin and VSIX. Its component paths are repository-relative, while discovery is scoped to flat focused plugin directories under `plugins/<pkg>/` (excluding opt-in `plugins/experimentation/` from root `plugin.json`).
 
-`npm run plugin:sync` runs `Sync-PluginManifest.ps1`, which derives the manifest's `agents`, `rules` (instruction files), `skills` (distributable skills), and `extensions` (canvas packages) arrays from git-tracked package-scoped paths. It maps prompt files to `commands`, which stays empty because HVE Core ships no prompt files. It preserves plugin metadata, takes the version from root `package.json`, and declares no hooks.
+`npm run plugin:sync` runs `Sync-PluginManifest.ps1`, which derives the manifest's `agents`, `rules` (instruction files), `skills` (distributable skills), and `extensions` (canvas packages) arrays from git-tracked flat plugin paths. It maps prompt files to `commands`, which stays empty because HVE Core ships no prompt files. It preserves plugin metadata, takes the version from root `package.json`, and declares no hooks.
 
 `npm run plugin:validate` runs manifest check mode followed by hook validation. Check mode writes nothing. It verifies root membership and checks each locator in `.github/plugin/marketplace.json` against its own manifest for metadata parity, source containment, and tracked component coverage.
 
@@ -29,7 +29,7 @@ npm run plugin:validate
 ```
 
 > [!IMPORTANT]
-> The Copilot plugin root is the repository root. Do not create a copied plugin tree or plugin ZIP; keep distributable artifacts in their canonical `.github` package directories.
+> The Copilot plugin root is the repository root. Do not create a copied plugin tree or plugin ZIP. Keep distributable artifacts in their canonical flat `plugins/<pkg>/` directories.
 
 ## Schema Validation System
 
@@ -41,16 +41,16 @@ determine which schema applies to each file.
 
 :::table{caption="Frontmatter schemas and the files they validate"}
 
-| Schema                                   | Applies To                        |
-|------------------------------------------|-----------------------------------|
-| `docs-frontmatter.schema.json`           | `docs/**/*.md`                    |
-| `instruction-frontmatter.schema.json`    | `.github/**/*.instructions.md`    |
-| `agent-frontmatter.schema.json`          | `.github/**/*.agent.md`           |
-| `prompt-frontmatter.schema.json`         | `.github/**/*.prompt.md`          |
-| `skill-frontmatter.schema.json`          | `.github/skills/**/SKILL.md`      |
-| `chatmode-frontmatter.schema.json`       | `.github/**/*.chatmode.md`        |
-| `root-community-frontmatter.schema.json` | Root files (README, CONTRIBUTING) |
-| `base-frontmatter.schema.json`           | Default fallback                  |
+| Schema                                   | Applies To                                                                 |
+|------------------------------------------|----------------------------------------------------------------------------|
+| `docs-frontmatter.schema.json`           | `docs/**/*.md`                                                             |
+| `instruction-frontmatter.schema.json`    | `plugins/*/instructions/*.instructions.md`, `.github/**/*.instructions.md` |
+| `agent-frontmatter.schema.json`          | `plugins/*/agents/*.agent.md`, `.github/**/*.agent.md`                     |
+| `prompt-frontmatter.schema.json`         | `plugins/*/prompts/*.prompt.md`, `.github/**/*.prompt.md`                  |
+| `skill-frontmatter.schema.json`          | `plugins/*/skills/*/SKILL.md`, `.github/skills/**/SKILL.md`                |
+| `chatmode-frontmatter.schema.json`       | `.github/**/*.chatmode.md`                                                 |
+| `root-community-frontmatter.schema.json` | Root files (README, CONTRIBUTING)                                          |
+| `base-frontmatter.schema.json`           | Default fallback                                                           |
 
 :::
 
@@ -130,7 +130,6 @@ for the complete set.
 | `lint:tool-version-consistency` | `npm run lint:tool-version-consistency` | Tool, runtime, and tool-lock versions against the manifest                                    |
 | `lint:action-pin-provenance`    | `npm run lint:action-pin-provenance`    | Action pin comments and commits against upstream tags (network)                               |
 | `lint:permissions`              | `npm run lint:permissions`              | Workflow permissions validation                                                               |
-| `lint:models`                   | `npm run lint:models`                   | Model reference validation against catalog                                                    |
 
 ### Validation
 
@@ -193,11 +192,9 @@ The `validate:local` script chains local-safe checks in a fixed sequence:
 22. `lint:extension-artifact-naming` validates the one extension artifact identity
 23. `lint:py` lints Python scripts via `Invoke-PythonLint.ps1`
 24. `validate:skills` verifies skill directory structure
-25. `lint:ai-artifacts` validates planner AI artifacts
-26. `lint:artifact-portability` checks AI artifact references stay portable across distributions
-27. `lint:asset-docs` confirms assets have documentation pages
-28. `lint:models` validates model references against the catalog
-29. `validate:devcontainer-lockfile` checks devcontainer lockfile integrity
+25. `lint:artifact-portability` checks AI artifact references stay portable across distributions
+26. `lint:asset-docs` confirms assets have documentation pages
+27. `validate:devcontainer-lockfile` checks devcontainer lockfile integrity
 
 Each linter outputs results to `logs/` for inspection. Run individual linters for faster
 feedback during development:

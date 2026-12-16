@@ -5,32 +5,38 @@
 
 <#
 .SYNOPSIS
-    Synchronizes root plugin.json with the distributable tracked component set.
+    Synchronizes root plugin.json and focused plugins/<pkg>/plugin.json manifests.
 
 .DESCRIPTION
-    Derives the root All plugin manifest from git-tracked files under the
-    .github artifact discovery root. Inclusion is a closed path-and-license
-    classification:
+    Derives the root All plugin manifest and every focused manifest under
+    plugins/<pkg>/plugin.json from git-tracked files under the plugins/
+    artifact discovery root. Inclusion is a closed path-and-license classification:
 
-    - agents/<package>/**/*.agent.md
-    - prompts/<package>/**/*.prompt.md
-    - instructions/<package>/**/*.instructions.md
-    - skills/<package>/<skill>/SKILL.md, unless the parsed top-level license
+    - plugins/<package>/agents/<name>.agent.md
+    - plugins/<package>/prompts/<name>.prompt.md
+    - plugins/<package>/instructions/<name>.instructions.md
+    - plugins/<package>/skills/<skill>/SKILL.md, unless the parsed top-level license
       carries a noncommercial qualifier
-    - extensions/<package>/<extension>/extension.mjs, declared through the
-      package container folder (.github/extensions/<package>) that holds the
-      extension folders
+    - plugins/<package>/extensions/<extension>/extension.mjs, declared through
+      the extensions container plugins/<package>/extensions
 
-    Repository-root artifacts, which have no package segment, are excluded.
-    Paths are unique and ordinal-sorted, manifest metadata is preserved, and the
-    version follows the root package.json. The extensions field is emitted only
-    when at least one extension container exists. The manifest declares no hooks:
-    hooks support was removed with the telemetry hook, so a committed hooks field
-    is reported as drift rather than preserved.
+    Repository-maintainer artifacts under .github/ are excluded.
+    Opt-in plugins (such as plugins/experimentation or plugins tagged
+    with the opt-in or experimental keyword) are excluded from root plugin.json
+    and VS Code extension packaging while still synced and validated against
+    the tracked distributable inventory.
+
+    Paths are unique and ordinal-sorted, root manifest metadata is preserved,
+    focused plugin manifests under plugins/<pkg>/ derive metadata from
+    .github/plugin/marketplace.json, and versions follow the root package.json.
+    The extensions field is emitted only when at least one extension container
+    exists. The manifest declares no hooks: hooks support was removed with the
+    telemetry hook, so a committed hooks field is reported as drift rather than
+    preserved.
 
     Check mode writes nothing. It checks each catalog locator against the
-    manifest at its source. Additional manifests select tracked components
-    from the All inventory, relative to their own roots; sync never rewrites them.
+    manifest at its source and reports drift for root plugin.json and every
+    managed focused plugin manifest.
 
 .PARAMETER RepoRoot
     Root directory of the repository. Defaults to the git working tree root.
@@ -61,7 +67,8 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'PluginCatalog.psm1') -Force
 
-$script:ArtifactRoot = '.github'
+$script:ArtifactRoot = 'plugins'
+$script:InspectedRoot = @($script:ArtifactRoot, '.github')
 $script:PluginManifestFile = 'plugin.json'
 $script:RequiredPluginMetadata = @('plugin.json', 'README.md', 'LICENSE')
 $script:ManifestMetadataKey = @('author', 'homepage', 'repository', 'license', 'keywords')
@@ -101,12 +108,11 @@ function Get-TrackedPluginIndex {
         [string]$RepoRoot
     )
 
-    $output = & git -C $RepoRoot ls-files -s -z --full-name -- $script:ArtifactRoot $script:RequiredPluginMetadata ':(glob)**/plugin.json'
+    $output = & git -C $RepoRoot ls-files -s -z --full-name -- $script:InspectedRoot $script:RequiredPluginMetadata ':(glob)**/plugin.json'
     if ($LASTEXITCODE -ne 0) {
         throw "git ls-files failed with exit code $LASTEXITCODE in $RepoRoot"
     }
 
-    $prefix = "$script:ArtifactRoot/"
     $paths = @()
     $violations = @()
     $mode = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
@@ -117,16 +123,13 @@ function Get-TrackedPluginIndex {
 
         $path = $Matches['Path']
         $mode[$path] = $Matches['Mode']
-        if (-not $path.StartsWith($prefix, [System.StringComparison]::Ordinal)) {
-            continue
-        }
-
-        $relativePath = $path.Substring($prefix.Length)
         if ($Matches['Mode'] -eq '120000') {
-            $violations += "Tracked plugin path is a symbolic link: $relativePath"
+            $violations += "Tracked plugin path is a symbolic link: $path"
             continue
         }
-        $paths += $relativePath
+        if ($path.StartsWith("$script:ArtifactRoot/", [System.StringComparison]::Ordinal)) {
+            $paths += $path
+        }
     }
 
     return [ordered]@{
@@ -139,13 +142,13 @@ function Get-TrackedPluginIndex {
 function Get-TrackedPluginFile {
     <#
     .SYNOPSIS
-        Lists git-tracked files under the artifact discovery root.
+        Lists git-tracked distributable files under the plugins discovery root.
 
     .PARAMETER RepoRoot
         Root directory of the repository.
 
     .OUTPUTS
-        [string[]] Artifact-root-relative forward-slash paths.
+        [string[]] Repository-relative forward-slash paths.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -232,6 +235,118 @@ function Test-NoncommercialLicense {
     return [bool]($License -match '(?i)(^|[^a-z0-9])(nc|non-?commercial)([^a-z0-9]|$)')
 }
 
+function Test-ManagedFocusedPlugin {
+    <#
+    .SYNOPSIS
+        Indicates whether a catalog source is a managed focused plugin under plugins/.
+
+    .PARAMETER Source
+        Repository-relative plugin source path.
+
+    .OUTPUTS
+        [bool] True when the source matches plugins/<pkg>.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Source
+    )
+
+    $normalized = (($Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
+    return [bool]($normalized -cmatch '^plugins/[^/]+$')
+}
+
+function Test-OptInPlugin {
+    <#
+    .SYNOPSIS
+        Indicates whether a plugin is opt-in and excluded from root All and VSIX membership.
+
+    .DESCRIPTION
+        Matches the experimentation plugin root (plugins/experimentation),
+        the hve-experimentation plugin name, or any catalog locator declaring the
+        opt-in or experimental keyword.
+
+    .PARAMETER Source
+        Repository-relative plugin source path.
+
+    .PARAMETER Locator
+        Optional catalog locator entry from marketplace.json.
+
+    .OUTPUTS
+        [bool] True when the plugin is opt-in.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Source,
+
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [System.Collections.IDictionary]$Locator
+    )
+
+    $normalized = (($Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
+    if ($normalized -ceq 'plugins/experimentation') {
+        return $true
+    }
+
+    if ($null -ne $Locator) {
+        if ($Locator.Contains('name') -and [string]$Locator['name'] -ceq 'hve-experimentation') {
+            return $true
+        }
+        if ($Locator.Contains('keywords') -and $null -ne $Locator['keywords']) {
+            foreach ($keyword in @($Locator['keywords'])) {
+                if ([string]$keyword -in @('opt-in', 'experimental')) {
+                    return $true
+                }
+            }
+        }
+    }
+
+    return $false
+}
+
+function Get-OptInPluginSource {
+    <#
+    .SYNOPSIS
+        Collects normalized repository-relative roots of opt-in plugins excluded from All.
+
+    .PARAMETER Catalog
+        Parsed catalog result from Get-PluginCatalog.
+
+    .OUTPUTS
+        [string[]] Unique normalized opt-in plugin source roots.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [System.Collections.IDictionary]$Catalog
+    )
+
+    $sources = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+    [void]$sources.Add('plugins/experimentation')
+
+    if ($null -ne $Catalog -and $Catalog.Contains('Entries')) {
+        foreach ($entry in @($Catalog['Entries'])) {
+            if ($entry.Source -ceq '.') {
+                continue
+            }
+            if (Test-OptInPlugin -Source $entry.Source -Locator $entry.Locator) {
+                $normalized = (($entry.Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
+                [void]$sources.Add($normalized)
+            }
+        }
+    }
+
+    return @($sources)
+}
+
 function Get-PluginComponentSet {
     <#
     .SYNOPSIS
@@ -241,7 +356,12 @@ function Get-PluginComponentSet {
         Root directory of the repository.
 
     .PARAMETER TrackedPath
-        Prevalidated artifact-root-relative tracked paths.
+        Prevalidated repository-relative tracked paths.
+
+    .PARAMETER ExcludeSource
+        Optional repository-relative plugin source roots whose components are
+        excluded from the returned set (for example opt-in plugins excluded from
+        root All membership).
 
     .OUTPUTS
         [System.Collections.Specialized.OrderedDictionary] agents, commands,
@@ -256,12 +376,22 @@ function Get-PluginComponentSet {
 
         [Parameter(Mandatory = $false)]
         [AllowEmptyCollection()]
-        [string[]]$TrackedPath
+        [string[]]$TrackedPath,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]]$ExcludeSource = @()
     )
 
     if (-not $PSBoundParameters.ContainsKey('TrackedPath')) {
         $TrackedPath = Get-TrackedPluginFile -RepoRoot $RepoRoot
     }
+
+    $excludedPrefixes = @(foreach ($source in $ExcludeSource) {
+            if ([string]::IsNullOrWhiteSpace($source)) { continue }
+            $normalized = (($source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/')
+            $normalized + '/'
+        })
 
     $agents = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
     $commands = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
@@ -270,32 +400,137 @@ function Get-PluginComponentSet {
     $extensions = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
 
     foreach ($path in $TrackedPath) {
-        # A topic preserves the collection layout; the declared path retains its real root.
-        switch -Regex ($path -creplace '^plugins/[^/]+/', '') {
-            '^agents/[^/]+/.+\.agent\.md$' { [void]$agents.Add($path); continue }
-            '^prompts/[^/]+/.+\.prompt\.md$' { [void]$commands.Add($path); continue }
-            '^instructions/[^/]+/.+\.instructions\.md$' { [void]$rules.Add($path); continue }
-            '^skills/[^/]+/[^/]+/SKILL\.md$' {
-                $license = Get-SkillLicense -Path (Join-Path $RepoRoot $script:ArtifactRoot $path)
+        $isExcluded = $false
+        foreach ($excludedPrefix in $excludedPrefixes) {
+            if ($path.StartsWith($excludedPrefix, [System.StringComparison]::Ordinal)) {
+                $isExcluded = $true
+                break
+            }
+        }
+        if ($isExcluded) {
+            continue
+        }
+
+        switch -Regex ($path) {
+            '^plugins/[^/]+/agents/(?:.+/)?[^/]+\.agent\.md$' { [void]$agents.Add($path); continue }
+            '^plugins/[^/]+/prompts/[^/]+\.prompt\.md$' { [void]$commands.Add($path); continue }
+            '^plugins/[^/]+/instructions/[^/]+\.instructions\.md$' { [void]$rules.Add($path); continue }
+            '^plugins/[^/]+/skills/[^/]+/SKILL\.md$' {
+                $license = Get-SkillLicense -Path (Join-Path $RepoRoot $path)
                 if (-not (Test-NoncommercialLicense -License $license)) {
-                    [void]$skills.Add("$script:ArtifactRoot/$($path -replace '/SKILL\.md$', '')")
+                    [void]$skills.Add(($path -replace '/SKILL\.md$', ''))
                 }
                 continue
             }
-            '^extensions/[^/]+/[^/]+/extension\.mjs$' {
-                [void]$extensions.Add("$script:ArtifactRoot/$($path -replace '/[^/]+/extension\.mjs$', '')")
+            '^plugins/[^/]+/extensions/[^/]+/extension\.mjs$' {
+                [void]$extensions.Add(($path -replace '/[^/]+/extension\.mjs$', ''))
                 continue
             }
         }
     }
 
     return [ordered]@{
-        agents     = @($agents | ForEach-Object { "$script:ArtifactRoot/$_" })
-        commands   = @($commands | ForEach-Object { "$script:ArtifactRoot/$_" })
-        rules      = @($rules | ForEach-Object { "$script:ArtifactRoot/$_" })
+        agents     = @($agents)
+        commands   = @($commands)
+        rules      = @($rules)
         skills     = @($skills)
         extensions = @($extensions)
     }
+}
+
+function Get-FocusedPluginComponentSet {
+    <#
+    .SYNOPSIS
+        Projects the full tracked component inventory onto one focused plugin root.
+
+    .PARAMETER Component
+        Full component inventory from Get-PluginComponentSet.
+
+    .PARAMETER Source
+        Repository-relative plugin source path (for example plugins/base).
+
+    .OUTPUTS
+        [System.Collections.Specialized.OrderedDictionary] Source-relative
+        agents, commands, rules, skills, and extensions arrays.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$Component,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Source
+    )
+
+    $prefix = (($Source -replace '\\', '/').Trim() -replace '^(?:\./)+', '').TrimEnd('/') + '/'
+    $result = [ordered]@{}
+    foreach ($kind in @('agents', 'commands', 'rules', 'skills', 'extensions')) {
+        $items = @()
+        if ($Component.Contains($kind)) {
+            $items = @($Component[$kind] |
+                Where-Object { ([string]$_).StartsWith($prefix, [System.StringComparison]::Ordinal) } |
+                ForEach-Object { ([string]$_).Substring($prefix.Length) })
+        }
+        $result[$kind] = @($items)
+    }
+    return $result
+}
+
+function New-FocusedPluginManifest {
+    <#
+    .SYNOPSIS
+        Builds a focused plugin manifest from its marketplace catalog entry and tracked components.
+
+    .DESCRIPTION
+        Uses the marketplace.json locator entry as the single metadata source of
+        truth and emits only non-empty component arrays in deterministic order.
+
+    .PARAMETER Locator
+        Catalog entry hashtable from marketplace.json.
+
+    .PARAMETER Component
+        Source-relative component sets from Get-FocusedPluginComponentSet.
+
+    .PARAMETER Version
+        Repository version to declare.
+
+    .OUTPUTS
+        [System.Collections.Specialized.OrderedDictionary] Focused manifest content.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$Locator,
+
+        [Parameter(Mandatory = $true)]
+        [System.Collections.IDictionary]$Component,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Version
+    )
+
+    $manifest = [ordered]@{ name = [string]$Locator['name'] }
+    if ($Locator.Contains('description')) {
+        $manifest['description'] = $Locator['description']
+    }
+    $manifest['version'] = $Version
+    foreach ($key in $script:ManifestMetadataKey) {
+        if ($Locator.Contains($key)) {
+            $manifest[$key] = $Locator[$key]
+        }
+    }
+
+    foreach ($kind in @('agents', 'commands', 'rules', 'skills', 'extensions')) {
+        if ($Component.Contains($kind) -and @($Component[$kind]).Count -gt 0) {
+            $manifest[$kind] = @($Component[$kind])
+        }
+    }
+
+    return $manifest
 }
 
 #endregion Discovery
@@ -714,6 +949,10 @@ function Get-PluginCatalogMetadataViolations {
     .PARAMETER Manifest
         Expected root All manifest.
 
+    .PARAMETER DerivedFocusedManifest
+        Optional map of normalized source paths to derived focused manifests
+        used during write-mode synchronization before writing to disk.
+
     .PARAMETER TrackedMode
         Snapshot of tracked repository paths and their index modes.
 
@@ -730,6 +969,9 @@ function Get-PluginCatalogMetadataViolations {
 
         [Parameter(Mandatory = $true)]
         [System.Collections.IDictionary]$Manifest,
+
+        [Parameter(Mandatory = $false)]
+        [System.Collections.IDictionary]$DerivedFocusedManifest = @{},
 
         [Parameter(Mandatory = $false)]
         [System.Collections.Generic.IDictionary[string, string]]$TrackedMode = (Get-TrackedPluginIndex -RepoRoot $RepoRoot).Mode
@@ -751,14 +993,19 @@ function Get-PluginCatalogMetadataViolations {
         }
         $local = $Manifest
         if ($plugin.Source -cne '.') {
-            $local = Get-Content -LiteralPath (Join-Path $RepoRoot $file) -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
-            if ($local -isnot [System.Collections.IDictionary]) {
-                $violations += "Plugin manifest must be an object: $file"
-                continue
+            if ($null -ne $DerivedFocusedManifest -and $DerivedFocusedManifest.Contains($plugin.Source)) {
+                $local = $DerivedFocusedManifest[$plugin.Source]
             }
-            foreach ($field in $local.Keys) {
-                if ($field -cnotin $script:SupportedManifestField) {
-                    $violations += "Unsupported manifest field '$field' in $file"
+            else {
+                $local = Get-Content -LiteralPath (Join-Path $RepoRoot $file) -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+                if ($local -isnot [System.Collections.IDictionary]) {
+                    $violations += "Plugin manifest must be an object: $file"
+                    continue
+                }
+                foreach ($field in $local.Keys) {
+                    if ($field -cnotin $script:SupportedManifestField) {
+                        $violations += "Unsupported manifest field '$field' in $file"
+                    }
                 }
             }
         }
@@ -783,7 +1030,7 @@ function Get-PluginCatalogMetadataViolations {
                 $violations += "Catalog entry declares retired package recipe field '$field': $file"
             }
         }
-        $coverage += [ordered]@{ Source = $plugin.Source; Manifest = $local }
+        $coverage += [ordered]@{ Source = $plugin.Source; Manifest = $local; Locator = $entry }
     }
 
     return [ordered]@{ Violations = $violations; Coverage = $coverage }
@@ -799,6 +1046,15 @@ function Get-PluginCatalogViolations {
 
     .PARAMETER Manifest
         Expected root All manifest.
+
+    .PARAMETER FullInventory
+        Optional full tracked distributable component set (including opt-in
+        plugins) used to validate opt-in plugin membership without requiring
+        presence in root plugin.json.
+
+    .PARAMETER DerivedFocusedManifest
+        Optional map of normalized source paths to derived focused manifests
+        used during write-mode synchronization.
 
     .PARAMETER TrackedMode
         Snapshot of tracked repository paths and their index modes.
@@ -817,13 +1073,28 @@ function Get-PluginCatalogViolations {
         [System.Collections.IDictionary]$Manifest,
 
         [Parameter(Mandatory = $false)]
+        [AllowNull()]
+        [System.Collections.IDictionary]$FullInventory,
+
+        [Parameter(Mandatory = $false)]
+        [System.Collections.IDictionary]$DerivedFocusedManifest = @{},
+
+        [Parameter(Mandatory = $false)]
         [System.Collections.Generic.IDictionary[string, string]]$TrackedMode = (Get-TrackedPluginIndex -RepoRoot $RepoRoot).Mode
     )
 
-    $metadata = Get-PluginCatalogMetadataViolations -RepoRoot $RepoRoot -Manifest $Manifest -TrackedMode $TrackedMode
+    $metadata = Get-PluginCatalogMetadataViolations -RepoRoot $RepoRoot -Manifest $Manifest -DerivedFocusedManifest $DerivedFocusedManifest -TrackedMode $TrackedMode
     $violations = @($metadata.Violations)
     foreach ($plugin in $metadata.Coverage) {
-        $inventory = if ($plugin.Source -cne '.') { $Manifest }
+        $inventory = $null
+        if ($plugin.Source -cne '.') {
+            if (Test-OptInPlugin -Source $plugin.Source -Locator $plugin.Locator) {
+                $inventory = if ($null -ne $FullInventory) { $FullInventory } else { $Manifest }
+            }
+            else {
+                $inventory = $Manifest
+            }
+        }
         $violations += @(Get-PluginComponentCoverageViolations -RepoRoot $RepoRoot -SourcePath $plugin.Source -Manifest $plugin.Manifest -Inventory $inventory)
     }
     return $violations
@@ -836,7 +1107,7 @@ function Get-PluginCatalogViolations {
 function Invoke-PluginManifestSync {
     <#
     .SYNOPSIS
-        Synchronizes or verifies the plugin manifest and marketplace catalog.
+        Synchronizes or verifies the root and focused plugin manifests and marketplace catalog.
 
     .PARAMETER RepoRoot
         Root directory of the repository.
@@ -846,7 +1117,7 @@ function Invoke-PluginManifestSync {
 
     .OUTPUTS
         [System.Collections.Specialized.OrderedDictionary] Changed flag,
-        violations, and the expected manifest.
+        violations, and the expected root manifest.
     #>
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -870,28 +1141,109 @@ function Invoke-PluginManifestSync {
         }
     }
 
-    $components = Get-PluginComponentSet -RepoRoot $RepoRoot -TrackedPath $trackedIndex.Paths
+    $catalog = Get-PluginCatalog -RepoRoot $RepoRoot
+    $optInSources = @(Get-OptInPluginSource -Catalog $catalog)
+    $fullComponents = Get-PluginComponentSet -RepoRoot $RepoRoot -TrackedPath $trackedIndex.Paths
+    $rootComponents = Get-PluginComponentSet -RepoRoot $RepoRoot -TrackedPath $trackedIndex.Paths -ExcludeSource $optInSources
     $version = Get-RepositoryVersion -RepoRoot $RepoRoot
-    $manifest = New-PluginManifest -RepoRoot $RepoRoot -Component $components -Version $version
+    $manifest = New-PluginManifest -RepoRoot $RepoRoot -Component $rootComponents -Version $version
 
     $manifestPath = Join-Path $RepoRoot $script:PluginManifestFile
     $expectedJson = ConvertTo-PluginManifestJson -Manifest $manifest
     $committedRaw = Get-Content -LiteralPath $manifestPath -Raw
     $committedJson = ($committedRaw -replace "`r`n", "`n").TrimEnd("`n") + "`n"
+    $rootChanged = $expectedJson -cne $committedJson
+
+    $focusedPlans = @()
+    $derivedFocusedBySource = @{}
+    foreach ($plugin in @($catalog.Entries)) {
+        if ($plugin.Source -ceq '.' -or -not (Test-ManagedFocusedPlugin -Source $plugin.Source)) {
+            continue
+        }
+        $mode = $null
+        if (-not $trackedIndex.Mode.TryGetValue($plugin.ManifestPath, [ref]$mode) -or $mode -notin @('100644', '100755')) {
+            continue
+        }
+
+        $focusedComponents = Get-FocusedPluginComponentSet -Component $fullComponents -Source $plugin.Source
+        $expectedFocused = New-FocusedPluginManifest -Locator $plugin.Locator -Component $focusedComponents -Version $version
+        $expectedFocusedJson = ConvertTo-PluginManifestJson -Manifest $expectedFocused
+        $focusedPath = Join-Path $RepoRoot $plugin.ManifestPath
+        $committedFocusedRaw = Get-Content -LiteralPath $focusedPath -Raw
+        $committedFocusedJson = ($committedFocusedRaw -replace "`r`n", "`n").TrimEnd("`n") + "`n"
+        $focusedChanged = $expectedFocusedJson -cne $committedFocusedJson
+
+        $focusedPlans += [ordered]@{
+            Source       = $plugin.Source
+            ManifestPath = $plugin.ManifestPath
+            FullPath     = $focusedPath
+            Expected     = $expectedFocused
+            ExpectedJson = $expectedFocusedJson
+            CommittedRaw = $committedFocusedRaw
+            Changed      = $focusedChanged
+        }
+        if (-not $Check) {
+            $derivedFocusedBySource[$plugin.Source] = $expectedFocused
+        }
+    }
 
     $violations = @($trackedIndex.Violations)
-    $changed = $expectedJson -cne $committedJson
+    $violations += @(Get-PluginCatalogViolations -RepoRoot $RepoRoot -Manifest $manifest -FullInventory $fullComponents -DerivedFocusedManifest $derivedFocusedBySource -TrackedMode $trackedIndex.Mode)
 
-    $violations += @(Get-PluginCatalogViolations -RepoRoot $RepoRoot -Manifest $manifest -TrackedMode $trackedIndex.Mode)
+    $anyFocusedChanged = @($focusedPlans | Where-Object { $_.Changed }).Count -gt 0
+    $changed = $rootChanged -or $anyFocusedChanged
 
-    if ($changed) {
-        if ($Check) {
+    if ($Check) {
+        if ($rootChanged) {
             $violations += "$script:PluginManifestFile is out of sync with the derived manifest"
-            $drift = @(Compare-PluginManifest -Committed (ConvertFrom-Json $committedRaw -AsHashtable) -Expected $manifest)
+            $committedRootObj = $null
+            if (-not [string]::IsNullOrWhiteSpace($committedRaw)) {
+                try {
+                    $parsedRoot = $committedRaw | ConvertFrom-Json -AsHashtable -NoEnumerate
+                    if ($parsedRoot -is [System.Collections.IDictionary]) {
+                        $committedRootObj = $parsedRoot
+                    }
+                }
+                catch {
+                    $committedRootObj = $null
+                }
+            }
+            $drift = if ($null -ne $committedRootObj) { @(Compare-PluginManifest -Committed $committedRootObj -Expected $manifest) } else { @() }
             $violations += if ($drift.Count -gt 0) { $drift } else { "$script:PluginManifestFile differs from the derived manifest, but no supported drift detail is available" }
         }
-        elseif ($violations.Count -eq 0) {
+        foreach ($plan in $focusedPlans) {
+            if (-not $plan.Changed) {
+                continue
+            }
+            $violations += "$($plan.ManifestPath) is out of sync with the derived manifest"
+            $committedObj = $null
+            if (-not [string]::IsNullOrWhiteSpace($plan.CommittedRaw)) {
+                try {
+                    $parsedFocused = $plan.CommittedRaw | ConvertFrom-Json -AsHashtable -NoEnumerate
+                    if ($parsedFocused -is [System.Collections.IDictionary]) {
+                        $committedObj = $parsedFocused
+                    }
+                }
+                catch {
+                    $committedObj = $null
+                }
+            }
+            if ($null -ne $committedObj) {
+                $drift = @(Compare-PluginManifest -Committed $committedObj -Expected $plan.Expected)
+                if ($drift.Count -gt 0) {
+                    $violations += $drift
+                }
+            }
+        }
+    }
+    elseif ($changed -and $violations.Count -eq 0) {
+        if ($rootChanged) {
             Set-Content -LiteralPath $manifestPath -Value $expectedJson -Encoding UTF8 -NoNewline
+        }
+        foreach ($plan in $focusedPlans) {
+            if ($plan.Changed) {
+                Set-Content -LiteralPath $plan.FullPath -Value $plan.ExpectedJson -Encoding UTF8 -NoNewline
+            }
         }
     }
 
