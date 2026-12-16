@@ -453,6 +453,16 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $occupancy | Should -Match 'PRESENT_UPLOAD'
         $occupancy | Should -Match 'Existing draft asset .* differs'
         $occupancy | Should -Match 'cmp --'
+        $occupancy | Should -Not -Match 'GITHUB_SHA'
+        $occupancyStep = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'publish-release' `
+            -StepName 'Verify local artifacts and current draft occupancy'
+        [string]$occupancyStep['env']['SOURCE_SHA'] |
+            Should -BeExactly '${{ needs.validate-release.outputs.source-sha }}'
+
+        $verification = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'verify-provenance' `
+            -StepName 'Verify build provenance'
+        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly 'push'
+        [string]$verification['run'] | Should -Match '-ExpectedProfile \$env:EXPECTED_PROFILE'
 
         $publish = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'publish-release' `
                 -StepName 'Publish GitHub Release')['run']

@@ -25,13 +25,20 @@
     Full immutable commit SHA containing the trusted signer workflow definition.
 
 .PARAMETER ExpectedVexSignerSha
-    Optional immutable commit SHA containing the trusted VEX workflow definition for recovery.
+    Optional immutable commit SHA containing the trusted VEX workflow definition; defaults to ExpectedSourceSha.
+
+.PARAMETER ExpectedProfile
+    Provenance profile the caller expects: push for a Release App tag push, or recovery for a
+    workflow_dispatch from refs/heads/main that rebuilds an existing tag.
+
+.PARAMETER ExpectedRecoveryCallerSha
+    Full commit SHA of the main workflow run that performed recovery. Required for recovery; forbidden for push.
 
 .PARAMETER ReleaseTag
     Canonical release tag validated by the release producer.
 
 .EXAMPLE
-    ./Invoke-ProvenanceVerification.ps1 -ArtifactDirectory ./artifacts -Repository microsoft/hve-core -ExpectedSourceSha 0123456789012345678901234567890123456789 -ExpectedSignerSha abcdefabcdefabcdefabcdefabcdefabcdefabcd -ReleaseTag v3.4.0
+    ./Invoke-ProvenanceVerification.ps1 -ArtifactDirectory ./artifacts -Repository microsoft/hve-core -ExpectedSourceSha 0123456789012345678901234567890123456789 -ExpectedSignerSha abcdefabcdefabcdefabcdefabcdefabcdefabcd -ExpectedProfile push -ReleaseTag v3.4.0
 #>
 
 [CmdletBinding()]
@@ -56,6 +63,14 @@ param(
     [Parameter(Mandatory = $false)]
     [AllowEmptyString()]
     [string]$ExpectedVexSignerSha = $env:EXPECTED_VEX_SIGNER_SHA,
+
+    [Parameter(Mandatory = $false)]
+    [AllowEmptyString()]
+    [string]$ExpectedProfile = $env:EXPECTED_PROFILE,
+
+    [Parameter(Mandatory = $false)]
+    [AllowEmptyString()]
+    [string]$ExpectedRecoveryCallerSha = $env:EXPECTED_RECOVERY_CALLER_SHA,
 
     [Parameter(Mandatory = $false)]
     [ValidatePattern('^(?:v|prerelease-v)[0-9]+\.[0-9]+\.[0-9]+$')]
@@ -233,6 +248,10 @@ function Assert-VsixProvenancePolicy {
         Full source commit SHA validated by the release producer.
     .PARAMETER ExpectedSignerSha
         Full immutable commit SHA containing the trusted signer workflow definition.
+    .PARAMETER ExpectedProfile
+        push or recovery; the statement must match this profile exactly.
+    .PARAMETER ExpectedRecoveryCallerSha
+        Caller-supplied main workflow SHA that a recovery statement and certificate must carry.
     .PARAMETER ReleaseTag
         Canonical release tag validated by the release producer.
     .OUTPUTS
@@ -259,6 +278,14 @@ function Assert-VsixProvenancePolicy {
         [Parameter(Mandatory = $true)]
         [ValidatePattern('^[0-9a-f]{40}$')]
         [string]$ExpectedSignerSha,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('push', 'recovery')]
+        [string]$ExpectedProfile = 'push',
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$ExpectedRecoveryCallerSha = '',
 
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
@@ -352,15 +379,14 @@ function Assert-VsixProvenancePolicy {
 
     $EventName = $InternalParameters.github.event_name
     $WorkflowRef = $ExternalParameters.workflow.ref
-    $IsRecovery = $false
-    if ($EventName -ceq 'push' -and $WorkflowRef -ceq "refs/tags/$ReleaseTag") {
-        $IsRecovery = $false
+    $IsRecovery = $ExpectedProfile -ceq 'recovery'
+    if ($IsRecovery) {
+        if ($EventName -cne 'workflow_dispatch' -or $WorkflowRef -cne 'refs/heads/main') {
+            throw "Provenance invariant failed: expected recovery profile (workflow_dispatch on refs/heads/main) but statement records $EventName on $WorkflowRef"
+        }
     }
-    elseif ($EventName -ceq 'workflow_dispatch' -and $WorkflowRef -ceq 'refs/heads/main') {
-        $IsRecovery = $true
-    }
-    else {
-        throw "Provenance invariant failed: event/ref pair must be push on refs/tags/$ReleaseTag or workflow_dispatch on refs/heads/main"
+    elseif ($EventName -cne 'push' -or $WorkflowRef -cne "refs/tags/$ReleaseTag") {
+        throw "Provenance invariant failed: expected push profile (push on refs/tags/$ReleaseTag) but statement records $EventName on $WorkflowRef"
     }
     foreach ($IdentifierName in @('repository_id', 'repository_owner_id')) {
         $Identifier = $InternalParameters.github.$IdentifierName
@@ -399,10 +425,11 @@ function Assert-VsixProvenancePolicy {
         if ($RecoveryMetadata.callerSha -isnot [string] -or $RecoveryMetadata.callerSha -cnotmatch '^[0-9a-f]{40}$') {
             throw 'Provenance invariant failed: recovery caller SHA must be a full lowercase commit SHA'
         }
+        Assert-ExactString -Actual $RecoveryMetadata.callerSha -Expected $ExpectedRecoveryCallerSha -Invariant 'recovery caller SHA'
         Assert-ExactString -Actual $Certificate.githubWorkflowTrigger -Expected 'workflow_dispatch' -Invariant 'recovery workflow trigger'
         Assert-ExactString -Actual $Certificate.githubWorkflowRef -Expected 'refs/heads/main' -Invariant 'recovery workflow ref'
         Assert-ExactString -Actual $Certificate.githubWorkflowRepository -Expected $Repository -Invariant 'recovery workflow repository'
-        Assert-ExactString -Actual $Certificate.githubWorkflowSHA -Expected $RecoveryMetadata.callerSha -Invariant 'recovery caller SHA'
+        Assert-ExactString -Actual $Certificate.githubWorkflowSHA -Expected $ExpectedRecoveryCallerSha -Invariant 'recovery certificate caller SHA'
     }
     if ($RunDetails.PSObject.Properties.Name -contains 'metadata') {
         Assert-JsonObject -Value $RunDetails.metadata -Invariant 'run metadata'
@@ -519,10 +546,34 @@ function Invoke-ProvenanceVerification {
         [AllowEmptyString()]
         [string]$ExpectedVexSignerSha = '',
 
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$ExpectedProfile = '',
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$ExpectedRecoveryCallerSha = '',
+
         [Parameter(Mandatory = $true)]
         [ValidatePattern('^(?:v|prerelease-v)[0-9]+\.[0-9]+\.[0-9]+$')]
         [string]$ReleaseTag
     )
+
+    if ($ExpectedProfile -cne 'push' -and $ExpectedProfile -cne 'recovery') {
+        throw 'Provenance invariant failed: ExpectedProfile must be push or recovery'
+    }
+    if ($ExpectedProfile -ceq 'recovery') {
+        if ($ExpectedRecoveryCallerSha -cnotmatch '^[0-9a-f]{40}$') {
+            throw 'Provenance invariant failed: recovery profile requires a full lowercase ExpectedRecoveryCallerSha'
+        }
+        $SourceIdentityArguments = @('--source-digest', $ExpectedRecoveryCallerSha, '--source-ref', 'refs/heads/main')
+    }
+    else {
+        if (-not [string]::IsNullOrEmpty($ExpectedRecoveryCallerSha)) {
+            throw 'Provenance invariant failed: push profile must not supply ExpectedRecoveryCallerSha'
+        }
+        $SourceIdentityArguments = @('--source-digest', $ExpectedSourceSha, '--source-ref', "refs/tags/$ReleaseTag")
+    }
 
     if (-not (Test-Path -Path $ArtifactDirectory -PathType Container)) {
         throw "Artifact directory not found: $ArtifactDirectory"
@@ -544,7 +595,6 @@ function Invoke-ProvenanceVerification {
     elseif ($VexSignerSha -cnotmatch '^[0-9a-f]{40}$') {
         throw 'Provenance invariant failed: ExpectedVexSignerSha must be a full lowercase commit SHA'
     }
-    $UsesRecoveryVexSigner = -not [string]::IsNullOrWhiteSpace($ExpectedVexSignerSha)
 
     $IsStable = $ReleaseTag.StartsWith('v', [System.StringComparison]::Ordinal)
     $VexArtifacts = @($artifacts | Where-Object { $_.Name -ieq 'hve-core.openvex.json' })
@@ -578,14 +628,15 @@ function Invoke-ProvenanceVerification {
                 '--repo', $Repository,
                 '--bundle', $SigstorePath,
                 '--signer-workflow', "$Repository/.github/workflows/extension-provenance-signer.yml",
-                '--signer-digest', $ExpectedSignerSha,
+                '--signer-digest', $ExpectedSignerSha
+            ) + $SourceIdentityArguments + @(
                 '--predicate-type', 'https://slsa.dev/provenance/v1',
                 '--deny-self-hosted-runners',
                 '--format', 'json'
             )
             $VerificationOutput = @(Invoke-ExternalCommand -Command 'gh' -Arguments $Arguments)
             $VerificationJson = $VerificationOutput -join [Environment]::NewLine
-            Assert-VsixProvenancePolicy -VerificationJson $VerificationJson -Artifact $artifact -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ExpectedSignerSha $ExpectedSignerSha -ReleaseTag $ReleaseTag
+            Assert-VsixProvenancePolicy -VerificationJson $VerificationJson -Artifact $artifact -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ExpectedSignerSha $ExpectedSignerSha -ExpectedProfile $ExpectedProfile -ExpectedRecoveryCallerSha $ExpectedRecoveryCallerSha -ReleaseTag $ReleaseTag
             Assert-VsixProvenanceSidecars -VerificationJson $VerificationJson -SigstorePath $SigstorePath -IntotoPath $IntotoPath
         }
         elseif ($artifact.Name -like '*.zip') {
@@ -596,13 +647,11 @@ function Invoke-ProvenanceVerification {
                 'attestation', 'verify', $fullPath,
                 '--repo', $Repository,
                 '--signer-workflow', "$Repository/.github/workflows/vex-attest.yml",
-                '--signer-digest', $VexSignerSha,
+                '--signer-digest', $VexSignerSha
+            ) + $SourceIdentityArguments + @(
                 '--predicate-type', 'https://slsa.dev/provenance/v1',
                 '--deny-self-hosted-runners'
             )
-            if (-not $UsesRecoveryVexSigner) {
-                $VexArguments += @('--source-digest', $ExpectedSourceSha, '--source-ref', "refs/tags/$ReleaseTag")
-            }
             $null = Invoke-ExternalCommand -Command 'gh' -Arguments $VexArguments
         }
         elseif ($IsStable -and $artifact.Name -ceq 'dependencies.spdx.json') {
@@ -610,13 +659,11 @@ function Invoke-ProvenanceVerification {
                 'attestation', 'verify', $fullPath,
                 '--repo', $Repository,
                 '--signer-workflow', "$Repository/.github/workflows/vex-attest.yml",
-                '--signer-digest', $VexSignerSha,
+                '--signer-digest', $VexSignerSha
+            ) + $SourceIdentityArguments + @(
                 '--predicate-type', 'https://openvex.dev/ns/v0.2.0',
                 '--deny-self-hosted-runners'
             )
-            if (-not $UsesRecoveryVexSigner) {
-                $VexArguments += @('--source-digest', $ExpectedSourceSha, '--source-ref', "refs/tags/$ReleaseTag")
-            }
             $null = Invoke-ExternalCommand -Command 'gh' -Arguments $VexArguments
         }
     }
@@ -624,7 +671,7 @@ function Invoke-ProvenanceVerification {
 
 if ($MyInvocation.InvocationName -ne '.') {
     try {
-        Invoke-ProvenanceVerification -ArtifactDirectory $ArtifactDirectory -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ExpectedSignerSha $ExpectedSignerSha -ExpectedVexSignerSha $ExpectedVexSignerSha -ReleaseTag $ReleaseTag
+        Invoke-ProvenanceVerification -ArtifactDirectory $ArtifactDirectory -Repository $Repository -ExpectedSourceSha $ExpectedSourceSha -ExpectedSignerSha $ExpectedSignerSha -ExpectedVexSignerSha $ExpectedVexSignerSha -ExpectedProfile $ExpectedProfile -ExpectedRecoveryCallerSha $ExpectedRecoveryCallerSha -ReleaseTag $ReleaseTag
     }
     catch {
         Write-Error -ErrorAction Continue "Invoke-ProvenanceVerification failed: $($_.Exception.Message)"

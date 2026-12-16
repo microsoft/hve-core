@@ -509,6 +509,26 @@ Recovery uses a distinct provenance profile. The signer verifies:
 That recovery evidence is not an ordinary `push` provenance profile. Never
 represent it as one or use it to claim SLSA Build Level 3.
 
+Every verifier names the profile it expects instead of inferring it from the
+attestation, and an attestation of the other profile fails:
+
+| Profile    | Selected by                                                            | Certificate source identity                                    | Tag binding                                                          |
+|------------|------------------------------------------------------------------------|----------------------------------------------------------------|----------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run      | The release tag ref and its commit                             | Certificate source                                                   |
+| `recovery` | Only a manual Marketplace dispatch, after recovery dispatch activation | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+
+Because a recovered release is signed from `main`, the automatic Marketplace
+run that follows its publication fails closed. Publish it with a manual
+Marketplace dispatch that selects `provenance-profile=recovery` and supplies
+the recovery run's `main` commit as `recovery-caller-sha`. Recovery stays
+disabled in the Marketplace publisher and the Marketplace release watch until
+the activation change registers the reviewed recovery signer in both places.
+
+The tag-push producer does not pass `RELEASE_APP_PRIVATE_KEY` to the reusable
+signer until that activation change lands. Until then, every post-tag producer
+run fails at signer authorization. Complete the activation before tagging the
+next release.
+
 Never move, delete, or recreate the tag; convert a published release back to
 draft; create a replacement release identity; or treat a failed release-please
 run as authority for post-tag work. Every producer attempt revalidates the
@@ -701,7 +721,10 @@ matching channel workflow dispatch fallback:
     published release for that channel
 5. Optionally enable dry-run mode to validate the version and catalog without
     publishing
-6. Click **Run workflow**
+6. Keep `provenance-profile` as `push` unless the release was rebuilt by the
+    post-tag recovery dispatch; then select `recovery` and supply its `main`
+    commit as `recovery-caller-sha`
+7. Click **Run workflow**
 
 ### When to Publish
 

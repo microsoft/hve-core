@@ -239,7 +239,12 @@ function Read-AcceptedSigner {
                 throw "Accepted signer $workflow has a digest that is not a lowercase 40-character commit."
             }
         }
-        $signers.Add([pscustomobject]@{ SignerWorkflow = $workflow; Digests = $digests })
+        $profileProperty = $signer.PSObject.Properties['profile']
+        $signerProfile = if ($null -eq $profileProperty) { 'push' } else { [string]$profileProperty.Value }
+        if ($signerProfile -cne 'push' -and $signerProfile -cne 'recovery') {
+            throw "Accepted signer $workflow has profile '$signerProfile'; expected push or recovery."
+        }
+        $signers.Add([pscustomobject]@{ SignerWorkflow = $workflow; Digests = $digests; Profile = $signerProfile })
     }
     if ($signers.Count -eq 0) {
         throw 'Accepted signer list is empty.'
@@ -416,7 +421,11 @@ function Get-WatchPolicyFingerprint {
     $signerRows = @()
     foreach ($signer in $AcceptedSigners) {
         $digests = @([string[]]@($signer.Digests) | Sort-Object -CaseSensitive)
-        $signerRows += "$([string]$signer.SignerWorkflow)|$($digests -join ',')"
+        $row = "$([string]$signer.SignerWorkflow)|$($digests -join ',')"
+        if ((Get-SignerProfile -Signer $signer) -ceq 'recovery') {
+            $row += '|recovery'
+        }
+        $signerRows += $row
     }
     $allowlistState = if ($Allowlist.ContainsKey($Version)) {
         $entry = $Allowlist[$Version]
@@ -954,6 +963,65 @@ function Compare-PackageContent {
     return $differences.ToArray()
 }
 
+function Get-SignerProfile {
+    <#
+    .SYNOPSIS
+        Returns an accepted signer's provenance profile; entries without one are push signers.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [object]$Signer
+    )
+
+    $property = $Signer.PSObject.Properties['Profile']
+    if ($null -eq $property -or [string]::IsNullOrEmpty([string]$property.Value)) {
+        return 'push'
+    }
+    return [string]$property.Value
+}
+
+function Test-RecoveryTagBinding {
+    <#
+    .SYNOPSIS
+        Confirms a verified recovery statement is a main dispatch whose only resolved dependency is the release tag.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$VerificationOutput,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Repository,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SourceRef
+    )
+
+    try {
+        $stdout = @($VerificationOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+        $results = @(($stdout | Out-String) | ConvertFrom-Json -Depth 30)
+    }
+    catch {
+        return $false
+    }
+    if ($results.Count -ne 1) {
+        return $false
+    }
+    $definition = $results[0].verificationResult.statement.predicate.buildDefinition
+    $dependencies = @($definition.resolvedDependencies)
+    return (
+        [string]$definition.internalParameters.github.event_name -ceq 'workflow_dispatch' -and
+        [string]$definition.externalParameters.workflow.ref -ceq 'refs/heads/main' -and
+        $dependencies.Count -eq 1 -and
+        [string]$dependencies[0].uri -ceq "git+https://github.com/$Repository@$SourceRef" -and
+        [string]$dependencies[0].digest.gitCommit -cmatch $script:CommitPattern
+    )
+}
+
 function Test-PackageAttestation {
     <#
     .SYNOPSIS
@@ -987,11 +1055,25 @@ function Test-PackageAttestation {
     $verificationErrorDetail = ''
     $detail = 'no accepted signer digest verified the attestation'
     foreach ($signer in $AcceptedSigners) {
+        $isRecovery = (Get-SignerProfile -Signer $signer) -ceq 'recovery'
         foreach ($digest in $signer.Digests) {
-            $output = & gh attestation verify $FilePath --repo $Repository `
-                --signer-workflow $signer.SignerWorkflow --signer-digest $digest `
-                --source-ref $SourceRef --deny-self-hosted-runners 2>&1
+            if ($isRecovery) {
+                # A recovery build is signed from main; the tag is bound through the signed dependency.
+                $output = & gh attestation verify $FilePath --repo $Repository `
+                    --signer-workflow $signer.SignerWorkflow --signer-digest $digest `
+                    --source-ref 'refs/heads/main' --deny-self-hosted-runners `
+                    --predicate-type 'https://slsa.dev/provenance/v1' --format json 2>&1
+            }
+            else {
+                $output = & gh attestation verify $FilePath --repo $Repository `
+                    --signer-workflow $signer.SignerWorkflow --signer-digest $digest `
+                    --source-ref $SourceRef --deny-self-hosted-runners 2>&1
+            }
             if ($LASTEXITCODE -eq 0) {
+                if ($isRecovery -and -not (Test-RecoveryTagBinding -VerificationOutput $output -Repository $Repository -SourceRef $SourceRef)) {
+                    $detail = 'recovery attestation does not bind the release tag'
+                    continue
+                }
                 return [pscustomobject]@{
                     Passed         = $true
                     SignerWorkflow = $signer.SignerWorkflow

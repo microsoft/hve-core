@@ -412,6 +412,7 @@ jobs:
           ARTIFACT_DIRECTORY: ./artifacts
           EXPECTED_SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
           EXPECTED_SIGNER_SHA: a2f0596280bff57996c534091194cbc92e73a472
+          EXPECTED_PROFILE: push
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           REPOSITORY: ${{ github.repository }}
@@ -421,6 +422,7 @@ jobs:
             -Repository $env:REPOSITORY `
             -ExpectedSourceSha $env:EXPECTED_SOURCE_SHA `
             -ExpectedSignerSha $env:EXPECTED_SIGNER_SHA `
+            -ExpectedProfile $env:EXPECTED_PROFILE `
             -ReleaseTag $env:RELEASE_TAG
 
   sbom-diff:
@@ -638,6 +640,7 @@ jobs:
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           RELEASE_VERSION: ${{ needs.validate-release.outputs.version }}
           REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
         run: |
           set -euo pipefail
           VSIX="hve-core-$RELEASE_VERSION.vsix"
@@ -652,7 +655,7 @@ jobs:
 
           RELEASE_FILE="$RUNNER_TEMP/current-draft.json"
           gh api "/repos/$REPOSITORY/releases/$RELEASE_ID" > "$RELEASE_FILE"
-          if ! jq -e --arg tag "$RELEASE_TAG" --arg sha "$GITHUB_SHA" \
+          if ! jq -e --arg tag "$RELEASE_TAG" --arg sha "$SOURCE_SHA" \
             '.tag_name == $tag and .target_commitish == $sha and .draft == true' "$RELEASE_FILE" >/dev/null; then
             echo "::error::Release identity or draft state changed before extension upload"
             exit 1
