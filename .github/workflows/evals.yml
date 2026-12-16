@@ -5,6 +5,9 @@
 name: Eval contracts
 
 on:
+  schedule:
+    # Weekly live model evals on main: Mondays at 10:00 UTC (1 hour after weekly-validation.yml)
+    - cron: '0 10 * * 1'
   workflow_call:
     inputs:
       soft-fail:
@@ -194,3 +197,80 @@ jobs:
             pilot_args+=(--model "$INPUT_MODEL")
           fi
           node scripts/run-pilot.mjs "${pilot_args[@]}"
+
+  weekly-live-evals:
+    name: "Weekly live evals (${{ matrix.spec }})"
+    if: github.event_name == 'schedule' && github.workflow == 'Eval contracts' && github.ref == 'refs/heads/main' && vars.WEEKLY_LIVE_EVALS_ENABLED != 'false'
+    needs: offline-eval-contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        spec:
+          - hve-base
+          - hve-delivery
+          - hve-planning
+          - hve-trust-and-safety
+          - isolated-subagents
+          - investigation
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install eval dependencies
+        working-directory: evals
+        run: npm ci
+      - name: Run weekly live evals
+        working-directory: evals
+        env:
+          VALLY_TELEMETRY_OPTOUT: "1"
+          COPILOT_HOME: ${{ runner.temp }}/copilot-home
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          INPUT_SPEC: ${{ matrix.spec }}
+        run: |
+          if [[ -z "${COPILOT_GITHUB_TOKEN:-}" ]]; then
+            echo "::error::COPILOT_GITHUB_TOKEN repository secret is not configured. Add COPILOT_GITHUB_TOKEN or set repository variable WEEKLY_LIVE_EVALS_ENABLED to false to pause weekly live evals." >&2
+            exit 1
+          fi
+          mkdir -p "$COPILOT_HOME"
+          summary_path="${RUNNER_TEMP}/pilot-summary-${INPUT_SPEC}.json"
+          status=0
+          node scripts/run-pilot.mjs \
+            --spec "specs/${INPUT_SPEC}.eval.yaml" \
+            --max-cases 8 \
+            --output-summary "$summary_path" || status=$?
+          if [[ -f "$summary_path" ]]; then
+            env -u COPILOT_GITHUB_TOKEN SUMMARY_PATH="$summary_path" node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          const summary = JSON.parse(fs.readFileSync(process.env.SUMMARY_PATH, "utf8"));
+          const spec = process.env.INPUT_SPEC;
+          const verdict = summary.passed ? "PASS" : "FAIL";
+          const rows = [
+            `### Weekly live eval: \`${spec}\``,
+            "",
+            "| Spec | Status | Passed | Failed | Errors | Expected |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
+            `| \`${spec}\` | ${verdict} | ${summary.passedCount ?? 0} | ${summary.failedCount ?? 0} | ${summary.errorCount ?? 0} | ${summary.totalExpected ?? 0} |`,
+            "",
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${rows.join("\n")}\n`);
+          EOF
+          fi
+          exit "$status"
+      - name: Upload redacted summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weekly-live-eval-summary-${{ matrix.spec }}
+          path: ${{ runner.temp }}/pilot-summary-${{ matrix.spec }}.json
+          retention-days: 30
+          if-no-files-found: ignore
