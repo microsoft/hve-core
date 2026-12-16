@@ -105,8 +105,17 @@ function parseArgs(argv) {
       `Total trials (${options.maxCases} cases x ${options.runs} runs = ${options.maxCases * options.runs}) exceeds the maximum cap of ${MAX_TOTAL_TRIALS_CAP}`,
     );
   }
-  if (typeof options.model === "string" && options.model.trim().length === 0) {
-    options.model = undefined;
+  if (typeof options.model === "string") {
+    const trimmed = options.model.trim();
+    if (trimmed.length === 0) {
+      options.model = undefined;
+    } else if (trimmed.includes(",") || /\s/u.test(trimmed)) {
+      throw new Error(
+        "--model must specify a single model identifier without commas or whitespace",
+      );
+    } else {
+      options.model = trimmed;
+    }
   }
 
   return options;
@@ -251,15 +260,26 @@ function writeRedactedSummary(outputPath, summary) {
 }
 
 function executionFailureSummary(summary) {
+  const errorCodes = Array.isArray(summary.errorCodes)
+    ? [...summary.errorCodes]
+    : [];
+  if (!errorCodes.includes("vally_process_failed")) {
+    errorCodes.push("vally_process_failed");
+    errorCodes.sort();
+  }
   if (summary.passed) {
     return {
       ...summary,
       passed: false,
       errorCount: summary.errorCount + 1,
-      reasons: [...summary.reasons, "The vally eval process failed"],
+      errorCodes,
+      reasons: [...summary.reasons, "vally_process_failed"],
     };
   }
-  return summary;
+  return {
+    ...summary,
+    errorCodes,
+  };
 }
 
 function printDryRunPlan(options, plan) {

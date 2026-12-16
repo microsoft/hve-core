@@ -144,6 +144,7 @@ jobs:
       - name: Validate funded case cap
         env:
           MAX_CASES: ${{ inputs.max_cases }}
+          INPUT_MODEL: ${{ inputs.model }}
         run: |
           case "$MAX_CASES" in
             [1-8]) ;;
@@ -152,6 +153,10 @@ jobs:
               exit 1
               ;;
           esac
+          if [[ "$INPUT_MODEL" == *,* || "$INPUT_MODEL" =~ [[:space:]] ]]; then
+            echo "model must specify at most one model identifier without commas or whitespace" >&2
+            exit 1
+          fi
       - name: Install eval dependencies
         working-directory: evals
         run: npm ci

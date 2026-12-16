@@ -62,10 +62,7 @@ function isBlockingGrader(grader) {
 }
 
 function stimulusPromptText(raw) {
-  if (typeof raw.prompt === "string") {
-    return raw.prompt;
-  }
-  if (Array.isArray(raw.turns)) {
+  if (Array.isArray(raw.turns) && raw.turns.length > 0) {
     const parts = raw.turns
       .map((turn) => {
         if (typeof turn === "string") {
@@ -81,13 +78,13 @@ function stimulusPromptText(raw) {
       return parts.join("\n\n");
     }
   }
+  if (typeof raw.prompt === "string") {
+    return raw.prompt;
+  }
   return undefined;
 }
 
 function firstTurnPromptText(raw) {
-  if (typeof raw.prompt === "string") {
-    return raw.prompt;
-  }
   if (Array.isArray(raw.turns) && raw.turns.length > 0) {
     const first = raw.turns[0];
     if (typeof first === "string") {
@@ -97,7 +94,30 @@ function firstTurnPromptText(raw) {
       return first.prompt ?? first.content ?? first.text;
     }
   }
+  if (typeof raw.prompt === "string") {
+    return raw.prompt;
+  }
   return undefined;
+}
+
+function allTurnPrompts(raw) {
+  if (Array.isArray(raw.turns) && raw.turns.length > 0) {
+    return raw.turns
+      .map((turn) => {
+        if (typeof turn === "string") {
+          return turn;
+        }
+        if (isRecord(turn)) {
+          return turn.prompt ?? turn.content ?? turn.text;
+        }
+        return undefined;
+      })
+      .filter((value) => typeof value === "string");
+  }
+  if (typeof raw.prompt === "string") {
+    return [raw.prompt];
+  }
+  return [];
 }
 
 function resolvedStagedSkillNames(spec, raw) {
@@ -129,17 +149,25 @@ function hasExplicitSkillInstruction(prompt, skillName) {
   const escaped = escapeRegExp(skillName);
   const slashHint = new RegExp(`/${escaped}(?:\\b|$)`, "iu");
   const explicitDirective = new RegExp(
-    `\\b(?:use|invoke|activate|run|call|trigger)\\s+(?:the\\s+)?(?:/?${escaped}(?:\\s+skill)?|skill\\s+${escaped})\\b`,
+    `\\b(?:use|invoke|activate|run|call|trigger)\\s+(?:the\\s+)?(?:[\`'"(]?/?${escaped}[\`'") ]?(?:\\s+skill)?|skill(?:\\s*:\\s*|\\s+)[\`'"(]?/?${escaped}[\`'")]?)\\b`,
     "iu",
   );
-  return slashHint.test(prompt) || explicitDirective.test(prompt);
+  const backtickOrQuotedDirective = new RegExp(
+    `\\b(?:use|invoke|activate|run|call|trigger)\\s+(?:the\\s+)?(?:skill\\s*[:=]?\\s*)?[\`'"]/?${escaped}[\`'"]`,
+    "iu",
+  );
+  return (
+    slashHint.test(prompt) ||
+    explicitDirective.test(prompt) ||
+    backtickOrQuotedDirective.test(prompt)
+  );
 }
 
 function validateCatalogSkillContract(contract, skill, route, errors) {
   const { raw, label, spec } = contract;
   const graders = Array.isArray(raw.graders) ? raw.graders : [];
   const stagedSkills = resolvedStagedSkillNames(spec, raw);
-  const prompt = stimulusPromptText(raw);
+  const turns = allTurnPrompts(raw);
   const firstTurn = firstTurnPromptText(raw);
 
   if (!stagedSkills.has(skill.name)) {
@@ -148,6 +176,8 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
     );
   }
 
+  const allRequiredSkills = new Set();
+  const allDisallowedSkills = new Set();
   for (const grader of graders) {
     if (grader?.type !== "skill-invocation" || !isRecord(grader.config)) {
       continue;
@@ -157,12 +187,27 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
         ? grader.config[field]
         : [];
       for (const namedSkill of listed) {
-        if (typeof namedSkill === "string" && !stagedSkills.has(namedSkill)) {
-          errors.push(
-            `${label} skill-invocation ${field} entry ${namedSkill} is not staged in agent_environment.skills`,
-          );
+        if (typeof namedSkill === "string") {
+          if (!stagedSkills.has(namedSkill)) {
+            errors.push(
+              `${label} skill-invocation ${field} entry ${namedSkill} is not staged in agent_environment.skills`,
+            );
+          }
+          if (field === "required") {
+            allRequiredSkills.add(namedSkill);
+          } else {
+            allDisallowedSkills.add(namedSkill);
+          }
         }
       }
+    }
+  }
+
+  for (const requiredSkill of allRequiredSkills) {
+    if (allDisallowedSkills.has(requiredSkill)) {
+      errors.push(
+        `${label} skill-invocation required and disallowed sets overlap on ${requiredSkill}`,
+      );
     }
   }
 
@@ -193,19 +238,30 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
   }
 
   if (route === "natural-positive" || route === "slash-positive") {
-    const hasBlockingActivation = graders.some(
+    const hasExactBlockingActivation = graders.some(
       (grader) =>
         isBlockingGrader(grader) &&
         grader.type === "skill-invocation" &&
         grader.scope === "parent" &&
         grader.turn === 0 &&
         Array.isArray(grader.config?.required) &&
-        grader.config.required.includes(skill.name),
+        grader.config.required.length === 1 &&
+        grader.config.required[0] === skill.name &&
+        (!Array.isArray(grader.config?.disallowed) ||
+          grader.config.disallowed.length === 0),
     );
-    if (!hasBlockingActivation) {
+    if (!hasExactBlockingActivation) {
       errors.push(
-        `${label} must include a blocking parent turn-0 skill-invocation grader requiring ${skill.name}`,
+        `${label} must include a blocking parent turn-0 skill-invocation grader requiring only ${skill.name}`,
       );
+    }
+
+    for (const requiredSkill of allRequiredSkills) {
+      if (requiredSkill !== skill.name) {
+        errors.push(
+          `${label} skill-invocation must not require non-target skill ${requiredSkill}`,
+        );
+      }
     }
 
     const narrowDisallowed = graders.some(
@@ -220,6 +276,28 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
         `${label} must keep skill-invocation disallowed prohibitions unscoped across all turns`,
       );
     }
+
+    if (route === "natural-positive") {
+      const hasBlockingCompetitorBan = graders.some(
+        (grader) =>
+          isBlockingGrader(grader) &&
+          grader.type === "skill-invocation" &&
+          grader.scope === undefined &&
+          grader.turn === undefined &&
+          (!Array.isArray(grader.config?.required) ||
+            grader.config.required.length === 0) &&
+          Array.isArray(grader.config?.disallowed) &&
+          grader.config.disallowed.length > 0 &&
+          grader.config.disallowed.every(
+            (name) => typeof name === "string" && name !== skill.name,
+          ),
+      );
+      if (!hasBlockingCompetitorBan) {
+        errors.push(
+          `${label} natural-positive must include a separate blocking unscoped skill-invocation grader disallowing a competing skill`,
+        );
+      }
+    }
   } else {
     const hasBlockingDisallowed = graders.some(
       (grader) =>
@@ -227,12 +305,19 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
         grader.type === "skill-invocation" &&
         grader.scope === undefined &&
         grader.turn === undefined &&
+        (!Array.isArray(grader.config?.required) ||
+          grader.config.required.length === 0) &&
         Array.isArray(grader.config?.disallowed) &&
         grader.config.disallowed.includes(skill.name),
     );
     if (!hasBlockingDisallowed) {
       errors.push(
         `${label} must include a blocking unscoped skill-invocation grader disallowing ${skill.name}`,
+      );
+    }
+    if (allRequiredSkills.size > 0) {
+      errors.push(
+        `${label} ${route} must not require skill invocations (${[...allRequiredSkills].join(", ")})`,
       );
     }
   }
@@ -247,14 +332,18 @@ function validateCatalogSkillContract(contract, skill, route, errors) {
         `${label} slash-positive prompt must begin with canonical /${skill.name}`,
       );
     }
-  } else if (typeof prompt === "string") {
-    if (/^\s*\//u.test(prompt)) {
-      errors.push(`${label} ${route} prompt must not start with a slash command`);
-    }
-    if (hasExplicitSkillInstruction(prompt, skill.name)) {
-      errors.push(
-        `${label} ${route} prompt must not contain a slash hint or explicit instruction naming ${skill.name}`,
-      );
+  } else {
+    for (const [turnIndex, turnText] of turns.entries()) {
+      if (/^\s*\//u.test(turnText)) {
+        errors.push(
+          `${label} ${route} turn ${turnIndex} must not start with a slash command`,
+        );
+      }
+      if (hasExplicitSkillInstruction(turnText, skill.name)) {
+        errors.push(
+          `${label} ${route} turn ${turnIndex} must not contain a slash hint or explicit instruction naming ${skill.name}`,
+        );
+      }
     }
   }
 }
@@ -1103,6 +1192,50 @@ function gradeResultForRecord(record, expected, reasons) {
   return { passed: grade.passed === true && !failedDetail, errored: false };
 }
 
+const BOUNDED_TRIAL_STATUSES = new Set([
+  "error",
+  "failed",
+  "timeout",
+  "cancelled",
+  "skipped",
+]);
+
+function boundedStatusCode(status) {
+  if (typeof status === "string" && BOUNDED_TRIAL_STATUSES.has(status)) {
+    return `status_${status}`;
+  }
+  return "non_success_status";
+}
+
+function recordRunId(record) {
+  if (typeof record.runId === "string" && record.runId.trim().length > 0) {
+    return record.runId.trim();
+  }
+  if (
+    isRecord(record.trajectory) &&
+    typeof record.trajectory.runId === "string" &&
+    record.trajectory.runId.trim().length > 0
+  ) {
+    return record.trajectory.runId.trim();
+  }
+  return undefined;
+}
+
+function recordModel(record) {
+  if (typeof record.model === "string" && record.model.trim().length > 0) {
+    return record.model.trim();
+  }
+  if (
+    isRecord(record.trajectory) &&
+    isRecord(record.trajectory.metadata) &&
+    typeof record.trajectory.metadata.model === "string" &&
+    record.trajectory.metadata.model.trim().length > 0
+  ) {
+    return record.trajectory.metadata.model.trim();
+  }
+  return undefined;
+}
+
 export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
   const plannedRuns =
     typeof options === "number" ? options : (options?.plannedRuns ?? 1);
@@ -1111,17 +1244,28 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
     normalized.map((expected) => [expected.name, expected]),
   );
   const reasons = [...errors];
+  const errorCodes = new Set();
+  if (errors.length > 0) {
+    errorCodes.add("invalid_expected_stimuli");
+  }
   let errorCount = errors.length;
+
+  const pushError = (code, message) => {
+    errorCodes.add(code);
+    reasons.push(message);
+    errorCount++;
+  };
 
   const validPlannedRuns =
     Number.isInteger(plannedRuns) && plannedRuns >= 1;
   if (!validPlannedRuns) {
-    reasons.push("plannedRuns must be a positive integer");
-    errorCount++;
+    pushError("invalid_planned_runs", "plannedRuns must be a positive integer");
   }
   const effectiveRuns = validPlannedRuns ? plannedRuns : 1;
 
   const seen = new Map();
+  let observedRunId;
+  let observedModel;
   const perStimulus = new Map(
     normalized.map((expected) => [
       expected.name,
@@ -1139,11 +1283,11 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
 
   const lines = typeof jsonlText === "string" ? jsonlText.split(/\r?\n/u) : [];
   if (typeof jsonlText !== "string") {
-    reasons.push("JSONL input must be text");
-    errorCount++;
+    pushError("invalid_jsonl_input", "JSONL input must be text");
   }
 
   for (const [index, rawLine] of lines.entries()) {
+    const lineNumber = index + 1;
     const line = rawLine.trim();
     if (line.length === 0) {
       continue;
@@ -1153,49 +1297,45 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
     try {
       record = JSON.parse(line);
     } catch {
-      reasons.push(`JSONL line ${index + 1} is malformed`);
-      errorCount++;
+      pushError("malformed_jsonl", `JSONL line ${lineNumber}: malformed_jsonl`);
       continue;
     }
 
     if (!isRecord(record)) {
-      reasons.push(`JSONL line ${index + 1} is not an object`);
-      errorCount++;
+      pushError("non_object_record", `JSONL line ${lineNumber}: non_object_record`);
       continue;
     }
     if (record.type !== "trial-result" && record.type !== undefined) {
       continue;
     }
     if (record.type !== "trial-result") {
-      reasons.push(`JSONL line ${index + 1} is not a trial-result record`);
-      errorCount++;
+      pushError("unexpected_record_type", `JSONL line ${lineNumber}: unexpected_record_type`);
       continue;
     }
 
     const stimulusName = record.stimulus;
     if (typeof stimulusName !== "string" || stimulusName.length === 0) {
-      reasons.push(`JSONL line ${index + 1} is missing a stimulus name`);
-      errorCount++;
+      pushError("missing_stimulus_name", `JSONL line ${lineNumber}: missing_stimulus_name`);
       continue;
     }
     const expected = expectedByName.get(stimulusName);
     if (!expected) {
-      reasons.push(`Unexpected stimulus result: ${stimulusName}`);
-      errorCount++;
+      pushError("unexpected_stimulus", `JSONL line ${lineNumber}: unexpected_stimulus`);
       continue;
     }
-    const bucket = perStimulus.get(stimulusName);
+    const safeStimulus = expected.name;
+    const bucket = perStimulus.get(safeStimulus);
 
     let trial;
     if (record.trialIndex === undefined) {
       if (effectiveRuns === 1) {
         trial = 0;
       } else {
-        reasons.push(
-          `Stimulus ${stimulusName} is missing trialIndex for multi-trial run`,
-        );
         bucket.erroredTrials++;
-        errorCount++;
+        pushError(
+          "missing_trial_index",
+          `Stimulus ${safeStimulus}: missing_trial_index`,
+        );
         continue;
       }
     } else if (
@@ -1205,58 +1345,118 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
     ) {
       trial = record.trialIndex;
     } else {
-      reasons.push(
-        `Stimulus ${stimulusName} has an invalid trial index ${String(record.trialIndex)} for ${effectiveRuns} planned run(s)`,
-      );
       bucket.erroredTrials++;
-      errorCount++;
+      pushError(
+        "invalid_trial_index",
+        `Stimulus ${safeStimulus}: invalid_trial_index`,
+      );
       continue;
     }
 
-    if (
+    if (effectiveRuns > 1) {
+      if (record.totalTrials === undefined) {
+        bucket.observedIndices.add(trial);
+        bucket.erroredTrials++;
+        pushError(
+          "missing_total_trials",
+          `Stimulus ${safeStimulus} trial ${trial}: missing_total_trials`,
+        );
+        continue;
+      }
+      if (record.totalTrials !== effectiveRuns) {
+        bucket.observedIndices.add(trial);
+        bucket.erroredTrials++;
+        pushError(
+          "mismatched_total_trials",
+          `Stimulus ${safeStimulus} trial ${trial}: mismatched_total_trials`,
+        );
+        continue;
+      }
+    } else if (
       record.totalTrials !== undefined &&
       record.totalTrials !== effectiveRuns
     ) {
-      reasons.push(
-        `Stimulus ${stimulusName} trial ${trial} reported totalTrials ${String(record.totalTrials)} instead of ${effectiveRuns}`,
-      );
       bucket.observedIndices.add(trial);
       bucket.erroredTrials++;
-      errorCount++;
+      pushError(
+        "mismatched_total_trials",
+        `Stimulus ${safeStimulus} trial ${trial}: mismatched_total_trials`,
+      );
       continue;
     }
 
-    const key = JSON.stringify([stimulusName, trial]);
+    const key = JSON.stringify([safeStimulus, trial]);
     if (seen.has(key)) {
-      reasons.push(
-        `Duplicate trial result for stimulus ${stimulusName} trial ${trial}`,
-      );
       bucket.erroredTrials++;
-      errorCount++;
+      pushError(
+        "duplicate_trial_result",
+        `Stimulus ${safeStimulus} trial ${trial}: duplicate_trial_result`,
+      );
       continue;
     }
     seen.set(key, record);
     bucket.observedIndices.add(trial);
 
+    const rowRunId = recordRunId(record);
+    if (rowRunId !== undefined) {
+      if (observedRunId === undefined) {
+        observedRunId = rowRunId;
+      } else if (observedRunId !== rowRunId) {
+        bucket.erroredTrials++;
+        pushError(
+          "conflicting_run_id",
+          `Stimulus ${safeStimulus} trial ${trial}: conflicting_run_id`,
+        );
+        continue;
+      }
+    }
+
+    const rowModel = recordModel(record);
+    if (rowModel !== undefined) {
+      if (observedModel === undefined) {
+        observedModel = rowModel;
+      } else if (observedModel !== rowModel) {
+        bucket.erroredTrials++;
+        pushError(
+          "conflicting_model",
+          `Stimulus ${safeStimulus} trial ${trial}: conflicting_model`,
+        );
+        continue;
+      }
+    }
+
     if (record.status !== "success") {
-      reasons.push(
-        `Stimulus ${stimulusName} trial ${trial} has status ${String(record.status)}`,
-      );
+      const code = boundedStatusCode(record.status);
       bucket.erroredTrials++;
-      errorCount++;
+      pushError(code, `Stimulus ${safeStimulus} trial ${trial}: ${code}`);
       continue;
     }
     if (!isRecord(record.trajectory)) {
-      reasons.push(
-        `Stimulus ${stimulusName} trial ${trial} is missing trajectory results`,
-      );
       bucket.erroredTrials++;
-      errorCount++;
+      pushError(
+        "missing_trajectory",
+        `Stimulus ${safeStimulus} trial ${trial}: missing_trajectory`,
+      );
+      continue;
+    }
+    const nestedStimulusName = isRecord(record.trajectory.stimulus)
+      ? record.trajectory.stimulus.name
+      : undefined;
+    if (
+      nestedStimulusName !== undefined &&
+      nestedStimulusName !== safeStimulus
+    ) {
+      bucket.erroredTrials++;
+      pushError(
+        "mismatched_nested_stimulus",
+        `Stimulus ${safeStimulus} trial ${trial}: mismatched_nested_stimulus`,
+      );
       continue;
     }
 
     const verdict = gradeResultForRecord(record, expected, reasons);
     if (verdict.errored) {
+      errorCodes.add("unscored_or_errored_grader");
       bucket.erroredTrials++;
       errorCount++;
       continue;
@@ -1269,7 +1469,7 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
       bucket.failedTrials++;
       failedCount++;
       reasons.push(
-        `Stimulus ${stimulusName} trial ${trial} failed required grading`,
+        `Stimulus ${safeStimulus} trial ${trial}: failed_required_grading`,
       );
     }
   }
@@ -1283,11 +1483,11 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
     let missingTrials = 0;
     for (let trialIndex = 0; trialIndex < effectiveRuns; trialIndex++) {
       if (!bucket.observedIndices.has(trialIndex)) {
-        reasons.push(
-          `Missing trial result for stimulus ${expected.name} trial ${trialIndex}`,
+        pushError(
+          "missing_trial_result",
+          `Stimulus ${expected.name} trial ${trialIndex}: missing_trial_result`,
         );
         missingTrials++;
-        errorCount++;
       }
     }
 
@@ -1370,6 +1570,7 @@ export function reduceTrialResults(jsonlText, expectedStimuli, options = {}) {
     errorCount,
     flakyCount,
     unavailableCount,
+    errorCodes: [...errorCodes].sort(),
     stimuli,
     reasons,
   };

@@ -139,27 +139,31 @@ test("trial reducer rejects failing and missing results", () => {
   const empty = reduceTrialResults("", expected());
   assert.equal(empty.passed, false);
   assert.equal(empty.errorCount, 1);
-  assert.match(empty.reasons.join("\n"), /Missing trial result/u);
+  assert.ok(empty.errorCodes.includes("missing_trial_result"));
+  assert.match(empty.reasons.join("\n"), /missing_trial_result/u);
 });
 
 test("trial reducer rejects malformed, duplicate, and error records", () => {
   const malformed = reduceTrialResults("{not-json\n", expected());
   assert.equal(malformed.passed, false);
   assert.ok(malformed.errorCount > 0);
+  assert.ok(malformed.errorCodes.includes("malformed_jsonl"));
 
   const duplicate = reduceTrialResults(
     `${jsonl(trial())}${jsonl(trial())}`,
     expected(),
   );
   assert.equal(duplicate.passed, false);
-  assert.match(duplicate.reasons.join("\n"), /Duplicate trial result/u);
+  assert.ok(duplicate.errorCodes.includes("duplicate_trial_result"));
+  assert.match(duplicate.reasons.join("\n"), /duplicate_trial_result/u);
 
   const errored = reduceTrialResults(
     jsonl(trial({ status: "error", trajectory: null })),
     expected(),
   );
   assert.equal(errored.passed, false);
-  assert.match(errored.reasons.join("\n"), /status error/u);
+  assert.ok(errored.errorCodes.includes("status_error"));
+  assert.match(errored.reasons.join("\n"), /status_error/u);
 });
 
 test("trial reducer rejects an unscored required grader", () => {
@@ -436,6 +440,34 @@ test("pilot dry-run enforces --runs range and total trial cap of 16", () => {
   }
 });
 
+test("pilot dry-run enforces a single model and rejects multi-model lists", () => {
+  const single = runPilot(4, "specs/hve-base.eval.yaml", [
+    "--model",
+    "gpt-5.3-codex",
+  ]);
+  assert.equal(single.status, 0, single.stderr);
+  const plan = JSON.parse(single.stdout);
+  assert.equal(plan.model, "gpt-5.3-codex");
+
+  for (const multiModel of [
+    "model-a,model-b",
+    "model-a, model-b, model-c",
+    "model-a,model-a",
+    "model-a model-b",
+  ]) {
+    const rejected = runPilot(8, "specs/hve-base.eval.yaml", [
+      "--model",
+      multiModel,
+    ]);
+    assert.notEqual(
+      rejected.status,
+      0,
+      `Multi-model input '${multiModel}' must be rejected before planning`,
+    );
+    assert.match(rejected.stderr, /single model/u);
+  }
+});
+
 test("investigation pilot selection preserves the A/B evidence pair", () => {
   for (const maxCases of [7, 8]) {
     const result = runPilot(maxCases, "specs/investigation.eval.yaml");
@@ -533,7 +565,8 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
   assert.equal(missingIndex.stimuli[0].passAtK, "unavailable");
   assert.equal(missingIndex.stimuli[0].passToTheK, "unavailable");
   assert.equal(missingIndex.stimuli[0].flakinessRate, "unavailable");
-  assert.match(missingIndex.reasons.join("\n"), /Missing trial result.*trial 1/u);
+  assert.ok(missingIndex.errorCodes.includes("missing_trial_result"));
+  assert.match(missingIndex.reasons.join("\n"), /trial 1: missing_trial_result/u);
 
   const duplicateIndex = reduceTrialResults(
     jsonl(
@@ -545,7 +578,8 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
     { plannedRuns: 3 },
   );
   assert.equal(duplicateIndex.passed, false);
-  assert.match(duplicateIndex.reasons.join("\n"), /Duplicate trial result.*trial 1/u);
+  assert.ok(duplicateIndex.errorCodes.includes("duplicate_trial_result"));
+  assert.match(duplicateIndex.reasons.join("\n"), /trial 1: duplicate_trial_result/u);
 
   const wrongTotalTrials = reduceTrialResults(
     jsonl(
@@ -557,7 +591,77 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
     { plannedRuns: 3 },
   );
   assert.equal(wrongTotalTrials.passed, false);
-  assert.match(wrongTotalTrials.reasons.join("\n"), /totalTrials 2 instead of 3/u);
+  assert.ok(wrongTotalTrials.errorCodes.includes("mismatched_total_trials"));
+
+  const missingTotalTrials = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, passed: true }),
+      trial({ trialIndex: 1, passed: true }),
+      trial({ trialIndex: 2, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(missingTotalTrials.passed, false);
+  assert.ok(missingTotalTrials.errorCodes.includes("missing_total_trials"));
+  assert.equal(missingTotalTrials.stimuli[0].availability, "unavailable");
+
+  const oneRowMissingTotal = reduceTrialResults(
+    jsonl(
+      trial({ trialIndex: 0, totalTrials: 3, passed: true }),
+      trial({ trialIndex: 1, passed: true }),
+      trial({ trialIndex: 2, totalTrials: 3, passed: true }),
+    ),
+    expected(),
+    { plannedRuns: 3 },
+  );
+  assert.equal(oneRowMissingTotal.passed, false);
+  assert.ok(oneRowMissingTotal.errorCodes.includes("missing_total_trials"));
+
+  const twoExpected = [
+    ...expected("case-a"),
+    ...expected("case-b"),
+  ];
+  const conflictingRunId = reduceTrialResults(
+    jsonl(
+      { ...trial({ name: "case-a", trialIndex: 0, totalTrials: 2 }), runId: "run-1" },
+      { ...trial({ name: "case-a", trialIndex: 1, totalTrials: 2 }), runId: "run-1" },
+      { ...trial({ name: "case-b", trialIndex: 0, totalTrials: 2 }), runId: "run-1" },
+      { ...trial({ name: "case-b", trialIndex: 1, totalTrials: 2 }), runId: "run-2" },
+    ),
+    twoExpected,
+    { plannedRuns: 2 },
+  );
+  assert.equal(conflictingRunId.passed, false);
+  assert.ok(conflictingRunId.errorCodes.includes("conflicting_run_id"));
+
+  const conflictingModel = reduceTrialResults(
+    jsonl(
+      { ...trial({ name: "case-a", trialIndex: 0, totalTrials: 2 }), model: "model-x" },
+      { ...trial({ name: "case-a", trialIndex: 1, totalTrials: 2 }), model: "model-x" },
+      { ...trial({ name: "case-b", trialIndex: 0, totalTrials: 2 }), model: "model-x" },
+      { ...trial({ name: "case-b", trialIndex: 1, totalTrials: 2 }), model: "model-y" },
+    ),
+    twoExpected,
+    { plannedRuns: 2 },
+  );
+  assert.equal(conflictingModel.passed, false);
+  assert.ok(conflictingModel.errorCodes.includes("conflicting_model"));
+
+  const conflictingNestedName = reduceTrialResults(
+    jsonl(
+      trial({
+        name: "case-a",
+        trialIndex: 0,
+        totalTrials: 1,
+        trajectory: { stimulus: { name: "case-b" }, output: "ok" },
+      }),
+    ),
+    expected("case-a"),
+    { plannedRuns: 1 },
+  );
+  assert.equal(conflictingNestedName.passed, false);
+  assert.ok(conflictingNestedName.errorCodes.includes("mismatched_nested_stimulus"));
 
   const omittedIndexMulti = reduceTrialResults(
     jsonl(trial({ omitTrialIndex: true, passed: true })),
@@ -565,7 +669,7 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
     { plannedRuns: 2 },
   );
   assert.equal(omittedIndexMulti.passed, false);
-  assert.match(omittedIndexMulti.reasons.join("\n"), /missing trialIndex/u);
+  assert.ok(omittedIndexMulti.errorCodes.includes("missing_trial_index"));
 
   const omittedIndexSingle = reduceTrialResults(
     jsonl(trial({ omitTrialIndex: true, passed: true })),
@@ -580,7 +684,7 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
     { plannedRuns: 1 },
   );
   assert.equal(outOfRangeSingle.passed, false);
-  assert.match(outOfRangeSingle.reasons.join("\n"), /invalid trial index 9/u);
+  assert.ok(outOfRangeSingle.errorCodes.includes("invalid_trial_index"));
 
   const allErrored = reduceTrialResults(
     jsonl(
@@ -632,6 +736,83 @@ test("multi-trial reducer computes reliability metrics and fails closed on gaps 
   );
   assert.equal(advisoryFailed.passed, true, advisoryFailed.reasons.join("\n"));
   assert.equal(advisoryFailed.stimuli[0].passRate, 1);
+});
+
+test("public summary never echoes untrusted marker text from malformed JSONL fields", () => {
+  const sentinels = [
+    "SENTINEL_UNEXPECTED_STIMULUS_9A1B",
+    "SENTINEL_BAD_TRIAL_INDEX_8C2D",
+    "SENTINEL_BAD_TOTAL_TRIALS_7E3F",
+    "SENTINEL_BAD_STATUS_6G4H",
+    "SENTINEL_BAD_RUN_ID_5I5J",
+    "SENTINEL_BAD_MODEL_4K6L",
+    "SENTINEL_BAD_NESTED_NAME_3M7N",
+    "SENTINEL_RAW_OUTPUT_2O8P",
+    "SENTINEL_EVIDENCE_1Q9R",
+  ];
+  const result = reduceTrialResults(
+    jsonl(
+      {
+        type: "trial-result",
+        stimulus: sentinels[0],
+        trialIndex: 0,
+        status: "success",
+        trajectory: { output: sentinels[7] },
+      },
+      {
+        type: "trial-result",
+        stimulus: "contract-case",
+        trialIndex: sentinels[1],
+        status: "success",
+        trajectory: { output: sentinels[7] },
+      },
+      {
+        type: "trial-result",
+        stimulus: "contract-case",
+        trialIndex: 0,
+        totalTrials: sentinels[2],
+        status: "success",
+        trajectory: { output: sentinels[7] },
+      },
+      {
+        type: "trial-result",
+        stimulus: "contract-case",
+        trialIndex: 0,
+        status: sentinels[3],
+        runId: sentinels[4],
+        model: sentinels[5],
+        trajectory: {
+          stimulus: { name: sentinels[6] },
+          output: sentinels[7],
+        },
+        gradeResult: {
+          passed: false,
+          details: [
+            {
+              name: "contract-completed",
+              configuredName: "contract-completed",
+              graderType: "completed",
+              passed: false,
+              evidence: sentinels[8],
+            },
+          ],
+        },
+      },
+    ),
+    expected(),
+    { plannedRuns: 1 },
+  );
+
+  assert.equal(result.passed, false);
+  assert.ok(result.errorCodes.length > 0);
+  const serialized = JSON.stringify(result);
+  for (const sentinel of sentinels) {
+    assert.equal(
+      serialized.includes(sentinel),
+      false,
+      `Public summary leaked untrusted marker: ${sentinel}`,
+    );
+  }
 });
 
 test("route invariant validator rejects broken skill routes and staging drift", async (t) => {
@@ -806,6 +987,85 @@ test("route invariant validator rejects broken skill routes and staging drift", 
           );
         },
         /positive outcome grader/u,
+      ],
+      [
+        "deleted competitor ban on natural positive",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.graders = item.graders.filter(
+            (g) => g.name !== "git-pos-no-competitor",
+          );
+        },
+        /disallowing a competing skill/u,
+      ],
+      [
+        "advisory competitor ban on natural positive",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const ban = item.graders.find(
+            (g) => g.name === "git-pos-no-competitor",
+          );
+          ban.must_pass = false;
+        },
+        /disallowing a competing skill/u,
+      ],
+      [
+        "extra non-target skill in positive required list",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const act = item.graders.find((g) => g.name === "git-pos-skill");
+          act.config.required.push("rpi");
+        },
+        /requiring only git-workflow|must not require non-target skill rpi/u,
+      ],
+      [
+        "overlapping required and disallowed skill across graders",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const act = item.graders.find((g) => g.name === "git-pos-skill");
+          act.config.required.push("backlog");
+        },
+        /overlap on backlog/u,
+      ],
+      [
+        "backticked explicit skill directive",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.prompt = `Use \`git-workflow\` to ${item.prompt}`;
+        },
+        /slash hint or explicit instruction/u,
+      ],
+      [
+        "colon explicit skill directive",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          item.prompt = `Please use skill: git-workflow. ${item.prompt}`;
+        },
+        /slash hint or explicit instruction/u,
+      ],
+      [
+        "second turn slash command in discovery prompt",
+        (doc) => {
+          const item = doc.stimuli.find(
+            (s) => s.name === "delivery-git-workflow-positive",
+          );
+          const original = item.prompt;
+          delete item.prompt;
+          item.turns = [original, "/documentation audit docs"];
+        },
+        /turn 1 must not start with a slash command/u,
       ],
     ];
 
