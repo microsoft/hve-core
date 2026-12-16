@@ -36,22 +36,24 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $script:ImmutableRuleset = '{"id":102,"name":"release-tags-immutable","target":"tag","source_type":"Repository","source":"microsoft/hve-core","enforcement":"active","current_user_can_bypass":"never","bypass_actors":[],"conditions":{"ref_name":{"include":["refs/tags/v*","refs/tags/prerelease-v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"},{"type":"non_fast_forward"}]}'
     }
 
-    It 'Limits the reusable signer to one protected release-tag push caller' {
+    It 'Limits the reusable signer to the release producer on tag pushes and main recovery dispatches' {
         $callers = @(Get-ChildItem -LiteralPath $script:WorkflowDirectory -Filter '*.yml' |
-            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@a2f0596280bff57996c534091194cbc92e73a472\s+# snapshot-20261215\s*$')
+            Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@041f28a0af66d86ff76556c16b1698de967b6b87\s+# snapshot-20261216\s*$')
         $callers | Should -HaveCount 1
         Split-Path -Path $callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
 
         $document = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
-        [string[]]@($document['on'].Keys) | Should -Be @('push')
+        [string[]]@($document['on'].Keys | Sort-Object) | Should -Be @('push', 'workflow_dispatch')
         [string[]]@($document['on']['push']['tags']) | Should -Be @('v*', 'prerelease-v*')
+        [string[]]@($document['on']['workflow_dispatch']['inputs'].Keys) | Should -Be @('release-tag')
         $identity = Get-NamedJobStep -Document $document -JobName 'validate-release' `
             -StepName 'Validate tag event identity'
-        [string]$identity['run'] | Should -Match "EVENT_NAME.*!= 'push'"
-        [string]$identity['run'] | Should -Match "EVENT_REF_TYPE.*!= 'tag'"
+        [string]$identity['run'] | Should -Match "EVENT_NAME.*= 'push'.*EVENT_REF_TYPE.*= 'tag'"
         [string]$identity['run'] | Should -Match "EVENT_REF_PROTECTED.*!= 'true'"
         [string]$identity['run'] | Should -Match "EVENT_ACTOR.*EXPECTED_ACTOR"
         [string]$identity['run'] | Should -Match "EVENT_ACTOR_ID.*EXPECTED_ACTOR_ID"
+        [string]$identity['run'] | Should -Match "EVENT_NAME.*= 'workflow_dispatch'"
+        [string]$identity['run'] | Should -Match "EVENT_REF.*!= 'refs/heads/main'"
     }
 
     It 'Keeps the release producer free of Actions cache use' {
@@ -260,7 +262,7 @@ Describe 'Trusted source binding' -Tag 'Unit', 'SignerIsolation' {
         $document = Get-WorkflowDocument -Name 'release-vsix-publish.yml'
         $identity = Get-NamedJobStep -Document $document -JobName 'validate-release' -StepName 'Validate tag source and committed release state'
         [string]$identity['run'] | Should -Match 'TAG_SHA.*EVENT_SHA'
-        [string]$document['jobs']['validate-release']['outputs']['source-sha'] | Should -BeExactly '${{ steps.identity.outputs.source-sha }}'
+        [string]$document['jobs']['validate-release']['outputs']['source-sha'] | Should -BeExactly '${{ steps.source.outputs.source-sha }}'
         [string[]]@($document['jobs']['extension-provenance']['needs']) | Should -Contain 'validate-release'
         [string[]]@($document['jobs']['verify-provenance']['needs']) | Should -Contain 'validate-release'
     }

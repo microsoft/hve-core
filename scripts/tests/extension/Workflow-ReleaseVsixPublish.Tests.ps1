@@ -16,10 +16,11 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $script:ReleaseProducerText = Get-WorkflowText -Name 'release-vsix-publish.yml'
     }
 
-    It 'Triggers only for Stable and PreRelease tag pushes with tag-scoped concurrency' {
-        [string[]]@($script:ReleaseProducer['on'].Keys) | Should -Be @('push')
+    It 'Triggers for Stable and PreRelease tag pushes and main recovery dispatches with tag-scoped concurrency' {
+        [string[]]@($script:ReleaseProducer['on'].Keys | Sort-Object) | Should -Be @('push', 'workflow_dispatch')
         [string[]]@($script:ReleaseProducer['on']['push']['tags']) | Should -Be @('v*', 'prerelease-v*')
-        [string]$script:ReleaseProducer['concurrency']['group'] | Should -BeExactly 'release-vsix-${{ github.ref }}'
+        [bool]$script:ReleaseProducer['on']['workflow_dispatch']['inputs']['release-tag']['required'] | Should -BeTrue
+        [string]$script:ReleaseProducer['concurrency']['group'] | Should -BeExactly 'release-vsix-${{ inputs.release-tag || github.ref_name }}'
         $script:ReleaseProducer['concurrency']['cancel-in-progress'] | Should -BeFalse
     }
 
@@ -38,7 +39,9 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
                 -StepName 'Validate tag source and committed release state')['run']
         $source | Should -Match 'refs/tags/\$RELEASE_TAG\^\{commit\}'
         $source | Should -Match 'TAG_SHA.*EVENT_SHA'
-        $source | Should -Match 'merge-base --is-ancestor "\$EVENT_SHA" HEAD'
+        $source | Should -Match "RELEASE_MODE.*= 'push'"
+        $source | Should -Match 'merge-base --is-ancestor "\$SOURCE_SHA" HEAD'
+        $source | Should -Match 'source-sha=\$SOURCE_SHA'
         $source | Should -Match 'stale release-as'
         $source | Should -Match 'CHANGELOG\.md has no release entry'
     }
@@ -337,11 +340,30 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         $result.Output | Should -Match 'absent after exactly 12 release discovery attempts'
     }
 
+    It 'Wires main recovery through the source SHA, recovery profile, and exact App draft' {
+        $recoveryDraft = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'validate-release' `
+            -StepName 'Authorize recovery draft'
+        [string]$recoveryDraft['if'] | Should -BeExactly "`${{ steps.identity.outputs.mode == 'recovery' }}"
+        [string]$recoveryDraft['run'] | Should -Match 'Recovery rebuilds only a draft release'
+        [string]$recoveryDraft['run'] | Should -Match 'author\.login == "hve-core-release-please\[bot\]" and \.author\.id == 254602402'
+
+        $verification = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'verify-provenance' `
+            -StepName 'Verify build provenance'
+        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly '${{ needs.validate-release.outputs.mode }}'
+        foreach ($name in @('EXPECTED_RECOVERY_CALLER_SHA', 'EXPECTED_VEX_SIGNER_SHA')) {
+            [string]$verification['env'][$name] |
+                Should -BeExactly "`${{ needs.validate-release.outputs.mode == 'recovery' && github.sha || '' }}"
+        }
+        [string]$verification['run'] | Should -Match '-ExpectedRecoveryCallerSha \$env:EXPECTED_RECOVERY_CALLER_SHA'
+        [string]$verification['run'] | Should -Match '-ExpectedVexSignerSha \$env:EXPECTED_VEX_SIGNER_SHA'
+        $script:ReleaseProducerText | Should -Not -Match 'source-ref: \$\{\{ github\.sha \}\}'
+    }
+
     It 'Calls the consolidated authorized signer with all validated inputs' {
         $builder = $script:ReleaseProducer['jobs']['extension-provenance']
         [string[]]@($builder['needs']) | Should -Be @('validate-release')
-        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@a2f0596280bff57996c534091194cbc92e73a472'
-        [string]$builder['with']['source-ref'] | Should -BeExactly '${{ github.sha }}'
+        [string]$builder['uses'] | Should -BeExactly 'microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@041f28a0af66d86ff76556c16b1698de967b6b87'
+        [string]$builder['with']['source-ref'] | Should -BeExactly '${{ needs.validate-release.outputs.source-sha }}'
         [string]$builder['with']['version'] | Should -BeExactly '${{ needs.validate-release.outputs.version }}'
         [string]$builder['with']['channel'] | Should -BeExactly '${{ needs.validate-release.outputs.channel }}'
         [string]$builder['with']['release-tag'] | Should -BeExactly '${{ needs.validate-release.outputs.tag-name }}'
@@ -359,8 +381,9 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         [string]$publishedVerification['run'] | Should -Match 'gh release download.*\-p "\$asset"'
         [string]$publishedVerification['run'] | Should -Match 'Invoke-ProvenanceVerification\.ps1'
         [string]$publishedVerification['run'] | Should -Match 'ExpectedSourceSha.*EXPECTED_SHA'
-        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*a2f0596280bff57996c534091194cbc92e73a472'
-        [string]$publishedVerification['env']['EXPECTED_SHA'] | Should -BeExactly '${{ steps.identity.outputs.source-sha }}'
+        [string]$publishedVerification['run'] | Should -Match 'ExpectedSignerSha.*041f28a0af66d86ff76556c16b1698de967b6b87'
+        [string]$publishedVerification['run'] | Should -Match '-ExpectedProfile push'
+        [string]$publishedVerification['env']['EXPECTED_SHA'] | Should -BeExactly '${{ steps.source.outputs.source-sha }}'
         [string]$script:ReleaseProducer['jobs']['validate-release']['permissions']['attestations'] | Should -BeExactly 'read'
     }
 
@@ -381,7 +404,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         ) -Environment @{
             CHANNEL         = 'Stable'
             EXPECTED_SHA    = $sourceSha
-            EXPECTED_SIGNER_SHA = 'a2f0596280bff57996c534091194cbc92e73a472'
+            EXPECTED_SIGNER_SHA = '041f28a0af66d86ff76556c16b1698de967b6b87'
             GH_TOKEN        = 'fixture-token'
             RELEASE_ID      = '123'
             RELEASE_TAG     = "v$version"
@@ -390,7 +413,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
         }
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match "ExpectedSourceSha $sourceSha"
-        $result.Output | Should -Match 'ExpectedSignerSha a2f0596280bff57996c534091194cbc92e73a472'
+        $result.Output | Should -Match 'ExpectedSignerSha 041f28a0af66d86ff76556c16b1698de967b6b87'
     }
 
     It 'Fails published verification when the source SHA binding is absent' {
@@ -461,7 +484,7 @@ Describe 'Sole post-tag release producer' -Tag 'Unit' {
 
         $verification = Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'verify-provenance' `
             -StepName 'Verify build provenance'
-        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly 'push'
+        [string]$verification['env']['EXPECTED_PROFILE'] | Should -BeExactly '${{ needs.validate-release.outputs.mode }}'
         [string]$verification['run'] | Should -Match '-ExpectedProfile \$env:EXPECTED_PROFILE'
 
         $publish = [string](Get-NamedJobStep -Document $script:ReleaseProducer -JobName 'publish-release' `
