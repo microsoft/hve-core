@@ -1,29 +1,12 @@
----
-title: Migrate to the HVE Core Identity
-description: Move retired package, plugin, agent, and command installations to the current HVE Core plugins and consolidated skills
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - migration
-  - hve-core
-  - copilot plugin
-  - vscode extension
-  - repository copy
-  - retired packages
-  - retired commands
-  - prompt files
-estimated_reading_time: 10
----
+# Migrate to the HVE Core Identity
 
-Keep `hve-core` for the complete plugin (All). The same marketplace also offers four core [focused plugins](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`) plus opt-in `hve-experimentation`.
+Keep `hve-core` for the complete plugin (All). The same marketplace also offers core [focused plugins](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`) plus opt-in `hve-experimentation`.
 
-Do not combine All (`hve-core`) with the four core focused plugins, because shared skills appear twice. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The single VS Code extension remains `ise-hve-essentials.hve-core`. [HVE Core Identity and Channels](packages) explains how they relate.
+Do not combine All (`hve-core`) with the core focused plugins, because shared skills appear twice. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The single VS Code extension remains `ise-hve-essentials.hve-core`. [HVE Core Identity and Channels](packages) explains how they relate.
 
 Neither GitHub Copilot nor VS Code migrates automatically between different published identities, so follow the steps for your host below.
 
-HVE Core also consolidated retired prompt files, standalone top-level agents, and per-phase micro-skills into 26 distributable skills across these plugins. If a slash command or agent picker entry you relied on no longer resolves, [Retired Prompt Commands](#retired-prompt-commands) and [Retired Package Identities](#retired-package-identities) map each historical name to its current replacement.
+HVE Core also consolidated retired prompt files, standalone top-level agents, and per-phase micro-skills into distributable skills across these plugins. If a slash command or agent picker entry you relied on no longer resolves, [Retired Prompt Commands](#retired-prompt-commands) and [Retired Package Identities](#retired-package-identities) map each historical name to its current replacement.
 
 ## Replace Retired Identities
 
@@ -92,7 +75,7 @@ Schema version 2 stores `selection.profile` and `selection.components`, and its 
 
 ### Retired focused plugins
 
-Earlier focused Copilot plugins were consolidated into four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) plus opt-in `hve-experimentation`. Install All (`hve-core`) or the mapped focused plugins below:
+Earlier focused Copilot plugins were consolidated into core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) plus opt-in `hve-experimentation`. Install All (`hve-core`) or the mapped focused plugins below:
 
 | Retired focused plugin  | Replacement focused plugin                                                                                                      |
 |-------------------------|---------------------------------------------------------------------------------------------------------------------------------|
@@ -105,7 +88,7 @@ Earlier focused Copilot plugins were consolidated into four core focused plugins
 
 ### Retired extension identities
 
-Thirteen VS Code extension identities are retired. Their capabilities now ship through the complete `hve-core` plugin and extension. The Marketplace offers no deprecation or tombstone signal, so an already-installed retired extension keeps surfacing commands that no longer resolve. Install `ise-hve-essentials.hve-core`, verify the replacement, then uninstall each retired extension listed below.
+These VS Code extension identities are retired. Their capabilities now ship through the complete `hve-core` plugin and extension. The Marketplace offers no deprecation or tombstone signal, so an already-installed retired extension keeps surfacing commands that no longer resolve. Install `ise-hve-essentials.hve-core`, verify the replacement, then uninstall each retired extension listed below.
 
 | If you installed                          | Install instead                                                                                          |
 |-------------------------------------------|----------------------------------------------------------------------------------------------------------|
@@ -232,10 +215,10 @@ Autonomy tiers, content sanitization, dry-run preview, planning file locations a
 
 ## Retired Prompt Commands
 
-HVE Core no longer ships prompt files. Each workflow a former prompt started now lives in one of the 26 consolidated skills, so behavior has a single source of truth. In Copilot CLI, invoke the skill name directly (for example `/rpi phase=plan`). In VS Code with a plugin installed, add the plugin prefix (for example `/hve-core:rpi phase=plan` for All or `/hve-base:rpi phase=plan` for `hve-base`).
+HVE Core no longer ships prompt files. Each workflow a former prompt started now lives in a consolidated skill, so behavior has a single source of truth. In Copilot CLI, invoke the skill name directly (for example `/rpi phase=plan`). In VS Code with a plugin installed, add the plugin prefix (for example `/hve-core:rpi phase=plan` for All or `/hve-base:rpi phase=plan` for `hve-base`).
 
 > [!NOTE]
-> Twenty-one of the 26 distributable skills are model-invocable, so Copilot can activate them automatically from natural language as well as through slash commands. Only five skills (`investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) set `disable-model-invocation: true` and require direct human `/slash` invocation. See [Invoking Skills](methods/cli-plugins#invoking-skills).
+> Copilot can select skills automatically unless `disable-model-invocation: true` is set. Invoke manual skills by name (`investigation` plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`). See [Invoking Skills](methods/cli-plugins#invoking-skills).
 
 ### Former prompt commands mapped to consolidated skills
 

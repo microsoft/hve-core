@@ -1,20 +1,4 @@
----
-title: "Context Engineering: Why AI Context Management Matters"
-description: Understand how long RPI lifecycles accumulate context and how durable artifacts support deliberate resumption
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - context engineering
-  - recency bias
-  - context window
-  - clear context
-  - compact
-  - rpi skill
-  - phase skipping
-estimated_reading_time: 7
----
+# Context Engineering: Why AI Context Management Matters
 
 You begin a long RPI lifecycle with `/rpi phase=full` to add a feature. The research-readiness assessment reuses adequate evidence or activates research for a demonstrated gap. Planning, implementation, and review then leave durable task evidence. In the same conversation, you ask for a second feature: "Now add input validation to the API endpoint."
 
@@ -43,7 +27,7 @@ The result is predictable. After completing implementation work, the dominant pa
 
 Context engineering is the practice of deliberately managing what information an AI model can see when processing a request. Instead of treating the conversation as a growing log that the model will sort out, you treat context as a finite resource that requires active management.
 
-Four concepts define the discipline:
+These concepts define the discipline:
 
 * Context window: the total token capacity a model considers when generating a response. Current models range from 128K to 200K tokens, and performance degrades well before the limit.
 * Token budget: how those tokens distribute between system prompt instructions, conversation history, and tool outputs. A 200K context window does not mean 200K tokens of useful capacity. System prompts, conversation scaffolding, and tool metadata all consume tokens before your actual content arrives.

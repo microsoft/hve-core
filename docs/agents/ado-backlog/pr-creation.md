@@ -1,16 +1,4 @@
----
-title: "Pull Request Creation Workflow"
-description: "Where Azure DevOps pull request creation moved after the backlog consolidation"
-author: Microsoft
-ms.date: 2026-11-18
-ms.topic: tutorial
-keywords:
-  - ado
-  - pull request
-  - migration
-estimated_reading_time: 3
-sidebar_position: 10
----
+# Pull Request Creation Workflow
 
 Use `/ado-pull-request` to prepare or create a pull request in Azure Repos. Use `/pull-request` for GitHub.
 

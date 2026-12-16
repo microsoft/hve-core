@@ -1,22 +1,8 @@
----
-title: ADR Lineage Rules
-description: Five supersession and lineage rules for ADRs authored by `architecture` (`mode=adr`) (GP-06), and which of them the scripts enforce
-author: microsoft/hve-core
-ms.date: 2026-10-23
-ms.topic: reference
-keywords:
-  - adr
-  - architecture-decision-record
-  - lineage
-  - supersession
-  - project-planning
----
-
 # ADR Lineage Rules (GP-06)
 
-The five rules below govern supersession and lineage for ADRs authored by `architecture` (`mode=adr`). `scripts/adr/scripts/validate_frontmatter.py` and `scripts/adr/scripts/update_lineage.py` enforce some of them; the rest are review conventions that no script currently checks. Each rule states its enforcement, and [Validation Failure Modes](#validation-failure-modes) lists the messages and exit codes the scripts actually produce.
+The rules below govern supersession and lineage for ADRs authored by `architecture` (`mode=adr`). `scripts/adr/scripts/validate_frontmatter.py` and `scripts/adr/scripts/update_lineage.py` enforce some of them, while the rest are review conventions that no script currently checks. Each rule states its enforcement, and [Validation Failure Modes](#validation-failure-modes) lists the messages and exit codes the scripts actually produce.
 
-Two limits apply throughout:
+These limits apply throughout:
 
 - `scripts/adr/scripts/validate_frontmatter.py` validates the ADR files handed to it on the command line, one file at a time. It never scans the ADR directory, never reads `.adr-config.yml`, and never compares two ADRs with each other, so it cannot enforce any cross-file rule.
 - `scripts/adr/scripts/update_lineage.py` applies its checks only when a supersession goes through the script. Frontmatter edited by hand is not checked after the fact.

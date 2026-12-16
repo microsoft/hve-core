@@ -1,17 +1,4 @@
----
-title: HVE Core docs accessibility manual validation
-description: Per-behavior manual validation steps for the HVE Core documentation site accessibility fixes, paired with the shared real screen reader testing procedure.
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: how-to
-sidebar_position: 2
-keywords:
-  - accessibility
-  - manual validation
-  - screen reader
-  - WCAG 2.2
-  - runbook
----
+# HVE Core docs accessibility manual validation
 
 ## Purpose
 
@@ -59,7 +46,7 @@ Use the register below to connect each validated behavior to its WCAG success cr
 > [!NOTE]
 > An automated lock proves the deterministic part of a behavior, such as an accessible name being present or a control being reachable. It does not prove what a screen reader speaks. Every entry above still needs one human pass before closure.
 >
-> Two boundaries are worth stating explicitly, because an automated result can look broader than it is:
+> These boundaries are worth stating explicitly, because an automated result can look broader than it is:
 >
 > * The automated zoom coverage runs in Chromium and decides reflow behavior under SC 1.4.10. It does not decide SC 1.4.4 Resize Text. Real Microsoft Edge at 150, 200, and 250 percent remains the authority for that criterion.
 > * The automated focus and forced-colors checks decide whether an indicator is present and how thick it is. Whether it is perceivable against a given theme or high-contrast palette remains a human judgment.
@@ -186,7 +173,7 @@ Result: verified pass | verified fail | not verified | unsupported
 Notes:
 ```
 
-Use the four-value vocabulary exactly as shown above. Do not write manual results back to any automation matrix.
+Use the result vocabulary values exactly as shown above. Do not write manual results back to any automation matrix.
 
 ## Result vocabulary
 
@@ -281,7 +268,7 @@ Manual validation confirms behavior once; permanent regression coverage prevents
 ## Evidence and closure
 
 * Capture the observed output, focus location, viewport or zoom level, and any unexpected behavior for each item.
-* Record one of the four result classifications per item and store the evidence reference.
+* Record one of the result classifications (`verified pass`, `verified fail`, `not verified`, or `unsupported`) per item and store the evidence reference.
 * A qualified human reviewer confirms the recorded results before any closure or public attestation.
 
 ---

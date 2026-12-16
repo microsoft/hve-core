@@ -1,18 +1,4 @@
----
-title: Dependency Pinning
-description: How HVE Core enforces dependency pinning across GitHub Actions, npm, pip, and shell downloads with automated CI validation
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-15
-ms.topic: concept
-keywords:
-  - dependency pinning
-  - supply chain security
-  - npm
-  - pip
-  - github actions
-estimated_reading_time: 8
----
+# Dependency Pinning
 
 ## Overview
 
@@ -86,7 +72,7 @@ DevContainer features declared in `.devcontainer/devcontainer.json` are pinned t
 
 ### What Is Validated
 
-The `devcontainer-lockfile-check.yml` workflow enforces three checks during PR validation:
+The `devcontainer-lockfile-check.yml` workflow enforces lockfile existence, SHA-256 integrity, and feature coverage during PR validation:
 
 | Check              | Failure Condition                                                          |
 |--------------------|----------------------------------------------------------------------------|
@@ -220,15 +206,16 @@ The scanner processes files matching `.devcontainer/scripts/*.sh` and `scripts/*
 
 ## Dependabot Groups and Cooldown
 
-`.github/dependabot.yml` consolidates weekly Monday updates into three
-`multi-ecosystem-groups` so routine dependency bumps land in focused,
-reviewable pull requests instead of fragmented per-ecosystem noise:
+`.github/dependabot.yml` consolidates weekly Monday updates into
+`multi-ecosystem-groups` (`plugins`, `devcontainer`, and `hve-core`) so routine
+dependency bumps land in focused, reviewable pull requests instead of
+fragmented per-ecosystem noise:
 
-| Group          | Ecosystems and Roots                                                                                             | Schedule        | Open PR Limit |
-|----------------|------------------------------------------------------------------------------------------------------------------|-----------------|---------------|
-| `plugins`      | All 19 plugin `uv` lockfile roots, 3 plugin `npm` lockfile roots, and 2 plugin `docker-compose` roots            | Weekly (Monday) | 10            |
-| `devcontainer` | Root `devcontainers` configuration and `/.devcontainer` `docker` build definition                                | Weekly (Monday) | 5             |
-| `hve-core`     | Core `npm` roots (8 lockfiles including `/slides/*`), root `github-actions`, and `/scripts/tools/pip-audit` `uv` | Weekly (Monday) | 10            |
+| Group          | Ecosystems and Roots                                                                                          | Schedule        | Open PR Limit |
+|----------------|---------------------------------------------------------------------------------------------------------------|-----------------|---------------|
+| `plugins`      | Plugin `uv`, `npm`, and `docker-compose` lockfile roots under `plugins/`                                      | Weekly (Monday) | 10            |
+| `devcontainer` | Root `devcontainers` configuration and `/.devcontainer` `docker` build definition                             | Weekly (Monday) | 5             |
+| `hve-core`     | Core `npm` lockfile roots (including `/slides/*`), root `github-actions`, and `/scripts/tools/pip-audit` `uv` | Weekly (Monday) | 10            |
 
 Each group owns its `schedule`, `commit-message` (`chore` with `scope`),
 group labels (`dependencies` plus the group name), and `open-pull-requests-limit`.

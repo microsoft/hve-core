@@ -1,21 +1,7 @@
----
-title: Your First Research
-description: Use /rpi phase=research to investigate your own codebase
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - getting started
-  - first research
-  - rpi research
-  - rpi workflow
-  - github copilot
-estimated_reading_time: 5
----
+# Your First Research
 
 > [!NOTE]
-> Step 2 of 4 in the [Getting Started Journey](./).
+> Part of the [Getting Started Journey](./), following [Your First Interaction](first-interaction) and followed by [Your First Full Workflow](first-workflow).
 
 The RPI framework separates research from implementation. Before writing code,
 you gather evidence about the codebase. This exercise introduces the

@@ -1,17 +1,4 @@
----
-title: "PRD Planning Workflow"
-description: "Where PRD-to-work-item hierarchy planning moved after the backlog consolidation"
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: tutorial
-keywords:
-  - ado
-  - prd
-  - work items
-  - migration
-estimated_reading_time: 3
-sidebar_position: 11
----
+# PRD Planning Workflow
 
 PRD planning still exists. The per-platform PRD-to-work-item agents were replaced by one platform-agnostic agent.
 

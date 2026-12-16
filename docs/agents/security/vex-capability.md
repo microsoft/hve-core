@@ -1,23 +1,4 @@
----
-title: VEX Capability
-description: HVE Core's VEX capability - triage dependency vulnerabilities and draft OpenVEX documents via the SSSC Reviewer, SSSC Planner, and the vex skill
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - VEX
-  - OpenVEX
-  - vulnerability triage
-  - exploitability
-  - CVE
-  - reachability
-  - security agent
-tags:
-  - agents
-  - security
-estimated_reading_time: 7
----
+# VEX Capability
 
 HVE Core delivers VEX (Vulnerability Exploitability eXchange) through the consolidated
 [`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/SKILL.md)
@@ -41,7 +22,7 @@ and a human reviews and merges. The merge-commit author is the accountable autho
 
 ## How It Works
 
-The `vex-draft` workflow (and `/supply-chain mode=vex`) runs a four-phase pipeline and delegates per-CVE exploitability analysis to the read-only `CVE Reachability Assessor` subagent:
+The `vex-draft` workflow (and `/supply-chain mode=vex`) runs a phased pipeline and delegates per-CVE exploitability analysis to the read-only `CVE Reachability Assessor` subagent:
 
 ```mermaid
 flowchart LR
@@ -60,7 +41,7 @@ flowchart LR
 
 ## Usage
 
-Invoke `/supply-chain mode=vex` (or `/hve-core:supply-chain mode=vex` in VS Code) and describe one of two request shapes:
+Invoke `/supply-chain mode=vex` (or `/hve-core:supply-chain mode=vex` in VS Code) and describe your request shape:
 
 ### Full pipeline scan (Mode 1)
 

@@ -1,22 +1,4 @@
----
-title: Templates
-description: Reusable document templates for architecture decisions, root cause analysis, security planning, and user journey mapping
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Templates"
-pagination_label: Templates
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - templates
-  - architecture decision record
-  - root cause analysis
-  - security plan
-  - user journey
-estimated_reading_time: 2
----
+# Templates
 
 Standardized templates for common documentation tasks. Each template provides a consistent structure with guided sections and placeholders.
 

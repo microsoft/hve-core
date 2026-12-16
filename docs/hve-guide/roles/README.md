@@ -1,17 +1,4 @@
----
-title: Role Guides
-description: Find your role-specific guide for AI-assisted engineering with HVE Core tooling
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - roles
-  - guides
-  - AI-assisted engineering
-  - capabilities
-estimated_reading_time: 5
----
+# Role Guides
 
 HVE Core provides role-specific workflows through consolidated skills, scoped instructions, and guard-isolated subagents in `hve-core` (All) and its focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Each role guide covers recommended plugins and skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
 
@@ -59,14 +46,7 @@ Roles frequently collaborate across workflows. These scenarios illustrate common
 
 ## Coverage Notes
 
-Each role intersects with 9 lifecycle stages, producing 81 role-stage pairs. Coverage levels across those pairs:
-
-| Level    | Role-Stage Pairs | Percent |
-|----------|-----------------:|--------:|
-| Strong   |               13 |     16% |
-| Moderate |               18 |     22% |
-| Thin     |               18 |     22% |
-| None     |               32 |     40% |
+Each role intersects with every lifecycle stage at different coverage depths (Strong, Moderate, Thin, or None):
 
 Strongest coverage: Engineer at Stages 6-7 (implementation and review), TPM at Stages 2-5 (requirements through sprint planning), SRE at Stage 9 (operations), UX Designer at Stages 2-3 (discovery and design via Design Thinking).
 

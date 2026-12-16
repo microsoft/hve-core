@@ -1,19 +1,4 @@
----
-title: Peer Directory Clone Installation
-description: Clone HVE Core next to your project and load it via a live directory marketplace or as a plugin from source
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - peer directory
-  - installation
-  - github copilot
-  - local development
-  - directory marketplace
-  - plugin from source
-estimated_reading_time: 5
----
+# Peer Directory Clone Installation
 
 Peer Directory Clone keeps HVE Core in a sibling folder next to your project, and you connect that clone as a live directory marketplace (recommended for active edits and focused plugins) or install it in VS Code as a plugin from source. It is a simple setup for developers who use local VS Code without devcontainers.
 
@@ -35,7 +20,7 @@ Peer Directory Clone keeps HVE Core in a sibling folder next to your project, an
 
 ## How It Works
 
-HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and five focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
+HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
 
 Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `plugins/<topic>` folder) as a plugin from source in VS Code.
 

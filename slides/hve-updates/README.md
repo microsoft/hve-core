@@ -1,8 +1,4 @@
----
-title: HVE Core updates deck
-description: Interactive HTML presentation of HVE Core changes from April to October 2026.
-ms.date: 2026-12-14
----
+# HVE Core updates deck
 
 ## Build and present
 
@@ -185,10 +181,10 @@ button and disables transitions.
 
 ## Content and fidelity
 
-The deck contains 28 slides, with separate RPI and HVE Builder sections and
-presenter-stepped demonstrations: 15 RPI steps, eight HVE Builder steps and
-five VS Code source-install steps. Snack Mission Control and Snack Evidence
-are invented examples, not HVE Core features or installed artifacts.
+The deck includes separate RPI and HVE Builder sections along with
+presenter-stepped RPI, HVE Builder, and VS Code source-install demonstrations.
+Snack Mission Control and Snack Evidence are invented examples, not HVE Core
+features or installed artifacts.
 
 Editor and chat panels are HTML reconstructions enlarged for presenting.
 The excerpts follow current artifact templates; their data and results
@@ -204,7 +200,7 @@ nodes and edges; this is a constrained presentation rendering, not a
 general-purpose Mermaid interpreter.
 
 Mode/model pickers, question options and send glyphs are display-only.
-The **Choose when the agent should ask you** slide shows the four RPI
+The **Choose when the agent should ask you** slide shows the RPI
 participation choices in a Copilot-style question card, with the
 planning-only option selected as an example. It does not
 change the session mode. Use the presenter step controls to advance the

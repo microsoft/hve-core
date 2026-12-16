@@ -1,15 +1,4 @@
----
-title: Session Log Canvas
-description: Canvas extension that renders Copilot sessions, tool calls, and subagents as a live, navigable log
-author: Microsoft
-ms.date: 2026-10-23
-ms.topic: reference
-keywords:
-  - canvas
-  - session log
-  - copilot sessions
-  - subagents
----
+# Session Log Canvas
 
 ## Overview
 

@@ -1,15 +1,4 @@
----
-title: Session Log Canvas Style Guide
-description: Visual language, log grammar, interaction rules, and accessibility requirements for the hve-core Session Log canvas
-author: Microsoft
-ms.date: 2026-10-23
-ms.topic: reference
-keywords:
-  - canvas
-  - session log
-  - style guide
-  - design system
----
+# Session Log Canvas Style Guide
 
 ## Purpose and Principles
 

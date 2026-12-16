@@ -1,16 +1,4 @@
----
-title: Why Design Thinking?
-description: Understanding when and why to use Design Thinking in your projects
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-10-21
-ms.topic: concept
-keywords:
-  - design thinking
-  - user-centered design
-  - methodology
-estimated_reading_time: 4
----
+# Why Design Thinking?
 
 Teams build features that users never asked for. Requirements documents capture what stakeholders say they want, not what they actually need. The gap between stated requirements and real needs is where projects fail, not in the code, but in the understanding.
 
@@ -27,9 +15,9 @@ Not every task needs Design Thinking. Use it when:
 
 For well-understood tasks with clear specifications, jump straight to [RPI](../rpi/README.md).
 
-## The Three-Space Model
+## The Space Model
 
-Design Thinking organizes work into three spaces, each with distinct goals and quality expectations.
+Design Thinking organizes work into Problem, Solution, and Implementation spaces, each with distinct goals and quality expectations.
 
 Problem Space (Methods 1-3) focuses on understanding who you are solving for and what they need. Explore broadly. Outputs are rough, not polished.
 

@@ -1,14 +1,4 @@
----
-title: code-review
-description: "Prioritize functional code review for a PR, branch comparison, commit, local changes, or selected code using one immutable snapshot, parallel general-purpose tasks, vector-tagged findings, strictly opt-in non-functional vectors, and an optional Code Review canvas."
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - code-review
----
+# code-review
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                         |

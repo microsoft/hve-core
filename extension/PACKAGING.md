@@ -1,10 +1,4 @@
----
-title: Extension Packaging Guide
-description: Developer guide for packaging and publishing the HVE Core VS Code extension
-author: Microsoft
-ms.date: 2026-12-15
-ms.topic: reference
----
+# Extension Packaging Guide
 
 This folder contains the VS Code extension configuration for HVE Core.
 
@@ -120,7 +114,7 @@ to `main` publishes an unattested dependency SBOM, described in
 There are no release-channel plugin registrations.
 
 Tag governance is a mandatory activation prerequisite for this pipeline, but
-it is not yet active or proven. The intended configuration has two rulesets:
+it is not yet active or proven. The intended configuration uses these rulesets:
 
 * `release-tags-creation-by-release-app` restricts creation only and grants a
     bypass to the Release App
@@ -128,7 +122,7 @@ it is not yet active or proven. The intended configuration has two rulesets:
     no bypass
 
 Do not treat repository configuration or this documentation as evidence that
-either ruleset is installed.
+these rulesets are installed.
 
 For ordinary promotions, PreRelease reads `release/prerelease` and returns the
 same major, minor plus two, and patch zero. Stable reads the promoted
@@ -141,9 +135,9 @@ patch or hotfix needs a separate explicit manifest and release-state decision.
 
 ## Packaging Pipeline Overview
 
-Extension packaging is a two-step process: **Prepare** maps root `plugin.json`
-into VS Code contributions, then **Package** stages its tracked files, runs the
-pinned `vsce`, and cleans up.
+Extension packaging runs **Prepare** to map root `plugin.json` into VS Code
+contributions, then **Package** to stage tracked files, run the pinned `vsce`,
+and clean up.
 
 ```mermaid
 flowchart LR
@@ -202,7 +196,7 @@ The preparation script automatically:
 
 * Reads identity, description, and membership from root `plugin.json`
 * Maps canonical source paths to VS Code contribution kinds
-* Refreshes the one HVE Core extension manifest and README
+* Refreshes the HVE Core extension manifest and README
 * Writes HVE Core's VS Code contribution paths
 * Uses the existing template version without modifying its source
 
@@ -406,7 +400,7 @@ The `-PreRelease` switch adds `--pre-release` to the vsce command, marking the p
 
 ### Pre-Release Workflow
 
-Use the reviewed two-PR workflow for publishing pre-releases:
+Use the reviewed promotion and managed PR workflow for publishing pre-releases:
 
 1. Review the target-based `main` to `release/prerelease` promotion PR from
     `release-promotion--main--to--release-prerelease`.

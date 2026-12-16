@@ -1,19 +1,4 @@
----
-title: Mounted Directory Installation
-description: Advanced devcontainer setup mounting HVE Core from host filesystem
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - mounted directory
-  - installation
-  - github copilot
-  - devcontainer
-  - advanced
-  - copilot settings
-estimated_reading_time: 7
----
+# Mounted Directory Installation
 
 Mounted Directory installation shares one HVE Core clone on your host across several devcontainer projects. Each project mounts the clone into a git-ignored folder inside its workspace folder and declares the mounted folders in `.github/copilot/settings.json`. This is an **advanced method** requiring container rebuilds.
 

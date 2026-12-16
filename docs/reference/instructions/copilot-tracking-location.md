@@ -1,14 +1,4 @@
----
-title: Copilot Tracking Location
-description: "Where .copilot-tracking/ lives (codebase root, not a host session folder) and how to find its gitignored files. Use when creating, finding, listing, or reading tracking files or storing intermediate files."
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - copilot-tracking-location
----
+# Copilot Tracking Location
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                 |

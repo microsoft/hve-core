@@ -1,14 +1,4 @@
----
-title: Security Framework Assessor
-description: "Explicit-dispatch only (invoked by the security or code-review skill; do not invoke autonomously): read-only defensive security checklist evaluation for one assigned framework against source, diff, or design plans. Complexity: medium to high (use medium reasoning for single-checklist diff scans; high reasoning with long_context for full-repo audits)."
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - security-assessor
----
+# Security Framework Assessor
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |

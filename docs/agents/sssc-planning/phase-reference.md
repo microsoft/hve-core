@@ -1,24 +1,6 @@
----
-title: Phase Reference
-description: Detailed reference for each of the SSSC Planner's six phases including inputs, outputs, artifacts, and state transitions
-sidebar_position: 5
-sidebar_label: Phase Reference
-keywords:
-  - sssc planner
-  - phases
-  - OpenSSF Scorecard
-  - SLSA
-  - supply chain assessment
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: reference
-estimated_reading_time: 8
----
+# Phase Reference
 
-Each of the SSSC Planner's six phases has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete supply chain security assessment.
+Each phase of the SSSC Planner has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete supply chain security assessment.
 
 ## Phase Summary
 
@@ -77,13 +59,13 @@ The agent asks 3-5 questions per turn covering:
 
 ### Purpose
 
-Inventory 27 supply chain security capabilities across hve-core and physical-ai-toolchain, classifying each by source and coverage status.
+Inventory supply chain security capabilities across hve-core and physical-ai-toolchain, classifying each by source and coverage status.
 
-### The 27 Capabilities
+### Capability Inventory
 
-Capabilities are classified into three source categories:
+Capabilities are classified by source category:
 
-#### hve-core Unique (6)
+#### hve-core Unique
 
 | # | Capability                      | Description                                   |
 |---|---------------------------------|-----------------------------------------------|
@@ -94,7 +76,7 @@ Capabilities are classified into three source categories:
 | 5 | Get-VerifiedDownload.ps1        | Cryptographic hash verification for downloads |
 | 6 | Security workflow orchestration | Multi-workflow security pipeline coordination |
 
-#### physical-ai-toolchain Unique (10)
+#### physical-ai-toolchain Unique
 
 | #  | Capability                 | Description                                               |
 |----|----------------------------|-----------------------------------------------------------|
@@ -109,7 +91,7 @@ Capabilities are classified into three source categories:
 | 15 | release-please             | Automated release management                              |
 | 16 | Vulnerability SLA          | Time-bound vulnerability remediation policy               |
 
-#### Shared (11)
+#### Shared
 
 | #  | Capability           | Description                                  |
 |----|----------------------|----------------------------------------------|
@@ -127,7 +109,7 @@ Capabilities are classified into three source categories:
 
 ### Assessment Protocol
 
-The agent follows a four-step protocol for each capability:
+The agent follows this protocol for each capability:
 
 | Step     | Action                                                                                           |
 |----------|--------------------------------------------------------------------------------------------------|
@@ -156,11 +138,11 @@ The agent follows a four-step protocol for each capability:
 
 ### Purpose
 
-Map the capability inventory to five standard areas, assigning current score estimates and identifying coverage gaps.
+Map the capability inventory to the standard areas below, assigning current score estimates and identifying coverage gaps.
 
-### Five Standard Areas
+### Standard Areas
 
-#### OpenSSF Scorecard (20 Checks)
+#### OpenSSF Scorecard
 
 | #  | Check                  | Risk     | Score Range | Agent Mapping            |
 |----|------------------------|----------|-------------|--------------------------|
@@ -240,7 +222,7 @@ Gaps are sorted by Scorecard risk level (Critical > High > Medium > Low):
 |---------------|-----------------|---------|-------------------------|---------------|--------------|---------------|------------|---------------------------|
 | *description* | *check_name*    | *level* | *Low / Moderate / High* | *current*     | *target*     | *category*    | *S/M/L/XL* | *reference*               |
 
-### Six Adoption Categories
+### Adoption Categories
 
 | Category                   | Description                                       | Effort   |
 |----------------------------|---------------------------------------------------|----------|
@@ -337,7 +319,7 @@ Validate the complete analysis, generate improvement projections, and produce pl
 
 ### Scorecard Improvement Projection
 
-For each of the 20 checks, project the score improvement if all related work items are completed:
+For each applicable check, project the score improvement if all related work items are completed:
 
 | #   | Check        | Risk   | Current Score | Projected Score | Work Items             |
 |-----|--------------|--------|---------------|-----------------|------------------------|
@@ -363,8 +345,8 @@ For each of the 20 checks, project the score improvement if all related work ite
 
 The agent validates:
 
-* All 20 Scorecard checks have been assessed.
-* Standards mapping covers all five standard areas.
+* All applicable Scorecard checks have been assessed.
+* Standards mapping covers every standard area.
 * Every gap has a corresponding work item.
 * Work items have adoption steps and acceptance criteria.
 * Cross-agent references are populated if applicable.

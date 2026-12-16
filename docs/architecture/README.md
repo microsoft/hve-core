@@ -1,19 +1,4 @@
----
-title: Architecture Overview
-description: HVE Core system design and component relationships
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Architecture Overview"
-pagination_label: Architecture Overview
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - architecture
-  - system design
-  - hve core
----
+# Architecture Overview
 
 HVE Core provides a Copilot customization framework that enables teams to extend GitHub Copilot with project-specific context, workflows, and automation. The framework organizes reusable AI artifacts, development scripts, and documentation into a cohesive system that integrates with VS Code and GitHub workflows.
 

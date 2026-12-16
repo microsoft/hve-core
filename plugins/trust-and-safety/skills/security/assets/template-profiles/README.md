@@ -1,10 +1,3 @@
----
-title: Template profile bundle
-description: Default vendor-neutral template-profile metadata for TM7 generation
-ms.date: 2026-11-11
-ms.topic: reference
----
-
 # Template profile bundle
 
 This directory contains the default, vendor-neutral template-profile metadata for the TM7 generation extension.

@@ -14,7 +14,7 @@ metadata:
 
 # Accessibility
 
-Canonical accessibility skill covering six-phase conversational planning, framework reviews, coverage-matrix generation, runtime browser/AT probes, and design-intent verification.
+Canonical accessibility skill covering phase-gated conversational planning, framework reviews, coverage-matrix generation, runtime browser/AT probes, and design-intent verification.
 
 Read **only** the references for the active mode. **Never bulk-load all framework files** (`references/frameworks/` exceeds 450 KB combined).
 
@@ -22,7 +22,7 @@ Read **only** the references for the active mode. **Never bulk-load all framewor
 
 | Mode                | Trigger / User Intent                                                          | Selective References (Read Only What Applies)                                                                                                                                                                                             | Execution & Subagents                                                                                             |
 |---------------------|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| **`planning`**      | 6-phase Accessibility Planner (`discovery` → `backlog-handoff`)                | [planning-identity.md](references/planning-identity.md), [license-posture.md](references/license-posture.md), plus active phase file in `references/phases/`                                                                              | Inline; read only selected framework roll-ups in Phase 3                                                          |
+| **`planning`**      | Accessibility Planner (`discovery` → `backlog-handoff`)                        | [planning-identity.md](references/planning-identity.md), [license-posture.md](references/license-posture.md), plus active phase file in `references/phases/`                                                                              | Inline; read only selected framework roll-ups in Phase 3                                                          |
 | **`review`**        | Audit, diff, or plan accessibility review                                      | [reviewer-orchestration.md](references/workflows/reviewer-orchestration.md), [framework-assessment.md](references/workflows/framework-assessment.md), [accessibility-review-disclaimer.md](references/accessibility-review-disclaimer.md) | Dispatch safe `general-purpose` subagents scoped to **1** `references/frameworks/<id>.md` file each               |
 | **`coverage`**      | Build, refresh, probe, or render criterion × surface × method matrix           | [coverage-matrix.md](references/workflows/coverage-matrix.md), [surface-inventory.md](references/workflows/surface-inventory.md), [scanner-and-harness.md](references/tooling/scanner-and-harness.md)                                     | Explicit user confirmation required before `npm ci --ignore-scripts`, `scan.py`, Chrome, or NVDA                  |
 | **`probe`**         | Run `scan.py` or `runtime_a11y` probes / visual capture / evidence composition | [scanner-and-harness.md](references/tooling/scanner-and-harness.md), [evidence-composition-adoption.md](references/evidence-composition-adoption.md)                                                                                      | Explicit user confirmation required before locked `npm ci --ignore-scripts`, `scan.py`, Chrome, or NVDA execution |
@@ -30,11 +30,11 @@ Read **only** the references for the active mode. **Never bulk-load all framewor
 
 ## Method Adequacy (Decide vs. Inform) & Tier Graduation
 
-* **Adequacy doctrine:** Static analysis (`axe`, source inspection) decides ONLY static-decidable structure (`1.1.1`, `1.4.3`, `2.4.2`, `3.1.1`, name presence). It only **informs** four failure classes that require runtime interaction probes or a human AT pass to decide: **interaction behavior** (`2.1.1`, `2.1.2`, `2.4.3`, `2.4.7`, `2.4.11`), **announcement correctness** (`1.3.1`, `4.1.2`, `4.1.3`), **adaptive rendering** (`1.4.4`, `1.4.10`, `1.4.12`), and **faux semantics** (`1.3.1`/`2.4.3`). Machine-readable map: [scripts/runtime_a11y/probe-criteria-map.json](scripts/runtime_a11y/probe-criteria-map.json).
+* **Adequacy doctrine:** Static analysis (`axe`, source inspection) decides ONLY static-decidable structure (`1.1.1`, `1.4.3`, `2.4.2`, `3.1.1`, name presence). It only **informs** failure classes that require runtime interaction probes or a human AT pass to decide: **interaction behavior** (`2.1.1`, `2.1.2`, `2.4.3`, `2.4.7`, `2.4.11`), **announcement correctness** (`1.3.1`, `4.1.2`, `4.1.3`), **adaptive rendering** (`1.4.4`, `1.4.10`, `1.4.12`), and **faux semantics** (`1.3.1`/`2.4.3`). Machine-readable map: [scripts/runtime_a11y/probe-criteria-map.json](scripts/runtime_a11y/probe-criteria-map.json).
 * **Calibration ≠ conformance:** Passing AT calibration proves harness readiness, never product conformance.
 * **Tier graduation (`riskClassification.tier` / `A11Y_TIER`):** Core probes always block; interaction/announcement/adaptive/faux-semantics probes are advisory at `basic`, ratchet-blocking on new/changed surfaces at `standard` (default), and blocking everywhere at `comprehensive`.
 
-## Scoped Subagent Dispatch (Zero Dedicated `.agent.md` Needed)
+## Scoped Subagent Dispatch (No Dedicated `.agent.md` Needed)
 
 When evaluating multiple frameworks, dispatch standard `general-purpose` subagents scoped to **exactly one** `references/frameworks/<id>.md` file plus [framework-assessment.md](references/workflows/framework-assessment.md) and [license-posture.md](references/license-posture.md) (EN 301 549 is strictly **cite-only** — never reproduce verbatim text). Explicitly pass a live same-family `model`, `reasoning_effort`, and `context_tier`:
 

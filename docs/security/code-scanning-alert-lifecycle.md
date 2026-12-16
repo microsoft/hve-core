@@ -1,19 +1,4 @@
----
-title: Code-Scanning Alert Lifecycle
-description: How HVE Core detects, blocks, tracks, and resolves code-scanning alerts without ever dismissing them
-sidebar_position: 9
-author: Microsoft
-ms.date: 2026-11-24
-ms.topic: concept
-keywords:
-  - security
-  - code scanning
-  - codeql
-  - scorecard
-  - vex
-  - policy
-estimated_reading_time: 9
----
+# Code-Scanning Alert Lifecycle
 
 ## Policy
 
@@ -67,7 +52,7 @@ CodeQL runs the `security-extended` and `security-and-quality` suites. Generated
 
 ## Blocking New Findings
 
-Two controls keep a new finding from reaching `main`.
+The CodeQL threshold gate and the ruleset code-scanning rule keep a new finding from reaching `main`.
 
 ### CodeQL threshold gate
 
@@ -158,7 +143,7 @@ The gate fails when an entry has expired, expires more than 90 days out, is miss
 
 ## Unpatched Dependency Advisories
 
-A dependency advisory with no patched release cannot be fixed by an upgrade. It is handled in two places:
+A dependency advisory with no patched release cannot be fixed by an upgrade. It is handled through VEX triage and an upstream-bump issue:
 
 * A VEX statement in [`security/vex/hve-core.openvex.json`](https://github.com/microsoft/hve-core/blob/main/security/vex/hve-core.openvex.json) records whether this repository is affected, with code evidence for the status. See [VEX Verification](vex-verification.md) for how the document is published.
 * An assigned upstream-bump issue tracks the upgrade once a patched release ships. The related Scorecard alert stays open until then.

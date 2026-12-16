@@ -1,16 +1,4 @@
----
-title: Why Backlog Management Works
-description: Design principles and cognitive foundations behind the backlog workflow separation
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: concept
-keywords:
-  - backlog management
-  - workflow design
-  - github copilot
-estimated_reading_time: 6
-sidebar_position: 7
----
+# Why Backlog Management Works
 
 Backlog management looks simple from the outside: read items, assign fields, close duplicates. In practice, teams struggle with it because the work combines several cognitively different tasks into one undifferentiated session. Backlog management addresses this by separating those tasks into focused workflows, each designed for one type of thinking.
 
@@ -24,17 +12,17 @@ Each cognitive mode gets its own workflow, its own session, and its own output a
 
 ## Why the Split Is Read-Only Versus Mutating
 
-The workflows divide into two commands on one boundary: whether they change the tracker.
+The workflows divide by command on one boundary: whether they change the tracker.
 
-That boundary is the reason exploration is cheap. `backlog-plan` can run repeatedly, on any scope, without a confirmation prompt on every step, because it cannot damage anything. All the risk concentrates in `backlog-execute`, where the five safety protocols apply.
+That boundary is the reason exploration is cheap. `backlog-plan` can run repeatedly, on any scope, without a confirmation prompt on every step, because it cannot damage anything. All the risk concentrates in `backlog-execute`, where the safety protocols apply.
 
 A tool that gates every read the same way it gates a write trains you to approve without reading. Concentrating the gates where they matter keeps them meaningful.
 
-## Why One Command Serves Three Trackers
+## Why One Command Serves All Supported Trackers
 
 The per-platform workflows were near-identical. A discovery workflow for Azure DevOps and a discovery workflow for GitHub differed in field names and API calls, not in what the user was doing or deciding.
 
-Those differences belong in a reference file, not in a separate command. Splitting by platform meant a fix to triage logic had to be made three times, and drifted whenever it was not. It also meant a team moving from one tracker to another relearned a workflow they already knew.
+Those differences belong in a reference file, not in a separate command. Splitting by platform meant fixing triage logic separately for each tracker, and implementations drifted whenever one was missed. It also meant a team moving from one tracker to another relearned a workflow they already knew.
 
 Runtime tracker resolution keeps one workflow definition and pushes the differences into per-platform bindings. What differs genuinely, such as GitHub's missing effort field, is documented as a capability gap rather than hidden behind an approximation.
 
@@ -67,14 +55,14 @@ Runtime tracker resolution keeps one workflow definition and pushes the differen
 
 Platform capability is not uniform, and the workflows use what is actually available rather than assuming a common denominator.
 
-| Capability      | Azure DevOps                     | GitHub                      | Jira                              |
-|-----------------|----------------------------------|-----------------------------|-----------------------------------|
-| Hierarchy depth | Four levels with type rules      | Issues plus sub-issues      | Epic, story, sub-task             |
-| Categorization  | Hierarchical Area Paths          | Flat label namespace        | Components plus labels            |
-| Effort tracking | Story Points and Effort per type | **None native**             | Story Points (instance-specific)  |
-| Query language  | WIQL                             | Search qualifiers           | JQL                               |
-| Content format  | Markdown or HTML, host-dependent | Markdown                    | Markdown or ADF                   |
-| Workflow states | Process-template states          | Open and closed plus reason | Configurable workflow transitions |
+| Capability      | Azure DevOps                          | GitHub                      | Jira                              |
+|-----------------|---------------------------------------|-----------------------------|-----------------------------------|
+| Hierarchy depth | Multi-level hierarchy with type rules | Issues plus sub-issues      | Epic, story, sub-task             |
+| Categorization  | Hierarchical Area Paths               | Flat label namespace        | Components plus labels            |
+| Effort tracking | Story Points and Effort per type      | **None native**             | Story Points (instance-specific)  |
+| Query language  | WIQL                                  | Search qualifiers           | JQL                               |
+| Content format  | Markdown or HTML, host-dependent      | Markdown                    | Markdown or ADF                   |
+| Workflow states | Process-template states               | Open and closed plus reason | Configurable workflow transitions |
 
 ## Learning Curve
 

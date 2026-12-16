@@ -1,28 +1,14 @@
----
-title: Why SSSC Planning?
-description: The reasoning behind structured supply chain security assessment and how it compares to manual approaches
-sidebar_position: 2
-sidebar_label: Why SSSC Planning?
-keywords:
-  - supply chain security
-  - OpenSSF Scorecard
-  - why
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: concept
-estimated_reading_time: 6
----
+# Why SSSC Planning?
 
-Supply chain security assessment tends to go one of two ways. Teams either run the OpenSSF Scorecard CLI once and react to whatever score it returns, or they rely on senior engineers who carry the adoption roadmap in their heads. Both approaches break down as repositories grow, teams onboard new members, and compliance targets shift.
+Supply chain security assessment often follows a brittle pattern. Teams either run the OpenSSF Scorecard CLI once and react to whatever score it returns, or they rely on senior engineers who carry the adoption roadmap in their heads. Both approaches break down as repositories grow, teams onboard new members, and compliance targets shift.
 
 The SSSC Planner exists to close that gap. It provides a repeatable structure that inventories existing capabilities, maps them to industry standards, identifies gaps with concrete adoption paths, and produces work items that are specific enough to act on.
 
 ## The Core Insight
 
-Most supply chain security gaps do not come from missing awareness. They come from missing adoption paths. A team knows that dependency pinning matters, but without a structured workflow that classifies the gap, identifies the reusable workflow to adopt, and sizes the effort, the improvement stalls. The SSSC Planner makes the process explicit: every repository gets the same 27-capability inventory, the same 20-check Scorecard mapping, and the same six-category adoption framework.
+Most supply chain security gaps do not come from missing awareness. They come from missing adoption paths. A team knows that dependency pinning matters, but without a structured workflow that classifies the gap, identifies the reusable workflow to adopt, and sizes the effort, the improvement stalls.
+
+The SSSC Planner makes the process explicit: every repository gets the same [capability inventory](phase-reference#capability-inventory), the same [OpenSSF Scorecard mapping](phase-reference#openssf-scorecard), and the same [adoption framework](phase-reference#adoption-categories).
 
 ## How Each Phase Helps
 
@@ -32,7 +18,7 @@ Scoping forces the team to articulate the target repository's technology stack, 
 
 ### Phase 2: Supply Chain Assessment
 
-Inventorying 27 capabilities across hve-core and physical-ai-toolchain ensures that no existing security tool is overlooked. The three-source classification (hve-core unique, PAT unique, shared) prevents teams from building what already exists.
+Inventorying capabilities across hve-core and physical-ai-toolchain ensures that no existing security tool is overlooked. Source classification (hve-core unique, PAT unique, shared) prevents teams from building what already exists.
 
 ### Phase 3: Standards Mapping
 
@@ -40,7 +26,7 @@ Mapping capabilities to OpenSSF Scorecard checks, SLSA Build levels, Best Practi
 
 ### Phase 4: Gap Analysis
 
-Classifying each gap into one of six adoption categories (reusable workflow, workflow copy/modify, workflow + script, platform configuration, new capability, N/A) with T-shirt effort sizing turns abstract gaps into concrete adoption steps. Prioritization by Scorecard risk level ensures Critical gaps are addressed first.
+Classifying each gap by adoption category (reusable workflow, workflow copy/modify, workflow + script, platform configuration, new capability, N/A) with T-shirt effort sizing turns abstract gaps into concrete adoption steps. Prioritization by Scorecard risk level ensures Critical gaps are addressed first.
 
 ### Phase 5: Backlog Generation
 
@@ -54,9 +40,9 @@ The review phase validates completeness, generates Scorecard improvement project
 
 | Dimension              | Manual Scorecard Review            | SSSC Planner                                               |
 |------------------------|------------------------------------|------------------------------------------------------------|
-| Coverage consistency   | Varies by who runs the CLI         | Same 27-capability inventory every time                    |
+| Coverage consistency   | Varies by who runs the CLI         | Same capability inventory every time                       |
 | Standards traceability | Scorecard score only               | Scorecard, SLSA, Badge, Sigstore, SBOM mapped per check    |
-| Gap identification     | Score-based without adoption paths | Six adoption categories with effort sizing                 |
+| Gap identification     | Score-based without adoption paths | Standardized adoption categories with effort sizing        |
 | Backlog quality        | Generic "improve score" items      | Specific items with adoption steps and acceptance criteria |
 | Knowledge transfer     | Lost when engineers leave          | Captured in plan artifacts and state files                 |
 | Improvement projection | Not available                      | Per-check Scorecard projections, SLSA and Badge readiness  |
@@ -65,7 +51,7 @@ The review phase validates completeness, generates Scorecard improvement project
 
 Adoption does not need to be all-or-nothing. Teams can scale up incrementally:
 
-1. **Start with Capture mode** on a single repository to see the full six-phase flow.
+1. **Start with Capture mode** on a single repository to see the full planning flow.
 2. **Switch to From-PRD or From-BRD mode** once requirement artifacts are routinely available.
 3. **Use From-Security-Plan mode** to extend an existing security analysis with supply chain coverage.
 4. **Adjust autonomy tiers** to match your team's comfort level with agent-generated work items.

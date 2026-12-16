@@ -1,28 +1,12 @@
----
-title: Why Security Planning?
-description: The reasoning behind structured, phase-based security analysis and how it compares to ad-hoc approaches
-sidebar_position: 2
-sidebar_label: Why Security Planning?
-keywords:
-  - security planning
-  - threat modeling
-  - why
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: concept
-estimated_reading_time: 6
----
+# Why Security Planning?
 
-Security analysis tends to go one of two ways. Teams either run through a checklist that misses project-specific risks, or they rely on senior engineers who carry the threat model in their heads. Both approaches break down as projects grow, team members rotate, and compliance requirements shift.
+Security analysis often follows a brittle pattern. Teams either run through a checklist that misses project-specific risks, or they rely on senior engineers who carry the threat model in their heads. Both approaches break down as projects grow, team members rotate, and compliance requirements shift.
 
 The Security Planner exists to close that gap. It provides a repeatable structure that captures institutional knowledge, maps it to industry standards, and produces work items that are specific enough to act on.
 
 ## The Core Insight
 
-Most security gaps do not come from missing expertise. They come from missing process. A senior engineer knows to check for injection attacks, but without a structured workflow, the check happens inconsistently. The Security Planner makes the process explicit: every project gets the same seven-bucket analysis, the same standards mapping, and the same threat-severity framework.
+Most security gaps do not come from missing expertise. They come from missing process. A senior engineer knows to check for injection attacks, but without a structured workflow, the check happens inconsistently. The Security Planner makes the process explicit: every project gets the same operational-bucket analysis, the same standards mapping, and the same threat-severity framework.
 
 ## How Each Phase Helps
 
@@ -52,20 +36,20 @@ The review phase validates completeness and catches gaps before the analysis lea
 
 ## Quality Comparison
 
-| Dimension              | Ad-hoc review                   | Security Planner                           |
-|------------------------|---------------------------------|--------------------------------------------|
-| Coverage consistency   | Varies by reviewer              | Same seven-bucket structure every time     |
-| Standards traceability | Informal or missing             | OWASP, NIST, CIS mapped per bucket         |
-| Threat identification  | Depends on individual expertise | STRIDE-based with severity ratings         |
-| Backlog quality        | Generic "fix security" items    | Specific items with acceptance criteria    |
-| Knowledge transfer     | Lost when engineers leave       | Captured in plan artifacts and state files |
-| AI/ML risk coverage    | Often skipped                   | Auto-detected with RAI Planner handoff     |
+| Dimension              | Ad-hoc review                   | Security Planner                             |
+|------------------------|---------------------------------|----------------------------------------------|
+| Coverage consistency   | Varies by reviewer              | Same operational-bucket structure every time |
+| Standards traceability | Informal or missing             | OWASP, NIST, CIS mapped per bucket           |
+| Threat identification  | Depends on individual expertise | STRIDE-based with severity ratings           |
+| Backlog quality        | Generic "fix security" items    | Specific items with acceptance criteria      |
+| Knowledge transfer     | Lost when engineers leave       | Captured in plan artifacts and state files   |
+| AI/ML risk coverage    | Often skipped                   | Auto-detected with RAI Planner handoff       |
 
 ## Learning Curve
 
 Adoption does not need to be all-or-nothing. Teams can scale up incrementally:
 
-1. **Start with Capture mode** on a single project to see the full six-phase flow.
+1. **Start with Capture mode** on a single project to see the full planning flow.
 2. **Switch to From-PRD mode** once PRD/BRD artifacts are routinely available.
 3. **Adjust autonomy tiers** to match your team's comfort level with agent-generated work items.
 4. **Enable RAI handoff** for projects that include AI/ML components.

@@ -1,17 +1,4 @@
----
-title: Environment Customization
-description: Configure DevContainers, VS Code settings, MCP servers, and coding agent environments for your team
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - devcontainer
-  - vs code settings
-  - mcp servers
-  - mcp.json
-  - environment
-estimated_reading_time: 6
----
+# Environment Customization
 
 ## DevContainer Configuration
 
@@ -104,7 +91,7 @@ array. Each entry uses the `publisher.extensionId` format:
 
 ### Lifecycle Scripts
 
-Three lifecycle hooks execute during container setup:
+Lifecycle hooks that execute during container setup:
 
 * `onCreateCommand` runs `.devcontainer/scripts/on-create.sh` to install
   shellcheck, zizmor, gitleaks, cosign, osv-scanner, and uv, each pinned and
@@ -184,19 +171,19 @@ described in [Work From a Clone](../getting-started/install#work-from-a-clone).
 
 ### YAML Schema Validation
 
-The workspace maps YAML schemas to frontmatter validation:
+The workspace maps YAML schemas for structured ADR records and ADR configuration files:
 
 ```json
 {
   "yaml.schemas": {
-    "./scripts/linting/schemas/docs-frontmatter.schema.json": [
-      "docs/**/*.md"
+    "./plugins/planning/skills/architecture/assets/schemas/adr-frontmatter.schema.json": [
+      "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md"
     ]
   }
 }
 ```
 
-This setup provides in-editor validation for frontmatter fields when the Red Hat
+This setup provides in-editor validation for structured ADR frontmatter fields when the Red Hat
 YAML extension (`redhat.vscode-yaml`) is installed.
 
 ### Commit Message Instructions

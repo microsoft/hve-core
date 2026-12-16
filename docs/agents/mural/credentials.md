@@ -1,13 +1,4 @@
----
-title: Mural Credentials (Experimental)
-description: Configure and manage credential storage backends for the Mural skill (keyring, file, env-only).
-sidebar_position: 10
-author: microsoft/hve-core
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords: [mural, credentials, keyring, oauth, experimental]
-estimated_reading_time: 8
----
+# Mural Credentials (Experimental)
 
 :::warning Experimental
 
@@ -15,11 +6,11 @@ The Mural skill ships as an experimental capability under `microsoft/hve-core`. 
 
 :::
 
-The Mural skill resolves credentials through a three-tier `env → backend → file` lookup. The active backend is selected by `MURAL_CREDENTIAL_BACKEND` and exposed by the `mural auth status` command. This page explains how to choose a backend, walk through interactive bootstrap, configure devcontainer scenarios, troubleshoot the most common failures, migrate between backends, and reason about the underlying security model.
+The Mural skill resolves credentials through an `env → backend → file` lookup. The active backend is selected by `MURAL_CREDENTIAL_BACKEND` and exposed by the `mural auth status` command. This page explains how to choose a backend, walk through interactive bootstrap, configure devcontainer scenarios, troubleshoot the most common failures, migrate between backends, and reason about the underlying security model.
 
 ## Why credential storage matters
 
-The Mural OAuth flow leaves three high-value secrets on the operator workstation: the OAuth client ID, the OAuth client secret (for confidential clients), and a long-lived refresh token.
+The Mural OAuth flow leaves high-value secrets on the operator workstation: the OAuth client ID, the OAuth client secret (for confidential clients), and a long-lived refresh token.
 The credential backend chosen on this page stores the client ID and client secret.
 `mural auth login` writes the access and refresh tokens to a separate token store, `mural-token.json`, at mode `0600` whichever backend is selected. The token store lives under `$XDG_DATA_HOME/hve-core/` (`~/.local/share/hve-core/` when unset) on POSIX and in the local application data folder (`AppData\Local\hve-core\`) on Windows; `MURAL_TOKEN_STORE` overrides it.
 Storing the client secret on the local filesystem at mode `0600` defends against same-tenant snooping but remains exposed to backup, sync, and accidental copy operations that lift files out of the protected directory.
@@ -52,7 +43,7 @@ When no backend holds credentials and the token store has no refresh token, `mur
 
 ## Bootstrap walkthrough
 
-Run `mural auth bootstrap` to onboard a new workstation and register Mural app credentials. Bootstrap does not run the OAuth login flow; that is a separate step with `mural auth login`. The walkthrough proceeds through eight stages:
+Run `mural auth bootstrap` to onboard a new workstation and register Mural app credentials. Bootstrap does not run the OAuth login flow. That is a separate step with `mural auth login`. The walkthrough proceeds through the following stages:
 
 1. **Detect existing credentials.** The skill reads `MURAL_CLIENT_ID` from the active backend. When a value already exists for the active profile, it reports that and exits successfully without changing anything. Pass `--force` to bypass detection and re-collect credentials over a populated backend.
 2. **Explain Mural app registration.** The walkthrough prints the URL of the Mural developer portal at [https://app.mural.co/me/apps](https://app.mural.co/me/apps) and instructs the operator to register an app with the loopback redirect URL `http://localhost:8765/callback` and the scopes `identity:read`, `workspaces:read`, `rooms:read`, `murals:read`, `templates:read`, `murals:write`, `templates:write`, and `rooms:write`.

@@ -1,17 +1,4 @@
----
-title: Data Scientist Guide
-description: HVE Core support for data scientists building notebooks, dashboards, data specifications, and analytics workflows
-sidebar_position: 9
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - data science
-  - notebooks
-  - dashboards
-  - analytics
-estimated_reading_time: 10
----
+# Data Scientist Guide
 
 This guide is for you if you analyze data, build Jupyter notebooks, create dashboards, define data catalogs, design AI evaluations, or develop analytics pipelines. Data scientists use consolidated HVE Core skills spanning data exploration, DataOps pipelines, AI evaluation, and Python `uv` workflows.
 

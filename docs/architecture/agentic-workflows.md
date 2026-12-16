@@ -1,20 +1,6 @@
----
-title: Agentic Workflows
-description: End-to-end process flow for AI-driven issue triage, implementation, and review workflows in hve-core
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: concept
-sidebar_position: 4
-keywords:
-  - agentic workflows
-  - issue triage
-  - automated implementation
-  - pr review
-  - github copilot
-  - process flow
----
+# Agentic Workflows
 
-hve-core uses GitHub Agentic Workflows to support the journey from issue creation and backlog grooming through implementation, code review, dependency review, documentation drift detection, demo material authoring, and VEX drafting. Eight workflows connect repository agents and consolidated skills through labels, pull requests, comments, GitHub events, schedules, and manual slash commands.
+hve-core uses GitHub Agentic Workflows to support the journey from issue creation and backlog grooming through implementation, code review, dependency review, documentation drift detection, demo material authoring, and VEX drafting. These workflows connect repository agents and consolidated skills through labels, pull requests, comments, GitHub events, schedules, and manual slash commands.
 
 > [!NOTE]
 > GitHub Agentic Workflows is an experimental/beta feature. The workflows described here represent hve-core's early experiments with the technology and may evolve as the platform matures.
@@ -123,7 +109,7 @@ flowchart TD
 
 ## Workflow Configuration
 
-These eight workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
+These workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
 
 | Workflow File             | Lock File                       | Trigger                                                                      | Execution Owner                      |
 |---------------------------|---------------------------------|------------------------------------------------------------------------------|--------------------------------------|
@@ -237,16 +223,16 @@ The PR Review workflow activates the same skill in host-managed, non-interactive
 
 ### Documentation Operations
 
-The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) coordinates documentation audit, drift, authoring, and validation work through its four modes, covering style compliance, accuracy against implementation, and coverage gaps.
+The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) coordinates documentation audit, drift, authoring, validation, and spell-check work across dedicated modes, covering style compliance, accuracy against implementation, and coverage gaps.
 
 ### Backlog Management
 
 The [`backlog` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/backlog/SKILL.md) resolves the backing tracker at runtime and coordinates work discovery, triage, sprint planning, assigned-work retrieval, PRD-to-hierarchy functional planning, task planning, and execution across Azure DevOps, GitHub, and Jira.
-Its planning modes are read-only and produce reviewed handoffs, and a separate execution pass applies those handoffs under a three-tier autonomy model with dry-run preview.
+Its planning modes are read-only and produce reviewed handoffs, and a separate execution pass applies those handoffs under an autonomy model with dry-run preview.
 
 ### Project Planning
 
-Three consolidated skills cover upstream planning activities:
+Consolidated skills cover upstream planning activities:
 
 | Skill                                                                                                           | Purpose                                                                          |
 |-----------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|

@@ -1,20 +1,4 @@
----
-title: Multi-Root Workspace Installation
-description: Set up your enterprise fork of HVE Core using VS Code multi-root workspaces
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - multi-root workspace
-  - installation
-  - github copilot
-  - codespaces
-  - devcontainer
-  - enterprise fork
-  - plugin from source
-estimated_reading_time: 7
----
+# Multi-Root Workspace Installation
 
 Forking HVE Core lets your enterprise customize agents, instructions, and skills for your organization while staying connected to upstream improvements. A multi-root workspace opens that fork next to your project in one VS Code window, so you can read and edit both. Copilot loads the fork once you connect it as a live directory marketplace or install its root folder as a plugin from source.
 

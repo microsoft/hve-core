@@ -1,28 +1,4 @@
----
-title: Understanding the RPI Workflow
-description: Learn how the Plan, Implement, Review, and Follow-up core lifecycle and optional RPI phases guide evidence-led delivery
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Understanding the RPI Workflow"
-pagination_label: Understanding the RPI Workflow
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - rpi workflow
-  - rpi skill
-  - rpi research
-  - rpi plan
-  - rpi implement
-  - rpi review
-  - rpi refine
-  - rpi walkthrough
-  - rpi challenger
-  - follow-up
-  - github copilot
-estimated_reading_time: 7
----
+# Understanding the RPI Workflow
 
 The `/rpi` skill organizes AI-assisted engineering around a core flow backed by durable `.copilot-tracking/` artifacts on disk, plus optional phases you can invoke on demand. In Copilot CLI (or with a repository copy in VS Code), invoke `/rpi` directly. In VS Code with a plugin installed, add the plugin prefix: `/hve-core:rpi` for All (`hve-core`) or `/hve-base:rpi` for `hve-base`.
 
@@ -90,7 +66,7 @@ Follow-up feeds accepted `RV-xxx` and `RF-xxx` findings back into planning as ne
 
 ## Optional Phases and Standalone Modes
 
-Enable, request, skip, or disable the four optional phases anytime via slash commands, chat, or the RPI Workflow canvas (`optional_skills` in session state):
+Enable, request, skip, or disable optional phases anytime via slash commands, chat, or the RPI Workflow canvas (`optional_skills` in session state):
 
 * Challenge (`/rpi phase=challenge`): grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting. Skippable anytime once started (`.copilot-tracking/challenges/`).
 * Research (`/rpi phase=research`): gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from planning (`.copilot-tracking/research/`).

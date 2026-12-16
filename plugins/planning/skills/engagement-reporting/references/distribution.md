@@ -1,9 +1,4 @@
----
-title: Outlook Draft Distribution
-description: Capability detection, draft creation, traceability, and stop rules for optional Outlook distribution.
-ms.date: 2026-12-13
-ms.topic: reference
----
+# Outlook Draft Distribution
 
 ## Distribution outcome
 

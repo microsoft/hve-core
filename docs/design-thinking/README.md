@@ -1,23 +1,6 @@
----
-title: Design Thinking Guide
-description: AI-assisted Design Thinking using the dt-coach agent
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Design Thinking Guide"
-pagination_label: Design Thinking Guide
-author: Microsoft
-ms.date: 2026-10-04
-ms.topic: concept
-keywords:
-  - design thinking
-  - dt-coach
-  - copilot
-  - user-centered design
-estimated_reading_time: 5
----
+# Design Thinking Guide
 
-Design Thinking is a nine-method, three-space framework for human-centered design. The [DT Coach](dt-coach.md) agent guides you through each method, helping you discover real problems, develop validated solutions, and prepare implementation specifications, all within GitHub Copilot.
+Design Thinking is a framework for human-centered design across Problem, Solution, and Implementation spaces. The [DT Coach](dt-coach.md) agent guides you through each method, helping you discover real problems, develop validated solutions, and prepare implementation specifications, all within GitHub Copilot.
 
 ## Why Use Design Thinking?
 
@@ -37,8 +20,8 @@ Most projects fail not because the code is wrong, but because the team solved th
 
 ```mermaid
 flowchart LR
-    accTitle: Design Thinking Nine-Method Progression
-    accDescr: Nine methods progress through problem, solution, and implementation spaces, with three exit points into RPI research and a return path when assumptions need revision.
+    accTitle: Design Thinking Method Progression
+    accDescr: Design Thinking methods progress through problem, solution, and implementation spaces, with exit points into RPI research and a return path when assumptions need revision.
     subgraph problem["Problem Space (rough / exploratory)"]
         M1["1 · Scope<br/>Conversations"] --> M2["2 · Design<br/>Research"] --> M3["3 · Input<br/>Synthesis"]
     end
@@ -63,9 +46,9 @@ flowchart LR
 
 Each exit point produces a handoff artifact with confidence markers and a stakeholder map. The RPI workflow can also return work to DT when assumptions need revision. See [DT to RPI Integration](dt-rpi-integration.md) for details.
 
-## The Three Spaces
+## The Design Thinking Spaces
 
-Design Thinking organizes work into three spaces, each with a distinct purpose and quality standard.
+Design Thinking organizes work into Problem, Solution, and Implementation spaces, each with a distinct purpose and quality standard.
 
 ### 🔍 Problem Space (Methods 1-3)
 
@@ -118,7 +101,7 @@ Design Thinking outputs feed directly into the RPI (Research, Plan, Implement, R
 
 ## Learn at Your Own Pace
 
-The [DT Learning Tutor](dt-learning-tutor.md) provides curriculum-based training across all nine methods with exercises, checks, and reference scenarios.
+The [DT Learning Tutor](dt-learning-tutor.md) provides curriculum-based training across the Design Thinking methods with exercises, checks, and reference scenarios.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

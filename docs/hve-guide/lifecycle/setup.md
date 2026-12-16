@@ -1,18 +1,4 @@
----
-title: "Stage 1: Setup"
-description: Install and configure HVE Core tooling for your project with guided onboarding
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - setup
-  - installation
-  - configuration
-  - onboarding
-estimated_reading_time: 6
----
+# Stage 1: Setup
 
 ## Overview
 

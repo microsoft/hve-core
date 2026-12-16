@@ -1,25 +1,6 @@
----
-title: Entry Modes
-description: Guide to the SSSC Planner's four entry modes including capture, from-PRD, from-BRD, and from-security-plan workflows
-sidebar_position: 4
-sidebar_label: Entry Modes
-keywords:
-  - sssc planner
-  - entry modes
-  - from-prd
-  - from-brd
-  - from-security-plan
-  - capture
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: how-to
-estimated_reading_time: 5
----
+# Entry Modes
 
-The SSSC Planner supports four entry modes that control how Phase 1 scoping begins. The agent selects the mode from your opening request and the artifacts you supply. The mode sets the initial state and determines how much context the agent gathers before starting the supply chain assessment.
+The SSSC Planner supports Capture, From-PRD, From-BRD, and From-Security-Plan entry modes to control how Phase 1 scoping begins. The agent selects the mode from your opening request and the artifacts you supply. The mode sets the initial state and determines how much context the agent gathers before starting the supply chain assessment.
 
 ## Capture Mode
 
@@ -119,9 +100,9 @@ Select the **SSSC Planner** agent and ask it to extend your completed security p
 | No prior security plan                             | ❌  |
 | Security plan is outdated or incomplete            | ❌  |
 
-## Comparing the Four Modes
+## Comparing Entry Modes
 
-All four modes converge at the same Phase 1 output. The difference is how much context the agent starts with.
+All entry modes converge at the same Phase 1 output. The difference is how much context the agent starts with.
 
 | Aspect               | Capture                     | From-PRD                   | From-BRD                    | From-Security-Plan                    |
 |----------------------|-----------------------------|----------------------------|-----------------------------|---------------------------------------|
@@ -136,7 +117,7 @@ All four modes converge at the same Phase 1 output. The difference is how much c
 Entry mode is set once during Phase 1 initialization and cannot be changed mid-plan. To switch modes, start a new chat session with the SSSC Planner, request the other mode, and use a different project slug (or the same slug after removing the existing state directory).
 
 > [!NOTE]
-> All four modes produce identical Phase 2-6 workflows. The choice only affects how Phase 1 scope is gathered.
+> All entry modes produce identical Phase 2-6 workflows. The choice only affects how Phase 1 scope is gathered.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

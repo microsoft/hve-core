@@ -1,20 +1,6 @@
----
-title: HVE Core Documentation
-description: Documentation hub for HVE Core, a prompt engineering framework that brings AI-powered agents, instructions, and skills to your GitHub Copilot workflow
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - hve core
-  - documentation
-  - copilot customizations
-  - agents
-  - prompt engineering
-estimated_reading_time: 3
----
+# HVE Core Documentation
 
-HVE Core gives your team agents, coding instructions, and skills for GitHub Copilot. You get structured Research → Plan → Implement workflows, schema-checked quality gates, and role-specific tooling across 10 engineering disciplines.
+HVE Core gives your team agents, coding instructions, and skills for GitHub Copilot. You get structured Research → Plan → Implement workflows, schema-checked quality gates, and role-specific tooling across engineering disciplines.
 
 ## Choose Your Installation
 
@@ -61,21 +47,21 @@ Create and maintain agents, instructions, and skills for the framework.
 
 Explore advanced capabilities including Design Thinking coaching, security planning, and methodology reference.
 
-* [Design Thinking](design-thinking/README.md) guides teams through nine methods across three spaces
+* [Design Thinking](design-thinking/README.md) guides teams through Design Thinking methods across problem, solution, and implementation spaces
 * [Project Planning](agents/project-planning/) covers ADR creation, BRD/PRD building, architecture diagrams, and security plan generation
 * [Security documentation](security/README.md) covers threat modeling and security planning
 * [RPI methodology](rpi/) explains the Research, Plan, Implement, Review, and Follow-up workflow
 
 ## Roles
 
-HVE Core provides dedicated tooling for 10 engineering roles, each with curated agents, skills, and starter workflows. Find your role guide on the [Role Guides](hve-guide/roles/) page.
+HVE Core provides dedicated tooling by engineering role, each with curated agents, skills, and starter workflows. Find your role guide on the [Role Guides](hve-guide/roles/) page.
 
 ## AI-Assisted Project Lifecycle
 
-HVE Core supports a 9-stage lifecycle from initial setup through ongoing operations. Each stage maps to specific agents, skills, and role-specific guidance.
+HVE Core supports an end-to-end project lifecycle from initial setup through ongoing operations. Each stage maps to specific agents, skills, and role-specific guidance.
 
 * [Stage overview](hve-guide/lifecycle/) provides a full lifecycle map
-* [Implementation (Stage 6)](hve-guide/lifecycle/implementation.md) is the highest-density stage with 30+ assets
+* [Implementation (Stage 6)](hve-guide/lifecycle/implementation.md) covers planning, coding, testing, and RPI execution
 * [Discovery (Stage 2)](hve-guide/lifecycle/discovery.md) covers research, requirements, and BRD creation
 
 **[Explore the full lifecycle →](hve-guide/lifecycle/)**
@@ -104,7 +90,7 @@ Research, Plan, Implement, Review (RPI) decomposes complex engineering tasks int
 
 ## Design Thinking
 
-The dt-coach agent guides teams through nine Design Thinking methods across problem space, solution space, and validation.
+The dt-coach agent guides teams through Design Thinking methods across problem space, solution space, and validation.
 
 * [Design Thinking Guide](design-thinking/README.md) provides the overview and method catalog
 * [Why Design Thinking?](design-thinking/why-design-thinking.md) explains when to reach for DT

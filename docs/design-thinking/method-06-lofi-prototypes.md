@@ -1,19 +1,10 @@
----
-title: "Method 6: Low-Fidelity Prototypes"
-description: "Build fast, scrappy prototypes that test concept assumptions through real-environment feedback and constraint discovery."
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-06, low-fidelity-prototypes]
-estimated_reading_time: 5
----
+# Method 6: Low-Fidelity Prototypes
 
 ## What This Method Does
 
 Method 6 builds fast, low-fidelity prototypes that test your concept assumptions in real environments. You create 3 to 5 variations per concept using the cheapest materials and fastest methods available. The goal is constraint discovery and assumption testing, not finished products.
 
-Low-Fidelity Prototypes reveal problems that concept descriptions cannot. Putting something tangible in front of users in their actual environment exposes interaction failures, environmental constraints, and workflow conflicts that no amount of planning anticipates. Method 6 follows three phases: prototype planning, prototype building, and feedback planning.
+Low-Fidelity Prototypes reveal problems that concept descriptions cannot. Putting something tangible in front of users in their actual environment exposes interaction failures, environmental constraints, and workflow conflicts that no amount of planning anticipates. Method 6 moves through prototype planning, prototype building, and feedback planning.
 
 ## When to Use
 

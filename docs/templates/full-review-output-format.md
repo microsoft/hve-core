@@ -1,16 +1,4 @@
----
-title: Code Review Output Format
-description: Where Code Review defines its review records and report, and how to read and edit a generated review
-sidebar_position: 10
-author: microsoft/hve-core
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - code review
-  - output format
-  - review report
-  - template
----
+# Code Review Output Format
 
 Code Review defines its review records and report layout once, in the consolidated `code-review` skill. Use these sources when you read a review closely or build tooling around one:
 

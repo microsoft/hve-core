@@ -1,22 +1,4 @@
----
-title: Agent Architecture
-description: Technical architecture of the RAI Planner agent including state management, instruction file references, interaction model, and session recovery
-sidebar_position: 3
-sidebar_label: Agent Architecture
-keywords:
-  - RAI Planner
-  - agent architecture
-  - state management
-  - NIST AI RMF
-tags:
-  - rai-planning
-  - architecture
-  - reference
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 7
----
+# Agent Architecture
 
 ## Architecture Diagram
 
@@ -102,7 +84,7 @@ All assessment state persists under `.copilot-tracking/rai-plans/{project-slug}/
 | `signingManifestPath`          | string or null | Path to the signing manifest file                                                  |
 | `userPreferences`              | object         | User-specified preferences for interaction and output                              |
 
-### Six-Step State Protocol
+### State Protocol
 
 Every conversation turn follows this protocol:
 
@@ -132,7 +114,7 @@ Each turn begins by showing the current phase checklist status. When all questio
 
 ## Session Resume Protocol
 
-When returning to an existing RAI assessment, the agent follows a five-step resume protocol:
+When returning to an existing RAI assessment, the agent follows this resume protocol:
 
 1. Read `state.json` from the project slug directory
 2. If `disclaimerShownAt` is `null`, display the Startup Announcement verbatim and record the timestamp
@@ -146,7 +128,7 @@ Stop and ask the user if validation or recreation fails. When templates is empty
 
 ### Post-Summarization Recovery
 
-When conversation context is compacted, a seven-step recovery process reconstructs state:
+When conversation context is compacted, this recovery process reconstructs state:
 
 1. Read `state.json` for project slug and current phase
 2. If `disclaimerShownAt` is `null`, display the Startup Announcement verbatim and record the timestamp

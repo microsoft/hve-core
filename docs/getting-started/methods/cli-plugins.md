@@ -1,20 +1,6 @@
----
-title: Copilot Plugin
-description: Install all HVE Core workflows or select focused plugins from the same Copilot marketplace
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - copilot plugin
-  - agent plugins
-  - copilot cli
-  - plugins
-  - installation
-estimated_reading_time: 7
----
+# Copilot Plugin
 
-Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`), any of the four core focused topics (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), or opt-in `hve-experimentation`. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
+Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick All (`hve-core`), core focused topics (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), or opt-in `hve-experimentation`. Both VS Code and Copilot CLI use the `microsoft/hve-core` marketplace.
 
 ## When to Use This Method
 
@@ -42,7 +28,7 @@ Use the [plugin selection table](../../plugins/hve-core#choose-a-plugin) to pick
 3. Select **Add Marketplace** and enter `microsoft/hve-core`.
 4. Return to **Browse**, choose the `hve-core` marketplace from the source menu, and install the `hve-core` plugin. The first install from a new marketplace asks you to trust it.
 
-If your editor has no **Browse** page, select **Plugins** and then **Browse Marketplace** instead. In a Copilot chat session, the same install takes two commands:
+If your editor has no **Browse** page, select **Plugins** and then **Browse Marketplace** instead. In a Copilot chat session, run these commands:
 
 ```text
 /plugin marketplace add microsoft/hve-core
@@ -77,7 +63,7 @@ VS Code also picks up plugins that Copilot CLI installs, so a CLI install covers
 
 For Git workflows, pull and merge requests, multi-platform backlogs, documentation, and investigation only, use `copilot plugin install hve-delivery@hve-core` **instead**. Installing a focused plugin does not install its recommended companions.
 
-Do not combine All (`hve-core`) with any of the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), because shared bare skill names can become ambiguous. Opt-in `hve-experimentation` is excluded from All and can coexist with either All or core focused plugins.
+Do not combine All (`hve-core`) with core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), because shared bare skill names can become ambiguous. Opt-in `hve-experimentation` is excluded from All and can coexist with either All or core focused plugins.
 
 ## Update an Installed Plugin
 
@@ -219,7 +205,7 @@ Invoke HVE Core workflows directly from the default chat mode via slash commands
 | Git workflow  | `/hve-core:git-workflow` or `/hve-delivery:git-workflow`   | `/git-workflow`  | Handles commits, PRs/MRs, merge prep, Azure Pipelines builds, and GitLab CLI tasks                                                                |
 | Documentation | `/hve-core:documentation` or `/hve-delivery:documentation` | `/documentation` | Audits, detects drift in, authors, and validates documentation                                                                                    |
 
-Twenty-one of the 26 distributable skills are model-invocable. Five distributable skills set `disable-model-invocation: true`: `investigation` (formal outage triage and RCA) plus the four opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+Copilot can select skills automatically unless `disable-model-invocation: true` is set. Manual skills (`investigation` for formal outage triage and RCA, plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) require direct human `/slash` invocation.
 This blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents so only direct human `/slash` commands or `.agent.md` `skills:` preloads load them.
 All other core plugin skills keep model invocation enabled so both interactive and delegated workflows can invoke them directly.
 For manual-only skill status in Copilot CLI, see [github/copilot-cli#4438](https://github.com/github/copilot-cli/issues/4438).

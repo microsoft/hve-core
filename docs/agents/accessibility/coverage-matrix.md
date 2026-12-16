@@ -1,21 +1,4 @@
----
-title: Accessibility Coverage Matrix
-description: How the accessibility coverage-matrix workflow builds, refreshes, reports, and probes a criterion-by-surface-by-method matrix for runtime and static evidence
-sidebar_position: 3
-sidebar_label: Coverage Matrix
-keywords:
-  - accessibility coverage matrix
-  - runtime probes
-  - accessibility evidence
-  - coverage workflow
-tags:
-  - agents
-  - accessibility
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-estimated_reading_time: 5
----
+# Accessibility Coverage Matrix
 
 ## Overview
 
@@ -23,7 +6,7 @@ The Accessibility Coverage Matrix workflow evaluates whether an accessibility as
 
 ## Execution Modes
 
-The workflow supports four execution modes.
+The workflow supports the following execution modes.
 
 | Mode      | Purpose                                                                    | Typical use                                   |
 |-----------|----------------------------------------------------------------------------|-----------------------------------------------|
@@ -65,7 +48,7 @@ The runtime harness lives under `plugins/trust-and-safety/skills/accessibility/s
 
 ## Output Artifacts
 
-The workflow persists two runtime artifacts under `.copilot-tracking/accessibility/coverage/`.
+The workflow persists runtime artifacts under `.copilot-tracking/accessibility/coverage/`.
 
 * `coverage-matrix-{repo-slug}.json` stores the structured matrix model, coverage summaries, and cell-level evidence state.
 * `coverage-matrix-{repo-slug}.md` renders the same state for review and handoff, including the canonical accessibility disclaimer and an unchecked human-review checkbox.

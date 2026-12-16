@@ -1,5 +1,5 @@
 ---
-description: "Three-wave research cycle, parallel subagent routing, C#/W# evidence traceability, extensions, and tool categories for the RPI Research phase."
+description: "Wave-based research cycle, parallel subagent routing, C#/W# evidence traceability, extensions, and tool categories for the RPI Research phase."
 ---
 
 # Research Waves, Helpers, and Evidence Reference
@@ -10,9 +10,9 @@ Read alongside [research.md](research.md), which owns the primary artifact contr
 
 During `Frame scope and artifact path`, survey applicable repository instructions (by `applyTo` glob) and domain skills whose descriptions fit the topic (excluding RPI lifecycle phase entrypoints). Resolve conflicts in priority order: platform/host safety > explicit caller scope and criteria > matching repository instructions and schemas > RPI research contract > domain skills > examples/preferences. Record every relevant instruction and skill as selected or skipped in the Research Record's Extension Registry. Extensions add scoped criteria or evidence; they never widen writes, grant tools, weaken safety, or silently decide for the user. Subagents are not extensions (see Optional Helpers).
 
-## Three-Wave Research Cycles
+## Research Wave Cycles
 
-This procedure carries out `Investigate through Wider -> Deeper -> Contrarian waves` in [research.md](research.md). A wave may pursue several independent questions; never run reflection in parallel with the search or helper return it evaluates.
+This procedure carries out `Investigate through Wider -> Deeper -> Contrarian waves` in [research.md](research.md). A wave may pursue several independent questions. Never run reflection in parallel with the search or helper return it evaluates.
 
 1. **Establish the active brief and cycle plan:**
    * Record caller direction controls (additions, changes, narrowed scope, exclusions, discarded directions).
@@ -23,7 +23,7 @@ This procedure carries out `Investigate through Wider -> Deeper -> Contrarian wa
 3. **Prioritize for Wave 2:** select questions and evidence needing detail based on the brief and criteria (research routing, not a final decision).
 4. **Wave 2 — Deeper:** trace prioritized contracts, API signatures, schemas, edge cases, patterns, and style conventions. Record provenance, gaps, and a reflection after each material result.
 5. **Wave 3 — Contrarian:** seek credible counter-evidence and viable in-scope alternatives within caller exclusions. Record whether evidence supports, weakens, disproves, or leaves earlier material unresolved.
-6. **Synthesize and evaluate re-entry:** map findings to questions and `C#`/`W#` IDs, assign evidence states from [research.md](research.md#material-conversation-updates), and run another complete three-wave cycle only when material claims lack evidence, contracts remain missing, or contrarian findings shift the conclusion.
+6. **Synthesize and evaluate re-entry:** map findings to questions and `C#`/`W#` IDs, assign evidence states from [research.md](research.md#material-conversation-updates), and run another complete research wave cycle only when material claims lack evidence, contracts remain missing, or contrarian findings shift the conclusion.
 
 ## Optional Helpers
 
@@ -37,7 +37,7 @@ Treat helper returns as suggestions: read cited sources yourself before assignin
 
 Maintain the primary artifact as the authoritative synthesized record:
 
-* Assign every material result one evidence state in `## Findings` using the five states defined in [research.md](research.md#material-conversation-updates) (`unverified hypothesis/conjecture`, `partially supported claim`, `evidence-backed finding`, `weakened/disproved claim`, or `unresolved possibility`). Confidence does not replace evidence state.
+* Assign every material result one evidence state in `## Findings` using the states defined in [research.md](research.md#material-conversation-updates) (`unverified hypothesis/conjecture`, `partially supported claim`, `evidence-backed finding`, `weakened/disproved claim`, or `unresolved possibility`). Confidence does not replace evidence state.
 * Keep codebase and external evidence in one Evidence Log:
   * Codebase (`C1`, `C2`, ...): workspace-relative path followed by its heading or symbol in backticks (e.g., `src/drafts/store.ts` `saveDraft`, semicolon-separated for multiple locations), tool category, claim, confidence, and note. Use stable locators rather than line numbers.
   * External (`W1`, `W2`, ...): Markdown link whose text is the source title (e.g., `[Storage quotas](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)`), retrieval date, version, claim, confidence, and note. Prefer current primary/official sources, triangulate material claims, and record conflicts. Omit `W#` rows for code-only research; never invent URLs.

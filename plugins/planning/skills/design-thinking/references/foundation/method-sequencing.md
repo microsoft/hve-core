@@ -1,11 +1,11 @@
 ---
 title: 'DT Method Sequencing'
-description: Guidance for navigating method transitions, space boundaries, and non-linear iteration across the nine Design Thinking methods.
+description: Guidance for navigating method transitions, space boundaries, and non-linear iteration across the Design Thinking framework.
 ---
 
-Navigate method transitions, space boundaries, and non-linear iteration across the nine Design Thinking methods.
+Navigate method transitions, space boundaries, and non-linear iteration across the Design Thinking framework.
 
-## Nine-Method Sequence
+## Method Sequence
 
 | # | Method              | Space          | Key Output                                   | Exit Signal                                                    |
 |---|---------------------|----------------|----------------------------------------------|----------------------------------------------------------------|
@@ -30,7 +30,7 @@ At every method boundary, follow this protocol:
 
 Space boundaries carry higher stakes. Explicitly surface whether the team will continue in DT, hand off to RPI/delivery, or revisit an earlier space.
 
-* Problem to Solution (after Method 3): validated synthesis across five dimensions required. See ../methods/method-03-synthesis.md for detailed readiness signals.
+* Problem to Solution (after Method 3): validated synthesis across the synthesis dimensions required. See ../methods/method-03-synthesis.md for detailed readiness signals.
 * Solution to Implementation (after Method 6): lo-fi prototypes tested with real users, core assumptions validated, concepts narrowed to 1-2 directions.
 * Implementation exit (after Method 9): solution works in real conditions, rollout plan exists, telemetry captures usage patterns.
 
@@ -54,12 +54,12 @@ Frame iteration as progress: each loop produces deeper understanding. Carry forw
 When the team asks what to do next, or a session resumes without a clear next step, assess the project before recommending a method:
 
 1. Locate the project from the supplied slug, open files, or conversation. When several projects exist under `.copilot-tracking/dt/` and the slug is ambiguous, list them with their last session dates and ask which one to use. When none exists, offer to start a new project.
-2. Read the coaching state's `current`, `methods_completed`, `transition_log`, `session_log`, and `artifacts`, scan the project directory for method artifacts, and compare them with the exit signals in the Nine-Method Sequence.
-3. Summarize the project: name and slug, current method and phase, methods completed out of nine, the latest session-log summary, and two or three key artifacts from the current method.
+2. Read the coaching state's `current`, `methods_completed`, `transition_log`, `session_log`, and `artifacts`, scan the project directory for method artifacts, and compare them with the exit signals in the Method Sequence.
+3. Summarize the project: name and slug, current method and phase, completed methods, the latest session-log summary, and key artifacts from the current method.
 4. Recommend the next method with its transition type:
-   * Forward when the current method's exit signals are met; at the 3→4 and 6→7 boundaries, check the space boundary readiness signals above first. Quote the exit signals or readiness signals that support the move.
-   * Backward when current work reveals gaps in earlier work; name the source method and target method, and quote the Non-Linear Iteration pattern that authorizes the return.
-   * Lateral when all nine methods are complete: offer further Method 9 iteration or a handoff to the RPI workflow.
+   * Forward when the current method's exit signals are met. At the 3→4 and 6→7 boundaries, check the space boundary readiness signals above first. Quote the exit signals or readiness signals that support the move.
+   * Backward when current work reveals gaps in earlier work. Name the source method and target method, and quote the Non-Linear Iteration pattern that authorizes the return.
+   * Lateral when every method in the sequence is complete: offer further Method 9 iteration or a handoff to the RPI workflow.
 5. When the same method or method pair appears three or more times in the last six `transition_log` entries, name the loop and ask whether to revisit the underlying challenge or continue refining that method.
 6. Ask whether the recommendation fits or the team prefers another method. After the team confirms, update `current.method`, append the `transition_log` entry with its rationale and date, load the target method's references, and begin coaching at the appropriate phase.
 

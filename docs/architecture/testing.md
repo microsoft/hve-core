@@ -1,15 +1,4 @@
----
-title: Testing Architecture
-description: PowerShell Pester test infrastructure and conventions
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - testing
-  - pester
-  - powershell
----
+# Testing Architecture
 
 ## Overview
 
@@ -201,7 +190,7 @@ Invoke-Pester -Path ./scripts/tests/linting/Invoke-PSScriptAnalyzer.Tests.ps1
 
 ### Test Utility Scripts
 
-Two wrapper scripts in `scripts/tests/` streamline test execution:
+Wrapper scripts in `scripts/tests/` streamline test execution:
 
 * `Invoke-PesterTests.ps1` orchestrates full test runs with configuration loading, code coverage, CI output formatting, and result file generation. The `npm run test:ps` command calls this script.
 * `Get-ChangedTestFiles.ps1` identifies test files affected by recent changes, enabling targeted test runs during development or in pull request workflows.

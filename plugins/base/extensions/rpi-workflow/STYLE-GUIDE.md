@@ -1,16 +1,4 @@
----
-title: RPI Workflow Canvas Style Guide
-description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
-author: Microsoft
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - canvas
-  - rpi
-  - style guide
-  - design system
-  - accessibility
----
+# RPI Workflow Canvas Style Guide
 
 ## Purpose and Principles
 

@@ -1,16 +1,4 @@
----
-title: Authoring Custom Skills
-description: Build self-contained skill packages that bundle domain knowledge, reference materials, and scripts for on-demand use
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - skills
-  - SKILL.md
-  - knowledge packages
-  - copilot
-estimated_reading_time: 7
----
+# Authoring Custom Skills
 
 ## What Skills Are
 

@@ -1,19 +1,10 @@
----
-title: "Method 9: Iteration at Scale"
-description: "Transform user-validated solutions into production systems through telemetry-driven refinement, organizational deployment, and continuous improvement."
-sidebar_position: 13
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-09, iteration-at-scale]
-estimated_reading_time: 5
----
+# Method 9: Iteration at Scale
 
 ## What This Method Does
 
 Method 9 transforms user-validated solutions from Method 8 into continuously optimized production systems. You establish telemetry to measure real usage, execute iterative refinement cycles based on production data, and plan organizational deployment that addresses change management, training, and adoption alongside technical rollout.
 
-Method 9 focuses on iterative enhancement of what works, not fundamental redesign. Teams optimize validated solutions through systematic, data-driven improvement cycles while ensuring the organization can adopt and sustain the changes. Method 9 follows three phases: iteration planning, systematic refinement, and deployment planning.
+Method 9 focuses on iterative enhancement of what works, not fundamental redesign. Teams optimize validated solutions through systematic, data-driven improvement cycles while ensuring the organization can adopt and sustain the changes. Method 9 moves through iteration planning, systematic refinement, and deployment planning.
 
 ## When to Use
 
@@ -24,7 +15,7 @@ Method 9 focuses on iterative enhancement of what works, not fundamental redesig
 
 ## Space Context
 
-Method 9 is the **exit point of the Implementation Space** and the final method in the nine-method Design Thinking sequence. It concludes the Implementation Space for Methods 7 through 9 and transitions solutions from active Design Thinking coaching into production operations. The coach's role diminishes as the team takes ownership of iteration cadence, telemetry interpretation, and deployment decisions.
+Method 9 is the **exit point of the Implementation Space** and the final method in the Design Thinking sequence. It concludes the Implementation Space for Methods 7 through 9 and transitions solutions from active Design Thinking coaching into production operations. The coach's role diminishes as the team takes ownership of iteration cadence, telemetry interpretation, and deployment decisions.
 
 > [!NOTE]
 > Method 9 is an exit point, not an endpoint. Solutions continue to evolve through production telemetry and user feedback. The Design Thinking process formally concludes when the team can sustain improvement without coaching intervention.
@@ -34,7 +25,7 @@ Method 9 is the **exit point of the Implementation Space** and the final method 
 * Baseline measurement: Establish metrics for current system performance and user satisfaction before making changes. Every optimization cycle measures improvement against these baselines.
 * Telemetry framework design: Implement monitoring that captures meaningful usage patterns and user behavior signals. Metrics without business context are noise. Connect usage data to measurable outcomes.
 * Iterative refinement cycles: Execute data-driven optimization in regular cycles. Prioritize high-impact, low-risk changes first. Validate each change through telemetry before proceeding to the next cycle.
-* Scaling assessment: Evaluate readiness across four dimensions: technical scaling (infrastructure, load, integrations), user scaling (diverse populations, skill levels, usage contexts), process scaling (governance, review cadences), and constraint reassessment (revisit frozen and fluid constraints from Method 1 that may have shifted).
+* Scaling assessment: Evaluate readiness across scaling dimensions: technical scaling (infrastructure, load, integrations), user scaling (diverse populations, skill levels, usage contexts), process scaling (governance, review cadences), and constraint reassessment (revisit frozen and fluid constraints from Method 1 that may have shifted).
 * Organizational deployment planning: Address the human side of rollout: change management, stakeholder communication for different audiences (end users, managers, executives), training that accounts for real-world constraints, and adoption metrics that distinguish genuine usage from surface compliance.
 
 ## How to Start

@@ -10,7 +10,7 @@ The checklist is format-neutral: it applies equally to a Given/When/Then triplet
 
 ## Scoring Model
 
-Each candidate criterion is scored against the seven rules below. Scoring values:
+Each candidate criterion is scored against every rule below. Scoring values:
 
 * `PASS` - the rule is satisfied as written.
 * `REWRITE` - the rule is not satisfied and the criterion is rewritten before it is recorded.
@@ -18,7 +18,7 @@ Each candidate criterion is scored against the seven rules below. Scoring values
 
 A criterion is recorded only when every applicable rule scores `PASS`. A criterion that scores `REWRITE` on any applicable rule is rewritten and re-scored.
 
-## The Seven Rules
+## Atomicity Rules
 
 ### Rule 1 - One behavior per criterion
 
@@ -71,7 +71,7 @@ The criterion does not name internal modules, table names, API routes, or class 
 
 ## Application Order
 
-The assessor applies the rules in the order above. The first three rules detect compound criteria and split them; the remaining four rules validate the resulting atomic criteria. Applying the rules in this order avoids re-evaluating a compound criterion against the later rules.
+The assessor applies the rules in the order above. The compound-splitting rules (Rules 1 through 3) run first, followed by the remaining atomic-validation rules. Applying the rules in this order avoids re-evaluating a compound criterion against the later rules.
 
 ## Outputs
 

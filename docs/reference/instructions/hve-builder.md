@@ -1,14 +1,4 @@
----
-title: Hve Builder
-description: "Core authoring conventions for instructions, agents, subagents, and skills"
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - hve-builder
----
+# Hve Builder
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                       |

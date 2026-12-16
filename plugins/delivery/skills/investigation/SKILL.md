@@ -25,7 +25,7 @@ Read ONLY references for the active mode or trigger. Never preload inactive refe
 | Confirmed Azure SRE Agent host  | [references/azure-sre-tools.md](references/azure-sre-tools.md) (ONLY after explicit confirm)                                                                                                                                                                           |
 | Governance, DPIA, OWASP LLM02   | [references/setup-and-governance.md](references/setup-and-governance.md)                                                                                                                                                                                               |
 
-When mode is omitted, suggest `mode=rca` as default while confirming scope (`rca`, `triage`, or `postmortem`) and map mode to its phase above. In `postmortem`, load [references/rca-workflow.md](references/rca-workflow.md) to apply the six completion-gate criteria and Set A / Set B authority, and prefer an approved organization template when supplied, falling back to [assets/templates/rca-template.md](assets/templates/rca-template.md).
+When mode is omitted, suggest `mode=rca` as default while confirming scope (`rca`, `triage`, or `postmortem`) and map mode to its phase above. In `postmortem`, load [references/rca-workflow.md](references/rca-workflow.md) to apply the completion-gate criteria and Set A / Set B authority, and prefer an approved organization template when supplied, falling back to [assets/templates/rca-template.md](assets/templates/rca-template.md).
 
 ## Security-Incident Stop and Escalate Gate
 
@@ -90,7 +90,7 @@ Verify live before every call and fail closed: block (`Blocked`) any dependent t
 
 Enforce onset alignment, justified comparison windows, sample-selection independence, and coverage verification across both triage and RCA. Record an explicit evidence gap rather than attributing a whole-window anomaly, pre-onset excerpt, or failed collection to the incident.
 
-Separate verified root causes (Set A) from leading unverified hypotheses (Set B) in every mode. Set B never satisfies Set A, promotes a hypothesis disposition, or satisfies the completion gate. Permanent corrective or preventive actions map only to Set A or separately evidenced control gaps. Read [references/rca-workflow.md](references/rca-workflow.md) in `rca` and `postmortem` modes for full record schemas, the six-step loop, the six completion-gate criteria, and Sections 1 through 8 templates.
+Separate verified root causes (Set A) from leading unverified hypotheses (Set B) in every mode. Set B never satisfies Set A, promotes a hypothesis disposition, or satisfies the completion gate. Permanent corrective or preventive actions map only to Set A or separately evidenced control gaps. Read [references/rca-workflow.md](references/rca-workflow.md) in `rca` and `postmortem` modes for full record schemas, the investigation loop and completion criteria, and Sections 1 through 8 templates.
 
 ### Stop State Precedence and Compaction Resume
 

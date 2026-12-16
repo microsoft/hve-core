@@ -1,28 +1,10 @@
----
-title: Backlog Management
-description: Cross-platform work item discovery, triage, sprint planning, and execution for Azure DevOps, GitHub, and Jira
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - backlog management
-  - work item management
-  - issue management
-  - triage
-  - sprint planning
-  - azure devops
-  - github
-  - jira
-  - github copilot
-estimated_reading_time: 7
-sidebar_position: 1
----
+# Backlog Management
 
 Backlog management uses the same planning and execution workflows across Azure DevOps, GitHub, and Jira. When you already know the tracker, start with `/ado-backlog` for Azure Boards or `/github-backlog` for GitHub issues. These entry points select the provider's fields, relationships, and commands without changing the approval rules for tracker writes.
 
 > Backlog management is a constraint-satisfaction problem. Each workflow handles a bounded scope, reducing errors by limiting the decisions any single step makes.
 
-## Two Commands, One Split
+## Command Split
 
 The workflows divide on a single boundary: whether they change anything in your tracker.
 
@@ -33,12 +15,12 @@ The workflows divide on a single boundary: whether they change anything in your 
 
 `backlog-plan` reads from the tracker and writes planning files. Every create, update, transition, link, close, and comment belongs to `backlog-execute`. That separation is what makes it safe to explore a backlog without a confirmation prompt on every step.
 
-The [Backlog Manager](../project-planning/README.md) agent orchestrates both across a longer session; the [Functional Planner](../project-planning/README.md) agent turns a PRD into a planned hierarchy before anything reaches a tracker.
+The [Backlog Manager](../project-planning/README.md) agent orchestrates both across a longer session. The [Functional Planner](../project-planning/README.md) agent turns a PRD into a planned hierarchy before anything reaches a tracker.
 
 ```mermaid
 graph TD
     accTitle: Backlog Manager dispatch map
-    accDescr: Backlog Manager dispatches to two commands. backlog-plan owns Discovery, Triage, and Sprint Planning; backlog-execute owns the mutating half.
+    accDescr: Backlog Manager dispatches to backlog-plan for Discovery, Triage, and Sprint Planning and to backlog-execute for mutating operations.
     A[Backlog Manager] --> P[backlog-plan]
     A --> E[backlog-execute]
     P --> D[Discovery]
@@ -72,7 +54,7 @@ Some hosts withhold GitHub MCP tools. The GitHub Copilot app, for example, remov
 
 ### Discovery workflow
 
-Finds and categorizes work from a user request, a set of documents, or a search. Three paths cover different starting points: user-centric (work assigned to you), artifact-driven (documents, branches, and commits mapped to existing items), and search-based (criteria-driven queries). Discovery produces analysis files that feed triage.
+Finds and categorizes work from a user request, a set of documents, or a search. Discovery paths cover different starting points: user-centric (work assigned to you), artifact-driven (documents, branches, and commits mapped to existing items), and search-based (criteria-driven queries). Discovery produces analysis files that feed triage.
 
 See the [Discovery workflow guide](discovery.md).
 
@@ -90,7 +72,7 @@ See the [Sprint Planning workflow guide](sprint-planning.md).
 
 ### My Work and Task Planning workflow
 
-Retrieves the work assigned to you, then enriches it into an implementation-ready handoff with an ordered recommendation and reasoning. These are two stages of one flow: retrieve, then enrich.
+Retrieves the work assigned to you, then enriches it into an implementation-ready handoff with an ordered recommendation and reasoning. Retrieval and enrichment run as sequential stages of one flow.
 
 See the [Task Planning workflow guide](task-planning.md).
 
@@ -138,7 +120,7 @@ Azure Repos pull request creation and Azure Pipelines build monitoring are not b
 
 ## Autonomy Levels
 
-Three tiers control which operations proceed automatically and which pause for approval. Only `backlog-execute` is affected; `backlog-plan` never mutates a tracker, so it has nothing to gate.
+Autonomy tiers control which operations proceed automatically and which pause for approval. Only `backlog-execute` is affected because `backlog-plan` never mutates a tracker and has nothing to gate.
 
 | Tier              | Field and label updates | Iteration assignment | Create | Transition and close |
 |-------------------|-------------------------|----------------------|--------|----------------------|

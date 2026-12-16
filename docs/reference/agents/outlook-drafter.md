@@ -1,14 +1,4 @@
----
-title: Engagement Report Outlook Drafter
-description: "Explicit-dispatch only (invoked by the engagement-reporting skill; do not invoke autonomously): create one approved HTML Outlook draft through a constrained draft-only boundary. Complexity: low (use fast family model and low reasoning)."
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - outlook-drafter
----
+# Engagement Report Outlook Drafter
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |

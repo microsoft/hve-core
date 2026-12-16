@@ -1,16 +1,4 @@
----
-title: Dev Container
-description: Pre-configured development environment for HVE Core with all required tools and extensions
-author: HVE Core Team
-ms.date: 2026-11-02
-ms.topic: guide
-keywords:
-  - devcontainer
-  - development environment
-  - vscode
-  - docker
-estimated_reading_time: 3
----
+# Dev Container
 
 A pre-configured development environment that includes all tools, extensions, and dependencies needed for HVE Core development. Ensures consistency across all development machines.
 

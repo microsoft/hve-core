@@ -1,19 +1,4 @@
----
-title: Why the RPI Workflow Works
-description: The psychology and principles behind the evidence-led RPI lifecycle and its entry modes
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - rpi workflow
-  - ai constraints
-  - research readiness
-  - hallucination prevention
-  - ai coding
-  - evidence-led review
-estimated_reading_time: 8
----
+# Why the RPI Workflow Works
 
 AI coding assistants handle simple tasks quickly. Ask for a function that reverses a string, and you get working code in seconds. Ask for a feature that touches twelve files across three services, and you often get output that compiles cleanly while breaking existing conventions and call paths.
 
@@ -38,7 +23,7 @@ Without phase boundaries, the model has unrestricted access to edit files as soo
 
 Bounding what the model is allowed to do during each phase changes what it optimizes for.
 
-`/rpi` keeps **Plan → Implement → Review → Follow-up** as the core flow, offers four selectable optional phases (`challenge`, `research`, `critique`, `refine`) in chat or the RPI Workflow canvas, and provides `/rpi phase=walkthrough` standalone on demand:
+`/rpi` keeps **Plan → Implement → Review → Follow-up** as the core flow, offers selectable optional phases (`challenge`, `research`, `critique`, `refine`) in chat or the RPI Workflow canvas, and provides `/rpi phase=walkthrough` standalone on demand:
 
 * `/rpi phase=plan` is the default entry point: it inspects local context directly, invokes optional Research (`phase=research`) on demand when genuine unknowns appear, and optionally runs fresh-context Critique (`phase=critique`) for complex plans.
 * `/rpi phase=implement` executes approved work, records behavioral changes and validation on disk, and returns material discoveries for plan reconciliation.

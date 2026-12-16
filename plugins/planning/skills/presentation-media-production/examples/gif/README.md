@@ -1,16 +1,4 @@
----
-title: Video-to-GIF Examples
-description: Usage examples and test data generation for video-to-gif skill
-author: Microsoft
-ms.date: 2026-12-02
-ms.topic: reference
-keywords:
-  - video
-  - gif
-  - ffmpeg
-  - examples
-estimated_reading_time: 3
----
+# Video-to-GIF Examples
 
 ## Quick Usage Examples
 

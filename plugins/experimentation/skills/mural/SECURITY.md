@@ -1,21 +1,7 @@
----
-title: Mural Skill Security Model
-description: STRIDE threat model for the Mural skill covering browser callback, Mural API egress, on-disk cache, caller input, and Azure SAS uploads
-author: microsoft/hve-core
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 18
-keywords:
-  - security
-  - STRIDE
-  - mural
-  - oauth
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Mural Skill Security Model
 
-This document records the STRIDE threat model for the Mural skill (the `mural` package under `scripts/mural/`). The model is organized by trust bucket: Browser to Loopback (B1), CLI to Mural endpoints (B2), On-disk cache (B3), CLI caller process (B4), and CLI to Azure Blob SAS upload (B5). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first because credential-storage docs ([`docs/agents/mural/credentials.md`](../../../../docs/agents/mural/credentials.md)) reference them by id. Acknowledged enterprise readiness gaps are listed at the end of the document.
+This document records the STRIDE threat model for the Mural skill (the `mural` package under `scripts/mural/`). The model is organized by trust bucket: Browser to Loopback (B1), CLI to Mural endpoints (B2), On-disk cache (B3), CLI caller process (B4), and CLI to Azure Blob SAS upload (B5). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first because credential-storage docs ([`docs/agents/mural/credentials.md`](../../../../docs/agents/mural/credentials.md)) reference them by id. Acknowledged enterprise readiness gaps are listed at the end of the document.
 
 > **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model at [`docs/security/security-model.md`](../../../../docs/security/security-model.md) and is registered in its [Skill Security Models](../../../../docs/security/security-model.md#skill-security-models) section. The Authorization Code + PKCE login flow implemented by `_run_login` is enumerated there as the **OA** threat family in [§ OAuth Authentication Threats](../../../../docs/security/security-model.md#oauth-authentication-threats); that section is authoritative for the current membership of the family. Each OA row cites Mural's published OAuth documentation at <https://developers.mural.co/public/docs/oauth> (verified 2026-05-10) and pins residual-risk expectations against published RFC behavior. Gap **G-EOP-2** below (refresh-token non-rotation) is **verified correct** against that source.
 >
@@ -27,13 +13,13 @@ The Mural skill is a local Python CLI dispatched through `argparse`. It authenti
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                |
-|--------------------|------------------------------------------------------------------------------------------------------|
-| Runtime surface    | `argparse` REST CLI consumed by an agent terminal tool; OAuth Auth Code + PKCE; single-shot loopback |
-| Trust buckets      | B1 Browser→Loopback, B2 CLI→Mural, B3 cache, B4 caller, B5 Azure SAS upload                          |
-| Credentials        | OAuth access/refresh tokens + `client_id`/`client_secret`; OS keyring or `0600` file                 |
-| Network egress     | HTTPS through separate no-redirect API, token, and Azure SAS upload openers                          |
-| Open residual gaps | 10 (EoP-High: no client-side token revocation / refresh-token non-rotation)                          |
+| Dimension          | Value                                                                                                                                                              |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | `argparse` REST CLI consumed by an agent terminal tool, OAuth Auth Code + PKCE, single-shot loopback                                                               |
+| Trust buckets      | B1 Browser→Loopback, B2 CLI→Mural, B3 cache, B4 caller, B5 Azure SAS upload                                                                                        |
+| Credentials        | OAuth access/refresh tokens + `client_id`/`client_secret`, OS keyring or `0600` file                                                                               |
+| Network egress     | HTTPS through separate no-redirect API, token, and Azure SAS upload openers                                                                                        |
+| Open residual gaps | Highest residual severity: EoP-High (no client-side token revocation and refresh-token non-rotation). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ## Contents
 
@@ -261,7 +247,7 @@ This bucket also covers the per-user credential file (`mural.{profile}.env`) cre
 
 ### Storage backend variants
 
-`MURAL_CREDENTIAL_BACKEND` selects how A3 (client ID and client secret) is persisted at rest; `mural auth login` always writes A2 (refresh tokens) to the token store. The four modes share the same wire-level behavior but have distinct at-rest threat surfaces:
+`MURAL_CREDENTIAL_BACKEND` selects how A3 (client ID and client secret) is persisted at rest, while `mural auth login` always writes A2 (refresh tokens) to the token store. These backend modes share the same wire-level behavior but have distinct at-rest threat surfaces:
 
 * **`auto` (default).** Prefers the OS keychain when the `keyring` package and a usable backend are present; falls back to the file backend when the keychain is unavailable, or when the keychain is reachable but holds no usable credentials while the file backend does. Either fallback emits a one-shot WARN per profile. The chosen backend is reported by `mural auth status`.
 * **`keyring`.** OS keychain only (macOS Keychain, Windows Credential Manager via DPAPI, freedesktop SecretService). Defends ADV-c (backup/sync exfiltration) and partially defends ADV-d (stolen device) when the keychain requires explicit unlock. Does **not** defend ADV-a.

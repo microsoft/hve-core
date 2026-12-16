@@ -1,18 +1,4 @@
----
-title: "Stage 6: Implementation"
-description: Build features, write code, and create content with the full suite of AI-assisted development tools
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - implementation
-  - coding
-  - RPI
-  - development
-estimated_reading_time: 8
----
+# Stage 6: Implementation
 
 ## Overview
 
@@ -29,7 +15,7 @@ You enter Implementation after completing [Stage 5: Sprint Planning](sprint-plan
 
 ### Auto-Activated Instructions
 
-HVE Core ships eight distributable workflow, documentation, and governance instructions that activate automatically based on file path. Add project-specific language instructions under your own repository's `.github/instructions/` folder when your team needs repo-specific rules:
+HVE Core ships distributable workflow, documentation, and governance instructions that activate automatically based on file path. Add project-specific language instructions under your own repository's `.github/instructions/` folder when your team needs repo-specific rules:
 
 | Instruction                 | Activates On                             | Purpose                                            |
 |-----------------------------|------------------------------------------|----------------------------------------------------|

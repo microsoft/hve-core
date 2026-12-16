@@ -1,17 +1,4 @@
----
-title: Fuzzing
-description: OSSF Scorecard fuzz harness convention and compliance for HVE Core Python skills
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - fuzzing
-  - atheris
-  - scorecard
-  - security
-estimated_reading_time: 3
----
+# Fuzzing
 
 ## Overview
 
@@ -19,7 +6,7 @@ HVE Core uses [Atheris](https://github.com/google/atheris) fuzz harnesses to sat
 
 ## Scorecard Fuzzing Detection
 
-OSSF Scorecard evaluates fuzzing through a three-phase detection pipeline:
+OSSF Scorecard evaluates fuzzing through its detection pipeline:
 
 | Phase | Detection Method                    | HVE Core Strategy                              |
 |-------|-------------------------------------|------------------------------------------------|

@@ -1,17 +1,4 @@
----
-title: Security Scripts
-description: PowerShell scripts for dependency pinning validation, SHA staleness monitoring, supply chain security, and centralized PS module installation
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - powershell
-  - security
-  - dependency-pinning
-  - sha-validation
-  - supply-chain
-estimated_reading_time: 8
----
+# Security Scripts
 
 This directory contains PowerShell scripts for validating dependency pinning
 compliance, monitoring SHA staleness, and maintaining supply chain security in
@@ -786,7 +773,7 @@ Purpose: Detect unauthorized, altered, or unattested Marketplace packages on an 
 
 #### Checks performed
 
-Versions listed in `marketplace-version-allowlist.json` are verified against their pinned historical SHA-256 package digests and documented reasons. Every other version must pass four checks in order:
+Versions listed in `marketplace-version-allowlist.json` are verified against their pinned historical SHA-256 package digests and documented reasons. Every other version must pass these checks in order:
 
 1. `release-match`: A published canonical GitHub release exists (`v<version>` for Stable or `prerelease-v<version>` for PreRelease) on the matching channel with the `hve-core-<version>.vsix` asset.
 2. `package-digest`: The downloaded Marketplace VSIX matches the SHA-256 digest reported by the Marketplace gallery (when present).

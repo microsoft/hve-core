@@ -1,17 +1,4 @@
----
-title: Security Architect Guide
-description: HVE Core support for security architects building security models, security plans, and compliance verification
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - security
-  - security model analysis
-  - risk assessment
-  - compliance
-estimated_reading_time: 10
----
+# Security Architect Guide
 
 This guide is for you if you perform security model analysis, build security plans, assess risks, define compliance requirements, or review system security posture. Security architects use consolidated Trust and Safety skills backed by read-only guard-isolated assessor and verifier subagents.
 

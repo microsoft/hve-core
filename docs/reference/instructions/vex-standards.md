@@ -1,14 +1,4 @@
----
-title: Vex Standards
-description: "Guardrail pointer for OpenVEX document edits under security/vex/ directing agents to the supply-chain skill's canonical VEX standards and fail-closed status logic."
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - vex-standards
----
+# Vex Standards
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                               |

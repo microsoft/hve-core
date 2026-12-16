@@ -1,36 +1,19 @@
----
-title: HVE Guide
-description: Role-specific guides and the AI-assisted project lifecycle for engineering teams using HVE Core
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: HVE Guide"
-pagination_label: HVE Guide
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - hve guide
-  - roles
-  - ai-assisted project lifecycle
-  - engineering guide
-estimated_reading_time: 3
----
+# HVE Guide
 
 ## Overview
 
-The HVE Guide combines two complementary perspectives on AI-assisted engineering: the project lifecycle that defines *what* happens at each stage of delivery, and the role guides that define *how* each team member participates. Together, they provide a map of HVE Core skills, instructions, and guard-isolated subagents organized by both workflow stage and team responsibility.
+The HVE Guide combines complementary perspectives on AI-assisted engineering: the project lifecycle that defines *what* happens at each stage of delivery, and the role guides that define *how* each team member participates. Together, they provide a map of HVE Core skills, instructions, and guard-isolated subagents organized by both workflow stage and team responsibility.
 
 ## Sections
 
 ### AI-Assisted Project Lifecycle
 
-A 9-stage lifecycle from initial setup through ongoing operations, with AI-assisted tooling at each stage. Every stage maps to specific consolidated skills, auto-applied instructions, and guard-isolated subagents.
+An end-to-end lifecycle from initial setup through ongoing operations, with AI-assisted tooling at each stage. Every stage maps to specific consolidated skills, auto-applied instructions, and guard-isolated subagents.
 
 ```mermaid
 flowchart LR
   accTitle: AI-Assisted Project Lifecycle
-  accDescr: Nine stages progress from setup through operations, with rework, next-sprint, hotfix, and next-iteration paths returning work to earlier stages.
+  accDescr: Project stages progress from setup through operations, with rework, next-sprint, hotfix, and next-iteration paths returning work to earlier stages.
     S1["1 · Setup"] --> S2["2 · Discovery"]
     S2 --> S3["3 · Product Definition"]
     S3 --> S4["4 · Decomposition"]
@@ -46,7 +29,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> [Design Thinking](../design-thinking/using-together) can feed into this lifecycle at three exit points. See the [DT-RPI integration guide](../design-thinking/dt-rpi-integration) for details.
+> [Design Thinking](../design-thinking/using-together) can feed into this lifecycle at Problem, Solution, and Implementation Space handoffs. See the [DT-RPI integration guide](../design-thinking/dt-rpi-integration) for details.
 
 | Stage   | Name               | Key Skills and Instructions                                                                                                                             |
 |---------|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -67,7 +50,7 @@ flowchart LR
 
 ### Role Guides
 
-Ten role-specific guides covering recommended skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
+Role-specific guides covering recommended skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
 
 | Role                     | Primary Stages                              | Guide                                                      |
 |--------------------------|---------------------------------------------|------------------------------------------------------------|

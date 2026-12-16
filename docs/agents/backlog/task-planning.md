@@ -1,20 +1,6 @@
----
-title: Task Planning Workflow
-description: Retrieve your assigned work and enrich it into an implementation-ready handoff
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: tutorial
-keywords:
-  - backlog management
-  - task planning
-  - my work
-  - prioritization
-  - github copilot
-estimated_reading_time: 4
-sidebar_position: 5
----
+# Task Planning Workflow
 
-Task planning turns your assigned work into an ordered, implementation-ready plan. It runs in two stages, and the split is deliberate: retrieval is cheap and repeatable, enrichment is expensive and worth reviewing.
+Task planning turns your assigned work into an ordered, implementation-ready plan. The split between retrieval and enrichment is deliberate: retrieval is cheap and repeatable, while enrichment is expensive and worth reviewing.
 
 Run `/backlog-plan my-work` to retrieve, then `/backlog-plan task-plan` to enrich.
 

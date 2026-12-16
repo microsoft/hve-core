@@ -1,17 +1,4 @@
----
-title: SRE / Operations Guide
-description: HVE Core support for SRE and operations engineers managing infrastructure, incidents, and deployment workflows
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - SRE
-  - operations
-  - infrastructure
-  - incident response
-estimated_reading_time: 10
----
+# SRE / Operations Guide
 
 This guide is for you if you manage infrastructure, handle incidents, deploy systems, maintain CI/CD pipelines, or ensure production reliability. SRE and operations engineers use consolidated HVE Core skills spanning infrastructure as code, formal incident investigation, supply chain security, and deployment automation.
 

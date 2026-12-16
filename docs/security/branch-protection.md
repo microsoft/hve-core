@@ -1,18 +1,4 @@
----
-title: Branch Protection
-description: Main branch protection requirements for the hve-core repository
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - branch protection
-  - rulesets
-  - codeowners
-  - security
-  - pull requests
-estimated_reading_time: 4
----
+# Branch Protection
 
 ## Overview
 

@@ -1,6 +1,6 @@
 ---
 title: Minimum Viable Experiment Coaching Workflow
-description: Six-phase coaching process for MVE discovery, hypothesis formation, vetting, experiment design, plan consolidation, RPI execution, outcome evaluation, and optional backlog bridge
+description: Coaching process for MVE discovery, hypothesis formation, vetting, experiment design, plan consolidation, RPI execution, outcome evaluation, and optional backlog bridge
 ---
 
 # Minimum Viable Experiment (MVE) Coaching Workflow
@@ -26,13 +26,13 @@ Proceed sequentially, revisiting earlier phases when new evidence or vetting gap
 
 1. Translate Phase 1 unknowns into falsifiable, single-variable hypotheses:
    > We believe [assumption]. We will test this by [method]. We will know we are right/wrong when [measurable outcome].
-2. Strengthen complex hypotheses using the five components in `mve-coaching.md` (What, Who, Which, How Much, Why) and define quantitative success/failure criteria upfront before designing the experiment.
+2. Strengthen complex hypotheses using the components in `mve-coaching.md` (What, Who, Which, How Much, Why) and define quantitative success/failure criteria upfront before designing the experiment.
 3. Prioritize by risk and impact, record dependencies, use the Project Hypothesis Template for multi-objective experiments, and record accept/revise/reject/defer dispositions for any research-proposed thresholds.
 4. Write `hypotheses.md`.
 
 ### Phase 3: MVE Vetting and Red Flag Check
 
-1. Evaluate all four vetting categories from `mve-coaching.md` (business sense, crisp problem statement, Responsible AI considerations across fairness/reliability/safety/privacy/transparency/accountability, and clear next steps for both success and failure).
+1. Evaluate every vetting category from `mve-coaching.md` (business sense, crisp problem statement, Responsible AI considerations across fairness/reliability/safety/privacy/transparency/accountability, and clear next steps for both success and failure).
 2. Check the full Red Flag Checklist: demos/prototypes, skipping ahead, solved problems, mini-MVP, low commitment/impact, missing follow-through capacity, no next steps, no end users, production-code expectations, and "show without teach" (partner cannot replicate independently).
 3. Be candid when red flags appear; return to Phase 1 or Phase 2 if fundamental gaps exist.
 4. Write `vetting.md`.

@@ -1,14 +1,4 @@
----
-title: caveman
-description: "Ultra-compressed response style that reduces output token count while preserving technical accuracy, with intensity levels and auto-clarity safety rules"
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - caveman
----
+# caveman
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                  |

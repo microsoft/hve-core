@@ -1,18 +1,4 @@
----
-title: RPI Walkthrough
-description: Explore code, features, interfaces, or RPI artifacts through a guided, evidence-linked explanation
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - rpi walkthrough
-  - code walkthrough
-  - guided explanation
-  - change capture
-  - github copilot
-estimated_reading_time: 5
----
+# RPI Walkthrough
 
 Use standalone `/rpi phase=walkthrough` whenever you want to understand code, UI flows, or `.copilot-tracking/` artifacts before deciding what to change. In VS Code with a plugin installed, use `/hve-core:rpi phase=walkthrough` (for All) or `/hve-base:rpi phase=walkthrough` (for `hve-base`).
 

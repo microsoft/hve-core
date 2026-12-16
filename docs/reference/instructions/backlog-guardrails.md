@@ -1,14 +1,4 @@
----
-title: Backlog Guardrails
-description: "Require the backlog skill destination, authorization, sanitization, and review controls before a tracker-bound mutation from a backlog tracking root"
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - backlog-guardrails
----
+# Backlog Guardrails
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                                                                    |
