@@ -1352,7 +1352,7 @@ Describe 'CI Environment Integration' -Tag 'Unit' {
             $stepSummaryPath = Join-Path $TestDrive 'step-summary-fail.md'
             $env:GITHUB_STEP_SUMMARY = $stepSummaryPath
 
-            # File without standard Copilot footer generates warning; -WarningsAsErrors makes GetExitCode non-zero
+            # A missing footer produces a warning. With -WarningsAsErrors the exit code is nonzero.
             $testFile = Join-Path $TestDrive 'fail-ci.md'
             Set-Content $testFile "# Missing Footer`n`nContent without standard footer."
 

@@ -92,8 +92,8 @@ One family carries the interface; monospace is reserved for code, payloads, iden
 |  Details      |                                      |   Compactions,        |
 |               |                                      |   Tool calls          |
 |               |                                      | Context: filter and   |
-|               |                                      |   ten sections, or a  |
-|               |                                      |   definition page     |
+|               |                                      |   ordered sections,   |
+|               |                                      |   or definition page  |
 +---------------+--------------------------------------+-----------------------+
 ```
 
@@ -118,7 +118,7 @@ One family carries the interface; monospace is reserved for code, payloads, iden
   * System prompt: Show latest, then versions newest first, the latest marked Latest. Each row has the version and time, why it was rebuilt, and the size, size change, and section changes; selecting it reveals and opens that version.
   * Compactions: newest first, each with status and time in `--sl-compact` (failed in `--sl-danger`), tokens before and after with the reduction, then messages removed, trigger, duration, and checkpoint. Selecting one reveals its band. With none, the list explains when Copilot compacts.
   * Tool calls: the filter, status segments, previous and next tool buttons, the count, and the call list. A sort button names and toggles the order; oldest first keeps the newest row in view. Compactions also appear in order in the list with a dashed `--sl-compact` outline.
-  * Context (its own view): a filter over every section, a status line that says where the lists come from (or the match count), and ten sections in a fixed order: Tools, Skills, Agents, Subagents, Canvases, Instructions, MCP servers, Hooks, Plugins, Extensions. Tools starts expanded.
+  * Context (its own view): a filter over every section, a status line that says where the lists come from (or the match count), and ordered sections: Tools, Skills, Agents, Subagents, Canvases, Instructions, MCP servers, Hooks, Plugins, Extensions. Tools starts expanded.
   * While filtering, Context sections with matches open and headings read "3 of 225" without changing the saved collapse state.
 * Section headings are toggles with a chevron and a muted count; a collapsed section gives its height to the sections that stay open. A heading stays on one line; in a narrow panel the actions beside it (sort chips, Show latest, In prompt) move to the next line.
 * Lists sit in bounded scroll wells (`--sl-bg`, 1px `--sl-border-muted`, 8px radius) that shrink before their panel scrolls. In the Outline, Agents takes up to 45% and Prompts fills the rest. Wells re-render only when their data changes and keep keyboard focus and scroll position.

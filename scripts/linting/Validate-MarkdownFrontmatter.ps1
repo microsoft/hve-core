@@ -730,7 +730,7 @@ function Test-FrontmatterValidation {
     # Handle ChangedFilesOnly mode
     if ($ChangedFilesOnly) {
         Write-Host "🔍 Detecting changed markdown files from git diff..." -ForegroundColor Cyan
-        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md'))
+        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md', '*.mdx'))
         if (@($Files).Count -eq 0) {
             Write-Host "No changed markdown files found - validation complete" -ForegroundColor Green
             # Return empty summary with TotalFiles=0 to accurately represent no files validated
@@ -748,7 +748,7 @@ function Test-FrontmatterValidation {
         Write-Host "Validating specific files..." -ForegroundColor Cyan
         $resolvedFiles = $Files | Where-Object { -not [string]::IsNullOrEmpty($_) } |
             ForEach-Object { $_.Trim() } |
-            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md") } |
+            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md" -or $_ -like "*.mdx") } |
             ForEach-Object { (Get-Item $_).FullName }
     }
     elseif ($Paths.Count -gt 0) {
@@ -756,7 +756,8 @@ function Test-FrontmatterValidation {
         $gitignorePatterns = Get-GitIgnorePatterns -GitIgnorePath (Join-Path $repoRoot ".gitignore")
         foreach ($path in ($Paths | Where-Object { -not [string]::IsNullOrEmpty($_) })) {
             if (Test-Path $path) {
-                $rawFiles = Get-ChildItem -Path $path -Filter '*.md' -Recurse -File -Force -ErrorAction SilentlyContinue
+                $rawFiles = Get-ChildItem -Path $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Extension -in @('.md', '.mdx') }
                 foreach ($f in $rawFiles) {
                     if ($null -eq $f -or [string]::IsNullOrEmpty($f.FullName)) { continue }
                     $excluded = $false

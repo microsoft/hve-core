@@ -376,11 +376,11 @@ function New-AssetDocContent {
         Builds the full documentation page content for an asset.
     .DESCRIPTION
         Assembles the H1 heading, the refreshed metadata and overview regions,
-        and the human-authored tail. For an existing page the human-authored
-        tail is preserved; for a new page the tail comes from the template.
-        Throws when an existing page is missing its overview markers, so
-        human-authored sections are never discarded (the orchestrator
-        pre-checks and skips such pages before calling this function).
+        and the human-authored tail. Existing pages keep their human-authored
+        sections. New pages use the template. Throws when an existing page is
+        missing its overview markers, so human-authored sections are never
+        discarded (the orchestrator pre-checks and skips such pages before
+        calling this function).
     .PARAMETER Model
         Page model from New-AssetPageModel.
     .PARAMETER RepoRoot

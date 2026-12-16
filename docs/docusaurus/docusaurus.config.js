@@ -13,33 +13,47 @@ import { loadSlideBundles } from './scripts/slide-bundles.cjs';
 
 const DOCS_ROOT = path.resolve(__dirname, '..');
 
-// Non-default sidebar labels and Overview accessible names (WCAG 2.5.3).
-const SIDEBAR_DOC_OVERRIDES = {
-  'agents/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Agent Systems Catalog' } },
-  'agents/accessibility/coverage-matrix': { label: 'Coverage Matrix' },
-  'agents/code-review/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Code Review' } },
-  'agents/code-review/canvas': { label: 'Canvas' },
-  'agents/rai-planning/README': { label: 'Overview', customProps: { accessibleName: 'Overview: RAI Planning' } },
-  'agents/security/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Security Planning' } },
-  'agents/sssc-planning/README': { label: 'Overview', customProps: { accessibleName: 'Overview: SSSC Planning' } },
-  'architecture/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Architecture Overview' } },
-  'contributing/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Contributing AI Artifacts' } },
-  'customization/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Customizing HVE Core' } },
-  'demo-material/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Demo Material' } },
-  'demo-material/v2-migration': { label: 'v2 Migration Runbook' },
-  'design-thinking/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Design Thinking Guide' } },
-  'getting-started/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Getting Started with HVE Core' } },
-  'getting-started/methods/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Setup Methods' } },
-  'hve-guide/README': { label: 'Overview', customProps: { accessibleName: 'Overview: HVE Guide' } },
-  'reference/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Reference' } },
-  'rpi/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Understanding the RPI Workflow' } },
-  'security/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Security Documentation' } },
-  'templates/README': { label: 'Overview', customProps: { accessibleName: 'Overview: Templates' } },
-  'templates/skill-security-model-template': { label: 'Skill Security Model Template' },
+// Landing pages whose sidebar label is "Overview". Accessible names are derived
+// as "Overview: <doc.title>" (WCAG 2.5.3), and top-level Overview pages derive
+// their pagination_label from their H1 heading.
+const OVERVIEW_DOC_IDS = new Set([
+  'agents/README',
+  'agents/code-review/README',
+  'agents/rai-planning/README',
+  'agents/security/README',
+  'agents/sssc-planning/README',
+  'architecture/README',
+  'contributing/README',
+  'customization/README',
+  'demo-material/README',
+  'design-thinking/README',
+  'getting-started/README',
+  'getting-started/methods/README',
+  'hve-guide/README',
+  'planning/README',
+  'reference/README',
+  'rpi/README',
+  'security/README',
+  'templates/README',
+]);
+
+// Non-default sidebar labels where the sidebar text intentionally differs from H1.
+const SIDEBAR_LABEL_OVERRIDES = {
+  'agents/accessibility/coverage-matrix': 'Coverage Matrix',
+  'agents/code-review/canvas': 'Canvas',
+  'demo-material/v2-migration': 'v2 Migration Runbook',
+  'templates/skill-security-model-template': 'Skill Security Model Template',
 };
 
-// Curated sibling order where navigation order differs from README-first path order.
-const SIDEBAR_SIBLING_ORDER = {
+// Explicit pagination labels where the page H1 is a template placeholder.
+const DOC_PAGINATION_OVERRIDES = {
+  'templates/skill-security-model-template': 'Skill Security Model Template',
+};
+
+// Curated document sequences where reading order differs from README-first path order.
+// Positions are 0-indexed (README at 0) so nested _category_.json positions
+// (such as Setup Methods at position 10) sort natively inside defaultSidebarItemsGenerator.
+const CURATED_DOC_ORDER = {
   'getting-started': [
     'getting-started/README',
     'getting-started/install',
@@ -52,7 +66,6 @@ const SIDEBAR_SIBLING_ORDER = {
     'getting-started/troubleshooting',
     'getting-started/tts-voiceover',
     'getting-started/accessibility-planner',
-    'category:Setup Methods',
     'getting-started/cross-planner-integration',
   ],
   'getting-started/methods': [
@@ -166,18 +179,6 @@ const SIDEBAR_SIBLING_ORDER = {
     'security/dangerous-workflow-detection',
     'security/code-scanning-alert-lifecycle',
   ],
-  agents: [
-    'agents/README',
-    'category:Backlog Management',
-    'category:Code Review',
-    'category:Project Planning',
-    'category:Security',
-    'category:SSSC Planning',
-    'category:RAI Planning',
-    'category:Accessibility',
-    'category:Mural',
-    'category:Azure DevOps Delivery Workflows',
-  ],
   'agents/backlog': [
     'agents/backlog/README',
     'agents/backlog/discovery',
@@ -228,32 +229,22 @@ const SIDEBAR_SIBLING_ORDER = {
   ],
 };
 
-// Preserve descriptive pagination labels derived from H1 for Overview landing pages.
-const OVERVIEW_PAGINATION_DOC_IDS = new Set([
-  'agents/README',
-  'architecture/README',
-  'contributing/README',
-  'customization/README',
-  'demo-material/README',
-  'design-thinking/README',
-  'getting-started/README',
-  'hve-guide/README',
-  'planning/README',
-  'reference/README',
-  'rpi/README',
-  'security/README',
-  'templates/README',
-]);
-
-const DOC_PAGINATION_OVERRIDES = {
-  'templates/skill-security-model-template': 'Skill Security Model Template',
-};
+const DOC_SIDEBAR_POSITIONS = new Map(
+  Object.values(CURATED_DOC_ORDER).flatMap((docIds) =>
+    docIds.map((docId, index) => [docId, index]),
+  ),
+);
 
 // Preserve existing public tag routes without per-page publication frontmatter.
+// Directories whose pages share one tag set are grouped here.
+const DIRECTORY_TAG_OVERRIDES = {
+  'agents/accessibility': ['agents', 'accessibility'],
+  'agents/security': ['agents', 'security'],
+  'agents/sssc-planning': ['agents', 'security'],
+};
+
+// Individual tag overrides for pages with distinct tag sets.
 const DOC_TAG_OVERRIDES = {
-  'agents/accessibility/accessibility-planner': ['agents', 'accessibility'],
-  'agents/accessibility/accessibility-reviewer': ['agents', 'accessibility'],
-  'agents/accessibility/coverage-matrix': ['agents', 'accessibility'],
   'agents/code-review/README': ['agents', 'code-review', 'coding-standards'],
   'agents/code-review/canvas': ['agents'],
   'agents/code-review/language-skills': ['agents', 'code-review', 'skills', 'coding-standards'],
@@ -263,112 +254,49 @@ const DOC_TAG_OVERRIDES = {
   'agents/rai-planning/handoff-pipeline': ['rai-planning', 'concepts', 'handoff'],
   'agents/rai-planning/phase-reference': ['rai-planning', 'reference', 'phases'],
   'agents/rai-planning/why-rai-planning': ['rai-planning', 'responsible-ai', 'concepts'],
-  'agents/security/README': ['agents', 'security'],
-  'agents/security/agent-overview': ['agents', 'security'],
-  'agents/security/entry-modes': ['agents', 'security'],
-  'agents/security/handoff-pipeline': ['agents', 'security'],
-  'agents/security/phase-reference': ['agents', 'security'],
-  'agents/security/sssc-reviewer': ['agents', 'security'],
-  'agents/security/vex-capability': ['agents', 'security'],
-  'agents/security/why-security-planning': ['agents', 'security'],
-  'agents/sssc-planning/README': ['agents', 'security'],
-  'agents/sssc-planning/agent-overview': ['agents', 'security'],
-  'agents/sssc-planning/entry-modes': ['agents', 'security'],
-  'agents/sssc-planning/handoff-pipeline': ['agents', 'security'],
-  'agents/sssc-planning/phase-reference': ['agents', 'security'],
-  'agents/sssc-planning/why-sssc-planning': ['agents', 'security'],
   'planning/brds/sssc-planner-security-brd': ['security', 'supply-chain', 'planning'],
   'planning/prds/sssc-planner': ['security', 'supply-chain', 'planning'],
 };
 
-function sidebarItemKey(item) {
-  if (item.type === 'doc') {
-    return item.id;
-  }
-  if (item.type === 'category') {
-    return `category:${item.label}`;
-  }
-  return '';
-}
+function enrichDocForSidebar(doc) {
+  const curatedPosition = DOC_SIDEBAR_POSITIONS.get(doc.id);
+  const sidebarPosition =
+    doc.sidebarPosition !== undefined
+      ? doc.sidebarPosition
+      : curatedPosition !== undefined
+        ? curatedPosition
+        : doc.id === 'README' || doc.id.endsWith('/README')
+          ? 0
+          : undefined;
 
-function defaultSidebarSortKey(item) {
-  if (item.type === 'doc') {
-    const base = item.id.split('/').pop();
-    return `${base === 'README' ? '0:' : '1:'}${item.id}.md`;
-  }
-  if (item.type === 'category') {
-    return `1:${item.label.toLowerCase()}`;
-  }
-  return '2:';
-}
+  const isOverview = OVERVIEW_DOC_IDS.has(doc.id);
+  const labelOverride = isOverview ? 'Overview' : SIDEBAR_LABEL_OVERRIDES[doc.id];
+  const needsCustomProps = isOverview && !doc.frontMatter?.sidebar_custom_props?.accessibleName;
 
-function compareStringsOrdinal(left, right) {
-  if (left < right) {
-    return -1;
+  if (
+    sidebarPosition === doc.sidebarPosition &&
+    (!labelOverride || doc.frontMatter?.sidebar_label) &&
+    !needsCustomProps
+  ) {
+    return doc;
   }
-  if (left > right) {
-    return 1;
-  }
-  return 0;
-}
 
-function inferCategoryGroupKey(category, parentGroupKey) {
-  if (category.link?.type === 'doc' && typeof category.link.id === 'string') {
-    return path.posix.dirname(category.link.id);
-  }
-  const firstDoc = (category.items ?? []).find((child) => child.type === 'doc');
-  if (firstDoc) {
-    return path.posix.dirname(firstDoc.id);
-  }
-  return `${parentGroupKey}/${category.label}`;
-}
-
-function transformSidebarItems(items, groupKey) {
-  const mapped = items.map((item) => {
-    if (item.type === 'doc') {
-      const override = SIDEBAR_DOC_OVERRIDES[item.id];
-      if (!override) {
-        return item;
-      }
-      return {
-        ...item,
-        ...(override.label ? { label: override.label } : {}),
-        ...(override.customProps
-          ? { customProps: { ...item.customProps, ...override.customProps } }
-          : {}),
-      };
-    }
-    if (item.type === 'category') {
-      const childGroupKey = inferCategoryGroupKey(item, groupKey);
-      return {
-        ...item,
-        items: transformSidebarItems(item.items ?? [], childGroupKey),
-      };
-    }
-    return item;
-  });
-
-  const explicitOrder = SIDEBAR_SIBLING_ORDER[groupKey];
-  const orderIndex = explicitOrder
-    ? new Map(explicitOrder.map((key, index) => [key, index]))
-    : null;
-
-  return [...mapped].sort((left, right) => {
-    if (orderIndex) {
-      const leftIdx = orderIndex.get(sidebarItemKey(left));
-      const rightIdx = orderIndex.get(sidebarItemKey(right));
-      if (leftIdx !== undefined && rightIdx !== undefined) {
-        return leftIdx - rightIdx;
-      }
-      if (leftIdx !== undefined) {
-        return -1;
-      }
-      if (rightIdx !== undefined) {
-        return 1;
-      }
-    }
-    return compareStringsOrdinal(defaultSidebarSortKey(left), defaultSidebarSortKey(right));
-  });
+  return {
+    ...doc,
+    ...(sidebarPosition !== undefined ? { sidebarPosition } : {}),
+    frontMatter: {
+      ...doc.frontMatter,
+      ...(labelOverride && !doc.frontMatter?.sidebar_label ? { sidebar_label: labelOverride } : {}),
+      ...(needsCustomProps
+        ? {
+            sidebar_custom_props: {
+              ...doc.frontMatter?.sidebar_custom_props,
+              accessibleName: `Overview: ${doc.title}`,
+            },
+          }
+        : {}),
+    },
+  };
 }
 
 const packageCards = loadPackageCards(
@@ -425,10 +353,11 @@ const config = {
         return result;
       }
       const docId = relPath.replace(/\.(mdx?)$/i, '');
-      const tags = DOC_TAG_OVERRIDES[docId];
+      const tags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
       const explicitPaginationLabel = DOC_PAGINATION_OVERRIDES[docId];
+      const isTopLevelOverview = OVERVIEW_DOC_IDS.has(docId) && docId.split('/').length === 2;
       const needsPaginationLabel =
-        (Boolean(explicitPaginationLabel) || OVERVIEW_PAGINATION_DOC_IDS.has(docId)) &&
+        (Boolean(explicitPaginationLabel) || isTopLevelOverview) &&
         !result.frontMatter.pagination_label;
       if (!tags && !needsPaginationLabel) {
         return result;
@@ -476,8 +405,10 @@ const config = {
           ],
           sidebarPath: './sidebars.js',
           async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
-            const items = await defaultSidebarItemsGenerator(args);
-            return transformSidebarItems(items, args.item.dirName);
+            return defaultSidebarItemsGenerator({
+              ...args,
+              docs: args.docs.map(enrichDocForSidebar),
+            });
           },
           showLastUpdateTime: true,
           showLastUpdateAuthor: true,

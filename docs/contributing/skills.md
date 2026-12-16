@@ -139,7 +139,7 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 | Default    | `false`                                                                                                                                                                            |
 | When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                               |
 | When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload         |
-| Use case   | Reserve for strictly human-triggered skills (`investigation` and opt-in `hve-experimentation` skills) or internal `.agent.md`-preloaded skills; keep all other core skills `false` |
+| Use case   | Reserve for strictly human-triggered skills (`investigation` and opt-in `hve-experimentation` skills) or internal `.agent.md`-preloaded skills. Keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
 

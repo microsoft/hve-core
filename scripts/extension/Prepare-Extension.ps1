@@ -162,7 +162,6 @@ function Get-PluginDocumentBody {
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '' }
     $content = Get-Content -LiteralPath $Path -Raw -Encoding utf8
-    $content = $content -replace '(?s)^---\s*\r?\n.*?\r?\n---\s*\r?\n', ''
     $content = $content -replace '^\s*#\s+[^\r\n]+\r?\n+', ''
     $headingMatch = [regex]::Match($content, '(?m)^##\s+')
     if ($headingMatch.Success) {

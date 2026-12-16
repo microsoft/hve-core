@@ -75,7 +75,7 @@ Required sections in order:
 2. `### Scenario Narrative`
 3. `### How Might We`
 
-**Generator Implementation**: `_scenario_sections()` extracts all three sections into individual placeholders: `SC_DESCRIPTION`, `SC_SCENARIO_NARRATIVE`, `SC_HOW_MIGHT_WE`.
+**Generator Implementation**: `_scenario_sections()` extracts Description, Scenario Narrative, and How Might We into individual placeholders: `SC_DESCRIPTION`, `SC_SCENARIO_NARRATIVE`, `SC_HOW_MIGHT_WE`.
 
 **Template Design**: Three section-title textboxes plus three dedicated content
 textboxes on a single slide. "Description", "Scenario Narrative", and "How Might We"
@@ -143,7 +143,7 @@ Required sections:
 3. `### User Needs`
 4. `### User Mindset`
 
-**Generator Implementation**: `_persona_sections()` extracts all four sections into individual placeholders: `PE_DESCRIPTION`, `PE_USER_GOAL`, `PE_USER_NEEDS`, `PE_USER_MINDSET`.
+**Generator Implementation**: `_persona_sections()` extracts Description, User Goal, User Needs, and User Mindset into individual placeholders: `PE_DESCRIPTION`, `PE_USER_GOAL`, `PE_USER_NEEDS`, `PE_USER_MINDSET`.
 
 **Template Design**: Four textboxes on a single slide, each with a dedicated header and section content. Sections stack vertically without aggregation or truncation.
 

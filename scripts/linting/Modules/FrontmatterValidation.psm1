@@ -529,8 +529,18 @@ function Test-SingleFileFrontmatter {
         return $result
     }
 
-    $isStructuredPlanningRecord = $isStructuredPlanningPath -and
-        ($content -match '(?s)\A---\r?\n(?=.*?(?:^|\r?\n)(?:brd_id|prd_id)\s*:).*?\r?\n---')
+    # Inspect only the captured leading YAML block for BRD/PRD record keys so
+    # body examples containing brd_id or prd_id cannot trigger record handling.
+    $leadingYamlBlock = $null
+    $isStructuredPlanningRecord = $false
+    if ($isStructuredPlanningPath -and ($content -match '(?s)\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)')) {
+        $capturedYamlBlock = $Matches[1]
+        if ($capturedYamlBlock -match '(?m)^(?:brd_id|prd_id)\s*:') {
+            $isStructuredPlanningRecord = $true
+            $leadingYamlBlock = $capturedYamlBlock
+        }
+    }
+
     $requiresFrontmatterBlock = $isSkillDefinition -or
         $isAgenticWorkflow -or
         $isGitHubIssueTemplate -or
@@ -546,17 +556,17 @@ function Test-SingleFileFrontmatter {
     # bypasses frontmatter processing and proceeds directly to footer checks.
     $frontmatter = $null
     if ($checksFrontmatter) {
-        $hasFrontmatterBlock = $content -match '(?s)^---\r?\n(.*?)\r?\n---'
-        if ($hasFrontmatterBlock) {
-            $yamlBlock = $Matches[1]
-
+        if ($null -eq $leadingYamlBlock -and ($content -match '(?s)\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)')) {
+            $leadingYamlBlock = $Matches[1]
+        }
+        if ($null -ne $leadingYamlBlock) {
             if (-not (Get-Command -Name 'ConvertFrom-Yaml' -ErrorAction SilentlyContinue)) {
                 $result.AddError("ConvertFrom-Yaml cmdlet not found. Install powershell-yaml module: Install-Module -Name PowerShell-Yaml -RequiredVersion 0.4.7 -Force -Scope CurrentUser", 'dependency')
                 return $result
             }
 
             try {
-                $frontmatter = $yamlBlock | ConvertFrom-Yaml -ErrorAction Stop
+                $frontmatter = $leadingYamlBlock | ConvertFrom-Yaml -ErrorAction Stop
             }
             catch {
                 $result.AddError("Invalid YAML syntax: $($_.Exception.Message)", 'yaml')

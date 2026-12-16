@@ -21,7 +21,7 @@ Tie each assignment to specific Method 6 constraint discoveries. Elements withou
 
 ### Fidelity Gradient
 
-Five stages from roughest to most functional. Each stage has an advancement criterion and an over-engineering signal:
+Stages from roughest to most functional, each with an advancement criterion and an over-engineering signal:
 
 1. Paper or cardboard serves as the Method 6 output. Advance when the hypothesis requires interactive behavior paper cannot provide.
 2. A static digital mockup provides visual layout without logic. Advance when users need to interact with the system to provide meaningful feedback.
@@ -100,7 +100,7 @@ Different stakeholders need different views of the prototype documentation:
 
 ### Decision Rationale Capture
 
-For each significant technical decision, document five fields:
+For each significant technical decision, document these fields:
 
 * What was decided.
 * What alternatives were considered and why they were rejected.
@@ -112,7 +112,7 @@ Capture rationale during implementation, not after. Post-hoc reconstruction omit
 
 ### Assumption and Gap Documentation
 
-Track four categories:
+Track these categories:
 
 * Tested assumptions are beliefs validated through Method 6 or 7 testing, with evidence references.
 * Untested assumptions have been identified but deferred; document why deferral is acceptable for the current prototype.

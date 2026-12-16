@@ -178,8 +178,11 @@ Purpose: Ensure valid metadata on typed artifacts and consistent footer formatti
 
 ##### Features
 
-* Validates required frontmatter fields on typed AI artifacts, agentic workflows, GitHub issue metadata, and structured records
-* Checks footer format and copyright notice across Markdown files
+* Parses YAML syntax on typed AI artifacts, skill context files, agentic workflows, GitHub issue metadata, and structured records (numbered ADRs plus BRDs and PRDs declaring `brd_id` or `prd_id`)
+* Reports missing-frontmatter warnings on `SKILL.md`, agentic workflows, GitHub issue templates, `.github/copilot-instructions.md`, and numbered ADRs
+* Checks selected AI fields (`description` required on instructions and recommended on agents and chatmodes)
+* Runs optional advisory JSON Schema warnings with `-EnableSchemaValidation` for mapped AI artifacts and numbered ADRs in `schema-mapping.json`
+* Checks Copilot attribution footer presence (and prohibits footers on agentic GHCP assets) across `.md` and `.mdx` files
 * Includes focused plugin Markdown under `plugins/*/`
 * Supports changed files only mode
 * Configurable warnings-as-errors

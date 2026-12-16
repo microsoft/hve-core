@@ -222,7 +222,7 @@ To deprecate an artifact:
 ## Role-Based Adoption Paths
 
 Each role enters customization at a different level. These paths provide
-starting points and progression for each of the nine roles.
+starting points and progression for each role.
 
 ### Engineer
 
