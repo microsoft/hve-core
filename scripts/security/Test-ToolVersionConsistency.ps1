@@ -36,8 +36,10 @@
       tool-version/runtime-invalid       .node-version or .python-version does not hold
                                          exactly one X.Y.Z version
       tool-version/runtime-mismatch      a setup-node or setup-python step reads another
-                                         file or pins a different literal, or a
-                                         devcontainer runtime feature differs
+                                         file or pins a different literal, a devcontainer
+                                         runtime feature differs, or a pyproject.toml,
+                                         uv.lock, or PEP 723 requires-python is older
+                                         than .python-version
       tool-version/runtime-unpinned      a setup-node or setup-python step sets no version,
                                          or its version file is missing
 
@@ -524,6 +526,84 @@ function Get-ScannedFile {
     return @($files | Sort-Object | ForEach-Object { [System.IO.Path]::GetRelativePath($rootFull, $_) -replace '\\', '/' })
 }
 
+function Get-PythonRequiresFinding {
+    <#
+    .SYNOPSIS
+        Checks pyproject.toml, uv.lock, and PEP 723 requires-python floors against .python-version.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][hashtable]$Pins
+    )
+
+    if (-not $Pins['python']) { return [pscustomobject]@{ Findings = @(); Scanned = @() } }
+    $floor = [version]($Pins['python'] -replace '^(\d+\.\d+).*$', '$1')
+    $floorText = "$($floor.Major).$($floor.Minor)"
+    $rootFull = (Resolve-Path -LiteralPath $RepoRoot).Path
+    $skipDirs = @('.git', '.venv', 'node_modules', '.copilot-tracking', '__pycache__', '.pytest_cache', '.ruff_cache', 'logs')
+
+    $files = [System.Collections.Generic.List[string]]::new()
+    $stack = [System.Collections.Generic.Stack[string]]::new()
+    $stack.Push($rootFull)
+    while ($stack.Count -gt 0) {
+        $dir = $stack.Pop()
+        foreach ($sub in [System.IO.Directory]::EnumerateDirectories($dir)) {
+            if ([System.IO.Path]::GetFileName($sub) -notin $skipDirs) { $stack.Push($sub) }
+        }
+        foreach ($file in [System.IO.Directory]::EnumerateFiles($dir)) {
+            $name = [System.IO.Path]::GetFileName($file)
+            if ($name -in 'pyproject.toml', 'uv.lock' -or $name.EndsWith('.py', [System.StringComparison]::Ordinal)) { $files.Add($file) }
+        }
+    }
+
+    $findings = [System.Collections.Generic.List[object]]::new()
+    $scanned = [System.Collections.Generic.List[string]]::new()
+    $pyprojectSpecs = @{}
+    foreach ($fullPath in ($files | Sort-Object)) {
+        $leaf = [System.IO.Path]::GetFileName($fullPath)
+        $raw = (Get-Content -Raw -LiteralPath $fullPath) -replace "`r`n", "`n"
+        $isProjectFile = $leaf -ceq 'pyproject.toml' -or $leaf -ceq 'uv.lock'
+        if ([string]::IsNullOrEmpty($raw) -or (-not $isProjectFile -and -not $raw.Contains('# /// script'))) { continue }
+
+        $relative = [System.IO.Path]::GetRelativePath($rootFull, $fullPath) -replace '\\', '/'
+        $scanned.Add($relative)
+        $pattern = if ($isProjectFile) { '(?m)^requires-python\s*=\s*["''](?<spec>[^"'']+)["'']' }
+        else { '(?ms)^# /// script\s*\n(?:^#(?!\s*///\s*$).*\n)*?^#\s*requires-python\s*=\s*["''](?<spec>[^"'']+)["'']' }
+        $match = [regex]::Match($raw, $pattern)
+        if (-not $match.Success) {
+            if ($isProjectFile) {
+                $findings.Add((New-Finding -RuleId 'tool-version/runtime-mismatch' -File $relative -Line 1 `
+                            -Message "$leaf omits requires-python (minimum Python $floorText from .python-version)."))
+            }
+            continue
+        }
+
+        $spec = $match.Groups['spec'].Value.Trim()
+        $line = Get-LineNumber $raw $match.Groups['spec'].Index
+        $parentDir = Split-Path -Parent $fullPath
+        if ($leaf -ceq 'pyproject.toml') { $pyprojectSpecs[$parentDir] = $spec }
+        elseif ($leaf -ceq 'uv.lock' -and $pyprojectSpecs.ContainsKey($parentDir) -and $spec -cne $pyprojectSpecs[$parentDir]) {
+            $findings.Add((New-Finding -RuleId 'tool-version/runtime-mismatch' -File $relative -Line $line `
+                        -Message "uv.lock requires-python '$spec' differs from pyproject.toml '$($pyprojectSpecs[$parentDir])'."))
+        }
+
+        $lower = $null
+        foreach ($clause in ($spec -split ',')) {
+            if ($clause.Trim() -match '^(?:>=|==|~=|>)(\s*)(\d+)(?:\.(\d+))?(?:\.(?:\d+|\*))?$') {
+                $candidate = [version]"$($Matches[2]).$(if ($Matches[3]) { $Matches[3] } else { '0' })"
+                if ($null -eq $lower -or $candidate -gt $lower) { $lower = $candidate }
+            }
+        }
+        if ($null -eq $lower -or $lower -lt $floor) {
+            $findings.Add((New-Finding -RuleId 'tool-version/runtime-mismatch' -File $relative -Line $line `
+                        -Message "requires-python '$spec' is older than .python-version floor $floorText."))
+        }
+    }
+    return [pscustomobject]@{ Findings = $findings.ToArray(); Scanned = $scanned.ToArray() }
+}
+
 function Invoke-ToolVersionConsistency {
     <#
     .SYNOPSIS
@@ -549,6 +629,8 @@ function Invoke-ToolVersionConsistency {
     $findings.AddRange([object[]]@($lockProjects.Findings))
     $runtimePins = Get-RuntimePin -RepoRoot $RepoRoot
     $findings.AddRange([object[]]@($runtimePins.Findings))
+    $pythonRequires = Get-PythonRequiresFinding -RepoRoot $RepoRoot -Pins $runtimePins.Pins
+    $findings.AddRange([object[]]@($pythonRequires.Findings))
     $scanned = @(Get-ScannedFile -RepoRoot $RepoRoot)
     foreach ($relative in $scanned) {
         $content = (Get-Content -Raw -LiteralPath (Join-Path $RepoRoot $relative)) -replace "`r`n", "`n"
@@ -572,7 +654,7 @@ function Invoke-ToolVersionConsistency {
 
     return [pscustomobject]@{
         Findings     = $findings.ToArray()
-        ScannedFiles = @($scanned) + @($lockProjects.Scanned)
+        ScannedFiles = @((@($scanned) + @($lockProjects.Scanned) + @($pythonRequires.Scanned)) | Select-Object -Unique)
         ExitCode     = $(if ($findings.Count -eq 0) { 0 } else { 1 })
     }
 }
