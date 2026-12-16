@@ -3,7 +3,7 @@ title: Roadmap
 description: Project direction and priorities for HVE Core over the next 12-18 months
 sidebar_position: 10
 author: HVE Core Team
-ms.date: 2026-10-22
+ms.date: 2026-12-16
 ms.topic: reference
 keywords:
   - roadmap
@@ -20,15 +20,16 @@ HVE Core intends to accelerate Azure solution development over the next 12-18 mo
 
 Actual delivery may vary based on contributor availability, community feedback, and evolving AI capabilities.
 
-## Current State (January 2026)
+## Current State (December 2026)
 
-HVE Core v1.1.0 provides:
+HVE Core v3.2.2 provides:
 
-* RPI Agent for lifecycle coordination, with `rpi-research`, `rpi-plan`, `rpi-implement`, and `rpi-review` skills for direct phase workflows
-* Marketplace distribution via VS Code extension for zero-configuration setup
-* 15+ specialized agents for BRD building, architecture diagrams, issue management, and more
-* 20+ instruction files covering C#, Terraform, Bicep, Python, bash, and prompt engineering
-* Git workflow prompts, ADR planning, risk registers, and PR creation templates
+* The `/rpi` skill for lifecycle coordination (Plan, Implement, Review, and Follow-up, with optional Challenge, Research, Critique, and Refine phases) backed by durable `.copilot-tracking/` artifacts
+* 26 distributable skills across four core plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`) and opt-in `hve-experimentation`, with `hve-core` (All) bundling the four core plugins
+* Distribution through the GitHub Copilot plugin marketplace and the VS Code extension
+* Guard-isolated specialist subagents for read-only security, privacy, Responsible AI, supply-chain, and evidence workflows
+* Eight distributable instruction files covering markdown, writing style, backlog guardrails, Copilot tracking, HVE Builder, telemetry overlay, and VEX standards
+* Interactive canvases for the RPI workflow, code review, and session log
 * Frontmatter validation, markdown linting, security scanning, and dependency pinning tooling
 * Pre-configured DevContainer with all required development tools
 
@@ -194,9 +195,10 @@ The roadmap evolves based on community input:
 
 ## Version History
 
-| Version | Date       | Changes                     |
-|---------|------------|-----------------------------|
-| 1.0     | 2026-01-21 | Initial roadmap publication |
+| Version | Date       | Changes                               |
+|---------|------------|---------------------------------------|
+| 1.0     | 2026-01-21 | Initial roadmap publication           |
+| 1.1     | 2026-12-16 | Refresh current state for HVE Core v3 |
 
 *This roadmap satisfies OpenSSF Best Practices Badge Silver criterion `documentation_roadmap`.*
 
