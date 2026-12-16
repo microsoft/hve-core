@@ -138,7 +138,14 @@ jobs:
             MANIFEST='.release-please-prerelease-manifest.json'
             CONFIG='release-please-prerelease-config.json'
           fi
-          for entry in "package.json:.version" "package-lock.json:.version" "$MANIFEST:.\".\"" "extension/templates/package.template.json:.version" "plugin.json:.version" ".github/plugin/marketplace.json:.metadata.version"; do
+          for entry in \
+            'package.json:.version' \
+            'package-lock.json:.version' \
+            'package-lock.json:.packages[""].version' \
+            "$MANIFEST:.\".\"" \
+            'extension/templates/package.template.json:.version' \
+            'plugin.json:.version' \
+            '.github/plugin/marketplace.json:.metadata.version'; do
             file=${entry%%:*}
             path=${entry#*:}
             actual=$(jq -r "$path" "$file")
@@ -275,6 +282,9 @@ jobs:
       - name: Setup PowerShell modules for published verification
         if: ${{ steps.release.outputs.release-state == 'published' }}
         uses: $/.github/actions/setup-ps-modules
+        with:
+          # This job holds the Release App key, so modules are installed fresh, never restored from a cache.
+          enable-cache: 'false'
 
       - name: Verify published release assets
         if: ${{ steps.release.outputs.release-state == 'published' }}
@@ -329,14 +339,14 @@ jobs:
             -ArtifactDirectory "$ARTIFACT_DIRECTORY" \
             -Repository "$REPOSITORY" \
             -ExpectedSourceSha "$EXPECTED_SHA" \
-            -ExpectedSignerSha "fc6017fd30d827d1fcc2182235709190435a44f3" \
+            -ExpectedSignerSha "a2f0596280bff57996c534091194cbc92e73a472" \
             -ReleaseTag "$RELEASE_TAG"
 
   extension-provenance:
     name: Package and Attest VS Code Extension
     needs: [validate-release]
     if: ${{ needs.validate-release.outputs.release-state == 'draft' }}
-    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@fc6017fd30d827d1fcc2182235709190435a44f3 # snapshot-20261207
+    uses: microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@a2f0596280bff57996c534091194cbc92e73a472 # snapshot-20261215
     with:
       source-ref: ${{ github.sha }}
       version: ${{ needs.validate-release.outputs.version }}
@@ -401,7 +411,7 @@ jobs:
         env:
           ARTIFACT_DIRECTORY: ./artifacts
           EXPECTED_SOURCE_SHA: ${{ needs.validate-release.outputs.source-sha }}
-          EXPECTED_SIGNER_SHA: fc6017fd30d827d1fcc2182235709190435a44f3
+          EXPECTED_SIGNER_SHA: a2f0596280bff57996c534091194cbc92e73a472
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.validate-release.outputs.tag-name }}
           REPOSITORY: ${{ github.repository }}
@@ -535,17 +545,17 @@ jobs:
 
           gh attestation verify <file>.vsix --repo microsoft/hve-core \
             --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-            --signer-digest fc6017fd30d827d1fcc2182235709190435a44f3 \
+            --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
             --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
           ```
 
           ## VEX (Vulnerability Exploitability eXchange)
 
-          This release includes a foundational [OpenVEX](https://openvex.dev/) document
-          (`hve-core.openvex.json`). It establishes the signed, attested VEX artifact that future
-          releases populate with per-CVE exploitability statements. Until statements are added, the
-          document carries no vulnerability assessments and is not authoritative triage. Once
-          populated, use it alongside the SBOM to filter false positives in vulnerability scanners:
+          This release includes the signed, attested [OpenVEX](https://openvex.dev/) document
+          (`hve-core.openvex.json`) containing maintainer-reviewed exploitability statements for
+          repository dependencies. Use it alongside `dependencies.spdx.json` to inspect triaged
+          statuses (`not_affected`, `fixed`, `affected`, and `under_investigation`) in vulnerability
+          scanners:
 
           ```bash
           gh attestation verify hve-core.openvex.json --repo microsoft/hve-core \

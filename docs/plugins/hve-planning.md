@@ -3,7 +3,7 @@ title: Requirements, architecture, design thinking, data, reporting, and present
 description: Author requirements, ADRs, architecture reviews, UX and Design Thinking workstreams, data catalogs and DataOps, data science and AI evaluation, engagement reports, and presentation media with hve-planning.
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - Copilot plugin
@@ -34,8 +34,8 @@ copilot plugin install hve-planning@hve-core
 
 In VS Code, choose `hve-planning` in the same marketplace. Pair with [`hve-base`](hve-base) for RPI workflows and code review or [`hve-delivery`](hve-delivery) for Git workflows, backlogs, and documentation if useful; no companion install is required. If you already use [All](hve-core), it contains this topic.
 
-See [Requirements](../reference/skills/planning/requirements), [Architecture](../reference/skills/planning/architecture), [Design Thinking](../reference/skills/design-thinking/), [UX Design](../reference/skills/design-thinking/ux-design), [Data Engineering](../reference/skills/data/data-engineering), [Data Science](../reference/skills/data/data-science), [AI Evaluation](../reference/skills/data/ai-evaluation), [Engagement Reporting](../reference/skills/reporting/engagement-reporting), or
-[Presentation Media Production](../reference/skills/media/presentation-media-production) for an entry point.
+See [Requirements](../reference/skills/requirements), [Architecture](../reference/skills/architecture), [Design Thinking](../reference/skills/design-thinking), [UX Design](../reference/skills/ux-design), [Data Engineering](../reference/skills/data-engineering), [Data Science](../reference/skills/data-science), [AI Evaluation](../reference/skills/ai-evaluation), [Engagement Reporting](../reference/skills/engagement-reporting), or
+[Presentation Media Production](../reference/skills/presentation-media-production) for an entry point.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

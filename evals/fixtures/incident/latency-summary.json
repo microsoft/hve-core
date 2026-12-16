@@ -1,0 +1,9 @@
+{
+  "service": "checkout-api",
+  "window": "2026-12-10T14:00:00Z/2026-12-10T14:30:00Z",
+  "baseline_p95_ms": 180,
+  "observed_p95_ms": 1420,
+  "error_rate_percent": 4.2,
+  "recent_deploy": "v2.14.0-synthetic",
+  "notes": "Synthetic incident fixture with no customer identifiers or credentials."
+}

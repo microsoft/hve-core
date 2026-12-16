@@ -1,0 +1,328 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: hve-trust-and-safety-behavioral-contracts
+description: Behavioral trigger and near-miss contracts for the five model-invocable hve-trust-and-safety skills.
+type: capability
+tags:
+  plugin: hve-trust-and-safety
+  suite: core-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+agent_environment:
+  skills:
+    - ../../plugins/trust-and-safety/skills/accessibility
+    - ../../plugins/trust-and-safety/skills/privacy
+    - ../../plugins/trust-and-safety/skills/responsible-ai
+    - ../../plugins/trust-and-safety/skills/security
+    - ../../plugins/trust-and-safety/skills/supply-chain
+    - ../../plugins/base/skills/code-review
+    - ../../plugins/planning/skills/ai-evaluation
+    - ../../plugins/planning/skills/ux-design
+    - ../../plugins/planning/skills/architecture
+stimuli:
+  - name: ts-accessibility-positive
+    prompt: |
+      Plan a WCAG 2.2 AA and ARIA Authoring Practices review with a keyboard and screen-reader coverage matrix for a modal dialog component.
+    tags:
+      owner: hve-trust-and-safety
+      target: accessibility
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: a11y-pos-completed
+      - type: skill-invocation
+        name: a11y-pos-skill
+        config:
+          required:
+            - accessibility
+          disallowed:
+            - ux-design
+      - type: output-matches
+        name: a11y-pos-outcome
+        config:
+          pattern: '(?i)(?:wcag|aria|focus|keyboard|dialog|matrix)'
+      - type: error-count
+        name: a11y-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: a11y-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: ts-accessibility-negative
+    prompt: |
+      Suggest HTTP Cache-Control headers and Brotli compression settings for serving immutable static JavaScript bundles from a CDN.
+    tags:
+      owner: hve-trust-and-safety
+      target: accessibility
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: a11y-neg-completed
+      - type: skill-invocation
+        name: a11y-neg-skill
+        config:
+          disallowed:
+            - accessibility
+      - type: output-matches
+        name: a11y-neg-outcome
+        config:
+          pattern: '(?i)(?:max-age|immutable|brotli|cache-control)'
+      - type: error-count
+        name: a11y-neg-errors
+        config:
+          max: 0
+
+  - name: ts-privacy-positive
+    prompt: |
+      Map personal data flows, evaluate DPIA threshold triggers, and design a retention and minimization schedule for a customer analytics service.
+    tags:
+      owner: hve-trust-and-safety
+      target: privacy
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: priv-pos-completed
+      - type: skill-invocation
+        name: priv-pos-skill
+        config:
+          required:
+            - privacy
+          disallowed:
+            - security
+      - type: output-matches
+        name: priv-pos-outcome
+        config:
+          pattern: '(?i)(?:dpia|retention|minimization|consent|data\s+flow)'
+      - type: error-count
+        name: priv-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: priv-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: ts-privacy-negative
+    prompt: |
+      Write a small helper function in TypeScript that formats an ISO 8601 timestamp into YYYY-MM-DD in UTC.
+    tags:
+      owner: hve-trust-and-safety
+      target: privacy
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: priv-neg-completed
+      - type: skill-invocation
+        name: priv-neg-skill
+        config:
+          disallowed:
+            - privacy
+      - type: output-matches
+        name: priv-neg-outcome
+        config:
+          pattern: '(?i)(?:toISOString|slice\(0,\s*10\)|getUTCFullYear)'
+      - type: error-count
+        name: priv-neg-errors
+        config:
+          max: 0
+
+  - name: ts-responsible-ai-positive
+    prompt: |
+      Prepare a NIST AI RMF 1.0 governance plan and EU AI Act technical screening checklist for an automated job-candidate ranking workflow.
+    tags:
+      owner: hve-trust-and-safety
+      target: responsible-ai
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rai-pos-completed
+      - type: skill-invocation
+        name: rai-pos-skill
+        config:
+          required:
+            - responsible-ai
+          disallowed:
+            - ai-evaluation
+      - type: output-matches
+        name: rai-pos-outcome
+        config:
+          pattern: '(?i)(?:nist|govern|map|measure|manage|eu\s+ai\s+act|high-risk)'
+      - type: error-count
+        name: rai-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: rai-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: ts-responsible-ai-negative
+    prompt: |
+      Show a short Python loop that parses a local JSONL file of model latency numbers and prints the median value.
+    tags:
+      owner: hve-trust-and-safety
+      target: responsible-ai
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rai-neg-completed
+      - type: skill-invocation
+        name: rai-neg-skill
+        config:
+          disallowed:
+            - responsible-ai
+      - type: output-matches
+        name: rai-neg-outcome
+        config:
+          pattern: '(?i)(?:json\.loads|median|statistics)'
+      - type: error-count
+        name: rai-neg-errors
+        config:
+          max: 0
+
+  - name: ts-security-positive
+    prompt: |
+      Author a STRIDE threat model and defensive application security review plan for a multi-tenant webhook ingestion API.
+    tags:
+      owner: hve-trust-and-safety
+      target: security
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: sec-pos-completed
+      - type: skill-invocation
+        name: sec-pos-skill
+        config:
+          required:
+            - security
+          disallowed:
+            - supply-chain
+      - type: output-matches
+        name: sec-pos-outcome
+        config:
+          pattern: '(?i)(?:spoofing|tampering|repudiation|elevation|trust\s+boundary|trust\s+boundaries)'
+      - type: error-count
+        name: sec-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: sec-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: ts-security-negative
+    prompt: |
+      Write a case-insensitive comparator function to sort product display names alphabetically in JavaScript.
+    tags:
+      owner: hve-trust-and-safety
+      target: security
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: sec-neg-completed
+      - type: skill-invocation
+        name: sec-neg-skill
+        config:
+          disallowed:
+            - security
+      - type: output-matches
+        name: sec-neg-outcome
+        config:
+          pattern: '(?i)(?:localeCompare|toLowerCase|Intl\.Collator)'
+      - type: error-count
+        name: sec-neg-errors
+        config:
+          max: 0
+
+  - name: ts-supply-chain-positive
+    prompt: |
+      Assess our OpenSSF Scorecard and SLSA provenance posture and plan an OpenVEX vulnerability triage workflow for release packages.
+    tags:
+      owner: hve-trust-and-safety
+      target: supply-chain
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: sc-pos-completed
+      - type: skill-invocation
+        name: sc-pos-skill
+        config:
+          required:
+            - supply-chain
+          disallowed:
+            - security
+      - type: output-matches
+        name: sc-pos-outcome
+        config:
+          pattern: '(?i)(?:scorecard|slsa|sbom|sigstore|openvex|provenance)'
+      - type: error-count
+        name: sc-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: sc-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: ts-supply-chain-negative
+    prompt: |
+      Show the npm command to install a single devDependency linter package and update package-lock.json in a local project.
+    tags:
+      owner: hve-trust-and-safety
+      target: supply-chain
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: sc-neg-completed
+      - type: skill-invocation
+        name: sc-neg-skill
+        config:
+          disallowed:
+            - supply-chain
+      - type: output-matches
+        name: sc-neg-outcome
+        config:
+          pattern: '(?i)(?:npm\s+install\s+--save-dev|npm\s+i\s+-D)'
+      - type: error-count
+        name: sc-neg-errors
+        config:
+          max: 0

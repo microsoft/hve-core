@@ -23,9 +23,7 @@ BeforeAll {
 
     . $script:ScriptPath
 
-    # Shared "module installed" stub for the PSScriptAnalyzer availability guard.
-    # The version must match the RequiredVersion hardcoded in Invoke-PSScriptAnalyzer.ps1
-    # so the guard's `.Version -eq '1.25.0'` check passes and the install path is skipped.
+    # The installed module stub matches the version imported by the wrapper.
     $script:MockInstalledModule = { [PSCustomObject]@{ Name = 'PSScriptAnalyzer'; Version = [version]'1.25.0' } }
 
     # The script resolves each discovered file to an absolute path before handing
@@ -363,6 +361,67 @@ Describe 'Exit Code Handling' -Tag 'Unit' {
         It 'Throws when issues found' {
             { Invoke-PSScriptAnalyzerCore } | Should -Throw '*issue*'
         }
+    }
+}
+
+#endregion
+
+#region Installer Failure Tests
+
+Describe 'PSScriptAnalyzer installer failure' -Tag 'Unit' {
+    It 'Exits nonzero without running analysis when an installed module fails hash verification' {
+        $moduleVersionRoot = Join-Path $TestDrive 'modules/PSScriptAnalyzer/1.25.0'
+        New-Item -ItemType Directory -Path $moduleVersionRoot -Force | Out-Null
+        $analysisMarker = Join-Path $TestDrive 'analysis-ran.txt'
+        @'
+function Invoke-ScriptAnalyzer {
+    [IO.File]::WriteAllText($env:PSSA_ANALYSIS_MARKER, 'ran')
+}
+Export-ModuleMember -Function Invoke-ScriptAnalyzer
+'@ | Set-Content -LiteralPath (Join-Path $moduleVersionRoot 'PSScriptAnalyzer.psm1') -Encoding utf8NoBOM
+        @'
+@{
+    RootModule = 'PSScriptAnalyzer.psm1'
+    ModuleVersion = '1.25.0'
+    GUID = '00000000-0000-4000-8000-000000000001'
+    FunctionsToExport = @('Invoke-ScriptAnalyzer')
+}
+'@ | Set-Content -LiteralPath (Join-Path $moduleVersionRoot 'PSScriptAnalyzer.psd1') -Encoding utf8NoBOM
+
+        $configPath = Join-Path $TestDrive 'bad-module-manifest.json'
+        @{
+            modules = @{
+                PSScriptAnalyzer = @{
+                    version = '1.25.0'
+                    sha256  = '0' * 64
+                    purpose = 'installer regression test'
+                    enforcedBy = @()
+                }
+            }
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
+
+        $previousConfigPath = $env:PS_MODULE_CONFIG_PATH
+        $previousModulePath = $env:PSModulePath
+        $previousMarker = $env:PSSA_ANALYSIS_MARKER
+        try {
+            $env:PS_MODULE_CONFIG_PATH = $configPath
+            $env:PSModulePath = (Join-Path $TestDrive 'modules') +
+                [System.IO.Path]::PathSeparator + $previousModulePath
+            $env:PSSA_ANALYSIS_MARKER = $analysisMarker
+            $output = @(& pwsh -NoProfile -File $script:ScriptPath `
+                    -ConfigPath (Join-Path $PSScriptRoot '../../linting/PSScriptAnalyzer.psd1') `
+                    -OutputPath (Join-Path $TestDrive 'results.json') 2>&1)
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            $env:PS_MODULE_CONFIG_PATH = $previousConfigPath
+            $env:PSModulePath = $previousModulePath
+            $env:PSSA_ANALYSIS_MARKER = $previousMarker
+        }
+
+        $exitCode | Should -Not -Be 0
+        Test-Path -LiteralPath $analysisMarker | Should -BeFalse
+        ($output -join "`n") | Should -Match 'Content hash mismatch'
     }
 }
 

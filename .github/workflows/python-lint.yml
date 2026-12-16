@@ -74,18 +74,6 @@ jobs:
           $name = $env:INPUT_WORKING_DIRECTORY -replace '/', '-' -replace '^\.', '' -replace '^-', ''
           "artifact-name=python-lint-$name" >> $env:GITHUB_OUTPUT
 
-      - name: Install uv
-        uses: $/.github/actions/setup-uv
-
-      - name: Setup Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
-
-      - name: Install dependencies
-        run: uv sync --locked
-        working-directory: ${{ inputs.working-directory }}
-
       - name: Detect changed Python files
         if: inputs.changed-files-only
         env:
@@ -113,6 +101,21 @@ jobs:
           } else {
             Write-Output "No Python file changes detected under $workingDir"
           }
+
+      - name: Install uv
+        if: "!inputs.changed-files-only || env.HAS_CHANGES == 'true'"
+        uses: $/.github/actions/setup-uv
+
+      - name: Setup Python
+        if: "!inputs.changed-files-only || env.HAS_CHANGES == 'true'"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install dependencies
+        if: "!inputs.changed-files-only || env.HAS_CHANGES == 'true'"
+        run: uv sync --locked
+        working-directory: ${{ inputs.working-directory }}
 
       - name: Run ruff check
         id: ruff-check

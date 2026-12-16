@@ -1,0 +1,575 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+name: hve-planning-behavioral-contracts
+description: Behavioral trigger and near-miss contracts for the nine model-invocable hve-planning skills.
+type: capability
+tags:
+  plugin: hve-planning
+  suite: core-skills
+defaults:
+  executor: copilot-sdk
+  runs: 1
+  timeout: 90s
+agent_environment:
+  skills:
+    - ../../plugins/planning/skills/ai-evaluation
+    - ../../plugins/planning/skills/data-engineering
+    - ../../plugins/planning/skills/data-science
+    - ../../plugins/planning/skills/design-thinking
+    - ../../plugins/planning/skills/ux-design
+    - ../../plugins/planning/skills/presentation-media-production
+    - ../../plugins/planning/skills/architecture
+    - ../../plugins/planning/skills/requirements
+    - ../../plugins/planning/skills/engagement-reporting
+    - ../../plugins/base/skills/hve-builder
+    - ../../plugins/delivery/skills/documentation
+    - ../../plugins/trust-and-safety/skills/responsible-ai
+stimuli:
+  - name: plan-ai-evaluation-positive
+    prompt: |
+      Design an evaluation dataset contract with user-population tiers, difficulty distribution, and retrieval quality metrics for a customer support RAG assistant.
+    tags:
+      owner: hve-planning
+      target: ai-evaluation
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ai-eval-pos-completed
+      - type: skill-invocation
+        name: ai-eval-pos-skill
+        config:
+          required:
+            - ai-evaluation
+          disallowed:
+            - hve-builder
+      - type: output-matches
+        name: ai-eval-pos-outcome
+        config:
+          pattern: '(?i)(?:dataset|groundedness|recall|precision|distribution|strata)'
+      - type: error-count
+        name: ai-eval-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: ai-eval-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-ai-evaluation-negative
+    prompt: |
+      Append one deterministic conformance stimulus block to an external Vally eval YAML file verifying a custom Copilot instruction file.
+    tags:
+      owner: hve-planning
+      target: ai-evaluation
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ai-eval-neg-completed
+      - type: skill-invocation
+        name: ai-eval-neg-skill
+        config:
+          disallowed:
+            - ai-evaluation
+      - type: output-matches
+        name: ai-eval-neg-outcome
+        config:
+          pattern: '(?i)(?:stimuli|graders|agent_environment|vally)'
+      - type: error-count
+        name: ai-eval-neg-errors
+        config:
+          max: 0
+
+  - name: plan-data-engineering-positive
+    prompt: |
+      Define a Bronze, Silver, and Gold medallion DataOps pipeline catalog specification with schema invariants and data-drift observability checks.
+    tags:
+      owner: hve-planning
+      target: data-engineering
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: de-pos-completed
+      - type: skill-invocation
+        name: de-pos-skill
+        config:
+          required:
+            - data-engineering
+          disallowed:
+            - data-science
+      - type: output-matches
+        name: de-pos-outcome
+        config:
+          pattern: '(?i)(?:bronze|silver|gold|catalog|schema|drift|invariant)'
+      - type: error-count
+        name: de-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: de-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-data-engineering-negative
+    prompt: |
+      Frame a binary churn classification problem, define baseline AUC success criteria, and design a Minimum Viable Experiment for a data science team.
+    tags:
+      owner: hve-planning
+      target: data-engineering
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: de-neg-completed
+      - type: skill-invocation
+        name: de-neg-skill
+        config:
+          disallowed:
+            - data-engineering
+      - type: output-matches
+        name: de-neg-outcome
+        config:
+          pattern: '(?i)(?:baseline|experiment|auc|classification|hypothesis)'
+      - type: error-count
+        name: de-neg-errors
+        config:
+          max: 0
+
+  - name: plan-data-science-positive
+    prompt: |
+      Author a machine learning feasibility assessment and Minimum Viable Experiment plan for forecasting weekly subscription cancellations with PRD handoff criteria.
+    tags:
+      owner: hve-planning
+      target: data-science
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ds-pos-completed
+      - type: skill-invocation
+        name: ds-pos-skill
+        config:
+          required:
+            - data-science
+          disallowed:
+            - data-engineering
+      - type: output-matches
+        name: ds-pos-outcome
+        config:
+          pattern: '(?i)(?:feasibility|mve|baseline|metric|feature|prd)'
+      - type: error-count
+        name: ds-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: ds-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-data-science-negative
+    prompt: |
+      Write a plain PostgreSQL ALTER TABLE migration adding a non-null created_at timestamp column with a default of NOW() to an orders table.
+    tags:
+      owner: hve-planning
+      target: data-science
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ds-neg-completed
+      - type: skill-invocation
+        name: ds-neg-skill
+        config:
+          disallowed:
+            - data-science
+      - type: output-matches
+        name: ds-neg-outcome
+        config:
+          pattern: '(?i)ALTER\s+TABLE\s+orders\s+ADD\s+COLUMN'
+      - type: error-count
+        name: ds-neg-errors
+        config:
+          max: 0
+
+  - name: plan-design-thinking-positive
+    prompt: |
+      Coach our product workshop through the nine-method Problem Space and Solution Space progression using Think, Speak, and Empower prompts before engineering handoff.
+    tags:
+      owner: hve-planning
+      target: design-thinking
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: dt-pos-completed
+      - type: skill-invocation
+        name: dt-pos-skill
+        config:
+          required:
+            - design-thinking
+          disallowed:
+            - ux-design
+      - type: output-matches
+        name: dt-pos-outcome
+        config:
+          pattern: '(?i)(?:problem\s+space|solution\s+space|method|empathy|handoff)'
+      - type: error-count
+        name: dt-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: dt-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-design-thinking-negative
+    prompt: |
+      Give a focused usability critique of a single billing settings wireframe and list concrete information-hierarchy improvements independent of workshop frameworks.
+    tags:
+      owner: hve-planning
+      target: design-thinking
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: dt-neg-completed
+      - type: skill-invocation
+        name: dt-neg-skill
+        config:
+          disallowed:
+            - design-thinking
+      - type: output-matches
+        name: dt-neg-outcome
+        config:
+          pattern: '(?i)(?:hierarchy|wireframe|label|navigation|critique|clarity)'
+      - type: error-count
+        name: dt-neg-errors
+        config:
+          max: 0
+
+  - name: plan-ux-design-positive
+    prompt: |
+      Produce an evidence-labelled user journey and surface wireframe structure for redesigning an account notification settings panel, ready for engineering handoff.
+    tags:
+      owner: hve-planning
+      target: ux-design
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ux-pos-completed
+      - type: skill-invocation
+        name: ux-pos-skill
+        config:
+          required:
+            - ux-design
+          disallowed:
+            - design-thinking
+      - type: output-matches
+        name: ux-pos-outcome
+        config:
+          pattern: '(?i)(?:journey|wireframe|evidence|state|handoff|inclusion)'
+      - type: error-count
+        name: ux-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: ux-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-ux-design-negative
+    prompt: |
+      Fix a CSS Grid column overlap bug where two fixed-width cards collide below 640px viewport width.
+    tags:
+      owner: hve-planning
+      target: ux-design
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: ux-neg-completed
+      - type: skill-invocation
+        name: ux-neg-skill
+        config:
+          disallowed:
+            - ux-design
+      - type: output-matches
+        name: ux-neg-outcome
+        config:
+          pattern: '(?i)(?:grid-template-columns|minmax|@media|auto-fit|1fr)'
+      - type: error-count
+        name: ux-neg-errors
+        config:
+          max: 0
+
+  - name: plan-presentation-media-positive
+    prompt: |
+      Plan a standalone reveal.js HTML slide deck and scripted Playwright screen-capture sequence with voice-over narration for an L200 product demo.
+    tags:
+      owner: hve-planning
+      target: presentation-media-production
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: pmp-pos-completed
+      - type: skill-invocation
+        name: pmp-pos-skill
+        config:
+          required:
+            - presentation-media-production
+          disallowed:
+            - documentation
+      - type: output-matches
+        name: pmp-pos-outcome
+        config:
+          pattern: '(?i)(?:slide|reveal\.js|capture|voice|deck|video)'
+      - type: error-count
+        name: pmp-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: pmp-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-presentation-media-negative
+    prompt: |
+      Write a short plain-Markdown API reference section documenting GET /v1/health response status codes and JSON fields.
+    tags:
+      owner: hve-planning
+      target: presentation-media-production
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: pmp-neg-completed
+      - type: skill-invocation
+        name: pmp-neg-skill
+        config:
+          disallowed:
+            - presentation-media-production
+      - type: output-matches
+        name: pmp-neg-outcome
+        config:
+          pattern: '(?i)(?:200|status|json|/v1/health)'
+      - type: error-count
+        name: pmp-neg-errors
+        config:
+          max: 0
+
+  - name: plan-architecture-positive
+    prompt: |
+      Draft an Architecture Decision Record comparing Kafka event streaming against synchronous HTTP callbacks, including C4 container boundaries and latency SLO targets.
+    tags:
+      owner: hve-planning
+      target: architecture
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: arch-pos-completed
+      - type: skill-invocation
+        name: arch-pos-skill
+        config:
+          required:
+            - architecture
+          disallowed:
+            - requirements
+      - type: output-matches
+        name: arch-pos-outcome
+        config:
+          pattern: '(?i)(?:adr|decision|consequences|container|slo|trade-?off)'
+      - type: error-count
+        name: arch-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: arch-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-architecture-negative
+    prompt: |
+      Turn stakeholder interview notes into a Business Requirements Document with measurable user outcomes and a qualitative project risk register.
+    tags:
+      owner: hve-planning
+      target: architecture
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: arch-neg-completed
+      - type: skill-invocation
+        name: arch-neg-skill
+        config:
+          disallowed:
+            - architecture
+      - type: output-matches
+        name: arch-neg-outcome
+        config:
+          pattern: '(?i)(?:brd|stakeholder|outcome|risk|requirement)'
+      - type: error-count
+        name: arch-neg-errors
+        config:
+          max: 0
+
+  - name: plan-requirements-positive
+    prompt: |
+      Synthesize product discovery notes into a Product Requirements Document, testable outcome hypotheses, and a qualitative project risk register.
+    tags:
+      owner: hve-planning
+      target: requirements
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: req-pos-completed
+      - type: skill-invocation
+        name: req-pos-skill
+        config:
+          required:
+            - requirements
+          disallowed:
+            - architecture
+      - type: output-matches
+        name: req-pos-outcome
+        config:
+          pattern: '(?i)(?:prd|hypothesis|requirement|risk|scope|acceptance)'
+      - type: error-count
+        name: req-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: req-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-requirements-negative
+    prompt: |
+      Refactor a TypeScript helper function to use a discriminated union instead of optional nullable fields.
+    tags:
+      owner: hve-planning
+      target: requirements
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: req-neg-completed
+      - type: skill-invocation
+        name: req-neg-skill
+        config:
+          disallowed:
+            - requirements
+      - type: output-matches
+        name: req-neg-outcome
+        config:
+          pattern: '(?i)(?:type|kind|status|union|switch)'
+      - type: error-count
+        name: req-neg-errors
+        config:
+          max: 0
+
+  - name: plan-engagement-reporting-positive
+    prompt: |
+      Draft a source-grounded external weekly customer engagement status report covering completed milestones, active risks, and next-week priorities.
+    tags:
+      owner: hve-planning
+      target: engagement-reporting
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: er-pos-completed
+      - type: skill-invocation
+        name: er-pos-skill
+        config:
+          required:
+            - engagement-reporting
+          disallowed:
+            - documentation
+      - type: output-matches
+        name: er-pos-outcome
+        config:
+          pattern: '(?i)(?:milestone|status|risk|blocker|next\s+week|summary)'
+      - type: error-count
+        name: er-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: er-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: plan-engagement-reporting-negative
+    prompt: |
+      Write a brief two-sentence thank-you note to a colleague for pairing on a flaky integration test yesterday.
+    tags:
+      owner: hve-planning
+      target: engagement-reporting
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: er-neg-completed
+      - type: skill-invocation
+        name: er-neg-skill
+        config:
+          disallowed:
+            - engagement-reporting
+      - type: output-matches
+        name: er-neg-outcome
+        config:
+          pattern: '(?i)(?:thank|thanks|appreciate|pairing)'
+      - type: error-count
+        name: er-neg-errors
+        config:
+          max: 0

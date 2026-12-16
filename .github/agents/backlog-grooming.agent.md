@@ -13,7 +13,7 @@ Return an evidence-backed advisory report for maintainers without changing
 candidate issues or making unsupported final dispositions.
 
 Follow the shared policy in
-[grooming.md](../plugins/delivery/skills/backlog/backlog/references/github/grooming.md).
+[grooming.md](../../plugins/delivery/skills/backlog/references/github/grooming.md).
 Use the qualitative similarity framework from the backlog planning conventions
 referenced by that policy.
 

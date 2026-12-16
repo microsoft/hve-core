@@ -2,7 +2,7 @@
 title: Extension Scripts
 description: PowerShell scripts for manifest-driven VS Code extension preparation and packaging
 author: HVE Core Team
-ms.date: 2026-09-04
+ms.date: 2026-12-14
 ms.topic: reference
 keywords:
   - powershell
@@ -13,40 +13,58 @@ keywords:
 estimated_reading_time: 5
 ---
 
-This directory contains PowerShell scripts for preparing, packaging, and
-publishing the HVE Core VS Code extension.
+This directory contains PowerShell scripts for preparing, packaging, verifying,
+and publishing the HVE Core VS Code extension.
 
 ## Architecture
 
 The extension packaging pipeline follows the one plugin manifest:
 
-1. `Prepare-Extension.ps1` maps root `plugin.json` to one extension manifest and README
-2. `Package-Extension.ps1` stages tracked contribution files and creates one `.vsix`
-3. `extension-provenance-signer.yml` packages in a `contents: read` job, then transfers
-  the VSIX to a separate privileged attestation job with digest checking
-4. `Resolve-VsixFile.ps1` requires exactly one VSIX for provenance workflows
-5. `Export-AttestationBundle.ps1` writes Sigstore and in-toto sidecars
+1. `Prepare-Extension.ps1` maps root `plugin.json` to one channel-neutral
+   extension manifest and README, generating a VSIX-specific description that
+   omits plugin-only canvases and separates non-user-invocable subagents from
+   user-invocable agents
+2. `Package-Extension.ps1` stages tracked contribution files and explicit
+   shared resources, creates one `.vsix`, and verifies its archive membership
+   through `Test-ExtensionArchiveMembership.ps1` before returning success
+3. `Test-ExtensionArchiveMembership.ps1` independently recomputes expected
+   VSIX files and SHA-256 hashes from the registered core plugins and explicit
+   support files, rejecting experimentation, test, canvas, or unexpected extra
+   entries and comparing Stable and PreRelease archives for parity
+4. `extension-provenance-signer.yml` separates authorization, packaging, and
+   attestation into three jobs (`authorize`, `package`, and `attest`) with
+   fixed-name, digest-checked artifact transfers
+5. `Resolve-VsixFile.ps1` requires exactly one VSIX for provenance workflows
+6. `Export-AttestationBundle.ps1` writes Sigstore and in-toto sidecars
 
-Membership comes from root `plugin.json`. Stable and PreRelease preparation use the same component set. Repository-relative `.github/...` declarations become extension contribution paths without adding plugin-root README or license files.
+Membership comes from root `plugin.json`. Stable and PreRelease preparation use
+the same component set and run without a channel parameter. Only
+`Package-Extension.ps1` accepts `-PreRelease` to pass `--pre-release` to `vsce`.
+Repository-relative `.github/...` declarations become extension contribution
+paths without adding plugin-root README or license files.
 
 ## Scripts
 
 ### `Prepare-Extension.ps1`
 
-Prepares extension contents from root `plugin.json`.
+Prepares channel-neutral extension contents from root `plugin.json`.
 
 Purpose: Gather and filter artifacts for inclusion in the extension package.
 
 #### Features
 
 * Maps agents, prompts, instructions, and skills from plugin manifest membership
+* Writes a VSIX-specific description that omits plugin-only live canvases and
+  distinguishes non-user-invocable subagents (`user-invocable: false`) from
+  user-invocable agents
 * Writes the single `extension/package.json` and `extension/README.md`
-* Produces channel-neutral component membership before packaging
-* Dry-run mode for previewing changes
+* Produces identical channel-neutral component membership for both Stable and
+  PreRelease before packaging
+* Dry-run mode avoids writing `extension/package.json` and `extension/README.md`
 
 #### Parameters
 
-* `-DryRun` (switch) - Preview changes without modifying files
+* `-DryRun` (switch) - Preview resolved counts without writing extension files
 
 #### Usage
 
@@ -54,41 +72,86 @@ Purpose: Gather and filter artifacts for inclusion in the extension package.
 # Prepare channel-neutral extension resources
 ./scripts/extension/Prepare-Extension.ps1
 
-# Dry run to preview
+# Dry run without writing extension/package.json or extension/README.md
 ./scripts/extension/Prepare-Extension.ps1 -DryRun
 ```
 
 ### `Package-Extension.ps1`
 
-Packages the VS Code extension into a `.vsix` file using `vsce`.
+Packages the VS Code extension into a `.vsix` file using `vsce` and verifies
+the produced archive.
 
-Purpose: Produce a distributable extension package from prepared contents.
+Purpose: Produce a verified, distributable extension package from prepared
+contents.
 
 #### Features
 
-* Sets version from parameters or changelog
-* Supports pre-release and dev patch builds
+* Sets version from parameters or manifest
+* Accepts `-PreRelease` to mark the VSIX as a pre-release build (channel
+  selection applies only at packaging, never during preparation)
 * One-identity extension packaging
-* Git-tracked path staging with explicit shared resources
+* Git-tracked path staging with explicit shared resources (`docs/templates` and
+  `scripts/lib/Modules/CIHelpers.psm1`)
 * Repository-pinned `vsce` only, with no installer fallback
-* Dry-run mode for validation
+* Independent post-packaging archive membership and hash verification via
+  `Test-ExtensionArchiveMembership.ps1`
+* Dry-run staging mode that copies tracked files into `extension/` to validate
+  staging, skips `vsce` and VSIX creation, and removes staged directories on
+  exit
 
 #### Parameters
 
 * `-Version` - Explicit version string
 * `-DevPatchNumber` - Development patch number for dev builds
 * `-ChangelogPath` - Path to the changelog file
-* `-PreRelease` (switch) - Mark as pre-release build
-* `-DryRun` (switch) - Preview changes without producing a package
+* `-PreRelease` (switch) - Pass `--pre-release` to `vsce` for a pre-release VSIX
+* `-DryRun` (switch) - Stage and validate tracked inputs, skip `vsce`, and
+  clean up staged directories without producing a `.vsix`
 
 #### Usage
 
 ```powershell
-# Package the extension
+# Package a Stable build
 ./scripts/extension/Package-Extension.ps1
 
-# Package a pre-release build
+# Package a PreRelease build
 ./scripts/extension/Package-Extension.ps1 -PreRelease
+
+# Validate staging without invoking vsce
+./scripts/extension/Package-Extension.ps1 -DryRun
+```
+
+### `Test-ExtensionArchiveMembership.ps1`
+
+Independently verifies an unpacked `.vsix` archive against the repository's
+registered core plugins and explicit shared support files.
+
+Purpose: Prove that a packaged VSIX contains the exact expected component and
+support bytes and no `experimentation`, test, canvas, or unexpected extra
+entries, even when `extension/templates/vsix.vscodeignore` allows broad
+directory globs.
+
+#### Parameters
+
+* `-VsixPath` - Path to the `.vsix` archive to verify
+* `-RepoRoot` - Repository root used to recompute expected tracked inputs
+* `-CompareVsixPath` - Optional second `.vsix` archive for Stable vs PreRelease
+  channel parity verification
+* `-RequireChangelog` (switch) - Require `extension/CHANGELOG.md` in the archive
+
+#### Usage
+
+```powershell
+# Verify one VSIX against the current repository tree
+./scripts/extension/Test-ExtensionArchiveMembership.ps1 `
+  -VsixPath ./extension/hve-core-4.0.0.vsix `
+  -RepoRoot .
+
+# Verify Stable and PreRelease archives carry identical component sets
+./scripts/extension/Test-ExtensionArchiveMembership.ps1 `
+  -VsixPath ./stable/hve-core-4.0.0.vsix `
+  -CompareVsixPath ./prerelease/hve-core-4.1.0.vsix `
+  -RepoRoot .
 ```
 
 ### `Resolve-VsixFile.ps1`
@@ -147,13 +210,24 @@ exact `v<version>` or `prerelease-v<version>` tag invokes
 `extension-provenance-signer.yml` after the producer validates the protected tag,
 source commit, channel branch, committed versions, and exact draft release.
 
-The `extension-provenance-signer.yml` signer path has two separate jobs. Its
-`package` job checks out the immutable tag commit, installs dependencies,
-prepares the complete HVE Core contributions, and packages one `.vsix` with
-only `contents: read`. Its dependent `attest` job has the signing and release
-write scopes, downloads the VSIX and dependency SBOM through fixed-name,
-digest-checked artifact transfers, and never installs dependencies or packages
-the extension. No job both packages and signs.
+The `extension-provenance-signer.yml` signer path separates authorization,
+packaging, and attestation across three jobs:
+
+1. `authorize` runs in the `release-governance` environment, authenticates the
+   Release App principal, validates the exact draft release and channel branch
+   containment, and verifies both active tag rulesets
+   (`release-tags-creation-by-release-app` and `release-tags-immutable`).
+2. `package` depends on `authorize` and holds only `contents: read`. It checks
+   out the immutable tag commit, installs dependencies with `npm ci`, runs
+   channel-neutral `Prepare-Extension.ps1`, packages and verifies one `.vsix`
+   with `Package-Extension.ps1` (passing `-PreRelease` only for PreRelease),
+   generates the per-VSIX and dependency SPDX SBOMs, and uploads a fixed
+   digest-manifested attestation input artifact.
+3. `attest` depends on `authorize` and `package`, holds the signing and
+   attestation write scopes, never checks out source or installs dependencies,
+   downloads the fixed attestation input with digest verification, attests
+   build provenance and both SBOMs, and exports fixed-name Sigstore and in-toto
+   sidecars. No job both packages and signs.
 
 Marketplace workflows do not build another VSIX. They consume only the VSIX
 from the matching published GitHub release after provenance verification.

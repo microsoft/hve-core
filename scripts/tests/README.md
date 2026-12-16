@@ -87,7 +87,7 @@ changed production scripts.
   fetched locally, for example with `git fetch origin <BaseBranch>`)
 * `-FileFilter` - Glob patterns for filtering changed files (defaults to
   `*.ps1`, `*.psm1`)
-* `-SkillsRoot` - Root path for skill scripts (defaults to `.github/skills`; plugin skills live under `.github/plugins/*/skills`)
+* `-SkillsRoot` - Root path for skill scripts (defaults to `.github/skills` and `plugins/*/skills`)
 * `-TestRoot` - Root path for test files (defaults to `scripts/tests`)
 
 The root defaults, the `git diff` path filter and the lookup for directly changed

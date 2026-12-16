@@ -16,7 +16,7 @@ Install `hve-core` for **All**, or install one or more focused plugins if you ne
 > [!CAUTION]
 > HVE Core evolves quickly. Evaluate these assets as adaptable engineering patterns, review changes before adoption, and use the VS Code extension or a pinned clone when reproducible, release-gated source is required. The plugin tracks `main` in both VS Code and Copilot CLI, and `main` has no release gate or release attestation.
 
-Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `.github/plugins/`; All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
+Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `plugins/`, while All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
 
 ## Choose a Plugin
 
@@ -24,19 +24,19 @@ Root `plugin.json` owns complete non-experimental membership and is the only sou
 |------------------------------------------------------------------------------------------------|---------------------------------|
 | All HVE Core workflows (excluding opt-in experimental skills)                                  | `hve-core@hve-core`             |
 | [RPI, HVE Builder, HVE Setup, code review, and canvases](hve-base)                             | `hve-base@hve-core`             |
-| [Git workflows, backlogs, documentation, investigation, and coding standards](hve-delivery)    | `hve-delivery@hve-core`         |
+| [Git workflows, backlogs, documentation, and investigation](hve-delivery)                      | `hve-delivery@hve-core`         |
 | [Requirements, architecture, Design Thinking, UX, data, reporting, and media](hve-planning)    | `hve-planning@hve-core`         |
 | [Security, supply chain/VEX, privacy, Responsible AI, and accessibility](hve-trust-and-safety) | `hve-trust-and-safety@hve-core` |
 | [Opt-in experimental skills (Mural, OTel, Caveman, Demo Setup)](hve-experimentation)           | `hve-experimentation@hve-core`  |
 
-Use **All or focused plugins**, not both (except opt-in `hve-experimentation`, which can pair with either). Copilot CLI keeps independent installations. With All and a core focused plugin installed together, the same skill can appear twice and a bare invocation can be ambiguous. A qualified name such as `hve-base:rpi` selects the intended one.
+Use **All or core focused plugins**, not both. Opt-in `hve-experimentation` is excluded from All and can coexist with either All or core focused plugins. Copilot CLI keeps independent installations. With All and a core focused plugin installed together, the same skill can appear twice and a bare invocation can be ambiguous. A qualified name such as `hve-base:rpi` selects the intended one.
 
 The VS Code extension's Stable and PreRelease channels contain the same complete agents, instructions,
 and skills. Channel selection changes source ownership, cadence, version,
 release assurance, and VS Code Marketplace behavior, not membership. Canvases
-ship only in the Copilot plugin; the VSIX has no canvas contribution point.
+ship only in the Copilot plugin, because the VSIX has no canvas contribution point.
 
-The plugin has one registration, `microsoft/hve-core`, which tracks `main` in both VS Code and Copilot CLI; there are no PreRelease or Stable plugin channels. The extension's PreRelease follows a reviewed promotion from `main` to `release/prerelease`, and Stable follows a reviewed promotion from `release/prerelease` to `release/stable`.
+The plugin has one registration, `microsoft/hve-core`, which tracks `main` in both VS Code and Copilot CLI. There are no PreRelease or Stable plugin channels. The extension's PreRelease follows a reviewed promotion from `main` to `release/prerelease`, and Stable follows a reviewed promotion from `release/prerelease` to `release/stable`.
 
 Release workflows package one VSIX from an exact release tag and bind it to its source SHA with SPDX and provenance attestations. Stable also publishes OpenVEX.
 
@@ -59,16 +59,16 @@ The full repository-relative path inventory remains machine-readable in root `pl
 
 ## Component Inventory
 
-The source conventions below are relative to `.github/` for All-only components or `.github/plugins/<topic>/` for a focused topic.
+The source conventions below are relative to `plugins/<topic>/` for a focused topic.
 
-| Component kind    | Manifest field | Source convention                                   |
-|-------------------|----------------|-----------------------------------------------------|
-| Agents            | `agents`       | `agents/<collection>/**/*.agent.md`                 |
-| Instructions      | `rules`        | `instructions/<collection>/**/*.instructions.md`    |
-| Skills            | `skills`       | `skills/<collection>/<skill>/SKILL.md`              |
-| Canvas extensions | `extensions`   | `extensions/<collection>/<extension>/extension.mjs` |
+| Component kind    | Manifest field | Source convention                      |
+|-------------------|----------------|----------------------------------------|
+| Agents            | `agents`       | `agents/<name>.agent.md`               |
+| Instructions      | `rules`        | `instructions/<name>.instructions.md`  |
+| Skills            | `skills`       | `skills/<skill>/SKILL.md`              |
+| Canvas extensions | `extensions`   | `extensions/<extension>/extension.mjs` |
 
-The `commands` field is empty. The Copilot harness does not load prompt files, so HVE Core ships none, and its slash commands are user-invocable skills. The `extensions` field lists package folders, such as `.github/plugins/base/extensions/hve-core`, and the host loads each extension folder inside them.
+The `commands` field is empty. The Copilot harness does not load prompt files, so HVE Core ships none, and its slash commands are user-invocable skills. The `extensions` field lists the extension root folder, such as `plugins/base/extensions`, and the host loads each extension folder inside it.
 
 ### Canvases
 
@@ -85,7 +85,7 @@ The [RPI Workflow Canvas](../rpi/rpi-workflow-canvas) guide shows how to use it,
 
 Canvases are an experimental Copilot feature. They render in the GitHub Copilot app, in the Copilot CLI with experimental extensions turned on, and in VS Code when `chat.canvases.enabled` is on for a Copilot harness session.
 Ask the agent to open a canvas by name, or open it from the host's canvas list.
-See the [Session Log README](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/extensions/hve-core/session-log/README.md), the [RPI Workflow README](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/extensions/hve-core/rpi-workflow/README.md), and the [Code Review README](https://github.com/microsoft/hve-core/blob/main/.github/plugins/base/extensions/hve-core/code-review/README.md) for actions, data, and privacy details.
+See the [Session Log README](https://github.com/microsoft/hve-core/blob/main/plugins/base/extensions/session-log/README.md), the [RPI Workflow README](https://github.com/microsoft/hve-core/blob/main/plugins/base/extensions/rpi-workflow/README.md), and the [Code Review canvas guide](../agents/code-review/canvas) for actions, data, and privacy details.
 
 ### Capability Areas
 
@@ -93,7 +93,8 @@ The complete plugin includes:
 
 * RPI lifecycle coordination, research, planning, implementation, review, and walkthroughs
 * HVE Builder authoring, review, validation, and Vally conformance support
-* Coding standards and code review for multiple languages and infrastructure formats, including contract-focused TypeScript documentation comments
+* Code review for pull requests, branches, commits, local changes, and selected code backed by one immutable snapshot and the Code Review canvas
+* Eight distributable workflow and governance instructions (`copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`, `writing-style`, `telemetry-overlay`, and `vex-standards`)
 * Security, TM7 threat-model generation, supply-chain security, privacy, accessibility, and Responsible AI planning and review
 * Outcome hypotheses, business requirements, product requirements, architecture decisions, performance, proposal and RFP responses, and backlog workflows
 * Azure DevOps, GitHub, GitLab, and Jira integrations
@@ -109,9 +110,9 @@ The complete plugin includes:
 
 ### Membership Policy
 
-`npm run plugin:sync` includes tracked package-scoped agents, instructions, skills, and canvas extensions under `.github/plugins/<topic>/` (excluding opt-in plugins such as `hve-experimentation` from root `plugin.json` and the VSIX).
-A skill is included when `<plugin>/skills/<collection>/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier.
-Extension package containers under `.github/plugins/<topic>/extensions/<package>` are included when a tracked `extension.mjs` exists.
+`npm run plugin:sync` includes tracked package-scoped agents, instructions, skills, and canvas extensions under `plugins/<topic>/` (excluding opt-in plugins such as `hve-experimentation` from root `plugin.json` and the VSIX).
+A skill is included when `plugins/<topic>/skills/<skill>/SKILL.md` is tracked and its top-level license has no noncommercial qualifier.
+The `plugins/<topic>/extensions` root is included when any tracked `plugins/<topic>/extensions/<extension>/extension.mjs` exists.
 
 Extension folders placed directly under `.github/extensions/` are repository-only project extensions and stay out of the plugin.
 

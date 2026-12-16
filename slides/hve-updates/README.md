@@ -1,7 +1,7 @@
 ---
 title: HVE Core updates deck
 description: Interactive HTML presentation of HVE Core changes from April to October 2026.
-ms.date: 2026-12-13
+ms.date: 2026-12-14
 ---
 
 ## Build and present
@@ -36,7 +36,7 @@ Diagram descriptions expose node meanings and relationships as text.
 
 ## Create or update decks
 
-Use the [Presentation Media Production skill](../../.github/plugins/planning/skills/media/presentation-media-production/SKILL.md)
+Use the [Presentation Media Production skill](../../plugins/planning/skills/presentation-media-production/SKILL.md)
 to update this presentation or create another HVE-related deck under `slides/`.
 It covers source research, slide writing, visual examples, editing, validation
 and local sharing. The same skill is packaged for plugin/VSIX users and supports
@@ -104,7 +104,7 @@ Run `npm run slides:check` from the repository root to verify source-to-bundle p
 without rewriting the committed HTML. It fails on missing, stale, or orphaned bundles.
 
 The source build uses the repository's canonical bundler under
-`.github/plugins/planning/skills/media/presentation-media-production/templates/deck/`. Keep the checkout available when rebuilding;
+`plugins/planning/skills/presentation-media-production/templates/deck/`. Keep the checkout available when rebuilding;
 `bundle.mjs` in this deck is a thin wrapper around that implementation. The generated
 HTML remains independent of the repository and skill files.
 

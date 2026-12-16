@@ -2,7 +2,7 @@
 title: Contributing
 description: Guidelines for contributing code, documentation, and improvements to the HVE Core project
 author: HVE Core Team
-ms.date: 2026-12-07
+ms.date: 2026-12-14
 ms.topic: guide
 keywords:
   - contributing
@@ -280,9 +280,8 @@ Before contributing AI artifacts, review these resources:
 
 ### Quick Reference
 
-* Agents directory: [`.github/agents/`](./.github/agents/)
-* Instructions directory: [`.github/instructions/`](./.github/instructions/)
-* Skills directory: [`.github/skills/`](./.github/skills/)
+* Distributable plugins directory: [`plugins/`](./plugins/) (`plugins/<pkg>/{agents,instructions,skills,extensions}/`)
+* Repository-maintainer-only directories: [`.github/agents/`](./.github/agents/), [`.github/instructions/`](./.github/instructions/), [`.github/skills/`](./.github/skills/)
 
 ## Dependabot Pull Requests
 
@@ -354,7 +353,7 @@ See [VS Code Workspace Settings](./.vscode/README.md#live-local-plugin-testing) 
 
 ### Coding Conventions
 
-* Follow the markdown style guide defined in `.github/instructions/hve-core/markdown.instructions.md`
+* Follow the markdown style guide defined in `plugins/delivery/instructions/markdown.instructions.md`
 * Use consistent formatting as enforced by markdownlint
 * Run spell checking before committing changes
 * Format tables using the markdown-table-formatter tool
@@ -383,7 +382,7 @@ CI reports coverage at an 18% informational baseline; focus on meaningful covera
 | Naming    | `*.Tests.ps1` suffix matching source script name      |
 | Framework | Pester 6.x                                            |
 
-Skill scripts use a different test location. Skill tests are co-located inside each skill directory at `.github/skills/<skill-name>/tests/` rather than mirrored under `scripts/tests/`. See [Skills Guide](./docs/contributing/skills.md#unit-testing-requirements) for details.
+Skill scripts use a different test location. Skill tests are co-located inside each skill directory at `plugins/<pkg>/skills/<skill-name>/tests/` (or `.github/skills/<skill-name>/tests/` for repository-only skills) rather than mirrored under `scripts/tests/`. See [Skills Guide](./docs/contributing/skills.md#unit-testing-requirements) for details.
 
 Minimal example:
 
@@ -409,7 +408,7 @@ This project uses [release-please](https://github.com/googleapis/release-please)
 
 ### How Releases Work
 
-1. Commit to `main` with Conventional Commits (see the [commit message conventions](./.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md)).
+1. Commit to `main` with Conventional Commits (see the [commit message conventions](./plugins/delivery/skills/git-workflow/references/commit-message.md)).
 2. Review and merge the `main` to `release/prerelease` promotion PR. This creates no tag.
 3. Review and merge release-please's managed PreRelease PR. Its merge creates `prerelease-v<version>`, packages and attests one VSIX, and publishes the prerelease.
 4. Review and merge the `release/prerelease` to `release/stable` promotion PR, then the managed Stable PR. The managed merge creates `v<version>`, packages and attests one VSIX, publishes Stable OpenVEX, and publishes the release.
@@ -438,7 +437,7 @@ git commit -m "feat!: redesign skill folder structure
 BREAKING CHANGE: skills now require a category frontmatter field"
 ```
 
-For complete commit message format requirements, see the [commit message conventions](./.github/plugins/delivery/skills/git/git-workflow/references/commit-message.md) in the `git-workflow` skill.
+For complete commit message format requirements, see the [commit message conventions](./plugins/delivery/skills/git-workflow/references/commit-message.md) in the `git-workflow` skill.
 
 For complete release process documentation including extension publishing, maturity lifecycle, and detailed version calculation workflows, see the [Release Process Guide](./docs/contributing/release-process.md).
 

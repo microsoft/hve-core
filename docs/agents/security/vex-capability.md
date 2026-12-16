@@ -3,7 +3,7 @@ title: VEX Capability
 description: HVE Core's VEX capability - triage dependency vulnerabilities and draft OpenVEX documents via the SSSC Reviewer, SSSC Planner, and the vex skill
 sidebar_position: 10
 author: Microsoft
-ms.date: 2026-11-18
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - VEX
@@ -19,16 +19,14 @@ tags:
 estimated_reading_time: 7
 ---
 
-HVE Core delivers VEX (Vulnerability Exploitability eXchange) as a capability split across the
-**SSSC Reviewer** (assesses evidence and drafts OpenVEX statements), the **SSSC Planner** (plans
-standing up VEX in a target project as a backlog for the Task-* implementors), the
-[`vex` skill](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/security/vex/SKILL.md)
-(OpenVEX v0.2.0 specification reference plus implement and review playbooks), and the
-`vex-detect` / `vex-draft` workflows (automated detection and drafting). Together they turn scanner
+HVE Core delivers VEX (Vulnerability Exploitability eXchange) through the consolidated
+[`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/SKILL.md)
+(`mode=vex`, dispatching `CVE Reachability Assessor` and `Security Finding Verifier`) and the
+`vex-detect` and `vex-draft` workflows (automated detection and drafting). Together they turn scanner
 noise into accountable answers: scanning dependencies for known vulnerabilities, enriching each from
 public advisory sources, analyzing whether the vulnerable code is reachable in HVE Core, and drafting
-an [OpenVEX](https://openvex.dev/) document plus a human-readable triage report. The tooling drafts;
-a human reviews and merges. The merge-commit author is the accountable author of record, never the AI.
+an [OpenVEX](https://openvex.dev/) document plus a human-readable triage report. The tooling drafts,
+and a human reviews and merges. The merge-commit author is the accountable author of record, never the AI.
 
 > [!CAUTION]
 > This capability is an assistive tool. It drafts VEX status determinations for human review and does not replace professional security assessment, penetration testing, or qualified human judgment. Every status it drafts, especially `not_affected`, must be independently validated by a CODEOWNERS-required reviewer before the OpenVEX document is merged or published.
@@ -43,7 +41,7 @@ a human reviews and merges. The merge-commit author is the accountable author of
 
 ## How It Works
 
-The `vex-draft` workflow (via the SSSC Reviewer VEX assessment capability) runs a four-phase pipeline and can delegate per-CVE exploitability analysis to the `CVE Analyzer` subagent:
+The `vex-draft` workflow (and `/supply-chain mode=vex`) runs a four-phase pipeline and delegates per-CVE exploitability analysis to the read-only `CVE Reachability Assessor` subagent:
 
 ```mermaid
 flowchart LR
@@ -56,13 +54,13 @@ flowchart LR
 ```
 
 1. **Scan** the dependency set with Trivy (Mode 1) or read an existing scan report (Mode 2).
-2. **Enrich** each finding from public sources. Because each source is keyed by a different identifier, the agent collects every alias and queries each source by the id it uses: the GitHub Advisory Database and OSV.dev by the `GHSA-`/`PYSEC-` id, NVD by the `CVE-` id. It falls back across aliases until a source resolves.
-3. **Analyze** reachability for each CVE through the `CVE Analyzer` subagent, tracing the import path, confirming dead code, or identifying a mitigation, with file and line citations as evidence.
+2. **Enrich** each finding from public sources. Because each source is keyed by a different identifier, the workflow collects every alias and queries each source by the id it uses: the GitHub Advisory Database and OSV.dev by the `GHSA-` or `PYSEC-` id, and NVD by the `CVE-` id. It falls back across aliases until a source resolves.
+3. **Analyze** reachability for each CVE through the `CVE Reachability Assessor` subagent, tracing the import path, confirming dead code, or identifying a mitigation, with file and line citations as evidence.
 4. **Draft** the OpenVEX document and a triage report, applying the document mutation contract (version bump, timestamps, preserve unrelated statements).
 
 ## Usage
 
-Select the **SSSC Reviewer** agent and describe one of two request shapes. The SSSC Reviewer runs only when you select it, so another agent can prepare a handoff for either request, which you then run with the SSSC Reviewer.
+Invoke `/supply-chain mode=vex` (or `/hve-core:supply-chain mode=vex` in VS Code) and describe one of two request shapes:
 
 ### Full pipeline scan (Mode 1)
 
@@ -100,7 +98,7 @@ The agent classifies each finding into a confidence band, and each band constrai
 | High                           | Vulnerable symbol on a reachable path    | `affected` with a remediation note                          |
 | Medium / Low / Vendor-disputed | Reachability ambiguous or undeterminable | `under_investigation` only                                  |
 
-The authoritative routing rules and forbidden-transition list live in the agent and the `vex` skill; see the [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/.github/plugins/sdlc-security/skills/security/vex/references/vex-generation.md).
+The authoritative routing rules and forbidden-transition list live in the `supply-chain` skill. See the [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/references/vex/vex-generation.md).
 
 ## Output
 
