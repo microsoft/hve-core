@@ -14,9 +14,11 @@ BeforeAll {
 
     # Suppress console output and enable CI helper assertions.
     Mock Write-Host {}
+    Mock Write-Warning {}
     Mock Write-CIAnnotation {}
     Mock Write-CIStepSummary {}
     Mock Write-Host {} -ModuleName SecurityHelpers
+    Mock Write-Warning {} -ModuleName SecurityHelpers
     Mock Write-CIAnnotation {} -ModuleName SecurityHelpers
     Mock Write-CIStepSummary {} -ModuleName SecurityHelpers
 }

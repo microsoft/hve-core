@@ -710,13 +710,17 @@ Describe 'Read-WatchState and Write-WatchState' -Tag 'Unit' {
     It 'ignores a state file with an unknown schema version' {
         $path = Join-Path $TestDrive 'future-state.json'
         Set-Content -LiteralPath $path -Value '{"schemaVersion":2,"verified":{"3.4.0":{}}}' -Encoding utf8
+        Mock Write-Warning {}
         (Read-WatchState -Path $path).Count | Should -Be 0
+        Should -Invoke Write-Warning -Times 1 -Exactly
     }
 
     It 'ignores a state file whose schema version is not an integer' {
         $path = Join-Path $TestDrive 'string-schema-state.json'
         Set-Content -LiteralPath $path -Value '{"schemaVersion":"1","verified":{}}' -Encoding utf8
+        Mock Write-Warning {}
         (Read-WatchState -Path $path).Count | Should -Be 0
+        Should -Invoke Write-Warning -Times 1 -Exactly
     }
 
     It 'ignores a null state root without indexing it' {
@@ -994,10 +998,12 @@ Describe 'Invoke-MarketplaceReleaseWatch' -Tag 'Unit' {
         $record['method'] = 'direct'
         Write-WatchState -Path $script:StatePath -Verified @{ '3.4.0' = $record }
         $script:GalleryPayload = New-GalleryPayload -Versions @($version)
+        Mock Write-Warning {}
 
         $result = Invoke-Watch
 
         $result.Outcomes[0].Outcome | Should -Be 'verified'
+        Should -Invoke Write-Warning -Times 1 -Exactly
         Should -Invoke Save-MarketplacePackage -Times 1 -Exactly
         Should -Invoke Test-PackageAttestation -Times 1 -Exactly
     }

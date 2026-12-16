@@ -4,24 +4,64 @@
 
 # Discovery-time capability probe: the Bash parity fixtures execute the real
 # component-copy.sh, which requires Bash 4+ (associative arrays) and jq. On
-# Windows `bash` may resolve to the WSL launcher in System32; macOS ships
-# Bash 3.2 at /bin/bash.
-$script:BashCommand = Get-Command bash -ErrorAction SilentlyContinue
-if ($IsWindows -and $script:BashCommand -and
-    $script:BashCommand.Source -eq (Join-Path $env:SystemRoot 'System32/bash.exe')) {
-    $script:BashCommand = $null
+# Windows `bash` may resolve to the WSL launcher in System32, and macOS ships
+# Bash 3.2 at /bin/bash while Homebrew installs Bash 5 under /opt/homebrew/bin.
+$script:BashExecutable = $null
+$script:BashCandidates = [System.Collections.Generic.List[string]]::new()
+foreach ($cmd in @(Get-Command bash -CommandType Application -All -ErrorAction SilentlyContinue)) {
+    if ($IsWindows -and $cmd.Source -eq (Join-Path $env:SystemRoot 'System32/bash.exe')) {
+        continue
+    }
+    if (-not $script:BashCandidates.Contains($cmd.Source)) {
+        $script:BashCandidates.Add($cmd.Source)
+    }
 }
-$script:BashMajorVersion = if ($script:BashCommand) {
-    $ver = (& $script:BashCommand.Source -c 'echo ${BASH_VERSINFO[0]}' 2>$null | Out-String).Trim()
-    if ($ver -match '^\d+$') { [int]$ver } else { 0 }
-} else { 0 }
-$script:BashAvailable = ($script:BashMajorVersion -ge 4) -and [bool](Get-Command jq -ErrorAction SilentlyContinue)
+if (-not $IsWindows) {
+    foreach ($candidate in @('/opt/homebrew/bin/bash', '/usr/local/bin/bash', '/bin/bash')) {
+        if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and -not $script:BashCandidates.Contains($candidate)) {
+            $script:BashCandidates.Add($candidate)
+        }
+    }
+}
+foreach ($candidate in $script:BashCandidates) {
+    $ver = (& $candidate -c 'echo ${BASH_VERSINFO[0]}' 2>$null | Out-String).Trim()
+    if ($ver -match '^\d+$' -and [int]$ver -ge 4) {
+        $script:BashExecutable = $candidate
+        break
+    }
+}
+$script:BashAvailable = ($null -ne $script:BashExecutable) -and [bool](Get-Command jq -ErrorAction SilentlyContinue)
 
 BeforeAll {
     $script:PowerShellScript = (Resolve-Path (Join-Path $PSScriptRoot '../scripts/component-copy.ps1')).Path
     $script:BashScript = (Resolve-Path (Join-Path $PSScriptRoot '../scripts/component-copy.sh')).Path
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
     $script:FixtureCounter = 0
+
+    $script:BashExecutable = $null
+    $bashCandidates = [System.Collections.Generic.List[string]]::new()
+    foreach ($cmd in @(Get-Command bash -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        if ($IsWindows -and $cmd.Source -eq (Join-Path $env:SystemRoot 'System32/bash.exe')) {
+            continue
+        }
+        if (-not $bashCandidates.Contains($cmd.Source)) {
+            $bashCandidates.Add($cmd.Source)
+        }
+    }
+    if (-not $IsWindows) {
+        foreach ($candidate in @('/opt/homebrew/bin/bash', '/usr/local/bin/bash', '/bin/bash')) {
+            if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and -not $bashCandidates.Contains($candidate)) {
+                $bashCandidates.Add($candidate)
+            }
+        }
+    }
+    foreach ($candidate in $bashCandidates) {
+        $ver = (& $candidate -c 'echo ${BASH_VERSINFO[0]}' 2>$null | Out-String).Trim()
+        if ($ver -match '^\d+$' -and [int]$ver -ge 4) {
+            $script:BashExecutable = $candidate
+            break
+        }
+    }
 
     function script:New-ComponentCopyFixture {
         param([string]$Version = '3.3.106')
@@ -136,7 +176,7 @@ BeforeAll {
             [System.Environment]::SetEnvironmentVariable($key, $Environment[$key])
         }
         try {
-            $output = & bash $script:BashScript $Fixture.Source $Fixture.Target $SelectionName @Component 2>&1 | Out-String
+            $output = & $script:BashExecutable $script:BashScript $Fixture.Source $Fixture.Target $SelectionName @Component 2>&1 | Out-String
         }
         finally {
             foreach ($key in $Environment.Keys) { [System.Environment]::SetEnvironmentVariable($key, $saved[$key]) }
@@ -183,6 +223,54 @@ BeforeAll {
             }
         }
         return [string[]]@($components | Sort-Object -Unique)
+    }
+
+    function script:Get-ExpectedProductionTargetFiles {
+        $manifest = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'plugin.json') -Raw |
+            ConvertFrom-Json
+        $excludedSkillPath = '(^|/)(tests|\.venv|\.hypothesis|node_modules|__pycache__|\.ruff_cache|\.pytest_cache|\.git)(/|$)|(^|/)\.env(\..+)?$|(^|/)(\.DS_Store|Thumbs\.db)$|\.pyc$'
+        $fieldMap = @{
+            agents   = @{ SourceDir = 'agents/'; TargetRoot = '.github/agents' }
+            commands = @{ SourceDir = 'prompts/'; TargetRoot = '.github/prompts' }
+            rules    = @{ SourceDir = 'instructions/'; TargetRoot = '.github/instructions' }
+            skills   = @{ SourceDir = 'skills/'; TargetRoot = '.github/skills' }
+        }
+        $expected = [System.Collections.Generic.List[string]]::new()
+        foreach ($field in @('agents', 'commands', 'rules', 'skills')) {
+            $spec = $fieldMap[$field]
+            foreach ($source in @($manifest.$field)) {
+                $sourceRelative = [string]$source
+                $relative = [regex]::Replace($sourceRelative, '^plugins/[^/]+/' + [regex]::Escape($spec.SourceDir), '')
+                $targetRelative = "$($spec.TargetRoot)/$relative"
+                if ($field -eq 'skills') {
+                    $sourceFull = Join-Path $script:RepoRoot $sourceRelative
+                    $trackedOutput = & git -C $script:RepoRoot ls-files -z -- $sourceRelative 2>$null
+                    $trackedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                    foreach ($entry in (($trackedOutput -join '') -split "`0")) {
+                        if (-not [string]::IsNullOrEmpty($entry)) {
+                            [void]$trackedSet.Add($entry.Replace('\', '/'))
+                        }
+                    }
+                    foreach ($item in @(Get-ChildItem -LiteralPath $sourceFull -Recurse -File -Force |
+                            Where-Object { -not ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) })) {
+                        $itemRelative = $item.FullName.Substring($script:RepoRoot.Length).Replace('\', '/').TrimStart('/')
+                        if ($trackedSet.Count -gt 0 -and -not $trackedSet.Contains($itemRelative)) {
+                            continue
+                        }
+                        $withinSkill = $item.FullName.Substring($sourceFull.Length).Replace('\', '/').TrimStart('/')
+                        $targetFile = "$targetRelative/$withinSkill"
+                        if ($targetFile -match $excludedSkillPath) {
+                            continue
+                        }
+                        $expected.Add($targetFile)
+                    }
+                }
+                else {
+                    $expected.Add($targetRelative)
+                }
+            }
+        }
+        return [string[]]@($expected | Sort-Object -Unique)
     }
 }
 
@@ -685,20 +773,77 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
             Should -Be @($script:ProductionSelection | Sort-Object) -Because 'Bash must install exactly the selected components regardless of emitted order'
     }
 
+    It 'Streams Bash tracking manifests larger than Linux 128 KiB ARG_MAX via jq --slurpfile' `
+        -Skip:(-not $script:BashAvailable) {
+        $fixture = New-ComponentCopyFixture -Version '3.3.106'
+        $preservedEntries = [ordered]@{}
+        $segment = 'a' * 150
+        $longPrefix = '.github/skills/preexisting/' + ((1..22 | ForEach-Object { $segment }) -join '/')
+        $preservedCount = 40
+        $fakeSha = '0' * 64
+        for ($i = 1; $i -le $preservedCount; $i++) {
+            $pathKey = "$longPrefix/entry-$('{0:D4}' -f $i).md"
+            $preservedEntries[$pathKey] = [ordered]@{
+                component = 'skills/preexisting'
+                kind      = 'skill'
+                maturity  = 'stable'
+                version   = '3.3.106'
+                sha256    = $fakeSha
+                status    = 'managed'
+            }
+        }
+        $seedManifest = [ordered]@{
+            schemaVersion = 2
+            source        = 'microsoft/hve-core'
+            version       = '3.3.106'
+            installed     = '2026-12-15T00:00:00Z'
+            selection     = [ordered]@{
+                profile    = 'custom'
+                components = @('skills/preexisting')
+            }
+            files         = $preservedEntries
+        }
+        $seedManifest | ConvertTo-Json -Depth 10 -Compress |
+            Set-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -NoNewline
+
+        $output = Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'argmax' -Component @('agents/rpi-agent.md')
+        $LASTEXITCODE | Should -Be 0 -Because $output
+
+        $manifest = Get-TrackingManifest -Fixture $fixture
+        @($manifest.files.Keys) | Should -HaveCount ($preservedCount + 1)
+        $manifest.files.ContainsKey('.github/agents/rpi-agent.agent.md') | Should -BeTrue
+        $serializedBytes = [System.Text.Encoding]::UTF8.GetByteCount(($manifest.files | ConvertTo-Json -Depth 6 -Compress))
+        $serializedBytes | Should -BeGreaterThan 131072 -Because 'serialized files map must exceed Linux 128 KiB single-argument limit'
+
+        $manifestBefore = Get-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -Raw
+        $replayOutput = Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'argmax' -Component @('agents/rpi-agent.md')
+        $LASTEXITCODE | Should -Be 0 -Because $replayOutput
+        $replayOutput | Should -Match 'Already up to date \(no changes\)'
+        Get-Content -LiteralPath (Join-Path $fixture.Target '.hve-tracking.json') -Raw |
+            Should -BeExactly $manifestBefore
+    }
+}
+
+Describe 'component-copy full production manifest integration' -Tag 'Integration' {
+    BeforeAll {
+        $script:FullProductionSelection = @(Get-ProductionComponentSelection)
+        $script:ExpectedProductionFiles = @(Get-ExpectedProductionTargetFiles)
+    }
+
     It 'Copies and idempotently replays the full production manifest with PowerShell' {
-        $selection = @(Get-ProductionComponentSelection)
         $target = Join-Path $TestDrive 'production-all-powershell'
         New-Item -ItemType Directory -Path $target -Force | Out-Null
         $fixture = [pscustomobject]@{ Source = $script:RepoRoot; Target = $target }
 
-        $selection | Should -HaveCount 37
-        Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection | Out-Null
+        $script:FullProductionSelection.Count | Should -BeGreaterThan 0
+        $script:ExpectedProductionFiles.Count | Should -BeGreaterThan 0
+        Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $script:FullProductionSelection | Out-Null
         $manifest = Get-TrackingManifest -Fixture $fixture
-        @($manifest.files.Keys) | Should -HaveCount 888
-        @($manifest.selection.components | Sort-Object) | Should -Be $selection
+        @($manifest.files.Keys | Sort-Object) | Should -Be $script:ExpectedProductionFiles
+        @($manifest.selection.components | Sort-Object) | Should -Be $script:FullProductionSelection
 
         $manifestBefore = Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw
-        $output = Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection
+        $output = Invoke-ComponentCopy -Fixture $fixture -SelectionName 'all' -Component $script:FullProductionSelection
         $output | Should -Match 'Already up to date \(no changes\)'
         Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw |
             Should -BeExactly $manifestBefore
@@ -706,19 +851,18 @@ Describe 'component-copy production manifest selection' -Tag 'Unit' {
 
     It 'Copies and idempotently replays the full production manifest with Bash' `
         -Skip:(-not $script:BashAvailable) {
-        $selection = @(Get-ProductionComponentSelection)
         $target = Join-Path $TestDrive 'production-all-bash'
         New-Item -ItemType Directory -Path $target -Force | Out-Null
         $fixture = [pscustomobject]@{ Source = $script:RepoRoot; Target = $target }
 
-        Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection | Out-Null
+        Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $script:FullProductionSelection | Out-Null
         $LASTEXITCODE | Should -Be 0
         $manifest = Get-TrackingManifest -Fixture $fixture
-        @($manifest.files.Keys) | Should -HaveCount 888
-        @($manifest.selection.components | Sort-Object) | Should -Be $selection
+        @($manifest.files.Keys | Sort-Object) | Should -Be $script:ExpectedProductionFiles
+        @($manifest.selection.components | Sort-Object) | Should -Be $script:FullProductionSelection
 
         $manifestBefore = Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw
-        $output = Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $selection
+        $output = Invoke-BashComponentCopy -Fixture $fixture -SelectionName 'all' -Component $script:FullProductionSelection
         $LASTEXITCODE | Should -Be 0 -Because $output
         $output | Should -Match 'Already up to date \(no changes\)'
         Get-Content -LiteralPath (Join-Path $target '.hve-tracking.json') -Raw |
