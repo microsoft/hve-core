@@ -2,7 +2,7 @@
 title: Release Process
 description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
 sidebar_position: 9
-ms.date: 2026-10-31
+ms.date: 2026-12-15
 ms.topic: how-to
 author: WilliamBerryiii
 keywords:
@@ -84,12 +84,21 @@ requests carry only reviewed content:
 * Promotion pull requests that the preparation workflows generate carry `main`
   content, and every change to `main` merged through a reviewed pull request
   that passed the required checks of its time. Since 2026-10-04 that is
-  `PR Validation Success`, re-run in the merge queue. The preparation
-  workflows stop when merging `main` or the selected tag conflicts outside
-  the release-owned files: `CHANGELOG.md`, the channel release-please config
-  and manifest, the version fields, `plugin.json`, and
-  `.github/plugin/marketplace.json`. The workflow restores or writes those
-  files itself.
+  `PR Validation Success`, re-run in the merge queue. Both preparation
+  workflows run `Merge-ReleasePromotion.ps1` and stop on any conflict outside
+  the eight exact release-owned files (`CHANGELOG.md`, the channel
+  release-please config and manifest, `package.json`, `package-lock.json`,
+  `extension/templates/package.template.json`, `plugin.json`, and
+  `.github/plugin/marketplace.json`) unless the conflict is in a focused plugin
+  manifest (`plugins/<pkg>/plugin.json`) whose previous promotion copy
+  differs from its own previous source strictly in its top-level `version`
+  field and whose resulting membership or deletion is confirmed by the selected
+  source's `.github/plugin/marketplace.json`. Any unrelated content conflict,
+  unknown plugin owner, or moved head aborts the refresh. After version
+  normalization and `Sync-PluginManifest.ps1 -Check`,
+  `Assert-ReleasePromotionParity.ps1` verifies exact tree parity against the
+  selected source outside those release-owned files and version-only focused
+  manifests, and the workflow stages only those exact paths.
 * Managed release pull requests that release-please opens carry release-please
   and version synchronization output.
 * Every hop needs a human approval of the latest push, and auto-merge is never
@@ -97,7 +106,9 @@ requests carry only reviewed content:
 * After each merge, `release-prerelease.yml` and `release-stable-publish.yml`
   revalidate the merged head identity and release intent before release-please
   can create a tag, and `release-vsix-publish.yml` proves the tag, source
-  commit, channel branch, and committed release state before packaging.
+  commit, channel branch, and committed release state (including both
+  top-level `.version` and `packages[""].version` in `package-lock.json`)
+  before packaging.
 
 These properties describe workflow-generated pull requests; they are not
 enforced on content. No ruleset restricts who can push to a
@@ -175,7 +186,11 @@ flowchart TD
 ### Stable Flow
 
 1. A published PreRelease event runs `Stable Release Preparation`. A recovery
-    dispatch must provide the published `prerelease-v<version>` tag.
+    dispatch must provide the published `prerelease-v<version>` tag. A
+    dispatch may also set `target-major` to start a new major line; the
+    promotion then proposes `<target-major>.0.0`. The first Stable release
+    uses the one-time bootstrap in
+    [Starting the Release Channels](#starting-the-release-channels) instead.
 2. The workflow derives a promotion head from the validated source tag,
     refreshes it from `release/stable`, validates the published source tag,
     version, and branch ancestry, and merges only that tag commit. It restores
@@ -209,17 +224,69 @@ Published channels do not synchronize release metadata or changelog history to
 
 ### Packaging and Verification Boundary
 
-`extension-provenance-signer.yml` provides the signer path and separates packaging
-from signing. Its `package` job installs dependencies and builds the VSIX with
-only `contents: read`. Its dependent privileged `attest` job receives the
-fixed-name VSIX and dependency SBOM through digest-checked transfers. It never
-installs dependencies or packages the extension. No job both packages and
-signs.
+`extension-provenance-signer.yml` provides the signer path and separates
+authorization, packaging, and attestation across three jobs:
 
-`release-vsix-publish.yml` sets `cache-mode: none`, so the post-tag producer
-and every workflow it calls, including the pinned signer, run without GitHub
-Actions cache access. Each release installs its dependencies fresh, and no
-cache written by another workflow can influence the signed VSIX.
+1. `authorize` runs in the `release-governance` environment, authenticates the
+   Release App principal, confirms the exact draft release and channel branch
+   containment, and validates both active tag rulesets.
+2. `package` depends on `authorize` and holds only `contents: read`. It installs
+   only the locked Marketplace publisher toolchain with lifecycle scripts disabled
+   (`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts`),
+   verifies the extracted toolchain tree digest against
+   `scripts/extension/marketplace-publisher/toolchain.sha256`, disables
+   PowerShell module caching (`enable-cache: 'false'`), runs channel-neutral
+   `Prepare-Extension.ps1`, builds one `.vsix` with `Package-Extension.ps1`
+   (passing `-PreRelease` only for PreRelease) using the pinned `vsce`
+   executable, and validates the archive in two passes with
+   `Test-ExtensionArchiveMembership.ps1`. First, `Package-Extension.ps1` runs
+   local archive membership verification during packaging before moving the
+   `.vsix` into place. Second, `extension-provenance-signer.yml` resolves the
+   packaged `.vsix` and runs release-mode SHA-bound
+   `Test-ExtensionArchiveMembership.ps1` before SBOM generation, verifying a
+   clean tracked checkout, committed blob bytes for the independently computed
+   expected inventory, regenerated `package.json` and rendered README and
+   changelog bytes, VSIX manifest XML, and `[Content_Types].xml`. The job then
+   generates per-VSIX and dependency SPDX SBOMs and uploads a digest-manifested
+   attestation input artifact.
+3. `attest` depends on `authorize` and `package`, receives the fixed-name VSIX
+   and dependency SBOM through digest-checked transfers, and writes build
+   provenance and SBOM attestations without checking out source or installing
+   dependencies. No job both packages and signs.
+
+When running scripts locally, `Prepare-Extension.ps1` is channel-neutral and
+`-DryRun` avoids writing `extension/package.json` or `extension/README.md`.
+Only `Package-Extension.ps1` accepts `-PreRelease`, and `Package-Extension.ps1 -DryRun`
+still stages tracked files into `extension/` to validate staging before cleaning
+up the staged directories without invoking `vsce`.
+
+`setup-ps-modules` gates its module cache by event, mirroring `setup-uv`. With
+the default `enable-cache: auto`, it skips the cache on tag pushes and on
+`release`, `workflow_run`, and `pull_request_target` events, restores without
+saving on `merge_group`, and accepts `enable-cache: 'false'` to disable GitHub
+Actions cache restore and save explicitly. `Install-PSModules.ps1` verifies
+every pinned module copy against its lowercase SHA-256 content hash in
+`scripts/security/ps-module-versions.json` before import, whether installed
+fresh or restored locally.
+
+`release-vsix-publish.yml` passes `enable-cache: 'false'` to `setup-ps-modules`
+so release verification never restores or saves a module cache. Production
+`release-vsix-publish.yml` pins the immutable signer
+`041f28a0af66d86ff76556c16b1698de967b6b87` (tagged `snapshot-20261216`). A signer change takes
+effect only after it lands on `main`, receives an annotated snapshot tag, and a
+reviewed follow-up updates the pin across `release-vsix-publish.yml`,
+`extension-marketplace-publish.yml`, `scripts/security/accepted-signers.json`
+(retaining historical signers), extension tests, and verification guides.
+
+Stable releases attach the maintainer-reviewed `security/vex/hve-core.openvex.json`
+document alongside `dependencies.spdx.json` and attest both against the
+immutable release identity. Before cutting a Stable release after catalog
+reorganization, the VEX owner reconciles any `under_investigation` statements
+citing moved or retired lockfile paths against the candidate dependency SBOM
+while preserving historical `fixed` statements and following the OpenVEX
+mutation contract. Weekly and post-release sweeps in `vex-detect.yml` fail
+closed on missing, empty, truncated, or malformed scanner output or VEX JSON
+so invalid runs cannot report zero findings or close open triage issues.
 
 The signer revision is pinned, and Dependabot ignores it. Update the caller in
 `release-vsix-publish.yml`, the expected signer revisions in the release and
@@ -241,24 +308,30 @@ and does not rebuild the extension.
 ### Required Tag Governance
 
 Tag governance is a mandatory activation prerequisite for post-tag production.
-Both tag rulesets were created on 2026-10-04 (Pacific time), are active,
-and target `refs/tags/v*` and `refs/tags/prerelease-v*`:
+Both tag rulesets are active and target `refs/tags/v*` and
+`refs/tags/prerelease-v*`. Their intended controls are:
 
-* `release-tags-creation-by-release-app` restricts creation only and grants a
-    bypass to the Release App
+* `release-tags-creation-by-release-app` restricts tag creation and grants a
+    bypass only to the Release App.
 * `release-tags-immutable` restricts updates, deletion, and force pushes with
-    no bypass
+    no bypass.
 
 No release has run under these rulesets yet. The provenance signer checks
-both rulesets before packaging, but its token cannot see bypass lists, so it
-cannot detect another actor added as a bypass. Before each release, a
-repository administrator completes this audit:
+visible rules on both rulesets before packaging, but the maintainer role cannot
+read `bypass_actors`, so API checks from non-administrators do not verify which
+actors hold bypass permission. Before each release, a repository administrator
+completes this audit:
 
 1. Open **Settings → Rules → Rulesets** for `microsoft/hve-core`.
 2. Confirm `release-tags-creation-by-release-app` is active and lists only the
-    Release App as a bypass actor.
+    Release App as a bypass actor, with bypass mode **Always**.
 3. Confirm `release-tags-immutable` is active and lists no bypass actors.
 4. Stop the release if either check fails.
+
+The `marketplace` environment must also allow the `prerelease-v*` and `v*`
+tags, alongside `main`, as deployment refs. The Marketplace workflows run on the
+release tag, so without these patterns automatic publication waits for the
+[manual fallback](#manual-fallback).
 
 > [!IMPORTANT]
 > This release architecture does not establish SLSA Build Level 3. Future
@@ -273,10 +346,11 @@ boundary that permits the channel's tag-only run. Both channel configs use
 `draft: true`, `force-tag-creation: true`, and patch fallback. The managed PR
 prepares channel version metadata and changelog changes on its release branch:
 
-* Updated `package.json` and `package-lock.json` versions
+* Updated `package.json` and `package-lock.json` versions (both top-level
+  `.version` and `packages[""].version`)
 * Updated `extension/templates/package.template.json` version
-* Updated root `plugin.json` version
-* Updated `.github/plugin/marketplace.json` metadata and sole entry version
+* Updated root `plugin.json` and focused `plugins/*/plugin.json` versions
+* Updated `.github/plugin/marketplace.json` metadata and plugin entry versions
 * Updated channel manifest
 * Updated `CHANGELOG.md`
 
@@ -294,7 +368,7 @@ release-please opens its managed PR:
 | PreRelease | Current `release/prerelease` version | Same major, minor plus two, patch zero              |
 | Stable     | Promoted PreRelease version          | Promoted major, promoted minor plus one, patch zero |
 
-For example, the ordinary sequence is `3.3.101` to `3.5.0` to `3.6.0`.
+For example, after `4.0.0` the ordinary sequence is `4.1.0` to `4.3.0` to `4.4.0`.
 PreRelease reads only `release/prerelease`. Stable derives its candidate from
 the promoted PreRelease version; the current Stable version only rejects a
 candidate that does not advance it. The plugin manifest and VSIX use the
@@ -307,9 +381,24 @@ identical channel version.
 > and behavior. It is not a requirement of `MAJOR.MINOR.PATCH` syntax.
 
 Ordinary release allocation has no commit classification and no automatic
-patch, minor, or major release class. Stable has no release-class recovery
-dispatch. A major-line transition or a Stable patch or hotfix requires a
+patch, minor, or major release class. A Stable patch or hotfix requires a
 separate explicit manifest and release-state decision.
+
+### Major-Line Transitions
+
+A new major line is an explicit maintainer input, never inferred from commits:
+
+1. Publish the PreRelease to promote through the normal path, for example
+    `prerelease-v4.5.0`.
+2. Dispatch `Stable Release Preparation` with `prerelease-tag` set to that tag
+    and `target-major` set to the new major, for example `5`. The promotion
+    pull request proposes `5.0.0`. When the published event already opened a
+    promotion for the ordinary candidate, the dispatch refreshes the same pull
+    request. Confirm its `release-as` reads `5.0.0` before merging.
+3. Merge the promotion and then the managed release pull request as usual.
+
+PreRelease preparation reads the current `release/stable` version, so the next
+PreRelease after a Stable `4.0.0` resolves to `4.1.0` without another input.
 
 ## For Contributors
 
@@ -330,13 +419,45 @@ git commit -m "docs: update installation guide"
 git commit -m "feat!: redesign configuration schema"
 ```
 
-For more details, see the [commit message conventions in the `git-commit` skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/git-commit/references/commit-message.md).
+For more details, see the [commit message conventions in the `git-workflow` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/git-workflow/references/commit-message.md).
 
 ## For Maintainers
 
 The checks in this section are authorized manual operations against GitHub and
 release clients. Local documentation validation does not execute or verify
 them.
+
+### Starting the Release Channels
+
+The release branches are seeded by hand, each just before its first use, at
+the `bootstrap-sha` in its channel configuration. The `release-branches`
+ruleset blocks deleting or force-pushing either branch, so verify each commit
+before pushing it and correct a wrong seed forward through a reviewed pull
+request. The first Stable release comes from `main` directly. Complete these
+steps in order and stop at the first failure:
+
+1. Complete the tag ruleset audit and confirm the `marketplace` deployment refs
+    in [Required Tag Governance](#required-tag-governance).
+2. Create `release/stable` at the `bootstrap-sha` in `release-please-config.json`.
+3. Dispatch `Stable Release Preparation` with `bootstrap` enabled, an empty
+    `prerelease-tag`, and `target-major` when the release starts a new major.
+    This one-time mode promotes the current `main` commit through the
+    `release-promotion--main--to--release-stable--bootstrap` pull request. It
+    runs only while `release/stable` sits at its seed and no `v<version>` tag
+    exists, so it switches itself off once the first Stable release is tagged.
+4. Confirm the promotion's `release-as`, merge it, and continue with the
+    [Stable review steps](#reviewing-the-stable-release).
+5. Once the Stable release is out, create `release/prerelease` at the
+    `bootstrap-sha` in `release-please-prerelease-config.json` and run
+    `Pre-Release Promotion Preparation`. The first PreRelease steps above the
+    Stable line, for example `4.1.0` after `4.0.0`.
+
+The first promotion from each seed takes the release configuration and plugin
+catalog from the promoted source.
+
+Merging a managed release pull request creates an immutable tag, and Marketplace
+publication cannot be withdrawn. Use the recovery sections below rather than
+moving or deleting a tag.
 
 ### Recovering the Post-Tag Producer
 
@@ -353,8 +474,15 @@ row:
 3. Draft exists and tag is absent: rerun release-please to materialize the tag.
     The pre-tag run may report a duplicate release, but the App-created tag can
     start the producer after it independently validates the existing draft.
-4. Tag and matching draft exist: rerun the workflow created by the original
-    immutable tag-push event.
+4. Tag and matching draft exist:
+    * If the tagged workflow definition is unchanged and the failure was
+      transient, rerun the workflow created by the original immutable tag-push
+      event.
+    * If the tagged workflow or pinned signer is defective, do not keep rerunning
+      it. Fix and review the source on `main`, create the annotated signer
+      snapshot, and merge the matching pin-rotation PR first. Only after those
+      steps, use the protected `main` recovery dispatch with the exact
+      `release-tag` input.
 5. Tag and published release exist: rerun the original tag workflow for
     asset-set and provenance verification only. Do not rebuild or change release
     state.
@@ -362,11 +490,47 @@ row:
     replace or restore draft assets, but publication remains blocked until every
     required job and provenance check passes.
 
-The producer has no default `workflow_dispatch` recovery path. Never move,
-delete, or recreate the tag; convert a published release back to draft; create
-a replacement release identity; or treat a failed release-please run as
-authority for post-tag work. Every producer attempt revalidates the protected
-tag, source commit, channel branch, committed state, and exact release target.
+The normal producer remains a tag-push workflow. A source defect at that
+immutable tag cannot be repaired by rerunning the failed run, because the run
+continues to use the tagged workflow. The explicit recovery dispatch is
+activated only with a reviewed signer snapshot and matching pin rotation.
+
+Recovery uses a distinct provenance profile. The signer verifies:
+
+* `workflow_dispatch` ran from protected `main`;
+* the requested tag is canonical and resolves to the supplied source commit;
+* the matching draft is authored by `hve-core-release-please[bot]`;
+* the channel contains the tag commit and the creation/immutability rulesets
+  remain correct;
+* the attestation's signed predicate records the `main` workflow context and
+  the exact tag commit as its resolved dependency.
+
+That recovery evidence is not an ordinary `push` provenance profile. Never
+represent it as one or use it to claim SLSA Build Level 3.
+
+Every verifier names the profile it expects instead of inferring it from the
+attestation, and an attestation of the other profile fails:
+
+| Profile    | Selected by                                                               | Certificate source identity                                     | Tag binding                                                         |
+|------------|---------------------------------------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
+| `push`     | The tag-push producer and every published-release Marketplace run         | The release tag ref and its commit                              | Certificate source                                                  |
+| `recovery` | The producer's `main` recovery dispatch and a manual Marketplace dispatch | `refs/heads/main` and the recovery run's caller-supplied commit | The signed resolved dependency must be the exact tag ref and commit |
+
+To recover, run **Release VSIX Publish** from `main` with the exact
+`release-tag`. The run rebuilds, attests, verifies, and publishes the existing
+App-authored draft without moving the tag.
+
+Because a recovered release is signed from `main`, the automatic Marketplace
+run that follows its publication fails closed. Publish it with a manual
+Marketplace dispatch that selects `provenance-profile=recovery` and supplies
+the recovery run's `main` commit (the dispatch run's head SHA) as
+`recovery-caller-sha`.
+
+Never move, delete, or recreate the tag; convert a published release back to
+draft; create a replacement release identity; or treat a failed release-please
+run as authority for post-tag work. Every producer attempt revalidates the
+protected tag, source commit, channel branch, committed state, and exact
+release target.
 
 Stop without mutation if the ruleset aggregate is unclear, the state does not
 match one row, release lookup is inaccessible or ambiguous, source or channel
@@ -430,13 +594,18 @@ preparation workflow.
 The promotion and managed release PR are separate review boundaries. When ready to release:
 
 1. Review the `release/prerelease` to `release/stable` promotion PR and its
-    `PR Validation Success` check. Auto-merge is intentionally disabled.
+    `PR Validation Success` check. Auto-merge is intentionally disabled. For
+    the first Stable release, review the `main` to `release/stable` bootstrap
+    promotion PR instead.
 2. Confirm the head is
     `release-promotion--release-prerelease--to--release-stable--<source-tag>`,
     the suffix matches the selected published PreRelease tag, the source commit
     has matching release provenance, and the proposed version is
     even-minor. A
-    newer branch tip or another selected tag must not enter the promotion.
+    newer branch tip or another selected tag must not enter the promotion. A
+    first-release head is `release-promotion--main--to--release-stable--bootstrap`;
+    confirm `release/stable` was still at its `bootstrap-sha`, no `v<version>`
+    tag existed, and the proposed version is the intended even-minor release.
 3. Merge the promotion and verify it creates no tag. Confirm the resulting
     `Stable Release Preparation` (`release-stable-publish.yml`) run opens the
     managed PR in PR-only mode.
@@ -479,6 +648,63 @@ channels sign from. The publisher downloads the release asset, verifies its
 attestation against that signer, and publishes through Azure OIDC
 authentication.
 
+### Marketplace Approvals
+
+The publish workflow uses the `marketplace` environment. Live reads confirm
+required reviewers and the `main`, `v*`, and `prerelease-v*` deployment refs,
+while independent-review controls remain administrator-verified governance work:
+
+* Confirm the release-owner reviewer set is complete.
+* Confirm self-review prevention is enabled.
+* Confirm repository administrator bypass policy is enforced.
+
+A repository administrator must apply and re-read those settings before
+independent approval and admin bypass prevention are treated as enforced.
+
+### Publish Identity and Toolchain
+
+`extension-marketplace-publish.yml` authenticates to Azure without selecting a
+subscription (`allow-no-subscriptions: true`), and both channel callers pass
+only `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`. Keep the legacy Azure Reader role
+assignment and `AZURE_SUBSCRIPTION_ID` environment secret in place until an
+approved subscription-free publish succeeds, then remove them after separate
+owner verification.
+
+`prepare-publisher` installs `scripts/extension/marketplace-publisher/` with
+lifecycle scripts disabled (`npm ci --ignore-scripts`). Before `azure/login`,
+the no-checkout `publish` job verifies the extracted toolchain tree digest
+against `scripts/extension/marketplace-publisher/toolchain.sha256` read from the
+resolved protected `main` commit and confirms the installed `vsce` version.
+`toolchain.sha256` must exist on protected `main` before publishing with this
+workflow. Pull requests that change the publisher lockfile, helper, runtime pin,
+or consuming workflows fail the reusable `publisher-toolchain-digest` check in
+`pr-validation.yml` until the digest is recomputed on Linux x64, as described in
+the [validation guide](validation#dependency-audit-coverage).
+
+### Release Key Governance
+
+`RELEASE_APP_PRIVATE_KEY` exists only in the `release-governance` environment
+secret list and never at repository level. Every job that mints a release App
+token declares that environment. Key custody, rotation, and revocation of prior
+keys remain separately owned administrator operations following the
+[supply chain response runbook](../security/security-model#supply-chain-response-runbook).
+
+### Marketplace Release Watch
+
+`marketplace-release-watch.yml` runs hourly (minute 17 UTC) and on manual
+dispatch. Its read-only `verify-marketplace` job compares every listed
+Marketplace version of `ise-hve-essentials.hve-core` against published GitHub
+releases and verifies each new package's attestation against
+`scripts/security/accepted-signers.json`. Historical versions predating
+attestations are pinned by SHA-256 and documented reason in
+`scripts/security/marketplace-version-allowlist.json` after release-owner
+reconciliation. On a completed mismatch (when not cancelled), the separate
+`open-mismatch-issue` job (`issues: write`) opens or updates one neutral issue.
+Keep manual simulated-version drills separate from active real alerts so a drill
+never overwrites or closes a real incident issue. Escalate suspected real
+compromises privately through
+[SECURITY.md](https://github.com/microsoft/hve-core/blob/main/SECURITY.md).
+
 ### Manual Fallback
 
 If an automated publish did not trigger or you need to republish, use the
@@ -492,7 +718,10 @@ matching channel workflow dispatch fallback:
     published release for that channel
 5. Optionally enable dry-run mode to validate the version and catalog without
     publishing
-6. Click **Run workflow**
+6. Keep `provenance-profile` as `push` unless the release was rebuilt by the
+    post-tag recovery dispatch; then select `recovery` and supply its `main`
+    commit as `recovery-caller-sha`
+7. Click **Run workflow**
 
 ### When to Publish
 

@@ -39,18 +39,16 @@ Select all that apply:
 **AI Artifacts:**
 
 * [ ] Reviewed contribution with `hve-builder` and addressed all actionable findings
-* [ ] Copilot instructions (`.github/instructions/*.instructions.md`)
-* [ ] Copilot agent (`.github/agents/*.agent.md`)
-* [ ] Copilot skill (`.github/skills/*/SKILL.md`)
+* [ ] Copilot instructions (`plugins/*/instructions/*.instructions.md` or `.github/instructions/*.instructions.md`)
+* [ ] Copilot agent (`plugins/*/agents/*.agent.md` or `.github/agents/*.agent.md`)
+* [ ] Copilot skill (`plugins/*/skills/*/SKILL.md` or `.github/skills/*/SKILL.md`)
 * [ ] Copilot hook (`.github/hooks/*/*.json`)
-* [ ] Eval spec added/updated for changed AI artifacts (`evals/`)
 
 > Note for AI Artifact Contributors:
 >
-> * Agents: Research, indexing/referencing other project (using standard VS Code GitHub Copilot/MCP tools), planning, and general implementation agents likely already exist. Review `.github/agents/` before creating new ones.
-> * Skills: Must include both bash and PowerShell scripts. See [Skills](../docs/contributing/skills.md).
-> * Model Versions: Contributions **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`) whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`. Run `npm run lint:models` to validate references.
-> * See [Agents Not Accepted](../docs/contributing/custom-agents.md#agents-not-accepted) and [Model Version Requirements](../docs/contributing/ai-artifacts-common.md#model-version-requirements).
+> * Agents: Research, indexing/referencing other project (using standard VS Code GitHub Copilot/MCP tools), planning, and general implementation agents likely already exist. Review `plugins/` before creating new ones.
+> * Skills: Keep `SKILL.md`, `references/`, `scripts/`, and `tests/` together inside the owning plugin under `plugins/<pkg>/skills/<skill>/`. See [Skills](../docs/contributing/skills.md).
+> * See [Agents Not Accepted](../docs/contributing/custom-agents.md#agents-not-accepted).
 
 **Other:**
 

@@ -3,7 +3,7 @@ title: 'Contributing Instructions to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot instruction files to hve-core'
 sidebar_position: 3
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - contributing
@@ -34,43 +34,45 @@ Create an instructions file when you need to:
 
 ### Location
 
-Instruction files are typically organized in a package subdirectory by convention:
+Distributable instruction files live directly under `plugins/<pkg>/instructions/` using a flat layout with no category subdirectory. Repository-maintainer-only rules live directly under `.github/instructions/`:
 
 ```text
-.github/instructions/
-├── {package-id}/
-│   └── your-instructions.instructions.md   # Package-scoped
-├── coding-standards/
-│   ├── language.instructions.md             # Language-specific
-│   └── {language}/
-│       └── language.instructions.md         # Language with subdirectory
-├── shared/
-│   └── cross-package.instructions.md        # Shared across packages
-└── hve-core/
-    └── markdown.instructions.md               # Package-scoped (distributed)
+plugins/
+├── base/instructions/
+│   ├── copilot-tracking-location.instructions.md  # Tracking workspace location rules
+│   ├── copilot-tracking.instructions.md           # Tracking workflow conventions
+│   └── hve-builder.instructions.md                # Artifact authoring rules
+├── delivery/instructions/
+│   ├── backlog-guardrails.instructions.md         # Backlog mutation guardrails
+│   ├── markdown.instructions.md                   # Markdown formatting conventions
+│   └── writing-style.instructions.md              # Voice and tone conventions
+├── planning/instructions/
+│   └── telemetry-overlay.instructions.md          # OpenTelemetry guidance
+└── trust-and-safety/instructions/
+    └── vex-standards.instructions.md              # OpenVEX mutation rules
 ```
 
 > [!IMPORTANT]
-> Files placed directly at the root of `.github/instructions/` (without a subdirectory) are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files in subdirectories like `hve-core/`, `ado/`, and `shared/` are eligible for distribution.
+> Files placed directly at the root of `.github/instructions/` are repo-specific and never distributed through the plugin or extension. Only use root-level placement for internal repository concerns such as CI/CD workflows or conventions that do not generalize to consumers. Files inside `plugins/<pkg>/instructions/` are eligible for distribution.
 
 <!-- markdownlint-disable-next-line MD028 -->
 
 > [!NOTE]
-> Tracked instructions beneath a `.github/instructions/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked instructions under `plugins/<pkg>/instructions/` are included automatically when `npm run plugin:sync` derives root `plugin.json` and focused `plugins/<pkg>/plugin.json` manifests.
 
 #### Examples
 
-* `.github/instructions/coding-standards/python-script.instructions.md`
-* `.github/instructions/hve-core/markdown.instructions.md`
-* `.github/instructions/coding-standards/csharp/csharp.instructions.md`
-* `.github/instructions/coding-standards/bash/bash.instructions.md`
+* `plugins/delivery/instructions/markdown.instructions.md`
+* `plugins/delivery/instructions/writing-style.instructions.md`
+* `plugins/delivery/instructions/backlog-guardrails.instructions.md`
+* `plugins/trust-and-safety/instructions/vex-standards.instructions.md`
 
 ### Naming Convention
 
-* Use lowercase kebab-case: `python-script.instructions.md`
-* Be specific about target: `csharp-tests.instructions.md`
-* Include domain prefix when needed: `adr-standards.instructions.md`
-* Avoid generic names: `code.instructions.md` ❌ → `python-script.instructions.md` ✅
+* Use lowercase kebab-case: `backlog-guardrails.instructions.md`
+* Be specific about target: `telemetry-overlay.instructions.md`
+* Include domain prefix when needed: `vex-standards.instructions.md`
+* Avoid generic names: `code.instructions.md` ❌ → `api-contract-rules.instructions.md` ✅
 
 ### File Format
 
@@ -140,9 +142,9 @@ lastUpdated: '2025-11-19'
 
 ## Plugin Manifest Registration
 
-Distributable instructions must use the canonical path `.github/instructions/<package>/<subpath>/<name>.instructions.md`. Root-level instructions remain repository-specific and outside plugin membership.
+Distributable instructions must use the canonical path `plugins/<pkg>/instructions/<name>.instructions.md`. Root-level instructions under `.github/instructions/` remain repository-specific and outside plugin membership.
 
-Run `npm run plugin:sync` to add the repository-relative `.github/...` path to the `rules` array in root `plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
+Run `npm run plugin:sync` to add the repository-relative `plugins/<pkg>/...` path to the `rules` array in root `plugin.json` and `instructions/<name>.instructions.md` to `plugins/<pkg>/plugin.json`. Update `docs/plugins/hve-core.md` when the user-visible instruction surface changes, then run `npm run plugin:validate` and `npm run docs:generate:check`.
 
 ## Content Structure Standards
 
@@ -312,39 +314,29 @@ Instructions should clearly define:
 Structure for target files:
 
 ````markdown
-<!-- <file-structure-python-script> -->
+<!-- <file-structure-module-example> -->
 ```python
-#!/usr/bin/env python3
-"""
-Module-level docstring describing purpose and usage.
-"""
+"""Domain module with boundary validation and typed seams."""
 
-# Standard library imports
-import os
-import sys
-from pathlib import Path
+from enum import StrEnum
+from typing import Protocol
+from pydantic import BaseModel
 
-# Third-party imports
-import requests
-import pandas as pd
 
-# Local imports
-from .utils import helper_function
+class JobState(StrEnum):
+    PENDING = "pending"
+    DONE = "done"
 
-# Constants
-MAX_RETRIES = 3
-DEFAULT_TIMEOUT = 30
 
-# Functions and classes
-def main() -> int:
-    """Main entry point."""
-    return 0
+class JobPayload(BaseModel):
+    job_id: str
+    state: JobState
 
-# Main execution
-if __name__ == "__main__":
-    sys.exit(main())
+
+class JobStore(Protocol):
+    def save(self, job: JobPayload) -> None: ...
 ```
-<!-- </file-structure-python-script> -->
+<!-- </file-structure-module-example> -->
 ````
 
 ### Code Patterns
@@ -621,7 +613,7 @@ All checks **MUST** pass before merge.
 
 See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. For instructions-specific assistance:
 
-* Review existing examples in `.github/instructions/{package-id}/` (the conventional location for instruction files)
+* Review existing examples in `plugins/<pkg>/instructions/` (the canonical location for distributable instruction files)
 * Test glob patterns using file search commands
 * Use the `hve-builder` skill for authoring, review, refactoring, or validation assistance
 

@@ -55,20 +55,20 @@ Describe 'Get-PythonSkill' -Tag 'Unit' {
             ($result -join ';') | Should -Not -Match 'node_modules'
         }
 
-        It 'Excludes pyproject.toml under the repository-root plugins generated output' {
-            $repo = Join-Path $TestDrive 'repo-with-generated-plugins'
+        It 'Includes pyproject.toml under focused plugin source roots' {
+            $repo = Join-Path $TestDrive 'repo-with-focused-plugins'
             $skill = Join-Path $repo '.github/skills/security/vex'
-            $generated = Join-Path $repo 'plugins/hve-core/skills/security/vex'
+            $pluginSkill = Join-Path $repo 'plugins/trust-and-safety/skills/supply-chain'
             New-Item -ItemType Directory -Path $skill -Force | Out-Null
-            New-Item -ItemType Directory -Path $generated -Force | Out-Null
+            New-Item -ItemType Directory -Path $pluginSkill -Force | Out-Null
             Set-Content -Path (Join-Path $skill 'pyproject.toml') -Value ''
-            Set-Content -Path (Join-Path $generated 'pyproject.toml') -Value ''
+            Set-Content -Path (Join-Path $pluginSkill 'pyproject.toml') -Value ''
 
             $result = Get-PythonSkill -RepoRoot $repo
 
-            $result.Count | Should -Be 1
-            ($result -join ';') | Should -Not -Match '[\\/]plugins[\\/]'
-            ($result -join ';') | Should -Match 'skills[\\/]security[\\/]vex$'
+            $result.Count | Should -Be 2
+            $result | Should -Contain $skill
+            $result | Should -Contain $pluginSkill
         }
 
         It 'Includes root directories whose names merely contain plugins' {
@@ -99,20 +99,16 @@ Describe 'Get-PythonSkill' -Tag 'Unit' {
             ($result -join ';') | Should -Match 'docs[\\/]plugins[\\/]sample$'
         }
 
-        It 'Excludes moderation while retaining the telemetry hook project' {
+        It 'Retains the telemetry hook project' {
             $repo = Join-Path $TestDrive 'repo-with-non-skill-projects'
-            $moderation = Join-Path $repo 'scripts/evals/moderation'
             $telemetry = Join-Path $repo '.github/hooks/shared/telemetry'
-            New-Item -ItemType Directory -Path $moderation -Force | Out-Null
             New-Item -ItemType Directory -Path $telemetry -Force | Out-Null
-            Set-Content -Path (Join-Path $moderation 'pyproject.toml') -Value ''
             Set-Content -Path (Join-Path $telemetry 'pyproject.toml') -Value ''
 
             $result = Get-PythonSkill -RepoRoot $repo
 
             $result.Count | Should -Be 1
             ($result -join ';') | Should -Match '[\\/]hooks[\\/]shared[\\/]telemetry$'
-            ($result -join ';') | Should -Not -Match '[\\/]evals[\\/]moderation$'
         }
 
         It 'Excludes the locked tool environments under scripts/tools' {

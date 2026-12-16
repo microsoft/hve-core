@@ -19,7 +19,7 @@
   },
   "referencesProcessed": [
     {
-      "filePath": ".github/instructions/security/sssc-planner.instructions.md",
+      "filePath": "plugins/trust-and-safety/skills/supply-chain/references/planning/planner-workflow.md",
       "type": "standard",
       "sourceDescription": "Embedded SSSC standards",
       "processedInPhase": 3,

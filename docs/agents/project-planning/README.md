@@ -3,7 +3,7 @@ title: Project Planning Agents
 description: Agents for requirements gathering, architecture decisions, and security planning
 sidebar_position: 1
 author: Microsoft
-ms.date: 2026-11-02
+ms.date: 2026-12-14
 ms.topic: concept
 keywords:
   - project planning
@@ -28,29 +28,29 @@ These agents bring structure and consistency to activities that teams often hand
 
 ## Agent Overview
 
-| Agent                                                                                                   | Sub-Category | Workflow                    | Persistence    | Key Output                                      |
-|---------------------------------------------------------------------------------------------------------|--------------|-----------------------------|----------------|-------------------------------------------------|
-| [BRD Builder](brd-prd-builders)                                                                         | Requirements | 3-phase Q&A                 | JSON state     | Business requirements document                  |
-| [PRD Builder](brd-prd-builders)                                                                         | Requirements | 7-phase Q&A                 | JSON state     | Product requirements document                   |
-| [Meeting Analyst](../../reference/agents/project-planning/meeting-analyst.md)                           | Requirements | Transcript analysis         | Conversational | Extracted product requirements                  |
-| [UX UI Designer](../../reference/agents/project-planning/ux-ui-designer.md)                             | Requirements | JTBD and journey mapping    | Conversational | User journeys and accessibility requirements    |
-| [ADR Creator](adr-creation)                                                                             | Architecture | 3-phase Frame/Decide/Govern | JSON state     | Architecture decision record                    |
-| [System Architecture Reviewer](../../reference/agents/project-planning/system-architecture-reviewer.md) | Architecture | Design trade-off review     | Conversational | Architecture assessment                         |
-| [Network ISA-95 Planner](../../reference/agents/project-planning/network-isa95-planner.md)              | Architecture | Layered network planning    | Conversational | ISA-95 network plan                             |
-| [Backlog Manager](../backlog/README.md)                                                                 | Backlog      | Classify and dispatch       | Tracking files | Tracker operations across ADO, GitHub, and Jira |
-| [Functional Planner](../backlog/README.md)                                                              | Backlog      | PRD to hierarchy            | Tracking files | Reviewed work-item hierarchy handoff            |
-| [Security Planner](../security/README.md)                                                               | Security     | 6-phase STRIDE              | JSON state     | Security model and backlog                      |
+| Agent                                                                       | Sub-Category | Workflow                    | Persistence    | Key Output                                      |
+|-----------------------------------------------------------------------------|--------------|-----------------------------|----------------|-------------------------------------------------|
+| [BRD Builder](brd-prd-builders)                                             | Requirements | 3-phase Q&A                 | JSON state     | Business requirements document                  |
+| [PRD Builder](brd-prd-builders)                                             | Requirements | 7-phase Q&A                 | JSON state     | Product requirements document                   |
+| [Meeting Intake (`requirements`)](../../reference/skills/requirements)      | Requirements | Transcript analysis         | Conversational | Extracted product requirements                  |
+| [UX Design (`ux-design`)](../../reference/skills/ux-design)                 | Requirements | JTBD and journey mapping    | Conversational | User journeys and accessibility requirements    |
+| [ADR Creator](adr-creation)                                                 | Architecture | 3-phase Frame/Decide/Govern | JSON state     | Architecture decision record                    |
+| [Architecture Review (`architecture`)](../../reference/skills/architecture) | Architecture | Design trade-off review     | Conversational | Architecture assessment                         |
+| [Network ISA-95 (`architecture`)](../../reference/skills/architecture)      | Architecture | Layered network planning    | Conversational | ISA-95 network plan                             |
+| [Backlog Manager](../backlog/README.md)                                     | Backlog      | Classify and dispatch       | Tracking files | Tracker operations across ADO, GitHub, and Jira |
+| [Functional Planner](../backlog/README.md)                                  | Backlog      | PRD to hierarchy            | Tracking files | Reviewed work-item hierarchy handoff            |
+| [Security Planner](../security/README.md)                                   | Security     | 6-phase STRIDE              | JSON state     | Security model and backlog                      |
 
-`Security Planner` is documented with the security agents and is listed here because it participates in project planning. The three backlog executor subagents are dispatched by `Backlog Manager` rather than invoked directly, so they are not listed as user-facing agents.
+`Security Planner` is documented with the security agents and is listed here because it participates in project planning.
 
 ## Skills Overview
 
-| Skill                                                                                                                               | Sub-Category              | Key Output                                                       |
-|-------------------------------------------------------------------------------------------------------------------------------------|---------------------------|------------------------------------------------------------------|
-| [requirements-author](https://github.com/microsoft/hve-core/blob/main/.github/skills/project-planning/requirements-author/SKILL.md) | Requirements              | Drives the BRD/PRD Builder Q&A workflows                         |
-| [architecture-diagrams](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md)     | Architecture              | ASCII/Mermaid diagrams from IaC analysis                         |
-| [performance-slo-planner](../../reference/skills/project-planning/performance-slo-planner.md)                                       | Performance & Reliability | SLIs, SLOs, load models, test matrices, and reliability backlogs |
-| [proposal-response](../../reference/skills/project-planning/proposal-response.md)                                                   | Proposal Responses        | Traceable internal-review question, claim, evidence, and drafts  |
+| Skill                                                                   | Sub-Category              | Key Output                                                                                 |
+|-------------------------------------------------------------------------|---------------------------|--------------------------------------------------------------------------------------------|
+| [`requirements`](../../reference/skills/requirements)                   | Requirements              | Drives BRD, PRD, outcome-hypothesis, meeting-intake, risk-register, and proposal workflows |
+| [`architecture`](../../reference/skills/architecture)                   | Architecture              | ADRs, WAF reviews, C4, ASCII/Mermaid diagrams, SLOs, ISA-95, and telemetry                 |
+| [`architecture` (`mode=slo`)](../../reference/skills/architecture)      | Performance & Reliability | SLIs, SLOs, load models, test matrices, and reliability backlogs                           |
+| [`requirements` (`mode=proposal`)](../../reference/skills/requirements) | Proposal Responses        | Traceable internal-review question, claim, evidence, and drafts                            |
 
 ## Requirements
 
@@ -65,17 +65,17 @@ For RFI, RFP, tender, bid, or questionnaire work, use `proposal-response` direct
 
 ## Architecture
 
-Two agents address architecture documentation from different angles. The ADR Creator uses phase-gated, standards-aligned reasoning to guide users through technical decisions (Frame, Decide, Govern), producing architecture decision records. The [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md) analyzes infrastructure-as-code files and project structure to generate ASCII architecture diagrams directly in conversation.
+The [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) covers Architecture Decision Records (Frame, Decide, Govern), Well-Architected reviews, C4 modeling, SLO planning, ISA-95 networks, and ASCII or Mermaid diagrams generated from infrastructure-as-code files and project structure.
 
 > [!TIP]
-> Pair the ADR Creator with the [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md): create an ADR for a design decision, then generate a diagram showing how the chosen approach fits the broader architecture.
+> Pair ADR creation with diagram generation inside the [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md): create an ADR for a design decision, then generate a diagram showing how the chosen approach fits the broader architecture.
 
 * [ADR Creator](adr-creation): Guided decision reasoning and documentation
-* [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md): Code-to-diagram generation from IaC analysis
+* [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md): Code-to-diagram generation from IaC analysis
 
 ## Performance & Reliability
 
-The [performance-slo-planner](../../reference/skills/project-planning/performance-slo-planner.md) skill turns vague "fast and reliable" expectations into measurable SLIs, SLOs, a load model, a test matrix, and a reliability backlog for production readiness.
+The [`architecture`](../../reference/skills/architecture) skill (`mode=slo`) turns vague "fast and reliable" expectations into measurable SLIs, SLOs, a load model, a test matrix, and a reliability backlog for production readiness.
 
 > [!TIP]
 > **When to use:** Run this skill after defining requirements (e.g., after BRD/PRD builders) and **before** security planning. This ensures production-readiness targets and reliability constraints are baked into the system architecture early.
@@ -97,7 +97,7 @@ See the [Security Planning](../security/README.md) guide for the workflow, opera
   * VS Code with the `hve-core` plugin ([Install the Plugin](../../getting-started/install.md#install-the-plugin)) or the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`).
   * GitHub Copilot CLI with the `hve-core` plugin (`copilot plugin install hve-core@hve-core`).
 * For BRD/PRD builders: a writable `.copilot-tracking/` directory for session state persistence
-* For diagram generation: the [architecture-diagrams skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/hve-core/architecture-diagrams/SKILL.md) works with infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) in the repository
+* For diagram generation: the [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) works with infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) in the repository
 
 ## Getting Started
 

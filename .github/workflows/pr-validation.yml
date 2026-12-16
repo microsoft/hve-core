@@ -34,6 +34,18 @@ jobs:
       mode: ${{ steps.resolve.outputs.mode }}
       base-sha: ${{ steps.resolve.outputs.base-sha }}
       head-sha: ${{ steps.resolve.outputs.head-sha }}
+      python-lint-dirs: ${{ steps.select.outputs.python-lint-dirs }}
+      has-python-lint: ${{ steps.select.outputs.has-python-lint }}
+      pytest-dirs: ${{ steps.select.outputs.pytest-dirs }}
+      has-pytest: ${{ steps.select.outputs.has-pytest }}
+      fuzz-dirs: ${{ steps.select.outputs.fuzz-dirs }}
+      has-fuzz: ${{ steps.select.outputs.has-fuzz }}
+      pip-audit-dirs: ${{ steps.select.outputs.pip-audit-dirs }}
+      has-pip-audit: ${{ steps.select.outputs.has-pip-audit }}
+      node-test-dirs: ${{ steps.select.outputs.node-test-dirs }}
+      has-node-tests: ${{ steps.select.outputs.has-node-tests }}
+      has-eval-contracts: ${{ steps.select.outputs.has-eval-contracts }}
+      has-publisher-digest: ${{ steps.select.outputs.has-publisher-digest }}
     steps:
       - name: Checkout event head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,8 +71,93 @@ jobs:
           -PullRequestHeadSha "$env:PR_HEAD_SHA"
           -DefaultBranch "$env:DEFAULT_BRANCH"
 
+      - name: Select affected work
+        id: select
+        shell: pwsh
+        env:
+          CHANGE_MODE: ${{ steps.resolve.outputs.mode }}
+          BASE_SHA: ${{ steps.resolve.outputs.base-sha }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head-sha }}
+        run: >-
+          ./scripts/ci/Select-ChangedWork.ps1
+          -Mode "$env:CHANGE_MODE"
+          -BaseSha "$env:BASE_SHA"
+          -HeadSha "$env:HEAD_SHA"
+
+  # Scans lockfiles before any job installs or restores dependencies. The job
+  # reads lockfiles only and holds no credentials.
+  osv-lockfile-gate:
+    name: OSV Lockfile Malware Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OSV-Scanner
+        env:
+          OSV_SCANNER_VERSION: '2.3.8'
+          OSV_SCANNER_AMD64_SHA256: 'bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc'
+          OSV_SCANNER_ARM64_SHA256: '8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c'
+          GITHUB_RELEASES_URL: ${{ vars.HVE_GITHUB_RELEASES_URL || 'https://github.com' }}
+        run: |
+          ARCH=$(uname -m)
+          if [[ "${ARCH}" == "x86_64" ]]; then
+            OSV_ARCH="amd64"
+            OSV_SHA256="${OSV_SCANNER_AMD64_SHA256}"
+          elif [[ "${ARCH}" == "aarch64" ]]; then
+            OSV_ARCH="arm64"
+            OSV_SHA256="${OSV_SCANNER_ARM64_SHA256}"
+          else
+            echo "ERROR: Unsupported architecture for osv-scanner: ${ARCH}" >&2
+            exit 1
+          fi
+          OSV_BINARY="${RUNNER_TEMP}/osv-scanner"
+          curl -sSfL "${GITHUB_RELEASES_URL}/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${OSV_ARCH}" -o "${OSV_BINARY}"
+          if ! echo "${OSV_SHA256}  ${OSV_BINARY}" | sha256sum -c --quiet -; then
+            echo "ERROR: osv-scanner checksum verification failed" >&2
+            exit 1
+          fi
+          sudo install "${OSV_BINARY}" /usr/local/bin/osv-scanner
+          rm "${OSV_BINARY}"
+          osv-scanner --version
+
+      # The exit code is passed to the gate script, which decides from the JSON
+      # whether a malicious-package advisory is present and treats any exit code
+      # other than 0 or 1 as a scanner failure.
+      - name: Scan lockfiles and gate on malicious-package advisories
+        shell: bash
+        run: |
+          result_path="${RUNNER_TEMP}/osv-results.json"
+          scanner_rc=0
+          osv-scanner scan source --recursive --format json . > "${result_path}" || scanner_rc=$?
+          pwsh -NoProfile -File ./scripts/security/Test-OsvLockfileGate.ps1 -ResultPath "${result_path}" -ScannerExitCode "${scanner_rc}"
+
+  publisher-toolchain-digest:
+    name: Publisher Toolchain Digest
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-publisher-digest == 'true'
+    uses: $/.github/workflows/publisher-toolchain-digest.yml
+    permissions:
+      contents: read
+
+  eval-contracts:
+    name: Eval Contracts
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-eval-contracts == 'true'
+    uses: $/.github/workflows/evals.yml
+    permissions:
+      contents: read
+    with:
+      soft-fail: false
+
   spell-check:
     name: Spell Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/spell-check.yml
     permissions:
       contents: read
@@ -69,6 +166,7 @@ jobs:
 
   markdown-lint:
     name: Markdown Lint
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/markdown-lint.yml
     permissions:
       contents: read
@@ -77,6 +175,7 @@ jobs:
 
   table-format:
     name: Table Format Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/table-format.yml
     permissions:
       contents: read
@@ -85,6 +184,7 @@ jobs:
 
   typescript-check:
     name: TypeScript Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/typescript-check.yml
     permissions:
       contents: read
@@ -93,7 +193,7 @@ jobs:
 
   psscriptanalyzer:
     name: PowerShell Lint
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/ps-script-analyzer.yml
     permissions:
       contents: read
@@ -103,84 +203,6 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
-
-  discover-python-projects:
-    name: Discover Python Projects
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      directories: ${{ steps.find.outputs.directories }}
-      has-projects: ${{ steps.find.outputs.has-projects }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Find Python projects
-        id: find
-        shell: pwsh
-        run: |
-          # The moderation eval (scripts/evals/moderation) carries a heavy
-          # torch/detoxify stack and runs weekly via weekly-validation.yml,
-          # so it is excluded from per-PR Python matrix jobs here. The
-          # scripts/tools/ projects are locked tool environments with no Python
-          # sources, matching PythonLintHelpers.psm1.
-          $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName -notmatch 'node_modules' -and $_.FullName -notmatch 'evals[\\/]+moderation' -and -not $_.FullName.StartsWith((Join-Path $PWD.Path 'scripts' 'tools') + [IO.Path]::DirectorySeparatorChar) } |
-            ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
-            ForEach-Object { $_ -replace '^\.[\\/]', '' } |
-            Sort-Object)
-          # Reject repository-derived paths that could alter command structure downstream.
-          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
-          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
-          $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
-          $dirs = '[' + (($jsonItems) -join ',') + ']'
-          "directories=$dirs" >> $env:GITHUB_OUTPUT
-          if ($projectList.Count -eq 0) {
-            "has-projects=false" >> $env:GITHUB_OUTPUT
-            Write-Output 'No Python projects found'
-          } else {
-            "has-projects=true" >> $env:GITHUB_OUTPUT
-            Write-Output "Found Python projects: $dirs"
-          }
-
-  discover-python-audit-projects:
-    name: Discover Python Audit Projects
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      directories: ${{ steps.find.outputs.directories }}
-      has-projects: ${{ steps.find.outputs.has-projects }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Find Python audit projects
-        id: find
-        shell: pwsh
-        run: |
-          $projectList = @(Get-ChildItem -Recurse -Force -Filter pyproject.toml |
-            Where-Object { $_.FullName.Replace([IO.Path]::DirectorySeparatorChar, [char]'/') -notmatch '/(node_modules|\.venv|\.copilot-tracking)/' } |
-            ForEach-Object { Resolve-Path -Relative $_.DirectoryName } |
-            ForEach-Object { ($_ -replace '^\.[\\/]', '').Replace([IO.Path]::DirectorySeparatorChar, [char]'/') } |
-            Sort-Object)
-          . ./scripts/security/Assert-WorkflowProjectDirectory.ps1
-          $projectList = @(Assert-WorkflowProjectDirectory -Path $projectList)
-          $jsonItems = $projectList | ForEach-Object { $_ | ConvertTo-Json -Compress }
-          $dirs = '[' + (($jsonItems) -join ',') + ']'
-          "directories=$dirs" >> $env:GITHUB_OUTPUT
-          if ($projectList.Count -eq 0) {
-            "has-projects=false" >> $env:GITHUB_OUTPUT
-            Write-Output 'No Python audit projects found'
-          } else {
-            "has-projects=true" >> $env:GITHUB_OUTPUT
-            Write-Output "Found Python audit projects: $dirs"
-          }
 
   discover-node-projects:
     name: Discover Node Projects
@@ -205,15 +227,17 @@ jobs:
           # .github/extensions containing extension.mjs), or the workflow
           # validator that ships at least one *.test.* / *.spec.* (mjs/cjs/js).
           # The project root is the node --test working dir.
-          $candidates = @(Get-ChildItem -Path .github/skills -Recurse -Force -Filter SKILL.md -ErrorAction SilentlyContinue |
+          $candidates = @(Get-Item -Path .github/skills, plugins/*/skills | Get-ChildItem -Recurse -Force -Filter SKILL.md -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             ForEach-Object { $_.DirectoryName }) +
             @(Get-ChildItem -Path slides -Directory -Force -ErrorAction SilentlyContinue |
             ForEach-Object { $_.FullName }) +
-            @(Get-ChildItem -Path .github/extensions -Recurse -Force -Filter extension.mjs -ErrorAction SilentlyContinue |
+            @(Get-Item -Path .github/extensions, plugins/*/extensions | Get-ChildItem -Recurse -Force -Filter extension.mjs -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch 'node_modules' } |
             ForEach-Object { $_.DirectoryName }) +
             @(Get-Item -Path scripts/linting/workflow-validator -Force -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }) +
+            @(Get-Item -Path scripts/tests/plugins -Force -ErrorAction SilentlyContinue |
             ForEach-Object { $_.FullName })
           $projects = @($candidates |
             Where-Object { @(Get-ChildItem -Path $_ -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(test|spec)\.(mjs|cjs|js)$' -and $_.FullName -notmatch 'node_modules' }).Count -gt 0 } |
@@ -235,12 +259,12 @@ jobs:
 
   python-lint:
     name: "Python Lint (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-python-lint == 'true'
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.python-lint-dirs) }}
     uses: $/.github/workflows/python-lint.yml
     permissions:
       contents: read
@@ -249,7 +273,7 @@ jobs:
       base-sha: ${{ needs.change-range.outputs.base-sha }}
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       working-directory: ${{ matrix.directory }}
 
   copyright-headers:
@@ -262,6 +286,7 @@ jobs:
 
   workflow-validation-scan:
     name: Workflow Validation Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-validation-scan.yml
     permissions:
       contents: read
@@ -269,6 +294,7 @@ jobs:
 
   zizmor-scan:
     name: zizmor Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/zizmor-scan.yml
     permissions:
       contents: read
@@ -276,6 +302,7 @@ jobs:
 
   pester-tests:
     name: PowerShell Tests
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/pester-tests.yml
     permissions:
       contents: read
@@ -287,8 +314,8 @@ jobs:
 
   pytest:
     name: "Python Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-pytest == 'true'
     uses: $/.github/workflows/pytest-tests.yml
     permissions:
       contents: read
@@ -299,18 +326,18 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       # Telemetry's static tests inspect IaC and configuration as well as Python.
       # Other projects receive '' and keep pytest-tests.yml's Python-only default.
-      changed-paths-pattern: ${{ matrix.directory == '.github/skills/experimental/copilot-otel-metrics' && '^\.github/skills/experimental/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
+      changed-paths-pattern: ${{ matrix.directory == 'plugins/experimentation/skills/copilot-otel-metrics' && '^plugins/experimentation/skills/copilot-otel-metrics/(.*\.py|uv\.lock|pyproject\.toml|examples/(otel-collector-local\.yaml|compose\.yaml|dashboards/copilot-otel\.json|azure/(main\.bicep|(main|variables|outputs)\.tf|otel-collector-config\.yaml|agent-host-relay/(otel-collector-config|compose)\.yaml))|references/org-distribution\.md)$' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.pytest-dirs) }}
 
   copilot-otel-runtime-tests:
     name: Copilot OTEL Runtime Tests
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/pytest-tests.yml
     permissions:
       contents: read
@@ -319,10 +346,10 @@ jobs:
       change-mode: ${{ needs.change-range.outputs.mode }}
       base-sha: ${{ needs.change-range.outputs.base-sha }}
       head-sha: ${{ needs.change-range.outputs.head-sha }}
-      working-directory: .github/skills/experimental/copilot-otel-metrics
+      working-directory: plugins/experimentation/skills/copilot-otel-metrics
       soft-fail: false
       changed-files-only: true
-      changed-paths-pattern: '^\.github/skills/experimental/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
+      changed-paths-pattern: '^plugins/experimentation/skills/copilot-otel-metrics/(examples/.*\.(py|yaml)|examples/azure/agent-host-relay/.*\.yaml|tests/.*\.py|pyproject\.toml)$|^\.github/workflows/(pytest-tests|pr-validation)\.yml$'
       marker-expression: slow
       strict-runtime: true
       artifact-suffix: -runtime
@@ -331,8 +358,8 @@ jobs:
 
   node-tests:
     name: "Node Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-node-projects]
-    if: needs.discover-node-projects.outputs.has-projects == 'true'
+    needs: [change-range, discover-node-projects, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-node-tests == 'true'
     uses: $/.github/workflows/node-tests.yml
     permissions:
       contents: read
@@ -343,7 +370,7 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
       # Deck tests also read HTML, CSS and JSON sources, so each slide deck and
       # combined authoring/rendering skill run on any change in their source
       # or shared skill. Extension and canvas tests also read UI assets and the
@@ -352,34 +379,15 @@ jobs:
       # tests its schema baseline against the canvas indexer, so it runs on
       # changes in its directory or under .github/extensions/. Other projects
       # receive '' and keep node-tests.yml's JS-family default.
-      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == '.github/skills/experimental/hve-slides') && format('^{0}/|^\.github/skills/experimental/hve-slides/', matrix.directory) || startsWith(matrix.directory, '.github/extensions/') && '^\.github/extensions/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^\.github/(skills/session-log-canvas-update|extensions)/' || '' }}
+      changed-paths-pattern: ${{ (startsWith(matrix.directory, 'slides/') || matrix.directory == 'plugins/planning/skills/presentation-media-production') && format('^{0}/|^plugins/planning/skills/presentation-media-production/', matrix.directory) || (startsWith(matrix.directory, '.github/extensions/') || startsWith(matrix.directory, 'plugins/') && contains(matrix.directory, '/extensions/')) && '^(\.github/extensions|plugins/[^/]+/extensions)/' || matrix.directory == '.github/skills/session-log-canvas-update' && '^(\.github/(skills/session-log-canvas-update|extensions)|plugins/[^/]+/extensions)/' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-node-projects.outputs.directories) }}
-
-  rca-harness-tests:
-    name: RCA Harness Tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-
-      - name: Run deterministic RCA harness tests
-        run: npm run test:rca-eval
+        directory: ${{ fromJson(needs.change-range.outputs.node-test-dirs) }}
 
   accessibility-browser-smoke:
     name: Accessibility Browser Smoke
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -390,14 +398,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - name: Install accessibility skill Node dependencies
         shell: bash
         env:
-          SEARCH_ROOT: .github/skills/accessibility/accessibility
+          SEARCH_ROOT: plugins/trust-and-safety/skills/accessibility
         run: ./scripts/ci/install-skill-node-deps.sh
 
       - name: Verify system Chrome
@@ -420,8 +428,8 @@ jobs:
 
   fuzz-tests:
     name: "Fuzz Tests (${{ matrix.directory }})"
-    needs: [change-range, discover-python-projects]
-    if: needs.discover-python-projects.outputs.has-projects == 'true'
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-fuzz == 'true'
     uses: $/.github/workflows/fuzz-tests.yml
     permissions:
       contents: read
@@ -431,20 +439,20 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.fuzz-dirs) }}
 
   pip-audit:
     name: "pip-audit (${{ matrix.directory }})"
-    needs: [change-range, discover-python-audit-projects]
-    if: needs.discover-python-audit-projects.outputs.has-projects == 'true'
+    needs: [change-range, osv-lockfile-gate]
+    if: needs.change-range.outputs.has-pip-audit == 'true'
     strategy:
       fail-fast: false
       matrix:
-        directory: ${{ fromJson(needs.discover-python-audit-projects.outputs.directories) }}
+        directory: ${{ fromJson(needs.change-range.outputs.pip-audit-dirs) }}
     uses: $/.github/workflows/pip-audit.yml
     permissions:
       contents: read
@@ -454,11 +462,11 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       working-directory: ${{ matrix.directory }}
       soft-fail: false
-      changed-files-only: true
+      changed-files-only: false
 
   docusaurus-tests:
     name: Docusaurus Tests
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/docusaurus-tests.yml
     permissions:
       contents: read
@@ -472,7 +480,7 @@ jobs:
 
   frontmatter-validation:
     name: Frontmatter Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/frontmatter-validation.yml
     permissions:
       contents: read
@@ -487,7 +495,7 @@ jobs:
 
   adr-consistency-validation:
     name: ADR Consistency Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/adr-consistency-validation.yml
     permissions:
       contents: read
@@ -503,6 +511,7 @@ jobs:
 
   ai-artifact-validation:
     name: AI Artifact Validation
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/ai-artifact-validation.yml
     permissions:
       contents: read
@@ -511,7 +520,7 @@ jobs:
 
   asset-docs-validation:
     name: Asset Docs Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/asset-docs-validation.yml
     permissions:
       contents: read
@@ -524,7 +533,7 @@ jobs:
 
   msdate-freshness:
     name: ms.date Freshness Check
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/msdate-freshness-check.yml
     permissions:
       contents: read
@@ -538,6 +547,7 @@ jobs:
 
   plugin-validation:
     name: Plugin Validation
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/plugin-validation.yml
     permissions:
       contents: read
@@ -546,7 +556,7 @@ jobs:
 
   skill-validation:
     name: Skill Validation
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/skill-validation.yml
     permissions:
       contents: read
@@ -556,22 +566,6 @@ jobs:
       head-sha: ${{ needs.change-range.outputs.head-sha }}
       soft-fail: false
       changed-files-only: true
-
-  eval-validation:
-    name: Eval Validation
-    needs: change-range
-    uses: $/.github/workflows/eval-validation.yml
-    permissions:
-      contents: read
-      pull-requests: write # post or update the eval report comment
-    with:
-      change-mode: ${{ needs.change-range.outputs.mode }}
-      base-sha: ${{ needs.change-range.outputs.base-sha }}
-      head-sha: ${{ needs.change-range.outputs.head-sha }}
-      soft-fail: false
-      changed-files-only: true
-    secrets:
-      copilot-github-token: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && secrets.COPILOT_GITHUB_TOKEN || '' }}
 
   link-lang-check:
     name: Link Language Check
@@ -583,7 +577,7 @@ jobs:
 
   markdown-link-check:
     name: Markdown Link Check
-    needs: change-range
+    needs: [change-range, osv-lockfile-gate]
     uses: $/.github/workflows/markdown-link-check.yml
     permissions:
       contents: read
@@ -597,6 +591,7 @@ jobs:
 
   dependency-pinning-check:
     name: Validate Dependency Pinning
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/dependency-pinning-scan.yml
     permissions:
       contents: read
@@ -618,6 +613,7 @@ jobs:
 
   workflow-permissions-check:
     name: Workflow Permissions Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-permissions-scan.yml
     permissions:
       contents: read
@@ -629,6 +625,7 @@ jobs:
 
   workflow-runner-check:
     name: Workflow Runner Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/workflow-runner-scan.yml
     permissions:
       contents: read
@@ -640,6 +637,7 @@ jobs:
 
   dangerous-workflow-check:
     name: Dangerous Workflow Check
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/dangerous-workflow-scan.yml
     permissions:
       contents: read
@@ -663,6 +661,7 @@ jobs:
 
   tool-version-consistency-scan:
     name: Tool Version Consistency Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/tool-version-consistency-scan.yml
     permissions:
       contents: read
@@ -670,6 +669,7 @@ jobs:
 
   action-pin-provenance-scan:
     name: Action Pin Provenance Scan
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/action-pin-provenance-scan.yml
     permissions:
       contents: read
@@ -692,6 +692,7 @@ jobs:
 
   npm-audit:
     name: npm Security Audit
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -702,7 +703,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: "npm"
@@ -720,6 +721,7 @@ jobs:
 
   codeql:
     name: CodeQL Security Analysis
+    needs: osv-lockfile-gate
     uses: $/.github/workflows/codeql-analysis.yml
     permissions:
       contents: read
@@ -728,6 +730,7 @@ jobs:
 
   gate-completeness-check:
     name: PR Gate Completeness
+    needs: osv-lockfile-gate
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -802,9 +805,40 @@ jobs:
           CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
             "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
             | jq -r '.packages["."]["release-as"] // ""')
-          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
-            "/repos/$REPOSITORY/contents/.release-please-prerelease-manifest.json?ref=$BASELINE_SHA" \
-            | jq -r '.["."] // ""')
+
+          # A branch still on its bootstrap seed predates the PreRelease
+          # manifest. Only an explicit not-found at the exact config anchor
+          # falls back to the seed catalog; every other failure fails closed.
+          PROBE_ERR="$RUNNER_TEMP/prerelease-manifest-probe.err"
+          set +e
+          MANIFEST_JSON=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-prerelease-manifest.json?ref=$BASELINE_SHA" 2>"$PROBE_ERR")
+          MANIFEST_EXIT=$?
+          set -e
+          if [ "$MANIFEST_EXIT" -eq 0 ]; then
+            BASELINE=$(printf '%s' "$MANIFEST_JSON" | jq -r '.["."] // ""')
+          elif grep -Eq '\(HTTP 404\)' "$PROBE_ERR"; then
+            BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/release-please-prerelease-config.json?ref=$HEAD_SHA" \
+              | jq -r '.packages["."]["bootstrap-sha"] // ""')
+            if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+              echo "::error::release/prerelease carries no PreRelease manifest and its tip $BASELINE_SHA is not the bootstrap-sha anchor"
+              exit 1
+            fi
+            BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+              "/repos/$REPOSITORY/contents/.github/plugin/marketplace.json?ref=$BASELINE_SHA" \
+              | jq -r '
+                (.metadata.version // "") as $version
+                | [.plugins[] | (.version // "")] as $versions
+                | if ($versions | length) > 0 and ($versions | all(. == $version))
+                    then $version
+                    else ""
+                    end
+              ')
+          else
+            echo "::error::PreRelease manifest lookup at $BASELINE_SHA failed without an explicit not-found result"
+            exit 1
+          fi
           for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
             value=${entry#*:}
             if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -816,6 +850,12 @@ jobs:
           CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
           if (( 10#$CANDIDATE_MINOR % 2 == 0 )); then
             echo "::error::PreRelease candidate $CANDIDATE has an even minor"
+            exit 1
+          fi
+          BASELINE_MINOR=${BASELINE#*.}
+          BASELINE_MINOR=${BASELINE_MINOR%%.*}
+          if (( 10#$BASELINE_MINOR % 2 == 0 )); then
+            echo "::error::PreRelease baseline $BASELINE has an even minor"
             exit 1
           fi
           if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
@@ -945,6 +985,88 @@ jobs:
           fi
           echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE using $SOURCE_TAG"
 
+      # One-time bootstrap: the first Stable release may promote a main commit
+      # directly, only while release/stable sits at its seed and no Stable tag
+      # exists.
+      - name: Validate Stable bootstrap promotion from main
+        if: >
+          github.event_name == 'pull_request'
+          && github.event.pull_request.base.ref == 'release/stable'
+          && github.head_ref == 'release-promotion--main--to--release-stable--bootstrap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Stable bootstrap event carries an invalid head SHA"
+            exit 1
+          fi
+          CURRENT_HEAD=$(gh api "/repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$CURRENT_HEAD" != "$HEAD_SHA" ]; then
+            echo "::error::Stable bootstrap head moved from $HEAD_SHA to $CURRENT_HEAD"
+            exit 1
+          fi
+
+          BASELINE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/release/stable" --jq '.object.sha')
+          SOURCE_SHA=$(gh api "/repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          for resolved in "release/stable:$BASELINE_SHA" "main:$SOURCE_SHA"; do
+            if [[ ! "${resolved#*:}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::${resolved%%:*} did not resolve to a commit SHA"
+              exit 1
+            fi
+          done
+
+          # The seed anchor comes from main, never from the promotion head.
+          BOOTSTRAP_SHA=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$SOURCE_SHA" \
+            | jq -r '.packages["."]["bootstrap-sha"] // ""')
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]] || [ "$BASELINE_SHA" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::release/stable has moved past its bootstrap-sha; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+          STABLE_TAGS=$(gh api --paginate "/repos/$REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref' \
+            | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          if [ -n "$STABLE_TAGS" ]; then
+            echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+            exit 1
+          fi
+
+          # The head must carry main history beyond the seed.
+          MERGE_BASE=$(gh api "/repos/$REPOSITORY/compare/$SOURCE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+          if [ "$MERGE_BASE" = "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$HEAD_BRANCH carries no main commit beyond the bootstrap seed"
+            exit 1
+          fi
+
+          CANDIDATE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/release-please-config.json?ref=$HEAD_SHA" \
+            | jq -r '.packages["."]["release-as"] // ""')
+          BASELINE=$(gh api -H 'Accept: application/vnd.github.raw' \
+            "/repos/$REPOSITORY/contents/.release-please-manifest.json?ref=$BASELINE_SHA" \
+            | jq -r '.["."] // ""')
+          for entry in "candidate:$CANDIDATE" "baseline:$BASELINE"; do
+            value=${entry#*:}
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* || ! "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::${entry%%:*} Stable version is not canonical MAJOR.MINOR.PATCH"
+              exit 1
+            fi
+          done
+          CANDIDATE_MINOR=${CANDIDATE#*.}
+          CANDIDATE_MINOR=${CANDIDATE_MINOR%%.*}
+          if (( 10#$CANDIDATE_MINOR % 2 != 0 )); then
+            echo "::error::Stable bootstrap candidate $CANDIDATE has an odd minor"
+            exit 1
+          fi
+          if [ "$CANDIDATE" = "$BASELINE" ] || [ "$(printf '%s\n%s\n' "$CANDIDATE" "$BASELINE" | sort -V | tail -1)" = "$BASELINE" ]; then
+            echo "::error::$HEAD_BRANCH proposes $CANDIDATE but release/stable already carries $BASELINE"
+            exit 1
+          fi
+          echo "$HEAD_BRANCH advances release/stable from $BASELINE to $CANDIDATE from main"
+
   pr-validation-success:
     name: PR Validation Success
     runs-on: ubuntu-24.04
@@ -953,13 +1075,14 @@ jobs:
     if: always()
     needs:
       - change-range
+      - osv-lockfile-gate
+      - publisher-toolchain-digest
+      - eval-contracts
       - spell-check
       - markdown-lint
       - table-format
       - typescript-check
       - psscriptanalyzer
-      - discover-python-projects
-      - discover-python-audit-projects
       - python-lint
       - copyright-headers
       - workflow-validation-scan
@@ -969,7 +1092,6 @@ jobs:
       - copilot-otel-runtime-tests
       - discover-node-projects
       - node-tests
-      - rca-harness-tests
       - accessibility-browser-smoke
       - fuzz-tests
       - pip-audit
@@ -981,7 +1103,6 @@ jobs:
       - msdate-freshness
       - plugin-validation
       - skill-validation
-      - eval-validation
       - link-lang-check
       - markdown-link-check
       - dependency-pinning-check
@@ -1000,13 +1121,105 @@ jobs:
       - name: Verify all jobs succeeded
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
+          HAS_PYTHON_LINT: ${{ needs.change-range.outputs.has-python-lint }}
+          HAS_PYTEST: ${{ needs.change-range.outputs.has-pytest }}
+          HAS_FUZZ: ${{ needs.change-range.outputs.has-fuzz }}
+          HAS_PIP_AUDIT: ${{ needs.change-range.outputs.has-pip-audit }}
+          HAS_NODE_TESTS: ${{ needs.change-range.outputs.has-node-tests }}
+          HAS_EVAL_CONTRACTS: ${{ needs.change-range.outputs.has-eval-contracts }}
+          HAS_PUBLISHER_DIGEST: ${{ needs.change-range.outputs.has-publisher-digest }}
         shell: bash
         run: |
           set -euo pipefail
-          failed=$(echo "$NEEDS_JSON" | jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key')
-          if [ -n "$failed" ]; then
-            echo "The following jobs did not pass:"
-            echo "$failed"
-            exit 1
-          fi
+          require_selector_boolean() {
+            name="$1"
+            value="$2"
+            case "$value" in
+              true|false) ;;
+              *)
+                echo "::error::$name must be literally 'true' or 'false'; received '$value'."
+                exit 1
+                ;;
+            esac
+          }
+          require_job_result() {
+            job="$1"
+            expected="$2"
+            if ! result="$(printf '%s' "$NEEDS_JSON" | jq -er --arg job "$job" \
+              'if has($job) then .[$job].result else empty end')"; then
+              echo "::error::$job is missing from the PR validation needs context."
+              exit 1
+            fi
+            if [ "$result" != "$expected" ]; then
+              echo "::error::$job must finish with result '$expected'; result was '$result'."
+              exit 1
+            fi
+          }
+          check_selector_job() {
+            job="$1"
+            selected="$2"
+            expected="skipped"
+            if [ "$selected" = "true" ]; then
+              expected="success"
+            fi
+            require_job_result "$job" "$expected"
+          }
+
+          require_selector_boolean HAS_PYTHON_LINT "$HAS_PYTHON_LINT"
+          require_selector_boolean HAS_PYTEST "$HAS_PYTEST"
+          require_selector_boolean HAS_FUZZ "$HAS_FUZZ"
+          require_selector_boolean HAS_PIP_AUDIT "$HAS_PIP_AUDIT"
+          require_selector_boolean HAS_NODE_TESTS "$HAS_NODE_TESTS"
+          require_selector_boolean HAS_EVAL_CONTRACTS "$HAS_EVAL_CONTRACTS"
+          require_selector_boolean HAS_PUBLISHER_DIGEST "$HAS_PUBLISHER_DIGEST"
+
+          required_jobs=(
+            change-range
+            osv-lockfile-gate
+            spell-check
+            markdown-lint
+            table-format
+            typescript-check
+            psscriptanalyzer
+            copyright-headers
+            workflow-validation-scan
+            zizmor-scan
+            pester-tests
+            copilot-otel-runtime-tests
+            discover-node-projects
+            accessibility-browser-smoke
+            docusaurus-tests
+            frontmatter-validation
+            adr-consistency-validation
+            ai-artifact-validation
+            asset-docs-validation
+            msdate-freshness
+            plugin-validation
+            skill-validation
+            link-lang-check
+            markdown-link-check
+            dependency-pinning-check
+            devcontainer-lockfile-check
+            workflow-permissions-check
+            workflow-runner-check
+            dangerous-workflow-check
+            action-version-consistency-scan
+            tool-version-consistency-scan
+            action-pin-provenance-scan
+            gitleaks-scan
+            npm-audit
+            codeql
+            gate-completeness-check
+          )
+          for job in "${required_jobs[@]}"; do
+            require_job_result "$job" "success"
+          done
+
+          check_selector_job python-lint "$HAS_PYTHON_LINT"
+          check_selector_job pytest "$HAS_PYTEST"
+          check_selector_job fuzz-tests "$HAS_FUZZ"
+          check_selector_job pip-audit "$HAS_PIP_AUDIT"
+          check_selector_job node-tests "$HAS_NODE_TESTS"
+          check_selector_job eval-contracts "$HAS_EVAL_CONTRACTS"
+          check_selector_job publisher-toolchain-digest "$HAS_PUBLISHER_DIGEST"
           echo "All PR validation jobs passed."

@@ -2,7 +2,7 @@
 title: Security
 description: Security vulnerability reporting procedures and Microsoft's coordinated disclosure policy
 author: Microsoft Security Response Center
-ms.date: 2026-10-06
+ms.date: 2026-12-15
 ms.topic: reference
 keywords:
   - security
@@ -106,7 +106,7 @@ HVE Core publishes cryptographically attested assets under exact channel tags:
    SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
    gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
      --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-     --signer-digest 3b36a825662603c0d564eb0f3b98ce5ba53857da \
+     --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
      --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
 
    # PreRelease VSIX
@@ -114,7 +114,7 @@ HVE Core publishes cryptographically attested assets under exact channel tags:
    SOURCE_SHA=$(gh api "repos/microsoft/hve-core/commits/$TAG" --jq '.sha')
    gh attestation verify hve-core-<version>.vsix -R microsoft/hve-core \
      --signer-workflow microsoft/hve-core/.github/workflows/extension-provenance-signer.yml \
-     --signer-digest 3b36a825662603c0d564eb0f3b98ce5ba53857da \
+     --signer-digest a2f0596280bff57996c534091194cbc92e73a472 \
      --source-digest "$SOURCE_SHA" --source-ref "refs/tags/$TAG"
    ```
 

@@ -3,7 +3,7 @@ title: 'Contributing Agents to HVE Core'
 description: 'Requirements and standards for contributing GitHub Copilot agent files to hve-core'
 sidebar_position: 5
 author: Microsoft
-ms.date: 2026-11-17
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - contributing
@@ -40,7 +40,7 @@ The following agent types will likely be **rejected or closed automatically** be
 Agents that search for, gather, or discover information.
 
 * ❌ Reason: Existing agents already handle research and discovery workflows
-* ✅ Alternative: Use existing research-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing research-focused workflows under `plugins/` (such as `plugins/base/skills/rpi/`)
 
 #### Indexing or Referencing Agents
 
@@ -55,7 +55,7 @@ Agents that catalog, index, or create references to existing projects.
 Agents that plan work, break down tasks, or organize backlog items.
 
 * ❌ Reason: Existing agents already handle work planning and task organization
-* ✅ Alternative: Use existing planning-focused agents in `.github/agents/`
+* ✅ Alternative: Use existing planning-focused workflows under `plugins/planning/` and `plugins/delivery/`
 
 #### Implementation Agents
 
@@ -78,7 +78,7 @@ These agent types are rejected because:
 When planning to submit an agent that falls into these categories:
 
 1. Question necessity: does your use case truly require a new agent, or can existing agents meet your needs?
-2. Review existing agents: examine `.github/agents/` to identify agents that already serve your purpose
+2. Review existing artifacts: examine `plugins/` and `.github/agents/` to identify agents or skills that already serve your purpose
 3. Check tool integration: verify whether the VS Code GitHub Copilot tools or MCP tools you need are already used by existing agents
 4. Consider enhancement over creation: if existing agents don't fully meet your requirements, evaluate whether your changes are generic enough to benefit all users and valuable enough to justify modifying the existing agent
 5. Propose enhancements: submit a PR to enhance an existing agent rather than creating a duplicate
@@ -95,54 +95,27 @@ Focus on agents that:
 | Cannot be merged     | Represent functionality too specialized or divergent to integrate into existing agents          |
 | Use standard tooling | Use widely-supported VS Code GitHub Copilot tools and MCP tools rather than custom integrations |
 
-### Model Version Requirements
-
-All agents **MUST** target models listed in the model catalog (`scripts/linting/model-catalog.json`). The catalog defines which models are available in GitHub Copilot and which providers are accepted via the `providerAllowlist` field. Catalog membership is a validity check; use it alongside the responsibility-based profile selection in [Model Selection for Subagents](#model-selection-for-subagents) rather than as a free choice among catalog entries.
-
-Accepted: A canonical profile scalar (see below) or any other model in the catalog whose provider appears in `providerAllowlist` and whose status is `ga` or `preview`, when a narrow, disclosed override justifies deviating from the canonical scalar
-
-Not Accepted: Models not present in the catalog, models from providers outside the `providerAllowlist`, custom/fine-tuned models, models with `retiring` or `retired` status
-
 ### Model Selection for Subagents
 
-The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** for GitHub.com, the Copilot CLI, and supported IDEs. When omitted, a subagent inherits the invoking parent's model, and a directly invoked agent uses the current session or model-picker selection.
+Reusable `.agent.md` subagents omit static `model:` frontmatter so callers can select from live subagent tool options at dispatch time (following one precedence: host and explicit user restrictions first, live tool options next, task complexity last).
 
-When a stable model is needed, select a responsibility profile first (High, Medium, or Low; see the "Choose the model profile" section of the `hve-builder` skill's `artifact-types.md` reference), then declare that profile's canonical scalar:
+The `model` frontmatter property is **optional** and, per the [official custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration), must be a single **string** when specified. When omitted, a subagent inherits the invoking parent's model unless the caller passes an explicit `model` argument, and a directly invoked agent uses the current session or model-picker selection.
 
-```yaml
-# Low profile: bounded, literal, mechanical execution
-model: GPT-6 Luna (copilot)
-```
-
-```yaml
-# Medium profile: semantic discovery, authoring, or calibrated review
-model: GPT-6 Sol (copilot)
-```
-
-```yaml
-# Subagent that writes code — omit model to inherit session model
-# (no model property)
-```
-
-Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent, and the HVE Core model linter still reports an array as an error.
-
-Run `npm run lint:models` to validate model references against the catalog. It also reports an array-form `model` on an agent as an error.
+Do not use a YAML array for `model` (for example, a list of fallback models). Copilot CLI versions before the fix for [github/copilot-cli#2133](https://github.com/github/copilot-cli/issues/2133) rejected an array with `model: Expected string, received array` and dropped the agent.
 
 ## File Structure Requirements
 
 ### Location
 
-Agent files are typically organized in a package subdirectory by convention:
+Distributable guard-isolated subagents live directly under `plugins/<pkg>/agents/` using a flat layout with no category or `subagents/` subdirectory. Repository-maintainer-only agents live directly under `.github/agents/`:
 
 ```text
-.github/agents/{package-id}/
-├── your-agent-name.agent.md
-└── subagents/
-    └── your-subagent-name.agent.md
+plugins/<pkg>/agents/
+└── your-subagent-name.agent.md
 ```
 
 > [!NOTE]
-> Tracked agents beneath a `.github/agents/<package>/` subdirectory are included automatically when `npm run plugin:sync` derives root `plugin.json`.
+> Tracked agents under `plugins/<pkg>/agents/` are included automatically when `npm run plugin:sync` derives focused `plugins/<pkg>/plugin.json` manifests and root `plugin.json` (excluding opt-in `plugins/experimentation/`).
 
 ### Naming Convention
 
@@ -231,7 +204,7 @@ Keep every tool the body relies on in the `tools:` list. A body that tells the a
 | Attribute | Details                                                                                               |
 |-----------|-------------------------------------------------------------------------------------------------------|
 | Purpose   | Specifies the AI model for this agent                                                                 |
-| Format    | Single scalar model name; an array breaks the Copilot CLI, and `npm run lint:models` rejects it       |
+| Format    | Single scalar model name (an array breaks older Copilot CLI builds)                                   |
 | Default   | Currently selected model in model picker when omitted (or the invoking parent's model for a subagent) |
 
 **`reasoning-effort`** (string enum)
@@ -311,7 +284,7 @@ Name the subagents an agent dispatches in its body, as [Subagents](#subagents) d
 
 ## Plugin Manifest Registration
 
-Distributable agents must use the canonical path `.github/agents/<package>/<subpath>/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json`.
+Distributable agents must use the canonical path `plugins/<pkg>/agents/<name>.agent.md`. `npm run plugin:sync` adds that repository-relative path to the `agents` array in root `plugin.json` and adds `agents/<name>.agent.md` to `plugins/<pkg>/plugin.json`.
 
 Ensure every subagent the agent dispatches is also eligible for manifest inclusion. Update `docs/plugins/hve-core.md` when the user-visible agent surface changes, then run `npm run plugin:sync`, `npm run plugin:validate`, and `npm run docs:generate:check`.
 
@@ -337,7 +310,7 @@ Agents reach skills and instructions by name. Choose the mechanism by when the a
 | A skill later in the workflow       | List `skill` in `tools` and name the skill in the body, so the agent activates it by name.                                                                                              |
 | A path-specific instruction file    | Name the file in the body and have the agent read it with its read tool. Copilot applies an instruction that has `applyTo` only after a matching file is read or edited in the session. |
 
-Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also count toward an agent's cold-start budget when `scripts/linting/agent-cold-start-budgets.json` lists the agent, and `npm run lint:cold-start` enforces that budget.
+Instructions without `applyTo` are inlined in every session, so keep them rare. Preloaded skills also add directly to cold-start context, so prefer on-demand skill activation unless a skill is needed on the first turn.
 
 The Security Planner loads its identity rules this way:
 
@@ -348,7 +321,7 @@ At session start, before phase work, activate the `planner-identity` skill and r
 
 ## Subagents
 
-Subagents take isolated work from a parent agent. Place them under `.github/agents/{package-id}/subagents/` and set `user-invocable: false` so they stay out of the agent picker.
+Subagents take isolated work from a parent agent or skill. Place distributable subagents directly under `plugins/<pkg>/agents/` and set `user-invocable: false` so they stay out of the agent picker.
 
 * A parent starts a subagent with the `task` tool, which the `agent` alias grants. VS Code's Local harness called this tool `runSubagent`.
 * The parent names each subagent in its body by the subagent's `name` value. The tool dispatches by name, so nesting depth does not matter.
@@ -593,9 +566,8 @@ Run these commands before submission (see [Common Standards - Common Validation]
 * `npm run lint:md`
 * `npm run spell-check`
 * `npm run lint:md-links`
-* `npm run lint:models` (when the agent sets `model`)
 * `npm run lint:artifact-portability` (flags workspace-root `.github` paths and `#file:` directives)
-* `npm run docs:generate` (required when adding a new agent; scaffolds the reference page under `docs/reference/agents/`)
+* `npm run docs:generate` (required when adding a new agent to scaffold the reference page under `docs/reference/agents/`)
 * `npm run lint:asset-docs`
 
 All checks **MUST** pass before merge.
@@ -610,7 +582,7 @@ All checks **MUST** pass before merge.
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `.github/agents/{package-id}/` (the conventional location for agent files).
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common#getting-help) for support resources. For agent-specific assistance, review existing examples in `plugins/<pkg>/agents/` (such as `plugins/trust-and-safety/agents/` and `plugins/delivery/agents/`).
 
 ---
 

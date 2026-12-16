@@ -3,7 +3,7 @@ title: 'Contributing Slash Commands to HVE Core'
 description: 'Why HVE Core no longer accepts prompt files and how to contribute a reusable slash command as a skill'
 sidebar_position: 4
 author: Microsoft
-ms.date: 2026-10-31
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - contributing
@@ -29,7 +29,7 @@ A user-invocable skill takes the place of a prompt file. The skill's `name` beco
 
 | Prompt file                           | User-invocable skill                                                               |
 |---------------------------------------|------------------------------------------------------------------------------------|
-| File under `.github/prompts/`         | `SKILL.md` in `.github/skills/{package-id}/<skill-name>/`                          |
+| File under `.github/prompts/`         | `SKILL.md` in `plugins/<pkg>/skills/<skill-name>/`                                 |
 | Slash command named after the file    | Slash command named after the skill's `name`                                       |
 | `argument-hint`                       | `argument-hint` in the skill frontmatter, with the same conventions                |
 | `${input:...}` variables              | Values from the user's message, described in the body's `Inputs` section           |
@@ -65,9 +65,9 @@ A user then types `/release-notes from=v3.1.0 format=text`, and the skill reads 
 Two optional fields control invocation. The [Invocation Control Matrix](skills.md#invocation-control-matrix) in Contributing Skills covers every combination.
 
 * `user-invocable` defaults to `true`, which lists the skill in the `/` menu. Set it to `false` to hide the slash command.
-* `disable-model-invocation: true` stops Copilot from loading the skill on its own, so the skill runs only when a user types its slash command. HVE Core sets it on skills with side effects, such as `git-commit`, `git-merge`, and `git-setup`.
+* `disable-model-invocation: true` hides the skill from `<available_skills>` and blocks the `skill()` tool for both parent/coordinator-driven sessions and `general-purpose` subagents, permitting only direct human `/slash` input and `.agent.md` `skills:` preloads. HVE Core reserves it for `investigation` (formal outage/RCA workflow) and the four standalone opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, `mural`).
 
-Leave `disable-model-invocation` unset unless the skill must never start without an explicit command.
+Leave `disable-model-invocation` unset on all other core skills so coordinators and `general-purpose` subagents can invoke them via `skill()`. When a `disable-model-invocation: true` skill dispatches a `general-purpose` subagent, resolve exact absolute paths from `<skill-context>` `Base directory` so the subagent reads references via `view` instead of calling `skill()`.
 
 ## Invoke the Command
 
@@ -101,7 +101,7 @@ Modes can combine in one run. When you name none, the skill applies `create`, `i
 
 ### Review Pass
 
-`hve-builder` completes the source changes and local validation, then runs a review pass against its requirements catalog and review rubric. The main agent reviews the candidate itself by default. It may dispatch the `HVE Builder Reviewer` subagent for a fresh-context review when the change alters a decision rule, stage gate, write authority, or safety behavior, or when its own context is deep in the authoring.
+`hve-builder` completes the source changes and local validation, then runs a review pass against its requirements catalog and review rubric. By default, the parent dispatches a standard read-only fresh-context subagent with the target paths, `git diff`, and rubric, falling back to inline self-review only when subagent dispatch is unavailable.
 
 The reviewer returns severity-graded findings as suggestions. The main agent verifies each one at its cited location, applies the required corrections as one batch, reruns the checks those corrections affect, and records the review evidence against the reviewed revision. Optional wording polish does not warrant another cycle, and repeated failures without a supported new approach stop with the unresolved findings. A read-only review returns findings without gaining source-write authority.
 
@@ -112,7 +112,7 @@ Runs write author, review, and validation evidence under
 root. Read-only modes change nothing else.
 
 Authoring standards for all artifact kinds live in
-`.github/instructions/hve-core/hve-builder.instructions.md`.
+`plugins/base/instructions/hve-builder.instructions.md`.
 
 ## Automated Validation
 
@@ -130,7 +130,7 @@ All checks **MUST** pass before merge.
 
 ## Getting Help
 
-See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. User-invocable skills such as `git-commit` and `rpi-research` show working slash commands, and the [hve-builder](../reference/skills/hve-core/hve-builder) skill can draft and validate a new one.
+See [AI Artifacts Common Standards - Getting Help](ai-artifacts-common.md#getting-help) for support resources. User-invocable skills such as `git-workflow` and `rpi` show working slash commands, and the [hve-builder](../reference/skills/hve-builder) skill can draft and validate a new one.
 
 ---
 

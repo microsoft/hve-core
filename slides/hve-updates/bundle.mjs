@@ -9,7 +9,7 @@ import {
   createStandaloneHtml,
   neutralizeRevealSinks,
   readRevealVersion
-} from '../../.github/skills/experimental/hve-slides/templates/deck/bundle.mjs';
+} from '../../plugins/planning/skills/presentation-media-production/templates/deck/bundle.mjs';
 
 export { createStandaloneHtml, neutralizeRevealSinks, readRevealVersion };
 

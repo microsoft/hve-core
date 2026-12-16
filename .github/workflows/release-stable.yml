@@ -5,6 +5,9 @@ name: Stable Release Preparation
 # Opens or refreshes the reviewed release/prerelease -> release/stable promotion
 # pull request. Release preparation and creation begin only after that promotion
 # merges, when release-stable-publish.yml runs release-please on release/stable.
+# A one-time bootstrap dispatch instead promotes the current main commit while
+# release/stable still sits at its bootstrap-sha and no Stable tag exists, so the
+# first Stable release can precede any PreRelease.
 
 on:
   release:
@@ -13,8 +16,19 @@ on:
   workflow_dispatch:
     inputs:
       prerelease-tag:
-        description: "Published PreRelease tag to promote, for example prerelease-v3.3.101"
-        required: true
+        description: "Published PreRelease tag to promote, for example prerelease-v3.3.101. Leave empty with bootstrap."
+        required: false
+        default: ""
+        type: string
+      bootstrap:
+        description: "Promote the current main commit once, while release/stable is at its bootstrap-sha and no Stable tag exists"
+        required: false
+        default: false
+        type: boolean
+      target-major:
+        description: "Optional major version for an explicit major-line transition, for example 4"
+        required: false
+        default: ""
         type: string
 
 # One promotion at a time per target branch. A cancelled run could leave the
@@ -31,6 +45,7 @@ env:
   SOURCE_BRANCH: release/prerelease
   BASE_BRANCH: release/stable
   PROMOTION_HEAD_PREFIX: release-promotion--release-prerelease--to--release-stable
+  BOOTSTRAP_HEAD: release-promotion--main--to--release-stable--bootstrap
   TARGET_CONFIG: release-please-config.json
   TARGET_MANIFEST: .release-please-manifest.json
   SOURCE_CONFIG: release-please-prerelease-config.json
@@ -56,6 +71,7 @@ jobs:
       contents: read
       pull-requests: read # check for open release and promotion pull requests
     outputs:
+      mode: ${{ steps.state.outputs.mode }}
       promote: ${{ steps.promote.outputs.promote }}
       version: ${{ steps.resolve.outputs.version }}
       promotion-head: ${{ steps.state.outputs.promotion-head }}
@@ -80,8 +96,11 @@ jobs:
         with:
           ref: main
           sparse-checkout: |
+            scripts/release/Assert-ReleasePromotionParity.ps1
+            scripts/release/Merge-ReleasePromotion.ps1
             scripts/release/Resolve-ReleasePromotionVersion.ps1
             scripts/release/Set-RepositoryVersion.ps1
+            scripts/plugins/PluginCatalog.psm1
             scripts/plugins/Sync-PluginManifest.ps1
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -100,6 +119,7 @@ jobs:
       - name: Resolve promotion state
         id: state
         env:
+          DISPATCH_BOOTSTRAP: ${{ inputs.bootstrap }}
           DISPATCH_TAG: ${{ inputs.prerelease-tag }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_TAG: ${{ github.event.release.tag_name }}
@@ -114,15 +134,22 @@ jobs:
           # target-owned restore can replace that file with a copy the seeded
           # branch predates or never carried.
           BOOTSTRAP_SHA=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
-          if ! printf '%s' "$BOOTSTRAP_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::$TARGET_CONFIG carries no lowercase 40-character bootstrap-sha anchor"
             exit 1
+          fi
+
+          MODE='promotion'
+          REQUIRED_BRANCHES=("$SOURCE_BRANCH:$SOURCE_CONFIG" "$BASE_BRANCH:$TARGET_CONFIG")
+          if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$DISPATCH_BOOTSTRAP" = 'true' ]; then
+            MODE='bootstrap'
+            REQUIRED_BRANCHES=("$BASE_BRANCH:$TARGET_CONFIG")
           fi
 
           # A release branch is seeded and protected by hand. Each channel config
           # anchor names the exact commit its branch is created at; this workflow
           # never creates or moves a branch.
-          for entry in "$SOURCE_BRANCH:$SOURCE_CONFIG" "$BASE_BRANCH:$TARGET_CONFIG"; do
+          for entry in "${REQUIRED_BRANCHES[@]}"; do
             branch=${entry%%:*}
             seed_config=${entry#*:}
             if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
@@ -134,50 +161,78 @@ jobs:
             exit 0
           done
 
-          if [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
+          if [ "$MODE" = 'bootstrap' ]; then
+            if [ -n "$DISPATCH_TAG" ]; then
+              echo "::error::A bootstrap promotion takes no prerelease-tag"
+              exit 1
+            fi
+            git fetch --no-tags origin \
+              "+refs/heads/main:refs/remotes/origin/main" \
+              "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
+            BASE_TIP=$(git rev-parse "refs/remotes/origin/$BASE_BRANCH")
+            if [ "$BASE_TIP" != "$BOOTSTRAP_SHA" ]; then
+              echo "::error::$BASE_BRANCH has moved past its bootstrap-sha; bootstrap promotion applies only to the first Stable release"
+              exit 1
+            fi
+            if [ -n "$(git ls-remote --tags origin 'refs/tags/v*' | awk '{print $2}' | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || true)" ]; then
+              echo "::error::A Stable vMAJOR.MINOR.PATCH tag already exists; bootstrap promotion applies only to the first Stable release"
+              exit 1
+            fi
+            SOURCE_TAG=''
+            SOURCE_SHA=$(git rev-parse "refs/remotes/origin/main")
+            SOURCE_VERSION=$(git show "$SOURCE_SHA:$SOURCE_MANIFEST" | jq -r '.["."] // ""')
+            if [[ "$SOURCE_VERSION" == *$'\n'* || "$SOURCE_VERSION" == *$'\r'* || ! "$SOURCE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::main $SOURCE_MANIFEST has no MAJOR.MINOR.PATCH version"
+              exit 1
+            fi
+            PROMOTION_HEAD="$BOOTSTRAP_HEAD"
+          elif [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
             SOURCE_TAG="$DISPATCH_TAG"
           else
             SOURCE_TAG="$EVENT_TAG"
           fi
-          if [[ "$SOURCE_TAG" == *$'\n'* || "$SOURCE_TAG" == *$'\r'* || ! "$SOURCE_TAG" =~ ^prerelease-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Stable promotion requires a published prerelease-vMAJOR.MINOR.PATCH PreRelease tag"
-            exit 1
+          if [ "$MODE" = 'promotion' ]; then
+            if [[ "$SOURCE_TAG" == *$'\n'* || "$SOURCE_TAG" == *$'\r'* || ! "$SOURCE_TAG" =~ ^prerelease-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Stable promotion requires a published prerelease-vMAJOR.MINOR.PATCH PreRelease tag"
+              exit 1
+            fi
+            SOURCE_VERSION=${SOURCE_TAG#prerelease-v}
+            PROMOTION_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
+
+            git fetch --no-tags origin \
+              "+refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH" \
+              "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
+            if ! git fetch --no-tags origin "+refs/tags/$SOURCE_TAG:refs/tags/$SOURCE_TAG"; then
+              echo "::error::Published PreRelease tag $SOURCE_TAG does not exist"
+              exit 1
+            fi
+            if ! SOURCE_SHA=$(git rev-parse --verify --end-of-options "refs/tags/$SOURCE_TAG^{commit}"); then
+              echo "::error::$SOURCE_TAG does not resolve to a commit"
+              exit 1
+            fi
+
+            release_state=$(gh api "/repos/$REPOSITORY/releases/tags/$SOURCE_TAG" \
+              --jq '[.draft, .prerelease, (.published_at != null), .tag_name] | @tsv' 2>/dev/null || true)
+            if [ "$release_state" != $'false\ttrue\ttrue\t'"$SOURCE_TAG" ]; then
+              echo "::error::$SOURCE_TAG is not a published, non-draft GitHub PreRelease"
+              exit 1
+            fi
+
+            MANIFEST_VERSION=$(git show "$SOURCE_SHA:$SOURCE_MANIFEST" | jq -r '.["."] // ""')
+            if [ "$MANIFEST_VERSION" != "$SOURCE_VERSION" ]; then
+              echo "::error::$SOURCE_TAG resolves to $SOURCE_SHA but $SOURCE_MANIFEST carries $MANIFEST_VERSION"
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$SOURCE_SHA" "refs/remotes/origin/$SOURCE_BRANCH"; then
+              echo "::error::$SOURCE_TAG commit $SOURCE_SHA is not contained in $SOURCE_BRANCH"
+              exit 1
+            fi
           fi
-          SOURCE_VERSION=${SOURCE_TAG#prerelease-v}
+
           SOURCE_MINOR=${SOURCE_VERSION#*.}
           SOURCE_MINOR=${SOURCE_MINOR%%.*}
           if (( 10#$SOURCE_MINOR % 2 == 0 )); then
             echo "::error::Promotion source $SOURCE_VERSION has an even minor; Stable promotes only the odd-minor PreRelease line"
-            exit 1
-          fi
-          PROMOTION_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
-
-          git fetch --no-tags origin \
-            "+refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH" \
-            "+refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
-          if ! git fetch --no-tags origin "+refs/tags/$SOURCE_TAG:refs/tags/$SOURCE_TAG"; then
-            echo "::error::Published PreRelease tag $SOURCE_TAG does not exist"
-            exit 1
-          fi
-          if ! SOURCE_SHA=$(git rev-parse --verify --end-of-options "refs/tags/$SOURCE_TAG^{commit}"); then
-            echo "::error::$SOURCE_TAG does not resolve to a commit"
-            exit 1
-          fi
-
-          release_state=$(gh api "/repos/$REPOSITORY/releases/tags/$SOURCE_TAG" \
-            --jq '[.draft, .prerelease, (.published_at != null), .tag_name] | @tsv' 2>/dev/null || true)
-          if [ "$release_state" != $'false\ttrue\ttrue\t'"$SOURCE_TAG" ]; then
-            echo "::error::$SOURCE_TAG is not a published, non-draft GitHub PreRelease"
-            exit 1
-          fi
-
-          MANIFEST_VERSION=$(git show "$SOURCE_SHA:$SOURCE_MANIFEST" | jq -r '.["."] // ""')
-          if [ "$MANIFEST_VERSION" != "$SOURCE_VERSION" ]; then
-            echo "::error::$SOURCE_TAG resolves to $SOURCE_SHA but $SOURCE_MANIFEST carries $MANIFEST_VERSION"
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$SOURCE_SHA" "refs/remotes/origin/$SOURCE_BRANCH"; then
-            echo "::error::$SOURCE_TAG commit $SOURCE_SHA is not contained in $SOURCE_BRANCH"
             exit 1
           fi
 
@@ -222,6 +277,7 @@ jobs:
 
           {
             echo "continue=true"
+            echo "mode=$MODE"
             echo "bootstrap-sha=$BOOTSTRAP_SHA"
             echo "promotion-head=$PROMOTION_HEAD"
             echo "source-sha=$SOURCE_SHA"
@@ -236,13 +292,25 @@ jobs:
         env:
           SOURCE_VERSION: ${{ steps.state.outputs.source-version }}
           STABLE_BASELINE: ${{ steps.state.outputs.stable-baseline }}
+          TARGET_MAJOR: ${{ inputs.target-major }}
         run: |
           set -euo pipefail
+          RESOLVE_ARGS=(
+            -Channel Stable
+            -PromotedSourceVersion "$SOURCE_VERSION"
+            -CurrentStableVersion "$STABLE_BASELINE"
+            -AsJson
+          )
+          # An explicit major-line transition is the only non-derived input.
+          if [ -n "$TARGET_MAJOR" ]; then
+            if [[ ! "$TARGET_MAJOR" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::target-major must be a positive integer"
+              exit 1
+            fi
+            RESOLVE_ARGS+=(-TargetMajor "$TARGET_MAJOR")
+          fi
           RESOLVED=$(pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Resolve-ReleasePromotionVersion.ps1" \
-              -Channel Stable \
-              -PromotedSourceVersion "$SOURCE_VERSION" \
-              -CurrentStableVersion "$STABLE_BASELINE" \
-              -AsJson)
+              "${RESOLVE_ARGS[@]}")
 
           VERSION=$(printf '%s' "$RESOLVED" | jq -r '.Version // ""')
           if [[ "$VERSION" == *$'\n'* || "$VERSION" == *$'\r'* || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -286,8 +354,8 @@ jobs:
             echo "::error::A GitHub release already exists for v$VERSION"
             exit 1
           fi
-          if ! printf '%s\n' "$PROBE" | grep -Eq '^HTTP/[0-9.]+ 404|\(HTTP 404\)'; then
-            STATUS_LINE=$(printf '%s\n' "$PROBE" | grep -m1 -E '^HTTP/[0-9.]+ [0-9]{3}' || true)
+          if ! grep -Eq '^HTTP/[0-9.]+ 404|\(HTTP 404\)' <<< "$PROBE"; then
+            STATUS_LINE=$(grep -m1 -E '^HTTP/[0-9.]+ [0-9]{3}' <<< "$PROBE" || true)
             echo "::error::Release lookup for v$VERSION returned no explicit not-found result: ${STATUS_LINE:-no HTTP status}"
             exit 1
           fi
@@ -299,6 +367,7 @@ jobs:
         if: ${{ steps.state.outputs.continue == 'true' }}
         env:
           BOOTSTRAP_SHA: ${{ steps.state.outputs.bootstrap-sha }}
+          PROMOTION_MODE: ${{ steps.state.outputs.mode }}
           PROMOTION_HEAD: ${{ steps.state.outputs.promotion-head }}
           SOURCE_SHA: ${{ steps.state.outputs.source-sha }}
           SOURCE_TAG: ${{ steps.state.outputs.source-tag }}
@@ -311,45 +380,24 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-          EXPECTED_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
+          if [ "$PROMOTION_MODE" = 'bootstrap' ]; then
+            EXPECTED_HEAD="$BOOTSTRAP_HEAD"
+            SOURCE_LABEL=main
+          else
+            EXPECTED_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
+            SOURCE_LABEL="$SOURCE_BRANCH"
+          fi
           if [ "$PROMOTION_HEAD" != "$EXPECTED_HEAD" ]; then
             echo "::error::Promotion head $PROMOTION_HEAD does not match selected source $EXPECTED_HEAD"
             exit 1
           fi
 
-          RELEASE_OWNED_FILES=(
-            'CHANGELOG.md' \
-            "$TARGET_CONFIG" \
-            "$TARGET_MANIFEST" \
-            'package.json' \
-            'package-lock.json' \
-            'extension/templates/package.template.json' \
-            'plugin.json' \
-            '.github/plugin/marketplace.json'
-          )
-          ALLOWLIST=$(printf '%s\n' "${RELEASE_OWNED_FILES[@]}")
+          RELEASE_OWNED_FILES=( 'CHANGELOG.md' "$TARGET_CONFIG" "$TARGET_MANIFEST" 'package.json' 'package-lock.json' 'extension/templates/package.template.json' 'plugin.json' '.github/plugin/marketplace.json' )
 
-          merge_ref() {
-            local ref="$1"
-            local favor="$2"
-            if git merge --no-edit "$ref"; then
-              return 0
-            fi
-            local conflicts unexpected
-            conflicts=$(git diff --name-only --diff-filter=U)
-            unexpected=$(printf '%s\n' "$conflicts" | grep -vxF "$ALLOWLIST" || true)
-            git merge --abort
-            if [ -n "$unexpected" ]; then
-              echo "::error::Merging $ref conflicts outside release-owned files:"
-              printf '%s\n' "$unexpected"
-              exit 1
-            fi
-            # Every remaining conflict is release-owned state that the
-            # restore below rewrites from the target branch.
-            git merge --no-edit -X "$favor" "$ref"
-          }
+          INITIAL_PROMOTION_HEAD_SHA=$(git ls-remote origin "refs/heads/$PROMOTION_HEAD" | awk '{print $1}')
+          echo "initial-head-sha=$INITIAL_PROMOTION_HEAD_SHA" >> "$GITHUB_OUTPUT"
 
-          if git ls-remote --exit-code origin "refs/heads/$PROMOTION_HEAD" >/dev/null 2>&1; then
+          if [ -n "$INITIAL_PROMOTION_HEAD_SHA" ]; then
             git fetch --no-tags origin "+refs/heads/$PROMOTION_HEAD:refs/remotes/origin/$PROMOTION_HEAD"
             git checkout -B "$PROMOTION_HEAD" "refs/remotes/origin/$PROMOTION_HEAD"
           else
@@ -359,11 +407,25 @@ jobs:
           # The per-hop head is stable: fast-forward it from the target,
           # then merge the selected published tag commit. Neither step
           # force-updates it.
-          merge_ref "refs/remotes/origin/$BASE_BRANCH" theirs
-          merge_ref "$SOURCE_SHA" theirs
+          EXPECTED_HEAD_SHA=$(git rev-parse HEAD)
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Merge-ReleasePromotion.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceRef "refs/remotes/origin/$BASE_BRANCH" \
+              -MergeKind Base \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -ExpectedHeadSha "$EXPECTED_HEAD_SHA"
+          EXPECTED_HEAD_SHA=$(git rev-parse HEAD)
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Merge-ReleasePromotion.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceRef "$SOURCE_SHA" \
+              -MergeKind Source \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -ExpectedHeadSha "$EXPECTED_HEAD_SHA"
 
           # Target-owned release state is restored whole, so a promotion
-          # never carries a source changelog or catalog forward.
+          # never carries a source changelog forward.
           # A seeded branch can predate its branch-local manifest, so that one
           # is restored only when the base already carries it and the first
           # reviewed promotion introduces it from the merged source instead of
@@ -389,14 +451,15 @@ jobs:
             fi
           }
 
-          restore_from_base required CHANGELOG.md .github/plugin/marketplace.json
+          restore_from_base required CHANGELOG.md
           restore_from_base optional "$TARGET_MANIFEST"
 
           # Reapply selected-source shared content on every rerun. Once the
           # source commit is an ancestor, merging it again is a no-op.
           git checkout "$SOURCE_SHA" -- \
             package.json package-lock.json \
-            extension/templates/package.template.json
+            extension/templates/package.template.json \
+            plugin.json .github/plugin/marketplace.json
 
           TARGET_VERSION=$(jq -r '.["."] // ""' "$TARGET_MANIFEST")
           if [ "$TARGET_VERSION" != "$STABLE_BASELINE" ]; then
@@ -407,7 +470,7 @@ jobs:
           # The captured config anchor owns the seeded branch identity. It comes
           # from the current source configuration, never from the restored
           # target copy the seed can predate.
-          if ! printf '%s' "$BOOTSTRAP_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+          if [[ ! "$BOOTSTRAP_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Captured bootstrap-sha anchor is not a lowercase 40-character commit id"
             exit 1
           fi
@@ -430,14 +493,15 @@ jobs:
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Set-RepositoryVersion.ps1" \
               -Version "$TARGET_VERSION" \
               -RepoRoot "$PWD"
-            pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$PWD"
 
           # The captured changelog cutoff and the exact release intent are
           # written last, so the effective target configuration carries both
           # whether it was restored from the branch or merged from the source.
           jq --arg version "$VERSION" --arg bootstrap "$BOOTSTRAP_SHA" '
-            .packages["."]["bootstrap-sha"] = $bootstrap
+            .["bootstrap-sha"] = $bootstrap
+            | .packages["."]["bootstrap-sha"] = $bootstrap
             | .packages["."]["release-as"] = $version
           ' "$TARGET_CONFIG" > "$TARGET_CONFIG.promotion"
           mv "$TARGET_CONFIG.promotion" "$TARGET_CONFIG"
@@ -446,21 +510,39 @@ jobs:
             echo "::error::$TARGET_CONFIG carries release-as $WRITTEN_INTENT instead of $VERSION"
             exit 1
           fi
-          WRITTEN_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
-          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
-            echo "::error::$TARGET_CONFIG carries bootstrap-sha $WRITTEN_ANCHOR instead of $BOOTSTRAP_SHA"
+          WRITTEN_ANCHOR=$(jq -r '.["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          WRITTEN_PACKAGE_ANCHOR=$(jq -r '.packages["."]["bootstrap-sha"] // ""' "$TARGET_CONFIG")
+          if [ "$WRITTEN_ANCHOR" != "$BOOTSTRAP_SHA" ] || [ "$WRITTEN_PACKAGE_ANCHOR" != "$BOOTSTRAP_SHA" ]; then
+            echo "::error::$TARGET_CONFIG carries bootstrap-sha anchors $WRITTEN_ANCHOR and $WRITTEN_PACKAGE_ANCHOR instead of $BOOTSTRAP_SHA"
             exit 1
           fi
 
           pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/plugins/Sync-PluginManifest.ps1" \
               -RepoRoot "$PWD" \
               -Check
+          pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/release/Assert-ReleasePromotionParity.ps1" \
+              -RepoRoot "$PWD" \
+              -SourceSha "$SOURCE_SHA" \
+              -TargetConfig "$TARGET_CONFIG" \
+              -TargetManifest "$TARGET_MANIFEST" \
+              -TargetVersion "$TARGET_VERSION"
 
           git add -- "${RELEASE_OWNED_FILES[@]}"
+          # Stage only tracked manifests from the checked catalog, without
+          # broadening the conflict-resolution allowlist or interpreting globs.
+          jq -j '.plugins[] | (.source + "/plugin.json"), "\u0000"' .github/plugin/marketplace.json |
+            while IFS= read -r -d '' manifest; do
+              git --literal-pathspecs add -u -- "$manifest"
+            done
           if git diff --cached --quiet; then
             git reset --quiet
           else
-            git commit -m "chore(release): promote $SOURCE_BRANCH to $BASE_BRANCH as $VERSION"
+            git commit -m "chore(release): promote $SOURCE_LABEL to $BASE_BRANCH as $VERSION"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Promotion head retains unstaged or untracked files"
+            git status --short
+            exit 1
           fi
 
           if [ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/remotes/origin/$BASE_BRANCH")" ]; then
@@ -477,11 +559,17 @@ jobs:
       - name: Push the promotion head
         if: ${{ steps.promote.outputs.promote == 'true' }}
         env:
+          INITIAL_PROMOTION_HEAD_SHA: ${{ steps.promote.outputs.initial-head-sha }}
           PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
           PROMOTION_HEAD: ${{ steps.state.outputs.promotion-head }}
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE/promotion"
+          CURRENT_REMOTE_SHA=$(git ls-remote origin "refs/heads/$PROMOTION_HEAD" | awk '{print $1}')
+          if [ "$CURRENT_REMOTE_SHA" != "$INITIAL_PROMOTION_HEAD_SHA" ]; then
+            echo "::error::Promotion head $PROMOTION_HEAD moved on origin during preparation"
+            exit 1
+          fi
           auth="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::${auth}"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
@@ -516,14 +604,22 @@ jobs:
           VERSION: ${{ needs.prepare-promotion.outputs.version }}
           HEAD_BRANCH: ${{ needs.prepare-promotion.outputs.promotion-head }}
           BASE_BRANCH: release/stable
-          SOURCE_BRANCH: release/prerelease
+          PROMOTION_MODE: ${{ needs.prepare-promotion.outputs.mode }}
           SOURCE_SHA: ${{ needs.prepare-promotion.outputs.source-sha }}
           SOURCE_TAG: ${{ needs.prepare-promotion.outputs.source-tag }}
           SOURCE_VERSION: ${{ needs.prepare-promotion.outputs.source-version }}
           STABLE_BASELINE: ${{ needs.prepare-promotion.outputs.stable-baseline }}
         run: |
           set -euo pipefail
-          EXPECTED_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
+          if [ "$PROMOTION_MODE" = 'bootstrap' ]; then
+            EXPECTED_HEAD="$BOOTSTRAP_HEAD"
+            SOURCE_BRANCH=main
+            SOURCE_LABEL="the current \`main\` commit (one-time bootstrap)"
+          else
+            EXPECTED_HEAD="$PROMOTION_HEAD_PREFIX--$SOURCE_TAG"
+            SOURCE_BRANCH=release/prerelease
+            SOURCE_LABEL="published \`${SOURCE_TAG}\`"
+          fi
           if [ "$HEAD_BRANCH" != "$EXPECTED_HEAD" ]; then
             echo "::error::Promotion head $HEAD_BRANCH does not match selected source $EXPECTED_HEAD"
             exit 1
@@ -532,20 +628,20 @@ jobs:
           TITLE="chore(release): promote ${SOURCE_BRANCH} to ${BASE_BRANCH} as ${VERSION}"
           BODY="## Stable promotion ${VERSION}
 
-          Promotes published \`${SOURCE_TAG}\` from \`${SOURCE_BRANCH}\` into
+          Promotes ${SOURCE_LABEL} from \`${SOURCE_BRANCH}\` into
           \`${BASE_BRANCH}\` on the even-minor stable line.
 
           | Input | Value |
           |-------|-------|
-          | Published PreRelease | \`${SOURCE_TAG}\` |
+          | Source | ${SOURCE_LABEL} |
           | Source commit | \`${SOURCE_SHA}\` |
-          | Promoted pre-release | \`${SOURCE_VERSION}\` |
+          | Source version | \`${SOURCE_VERSION}\` |
           | Stable baseline | \`${STABLE_BASELINE}\` |
           | Exact release intent | \`${VERSION}\` |
 
           Target-owned changelog, release-please config, and manifest come from
           \`${BASE_BRANCH}\`. The plugin manifest is resynchronized from the
-          selected published source and every version field is normalized to the
+          selected source and every version field is normalized to the
           target baseline.
 
           After this pull request merges, \`release-stable-publish.yml\` runs

@@ -761,8 +761,11 @@ function Get-FileTypeInfo {
         [string]$RepoRoot
     )
 
+    $relativePath = [System.IO.Path]::GetRelativePath($RepoRoot, $File.FullName)
+    $relativePathNormalized = $relativePath -replace '\\', '/'
+
     $info = [FileTypeInfo]::new()
-    $info.IsGitHub = $File.DirectoryName -like "*.github*"
+    $info.IsGitHub = $relativePathNormalized -match '^(?:\.github/|plugins/[^/]+/)'
     $info.IsChatMode = $File.Name -like "*.chatmode.md"
     $info.IsPrompt = $File.Name -like "*.prompt.md"
     $info.IsInstruction = $File.Name -like "*.instructions.md"
@@ -775,8 +778,6 @@ function Get-FileTypeInfo {
     $isCopilotTracking = $File.DirectoryName -like "*.copilot-tracking*"
     $isTemplate = $File.Name -like "*TEMPLATE*"
     # Use repo-relative path to avoid misclassifying files when repo is under a parent containing "docs"
-    $relativePath = [System.IO.Path]::GetRelativePath($RepoRoot, $File.FullName)
-    $relativePathNormalized = $relativePath -replace '\\', '/'
     $info.IsDocsFile = ($relativePathNormalized -match '(^|/)docs(/|$)') -and -not $info.IsGitHub -and -not $isCopilotTracking -and -not $isTemplate
 
     return $info
@@ -840,11 +841,14 @@ function Test-SingleFileFrontmatter {
     # AI artifacts (prompts, instructions, agents, chatmodes) don't require frontmatter
     $isAiArtifact = $fileTypeInfo.IsPrompt -or $fileTypeInfo.IsInstruction -or $fileTypeInfo.IsAgent -or $fileTypeInfo.IsChatMode
 
-    # Skill template assets (under .github/skills/*/templates/) are verbatim content
-    # meant to be rendered into other documents and must not carry wrapping frontmatter
-    # or Copilot footers (which would leak into rendered output).
-    $normalizedForSkillCheck = $relativePath -replace '\\', '/'
-    $isSkillTemplate = $normalizedForSkillCheck -like '*.github/skills/*/templates/*'
+    # Skill template assets (under plugins/<pkg>/skills/<skill>/templates/ or assets/*-template.md)
+    # are verbatim content meant to be rendered or copied into other documents and must
+    # not carry wrapping frontmatter or Copilot footers (which would leak into output).
+    $normalizedForSkillCheck = $relativePath -replace '\\', '/' `
+        -replace '^plugins/[^/]+/', '.github/' `
+        -replace '^\.github/plugins/[^/]+/', '.github/'
+    $isSkillTemplate = ($normalizedForSkillCheck -like '*.github/skills/*/templates/*') -or
+        ($normalizedForSkillCheck -like '*.github/skills/*/assets/*-template.md')
     $isSkillTestFixture = $normalizedForSkillCheck -like '*.github/skills/*/tests/*fixtures/*'
 
     # Read file content
@@ -941,8 +945,8 @@ function Test-SingleFileFrontmatter {
     $isAgenticGhcpAsset = $isAiArtifact -or
         $isSkillTemplate -or
         ($normalizedRelativePath -like '.github/workflows/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/references/*.md') -or
-        ($normalizedRelativePath -like '.github/skills/*/SKILL.md')
+        ($normalizedForSkillCheck -like '.github/skills/*/references/*.md') -or
+        ($normalizedForSkillCheck -like '.github/skills/*/SKILL.md')
 
     if ($isAgenticGhcpAsset -and -not $SkipFooterValidation) {
         $hasFooter = Test-MarkdownFooter -Content $content

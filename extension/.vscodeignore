@@ -6,6 +6,10 @@
 !.github/instructions/**
 !.github/agents/**
 !.github/skills/**
+!plugins/*/prompts/**
+!plugins/*/instructions/**
+!plugins/*/agents/**
+!plugins/*/skills/**
 !docs/templates/**
 !scripts/lib/Modules/CIHelpers.psm1
 !icon.png

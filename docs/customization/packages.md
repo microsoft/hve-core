@@ -2,7 +2,7 @@
 title: Managing the HVE Core Plugin Manifest
 description: Maintain the single HVE Core plugin and VSIX membership through the canonical manifest
 author: Microsoft
-ms.date: 2026-11-04
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - marketplace
@@ -14,7 +14,10 @@ estimated_reading_time: 6
 
 ## Manifest Authority
 
-Root `plugin.json` is the operational distribution definition for the one `hve-core` plugin and VSIX. Its `agents`, `commands`, `rules`, `skills`, and `extensions` arrays are deterministic repository-relative outputs of tracked path and license classification under `.github`. The manifest declares no `hooks` field.
+Root `plugin.json` is the operational distribution definition for the `hve-core` (All) plugin and VSIX, while each focused plugin under `plugins/<pkg>/plugin.json` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`) lists the tracked components inside its own root.
+Opt-in plugins (`experimentation`) are excluded from root `plugin.json` and VSIX packaging.
+Each manifest's `agents`, `commands`, `rules`, `skills`, and `extensions` arrays are deterministic repository-relative outputs of tracked path and license classification under `plugins/<pkg>/`.
+Manifests declare no `hooks` field.
 
 | Field        | Lists                                                                                                      | Included in     |
 |--------------|------------------------------------------------------------------------------------------------------------|-----------------|
@@ -24,17 +27,17 @@ Root `plugin.json` is the operational distribution definition for the one `hve-c
 | `skills`     | Distributable skill folders                                                                                | Plugin and VSIX |
 | `extensions` | Canvas extension package folders                                                                           | Plugin only     |
 
-`.github/plugin/marketplace.json` contains one `hve-core` entry with the relative source `.`. It owns locator metadata only and must not repeat component arrays or package policy. Because a fork keeps both `plugin.json` and this locator, it can serve as its own marketplace, as described in [Distribute Your Fork](forking#distribute-your-fork).
+`.github/plugin/marketplace.json` is the marketplace catalog and single metadata source of truth for All (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. It owns locator metadata only and must not repeat component arrays or package policy. Because a fork keeps both `plugin.json` and this catalog, it can serve as its own marketplace, as described in [Distribute Your Fork](forking#distribute-your-fork).
 
 ## Add Or Change A Component
 
-1. Add canonical artifacts under `.github/<kind>/<package>/`.
-2. Run `npm run plugin:sync` to derive root `plugin.json` from tracked `.github` paths.
-3. Update `docs/plugins/hve-core.md` when user-visible capabilities or identity guidance changed.
+1. Add canonical artifacts under `plugins/<pkg>/{agents,instructions,skills,extensions}/` using the flat layout (or directly under `.github/{agents,instructions,skills,extensions}/` for repository-maintainer-only artifacts excluded from plugins and VSIX).
+2. Run `npm run plugin:sync` to derive root `plugin.json` and every focused `plugins/<pkg>/plugin.json` from tracked paths.
+3. Update `docs/plugins/hve-core.md` (and the relevant focused plugin doc under `docs/plugins/`) when user-visible capabilities or identity guidance changed.
 4. Run the local-safe checks in
   [Validation and Package Staging](#validation-and-package-staging).
 
-A manifest path maps directly to canonical source beneath `.github`. Do not add a fallback reader, duplicate membership list, copied plugin tree, or package recipe.
+A manifest path maps directly to canonical source beneath `plugins/<pkg>/`. Do not add a fallback reader, duplicate membership list, copied plugin tree, or package recipe.
 
 ## Closure And Channels
 
@@ -50,7 +53,7 @@ The plugin manifest declares no hooks. Hooks are not copied during repository ad
 
 ## Validation and Package Staging
 
-Ordinary validation reads canonical `.github` sources and never creates a repository-root `plugins/` tree. Extension preparation reads the manifest's `agents`, `commands`, `rules`, and `skills` fields, writes them as the extension's `chatAgents`, `chatPromptFiles`, `chatInstructions`, and `chatSkills` contributions, and refreshes the single `extension/package.json` and `extension/README.md`. It ignores `extensions`. Packaging creates one VSIX.
+Ordinary validation reads canonical `plugins/` sources without copying or duplicating plugin payloads. Extension preparation reads the manifest's `agents`, `commands`, `rules`, and `skills` fields, writes them as the extension's `chatAgents`, `chatPromptFiles`, `chatInstructions`, and `chatSkills` contributions, and refreshes the single `extension/package.json` and `extension/README.md`. It ignores `extensions`. Packaging creates one VSIX.
 
 Use these checks for package changes:
 
@@ -64,7 +67,7 @@ npm run test:ps -- -TestPath scripts/tests/extension/
 
 ## Repository Adoption
 
-The installer resolves all components from root `plugin.json` and copies the complete manifest, because agents load skills and instructions by name and a partial set can leave an agent without what it needs. It converts repository-relative `.github/...` declarations to its component form without changing canonical target paths.
+The installer resolves all components from root `plugin.json` and copies the complete manifest, because agents load skills and instructions by name and a partial set can leave an agent without what it needs. It converts repository-relative `plugins/<pkg>/...` declarations to its component form and maps them to flat canonical target paths under `.github/`.
 
 Schema version 2 records `selection.profile` and `selection.components`. New installs record the `all` profile. Installs from earlier versions may record `custom` with the components picked then. An upgrade copies every component the current manifest declares, and offers that full set in place of a recorded `custom` list, because agents preload skills that an earlier partial list can't include. File records track installed components without package identity.
 

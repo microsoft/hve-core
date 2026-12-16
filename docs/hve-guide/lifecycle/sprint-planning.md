@@ -3,7 +3,7 @@ title: "Stage 5: Sprint Planning"
 description: Organize work items into sprints and manage backlog priorities with AI-assisted planning
 sidebar_position: 6
 author: Microsoft
-ms.date: 2026-10-03
+ms.date: 2026-12-14
 ms.topic: how-to
 keywords:
   - ai-assisted project lifecycle
@@ -16,33 +16,32 @@ estimated_reading_time: 6
 
 ## Overview
 
-Sprint Planning organizes decomposed work items into actionable sprints. This stage covers backlog triage, work discovery, priority assignment, and sprint scoping using tracker-agnostic backlog management tools.
+Sprint Planning organizes decomposed work items into actionable sprints. This stage covers backlog triage, work discovery, priority assignment, and sprint scoping using tracker-agnostic backlog management workflows in `/backlog`.
 
 ## When You Enter This Stage
 
-You enter Sprint Planning after completing [Stage 4: Decomposition](decomposition.md) with work items created and ready for prioritization.
+You enter Sprint Planning after completing [Stage 4: Decomposition](decomposition) with work items created and ready for prioritization.
 
 > [!NOTE]
-> Prerequisites: Work items exist in GitHub Issues or ADO. Repository has labels and milestones configured for sprint tracking.
+> Prerequisites: Work items exist in GitHub Issues, Azure DevOps, or Jira. Repository has labels and milestones configured for sprint tracking.
 
 ## Available Tools
 
-| Tool                  | Type  | How to Invoke                      | Purpose                                                          |
-|-----------------------|-------|------------------------------------|------------------------------------------------------------------|
-| backlog-manager       | Agent | Select **backlog-manager** agent   | Manage the backlog end-to-end across ADO, GitHub, and Jira       |
-| backlog-plan discover | Skill | `/backlog-plan discover`           | Find candidate work items for sprint planning, read-only         |
-| backlog-plan triage   | Skill | `/backlog-plan triage`             | Classify and label unprocessed items, read-only                  |
-| backlog-plan sprint   | Skill | `/backlog-plan sprint`             | Create a sprint plan from backlog priorities, read-only          |
-| backlog-execute run   | Skill | `/backlog-execute run`             | Apply a reviewed handoff to the tracker                          |
-| backlog-execute add   | Skill | `/backlog-execute add`             | Add a single new item to the backlog                             |
-| backlog-management    | Skill | Auto-loaded by the Backlog Manager | Supplies backlog planning, triage, and story quality conventions |
+| Skill     | How to Invoke                 | Purpose                                                  |
+|-----------|-------------------------------|----------------------------------------------------------|
+| `backlog` | `/backlog mode=plan discover` | Find candidate work items for sprint planning, read-only |
+| `backlog` | `/backlog mode=plan triage`   | Classify and label unprocessed items, read-only          |
+| `backlog` | `/backlog mode=plan sprint`   | Create a sprint plan from backlog priorities, read-only  |
+| `backlog` | `/backlog mode=groom`         | Assess backlog health and refine story quality           |
+| `backlog` | `/backlog mode=execute run`   | Apply a reviewed handoff to the tracker                  |
+| `backlog` | `/backlog mode=execute add`   | Add a single new item to the backlog                     |
 
 ## Role-Specific Guidance
 
 TPMs lead Sprint Planning, balancing priorities across the backlog and coordinating with Tech Leads on technical sequencing. Tech Leads contribute capacity estimates and identify dependency chains.
 
-* [TPM Guide](../roles/tpm.md)
-* [Tech Lead Guide](../roles/tech-lead.md)
+* [TPM Guide](../roles/tpm)
+* [Tech Lead Guide](../roles/tech-lead)
 
 ## Starter Prompts
 
@@ -51,7 +50,7 @@ TPMs lead Sprint Planning, balancing priorities across the backlog and coordinat
 Survey the backlog for candidate work. Discovery is read-only and writes an analysis file you review before continuing:
 
 ```text
-/backlog-plan discover
+/backlog mode=plan discover
 ```
 
 The workflow resolves your tracker, runs its preflight, and asks which discovery path fits. Supply search terms such as `authentication` and a target iteration such as `v2.4.0` when prompted, or point it at a requirements document such as `docs/architecture/prd-notifications.md`.
@@ -61,7 +60,7 @@ The workflow resolves your tracker, runs its preflight, and asks which discovery
 Classify untriaged items with label suggestions, iteration assignment, and duplicate detection:
 
 ```text
-/backlog-plan triage
+/backlog mode=plan triage
 ```
 
 Triage is read-only. It writes a triage plan with its recommendations, and a separate execution pass applies them.
@@ -71,7 +70,7 @@ Triage is read-only. It writes a triage plan with its recommendations, and a sep
 Build a prioritized sprint plan from a target iteration with capacity constraints and a sprint goal:
 
 ```text
-/backlog-plan sprint
+/backlog mode=plan sprint
 ```
 
 ### Backlog Execution
@@ -79,46 +78,49 @@ Build a prioritized sprint plan from a target iteration with capacity constraint
 Dry-run a reviewed handoff to preview item operations before committing changes:
 
 ```text
-/backlog-execute run --dry-run
+/backlog mode=execute run --dry-run
 ```
 
 When the preview matches your intent, apply it:
 
 ```text
-/backlog-execute run
+/backlog mode=execute run
 ```
 
 Create a single new item conversationally, using repository templates where they exist:
 
 ```text
-/backlog-execute add
+/backlog mode=execute add
 ```
 
 ### User Story Coaching
 
-Select **backlog-manager** agent to create a new story from a rough idea. The agent applies the story quality guidance in the `backlog-management` skill's story-quality reference:
+Invoke `/backlog mode=groom` to create a story from a rough idea or refine a vague existing story:
 
 ```text
-I need a story for adding webhook notifications when deployment status changes. The platform team needs real-time alerts in their monitoring dashboard.
+/backlog mode=groom I need a story for adding webhook notifications when
+deployment status changes. The platform team needs real-time alerts in their
+monitoring dashboard.
 ```
 
-Select **backlog-manager** agent to refine a vague existing story:
-
 ```text
-Help me refine this story: Title: Improve error handling, Description: Handle errors better, AC: Errors are handled
+/backlog mode=groom Help me refine this story: Title: Improve error handling,
+Description: Handle errors better, AC: Errors are handled.
 ```
 
 ### Full Backlog Orchestration
 
-Select **backlog-manager** agent to coordinate triage and sprint planning end-to-end:
+Coordinate triage and sprint planning end-to-end with `/backlog`:
 
 ```text
-Prepare the v2.4.0 milestone for sprint planning. Triage any needs-triage issues first, then build a prioritized sprint plan with a 15-issue capacity.
+/backlog mode=plan Prepare the v2.4.0 milestone for sprint planning. Triage any
+needs-triage issues first, then build a prioritized sprint plan with a 15-issue
+capacity.
 ```
 
 ## Stage Outputs and Next Stage
 
-Sprint Planning produces a scoped sprint with prioritized issues, assigned owners, and milestone targets. Transition to [Stage 6: Implementation](implementation.md) when the sprint is planned and work items are assigned.
+Sprint Planning produces a scoped sprint with prioritized issues, assigned owners, and milestone targets. Transition to [Stage 6: Implementation](implementation) when the sprint is planned and work items are assigned.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

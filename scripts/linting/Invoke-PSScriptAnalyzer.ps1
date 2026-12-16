@@ -90,13 +90,6 @@ function Invoke-PSScriptAnalyzerCore {
 
     Write-Host "🔍 Running PSScriptAnalyzer..." -ForegroundColor Cyan
 
-    # Ensure pinned modules are available via the centralized install script
-    $installScript = Join-Path $PSScriptRoot '../../scripts/security/Install-PSModules.ps1'
-    if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object { $_.Version -eq [version]'1.25.0' })) {
-        Write-Host "Installing pinned PowerShell modules..." -ForegroundColor Yellow
-        & $installScript
-    }
-
     Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0
 
     # Get files to analyze
@@ -237,6 +230,12 @@ if ($MyInvocation.InvocationName -ne '.') {
         Where-Object { $_ -notlike '/mnt/*' }) -join [System.IO.Path]::PathSeparator
 
     try {
+        $installScript = Join-Path $PSScriptRoot '../security/Install-PSModules.ps1'
+        $LASTEXITCODE = 0
+        & $installScript -Module 'PSScriptAnalyzer' -Scope 'CurrentUser'
+        if ($LASTEXITCODE -ne 0) {
+            throw "Pinned PowerShell module installation failed with exit code $LASTEXITCODE."
+        }
         Invoke-PSScriptAnalyzerCore -ChangedFilesOnly:$ChangedFilesOnly -BaseBranch $BaseBranch -ConfigPath $ConfigPath -OutputPath $OutputPath
         exit 0
     }

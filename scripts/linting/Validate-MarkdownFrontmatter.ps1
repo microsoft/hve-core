@@ -29,14 +29,11 @@ param(
 
     [Parameter(Mandatory = $false)]
     [string[]]$ExcludePaths = @(
-        # Test and evaluation fixtures are inputs to a check, not documentation. Adding
-        # repository frontmatter to them changes the content under test: the seed
-        # workspace is copied verbatim into both eval variants, so an agent would read
-        # frontmatter that exists only to satisfy this linter. Each entry names one
-        # fixture directory rather than a broad pattern.
+        # Test fixtures are inputs to a check, not documentation. Adding
+        # repository frontmatter to them changes the content under test. Each
+        # entry names one fixture directory rather than a broad pattern.
         'scripts/tests/fixtures/**',
         'scripts/tests/linting/fixtures/**',
-        'evals/baseline-equivalence/seed-workspace/**',
         'extension/README.md',
         'extension/README.*.md',
         'extension/templates/README.template.md',
@@ -46,8 +43,7 @@ param(
         'pr.md',
         '.github/PULL_REQUEST_TEMPLATE.md',
         '.github/PULL_REQUEST_TEMPLATE/**',
-        '.copilot-tracking/**',
-        'plugins/**'
+        '.copilot-tracking/**'
     ),
 
     [Parameter(Mandatory = $false)]
@@ -64,6 +60,7 @@ param(
 
     [Parameter(Mandatory = $false)]
     [string[]]$FooterExcludePaths = @(
+        'AGENTS.md',
         'CHANGELOG.md',
         'dependency-pinning-artifacts/**',
         '.github/ISSUE_TEMPLATE/**',
@@ -234,7 +231,7 @@ function Get-SchemaForFile {
             # Handle recursive glob patterns (e.g., docs/**/*.md)
             if ($rule.pattern -like "*/**/*") {
                 $regexPattern = $rule.pattern -replace '\.', '\.'
-                $regexPattern = $regexPattern -replace '\*\*/', '(.*/)?'
+                $regexPattern = $regexPattern -replace '\*\*/', '(?:.+/)?'
                 $regexPattern = $regexPattern -replace '\*', '[^/]*'
                 $regexPattern = '^' + $regexPattern + '$'
                 if ($relativePath -match $regexPattern) {
@@ -251,7 +248,7 @@ function Get-SchemaForFile {
             # Handle simple glob patterns with wildcard pre-filter
             elseif ($relativePath -like $rule.pattern -or $fileName -like $rule.pattern) {
                 $regexPattern = $rule.pattern -replace '\.', '\.'
-                $regexPattern = $regexPattern -replace '\*\*/', '(.*/)?'
+                $regexPattern = $regexPattern -replace '\*\*/', '(?:.+/)?'
                 $regexPattern = $regexPattern -replace '\*', '[^/]*'
                 $regexPattern = '^' + $regexPattern + '$'
                 if ($relativePath -match $regexPattern) {
