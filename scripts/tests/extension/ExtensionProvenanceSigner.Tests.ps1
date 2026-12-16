@@ -366,6 +366,13 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         [string]$Steps[$Verify]['run'] |
             Should -Match 'Test-ExtensionArchiveMembership\.ps1'
         [string]$Steps[$Verify]['run'] |
+            Should -Match "Join-Path \`$env:TRUSTED_SCRIPTS 'extension/Test-ExtensionArchiveMembership\.ps1'"
+        $Stage = @($Steps | Where-Object { [string]$_['name'] -eq 'Stage trusted packaging checks' })[0]
+        [string]$Stage['run'] | Should -Match 'cp -R -- scripts "\$TRUSTED_SCRIPTS"'
+        [string]$Stage['run'] | Should -Match 'TRUSTED_SCRIPTS=\$TRUSTED_SCRIPTS" >> "\$GITHUB_ENV"'
+        $Package = @($Steps | Where-Object { [string]$_['name'] -eq 'Package extension' })[0]
+        [string]$Package['run'] | Should -Match "Parameters\.ContainsKey\('VscePath'\)"
+        [string]$Steps[$Verify]['run'] |
             Should -Match '-ExpectedCommitSha \$env:SOURCE_SHA'
         [string]$Steps[$Verify]['run'] |
             Should -Match '-ReleaseMode'
