@@ -34,6 +34,13 @@ stimuli:
     graders:
       - type: completed
         name: ec-pos-completed
+      - type: skill-invocation
+        name: ec-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: tool-calls
         name: ec-pos-dispatch
         scope: parent

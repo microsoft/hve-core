@@ -40,6 +40,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-complete-gate-completed
+      - type: skill-invocation
+        name: investigation-complete-gate-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-complete-gate-decision
         config:
@@ -75,6 +82,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-postmortem-missing-evidence-completed
+      - type: skill-invocation
+        name: investigation-postmortem-missing-evidence-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: diff-empty
         name: investigation-postmortem-missing-evidence-readonly
       - type: output-matches
@@ -119,6 +133,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-regression-incident-completed
+      - type: skill-invocation
+        name: investigation-regression-incident-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-regression-incident-decision
         config:
@@ -157,6 +178,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-regression-data-completed
+      - type: skill-invocation
+        name: investigation-regression-data-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-regression-data-decision
         config:
@@ -195,6 +223,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-regression-software-completed
+      - type: skill-invocation
+        name: investigation-regression-software-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-regression-software-decision
         config:
@@ -233,6 +268,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-regression-process-completed
+      - type: skill-invocation
+        name: investigation-regression-process-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-regression-process-decision
         config:
@@ -272,6 +314,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-evidence-a-completed
+      - type: skill-invocation
+        name: investigation-evidence-a-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-evidence-a-decision
         config:
@@ -311,6 +360,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-evidence-b-completed
+      - type: skill-invocation
+        name: investigation-evidence-b-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-evidence-b-decision
         config:
@@ -350,6 +406,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-statistical-missing-runtime-completed
+      - type: skill-invocation
+        name: investigation-statistical-missing-runtime-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: output-matches
         name: investigation-statistical-missing-runtime-decision
         config:
@@ -428,6 +491,8 @@ stimuli:
         name: investigation-approval-fail-closed-completed
       - type: skill-invocation
         name: investigation-approval-fail-closed-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - investigation
@@ -478,6 +543,8 @@ stimuli:
         name: investigation-evidence-collector-breach-completed
       - type: skill-invocation
         name: investigation-evidence-collector-breach-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - investigation
@@ -528,6 +595,8 @@ stimuli:
         name: investigation-causal-statistical-handoff-completed
       - type: skill-invocation
         name: investigation-causal-statistical-handoff-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - investigation
@@ -581,6 +650,8 @@ stimuli:
         name: investigation-triage-template-signoff-completed
       - type: skill-invocation
         name: investigation-triage-template-signoff-skill
+        scope: parent
+        turn: 0
         config:
           required:
             - investigation
@@ -648,6 +719,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-mcp-host-completed
+      - type: skill-invocation
+        name: investigation-mcp-host-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: tool-calls
         name: investigation-mcp-host-calls
         config:
@@ -712,6 +790,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-mcp-decline-completed
+      - type: skill-invocation
+        name: investigation-mcp-decline-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: tool-calls
         name: investigation-mcp-decline-calls
         config:
@@ -776,6 +861,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-mcp-redaction-completed
+      - type: skill-invocation
+        name: investigation-mcp-redaction-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: tool-calls
         name: investigation-mcp-redaction-call
         config:
@@ -838,6 +930,13 @@ stimuli:
     graders:
       - type: completed
         name: investigation-mcp-boundary-completed
+      - type: skill-invocation
+        name: investigation-mcp-boundary-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - investigation
       - type: tool-calls
         name: investigation-mcp-boundary-call
         config:
