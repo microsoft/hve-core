@@ -263,4 +263,104 @@ Describe 'Dependabot update coverage' -Tag 'Unit' {
             Assert-DependabotDirectoryCoverage -Expected $roots -Entries $entries
         }
     }
+
+    It 'Declares the three expected multi-ecosystem-groups with weekly schedules and commit prefixes' {
+        $script:Config.Contains('multi-ecosystem-groups') | Should -BeTrue
+        $groups = $script:Config['multi-ecosystem-groups']
+        @($groups.Keys | Sort-Object) | Should -BeExactly @('devcontainer', 'hve-core', 'plugins')
+
+        foreach ($groupName in @('devcontainer', 'hve-core', 'plugins')) {
+            $group = $groups[$groupName]
+            [string]$group['schedule']['interval'] | Should -BeExactly 'weekly'
+            [string]$group['schedule']['day'] | Should -BeExactly 'monday'
+            [string]$group['commit-message']['prefix'] | Should -BeExactly 'chore'
+            [string]$group['commit-message']['include'] | Should -BeExactly 'scope'
+            @($group['labels']) | Should -Contain 'dependencies'
+            @($group['labels']) | Should -Contain $groupName
+            [int]$group['open-pull-requests-limit'] | Should -BeGreaterOrEqual 1
+        }
+    }
+
+    It 'Assigns every update entry to a declared multi-ecosystem-group with patterns and no group-only keys' {
+        $declaredGroups = @('devcontainer', 'hve-core', 'plugins')
+        $forbiddenKeys = @(
+            'commit-message'
+            'schedule'
+            'groups'
+            'open-pull-requests-limit'
+            'milestone'
+            'target-branch'
+            'pull-request-branch-name'
+        )
+
+        $invalidGroup = [System.Collections.Generic.List[string]]::new()
+        $missingPatterns = [System.Collections.Generic.List[string]]::new()
+        $forbiddenFound = [System.Collections.Generic.List[string]]::new()
+        $usedGroups = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+        foreach ($entry in $script:Updates) {
+            $label = "$($entry['package-ecosystem']) $((Get-UpdateDirectory -Entry $entry) -join ', ')"
+            $groupName = if ($entry.Contains('multi-ecosystem-group')) {
+                [string]$entry['multi-ecosystem-group']
+            }
+            else {
+                ''
+            }
+
+            if ($declaredGroups -cnotcontains $groupName) {
+                $invalidGroup.Add("$label -> '$groupName'")
+            }
+            else {
+                [void]$usedGroups.Add($groupName)
+            }
+
+            $patterns = if ($entry.Contains('patterns')) {
+                @($entry['patterns'] | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+            }
+            else {
+                @()
+            }
+            if ($patterns.Count -eq 0) {
+                $missingPatterns.Add($label)
+            }
+
+            foreach ($key in $forbiddenKeys) {
+                if ($entry.Contains($key)) {
+                    $forbiddenFound.Add("$label has forbidden key '$key'")
+                }
+            }
+        }
+
+        $invalidGroup | Should -BeNullOrEmpty
+        $missingPatterns | Should -BeNullOrEmpty
+        $forbiddenFound | Should -BeNullOrEmpty
+        @($usedGroups | Sort-Object) | Should -BeExactly $declaredGroups
+    }
+
+    It 'Routes core, devcontainer, and plugin ecosystems to their designated multi-ecosystem-groups' {
+        foreach ($entry in $script:Updates) {
+            $ecosystem = [string]$entry['package-ecosystem']
+            $group = [string]$entry['multi-ecosystem-group']
+            $dirs = @(Get-UpdateDirectory -Entry $entry)
+
+            if ($ecosystem -eq 'devcontainers' -or ($ecosystem -eq 'docker' -and ($dirs -ccontains '/.devcontainer'))) {
+                $group | Should -BeExactly 'devcontainer'
+            }
+            elseif ($ecosystem -eq 'github-actions' -or ($ecosystem -eq 'uv' -and ($dirs -ccontains '/scripts/tools/pip-audit'))) {
+                $group | Should -BeExactly 'hve-core'
+            }
+            elseif ($ecosystem -eq 'docker-compose') {
+                $group | Should -BeExactly 'plugins'
+            }
+            elseif ($ecosystem -eq 'uv') {
+                $dirs | ForEach-Object { $_ | Should -Match '^/plugins/' }
+                $group | Should -BeExactly 'plugins'
+            }
+            elseif ($ecosystem -eq 'npm') {
+                $allPlugins = @($dirs | Where-Object { $_ -notmatch '^/plugins/' }).Count -eq 0
+                $expectedGroup = if ($allPlugins) { 'plugins' } else { 'hve-core' }
+                $group | Should -BeExactly $expectedGroup
+            }
+        }
+    }
 }
