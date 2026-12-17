@@ -471,6 +471,12 @@ const config = {
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       image: 'img/microsoft-logo.svg',
+      announcementBar: {
+        id: 'release-v4-0-0',
+        isCloseable: true,
+        content:
+          'HVE Core v4.0.0 is available. Read the <a href="https://github.com/microsoft/hve-core/releases/tag/v4.0.0">v4.0.0 release notes</a> or check the <a href="/hve-core/docs/getting-started/package-migration">migration guide</a>.',
+      },
       colorMode: {
         respectPrefersColorScheme: true,
       },

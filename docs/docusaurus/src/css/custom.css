@@ -283,6 +283,95 @@ summary:focus-visible,
   opacity: 1;
 }
 
+/* Release announcement bar */
+:root {
+  --docusaurus-announcement-bar-height: auto;
+}
+
+.hve-announcement-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  height: auto;
+  padding: 6px 16px;
+  background-color: var(--soft);
+  color: var(--fg);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+html[data-announcement-bar-initially-dismissed='true'] .hve-announcement-bar {
+  display: none;
+}
+
+.hve-announcement-bar__spacer {
+  flex: 0 0 36px;
+}
+
+.hve-announcement-bar__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding: 2px 0;
+}
+
+.hve-announcement-bar__content a,
+.hve-announcement-bar__content a:visited {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hve-announcement-bar__content a:hover {
+  color: var(--ifm-color-primary-dark);
+  text-decoration-thickness: 2px;
+}
+
+.hve-announcement-bar__close {
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--fg);
+  opacity: 1;
+  border-radius: 6px;
+}
+
+.hve-announcement-bar__close:hover {
+  background-color: var(--wash);
+  color: var(--fg);
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .hve-announcement-bar {
+    padding: 6px 12px;
+  }
+
+  .hve-announcement-bar__spacer {
+    display: none;
+  }
+
+  .hve-announcement-bar__content {
+    text-align: left;
+  }
+}
+
+@media print {
+  .hve-announcement-bar {
+    display: none;
+  }
+}
+
 /* Navbar */
 .navbar {
   height: 56px;
