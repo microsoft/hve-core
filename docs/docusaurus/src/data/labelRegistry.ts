@@ -6,6 +6,7 @@ export const labelRegistry = {
   hveGuide: 'HVE Guide',
   rpiWorkflow: 'RPI workflow',
   workflows: 'Workflows',
+  domainWorkflows: 'Domain Workflows',
   architecture: 'Architecture',
   templates: 'Templates',
   agents: 'Agents',

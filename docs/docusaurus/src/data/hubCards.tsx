@@ -48,7 +48,7 @@ export const secondaryLinks: SecondaryLinkData[] = [
     href: '/docs/getting-started/first-research',
   },
   {
-    label: 'Workflows',
+    label: labelRegistry.domainWorkflows,
     href: '/docs/agents/',
   },
   {

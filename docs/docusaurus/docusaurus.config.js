@@ -513,7 +513,7 @@ const config = {
             label: labelRegistry.topics,
             position: 'left',
             items: [
-              { label: labelRegistry.workflows, to: '/docs/agents/' },
+              { label: labelRegistry.domainWorkflows, to: '/docs/agents/' },
               { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
               { label: 'Skills', to: '/docs/reference/skills/' },
               { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
@@ -536,7 +536,7 @@ const config = {
             items: [
               { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
               { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
-              { label: labelRegistry.workflows, to: '/docs/agents/' },
+              { label: labelRegistry.domainWorkflows, to: '/docs/agents/' },
               { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
               { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
               { label: 'Skills', to: '/docs/reference/skills/' },
