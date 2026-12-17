@@ -295,8 +295,8 @@ publish.
 
 The generic publisher receives the exact channel tag, downloads the one matching
 VSIX release asset, verifies its provenance against `extension-provenance-signer.yml`
-at the pinned signer revision (`d207737d82bba708cddb794a1c22a719f02dca1b`, tagged
-`snapshot-20261216-3`), and publishes it with `--azure-credential`.
+at the pinned signer revision (`c9690686c886f925e614c781f5b8d1d937fb934b`, tagged
+`snapshot-20261216-4`), and publishes it with `--azure-credential`.
 
 Release verification first authenticates the attestation cryptographically,
 then applies fail-closed semantic policy. The policy checks the exact subject
