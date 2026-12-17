@@ -4,6 +4,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-light.svg">
     <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering. AI carries the rules, humans keep the judgment." width="100%">
   </picture>
 </p>
@@ -68,11 +69,13 @@ On `main`, HVE Core groups capabilities into focused plugins under `plugins/` so
 
 <!-- markdownlint-disable MD033 -->
 <br>
-<!-- markdownlint-enable MD033 -->
 
-![End-to-end map of HVE Core plugins and consolidated skills across requirements, discovery and UX, architecture and data, trust and safety assurance, backlog and delivery, and engineering sprints.](docs/docusaurus/static/img/readme/hve-core-workflow-map.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-workflow-map-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/readme/hve-core-workflow-map-light.svg">
+  <img src="docs/docusaurus/static/img/readme/hve-core-workflow-map-light.svg" alt="End-to-end map of HVE Core plugins and consolidated skills across requirements, discovery and UX, architecture and data, trust and safety assurance, backlog and delivery, and engineering sprints." width="100%">
+</picture>
 
-<!-- markdownlint-disable MD033 -->
 <br>
 <!-- markdownlint-enable MD033 -->
 
@@ -196,6 +199,7 @@ Open **Customize** in the sidebar, select **+ Add plugin**, then **Manage market
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/copilot-app-install-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/install/copilot-app-install-light.svg">
   <img src="docs/docusaurus/static/img/install/copilot-app-install-light.svg" alt="Install HVE Core in GitHub Copilot App: open Customize and select + Add plugin then Manage marketplaces, add microsoft/hve-core, then search hve in Browse and select + Install." width="100%">
 </picture>
 
@@ -217,6 +221,7 @@ Use **Copilot** as the chat session target. Run **Chat: Open Customizations**, o
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/vscode-install-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/install/vscode-install-light.svg">
   <img src="docs/docusaurus/static/img/install/vscode-install-light.svg" alt="Install HVE Core in Visual Studio Code: open Customizations Plugins and click Add Marketplace, enter microsoft/hve-core in Add Plugin Marketplace, then search hve in Browse customizations and select Install." width="100%">
 </picture>
 
@@ -311,11 +316,13 @@ For multi-step engineering changes, [`/rpi`](docs/reference/skills/rpi.md) runs 
 
 <!-- markdownlint-disable MD033 -->
 <br>
-<!-- markdownlint-enable MD033 -->
 
-![Plan-first RPI lifecycle rail showing Plan, Implement, Review, and Follow-up with Plan with me or manual approval gate, optional Challenge, Critique, Refine, and Research levers, standalone Walkthrough, and RPI Workflow Canvas live sync.](docs/docusaurus/static/img/readme/rpi-lifecycle-rail.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/rpi-lifecycle-rail-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/readme/rpi-lifecycle-rail-light.svg">
+  <img src="docs/docusaurus/static/img/readme/rpi-lifecycle-rail-light.svg" alt="Plan-first RPI lifecycle rail showing Plan, Implement, Review, and Follow-up with Plan with me or manual approval gate, optional Challenge, Critique, Refine, and Research levers, standalone Walkthrough, and RPI Workflow Canvas live sync." width="100%">
+</picture>
 
-<!-- markdownlint-disable MD033 -->
 <br>
 <!-- markdownlint-enable MD033 -->
 
@@ -346,6 +353,7 @@ In Copilot App, select the `rpi` skill and enter the request starting at `phase=
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp">
   <img src="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp" alt="The Plan view shows folders missing a README beside the question about existing gaps." width="800">
 </picture>
 
@@ -382,9 +390,15 @@ Open either full-resolution SVG poster to zoom in on the plugin catalog, tool al
 
 ### Consolidated architecture block diagram
 
-[![HVE Core Consolidated Architecture, Hardening, and Vally 0.23.0 Block Diagram Poster](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg)](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg)
+<!-- markdownlint-disable MD033 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/posters/hve-core-architecture-poster-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/posters/hve-core-architecture-poster-light.svg">
+  <img src="docs/docusaurus/static/img/posters/hve-core-architecture-poster-light.svg" alt="HVE Core Consolidated Architecture, Hardening, and Vally 0.23.0 Block Diagram Poster" width="100%">
+</picture>
+<!-- markdownlint-enable MD033 -->
 
-[Open full-size Architecture Poster SVG](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg) · [Architecture documentation](docs/architecture/README.md)
+Open full-size Architecture Poster SVG: [Light](docs/docusaurus/static/img/posters/hve-core-architecture-poster-light.svg) · [Dark](docs/docusaurus/static/img/posters/hve-core-architecture-poster-dark.svg) · [Architecture documentation](docs/architecture/README.md)
 
 <!-- markdownlint-disable MD033 -->
 <br>
@@ -394,9 +408,15 @@ Open either full-resolution SVG poster to zoom in on the plugin catalog, tool al
 
 Find the skill and mode that replace an older agent, prompt command, or platform-specific backlog command, with example prompts across every plugin.
 
-[![HVE Core Skill Migration Poster showing how consolidated skills replace legacy agents and prompts](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg)](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg)
+<!-- markdownlint-disable MD033 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/posters/hve-core-skill-migration-poster-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/posters/hve-core-skill-migration-poster-light.svg">
+  <img src="docs/docusaurus/static/img/posters/hve-core-skill-migration-poster-light.svg" alt="HVE Core Skill Migration Poster showing how consolidated skills replace legacy agents and prompts" width="100%">
+</picture>
+<!-- markdownlint-enable MD033 -->
 
-[Open full-size Skill Migration Poster SVG](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg) · [Package and Command Migration Guide](docs/getting-started/package-migration.md)
+Open full-size Skill Migration Poster SVG: [Light](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster-light.svg) · [Dark](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster-dark.svg) · [Package and Command Migration Guide](docs/getting-started/package-migration.md)
 
 <!-- markdownlint-disable MD033 -->
 <br>
