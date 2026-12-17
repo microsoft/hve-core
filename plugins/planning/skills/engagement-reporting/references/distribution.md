@@ -10,7 +10,8 @@ message.
 Continue only when:
 
 * `distribution.outlook_draft.enabled` is `true`
-* The user approved the final report
+* The user approved the final report, saved beneath the workspace `reports/`
+  root, where the Outlook Drafter confines its read
 * After the report was saved, the user separately approved Outlook draft
   creation
 * The Engagement Report Outlook Drafter and the WorkIQ Mail MCP server's
@@ -22,8 +23,8 @@ completion.
 
 ## Draft creation
 
-1. Resolve the configured subject template using customer, engagement, date,
-   and report type
+1. Resolve the configured `subject_template` using customer, engagement,
+   date, and report type
 2. Read recipients from the configured `to`, `cc`, and `bcc` lists
 3. Render the approved Markdown body to HTML inline while preserving headings,
    links, ordered and unordered lists, bold, italic, and table markup
@@ -58,9 +59,10 @@ completion.
    failed response does not prove that the service did not create the draft
 11. Do not invoke `sendMail`, a send action, or any equivalent operation
 
-The Outlook Drafter is granted only the dedicated draft-create operation. It
-does not register or rely on a hook, and it cannot inspect or invoke
-transmission operations.
+The Outlook Drafter's tools are `read` and the dedicated draft-create
+operation, `WorkIQ-Mail-MCP-Server/CreateDraftMessage`; it holds no other mail
+operation. It does not register or rely on a hook, and it cannot inspect or
+invoke transmission operations.
 
 ## Error handling
 
@@ -69,7 +71,8 @@ draft with flattened or plain-text content.
 
 After an ambiguous response or connectivity failure, record `Draft status
 unknown` and require the user to inspect Outlook before authorizing any later
-attempt. Stop immediately for a permission failure. For terminal failures:
+attempt. Stop immediately with `Distribution skipped` for a permission
+failure. For terminal failures:
 
 * Stop draft creation
 * Do not fall back to sending
@@ -87,7 +90,7 @@ the specific action the user must take.
 Record:
 
 * Creation timestamp
-* Draft-created status
+* Draft status: `Draft created` or `Draft status unknown`
 * Recipient counts for `to`, `cc`, and `bcc`
 * Approved report path
 * Confirmation that the draft was not sent
