@@ -141,27 +141,114 @@ const GENERIC_HEADINGS = new Set([
   'additional resources',
 ]);
 
+function removeDelimitedSpans(text, openToken, closeToken) {
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const start = text.indexOf(openToken, cursor);
+    if (start === -1) {
+      result += text.slice(cursor);
+      break;
+    }
+    result += text.slice(cursor, start);
+    const end = text.indexOf(closeToken, start + openToken.length);
+    if (end === -1) {
+      break;
+    }
+    cursor = end + closeToken.length;
+  }
+
+  return result;
+}
+
+function removeAngleTagText(text) {
+  let result = '';
+  let inTag = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    if (ch === '>') {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) {
+      result += ch;
+    }
+  }
+
+  return result;
+}
+
+function findFirstSentence(text, maxLength) {
+  const limit = Math.min(text.length, maxLength);
+  for (let index = 0; index < limit; index += 1) {
+    const ch = text[index];
+    if (ch === '.' || ch === '!' || ch === '?') {
+      const next = text[index + 1];
+      if (next === undefined || /\s/.test(next)) {
+        return text.slice(0, index + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+function isCommandTokenChar(ch) {
+  if (!ch) {
+    return false;
+  }
+  const code = ch.charCodeAt(0);
+  const isDigit = code >= 48 && code <= 57;
+  const isUpper = code >= 65 && code <= 90;
+  const isLower = code >= 97 && code <= 122;
+  return isDigit || isUpper || isLower || ch === '_' || ch === '-';
+}
+
+function findSlashCommandIndex(lowerText, lowerCommand) {
+  let cursor = 0;
+  while (cursor < lowerText.length) {
+    const index = lowerText.indexOf(lowerCommand, cursor);
+    if (index === -1) {
+      return -1;
+    }
+    const before = index > 0 ? lowerText[index - 1] : '';
+    const after = lowerText[index + lowerCommand.length] ?? '';
+    if (!isCommandTokenChar(before) && !isCommandTokenChar(after)) {
+      return index;
+    }
+    cursor = index + 1;
+  }
+  return -1;
+}
+
 function stripFrontMatter(content) {
-  if (!content.startsWith('---\n') && !content.startsWith('---\r\n')) {
+  const lines = content.split(/\r?\n/);
+  if (lines[0] !== '---') {
     return content;
   }
-  const endMatch = content.match(/\r?\n---(?:\r?\n|$)/);
-  if (!endMatch || typeof endMatch.index !== 'number') {
+  const endIndex = lines.indexOf('---', 1);
+  if (endIndex === -1) {
     return content;
   }
-  return content.slice(endMatch.index + endMatch[0].length);
+  return lines.slice(endIndex + 1).join('\n');
 }
 
 function stripInlineMarkdown(text) {
-  return text
+  const withoutMarkdown = text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/__([^_]+)__/g, '$1')
-    .replace(/_([^_]+)_/g, '$1')
-    .replace(/<[^>]+>/g, '')
+    .replace(/_([^_]+)_/g, '$1');
+
+  return removeAngleTagText(withoutMarkdown)
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -260,9 +347,8 @@ export function deriveDocTags(docId, fileContent, existingTags) {
 }
 
 export function deriveDocDescription(fileContent) {
-  const withoutFrontMatter = stripFrontMatter(fileContent)
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '');
+  const withoutJsxComments = removeDelimitedSpans(stripFrontMatter(fileContent), '{/*', '*/}');
+  const withoutFrontMatter = removeDelimitedSpans(withoutJsxComments, '<!--', '-->');
 
   const lines = withoutFrontMatter.split(/\r?\n/);
   const paragraphLines = [];
@@ -273,7 +359,7 @@ export function deriveDocDescription(fileContent) {
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
 
-    if (/^(?:```|~~~)/.test(trimmed)) {
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
       if (paragraphLines.length > 0) {
         break;
       }
@@ -284,7 +370,8 @@ export function deriveDocDescription(fileContent) {
       continue;
     }
 
-    if (/^<details\b/i.test(trimmed)) {
+    const lowerTrimmed = trimmed.toLowerCase();
+    if (lowerTrimmed.startsWith('<details')) {
       if (paragraphLines.length > 0) {
         break;
       }
@@ -292,7 +379,7 @@ export function deriveDocDescription(fileContent) {
       continue;
     }
     if (inDetails) {
-      if (/^<\/details>/i.test(trimmed)) {
+      if (lowerTrimmed.startsWith('</details>')) {
         inDetails = false;
       }
       continue;
@@ -317,11 +404,12 @@ export function deriveDocDescription(fileContent) {
 
     if (
       /^#{1,6}\s+/.test(trimmed)
-      || /^\|.*\|$/.test(trimmed)
-      || /^:::\S*/.test(trimmed)
-      || /^(?:---|\*\*\*|___)$/.test(trimmed)
-      || /^<(?:picture|source|img|div|table|DemoMaterialCatalog|summary)\b/i.test(trimmed)
-      || /^<\/(?:picture|div|table|summary)>/i.test(trimmed)
+      || (trimmed.startsWith('|') && trimmed.endsWith('|'))
+      || trimmed.startsWith(':::')
+      || trimmed === '---'
+      || trimmed === '***'
+      || trimmed === '___'
+      || trimmed.startsWith('<')
       || /^[*+-]\s+/.test(trimmed)
       || /^\d+\.\s+/.test(trimmed)
       || trimmed.startsWith('>')
@@ -344,27 +432,42 @@ export function deriveDocDescription(fileContent) {
     return clean;
   }
 
-  const firstSentence = clean.match(/^.*?[.!?](?=\s|$)/);
-  if (firstSentence && firstSentence[0].length <= 180) {
-    return firstSentence[0].trim();
+  const firstSentence = findFirstSentence(clean, 180);
+  if (firstSentence) {
+    return firstSentence;
   }
 
-  const truncated = clean.slice(0, 160).replace(/\s+\S*$/, '').trim();
-  return truncated ? `${truncated}...` : clean.slice(0, 160);
+  const slice = clean.slice(0, 160);
+  const lastSpace = slice.lastIndexOf(' ');
+  const truncated = (lastSpace > 0 ? slice.slice(0, lastSpace) : slice).trim();
+  return truncated ? `${truncated}...` : slice;
 }
 
 function normalizeKeywordKey(value) {
-  return value.toLowerCase().replace(/^\/+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  let normalized = value.toLowerCase();
+  while (normalized.startsWith('/')) {
+    normalized = normalized.slice(1);
+  }
+  normalized = normalized.replace(/[^a-z0-9]+/g, '-');
+  while (normalized.startsWith('-')) {
+    normalized = normalized.slice(1);
+  }
+  while (normalized.endsWith('-')) {
+    normalized = normalized.slice(0, -1);
+  }
+  return normalized;
 }
 
 function cleanHeadingKeyword(rawHeading) {
-  const cleaned = rawHeading
+  let cleaned = removeDelimitedSpans(rawHeading, '(', ')')
     .replace(/^(?:part|step|stage|phase|method)\s+\d+\s*[:.-]\s*/i, '')
     .replace(/^\d+(?:\.\d+)*[.)]?\s+/, '')
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .replace(/[?!:]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  while (cleaned.endsWith('?') || cleaned.endsWith('!') || cleaned.endsWith(':')) {
+    cleaned = cleaned.slice(0, -1).trim();
+  }
 
   if (!cleaned || cleaned.length < 3 || cleaned.length > 26) {
     return null;
@@ -386,16 +489,15 @@ export function deriveSearchKeywords(proseText, h2Headings, existingTagSlugs, ma
 
   const seen = new Set(existingTagSlugs);
   const keywords = [];
+  const lowerProse = proseText.toLowerCase();
 
   // Prefer explicit HVE slash commands mentioned in the document prose, ordered
   // by first appearance so chip order is deterministic.
   const commandMatches = [];
   for (const command of SLASH_COMMANDS) {
-    const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, 'i');
-    const match = regex.exec(proseText);
-    if (match) {
-      commandMatches.push({ index: match.index, command });
+    const index = findSlashCommandIndex(lowerProse, command.toLowerCase());
+    if (index !== -1) {
+      commandMatches.push({ index, command });
     }
   }
   commandMatches.sort((a, b) => a.index - b.index);
