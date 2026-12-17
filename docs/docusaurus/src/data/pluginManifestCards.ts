@@ -21,9 +21,9 @@ interface ComponentDefinition {
 
 const componentDefinitions: ComponentDefinition[] = [
   { field: 'agents', kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
-  { field: 'commands', kind: 'prompts', label: 'Prompts', href: '/docs/reference/prompts' },
   { field: 'rules', kind: 'instructions', label: 'Instructions', href: '/docs/reference/instructions' },
   { field: 'skills', kind: 'skills', label: 'Skills', href: '/docs/reference/skills' },
+  { field: 'extensions', kind: 'canvases', label: 'Canvases', href: '/docs/plugins/hve-core#canvases' },
 ];
 const errorPrefix = '[pluginManifestCards]';
 
@@ -93,7 +93,7 @@ export function resolvePluginMaturity(
   name: string,
   manifest: Record<string, unknown>,
   entry?: Record<string, unknown>,
-): PackageMaturity {
+): PackageMaturity | undefined {
   if (name === 'hve-experimentation') {
     return labelRegistry.experimental;
   }
@@ -110,7 +110,7 @@ export function resolvePluginMaturity(
     }
   }
 
-  return labelRegistry.stable;
+  return undefined;
 }
 
 /** Reads one card per local manifest, preserving catalog order. Invalid or repeated locators fail the build. */
@@ -155,12 +155,14 @@ export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
       throw new Error(`${errorPrefix} ${name}: catalog and manifest versions must match`);
     }
 
+    const maturity = resolvePluginMaturity(name, manifest, entry);
+
     return {
       name,
       title: manifestPath === rootManifest ? labelRegistry.hveCore : name,
       description: requireText(manifest.description, 'manifest.description', name),
       contents: summarizePluginComponents(manifest),
-      maturity: resolvePluginMaturity(name, manifest, entry),
+      ...(maturity ? { maturity } : {}),
       href: `/docs/plugins/${name}`,
     };
   });

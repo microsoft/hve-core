@@ -2,23 +2,26 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  background: var(--ifm-card-background-color);
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 2px;
-  padding: 1.25rem;
-  box-shadow:
-    rgba(0, 0, 0, 0.13) 0px 1.6px 3.6px 0px,
-    rgba(0, 0, 0, 0.11) 0px 0.3px 0.9px 0px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
   overflow: visible;
   width: 100%;
   min-width: 0;
   min-height: 100px;
   height: 100%;
   box-sizing: border-box;
+  transition: border-color 0.15s ease;
+}
+
+.packageCard:hover {
+  border-color: var(--blue);
 }
 
 .packageCard:hover .packageName {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .packageHeader {
@@ -26,8 +29,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .packageHeader h3 {
@@ -37,17 +40,19 @@
 
 .packageName {
   display: block;
-  font-size: 16px;
+  font-size: 1.0625rem;
   font-weight: 600;
-  line-height: 20px;
-  color: var(--ifm-color-primary);
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--blue);
   text-decoration: underline;
+  text-underline-offset: 3px;
   overflow-wrap: anywhere;
   margin: 0;
 }
 
 .packageName::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
 }
@@ -60,70 +65,78 @@
   color: var(--ms-learn-visited-link);
 }
 
-
 .packageDescription {
-  margin: 0 0 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ms-learn-text-subtle);
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--dim);
 }
 
 .disclosure {
   position: relative;
   z-index: 1;
   margin-top: auto;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--ifm-color-emphasis-300);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .disclosureButton {
   min-height: 44px;
-  padding: 0.5rem 0;
+  padding: 8px 0;
   border: 0;
   background: transparent;
-  color: var(--ifm-color-primary);
+  color: var(--blue);
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.disclosureButton:focus-visible,
-.contentsPanel a:focus-visible {
-  outline: 2px solid var(--ifm-color-primary);
-  outline-offset: 2px;
-  border-radius: 2px;
+.disclosureButton:hover {
+  color: var(--ifm-color-primary-dark);
+  text-decoration-thickness: 2px;
 }
 
 .contentsPanel {
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: var(--ifm-color-emphasis-100);
-  border-radius: 2px;
-  color: var(--ifm-font-color-base);
+  margin-top: 8px;
+  padding: 14px 16px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--fg);
   font-size: 0.875rem;
 }
 
 .contentsHeading {
-  margin: 0 0 0.5rem;
+  margin: 0 0 8px;
   font-weight: 600;
+  color: var(--fg);
 }
 
 .contentsList {
-  margin: 0 0 0.75rem;
-  padding-left: 1.25rem;
+  margin: 0 0 12px;
+  padding-left: 20px;
 }
 
 .contentsList li + li {
-  margin-top: 0.25rem;
+  margin-top: 4px;
 }
 
 .contentsPanel a {
-  color: var(--ifm-link-color);
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--blue);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .packageOverviewLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 500;
 }

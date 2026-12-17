@@ -25,7 +25,7 @@ export default function PackageCard({
             {title}
           </Link>
         </h3>
-        <MaturityBadge maturity={maturity} href={href} />
+        {maturity && <MaturityBadge maturity={maturity} href={href} />}
       </div>
       <p className={styles.packageDescription}>{description}</p>
       <div className={styles.disclosure}>

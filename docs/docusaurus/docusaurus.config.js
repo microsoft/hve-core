@@ -299,7 +299,7 @@ const packageCards = loadPackageCards(
   path.resolve(__dirname, '../../.github/plugin/marketplace.json'),
 );
 
-// Light-theme token colors raised to at least 4.5:1 against the #f6f8fa code block background.
+// Light-theme token colors raised to at least 4.5:1 against the #f6f8fb code block background.
 const accessibleTokenColors = [
   ['comment', '#505050'],
   ['url', '#00756f'],
@@ -308,16 +308,30 @@ const accessibleTokenColors = [
 
 const accessibleGithubPrismTheme = {
   ...prismThemes.github,
+  plain: {
+    ...prismThemes.github.plain,
+    color: '#182331',
+    backgroundColor: '#f6f8fb',
+  },
   styles: prismThemes.github.styles.map((entry) => {
     const match = accessibleTokenColors.find(([type]) => entry.types.includes(type));
     return match ? { ...entry, style: { ...entry.style, color: match[1] } } : entry;
   }),
 };
 
+const accessibleDarkPrismTheme = {
+  ...prismThemes.dracula,
+  plain: {
+    ...prismThemes.dracula.plain,
+    color: '#e8eef5',
+    backgroundColor: '#161e2a',
+  },
+};
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: labelRegistry.hveCore,
-  tagline: 'AI-Driven Software Development Across the Full Lifecycle',
+  tagline: "Plan a change in GitHub Copilot and review the result against your team's standards.",
   favicon: 'img/microsoft-logo.svg',
 
   future: {
@@ -473,13 +487,23 @@ const config = {
             label: labelRegistry.documentation,
           },
           {
+            to: '/docs/getting-started/',
+            label: labelRegistry.gettingStarted,
+            position: 'left',
+          },
+          {
+            to: '/docs/rpi/',
+            label: labelRegistry.workflows,
+            position: 'left',
+          },
+          {
             type: 'dropdown',
             label: labelRegistry.topics,
             position: 'left',
             items: [
-              { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
-              { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
-              { label: labelRegistry.customizeAndExtend, to: '/docs/customization/' },
+              { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
+              { label: 'Skills', to: '/docs/reference/skills/' },
+              { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
               { label: labelRegistry.architecture, to: '/docs/architecture/' },
               { label: labelRegistry.slides, to: '/slides/' },
             ],
@@ -498,10 +522,10 @@ const config = {
             title: labelRegistry.documentation,
             items: [
               { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
-              { label: labelRegistry.hveGuide, to: '/docs/hve-guide/' },
               { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
-              { label: 'Workflows', to: '/docs/agents/' },
-              { label: labelRegistry.architecture, to: '/docs/architecture/' },
+              { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
+              { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
+              { label: 'Skills', to: '/docs/reference/skills/' },
             ],
           },
           {
@@ -525,11 +549,11 @@ const config = {
             ],
           },
         ],
-        copyright: `© Microsoft ${new Date().getFullYear()}. Built with ${labelRegistry.hveCoreExpanded}. Need help? Start with the documentation and the accessibility resources when available.`,
+        copyright: `© Microsoft ${new Date().getFullYear()}. ${labelRegistry.hveCore}.`,
       },
       prism: {
         theme: accessibleGithubPrismTheme,
-        darkTheme: prismThemes.dracula,
+        darkTheme: accessibleDarkPrismTheme,
       },
     }),
 };
