@@ -364,7 +364,7 @@ SBOM generation. Its dependent privileged `attest` job receives the fixed-name
 VSIX and dependency SBOM through digest-checked transfers without installing
 dependencies or packaging the extension. No job both packages and signs.
 Production `release-vsix-publish.yml` pins immutable signer
-`d207737d82bba708cddb794a1c22a719f02dca1b` (tagged `snapshot-20261216-3`) and passes it only
+`c9690686c886f925e614c781f5b8d1d937fb934b` (tagged `snapshot-20261216-4`) and passes it only
 `RELEASE_APP_PRIVATE_KEY`.
 
 Verification is cryptographic first, then semantic and fail closed. GitHub CLI
