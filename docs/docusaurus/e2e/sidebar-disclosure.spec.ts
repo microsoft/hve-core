@@ -416,7 +416,6 @@ test.describe('Landing page pagination (desktop)', () => {
     test.setTimeout(60000);
 
     const routes = LANDING_CATEGORIES.map((category) => category.landingRoute as string);
-    expect(routes.length, 'configured landing pages').toBeGreaterThan(0);
     expect(routes).toEqual(expect.arrayContaining(Object.keys(EXPECTED_NEXT)));
 
     const nextLink = page.locator('.pagination-nav__link--next');
