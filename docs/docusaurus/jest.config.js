@@ -26,6 +26,7 @@ module.exports = {
     '/node_modules/',
     '/build/',
     '/e2e/',
+    '/plugins/__tests__/',
     '/scripts/validate-mermaid-accessibility.test.mjs',
   ],
   collectCoverageFrom: [
