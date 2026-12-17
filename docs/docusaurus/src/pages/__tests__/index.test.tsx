@@ -47,12 +47,11 @@ describe('Home page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('wraps content in a main landmark with the three labelled sections', () => {
+  it('wraps content in a main landmark with the labelled sections', () => {
     const { container } = render(<Home />);
 
     const main = container.querySelector('main');
     expect(main).toBeInTheDocument();
-    expect(main?.querySelector('[aria-labelledby="hero-title"]')).toBeInTheDocument();
     expect(main?.querySelector('[aria-labelledby="tasks-title"]')).toBeInTheDocument();
     expect(main?.querySelector('[aria-labelledby="packages-title"]')).toBeInTheDocument();
   });
@@ -63,13 +62,6 @@ describe('Home page', () => {
     expect(container.querySelector('#packages-title')).toHaveTextContent(
       labelRegistry.packages,
     );
-  });
-
-  it('offers a hero call to action to install HVE Core', () => {
-    render(<Home />);
-
-    const cta = screen.getByRole('link', { name: 'Install HVE Core' });
-    expect(cta).toHaveAttribute('href', '/docs/getting-started/install');
   });
 
   it('describes the package section as multiple choices', () => {

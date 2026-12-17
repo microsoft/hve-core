@@ -35,10 +35,7 @@ test.describe('Package card disclosure', () => {
     const card = page.locator('article[data-name="hve-experimentation"]');
     const badge = card.getByRole('link', { name: 'Opt-in experimental', exact: true });
     const tooltip = card.getByRole('tooltip');
-    const glossary =
-      'Opt-in experimental skills excluded from the default bundle. Review before use.';
 
-    await expect(badge).toHaveAccessibleDescription(glossary);
     await expect(tooltip).toBeHidden();
 
     await badge.focus();

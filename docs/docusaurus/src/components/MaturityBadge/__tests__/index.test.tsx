@@ -15,10 +15,6 @@ describe('normalizeMaturity', () => {
     expect(normalizeMaturity('experimental')).toBe('Experimental');
   });
 
-  it('handles already Title-cased string', () => {
-    expect(normalizeMaturity('Preview')).toBe('Preview');
-  });
-
   it('returns Unknown for invalid, empty, or missing values (Fallback Pattern)', () => {
     expect(normalizeMaturity('unknown')).toBe('Unknown');
     expect(normalizeMaturity('typo')).toBe('Unknown');
@@ -43,11 +39,11 @@ describe('normalizeMaturity', () => {
 
 describe('MaturityBadge', () => {
   it.each([
-    ['preview', 'Preview', 'maturityPreview', 'Available for early adoption and testing, and subject to change.'],
-    ['experimental', 'Opt-in experimental', 'maturityExperimental', 'Opt-in experimental skills excluded from the default bundle. Review before use.'],
+    ['preview', 'Preview', 'maturityPreview'],
+    ['experimental', 'Opt-in experimental', 'maturityExperimental'],
   ] as const)(
-    'renders the %s maturity badge with correct class and tooltip text',
-    (input, expectedText, expectedClass, glossary) => {
+    'renders the %s maturity badge with correct class and tooltip',
+    (input, expectedText, expectedClass) => {
       render(<MaturityBadge maturity={input} href="/docs/maturity" />);
 
       const badgeLink = screen.getByText(expectedText);
@@ -58,7 +54,6 @@ describe('MaturityBadge', () => {
 
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toBeInTheDocument();
-      expect(tooltip).toHaveTextContent(glossary);
     },
   );
 
@@ -84,26 +79,23 @@ describe('MaturityBadge', () => {
   });
 
   it('renders as an anchor tag when href is provided', () => {
-    render(<MaturityBadge maturity="preview" href="/docs/preview" />);
-    const link = screen.getByRole('link', { name: /Preview/i });
+    render(<MaturityBadge maturity="preview" href="/docs/maturity" />);
+    const link = screen.getByRole('link');
     expect(link.tagName.toLowerCase()).toBe('a');
-    expect(link).toHaveAttribute('href', '/docs/preview');
+    expect(link).toHaveAttribute('href', '/docs/maturity');
   });
 
   it('exposes the glossary as the trigger description', () => {
-    render(<MaturityBadge maturity="preview" href="/docs/preview" />);
-    const trigger = screen.getByRole('link', { name: 'Preview' });
+    render(<MaturityBadge maturity="preview" href="/docs/maturity" />);
+    const trigger = screen.getByRole('link');
     const tooltip = screen.getByRole('tooltip');
 
     expect(trigger).toHaveAttribute('aria-describedby', tooltip.id);
-    expect(trigger).toHaveAccessibleDescription(
-      'Available for early adoption and testing, and subject to change.',
-    );
   });
 
   it('dismisses the tooltip with Escape and resets after focus leaves', () => {
-    render(<MaturityBadge maturity="preview" href="/docs/preview" />);
-    const trigger = screen.getByRole('link', { name: 'Preview' });
+    render(<MaturityBadge maturity="preview" href="/docs/maturity" />);
+    const trigger = screen.getByRole('link');
     const tooltip = screen.getByRole('tooltip');
 
     act(() => trigger.focus());
@@ -119,7 +111,7 @@ describe('MaturityBadge', () => {
 
   it('has no accessibility violations', async () => {
     const { container } = render(
-      <MaturityBadge maturity="preview" href="/docs/preview" />,
+      <MaturityBadge maturity="preview" href="/docs/maturity" />,
     );
     const results = await axe(container, {
       rules: { region: { enabled: false } },

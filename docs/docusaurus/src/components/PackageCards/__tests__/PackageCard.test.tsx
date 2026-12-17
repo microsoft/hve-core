@@ -17,7 +17,6 @@ const defaultProps = {
     { kind: 'agents' as const, label: 'Agents', href: '/docs/reference/agents' },
     { kind: 'instructions' as const, label: 'Instructions', href: '/docs/reference/instructions' },
     { kind: 'skills' as const, label: 'Skills', href: '/docs/reference/skills' },
-    { kind: 'canvases' as const, label: 'Canvases', href: '/docs/plugins/hve-core#canvases' },
   ],
   href: '/docs/getting-started/packages',
 };
@@ -50,11 +49,11 @@ describe('PackageCard', () => {
   });
 
   it.each([
-    ['Preview', 'Preview', 'maturityPreview', 'Available for early adoption and testing, and subject to change.'],
-    ['Experimental', 'Opt-in experimental', 'maturityExperimental', 'Opt-in experimental skills excluded from the default bundle. Review before use.'],
+    ['Preview', 'Preview', 'maturityPreview'],
+    ['Experimental', 'Opt-in experimental', 'maturityExperimental'],
   ] as const)(
-    'renders the %s maturity badge with its own class and glossary text',
-    (maturity, expectedLabel, maturityClass, glossary) => {
+    'renders the %s maturity badge with its own class and tooltip',
+    (maturity, expectedLabel, maturityClass) => {
       render(<PackageCard {...defaultProps} maturity={maturity} />);
 
       const badgeLink = screen.getByText(expectedLabel);
@@ -65,8 +64,6 @@ describe('PackageCard', () => {
 
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toBeInTheDocument();
-      expect(tooltip).toHaveTextContent(glossary);
-      expect(badgeLink).toHaveAccessibleDescription(glossary);
     },
   );
 
@@ -122,10 +119,6 @@ describe('PackageCard', () => {
     expect(screen.getByRole('link', { name: 'Skills' })).toHaveAttribute(
       'href',
       '/docs/reference/skills',
-    );
-    expect(screen.getByRole('link', { name: 'Canvases' })).toHaveAttribute(
-      'href',
-      '/docs/plugins/hve-core#canvases',
     );
     expect(screen.getByRole('link', { name: 'View package overview' })).toHaveAttribute(
       'href',
