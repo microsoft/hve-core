@@ -1,14 +1,22 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+  SLASH_COMMANDS,
   deriveDocDescription,
   deriveDocTags,
   deriveSearchKeywords,
+  discoverSlashCommands,
 } from '../doc-metadata.mjs';
 import remarkReadingTime from '../remark-reading-time.mjs';
 import rehypeReadingTime from '../rehype-reading-time.mjs';
+
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(CURRENT_DIR, '../../../..');
 
 function collectElements(node, predicate, found = []) {
   if (!node || typeof node !== 'object') {
@@ -96,6 +104,51 @@ describe('deriveDocDescription', () => {
       deriveDocDescription(markdown),
       'Run /rpi to plan a scoped change before editing files.',
     );
+  });
+
+  it('preserves snake_case and UPPER_SNAKE identifiers while stripping underscore emphasis', () => {
+    const markdown = [
+      '# data-engineering',
+      '',
+      'Validate DS_CATALOG_V1 with handoff_target using _emphasized_ and __strong__ markers.',
+    ].join('\n');
+
+    assert.equal(
+      deriveDocDescription(markdown),
+      'Validate DS_CATALOG_V1 with handoff_target using emphasized and strong markers.',
+    );
+  });
+});
+
+describe('discoverSlashCommands', () => {
+  it('derives sorted slash commands directly from skill directories on disk', () => {
+    const expected = new Set();
+    for (const pkg of fs.readdirSync(path.join(REPO_ROOT, 'plugins'), { withFileTypes: true })) {
+      if (!pkg.isDirectory()) {
+        continue;
+      }
+      const skillsDir = path.join(REPO_ROOT, 'plugins', pkg.name, 'skills');
+      if (!fs.existsSync(skillsDir)) {
+        continue;
+      }
+      for (const skill of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+        if (skill.isDirectory() && fs.existsSync(path.join(skillsDir, skill.name, 'SKILL.md'))) {
+          expected.add(`/${skill.name}`);
+        }
+      }
+    }
+    const repoSkillsDir = path.join(REPO_ROOT, '.github', 'skills');
+    if (fs.existsSync(repoSkillsDir)) {
+      for (const skill of fs.readdirSync(repoSkillsDir, { withFileTypes: true })) {
+        if (skill.isDirectory() && fs.existsSync(path.join(repoSkillsDir, skill.name, 'SKILL.md'))) {
+          expected.add(`/${skill.name}`);
+        }
+      }
+    }
+    const sortedExpected = [...expected].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+    assert.deepEqual(SLASH_COMMANDS, sortedExpected);
+    assert.deepEqual(discoverSlashCommands(REPO_ROOT), sortedExpected);
   });
 });
 

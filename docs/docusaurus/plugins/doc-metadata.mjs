@@ -5,7 +5,13 @@
 // Derives canonical topic tags, clean opening summaries, and page-specific
 // search keywords strictly from repository paths and parsed document structure
 // with zero manual YAML upkeep.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { normalizeTags } from '@docusaurus/utils';
+
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(CURRENT_DIR, '../../..');
 
 function resolveTag(tag) {
   const [resolved] = normalizeTags({
@@ -80,35 +86,71 @@ const DOMAIN_VOCABULARY = [
   [/\binstall(?:ation|ing)?\b/i, 'install'],
 ];
 
-const SLASH_COMMANDS = [
-  '/rpi',
-  '/code-review',
-  '/hve-builder',
-  '/hve-setup',
-  '/backlog',
-  '/documentation',
-  '/git-workflow',
-  '/investigation',
-  '/requirements',
-  '/architecture',
-  '/design-thinking',
-  '/ux-design',
-  '/data-engineering',
-  '/data-science',
-  '/ai-evaluation',
-  '/engagement-reporting',
-  '/presentation-media-production',
-  '/accessibility',
-  '/privacy',
-  '/responsible-ai',
-  '/security',
-  '/supply-chain',
-  '/caveman',
-  '/copilot-otel-metrics',
-  '/demo-setup',
-  '/mural',
-  '/setup-local-dev',
-];
+function readSkillFrontMatterName(skillFilePath) {
+  const content = fs.readFileSync(skillFilePath, 'utf8');
+  const lines = content.split(/\r?\n/);
+  if (lines[0] !== '---') {
+    return null;
+  }
+  const endIndex = lines.indexOf('---', 1);
+  if (endIndex === -1) {
+    return null;
+  }
+  for (let index = 1; index < endIndex; index += 1) {
+    const line = lines[index];
+    if (!line.startsWith('name:')) {
+      continue;
+    }
+    let value = line.slice('name:'.length).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"'))
+      || (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1).trim();
+    }
+    return value || null;
+  }
+  return null;
+}
+
+function collectSkillNamesInDir(skillsDir, names) {
+  if (!fs.existsSync(skillsDir)) {
+    return;
+  }
+  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const skillFile = path.join(skillsDir, entry.name, 'SKILL.md');
+    if (!fs.existsSync(skillFile)) {
+      continue;
+    }
+    const skillName = readSkillFrontMatterName(skillFile) ?? entry.name;
+    if (skillName) {
+      names.add(`/${skillName}`);
+    }
+  }
+}
+
+export function discoverSlashCommands(repoRoot = REPO_ROOT) {
+  const commands = new Set();
+  const pluginsDir = path.join(repoRoot, 'plugins');
+
+  if (fs.existsSync(pluginsDir)) {
+    for (const pkgEntry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
+      if (!pkgEntry.isDirectory()) {
+        continue;
+      }
+      collectSkillNamesInDir(path.join(pluginsDir, pkgEntry.name, 'skills'), commands);
+    }
+  }
+
+  collectSkillNamesInDir(path.join(repoRoot, '.github', 'skills'), commands);
+
+  return [...commands].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+export const SLASH_COMMANDS = discoverSlashCommands();
 
 const GENERIC_HEADINGS = new Set([
   'overview',
@@ -238,17 +280,82 @@ function stripFrontMatter(content) {
   return lines.slice(endIndex + 1).join('\n');
 }
 
+function isWordChar(ch) {
+  if (!ch) {
+    return false;
+  }
+  const code = ch.charCodeAt(0);
+  return (
+    (code >= 48 && code <= 57)
+    || (code >= 65 && code <= 90)
+    || (code >= 97 && code <= 122)
+    || ch === '_'
+  );
+}
+
+function stripUnderscoreEmphasis(text, marker) {
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const start = text.indexOf(marker, cursor);
+    if (start === -1) {
+      result += text.slice(cursor);
+      break;
+    }
+
+    const beforeStart = start > 0 ? text[start - 1] : '';
+    const innerStart = start + marker.length;
+    const afterStart = text[innerStart] ?? '';
+    if (isWordChar(beforeStart) || !afterStart || /\s/.test(afterStart) || afterStart === '_') {
+      result += text.slice(cursor, innerStart);
+      cursor = innerStart;
+      continue;
+    }
+
+    let searchFrom = innerStart;
+    let close = -1;
+    while (searchFrom < text.length) {
+      const candidate = text.indexOf(marker, searchFrom);
+      if (candidate === -1) {
+        break;
+      }
+      const beforeClose = text[candidate - 1] ?? '';
+      const afterClose = text[candidate + marker.length] ?? '';
+      if (!/\s/.test(beforeClose) && beforeClose !== '_' && !isWordChar(afterClose)) {
+        close = candidate;
+        break;
+      }
+      searchFrom = candidate + marker.length;
+    }
+
+    if (close === -1) {
+      result += text.slice(cursor, innerStart);
+      cursor = innerStart;
+      continue;
+    }
+
+    result += text.slice(cursor, start) + text.slice(innerStart, close);
+    cursor = close + marker.length;
+  }
+
+  return result;
+}
+
 function stripInlineMarkdown(text) {
   const withoutMarkdown = text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/_([^_]+)_/g, '$1');
+    .replace(/\*([^*]+)\*/g, '$1');
 
-  return removeAngleTagText(withoutMarkdown)
+  const withoutEmphasis = stripUnderscoreEmphasis(
+    stripUnderscoreEmphasis(withoutMarkdown, '__'),
+    '_',
+  );
+
+  return removeAngleTagText(withoutEmphasis)
     .replace(/\s+/g, ' ')
     .trim();
 }
