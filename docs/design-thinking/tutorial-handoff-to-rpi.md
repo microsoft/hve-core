@@ -1,18 +1,4 @@
----
-title: "Tutorial: Handing Off from DT to RPI"
-description: Step-by-step tutorial for performing Design Thinking to RPI handoffs at each exit point
-sidebar_position: 15
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: tutorial
-keywords:
-  - design thinking
-  - rpi
-  - handoff
-  - tutorial
-  - integration
-estimated_reading_time: 10
----
+# Tutorial: Handing Off from DT to RPI
 
 ## Prerequisites
 
@@ -29,7 +15,7 @@ Before starting a handoff, ensure you have:
 
 ## Implementation Spec Ready Handoff
 
-The DT-to-RPI handoff can occur at three exit points: Problem Statement Complete (Methods 1-3), Concept Validated (Methods 4-6), and Implementation Spec Ready (Methods 7-9).
+The DT-to-RPI handoff can occur at these exit points: Problem Statement Complete (Methods 1-3), Concept Validated (Methods 4-6), and Implementation Spec Ready (Methods 7-9).
 Every exit enters the RPI pipeline through `rpi-research`, and later exits seed the Research phase with progressively richer context.
 This tutorial walks through the Implementation Spec Ready exit, which hands off the richest artifact set after Methods 7-9 are complete. The same steps apply to the earlier exits with leaner artifacts.
 
@@ -63,7 +49,7 @@ Prepare the Implementation Space handoff to RPI for project
 factory-floor-maintenance.
 ```
 
-The coach follows the Implementation Space exit procedure from the `dt-rpi-integration` skill. Your request counts as the explicit handoff choice. The coach compiles the available DT artifacts, applies the current handoff contract, and produces two files:
+The coach follows the Implementation Space exit procedure from the `dt-rpi-integration` skill. Your request counts as the explicit handoff choice. The coach compiles the available DT artifacts, applies the current handoff contract, and produces these files:
 
 * `.copilot-tracking/dt/{project-slug}/handoff-summary-implementation-space.md`: The structured handoff metadata with the exit tier and confidence markers
 * `.copilot-tracking/research/{project-slug}-research-topic.md`: A self-contained document for `rpi-research`
@@ -125,7 +111,7 @@ The handoff is not one-way. `rpi-research` can recommend returning to DT coachin
 ## Related Resources
 
 * [DT to RPI Integration](dt-rpi-integration.md): Reference for the handoff contract, per-phase mappings, and confidence markers
-* [Using DT Methods Together](using-together.md): End-to-end walkthrough of all nine DT methods
+* [Using DT Methods Together](using-together.md): End-to-end walkthrough of Design Thinking methods
 * [RPI Workflow](../rpi/README.md): Research, Plan, Implement, Review framework
 * [DT Coach Guide](dt-coach.md): How to use the DT Coach agent
 

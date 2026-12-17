@@ -1,14 +1,4 @@
----
-title: accessibility
-description: "Accessibility planning, WCAG 2.2 / ARIA APG / COGA / Section 508 / EN 301 549 reviews, coverage matrices, runtime probes, and design-intent verification."
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - accessibility
----
+# accessibility
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                           |

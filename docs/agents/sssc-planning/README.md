@@ -1,27 +1,6 @@
----
-title: SSSC Planning
-description: Supply chain security assessment agent that guides teams through capability inventory, OpenSSF standards mapping, gap analysis, and backlog generation using a structured six-phase workflow
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: SSSC Planning"
-keywords:
-  - supply chain security
-  - OpenSSF Scorecard
-  - SLSA
-  - SBOM
-  - dependency security
-  - software supply chain
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: concept
-estimated_reading_time: 8
----
+# SSSC Planning
 
-The SSSC Planner agent walks your team through a structured six-phase supply chain security assessment. It starts with project scoping, inventories existing security capabilities across hve-core and physical-ai-toolchain, maps findings to OpenSSF Scorecard checks, performs gap analysis with adoption categorization, generates prioritized backlog items, and produces improvement projections for Scorecard scores, SLSA levels, and Best Practices Badge readiness.
+The SSSC Planner agent walks your team through a structured supply chain security assessment. It starts with project scoping, inventories existing security capabilities across hve-core and physical-ai-toolchain, maps findings to OpenSSF Scorecard checks, performs gap analysis with adoption categorization, generates prioritized backlog items, and produces improvement projections for Scorecard scores, SLSA levels, and Best Practices Badge readiness.
 
 > The goal is not to replace supply chain security expertise. It is to make sure every repository gets a consistent capability inventory, every gap gets mapped to an adoption path, and the resulting work items land in your backlog with enough context to act on.
 
@@ -29,7 +8,7 @@ The SSSC Planner agent walks your team through a structured six-phase supply cha
 
 | Benefit                      | Description                                                                                                                         |
 |------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| 🔗 Consistent coverage       | Every repository gets the same 27-capability inventory and 20-check Scorecard mapping, so nothing falls through the cracks          |
+| 🔗 Consistent coverage       | Every repository gets the same capability inventory and OpenSSF Scorecard mapping, so nothing falls through the cracks              |
 | 🔍 Standards-backed analysis | Gaps are mapped to OpenSSF Scorecard, SLSA Build levels, and Best Practices Badge criteria rather than ad-hoc checklists            |
 | ⚡ Actionable output         | The final phase produces backlog items with adoption steps, priority derived from risk level, and improvement projections per check |
 
@@ -40,7 +19,7 @@ The SSSC Planner agent walks your team through a structured six-phase supply cha
 
 ```mermaid
 flowchart LR
-  accTitle: SSSC Planning Six-Phase Workflow
+  accTitle: SSSC Planning Workflow
   accDescr: Supply-chain planning moves from project scoping through capability assessment, standards mapping, gap analysis, backlog generation, and review handoff, with optional backlog-manager references.
   subgraph Scoping
     A["Phase 1<br/>Project Scoping"]
@@ -61,7 +40,7 @@ flowchart LR
   F -.->|"Cross-agent refs"| G["Backlog Managers"]
 ```
 
-## The Six Phases
+## Planning Workflow
 
 ### Phase 1: Project Scoping
 
@@ -69,15 +48,15 @@ Captures the target repository's technology stack, package managers, CI platform
 
 ### Phase 2: Supply Chain Assessment
 
-Inventories 27 supply chain security capabilities across hve-core and physical-ai-toolchain. Each capability is classified as hve-core unique, PAT unique, or shared, and assigned a coverage status (✅ present, ⚠️ partial, ❌ missing, ➖ not applicable).
+Inventories supply chain security capabilities across hve-core and physical-ai-toolchain using the [capability inventory](phase-reference#capability-inventory). Each capability is classified as hve-core unique, PAT unique, or shared, and assigned a coverage status (✅ present, ⚠️ partial, ❌ missing, ➖ not applicable).
 
 ### Phase 3: Standards Mapping
 
-Maps the capability inventory to five standard areas: OpenSSF Scorecard (20 checks), SLSA Build Track (L0-L3), Best Practices Badge (Passing/Silver/Gold), Sigstore signing maturity, and SBOM generation standards. Each check receives a current score estimate.
+Maps the capability inventory to the standard areas in the [standards mapping](phase-reference#standard-areas): OpenSSF Scorecard checks, SLSA Build Track (L0-L3), Best Practices Badge (Passing/Silver/Gold), Sigstore signing maturity, and SBOM generation standards. Each check receives a current score estimate.
 
 ### Phase 4: Gap Analysis
 
-Compares current posture against desired state, classifies each gap into one of six adoption categories (reusable workflow, workflow copy/modify, workflow + script, platform configuration, new capability, N/A), and assigns T-shirt effort sizing.
+Compares current posture against desired state, classifies each gap by [adoption category](phase-reference#adoption-categories) (reusable workflow, workflow copy/modify, workflow + script, platform configuration, new capability, N/A), and assigns T-shirt effort sizing.
 
 ### Phase 5: Backlog Generation
 
@@ -99,7 +78,7 @@ Work items generated in Phase 5 are assigned an autonomy tier that controls how 
 
 ## Entry Modes
 
-The SSSC Planner supports four entry modes. Select the SSSC Planner agent and describe your starting point, including when a Security Planner session recommends it; the agent resolves the mode from your request and supplied artifacts.
+The SSSC Planner supports Capture, From-PRD, From-BRD, and From-Security-Plan entry modes. Select the SSSC Planner agent and describe your starting point, including when a Security Planner session recommends it. The agent resolves the mode from your request and supplied artifacts.
 
 | Mode               | How to start                                         | Starting point                                             |
 |--------------------|------------------------------------------------------|------------------------------------------------------------|
@@ -145,7 +124,7 @@ To copy HVE Core into your repository instead, see [Copy HVE Core Into Your Repo
 
 * [Why SSSC Planning?](why-sssc-planning) for the reasoning behind each phase.
 * [Agent Overview](agent-overview) for the architecture and state management details.
-* [Entry Modes](entry-modes) for a deep dive into all four entry mode workflows.
+* [Entry Modes](entry-modes) for a deep dive into the entry mode workflows.
 * [Phase Reference](phase-reference) for phase-by-phase field and artifact details.
 * [Handoff Pipeline](handoff-pipeline) for backlog generation and improvement projections.
 

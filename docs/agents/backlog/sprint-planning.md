@@ -1,18 +1,4 @@
----
-title: Sprint Planning Workflow
-description: Organize work into iterations, milestones, or sprints with coverage, capacity, and gap analysis
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: tutorial
-keywords:
-  - backlog management
-  - sprint planning
-  - iteration planning
-  - milestone
-  - github copilot
-estimated_reading_time: 5
-sidebar_position: 4
----
+# Sprint Planning Workflow
 
 The Sprint Planning workflow organizes work into the platform's iteration container with coverage analysis, capacity tracking, dependency review, and gap detection. It is read-only: it produces a plan, not tracker changes.
 

@@ -1,13 +1,7 @@
 {
   "schemaVersion": "1.0",
-  "description": "Schema mapping configuration for frontmatter validation",
+  "description": "Schema mapping configuration for typed artifact and structured record frontmatter validation",
   "mappings": [
-    {
-      "pattern": "README.md|CONTRIBUTING.md|CODE_OF_CONDUCT.md|SECURITY.md|SUPPORT.md",
-      "scope": "root",
-      "schema": "root-community-frontmatter.schema.json",
-      "description": "Root community files"
-    },
     {
       "pattern": "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md",
       "scope": "adr",
@@ -19,12 +13,6 @@
       "scope": "adr-consistency-rules",
       "schema": "adr-consistency-rules.schema.json",
       "description": "ADR consistency rule registry consumed by Validate-AdrConsistency.ps1"
-    },
-    {
-      "pattern": "docs/**/*.md",
-      "scope": "docs",
-      "schema": "docs-frontmatter.schema.json",
-      "description": "Documentation files in docs directory"
     },
     {
       "pattern": ".github/**/*.instructions.md",
@@ -86,6 +74,5 @@
       "schema": "agent-frontmatter.schema.json",
       "description": "Agent files in focused plugin roots"
     }
-  ],
-  "defaultSchema": "base-frontmatter.schema.json"
+  ]
 }

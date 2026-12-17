@@ -1,5 +1,5 @@
 ---
-description: "WorkIQ meeting transcript extraction workflow, query budget, and four-tier authority attribution."
+description: "WorkIQ meeting transcript extraction workflow, query budget, and tiered authority attribution."
 ---
 
 # Meeting Transcript Extraction (`mode=meeting-intake`)
@@ -55,16 +55,16 @@ Classify each participant into one of these tiers during Phase 1. The user confi
 
 ## Process Overview
 
-The transcript analysis workflow progresses through four stages:
+The transcript analysis workflow progresses through these stages:
 
 1. *Discover*: Identify relevant meetings, transcripts, and stakeholder roles via `mcp_workiq_ask_work_iq` queries.
 2. *Extract*: Retrieve transcript content and pull out product-relevant information with speaker attribution.
-3. *Synthesize*: Organize findings into structured requirements, decisions, and action items; weight by stakeholder authority.
+3. *Synthesize*: Organize findings into structured requirements, decisions, and action items, weighted by stakeholder authority.
 4. *Handoff*: Format analysis into the handoff document and guide user to `requirements` (`mode=prd`).
 
 ## Tool Usage
 
-The *work-iq-mcp* server exposes two tools:
+The *work-iq-mcp* server exposes these tools:
 
 * `mcp_workiq_accept_eula`: Accepts the End User License Agreement. Call this once before any queries. The EULA URL is `https://github.com/microsoft/work-iq-mcp`. This call is idempotent; calling it when already accepted has no adverse effect.
 * `mcp_workiq_ask_work_iq`: Accepts a natural language question and returns information from emails, meetings, documents, Teams messages, and people.

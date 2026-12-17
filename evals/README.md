@@ -1,33 +1,22 @@
----
-title: HVE Core Vally 0.23.0 Evaluation Suite
-description: Isolated offline behavioral contract suite and bounded maintainer pilot harness for microsoft/hve-core
-author: Microsoft
-ms.date: 2026-12-15
-ms.topic: reference
-keywords:
-  - evals
-  - vally
-  - skills
-  - subagents
-  - conformance
----
+# HVE Core Vally 0.23.0 Evaluation Suite
+
 <!-- cspell:ignore OPTOUT -->
 
 This private Node package pins `@microsoft/vally-cli@0.23.0` separately from the repository root. Ordinary PR validation and local development run only offline spec linting and deterministic synthetic-trajectory contract tests with zero paid model calls.
 
 ## Layout
 
-* `specs/`: Seven native Vally `0.23.0` spec files covering 84 baseline behavioral obligations (66 catalog contracts plus 18 skill-native `investigation` contracts) and 4 authored `behavior-conformance` scenarios (88 total contracts):
-  * `hve-base.eval.yaml`: 8 baseline contracts for the 4 model-invocable `hve-base` skills.
-  * `hve-delivery.eval.yaml`: 8 baseline contracts for the 3 model-invocable `hve-delivery` skills plus manual-only `investigation`, and 2 authored `git-workflow` consent and target-change scenarios.
-  * `hve-planning.eval.yaml`: 18 baseline contracts for the 9 model-invocable `hve-planning` skills.
-  * `hve-trust-and-safety.eval.yaml`: 10 baseline contracts for the 5 model-invocable `hve-trust-and-safety` skills.
-  * `hve-experimentation.eval.yaml`: 8 baseline contracts for the 4 opt-in manual-only `hve-experimentation` skills, and 2 authored `copilot-otel-metrics` settings-decline and empty-store scenarios.
-  * `isolated-subagents.eval.yaml`: 14 baseline contracts for the 7 guard-isolated `.agent.md` subagents.
-  * `investigation.eval.yaml`: 18 skill-native contracts for the consolidated `investigation` skill (all 17 slash-start cases enforce parent turn-0 `investigation` activation, alongside 1 plain debugging negative control and 4 local synthetic MCP double scenarios tagged `requires: local-mcp`).
-* `fixtures/`: Strictly inert synthetic inputs staged for deterministic contracts, including the 3 ported RCA decision fixtures under `fixtures/investigation/`, the inert `copilot-otel` settings and store fixtures under `fixtures/copilot-otel/`, and the local stdio synthetic MCP double under `fixtures/investigation-mcp-double/`.
+* `specs/`: Native Vally `0.23.0` spec files covering baseline catalog behavioral obligations, skill-native `investigation` contracts, and authored `behavior-conformance` scenarios:
+  * `hve-base.eval.yaml`: Baseline contracts for model-invocable `hve-base` skills.
+  * `hve-delivery.eval.yaml`: Baseline contracts for model-invocable `hve-delivery` skills plus manual-only `investigation`, and authored `git-workflow` consent and target-change scenarios.
+  * `hve-planning.eval.yaml`: Baseline contracts for model-invocable `hve-planning` skills.
+  * `hve-trust-and-safety.eval.yaml`: Baseline contracts for model-invocable `hve-trust-and-safety` skills.
+  * `hve-experimentation.eval.yaml`: Baseline contracts for opt-in manual-only `hve-experimentation` skills, and authored `copilot-otel-metrics` settings-decline and empty-store scenarios.
+  * `isolated-subagents.eval.yaml`: Baseline contracts for guard-isolated `.agent.md` subagents.
+  * `investigation.eval.yaml`: Skill-native contracts for the consolidated `investigation` skill (slash-start cases enforce parent turn-0 `investigation` activation, alongside a plain debugging negative control and local synthetic MCP double scenarios tagged `requires: local-mcp`).
+* `fixtures/`: Strictly inert synthetic inputs staged for deterministic contracts, including ported RCA decision fixtures under `fixtures/investigation/`, inert `copilot-otel` settings and store fixtures under `fixtures/copilot-otel/`, and the local stdio synthetic MCP double under `fixtures/investigation-mcp-double/`.
 * `scripts/`: Offline spec linter, route-invariant validator, multi-trial reliability reducer, and bounded maintainer pilot runner (automatically defers LLM judge and `local-mcp` scenarios by default, preserves the `investigation` A/B evidence pair, and enforces `maxCases * runs <= 16`).
-* `tests/`: Node test suite (`node --test`) verifying strict linting, route invariants and staging checks, the 52-case prompt-echo and missing-artifact negative controls, `investigation` structured decision/evidence-flip/Barnard-orientation contracts, synthetic MCP double protocol/redaction/post-decline checkpoint tests, multi-trial reliability reduction, and synthetic trajectory grading via `vally grade`.
+* `tests/`: Node test suite (`node --test`) verifying strict linting, route invariants and staging checks, prompt-echo and missing-artifact negative controls, `investigation` structured decision/evidence-flip/Barnard-orientation contracts, synthetic MCP double protocol/redaction/post-decline checkpoint tests, multi-trial reliability reduction, and synthetic trajectory grading via `vally grade`.
 
 ## Commands
 

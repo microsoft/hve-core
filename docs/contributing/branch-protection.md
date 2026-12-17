@@ -1,18 +1,4 @@
----
-title: Branch Protection Configuration
-description: Branch protection configuration for the hve-core repository
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-11-24
-ms.topic: reference
-keywords:
-  - branch protection
-  - rulesets
-  - security
-  - openssf scorecard
-  - codeowners
-estimated_reading_time: 5
----
+# Branch Protection Configuration
 
 ## Overview
 
@@ -38,7 +24,7 @@ One check context must pass before a pull request can merge. The name below is t
 |-------------------------|--------------------------------------------------------------------------------------------------------------|
 | `PR Validation Success` | Aggregate job in `pr-validation.yml`; passes only when every PR Validation job either succeeds or is skipped |
 
-`PR Validation Success` depends on the full PR Validation job set, including spell check, markdown and table linting, frontmatter, PowerShell and Python linting and tests, link checks, dependency pinning, workflow security checks, secret scanning, npm audit, and CodeQL. A failure in any of those jobs fails the aggregate check and blocks the merge. Workflows outside PR Validation, such as Dependency Review, are not required.
+`PR Validation Success` depends on the full PR Validation job set, including spell check, markdown and table linting, typed-artifact frontmatter and footer checks, PowerShell and Python linting and tests, link checks, dependency pinning, workflow security checks, secret scanning, npm audit, and CodeQL. A failure in any of those jobs fails the aggregate check and blocks the merge. Workflows outside PR Validation, such as Dependency Review, are not required.
 
 Merges go through a merge queue. When a pull request enters the queue, GitHub builds a temporary `gh-readonly-queue` branch from the latest `main` plus that pull request, and `pr-validation.yml` runs again on the `merge_group` event. The queue merges with squash, builds and merges one entry at a time, requires every check in a group to pass, and fails an entry whose checks do not report within 60 minutes.
 

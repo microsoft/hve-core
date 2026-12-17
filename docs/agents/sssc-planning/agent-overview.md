@@ -1,20 +1,4 @@
----
-title: Agent Overview
-description: Architecture, state management, and operational details for the SSSC Planner agent
-sidebar_position: 3
-sidebar_label: Agent Overview
-keywords:
-  - sssc planner
-  - agent architecture
-  - state management
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 7
----
+# Agent Overview
 
 The SSSC Planner is a phase-based conversational agent that produces supply chain security assessments, standards mappings, gap analyses, and backlog handoff artifacts. It inventories capabilities across hve-core and physical-ai-toolchain, maps them to OpenSSF standards, and generates improvement projections.
 
@@ -49,7 +33,7 @@ The agent is driven by a single consolidated SSSC instruction file (`sssc-planne
 
 ## State Management
 
-All state lives in `.copilot-tracking/sssc-plans/{project-slug}/state.json`. The agent follows a six-step protocol on every turn:
+All state lives in `.copilot-tracking/sssc-plans/{project-slug}/state.json`. The agent follows this protocol on every turn:
 
 | Step      | Action                                                                 |
 |-----------|------------------------------------------------------------------------|
@@ -105,7 +89,7 @@ The agent follows strict question rules during each phase:
 
 ## Session Resume
 
-When a conversation resumes from a prior session, the agent follows a five-step resume sequence:
+When a conversation resumes from a prior session, the agent follows this resume sequence:
 
 1. Read the state file from `.copilot-tracking/sssc-plans/{project-slug}/`.
 2. Display the SSSC Planning disclaimer when `disclaimerShownAt` is missing, then record the timestamp in state.

@@ -1,18 +1,4 @@
----
-title: Base workflow, builder, setup, code review, and canvases
-description: Run the RPI lifecycle, build Copilot customizations with HVE Builder, set up HVE Core with HVE Setup, review code, and open the RPI Workflow, Session Log, and Code Review canvases.
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - Copilot plugin
-  - hve-base
-  - rpi
-  - hve-builder
-  - hve-setup
-  - code-review
----
+# Base workflow, builder, setup, code review, and canvases
 
 Start with `/rpi` for a single phase (research, plan, challenge, critique, implement, review, refine, or walkthrough) or a full resumable RPI lifecycle, `/hve-builder` to author, review, or test an agent, instruction, or skill, `/hve-setup` to install or configure HVE Core, or `/code-review` to review a captured change. The plugin also ships the RPI Workflow, Session Log, and Code Review canvases.
 

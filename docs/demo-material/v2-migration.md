@@ -1,18 +1,4 @@
----
-title: Demo Material v2 Migration Runbook
-description: Maintainer procedure for publishing the first demo-material-site/v2 bundle while GitHub Pages still serves v1 demo material
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - demo material
-  - migration
-  - runbook
-  - github pages
-sidebar_position: 2
-sidebar_label: v2 Migration Runbook
-estimated_reading_time: 6
----
+# Demo Material v2 Migration Runbook
 
 This runbook moves the published demo material from `demo-material-site/v1`
 to `demo-material-site/v2`. It applies once, to the first v2 publication.
@@ -38,9 +24,10 @@ when all of these conditions hold:
 * The published index is v1.
 * No v2 bundle artifact exists.
 
-It starts from an empty v2 site and publishes only when all four levels pass
-every check. Dispatching it is the publication authorization: once the bundle
-passes, the documentation deployment publishes it and replaces the v1 site.
+It starts from an empty v2 site and publishes only when every supported level
+(L100, L200, L300, and L400) passes every check. Dispatching it is the
+publication authorization: once the bundle passes, the documentation deployment
+publishes it and replaces the v1 site.
 
 ## 1. Inventory the Current Publication
 
@@ -77,8 +64,8 @@ Pick a successful default-branch
 [Demo Material Author](https://github.com/microsoft/hve-core/blob/main/.github/workflows/demo-material-author.md)
 run whose `demo-material-content-v2-<run id>` artifact has not expired and
 covers L100, L200, L300 and L400. Review its authored slide content. If no
-such run exists, dispatch the author workflow for all four levels and wait for
-it to succeed.
+such run exists, dispatch the author workflow for L100, L200, L300, and L400
+and wait for it to succeed.
 
 ## 4. Dispatch the Migration Render
 
@@ -100,8 +87,8 @@ Run the render workflow manually with `author-run-id` set to the chosen run and
 2. Download the artifact and run
    `python3 plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py validate-site --target <download>`.
 3. Confirm that the deployment run's `source-run-id` is the render run, and
-   that the published `index.json` reports `demo-material-site/v2` with all
-   four levels.
+   that the published `index.json` reports `demo-material-site/v2` with
+   L100, L200, L300, and L400.
 4. Open the [Demo Material](./) page and play one video, open one deck, and
    read one transcript per level.
 

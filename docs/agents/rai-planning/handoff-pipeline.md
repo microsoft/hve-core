@@ -1,22 +1,4 @@
----
-title: Handoff Pipeline
-description: How the RAI Planner generates review summaries, produces backlog items, and connects to the Security Planner through the from-security-plan entry mode
-sidebar_position: 6
-sidebar_label: Handoff Pipeline
-keywords:
-  - RAI handoff
-  - RAI review summary
-  - backlog generation
-  - security planner integration
-tags:
-  - rai-planning
-  - concepts
-  - handoff
-author: Microsoft
-ms.date: 2026-12-02
-ms.topic: concept
-estimated_reading_time: 6
----
+# Handoff Pipeline
 
 ## Security Planner to RAI Planner Pipeline
 
@@ -68,12 +50,12 @@ When no security plan reference is supplied, the RAI Planner looks for `state.js
 
 ## Review Summary Generation
 
-Phase 6 produces a review summary covering observations across six dimensions. The review summary presents maturity indicators rather than numeric scores, supporting handoff decisions and backlog prioritization.
+Phase 6 produces a review summary covering observations across the review dimensions. The review summary presents maturity indicators rather than numeric scores, supporting handoff decisions and backlog prioritization.
 
 ```mermaid
 flowchart TD
   accTitle: RAI Review Summary Synthesis
-  accDescr: The rai-plan.md sections written in Phases 1 through 5 all feed the Phase 6 review summary, which reports observations across six dimensions.
+  accDescr: The rai-plan.md sections written in Phases 1 through 5 all feed the Phase 6 review summary, which reports observations across the review dimensions.
   P1["Phase 1<br/>AI System Scoping"] --> RS["Phase 6<br/>Review Summary"]
   P2["Phase 2<br/>Risk Classification"] --> RS
   P3["Phase 3<br/>Standards Mapping"] --> RS
@@ -92,7 +74,7 @@ flowchart TD
 | Future work governance        | How the gaps and follow-up work the review identifies are tracked                  |
 | Risk classification alignment | Whether the confirmed assessment depth fits the risk indicators found in screening |
 
-Before generating backlog items, the planner also checks a closely related list that names tradeoff documentation and alignment with the selected framework in place of the last two dimensions.
+Before generating backlog items, the planner also checks a closely related list that substitutes tradeoff documentation and alignment with the selected framework for future work governance and risk classification alignment.
 
 ## Backlog Generation
 
@@ -125,7 +107,7 @@ All generated backlog content is sanitized before handoff:
 4. Preserve standards identifiers verbatim
 5. Record a `sanitization` entry in the session's notice log for each sanitized artifact
 
-The RAI Planner adds one rule of its own: no secrets, credentials, internal URLs, or PII in work item content.
+The RAI Planner adds an explicit rule of its own: no secrets, credentials, internal URLs, or PII in work item content.
 
 ## Pipeline Artifacts
 
@@ -202,7 +184,7 @@ The following table shows which footer components `.github/config/footer-with-re
 2. User starts the RAI Planner agent in `from-security-plan` entry mode, supplying the security plan's `state.json` path as `securityPlanRef` or choosing from the discovered security plans
 3. RAI Planner reads the security plan and pre-populates Phase 1 with AI components and the threat count offset
 4. Phases 1-5 proceed with focused assessment of AI-specific risks, building on the security plan's foundation and writing each phase's section of `rai-plan.md`
-5. Phase 6 produces the review summary with observations across six dimensions
+5. Phase 6 produces the review summary with observations across the review dimensions
 6. Backlog items are generated for identified gaps in the target system's format (ADO, GitHub, or both)
 7. The agent offers to sign the session artifacts and writes `artifact-manifest.json` when the user accepts
 8. Assessment artifacts persist under `.copilot-tracking/rai-plans/{project-slug}/` for future reference and updates

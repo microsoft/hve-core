@@ -1,17 +1,4 @@
----
-title: DT to RPI Integration
-description: How Design Thinking outputs feed into the RPI workflow
-sidebar_position: 14
-author: Microsoft
-ms.date: 2026-10-02
-ms.topic: how-to
-keywords:
-  - design thinking
-  - rpi
-  - integration
-  - handoff
-estimated_reading_time: 6
----
+# DT to RPI Integration
 
 Design Thinking and RPI connect through structured handoff artifacts. When a DT session reaches a natural exit point, the DT Coach prepares an artifact containing validated findings, confidence markers, and stakeholder maps that the RPI phase skills consume as input.
 
@@ -192,7 +179,7 @@ Each procedure collects the relevant method outputs, confidence markers, and ope
 ## Related Resources
 
 * [Tutorial: Handing Off from DT to RPI](tutorial-handoff-to-rpi.md): Step-by-step guide with practical examples at each exit point
-* [Design Thinking Guide](README.md): Overview of all nine methods and three spaces
+* [Design Thinking Guide](README.md): Overview of Design Thinking methods and spaces
 * [DT Coach Guide](dt-coach.md): How to use the DT Coach agent
 * [RPI Workflow](../rpi/README.md): Research, Plan, Implement, Review framework
 

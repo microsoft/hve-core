@@ -1,17 +1,4 @@
----
-title: Creating Custom Agents
-description: Build specialized agents with tool lists, preloaded skills, and subagent delegation for your team
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - agents
-  - custom agents
-  - subagents
-  - skills
-  - copilot
-estimated_reading_time: 8
----
+# Creating Custom Agents
 
 ## Agent Architecture
 

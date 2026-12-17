@@ -1,17 +1,4 @@
----
-title: Engineer Guide
-description: HVE Core support for engineers building features, fixing bugs, and shipping code with AI-assisted workflows
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - engineer
-  - development
-  - RPI
-  - coding standards
-estimated_reading_time: 10
----
+# Engineer Guide
 
 This guide is for you if you write code, implement features, fix bugs, review pull requests, or maintain production systems. Engineers use consolidated HVE Core skills spanning research, planning, implementation, code review, and Git delivery, paired with your repository's own instructions and HVE Core's workflow rules.
 

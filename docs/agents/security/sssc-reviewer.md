@@ -1,26 +1,6 @@
----
-title: SSSC Reviewer
-description: Supply-chain posture reviewer that profiles a codebase, assesses it against the supply-chain skill, verifies findings adversarially, and authors an evidence-based review report
-sidebar_position: 7
-sidebar_label: SSSC Reviewer
-keywords:
-  - supply chain security
-  - posture assessment
-  - OpenSSF Scorecard
-  - SLSA
-  - SBOM
-  - VEX
-  - security review
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: concept
-estimated_reading_time: 7
----
+# SSSC Reviewer
 
-The SSSC Reviewer is a user-invocable agent that reviews your repository's software supply-chain security posture and authors an evidence-based review report. It dispatches a three-stage subagent pipeline (profile the codebase, assess it against the applicable supply-chain skill, and verify findings through adversarial review), then writes the report itself, so the output reflects evidence-backed findings rather than a raw checklist pass.
+The SSSC Reviewer is a user-invocable agent that reviews your repository's software supply-chain security posture and authors an evidence-based review report. It dispatches a subagent pipeline (profile the codebase, assess it against the applicable supply-chain skill, and verify findings through adversarial review), then writes the report itself, so the output reflects evidence-backed findings rather than a raw checklist pass.
 
 > The reviewer is an analysis-and-reporting agent, not a planning conversation. It reviews what exists today (or what a plan proposes) and produces a point-in-time report you can act on.
 
@@ -28,19 +8,19 @@ It also owns HVE Core's [VEX assessment capability](vex-capability.md) for triag
 
 ## When to Use
 
-HVE Core includes three complementary security agents. Pick the one matched to your goal.
+HVE Core includes complementary security agents. Pick the one matched to your goal.
 
 | Use this            | When you want to…                                                                                                             |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | 🔎 SSSC Reviewer    | Run an automated, evidence-verified posture review of the current codebase (or a PR diff, or a plan) and get a written report |
-| 🛡️ Security Planner | Walk a structured six-phase threat-modeling interview that produces backlog items across seven operational buckets            |
+| 🛡️ Security Planner | Walk a structured threat-modeling interview that produces backlog items across operational buckets                            |
 | 🔗 SSSC Planner     | Hold a conversational supply-chain planning session that maps OpenSSF Scorecard, SLSA, Sigstore, and SBOM gaps to a backlog   |
 
 In short: reach for the **SSSC Reviewer** when you need an assessment report now, the **Security Planner** for broad threat modeling and backlog generation, and the **SSSC Planner** when you want a guided, conversational supply-chain plan with handoff-ready work items.
 
 ## Operating Modes
 
-The reviewer runs in one of three modes. When no mode is supplied, it defaults to `audit`.
+The reviewer supports `audit`, `diff`, and `plan` modes. When no mode is supplied, it defaults to `audit`.
 
 | Mode    | Scope                                      | Report artifact               |
 |---------|--------------------------------------------|-------------------------------|
@@ -54,11 +34,11 @@ The reviewer runs in one of three modes. When no mode is supplied, it defaults t
   Verification still searches the full repository so mitigations in unchanged code do not produce false positives.
 * **plan** evaluates an implementation plan document for supply-chain risk before the work is built. Findings pass through without the adversarial verification step.
 
-## The Three-Subagent Pipeline
+## The Subagent Pipeline
 
 ```mermaid
 flowchart LR
-  accTitle: Supply Chain Review Four-Stage Pipeline
+  accTitle: Supply Chain Review Pipeline
   accDescr: Review profiles the codebase, assesses supply-chain capabilities, verifies findings against evidence, and has the SSSC Reviewer author the report.
   A["Codebase Profiler<br/>(profile)"] --> B["Supply Chain Skill Assessor<br/>(assess)"]
   B --> C["Finding Deep Verifier<br/>(verify)"]
@@ -70,7 +50,7 @@ flowchart LR
 | Profile | Codebase Profiler           | Detects the technology stack and lists applicable supply-chain skills from the codebase signals      |
 | Assess  | Supply Chain Skill Assessor | Assesses the codebase (or plan) against each applicable skill and returns a findings table           |
 | Verify  | Finding Deep Verifier       | Runs adversarial review on every FAIL and PARTIAL finding, confirming, disproving, or downgrading it |
-| Report  | SSSC Reviewer               | Translates the verified findings into its own nine-section review report and writes it               |
+| Report  | SSSC Reviewer               | Translates the verified findings into its review report and writes it                                |
 
 The reviewer delegates all reference reading to the subagents; it never reads the supply-chain reference files directly. `PASS` and `NOT_ASSESSED` findings pass through unchanged. In `plan` mode the verify stage is skipped.
 
@@ -78,7 +58,7 @@ The reviewer authors the report itself rather than delegating to the shared `Rep
 
 ## Subagent Reference
 
-Each subagent is internal (not user-invocable) and is dispatched by the reviewer. Two of the three are shared with the security and accessibility review pipelines; only the Supply Chain Skill Assessor is specific to supply-chain assessment.
+Each subagent is internal (not user-invocable) and is dispatched by the reviewer. Codebase Profiler and Finding Deep Verifier are shared with the security and accessibility review pipelines, while Supply Chain Skill Assessor is specific to supply-chain assessment.
 
 ### Codebase Profiler
 
@@ -106,7 +86,7 @@ Each subagent is internal (not user-invocable) and is dispatched by the reviewer
 * **Role:** The reviewer authors the report directly, translating the subagent vocabulary into its own review contract.
 * **Status mapping:** `PASS`, `PARTIAL`, and `FAIL` carry through unchanged; `NOT_ASSESSED` becomes `NEEDS_REVIEW`.
 * **Verification:** Each verified finding records its verdict (`CONFIRMED`, `DOWNGRADED`, or `UNCHANGED`) alongside its verified status and severity. `DISPROVED` findings are retained in a distinct subsection rather than dropped, so the report shows what adversarial verification eliminated.
-* **Notes:** The report follows a nine-section contract with an evidence inventory, limitations, follow-up guidance, and human-review checkboxes.
+* **Notes:** The report follows its structured contract with an evidence inventory, limitations, follow-up guidance, and human-review checkboxes.
 
 ## Inputs
 
@@ -137,7 +117,7 @@ The `{{NNN}}` sequence number increments per day, starting at `001`. After the r
 ## Prerequisites
 
 * The SSSC Reviewer agent installed and enabled through the complete `hve-core` identity.
-* The three pipeline subagents available: Codebase Profiler, Supply Chain Skill Assessor, and Finding Deep Verifier.
+* The pipeline subagents available: Codebase Profiler, Supply Chain Skill Assessor, and Finding Deep Verifier.
 * The `supply-chain-security` skill and the `security-reviewer-formats` skill for the assessment references and finding formats.
 * For `diff` work: the `pr-reference` skill, when you want generated PR evidence rather than the base-branch comparison fallback.
 * For VEX work: the `vex` skill and the `CVE Analyzer` subagent.

@@ -1,20 +1,4 @@
----
-title: Cross-Planner Integration
-description: How the Accessibility, Security, RAI, and SSSC planners share evidence records and deterministic signals through reference fields and a shared evidence-register schema
-sidebar_position: 11
-sidebar_label: Cross-Planner Integration
-keywords:
-  - cross-planner integration
-  - accessibility planner
-  - security planner
-  - RAI planner
-  - SSSC planner
-  - evidence register
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-estimated_reading_time: 4
----
+# Cross-Planner Integration
 
 The Trust and Safety planning skills (`/accessibility`, `/security`, `/responsible-ai`, and `/supply-chain` in `hve-trust-and-safety` and All) share work rather than duplicating it. When two or more planning workflows run against the same project, they exchange evidence records and deterministic signals through reference fields and a shared evidence-register schema.
 

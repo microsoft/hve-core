@@ -15,7 +15,7 @@ Meridian Components is a mid-size manufacturer producing precision metal parts a
 
 ## Scenario Progression
 
-The scenario flows through all 9 methods. Each module builds on previous outputs.
+The scenario flows through every method in the Design Thinking framework. Each module builds on previous outputs.
 
 ### Methods 1-3: Problem Space
 

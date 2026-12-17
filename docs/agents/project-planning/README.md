@@ -1,17 +1,6 @@
----
-title: Project Planning Agents
-description: Agents for requirements gathering, architecture decisions, and security planning
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - project planning
-  - agents
-  - requirements
----
+# Project Planning Agents
 
-Nine agents and **four** portable skills support structured project planning across requirements, architecture, backlog management, security, proposal response work, **and performance**. Each agent follows a guided workflow to produce specific deliverables, from business requirements documents to security assessment plans and reliability targets.
+Specialized agents and portable skills support structured project planning across requirements, architecture, backlog management, security, proposal response work, and performance. Each agent follows a guided workflow to produce specific deliverables, from business requirements documents to security assessment plans and reliability targets.
 
 ## Why Use Project Planning Agents
 
@@ -28,18 +17,18 @@ These agents bring structure and consistency to activities that teams often hand
 
 ## Agent Overview
 
-| Agent                                                                       | Sub-Category | Workflow                    | Persistence    | Key Output                                      |
-|-----------------------------------------------------------------------------|--------------|-----------------------------|----------------|-------------------------------------------------|
-| [BRD Builder](brd-prd-builders)                                             | Requirements | 3-phase Q&A                 | JSON state     | Business requirements document                  |
-| [PRD Builder](brd-prd-builders)                                             | Requirements | 7-phase Q&A                 | JSON state     | Product requirements document                   |
-| [Meeting Intake (`requirements`)](../../reference/skills/requirements)      | Requirements | Transcript analysis         | Conversational | Extracted product requirements                  |
-| [UX Design (`ux-design`)](../../reference/skills/ux-design)                 | Requirements | JTBD and journey mapping    | Conversational | User journeys and accessibility requirements    |
-| [ADR Creator](adr-creation)                                                 | Architecture | 3-phase Frame/Decide/Govern | JSON state     | Architecture decision record                    |
-| [Architecture Review (`architecture`)](../../reference/skills/architecture) | Architecture | Design trade-off review     | Conversational | Architecture assessment                         |
-| [Network ISA-95 (`architecture`)](../../reference/skills/architecture)      | Architecture | Layered network planning    | Conversational | ISA-95 network plan                             |
-| [Backlog Manager](../backlog/README.md)                                     | Backlog      | Classify and dispatch       | Tracking files | Tracker operations across ADO, GitHub, and Jira |
-| [Functional Planner](../backlog/README.md)                                  | Backlog      | PRD to hierarchy            | Tracking files | Reviewed work-item hierarchy handoff            |
-| [Security Planner](../security/README.md)                                   | Security     | 6-phase STRIDE              | JSON state     | Security model and backlog                      |
+| Agent                                                                       | Sub-Category | Workflow                 | Persistence    | Key Output                                      |
+|-----------------------------------------------------------------------------|--------------|--------------------------|----------------|-------------------------------------------------|
+| [BRD Builder](brd-prd-builders)                                             | Requirements | Discover/Define/Govern   | JSON state     | Business requirements document                  |
+| [PRD Builder](brd-prd-builders)                                             | Requirements | Assess-to-Finalize Q&A   | JSON state     | Product requirements document                   |
+| [Meeting Intake (`requirements`)](../../reference/skills/requirements)      | Requirements | Transcript analysis      | Conversational | Extracted product requirements                  |
+| [UX Design (`ux-design`)](../../reference/skills/ux-design)                 | Requirements | JTBD and journey mapping | Conversational | User journeys and accessibility requirements    |
+| [ADR Creator](adr-creation)                                                 | Architecture | Frame/Decide/Govern      | JSON state     | Architecture decision record                    |
+| [Architecture Review (`architecture`)](../../reference/skills/architecture) | Architecture | Design trade-off review  | Conversational | Architecture assessment                         |
+| [Network ISA-95 (`architecture`)](../../reference/skills/architecture)      | Architecture | Layered network planning | Conversational | ISA-95 network plan                             |
+| [Backlog Manager](../backlog/README.md)                                     | Backlog      | Classify and dispatch    | Tracking files | Tracker operations across ADO, GitHub, and Jira |
+| [Functional Planner](../backlog/README.md)                                  | Backlog      | PRD to hierarchy         | Tracking files | Reviewed work-item hierarchy handoff            |
+| [Security Planner](../security/README.md)                                   | Security     | Phased STRIDE planning   | JSON state     | Security model and backlog                      |
 
 `Security Planner` is documented with the security agents and is listed here because it participates in project planning.
 
@@ -54,7 +43,7 @@ These agents bring structure and consistency to activities that teams often hand
 
 ## Requirements
 
-The BRD Builder follows a three-phase lifecycle (Discover, Define, Govern) and the PRD Builder follows a seven-phase lifecycle (Assess, Discover, Create, Build, Integrate, Validate, Finalize), both driven by the `requirements-author` skill. Both agents persist session state as JSON files, supporting pause-and-resume workflows across conversations. Their twin architecture means most concepts transfer between them. Learn one, and the other follows naturally.
+The BRD Builder follows the Discover, Define, and Govern lifecycle, and the PRD Builder follows the Assess through Finalize lifecycle (Assess, Discover, Create, Build, Integrate, Validate, Finalize), both driven by the `requirements-author` skill. Both agents persist session state as JSON files, supporting pause-and-resume workflows across conversations. Their twin architecture means most concepts transfer between them. Learn one, and the other follows naturally.
 
 > [!NOTE]
 > BRD and PRD builders share the same underlying workflow engine. Switching between them mid-project requires only a scope adjustment, not a restart.
@@ -84,7 +73,7 @@ The [`architecture`](../../reference/skills/architecture) skill (`mode=slo`) tur
 
 ## Security
 
-The Security Planner applies STRIDE-based security model analysis across seven operational buckets to produce standards mappings and dual-format backlog handoff. It detects AI/ML components and recommends RAI Planner dispatch when AI elements are present. The agent uses a six-phase conversational workflow with JSON state persistence for tracking plan progress.
+The Security Planner applies STRIDE-based security model analysis across operational buckets to produce standards mappings and dual-format backlog handoff. It detects AI/ML components and recommends RAI Planner dispatch when AI elements are present. The agent uses a phased conversational workflow with JSON state persistence for tracking plan progress.
 
 > [!IMPORTANT]
 > Run security planning after architecture decisions stabilize. Changes to infrastructure or service boundaries may invalidate earlier security models.

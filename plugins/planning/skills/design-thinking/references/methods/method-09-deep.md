@@ -7,7 +7,7 @@ On-demand deep reference for Method 9. The coach loads this file when encounteri
 
 ## Advanced Coaching Hats
 
-The method-tier file provides Iteration Strategist and Deployment Planner coaching hats. This deep-tier reference extends those with three specialized coaching hats for complex scaling scenarios.
+The method-tier file provides Iteration Strategist and Deployment Planner coaching hats. This deep-tier reference adds specialized coaching hats for complex scaling scenarios.
 
 ### Change Strategist
 
@@ -140,7 +140,7 @@ Manufacturing environments present unique change management challenges requiring
 
 ## Advanced Scaling Patterns
 
-### Five Scaling Pattern Types
+### Scaling Pattern Types
 
 #### Pilot-to-Production Scaling
 
@@ -254,7 +254,7 @@ Track how users share solution knowledge with peers. Active teaching indicates d
 
 ### Scaling Anti-Patterns
 
-#### Five Scaling Anti-Pattern Recognition
+#### Scaling Anti-Pattern Recognition
 
 ##### Premature Scaling
 

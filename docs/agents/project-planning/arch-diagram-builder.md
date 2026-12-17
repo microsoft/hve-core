@@ -1,15 +1,4 @@
----
-title: Architecture Diagrams Skill
-description: Use the portable architecture-diagrams skill to generate ASCII or Mermaid architecture diagrams from infrastructure source files
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - architecture diagrams
-  - mermaid
-  - infrastructure as code
----
+# Architecture Diagrams Skill
 
 The [`architecture` skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/architecture/SKILL.md) is the recommended way to generate ASCII or Mermaid architecture diagrams from infrastructure source files. It is especially useful for ADRs, onboarding guides, and design reviews when you want a quick, text-based view of a system's structure.
 

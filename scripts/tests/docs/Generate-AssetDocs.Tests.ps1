@@ -58,13 +58,6 @@ BeforeAll {
                 Sort-Object FullName |
                 ForEach-Object { "$([System.IO.Path]::GetRelativePath($RepoRoot, $_.FullName))|$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" })
     }
-
-    function script:Get-PageField {
-        param([string]$Path, [string]$Field)
-
-        $content = Get-Content -LiteralPath $Path -Raw
-        return [regex]::Match($content, "(?m)^$([regex]::Escape($Field)):\s*(.+?)\s*$").Groups[1].Value
-    }
 }
 
 Describe 'Invoke-AssetDocsGeneration scaffolding' -Tag 'Unit' {
@@ -83,21 +76,6 @@ Describe 'Invoke-AssetDocsGeneration scaffolding' -Tag 'Unit' {
     It 'Creates no page for a root-level repository asset' {
         $script:result.Created | Should -Not -Contain 'docs/reference/agents/repo-only.md'
         Test-Path -LiteralPath (Join-Path $script:repo 'docs/reference/agents/repo-only.md') | Should -BeFalse
-    }
-
-    It 'Writes the frontmatter contract to each asset page' {
-        $page = Join-Path $script:repo 'docs/reference/agents/alpha-agent.md'
-
-        Get-PageField -Path $page -Field 'title' | Should -Be 'Alpha Agent'
-        Get-PageField -Path $page -Field 'description' | Should -Be 'The first demo agent.'
-        Get-PageField -Path $page -Field 'sidebar_position' | Should -Be '1'
-        Get-PageField -Path $page -Field 'ms.date' | Should -Be (Get-Date -Format 'yyyy-MM-dd')
-    }
-
-    It 'Assigns sibling sidebar positions alphabetically within a package folder' {
-        Get-PageField -Path (Join-Path $script:repo 'docs/reference/agents/alpha-agent.md') -Field 'sidebar_position' | Should -Be '1'
-        Get-PageField -Path (Join-Path $script:repo 'docs/reference/agents/nested-sub.md') -Field 'sidebar_position' | Should -Be '2'
-        Get-PageField -Path (Join-Path $script:repo 'docs/reference/agents/zulu-agent.md') -Field 'sidebar_position' | Should -Be '3'
     }
 
     It 'Writes both generated regions with the resolved asset metadata' {
@@ -123,23 +101,13 @@ Describe 'Invoke-AssetDocsGeneration scaffolding' -Tag 'Unit' {
         $index | Should -Not -Match 'repo-only'
     }
 
-    It 'Lists each kind with its asset count in the root index' {
+    It 'Lists each kind in the root index' {
         $index = Get-Content -LiteralPath (Join-Path $script:repo 'docs/reference/README.md') -Raw
 
-        $index | Should -Match '\[Agents\]\(agents/README\.md\)\s*\|\s*3\s*\|'
-        $index | Should -Match '\[Instructions\]\(instructions/README\.md\)\s*\|\s*1\s*\|'
-        $index | Should -Match '\[Prompts\]\(prompts/README\.md\)\s*\|\s*1\s*\|'
-        $index | Should -Match '\[Skills\]\(skills/README\.md\)\s*\|\s*1\s*\|'
-    }
-
-    It 'Labels only the root index as Overview in the sidebar' {
-        Get-PageField -Path (Join-Path $script:repo 'docs/reference/README.md') -Field 'sidebar_label' | Should -Be 'Overview'
-        Get-PageField -Path (Join-Path $script:repo 'docs/reference/README.md') -Field 'pagination_label' | Should -Be 'Reference'
-        Get-Content -LiteralPath (Join-Path $script:repo 'docs/reference/README.md') -Raw |
-            Should -Match '(?m)^sidebar_custom_props:\r?\n  accessibleName: "Overview: Reference"$'
-        foreach ($rel in @('docs/reference/agents/README.md', 'docs/reference/agents/alpha-agent.md')) {
-            Get-Content -LiteralPath (Join-Path $script:repo $rel) -Raw | Should -Not -Match '(?m)^(sidebar|pagination)_(label|custom_props):' -Because "'$rel' keeps its title as its label"
-        }
+        $index | Should -Match '\[Agents\]\(agents/README\.md\)'
+        $index | Should -Match '\[Instructions\]\(instructions/README\.md\)'
+        $index | Should -Match '\[Prompts\]\(prompts/README\.md\)'
+        $index | Should -Match '\[Skills\]\(skills/README\.md\)'
     }
 
     It 'Uses package terminology and no collection wording in generated output' {
@@ -231,17 +199,6 @@ Describe 'Invoke-AssetDocsGeneration idempotence' -Tag 'Unit' {
 
     It 'Reports every page from the first run as unchanged' {
         @($script:second.Unchanged | Sort-Object) | Should -Be @($script:first.Created | Sort-Object)
-    }
-
-    It 'Preserves ms.date when regeneration produces identical content' {
-        $pageRel = 'docs/reference/agents/zulu-agent.md'
-        $page = Join-Path $script:repo $pageRel
-        Set-Content -LiteralPath $page -Value ((Get-Content -LiteralPath $page -Raw) -replace '(?m)^ms\.date:.*$', 'ms.date: 2020-01-01') -Encoding utf8NoBOM -NoNewline
-
-        $result = Invoke-AssetDocsGeneration -RepoRoot $script:repo -TemplatePath $script:TemplatePath
-
-        $result.Updated | Should -Not -Contain $pageRel
-        Get-PageField -Path $page -Field 'ms.date' | Should -Be '2020-01-01'
     }
 
     It 'Generates identical pages from CRLF and LF sources' {
@@ -474,71 +431,6 @@ Describe 'Invoke-AssetDocsGeneration input validation' -Tag 'Unit' {
 
         $result.Created.Count | Should -Be 0
         $result.DriftCount | Should -Be 0
-    }
-}
-
-Describe 'New-DocFrontmatter' -Tag 'Unit' {
-    It 'Emits all required frontmatter fields' {
-        $fm = New-DocFrontmatter -Title 'Demo' -Description 'A demo.' -SidebarPosition 3 -MsDate '2026-07-02' -Topic 'reference' -Keywords @('agent', 'demo')
-        $fm | Should -Match '(?m)^title: Demo$'
-        $fm | Should -Match '(?m)^description: A demo\.$'
-        $fm | Should -Match '(?m)^sidebar_position: 3$'
-        $fm | Should -Match '(?m)^author: Microsoft$'
-        $fm | Should -Match '(?m)^ms\.date: 2026-07-02$'
-        $fm | Should -Match '(?m)^ms\.topic: reference$'
-        $fm | Should -Match '(?ms)^keywords:\r?\n  - agent\r?\n  - demo$'
-    }
-
-    It 'Honors an explicit author' {
-        $fm = New-DocFrontmatter -Title 'Demo' -Description 'A demo.' -SidebarPosition 1 -MsDate '2026-07-02' -Topic 'overview' -Keywords @('demo') -Author 'HVE Core Team'
-        $fm | Should -Match '(?m)^author: HVE Core Team$'
-    }
-
-    It 'Emits sidebar and pagination labels only when provided' {
-        $plain = New-DocFrontmatter -Title 'Demo' -Description 'A demo.' -SidebarPosition 1 -MsDate '2026-07-02' -Topic 'overview' -Keywords @('demo')
-        $plain | Should -Not -Match '(?m)^(sidebar|pagination)_(label|custom_props):'
-
-        $labelled = New-DocFrontmatter -Title 'Demo' -Description 'A demo.' -SidebarPosition 1 -MsDate '2026-07-02' -Topic 'overview' -Keywords @('demo') -SidebarLabel 'Overview' -PaginationLabel 'Demo' -SidebarAccessibleName 'Overview: Demo'
-        $labelled | Should -Match '(?m)^sidebar_label: Overview$'
-        $labelled | Should -Match '(?m)^pagination_label: Demo$'
-        $labelled | Should -Match '(?m)^sidebar_custom_props:\n  accessibleName: "Overview: Demo"$'
-    }
-
-    It 'Rejects a topic outside the docs schema enum' {
-        { New-DocFrontmatter -Title 'Demo' -Description 'A demo.' -SidebarPosition 1 -MsDate '2026-07-02' -Topic 'not-a-topic' -Keywords @('demo') } |
-            Should -Throw
-    }
-}
-
-Describe 'Get-AssetDocKeyword' -Tag 'Unit' {
-    It 'Combines kind, collection, and key' {
-        $model = [PSCustomObject]@{
-            Kind   = 'agent'
-            Key    = 'accessibility-planner'
-            DocRel = 'docs/reference/agents/accessibility/accessibility-planner.md'
-        }
-
-        Get-AssetDocKeyword -Model $model | Should -Be @('agent', 'accessibility', 'accessibility-planner')
-    }
-
-    It 'Omits the collection segment for assets directly under the kind directory' {
-        $model = [PSCustomObject]@{
-            Kind   = 'prompt'
-            Key    = 'standalone'
-            DocRel = 'docs/reference/prompts/standalone.md'
-        }
-
-        Get-AssetDocKeyword -Model $model | Should -Be @('prompt', 'standalone')
-    }
-
-    It 'Deduplicates repeated segments case-insensitively' {
-        $model = [PSCustomObject]@{
-            Kind   = 'skill'
-            Key    = 'jira'
-            DocRel = 'docs/reference/skills/jira/jira.md'
-        }
-
-        Get-AssetDocKeyword -Model $model | Should -Be @('skill', 'jira')
     }
 }
 

@@ -1,14 +1,4 @@
----
-title: backlog
-description: "Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with three-tier autonomy and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues; do not load for general coding or local TODO lists."
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - backlog
----
+# backlog
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                     |
@@ -22,7 +12,7 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with three-tier autonomy and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues; do not load for general coding or local TODO lists.
+Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with autonomy tiers and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues. Do not load for general coding or local TODO lists.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it

@@ -1,16 +1,4 @@
----
-title: Root Cause Analysis (RCA) Template
-description: Structured post-incident documentation template for root cause analysis
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - root cause analysis
-  - incident
-  - postmortem
-  - template
----
+# Root Cause Analysis (RCA) Template
 
 This template provides a structured format for post-incident documentation, inspired by industry best practices including [Google's SRE Postmortem Culture](https://sre.google/sre-book/postmortem-culture/) and [Example Postmortem](https://sre.google/sre-book/example-postmortem/).
 
@@ -147,7 +135,7 @@ Map permanent corrective and preventive actions only to Set A root causes or sep
 2. Update continuously during the incident rather than relying on memory afterward.
 3. Keep the record blameless by focusing on systems and processes, not individuals.
 4. Preserve Set A vs Set B authority and never present unverified hypotheses as established root causes.
-5. Track action items with Set A or control-gap evidence references, accountable role owners, and verification criteria. Set Finding Status to `Ready for human sign-off` with Stop State `Paused` and Completion Gate `Pass` only when all six completion-gate criteria in `references/rca-workflow.md` pass, and hold that state until qualified human sign-off is recorded. When any completion-gate criterion is not met, record Completion Gate `Not met` and Finding Status `Not established`, keep unverified causes in Set B, and record the applicable non-complete Stop State (`Blocked`, `Provisional`, or `Inconclusive`).
+5. Track action items with Set A or control-gap evidence references, accountable role owners, and verification criteria. Set Finding Status to `Ready for human sign-off` with Stop State `Paused` and Completion Gate `Pass` only when every completion-gate criterion in `references/rca-workflow.md` passes, and hold that state until qualified human sign-off is recorded. When any completion-gate criterion is not met, record Completion Gate `Not met` and Finding Status `Not established`, keep unverified causes in Set B, and record the applicable non-complete Stop State (`Blocked`, `Provisional`, or `Inconclusive`).
 
 ## References
 

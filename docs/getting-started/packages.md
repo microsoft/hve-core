@@ -1,19 +1,8 @@
----
-title: HVE Core Identity and Channels
-description: Choose HVE Core All or focused Copilot plugins and understand the single VS Code extension's release channels
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - packages
-  - channels
-  - identity
----
+# HVE Core Identity and Channels
 
 ## Choose Your Scope
 
-The marketplace offers `hve-core` (All), [four core focused alternatives](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. Install either All or selected core focused plugins, not both. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. You do not need a common plugin to use a focused one.
+The marketplace offers `hve-core` (All), [core focused alternatives](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. Install either All or selected core focused plugins, not both. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. You do not need a common plugin to use a focused one.
 
 Root `plugin.json` lists every distributable non-experimental component for All and remains the only input to `ise-hve-essentials.hve-core`. Each marketplace entry points to its own manifest. Focused plugins do not produce separate VSIX packages.
 
@@ -50,8 +39,8 @@ For a repository-owned copy, use `/hve-setup` to copy every manifest component. 
 With the plugin installed:
 
 1. Consolidated skills become available as slash commands and through model discovery. In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi` (for All) or `/hve-base:rpi` (for `hve-base`). In Copilot CLI, invoke them directly as `/rpi`.
-2. Out of 26 distributable skills, 21 are model-invocable. Only five (`investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) set `disable-model-invocation: true` and require direct human `/slash` invocation.
-3. Seven guard-isolated specialist subagents (`evidence-collector`, `outlook-drafter`, `privacy-control-assessor`, `rai-governance-assessor`, `cve-reachability-assessor`, `security-assessor`, and `security-verifier`) are dispatched automatically by skills when isolation boundaries are required.
+2. Copilot can select skills automatically unless `disable-model-invocation: true` is set. Invoke manual skills by name (`investigation` plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+3. Guard-isolated specialist subagents (`evidence-collector`, `outlook-drafter`, `privacy-control-assessor`, `rai-governance-assessor`, `cve-reachability-assessor`, `security-assessor`, and `security-verifier`) are dispatched automatically by skills when isolation boundaries are required.
 4. The manifest includes scoped rules. Whether the client automatically applies a rule when its `applyTo` matches depends on the host.
 
 The VS Code extension delivers the same agents and skills as All to Copilot sessions, but its instructions may not reach them and it does not carry canvases. See [Use the VS Code Extension](install#use-the-vs-code-extension).

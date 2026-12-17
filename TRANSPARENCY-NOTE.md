@@ -1,17 +1,4 @@
----
-title: "Transparency Note for HVE Core"
-description: "What HVE Core does, how we test it, its limitations, and what you should know before using it with GitHub Copilot."
-author: HVE Core Maintainers
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - responsible-ai
-  - rai
-  - transparency-note
-  - hve-core
-  - copilot
-estimated_reading_time: 10
----
+# Transparency Note for HVE Core
 
 ## About HVE Core
 

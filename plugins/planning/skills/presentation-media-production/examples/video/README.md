@@ -1,15 +1,4 @@
----
-title: Demo Video Examples
-description: Example manifest and fixture setup for the demo-video skill
-author: Microsoft
-ms.date: 2026-09-23
-ms.topic: reference
-keywords:
-  - video
-  - ffmpeg
-  - examples
-estimated_reading_time: 2
----
+# Demo Video Examples
 
 ## Demo Video Example Assets
 

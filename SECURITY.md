@@ -1,24 +1,4 @@
----
-title: Security
-description: Security vulnerability reporting procedures and Microsoft's coordinated disclosure policy
-author: Microsoft Security Response Center
-ms.date: 2026-12-15
-ms.topic: reference
-keywords:
-  - security
-  - vulnerability reporting
-  - MSRC
-  - responsible disclosure
-  - coordinated disclosure
-  - SBOM
-  - software bill of materials
-  - SPDX
-  - attestation
-  - provenance
-  - sigstore
-  - in-toto
-estimated_reading_time: 5
----
+# Security
 
 <!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
 

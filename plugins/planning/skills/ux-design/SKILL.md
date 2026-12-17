@@ -1,6 +1,6 @@
 ---
 name: ux-design
-description: 'Coach UX practitioners through focused moments (problem framing, design critique, stakeholder advocacy) and produce evidence-labelled UX assets (user needs, journeys, surface structure/wireframes, concept-stage inclusion, engineering handoff) with optional Figma or Mural destination mapping. Operates independently of the Design Thinking 9-method progression.'
+description: 'Coach UX practitioners through focused moments (problem framing, design critique, stakeholder advocacy) and produce evidence-labelled UX assets (user needs, journeys, surface structure/wireframes, concept-stage inclusion, engineering handoff) with optional Figma or Mural destination mapping. Operates independently of the Design Thinking framework progression.'
 argument-hint: '[mode=coach|artifact] [moment=problem-framing|critique|stakeholder-advocacy] [op=frame-needs|map-journey|sketch-structure|decide-inclusion|prepare-handoff] [project=...] [subject=...]'
 license: MIT
 user-invocable: true
@@ -9,7 +9,7 @@ disable-model-invocation: false
 
 # UX Design Skill
 
-Route UX practitioners between focused coaching (`mode=coach`) and evidence-labelled durable asset production (`mode=artifact`) without duplicated intake, competing records, or silent external writes. This skill is completely independent of the `design-thinking` 9-method progression: never read `design-thinking` method references, curriculum, or `.copilot-tracking/dt/` coaching state.
+Route UX practitioners between focused coaching (`mode=coach`) and evidence-labelled durable asset production (`mode=artifact`) without duplicated intake, competing records, or silent external writes. This skill is completely independent of the `design-thinking` framework progression: never read `design-thinking` method references, curriculum, or `.copilot-tracking/dt/` coaching state.
 
 ## Strict Reference Loading Policy
 

@@ -1,14 +1,4 @@
----
-title: RAI Governance Assessor
-description: "Explicit-dispatch only (invoked by the responsible-ai or code-review skill; do not invoke autonomously): read-only technical governance evaluation of AI system architecture, code, or design plans against one assigned Responsible AI framework reference. Complexity: high (prefer flagship family model, high reasoning, and long_context for cross-component AI governance reviews)."
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - rai-governance-assessor
----
+# RAI Governance Assessor
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |

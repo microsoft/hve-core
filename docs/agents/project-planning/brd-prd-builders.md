@@ -1,26 +1,15 @@
----
-title: BRD & PRD Builders
-description: Twin agents for creating business and product requirements documents through guided Q&A
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - brd builder
-  - prd builder
-  - requirements
----
+# BRD & PRD Builders
 
-The BRD Builder and PRD Builder share a common architecture for producing requirements documents through structured question-and-answer sessions. Both are driven by the `requirements-author` skill, which loads each phase's guidance on demand. The BRD Builder runs a three-phase lifecycle focused on business justification, and the PRD Builder runs a seven-phase lifecycle focused on product specifications with measurable requirements.
+The BRD Builder and PRD Builder share a common architecture for producing requirements documents through structured question-and-answer sessions. Both are driven by the `requirements-author` skill, which loads each phase's guidance on demand. The BRD Builder runs a lifecycle focused on business justification (Discover, Define, Govern), and the PRD Builder runs a lifecycle focused on product specifications with measurable requirements (Assess through Finalize).
 
 > [!TIP]
 > Use the BRD Builder when capturing business objectives, stakeholder needs, and project justification. Use the PRD Builder when defining product features, acceptance criteria, and measurable requirements.
 
 ## Workflows
 
-The two agents follow distinct lifecycles defined by the `requirements-author` skill. Each phase loads its section of that skill before phase work begins.
+These agents follow distinct lifecycles defined by the `requirements-author` skill. Each phase loads its section of that skill before phase work begins.
 
-### BRD Builder: Three-Phase Lifecycle
+### BRD Builder Lifecycle
 
 | Phase    | Description                                                                                     |
 |----------|-------------------------------------------------------------------------------------------------|
@@ -28,7 +17,7 @@ The two agents follow distinct lifecycles defined by the `requirements-author` s
 | Define   | Author testable, traceable requirements and gather quality evidence for the Define gate         |
 | Govern   | Finalize, approve, and produce the BRD-to-PRD handoff under supersession lineage                |
 
-### PRD Builder: Seven-Phase Lifecycle
+### PRD Builder Lifecycle
 
 | Phase     | Description                                                              |
 |-----------|--------------------------------------------------------------------------|
@@ -80,7 +69,7 @@ Both agents use templates to structure their output, ensuring consistent section
 | Aspect            | BRD Builder                                                  | PRD Builder                                                  |
 |-------------------|--------------------------------------------------------------|--------------------------------------------------------------|
 | Skill definition  | `plugins/planning/skills/requirements/SKILL.md` (`mode=brd`) | `plugins/planning/skills/requirements/SKILL.md` (`mode=prd`) |
-| Lifecycle         | Three-phase (Discover, Define, Govern)                       | Seven-phase (Assess through Finalize)                        |
+| Lifecycle         | Discover, Define, Govern                                     | Assess through Finalize                                      |
 | Template strategy | `requirements-author` skill (`templates/brd/brd-full.md`)    | `requirements-author` skill (`templates/prd/prd-full.md`)    |
 | Focus             | Business justification and stakeholder scope                 | Product specifications with measurable requirements          |
 | Session directory | `.copilot-tracking/brd-sessions/`                            | `.copilot-tracking/prd-sessions/`                            |

@@ -1,10 +1,4 @@
----
-title: Mermaid C4 Renderer
-description: Default C4 renderer emitting Mermaid flowchart syntax with C4 conventions
-author: Microsoft
-ms.date: 2026-11-24
-ms.topic: reference
----
+# Mermaid C4 Renderer
 
 This renderer emits C4 diagrams as Mermaid `flowchart` blocks using C4 conventions applied through node shapes, subgraphs, and stereotype labels. Mermaid also ships dedicated `C4Context` and `C4Container` diagram types. This renderer does not use them.
 

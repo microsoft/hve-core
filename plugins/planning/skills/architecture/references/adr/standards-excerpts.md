@@ -1,17 +1,3 @@
----
-title: ADR Standards Excerpts
-description: Curated external standards excerpts and citations supporting `architecture` (`mode=adr`), with license attribution
-author: microsoft/hve-core
-ms.date: 2026-11-24
-ms.topic: reference
-keywords:
-  - adr
-  - architecture-decision-record
-  - madr
-  - standards
-  - project-planning
----
-
 # ADR Standards Excerpts
 
 Curated excerpts and citations supporting `architecture` (`mode=adr`). This file gathers external standards the skill relies on, with license attribution and change indication where required. The verbatim MADR template is not duplicated here; see `../../templates/adr/madr-v4.md`.

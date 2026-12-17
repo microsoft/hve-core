@@ -1,20 +1,4 @@
----
-title: Enterprise Artifact Hub
-description: Configure HVE Core to download tools, modules, and packages from internal mirrors or artifact proxies
-author: Microsoft
-ms.date: 2026-10-19
-ms.topic: how-to
-keywords:
-  - enterprise
-  - artifact hub
-  - mirror
-  - proxy
-  - package registry
-  - npm
-  - uv
-  - environment variables
-estimated_reading_time: 5
----
+# Enterprise Artifact Hub
 
 ## Overview
 
@@ -42,10 +26,10 @@ The table lists the supported enterprise variables and their defaults.
 | `PIP_INDEX_URL`            | `https://pypi.org/simple/`                     | Index used by pip-compatible commands                    |
 | `UV_DEFAULT_INDEX`         | `https://pypi.org/simple`                      | Index used by uv project commands such as `uv sync`      |
 
-The three package index variables are standard tool settings rather than
-HVE-specific settings. The DevContainer reads them from the host, passes them as
-Docker build arguments, and persists them under the same names inside the
-container.
+The package index variables (`NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, and
+`UV_DEFAULT_INDEX`) are standard tool settings rather than HVE-specific
+settings. The DevContainer reads them from the host, passes them as Docker
+build arguments, and persists them under the same names inside the container.
 
 Affected files per variable:
 
@@ -72,7 +56,7 @@ Set the variables on your host machine before building the DevContainer. The
 in its `FROM` instruction.
 
 The npm, pip, and uv settings map to same-named Docker build arguments and
-environment variables. The remaining four `HVE_*` settings enter the container
+environment variables. The remaining `HVE_*` settings enter the container
 through `remoteEnv`. No repository changes are required.
 
 Export the variables in your shell profile:

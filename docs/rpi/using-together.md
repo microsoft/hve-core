@@ -1,23 +1,4 @@
----
-title: Using RPI Together
-description: Complete walkthrough of an evidence-led RPI lifecycle from planning and on-demand research through Follow-up
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - rpi workflow
-  - rpi skill
-  - rpi research
-  - rpi plan
-  - rpi implement
-  - rpi review
-  - rpi refine
-  - complete workflow
-  - follow-up
-  - automatic mode
-estimated_reading_time: 8
----
+# Using RPI Together
 
 Walk through an evidence-led RPI lifecycle for a complex task using the consolidated `/rpi` skill. Invoke `/rpi phase=<phase>` for individual phases, or `/rpi phase=full` to coordinate phases across one session, isolated subagents, or dedicated sessions under one task identity.
 
@@ -282,7 +263,7 @@ Optional Critique (`phase=critique`) runs in fresh context for complex or multi-
 3. `/rpi phase=review` creates the acceptance record (`-review.md`), while optional `/rpi phase=refine` creates the subtractive refinement record (`-refinement.md`):
 
    * `/rpi phase=review` compares each `Pxx` and `Pxx-Txx` item against completion, business alignment, and validation evidence in fresh isolated context by default, recording severity-graded `RV-xxx` findings and `RD-xxx` parent decisions
-   * Optional `/rpi phase=refine` runs in a fresh isolated subagent or fresh session by default during Review (falling back to inline when dispatch is unavailable or `subagents=none`), inspecting touched code, tests, docs, domain language, SDKs, assumptions, error boundaries, performance, language versions, and configuration across four subtractive lenses (with optional targeted lookup helpers) to identify what can be removed, consolidated, or redesigned (`RF-xxx` findings and `FD-xxx` parent decisions)
+   * Optional `/rpi phase=refine` runs in a fresh isolated subagent or fresh session by default during Review (falling back to inline when dispatch is unavailable or `subagents=none`), inspecting touched code, tests, docs, domain language, SDKs, assumptions, error boundaries, performance, language versions, and configuration across its subtractive lenses (with optional targeted lookup helpers) to identify what can be removed, consolidated, or redesigned (`RF-xxx` findings and `FD-xxx` parent decisions)
    * Both records appear together in the RPI Workflow canvas Review view and route accepted work into planning (as new `Pxx` follow-up phases or a separate RPI session), implementation, research, or follow-up
 
 4. Review the findings:
@@ -434,7 +415,7 @@ Choose the mode that best fits the task.
 
 ### Manual and Automatic Mode in `/rpi phase=full`
 
-When neither your request nor a resumed session sets how to proceed, `/rpi phase=full` asks "How would you like us to work on this?" and offers four choices:
+When neither your request nor a resumed session sets how to proceed, `/rpi phase=full` asks "How would you like us to work on this?" and offers these choices:
 
 | Choice                          | How the skill proceeds                                                                                                |
 |---------------------------------|-----------------------------------------------------------------------------------------------------------------------|
@@ -450,7 +431,7 @@ In manual mode, the session stays in the active phase until you ask for the next
 In automatic mode, the session moves through the phases without routine approval prompts, up to the boundary you chose. It still stops for blockers and required human review, and it asks before destructive, hard-to-reverse, shared-system, or externally visible actions.
 
 On the session's initial pass, Planning optionally runs fresh-context Critique (`phase=critique`) for complex plans, and Review runs fresh-context Review (`phase=review`) plus optional Refine (`phase=refine`) when work scope warrants it.
-You can enable, disable, or skip the four optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
+You can enable, disable, or skip optional phases (Challenge, Research, Critique, Refine) and adjust per-phase session or subagent preferences (`execution_plan`) for the active session via chat or the RPI Workflow canvas, and optionally save recurring preferences to `AGENTS.md` or a repository RPI skill.
 Any phase can run in the current session, via subagents, or in a dedicated child session managed by a Project coordinator handing off through `.copilot-tracking/`.
 Coordinated child sessions notify their coordinator with their `*-state.json` canvas details as soon as task state is written, and opening `hve-core-rpi-workflow` before `.copilot-tracking/` exists enters a waiting state that connects automatically once state appears.
 

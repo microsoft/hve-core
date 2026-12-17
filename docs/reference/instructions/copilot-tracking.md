@@ -1,14 +1,4 @@
----
-title: Copilot Tracking
-description: "Shared .copilot-tracking conventions for RPI, HVE Builder, proposal response, and compatibility workflow evidence"
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - copilot-tracking
----
+# Copilot Tracking
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                                                                                                                                                                                                                                                                                            |

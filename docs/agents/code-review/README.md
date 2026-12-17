@@ -1,31 +1,4 @@
----
-title: Code Review
-description: Skill-first code review for pull requests, branch comparisons, commits, local changes, and selected code, with focused perspectives and snapshot-backed review records
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Code Review"
-keywords:
-  - code review
-  - pull request review
-  - pre-PR review
-  - functional review
-  - standards review
-  - accessibility review
-  - security review
-  - readiness review
-  - non-functional review
-  - review canvas
-  - skills
-tags:
-  - agents
-  - code-review
-  - coding-standards
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-estimated_reading_time: 10
----
+# Code Review
 
 Code Review prioritizes functional review so changed code meets the contribution bar of the codebase, catches unintended side effects and regressions, reuses existing APIs, SDKs, and abstractions, and clears out unneeded edge-case checks. Everything lives in one consolidated `code-review` skill. You can run it with `/code-review` or select the **Code Review** agent, and both follow the same skill.
 
@@ -82,7 +55,7 @@ Code Review doesn't guess a base branch, fetch, or check out a branch; it asks y
 
 ## Choose the scope
 
-Three independent options shape a review. The mode decides when Code Review stops for your input, the profile picks the perspectives, and the depth sets how far each perspective traces the change.
+Independent options shape a review. The mode decides when Code Review stops for your input, the profile picks the perspectives, and the depth sets how far each perspective traces the change.
 
 ### Sweep and guided modes
 

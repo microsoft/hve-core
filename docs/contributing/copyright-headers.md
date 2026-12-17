@@ -1,18 +1,4 @@
----
-title: Copyright Header Guidelines
-description: Standards for copyright and license headers in source files to meet OpenSSF Best Practices badge criteria
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-10-08
-ms.topic: reference
-keywords:
-  - copyright
-  - license
-  - SPDX
-  - headers
-  - OpenSSF
-estimated_reading_time: 2
----
+# Copyright Header Guidelines
 
 This document defines the copyright and license header format required for source files in the hve-core repository. Following these guidelines ensures compliance with [OpenSSF Best Practices](https://www.bestpractices.dev/en/criteria/2) Gold badge criteria for `copyright_per_file` and `license_per_file`.
 

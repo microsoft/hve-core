@@ -141,7 +141,7 @@ Record each failure in the run log and apply the action for the matching GitHub 
 | Plan file               | `issues-plan.md`                                                                                       |
 | Planning-type additions | Beyond the core enum, GitHub uses `sprint` (milestone organization) and `backlog` (refinement)         |
 
-Map the three-tier autonomy model in [operation controls](operations.md#authorization-and-human-review) onto GitHub operations. Validated label and milestone updates are low-risk and auto-execute under Full and Partial. Creates, closes, sub-issue links, comments, and ambiguous duplicate handling gate on the user under Partial and Manual.
+Map the autonomy model in [operation controls](operations.md#authorization-and-human-review) onto GitHub operations. Validated label and milestone updates are low-risk and auto-execute under Full and Partial. Creates, closes, sub-issue links, comments, and ambiguous duplicate handling gate on the user under Partial and Manual.
 
 ## Field Vocabulary
 
@@ -252,7 +252,7 @@ Assignment rules:
 
 ## Label Taxonomy Reference
 
-The repository uses 17 labels. Each label carries a `Target Role`, which the Milestone Discovery and Recommendation protocol below consumes when selecting a milestone. A role of `any` means the label does not constrain milestone selection; `unclassified` means the label indicates the issue is not yet ready for milestone assignment.
+Each repository label carries a `Target Role`, which the Milestone Discovery and Recommendation protocol below consumes when selecting a milestone. A role of `any` means the label does not constrain milestone selection, and `unclassified` means the label indicates the issue is not yet ready for milestone assignment.
 
 | Label              | Description                                           | Target Role  |
 |--------------------|-------------------------------------------------------|--------------|

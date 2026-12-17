@@ -40,7 +40,7 @@ Caching choice is the most common source of subtle dashboard defects, because th
 
 ## Validation expectations
 
-Validate a dashboard across four categories. Report findings with reproduction steps and observed versus expected behavior.
+Validate a dashboard across these categories. Report findings with reproduction steps and observed versus expected behavior.
 
 | Category                 | What to exercise                                                                              |
 |--------------------------|-----------------------------------------------------------------------------------------------|

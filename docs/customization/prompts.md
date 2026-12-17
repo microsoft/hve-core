@@ -1,17 +1,4 @@
----
-title: Reusable Slash Commands
-description: Build a reusable slash command as a skill, because the Copilot harness does not load prompt files
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - slash commands
-  - skills
-  - prompt files
-  - SKILL.md
-  - copilot
-estimated_reading_time: 7
----
+# Reusable Slash Commands
 
 ## Prompt Files and the Copilot Harness
 
@@ -110,7 +97,7 @@ Keep files that the command always needs in the skill folder, and link them from
 
 ## Choosing Who Starts the Command
 
-Two fields decide who can start a skill:
+Frontmatter fields `user-invocable` and `disable-model-invocation` decide who can start a skill:
 
 | `user-invocable` | `disable-model-invocation` | Slash command | Loaded without a command |
 |------------------|----------------------------|---------------|--------------------------|
@@ -118,7 +105,7 @@ Two fields decide who can start a skill:
 | `true`           | `true`                     | Yes           | No                       |
 | `false`          | `false`                    | No            | Yes                      |
 
-Set `disable-model-invocation: true` only for strictly human-triggered skills (HVE Core's five distributable manual-only skills: `investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
+Set `disable-model-invocation: true` only for strictly human-triggered skills (such as `investigation` and the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
 Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it unset on all other core skills that agents or subagents invoke.
 When a `disable-model-invocation: true` skill dispatches a `general-purpose` subagent, resolve exact absolute file paths from `<skill-context>` `Base directory` so the subagent reads references via `view` instead of calling `skill()`.
 

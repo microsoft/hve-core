@@ -1,23 +1,11 @@
----
-title: Code Review Skill Security Model
-description: 'STRIDE model for local review capture, imported results, and contained review persistence.'
-author: microsoft/hve-core
-ms.topic: reference
-ms.date: 2026-11-18
-keywords:
-  - code-review
-  - STRIDE
-  - local-evidence
-estimated_reading_time: 5
----
 <!-- markdownlint-disable-file -->
 # Code Review Skill Security Model
 
 The Node entry point `scripts/review.mjs` uses `scripts/lib/model.mjs`,
 `snapshot.mjs`, `storage.mjs`, and `operations.mjs` to capture Git evidence,
-validate worker results, and write local review records. Two trust buckets cover
-source/imported data and durable output. Each bucket enumerates all six STRIDE
-categories with the in-code mitigations that address them.
+validate worker results, and write local review records. Trust buckets cover
+source/imported data (B1) and durable output (B2). Each bucket covers every
+STRIDE category with the in-code mitigations that address them.
 
 > See also: [repo-wide STRIDE model](https://github.com/microsoft/hve-core/blob/main/docs/security/security-model.md).
 
@@ -30,13 +18,13 @@ other processes running as that operator remain trusted.
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                    |
-|--------------------|----------------------------------------------------------|
-| Runtime surface    | Node built-ins, Git reads, JSON and unified-diff parsing |
-| Trust buckets      | B1 source/imports; B2 local persistence                  |
-| Credentials        | None requested, stored, or transmitted                   |
-| Network egress     | None                                                     |
-| Open residual gaps | Three; maximum project-assessed residual severity Medium |
+| Dimension          | Value                                                                                                                      |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Node built-ins, Git reads, JSON and unified-diff parsing                                                                   |
+| Trust buckets      | B1 source/imports, B2 local persistence                                                                                    |
+| Credentials        | None requested, stored, or transmitted                                                                                     |
+| Network egress     | None                                                                                                                       |
+| Open residual gaps | Highest residual severity: Medium (InfoDisc-Med, Tamper-Med). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ## Contents
 

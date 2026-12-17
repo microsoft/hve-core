@@ -1,24 +1,6 @@
----
-title: Phase Reference
-description: Detailed reference for each of the Security Planner's six phases, including inputs, outputs, artifacts, and state transitions
-sidebar_position: 5
-sidebar_label: Phase Reference
-keywords:
-  - security planner
-  - phases
-  - threat modeling
-  - STRIDE
-  - standards mapping
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-09-21
-ms.topic: reference
-estimated_reading_time: 8
----
+# Phase Reference
 
-Each of the Security Planner's six phases has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete security analysis.
+Each phase of the Security Planner has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete security analysis.
 
 ## Phase Summary
 
@@ -76,9 +58,9 @@ The agent asks 3-5 questions per turn covering:
 
 ### Purpose
 
-Classify all application components into seven operational buckets with a cross-cutting overlay.
+Classify all application components into operational buckets with a cross-cutting overlay.
 
-### The Seven Buckets
+### Operational Buckets
 
 | Bucket                | Covers                                                 |
 |-----------------------|--------------------------------------------------------|

@@ -1,15 +1,4 @@
----
-title: Release Process
-description: Release HVE Core through reviewed PreRelease metadata and Stable promotion workflows
-sidebar_position: 9
-ms.date: 2026-12-16
-ms.topic: how-to
-author: WilliamBerryiii
-keywords:
-  - release process
-  - release-please
-  - publishing
----
+# Release Process
 
 ## Overview
 
@@ -67,8 +56,8 @@ Workflow ownership is explicit:
 * `release-vsix-publish.yml` is the sole post-tag producer for both channels.
 
 Every job that mints a release GitHub App token reads the app key from the
-`release-governance` environment, which admits only `main`, the two release
-branches, and the `v*` and `prerelease-v*` tags. The three merge-driven
+`release-governance` environment, which admits only `main`, `release/prerelease`,
+`release/stable`, and the `v*` and `prerelease-v*` tags. The merge-driven
 workflows therefore start on the push a reviewed merge produces rather than on
 the pull request event, whose `refs/pull/N/merge` ref the environment rejects.
 
@@ -86,7 +75,7 @@ requests carry only reviewed content:
   that passed the required checks of its time. Since 2026-10-04 that is
   `PR Validation Success`, re-run in the merge queue. Both preparation
   workflows run `Merge-ReleasePromotion.ps1` and stop on any conflict outside
-  the eight exact release-owned files (`CHANGELOG.md`, the channel
+  the exact release-owned files (`CHANGELOG.md`, the channel
   release-please config and manifest, `package.json`, `package-lock.json`,
   `extension/templates/package.template.json`, `plugin.json`, and
   `.github/plugin/marketplace.json`) unless the conflict is in a focused plugin
@@ -225,11 +214,11 @@ Published channels do not synchronize release metadata or changelog history to
 ### Packaging and Verification Boundary
 
 `extension-provenance-signer.yml` provides the signer path and separates
-authorization, packaging, and attestation across three jobs:
+authorization, packaging, and attestation across dedicated jobs:
 
 1. `authorize` runs in the `release-governance` environment, authenticates the
    Release App principal, confirms the exact draft release and channel branch
-   containment, and validates both active tag rulesets.
+   containment, and validates the active tag rulesets.
 2. `package` depends on `authorize` and holds only `contents: read`. It installs
    only the locked Marketplace publisher toolchain with lifecycle scripts disabled
    (`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts`),
@@ -753,7 +742,7 @@ Because snapshot publication has stopped, tags and catalogs are supported only a
 
 ## Extension Channels and Membership
 
-The VS Code extension is published to two same-content channels with different cadence, versioning, and source ownership.
+The VS Code extension is published to Stable and PreRelease channels with identical component membership and different cadence, versioning, and source ownership.
 
 ### Extension Channels
 

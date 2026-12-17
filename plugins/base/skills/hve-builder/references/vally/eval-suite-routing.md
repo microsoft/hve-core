@@ -8,7 +8,7 @@ This reference documents how `hve-builder` (`mode=conformance-tests`) resolves t
 
 ## In-Repo Targets (`microsoft/hve-core`)
 
-In `microsoft/hve-core`, the isolated `evals/` package pins `@microsoft/vally-cli@0.23.0` and owns seven native spec files under `evals/specs/`:
+In `microsoft/hve-core`, the isolated `evals/` package pins `@microsoft/vally-cli@0.23.0` and owns the native spec files under `evals/specs/`:
 
 | Owning plugin or artifact class                                                      | Target Eval Spec                             |
 |--------------------------------------------------------------------------------------|----------------------------------------------|
@@ -26,11 +26,11 @@ Do not write to retired legacy paths (`evals/behavior-conformance/`, `evals/agen
 
 `evals/scripts/eval-contract-lib.mjs` (`npm --prefix evals run test:eval-contracts`) enforces a clear boundary between baseline catalog obligations and additional authored conformance cases:
 
-* **Baseline catalog obligations (66 cases across the five plugin specs and `isolated-subagents.eval.yaml`, plus 18 contracts in `investigation.eval.yaml`):**
-  * Each of the 21 model-invocable skills keeps exactly one `route: natural-positive` case and one `route: near-miss-negative` case (42 obligations).
-  * Each of the 5 manual-only skills (`investigation`, `caveman`, `copilot-otel-metrics`, `demo-setup`, `mural`) keeps exactly one `route: slash-positive` case and one `route: adjacent-negative` case (10 obligations).
-  * Each of the 7 guard-isolated `.agent.md` subagents keeps exactly one `route: authorized-dispatch` case and one `route: guard-stop` case with `agent_name` set to the exact frontmatter `name` (14 obligations).
-  * `evals/specs/investigation.eval.yaml` carries the 18 behavioral, structured-decision, subagent-handoff, postmortem completion-gate, and local synthetic MCP contracts for `investigation`.
+* **Baseline catalog obligations (across the plugin specs, `isolated-subagents.eval.yaml`, and `investigation.eval.yaml`):**
+  * Each model-invocable skill keeps exactly one `route: natural-positive` case and one `route: near-miss-negative` case.
+  * Each manual-only skill (`investigation`, `caveman`, `copilot-otel-metrics`, `demo-setup`, `mural`) keeps exactly one `route: slash-positive` case and one `route: adjacent-negative` case.
+  * Each guard-isolated `.agent.md` subagent keeps exactly one `route: authorized-dispatch` case and one `route: guard-stop` case with `agent_name` set to the exact frontmatter `name`.
+  * `evals/specs/investigation.eval.yaml` carries the behavioral, structured-decision, subagent-handoff, postmortem completion-gate, and local synthetic MCP contracts for `investigation`.
   * Do not duplicate any unique baseline route for an artifact.
 * **Additional authored conformance cases (`category: behavior-conformance`):**
   * Appending new behavior checks to an in-repo spec under `evals/specs/` distinguishes them from baseline obligations via `category: behavior-conformance` (and optional `route: behavior-conformance`) instead of reusing a baseline route.

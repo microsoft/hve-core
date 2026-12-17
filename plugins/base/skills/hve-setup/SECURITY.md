@@ -1,21 +1,7 @@
----
-title: HVE Setup Skill Security Model
-description: STRIDE threat model for the hve-setup skill organized by assets, adversaries, and trust buckets (source clone and plugin manifest, target repository writes, tracking manifest and eject, caller process and local tools) with in-code mitigations, verified platform coverage, and acknowledged enterprise readiness gaps
-author: microsoft/hve-core
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 11
-keywords:
-  - security
-  - STRIDE
-  - installer
-  - symlink
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # HVE Setup Skill Security Model
 
-This document records the STRIDE threat model for the hve-setup skill. The skill ships 16 scripts as 8 behaviorally equivalent PowerShell and Bash pairs under `scripts/`: `component-copy`, `collision-detection`, `detect-environment`, `eject`, `file-status-check`, `upgrade-detection`, `validate-extension`, and `validate-installation`. The model is organized by trust bucket: Source clone and plugin manifest (B1), Target repository writes (B2), Tracking manifest and eject (B3), and Caller process and local tools (B4). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
+This document records the STRIDE threat model for the hve-setup skill. The skill ships behaviorally equivalent PowerShell and Bash script pairs under `scripts/`: `component-copy`, `collision-detection`, `detect-environment`, `eject`, `file-status-check`, `upgrade-detection`, `validate-extension`, and `validate-installation`. The model is organized by trust bucket: Source clone and plugin manifest (B1), Target repository writes (B2), Tracking manifest and eject (B3), and Caller process and local tools (B4). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
 The skill guides an operator through installing HVE Core into their own repository. For clone-based methods, the scripts copy selected agents, prompts, instructions, and skills from a local HVE Core clone into the target repository, then record what was installed in `.hve-tracking.json`. The scripts handle no credentials, open no listener, and make no network requests. They run with the caller's privileges against local files and invoke only `jq` (Bash), `git rev-parse` (environment detection), and, for extension validation, the VS Code CLI.
 
@@ -35,13 +21,13 @@ Target containment is re-verified immediately before each write, which narrows b
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                                               |
-|--------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| Runtime surface    | Local PowerShell and Bash twins; file copy into a target repository; `jq`, `git rev-parse`, and VS Code CLI subprocesses            |
-| Trust buckets      | B1 source clone and plugin manifest, B2 target repository writes, B3 tracking manifest and eject, B4 caller process and local tools |
-| Credentials        | None handled or persisted                                                                                                           |
-| Network egress     | None from the scripts                                                                                                               |
-| Open residual gaps | 7 (Spoofing-Med: source content is trusted after an advisory origin check)                                                          |
+| Dimension          | Value                                                                                                                                                            |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Local PowerShell and Bash twins, file copy into a target repository, and `jq`, `git rev-parse`, and VS Code CLI subprocesses                                     |
+| Trust buckets      | B1 source clone and plugin manifest, B2 target repository writes, B3 tracking manifest and eject, B4 caller process and local tools                              |
+| Credentials        | None handled or persisted                                                                                                                                        |
+| Network egress     | None from the scripts                                                                                                                                            |
+| Open residual gaps | Highest residual severity: Spoofing-Med (source content is trusted after an advisory origin check). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ### Platform Verification
 

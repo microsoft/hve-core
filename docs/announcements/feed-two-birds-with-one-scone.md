@@ -1,18 +1,4 @@
----
-title: Feed Two Birds With One Scone
-description: Contribute to HVE Core while learning HVE Core, by using HVE Core on HVE Core itself.
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-10-21
-ms.topic: concept
-keywords:
-  - contributing
-  - sssc-planner
-  - rpi-research
-  - dogfooding
-  - announcements
-estimated_reading_time: 5
----
+# Feed Two Birds With One Scone
 
 ## The kinder version of an old idiom
 

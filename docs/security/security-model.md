@@ -1,18 +1,4 @@
----
-title: Security Assurance Case and Security Model
-description: Comprehensive security model and security assurance documentation demonstrating enterprise security practices
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-16
-ms.topic: reference
-keywords:
-  - security
-  - security model
-  - STRIDE
-  - defense-in-depth
-  - assurance case
-estimated_reading_time: 25
----
+# Security Assurance Case and Security Model
 
 ## Executive Summary
 
@@ -67,7 +53,7 @@ Security relies on defense-in-depth combining automated CI/CD pipelines, reposit
 
 ### Components
 
-HVE Core contains seven primary component categories:
+HVE Core contains these primary component categories:
 
 1. **Prompt Engineering Artifacts** (`.github/agents/`, `.github/skills/`, `.github/instructions/`)
    * Markdown files with YAML frontmatter
@@ -269,19 +255,19 @@ This section documents threats using [STRIDE](https://learn.microsoft.com/azure/
 
 #### T-3: Script Injection via Workflow Inputs
 
-| Field                      | Value                                                                                                                                                                                                                                                                        |
-|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Category**               | Tampering / Elevation of Privilege                                                                                                                                                                                                                                           |
-| **Asset**                  | GitHub Actions `run:` and `github-script` steps                                                                                                                                                                                                                              |
-| **Threat**                 | A workflow input interpolated directly into a shell command can alter command structure and execute unintended instructions on the workflow runner                                                                                                                           |
-| **Likelihood**             | Low (fork execution requires maintainer approval; the reachable payload is a directory name rather than reviewable code)                                                                                                                                                     |
-| **Impact**                 | Low (the reachable jobs already execute the pull request's own code under `contents: read` with no secrets, so injection grants no privilege the actor lacks)                                                                                                                |
-| **Mitigations**            | Environment-variable isolation of every input not declared `type: boolean` (CQ-6); repository-derived project-path validation at all three project-discovery steps (CQ-7); deviation detection in the blocking dangerous-workflow gate (CQ-8); fork workflow approval (CQ-9) |
-| **Residual Risk**          | Low                                                                                                                                                                                                                                                                          |
-| **Status**                 | Mitigated                                                                                                                                                                                                                                                                    |
-| **Source**                 | NIST SP 800-53 SI-10, SA-15; [CWE-94](https://cwe.mitre.org/data/definitions/94.html); [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)                                                                               |
-| **Trust Boundary Crossed** | Repository Contents ↔ GitHub Actions Runner                                                                                                                                                                                                                                  |
-| **Detection**              | `dangerous-workflow/direct-input-interpolation` findings in PR validation and the Security tab                                                                                                                                                                               |
+| Field                      | Value                                                                                                                                                                                                                                                                          |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**               | Tampering / Elevation of Privilege                                                                                                                                                                                                                                             |
+| **Asset**                  | GitHub Actions `run:` and `github-script` steps                                                                                                                                                                                                                                |
+| **Threat**                 | A workflow input interpolated directly into a shell command can alter command structure and execute unintended instructions on the workflow runner                                                                                                                             |
+| **Likelihood**             | Low (fork execution requires maintainer approval; the reachable payload is a directory name rather than reviewable code)                                                                                                                                                       |
+| **Impact**                 | Low (the reachable jobs already execute the pull request's own code under `contents: read` with no secrets, so injection grants no privilege the actor lacks)                                                                                                                  |
+| **Mitigations**            | Environment-variable isolation of every input not declared `type: boolean` (CQ-6), repository-derived project-path validation across all project-discovery steps (CQ-7), deviation detection in the blocking dangerous-workflow gate (CQ-8), and fork workflow approval (CQ-9) |
+| **Residual Risk**          | Low                                                                                                                                                                                                                                                                            |
+| **Status**                 | Mitigated                                                                                                                                                                                                                                                                      |
+| **Source**                 | NIST SP 800-53 SI-10, SA-15; [CWE-94](https://cwe.mitre.org/data/definitions/94.html); [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)                                                                                 |
+| **Trust Boundary Crossed** | Repository Contents ↔ GitHub Actions Runner                                                                                                                                                                                                                                    |
+| **Detection**              | `dangerous-workflow/direct-input-interpolation` findings in PR validation and the Security tab                                                                                                                                                                                 |
 
 ##### Traced path
 
@@ -403,16 +389,16 @@ now covered by CQ-6 and CQ-8: the gate exempts only an input declared `type: boo
 
 #### I-3: Credentials Reachable from Third-Party Code
 
-| Field             | Value                                                                                                                                                                                                                                                                                                                                                                                 |
-|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Category**      | Information Disclosure                                                                                                                                                                                                                                                                                                                                                                |
-| **Asset**         | Copilot token, Codecov upload identity, and other job credentials                                                                                                                                                                                                                                                                                                                     |
-| **Threat**        | Dependency or test code that runs in a job holding a credential reads it and sends it onward                                                                                                                                                                                                                                                                                          |
-| **Likelihood**    | Low (a malicious dependency must first pass the controls for T-5)                                                                                                                                                                                                                                                                                                                     |
-| **Impact**        | Medium (a Copilot pilot token or a Codecov upload identity)                                                                                                                                                                                                                                                                                                                           |
-| **Mitigations**   | In `evals.yml`, `COPILOT_GITHUB_TOKEN` is bound only to the non-dry-run funded pilot step (never in offline contracts, installs, or dry runs). Coverage uploads run in five isolated upload jobs across four test workflows holding `id-token: write` without running project code, installs, or caches. Jobs holding secrets or OIDC do not restore `uv` or PowerShell module caches |
-| **Residual Risk** | Low. A later step in the same job still runs on the runner, so least-privilege token scope remains an owner-verified control                                                                                                                                                                                                                                                          |
-| **Status**        | Mitigated with Documentation                                                                                                                                                                                                                                                                                                                                                          |
+| Field             | Value                                                                                                                                                                                                                                                                                                                                                                           |
+|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**      | Information Disclosure                                                                                                                                                                                                                                                                                                                                                          |
+| **Asset**         | Copilot token, Codecov upload identity, and other job credentials                                                                                                                                                                                                                                                                                                               |
+| **Threat**        | Dependency or test code that runs in a job holding a credential reads it and sends it onward                                                                                                                                                                                                                                                                                    |
+| **Likelihood**    | Low (a malicious dependency must first pass the controls for T-5)                                                                                                                                                                                                                                                                                                               |
+| **Impact**        | Medium (a Copilot pilot token or a Codecov upload identity)                                                                                                                                                                                                                                                                                                                     |
+| **Mitigations**   | In `evals.yml`, `COPILOT_GITHUB_TOKEN` is bound only to the non-dry-run funded pilot step (never in offline contracts, installs, or dry runs). Coverage uploads run in isolated upload jobs across the test workflows holding `id-token: write` without running project code, installs, or caches. Jobs holding secrets or OIDC do not restore `uv` or PowerShell module caches |
+| **Residual Risk** | Low. A later step in the same job still runs on the runner, so least-privilege token scope remains an owner-verified control                                                                                                                                                                                                                                                    |
+| **Status**        | Mitigated with Documentation                                                                                                                                                                                                                                                                                                                                                    |
 
 #### D-1: CI/CD Resource Exhaustion
 
@@ -729,22 +715,21 @@ These threats address ethical and responsible AI considerations aligned with Mic
 > Microsoft Threat Modeling Tool, and that schema requires every threat to name a
 > component (`target_ref`) and a data flow (`interaction_ref`).
 >
-> Five entries in this section meet that requirement and are encoded: RAI-1, RAI-3,
-> RAI-3a, RAI-4, and RAI-13.
+> Encoded entries in this section: RAI-1, RAI-3, RAI-3a, RAI-4, and RAI-13.
 >
-> Nine do not and are deliberately absent: RAI-2, RAI-5, RAI-6, RAI-7, RAI-8, RAI-9,
+> Deliberately absent entries: RAI-2, RAI-5, RAI-6, RAI-7, RAI-8, RAI-9,
 > RAI-10, RAI-11, and RAI-12. Their assets are organizational or societal conditions
 > such as developer autonomy, user agency, organizational trust, developer skill
-> development, and compute resources; none names a trust boundary or an adversary
-> acting on a modeled connector. Assigning them a component and a flow would fabricate
-> traceability rather than record it.
+> development, and compute resources. None names a trust boundary or an adversary
+> acting on a modeled connector, so assigning them a component and a flow would
+> fabricate traceability rather than record it.
 >
 > AI-10 is excluded for a different reason: it is an explicit not-applicable placeholder
 > recording that HVE Core neither hosts nor distributes models, and encoding a documented
 > non-applicability as a threat would misrepresent it.
 >
 > The exclusion is by kind, not by oversight. This section remains the authoritative
-> record for all fourteen Responsible AI entries.
+> record for every Responsible AI entry.
 
 #### RAI-1: Fairness - Biased Code Generation Patterns
 
@@ -938,7 +923,7 @@ no-redirect openers for API, token, and Azure SAS upload requests. This closes
 the cross-origin bearer-header replay behavior of Python's default redirect
 handler. HTTP API overrides are limited to explicit loopback development mode.
 
-The catalog uses an extended 11-row format that adds **Source** (verbatim citation), **Trust Boundary Crossed**, and **Detection** to the standard STRIDE row template.
+The catalog uses an extended row format that adds **Source** (verbatim citation), **Trust Boundary Crossed**, and **Detection** to the standard STRIDE row template.
 
 Mural-specific facts are sourced from [Mural OAuth documentation](https://developers.mural.co/public/docs/oauth) (verified 2026-05-10).
 
@@ -1243,7 +1228,7 @@ standard-library CLI that authenticates to Jira Data Center with a PAT or Jira
 Cloud with an expiring API token. Credentials may come from the inherited environment or an operator-managed `~/.jira.env` file read as bounded literal data. POSIX loads require current-user ownership and owner-only mode; Windows file access remains dependent on operator-managed ACLs. Scoped Cloud mode binds requests to the fixed
 Atlassian resource origin and records auth mode plus normalized origin in the
 explicitly enabled, operationally sensitive audit sink.
-The catalog uses the same extended 11-row format as the OAuth threats. The authoritative per-skill model is the [Jira skill `SECURITY.md`](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/backlog/SECURITY.md).
+The catalog uses the same extended row format as the OAuth threats. The authoritative per-skill model is the [Jira skill `SECURITY.md`](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/backlog/SECURITY.md).
 Redaction-architecture hardening is implemented through bounded output sinks, `LOGGER`, typed `JiraAPIError`, structured-result sanitization, and source-contract tests.
 
 #### JR-1: PAT Exfiltration via Traceback or Error Message
@@ -1823,7 +1808,7 @@ Most of these threats do not cross a repository trust zone: the local stack, the
 | Field                      | Value                                                                                                                                                                                                                                                                        |
 |----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Category**               | Information Disclosure                                                                                                                                                                                                                                                       |
-| **Asset**                  | The accumulated prompt and tool-call corpus persisted in the `copilot-otel-data` volume, which backs all five services the shipped stack runs: Prometheus metrics, Tempo traces, Loki logs, Pyroscope profiles, and Grafana state                                            |
+| **Asset**                  | The accumulated prompt and tool-call corpus persisted in the `copilot-otel-data` volume, which backs every service the shipped stack runs: Prometheus metrics, Tempo traces, Loki logs, Pyroscope profiles, and Grafana state                                                |
 | **Threat**                 | Any local user with Docker access or filesystem access to the volume reads the full stored corpus, and `docker compose down` deliberately preserves the volume, so an operator who believes the stack is torn down has in fact retained the corpus                           |
 | **Likelihood**             | Medium (per-skill rating)                                                                                                                                                                                                                                                    |
 | **Impact**                 | High (per-skill rating; durable plaintext prompt content)                                                                                                                                                                                                                    |
@@ -2107,13 +2092,13 @@ Most of these threats do not cross a repository trust zone: the local stack, the
 | SC-9  | VEX Vulnerability Triage and Attestation                    | vex-detect.yml, vex-draft.md, vex-attest job in release-vsix-publish.yml                                                                                                                                                                                                                                 | S-1, S-2          |
 | SC-10 | Dependabot Cooldown                                         | `cooldown.default-days: 7` on all configured update entries in `dependabot.yml` (security updates exempt)                                                                                                                                                                                                | S-2, T-5          |
 | SC-11 | OSV Lockfile Malware Gate                                   | `osv-lockfile-gate` in `pr-validation.yml` fails on `MAL-` advisories, scanner errors, or malformed JSON before any install job runs, required through `PR Validation Success`                                                                                                                           | S-2, T-5          |
-| SC-12 | Coverage Upload Isolation                                   | Five isolated Codecov upload jobs across `pytest-tests.yml`, `node-tests.yml`, `docusaurus-tests.yml`, and `pester-tests.yml` (unit and integration) hold `id-token: write` without running project code, installs, or caches                                                                            | I-3, E-1          |
+| SC-12 | Coverage Upload Isolation                                   | Isolated Codecov upload jobs across `pytest-tests.yml`, `node-tests.yml`, `docusaurus-tests.yml`, and `pester-tests.yml` (unit and integration) hold `id-token: write` without running project code, installs, or caches                                                                                 | I-3, E-1          |
 | SC-13 | Step-Scoped Copilot Token                                   | `evals.yml` binds `COPILOT_GITHUB_TOKEN` only on the non-dry-run funded pilot step (never on offline contracts, installs, or dry runs)                                                                                                                                                                   | I-3               |
 | SC-14 | PowerShell Module Cache Gate and Hash Check                 | `setup-ps-modules` gates its cache by event through `enable-cache`, and `Install-PSModules.ps1` verifies each pinned module's lowercase SHA-256 content hash via `Modules/PSModuleHash.psm1` after install and after restore                                                                             | T-4, S-1          |
 | SC-15 | Publisher Toolchain Digest and Subscription-Free Sign-In    | Publisher installs with `npm ci --ignore-scripts`, `extension-marketplace-publish.yml` verifies `toolchain.sha256` from protected `main` before subscription-free `azure/login`, and reusable `publisher-toolchain-digest.yml` checks it in `pr-validation.yml` after OSV                                | T-6, S-3          |
 | SC-16 | Marketplace Release Watch                                   | `marketplace-release-watch.yml` runs hourly and on dispatch, compares Marketplace versions against releases and attestations in a read-only job, and delegates mismatch issues to a separate `issues: write` job                                                                                         | S-3, T-5          |
 | SC-17 | Locked Accessibility Scanner and Script-Free Slide Installs | Accessibility Path A runs `@axe-core/cli` 4.12.1 from `scanner_npm/package-lock.json` via `npm ci --ignore-scripts` with operator-provided ChromeDriver, and slide decks plus the deck template set `ignore-scripts=true`                                                                                | S-2, T-5          |
-| SC-18 | npm Audit Across Every Lockfile                             | `npm run audit:npm` audits all 11 locked npm roots (including `evals` and `scanner`), invoked by the CI `npm-audit` job                                                                                                                                                                                  | S-2               |
+| SC-18 | npm Audit Across Every Lockfile                             | `npm run audit:npm` audits every locked npm root (including `evals` and `scanner`), invoked by the CI `npm-audit` job                                                                                                                                                                                    | S-2               |
 | SC-19 | Signed Package Source Check                                 | `extension-provenance-signer.yml` installs the minimal locked publisher without scripts and runs unified `Test-ExtensionArchiveMembership.ps1` bound to the event SHA before SBOM generation, active in production through signer pin `c9690686c886f925e614c781f5b8d1d937fb934b` (`snapshot-20261216-4`) | T-6, S-1          |
 
 #### SC-8: SBOM Dependency Diff Implementation
@@ -2128,7 +2113,7 @@ The `sbom-diff` job in `release-vsix-publish.yml` runs for each Stable release d
 | **Failure Mode** | `continue-on-error: true` prevents diff failures from blocking the release               |
 | **Permissions**  | `contents: write` (release asset upload only)                                            |
 
-The diff script parses SPDX JSON packages, excludes root document entries, and categorizes changes into three groups:
+The diff script parses SPDX JSON packages, excludes root document entries, and categorizes changes into added, removed, and version-changed packages:
 
 * Added packages not present in the previous release
 * Removed packages no longer included in the current build
@@ -2138,7 +2123,7 @@ When no previous release exists or the prior release lacks a dependency SBOM, th
 
 #### SC-9: VEX Vulnerability Triage and Attestation Implementation
 
-SC-9 spans three workflows: detection finds untriaged vulnerabilities, drafting proposes OpenVEX status updates for human review, and the release pipeline attests the resulting document. The canonical VEX document is `security/vex/hve-core.openvex.json`.
+SC-9 spans detection, drafting, and release attestation workflows: detection finds untriaged vulnerabilities, drafting proposes OpenVEX status updates for human review, and the release pipeline attests the resulting document. The canonical VEX document is `security/vex/hve-core.openvex.json`.
 
 | Field                     | Value                                                                                                               |
 |---------------------------|---------------------------------------------------------------------------------------------------------------------|
@@ -2156,7 +2141,7 @@ Detection performs no AI drafting. It compares OSV-Scanner findings against the 
 
 Drafting is gated twice so it consumes no model budget when there is nothing to do. The first gate skips while a VEX draft pull request is already open. The second gate skips when every finding already carries a terminal VEX status. The resulting pull request is restricted to the VEX document and is labeled `security`, `automated`, and `needs-triage`.
 
-The release attestation produces two artifacts: a build-provenance attestation whose subject is the VEX document, and an in-toto attestation that binds the VEX document as an OpenVEX predicate over the dependency SBOM subject. The VEX document is also uploaded to the GitHub Release.
+The release attestation produces a build-provenance attestation whose subject is the VEX document and an in-toto attestation that binds the VEX document as an OpenVEX predicate over the dependency SBOM subject. The VEX document is also uploaded to the GitHub Release.
 
 The merge commit author is the accountable author of record, never the agent.
 
@@ -2235,7 +2220,7 @@ than for CQ-6.
 
 The checks below are read-only unless marked otherwise. Run them with the GitHub CLI signed in to an account authorized to read repository settings. Replace each angle-bracket placeholder with a value from earlier output, and run the `grep` commands in a POSIX shell such as Git Bash. None of these commands prints a secret value.
 
-These commands are verification steps, not statements that every setting has already passed. For Marketplace publishing, live reads confirm required reviewers and the three deployment refs (`main`, `v*`, and `prerelease-v*`), while release-owner coverage, self-review prevention, administrator bypass policy, and post-rollout removal of the legacy subscription secret and Reader role remain owner- or administrator-verified items.
+These commands are verification steps, not statements that every setting has already passed. For Marketplace publishing, live reads confirm required reviewers and the deployment refs (`main`, `v*`, and `prerelease-v*`), while release-owner coverage, self-review prevention, administrator bypass policy, and post-rollout removal of the legacy subscription secret and Reader role remain owner- or administrator-verified items.
 
 ```bash
 # Every Dependabot update entry has a cooldown: the two counts should match
@@ -2270,7 +2255,7 @@ pwsh -NoProfile -File scripts/security/Get-PSModuleHash.ps1 -Path <module-base-d
 npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
 bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher
 
-# npm audit across all 11 locked npm roots
+# npm audit across all locked npm roots
 npm run audit:npm
 
 # Attestation of a release VSIX, bound to its source commit and pinned signer
@@ -2536,15 +2521,15 @@ When a new skill meets a trigger, or a change alters a triggered surface or a ci
 
 ### Validation Workflow Coverage
 
-| Workflow                        | Trigger                                                                                 | Security Checks                                                                                                 |
-|---------------------------------|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| pr-validation.yml               | PR to main, develop, and release branches, plus merge group                             | OSV lockfile malware gate, reusable publisher toolchain digest, pinning, npm audit (11 roots), CodeQL, gitleaks |
-| release-vsix-publish.yml        | Push of `v*` or `prerelease-v*` tags                                                    | Provenance verification, SBOM and attestations, VEX attestation and dependency diff (Stable)                    |
-| marketplace-release-watch.yml   | Hourly and manual dispatch                                                              | Marketplace versions against releases, attestation of each new package                                          |
-| publisher-toolchain-digest.yml  | Reusable workflow called by `pr-validation.yml` after `osv-lockfile-gate` when selected | Committed toolchain digest matches a clean script-disabled Linux x64 install                                    |
-| codeql-analysis.yml             | Push, PR, weekly                                                                        | Static analysis                                                                                                 |
-| dependency-review.yml           | Push & PR to main/develop                                                               | PR vulnerability scanning, push/non-fork PR dependency submission, and SBOM on main push only                   |
-| weekly-security-maintenance.yml | Sundays 2 AM UTC                                                                        | Pinning, staleness, CodeQL, advisory workflow/Poutine scans                                                     |
+| Workflow                        | Trigger                                                                                 | Security Checks                                                                                               |
+|---------------------------------|-----------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| pr-validation.yml               | PR to main, develop, and release branches, plus merge group                             | OSV lockfile malware gate, reusable publisher toolchain digest, pinning, all-root npm audit, CodeQL, gitleaks |
+| release-vsix-publish.yml        | Push of `v*` or `prerelease-v*` tags                                                    | Provenance verification, SBOM and attestations, VEX attestation and dependency diff (Stable)                  |
+| marketplace-release-watch.yml   | Hourly and manual dispatch                                                              | Marketplace versions against releases, attestation of each new package                                        |
+| publisher-toolchain-digest.yml  | Reusable workflow called by `pr-validation.yml` after `osv-lockfile-gate` when selected | Committed toolchain digest matches a clean script-disabled Linux x64 install                                  |
+| codeql-analysis.yml             | Push, PR, weekly                                                                        | Static analysis                                                                                               |
+| dependency-review.yml           | Push & PR to main/develop                                                               | PR vulnerability scanning, push/non-fork PR dependency submission, and SBOM on main push only                 |
+| weekly-security-maintenance.yml | Sundays 2 AM UTC                                                                        | Pinning, staleness, CodeQL, advisory workflow/Poutine scans                                                   |
 
 Weekly Poutine coverage reuses the PR scanner with findings retained in the `poutine`
 SARIF category and a 90-day artifact. Its success status is execution metadata, not proof

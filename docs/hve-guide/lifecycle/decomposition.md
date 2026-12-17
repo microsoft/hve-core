@@ -1,18 +1,4 @@
----
-title: "Stage 4: Decomposition"
-description: Break product requirements into actionable work items and task hierarchies
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - decomposition
-  - work items
-  - task breakdown
-  - ADO
-estimated_reading_time: 6
----
+# Stage 4: Decomposition
 
 ## Overview
 

@@ -1,20 +1,4 @@
----
-title: SBOM Verification
-description: Verify, download, and inspect the Software Bill of Materials published with each HVE Core release
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-16
-ms.topic: how-to
-keywords:
-  - SBOM
-  - software bill of materials
-  - SPDX
-  - attestation
-  - Sigstore
-  - supply chain
-  - verification
-estimated_reading_time: 5
----
+# SBOM Verification
 
 Stable and PreRelease HVE Core releases publish Software Bill of Materials
 (SBOM) files in SPDX 2.3 JSON format. The per-artifact SBOM describes the VSIX.
@@ -97,15 +81,15 @@ A successful verification confirms:
 * The predicate was produced by the specified channel workflow
 * The attestation has not been modified since signing
 
-The release gate verifies build provenance in two stages. It first uses the
-GitHub CLI to authenticate the attestation, exact subject digest, signer
-workflow and signer revision, source ref and source revision, and hosted-runner
-constraint. It then applies fail-closed semantic policy to the authenticated
-statement. The policy requires exactly one matching subject and digest, SLSA
-provenance v1, GitHub Actions `workflow/v1`, the `push` event, a GitHub-hosted
-runner, the expected external parameters, one resolved source dependency, and
-the expected builder identity. Missing, additional, or mismatched policy fields
-fail verification.
+The release gate verifies build provenance through cryptographic authentication
+followed by semantic policy checks. It first uses the GitHub CLI to authenticate
+the attestation, exact subject digest, signer workflow and signer revision,
+source ref and source revision, and hosted-runner constraint. It then applies
+fail-closed semantic policy to the authenticated statement. The policy requires
+exactly one matching subject and digest, SLSA provenance v1, GitHub Actions
+`workflow/v1`, the `push` event, a GitHub-hosted runner, the expected external
+parameters, one resolved source dependency, and the expected builder identity.
+Missing, additional, or mismatched policy fields fail verification.
 
 The signer is `extension-provenance-signer.yml`. Its `contents: read` package job
 installs and packages; its separate privileged attestation job receives the
@@ -118,7 +102,7 @@ No job both installs or packages dependencies and signs the result.
 > required tag governance is active, platform assurance mapping, and qualified
 > human review before making that claim.
 
-Both tag rulesets are active. The `release-tags-creation-by-release-app`
+The tag rulesets are active. The `release-tags-creation-by-release-app`
 ruleset restricts tag creation and gives the Release App its only bypass. The
 separate `release-tags-immutable` ruleset restricts update, deletion, and force
 pushes with no bypass. No release has run under them yet, and the signer

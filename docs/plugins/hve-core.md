@@ -1,22 +1,11 @@
----
-title: HVE Core
-description: Complete HVE Core plugin identity, distribution channels, membership policy, and capability inventory
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - package
-  - hve core
-  - foundation
----
+# HVE Core
 
 Install `hve-core` for **All**, or install one or more focused plugins if you need only their workflows. All includes every core focused plugin (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Opt-in experimental skills live separately in [`hve-experimentation`](hve-experimentation) and are excluded from All and the VSIX.
 
 > [!CAUTION]
 > HVE Core evolves quickly. Evaluate these assets as adaptable engineering patterns, review changes before adoption, and use the VS Code extension or a pinned clone when reproducible, release-gated source is required. The plugin tracks `main` in both VS Code and Copilot CLI, and `main` has no release gate or release attestation.
 
-Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace catalog points to six roots (All, four core focused plugins, and opt-in `hve-experimentation`). Each focused manifest lists only descendants of its own root under `plugins/`, while All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
+Root `plugin.json` owns complete non-experimental membership and is the only source of contributions for the VSIX. The marketplace lists All, the core focused plugins, and opt-in `hve-experimentation`. Each focused manifest lists only descendants of its own root under `plugins/`, while All references the same tracked non-experimental files. A recommendation pairs useful workflows, not installation dependencies.
 
 ## Choose a Plugin
 
@@ -94,7 +83,7 @@ The complete plugin includes:
 * RPI lifecycle coordination, research, planning, implementation, review, and walkthroughs
 * HVE Builder authoring, review, validation, and Vally conformance support
 * Code review for pull requests, branches, commits, local changes, and selected code backed by one immutable snapshot and the Code Review canvas
-* Eight distributable workflow and governance instructions (`copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`, `writing-style`, `telemetry-overlay`, and `vex-standards`)
+* Distributable workflow and governance instructions (`copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`, `writing-style`, `telemetry-overlay`, and `vex-standards`)
 * Security, TM7 threat-model generation, supply-chain security, privacy, accessibility, and Responsible AI planning and review
 * Outcome hypotheses, business requirements, product requirements, architecture decisions, performance, proposal and RFP responses, and backlog workflows
 * Azure DevOps, GitHub, GitLab, and Jira integrations

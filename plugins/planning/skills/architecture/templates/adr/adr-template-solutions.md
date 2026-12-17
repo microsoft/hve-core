@@ -1,21 +1,4 @@
----
-title: ADR Title
-description: '[The title should be unique within the library, provide a longer title if needed to differentiate with other ADRs]'
-sidebar_position: 1
-author: Name of author(s)
-ms.date: 2026-11-24
-ms.topic: architecture
-estimated_reading_time: 2
-keywords:
-  - architecture
-  - design
-  - implementation
-  - workspaces
-  - edge
-  - solution
-  - adr
-  - library
----
+# ADR Title
 
 ## Overview
 

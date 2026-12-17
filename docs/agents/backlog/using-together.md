@@ -1,17 +1,4 @@
----
-title: Using Workflows Together
-description: End-to-end backlog pipeline walkthrough from discovery through execution across any supported tracker
-author: Microsoft
-ms.date: 2026-12-01
-ms.topic: tutorial
-keywords:
-  - backlog management
-  - workflow pipeline
-  - handoff
-  - github copilot
-estimated_reading_time: 6
-sidebar_position: 8
----
+# Using Workflows Together
 
 Individual workflows are useful alone. Chained, they form a pipeline where each stage consumes the reviewed output of the last, so decisions are made once and carried forward in a file rather than in memory.
 

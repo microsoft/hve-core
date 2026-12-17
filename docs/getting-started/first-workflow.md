@@ -1,21 +1,7 @@
----
-title: Your First Full Workflow
-description: Hands-on tutorial using Research, Plan, Implement, and Review to create a validation script
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - getting started
-  - rpi workflow
-  - github copilot
-  - tutorial
-  - powershell script
-estimated_reading_time: 12
----
+# Your First Full Workflow
 
 > [!NOTE]
-> Step 3 of 4 in the [Getting Started Journey](./).
+> Part of the [Getting Started Journey](./), following [Your First Research](first-research) and continuing in [New Contributor Milestones](../hve-guide/roles/new-contributor#milestone-3-independent-workflow).
 
 Build a validation script using the Research → Plan → Implement → Review
 workflow. You will create a PowerShell script that checks whether the Getting
@@ -52,14 +38,14 @@ Multiple unknowns make RPI a good fit for this task: existing script patterns, P
 ## Before You Start
 
 > [!TIP]
-> Steps 1 and 2 ([Your First Interaction](first-interaction) and
-> [Your First Research](first-research)) cover the basics. If you have
+> [Your First Interaction](first-interaction) and
+> [Your First Research](first-research) cover the basics. If you have
 > already completed them or have experience with HVE Core skills, continue
 > below.
 
 The `/clear` command resets Copilot's conversational context between phases.
 Each phase can start fresh because dated RPI artifacts carry evidence and
-decisions forward. This tutorial invokes the four phases separately with
+decisions forward. This tutorial invokes each phase separately with
 `/rpi phase=<phase>` so you can inspect each responsibility and artifact.
 
 In Copilot CLI (or with a repository copy in VS Code), invoke `/rpi` directly.
@@ -263,7 +249,7 @@ canvas (`hve-core-code-review`) beside the chat.
 
 ## Alternative: Full Lifecycle with `/rpi phase=full`
 
-The four single-phase runs above separate research, planning, implementation,
+The single-phase runs above separate research, planning, implementation,
 and review so you can inspect the evidence each phase produces.
 
 For day-to-day multi-phase work, invoke

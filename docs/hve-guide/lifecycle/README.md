@@ -1,22 +1,8 @@
----
-title: AI-Assisted Project Lifecycle Overview
-description: Navigate the full AI-assisted engineering lifecycle from setup through operations with HVE Core tooling
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - ai-assisted project lifecycle
-  - lifecycle
-  - stages
-  - workflow
-  - AI-assisted engineering
-estimated_reading_time: 8
----
+# AI-Assisted Project Lifecycle Overview
 
 ## Overview
 
-HVE Core supports a 9-stage project lifecycle, from initial setup through ongoing operations, with consolidated skills, instructions, and guard-isolated subagents at each stage. Use this guide to navigate the full lifecycle and find the right workflow for your current project phase.
+HVE Core supports an end-to-end project lifecycle, from initial setup through ongoing operations, with consolidated skills, instructions, and guard-isolated subagents at each stage. Use this guide to navigate the full lifecycle and find the right workflow for your current project phase.
 
 ## Stage Overview
 
@@ -53,7 +39,7 @@ Use this navigator to jump directly to the stage matching your current need.
 ```mermaid
 flowchart LR
   accTitle: Project Lifecycle Flow and Feedback Loops
-  accDescr: Nine stages progress from setup through operations, with feedback from review, delivery, and operations returning work to implementation.
+  accDescr: Project stages progress from setup through operations, with feedback from review, delivery, and operations returning work to implementation.
     S1["Setup"] --> S2["Discovery"]
     S2 --> S3["Product Definition"]
     S3 --> S4["Decomposition"]
@@ -68,7 +54,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> [Design Thinking](../../design-thinking/using-together) can feed into this lifecycle at three exit points. See the [DT-RPI integration guide](../../design-thinking/dt-rpi-integration) for details.
+> [Design Thinking](../../design-thinking/using-together) can feed into this lifecycle at Problem, Solution, and Implementation Space handoffs. See the [DT-RPI integration guide](../../design-thinking/dt-rpi-integration) for details.
 
 ## Stage Transition Rules
 

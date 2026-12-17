@@ -1,22 +1,4 @@
----
-title: MCP Server Configuration
-description: Optional configuration for Model Context Protocol servers used by HVE Core agents in Copilot sessions
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - mcp
-  - configuration
-  - mcp.json
-  - azure devops
-  - github
-  - context7
-  - figma
-  - figjam
-  - workiq
-estimated_reading_time: 8
----
+# MCP Server Configuration
 
 Some HVE Core skills use Model Context Protocol (MCP) servers to reach external services such as Azure DevOps, Microsoft Learn, or Figma. MCP configuration is optional: skills that depend on an MCP tool say so when the server is unavailable. Copilot sessions read MCP servers from `.mcp.json` at the root of your workspace and from your user file `~/.copilot/mcp-config.json`.
 

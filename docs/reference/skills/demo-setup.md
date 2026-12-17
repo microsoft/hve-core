@@ -1,14 +1,4 @@
----
-title: demo-setup
-description: Repeatable HVE Core demo setup that simulates DT Coach sessions with a customer persona and scaffolds a hi-fi prototype - Brought to you by microsoft/hve-core
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - demo-setup
----
+# demo-setup
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                     |

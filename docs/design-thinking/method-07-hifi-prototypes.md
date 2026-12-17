@@ -1,19 +1,10 @@
----
-title: "Method 7: High-Fidelity Prototypes"
-description: "Translate low-fidelity constraint discoveries into technically feasible implementations that validate whether user-validated solutions can be built and deployed."
-sidebar_position: 11
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-07, high-fidelity-prototypes]
-estimated_reading_time: 5
----
+# Method 7: High-Fidelity Prototypes
 
 ## What This Method Does
 
 Method 7 translates the constraint discoveries from Method 6 into technically feasible prototypes that prove solutions can work under real-world conditions. You build functional implementations with real data, test multiple technical approaches for systematic comparison, and document the trade-offs that inform user testing in Method 8.
 
-High-Fidelity Prototypes answer the question: can this actually be built and deployed? The focus is on technical proof and functional validation, not visual polish or production-ready interfaces. Method 7 follows three phases: translation planning, prototype construction, and specification drafting.
+High-Fidelity Prototypes answer the question: can this actually be built and deployed? The focus is on technical proof and functional validation, not visual polish or production-ready interfaces. Method 7 moves through translation planning, prototype construction, and specification drafting.
 
 ## When to Use
 

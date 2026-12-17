@@ -1,18 +1,4 @@
----
-title: Git Submodule Installation
-description: Set up HVE Core as a git submodule for version-controlled team consumption
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - git submodule
-  - installation
-  - github copilot
-  - version control
-  - teams
-estimated_reading_time: 8
----
+# Git Submodule Installation
 
 A git submodule pins HVE Core to one commit for your whole team. Every team member gets the same version, and updates are explicit commits. A committed `.github/copilot/settings.json` file points Copilot at the agents, skills, and instructions inside the submodule.
 
@@ -274,7 +260,7 @@ If your team does not need a pinned version, skip the submodule. Commit plugin d
 
 The plugin carries the full set, including path-specific instructions. Its registration tracks `main`, and each person applies updates with **Check for and Apply Updates** on the **Plugins** page, so you give up the shared pinned version a submodule provides. The marketplace key must match the marketplace name, `hve-core`. Each person can turn optional plugins off on the **Plugins** page, and enterprise-managed settings take precedence over these defaults.
 
-Do not combine these keys with the folder entries from Step 2. With both in the file, HVE Core arrives through two routes, and Copilot lists each skill and subagent more than once.
+Do not combine these keys with the folder entries from Step 2. With both in the file, HVE Core arrives through multiple routes, and Copilot lists each skill and subagent more than once.
 
 To check the plugin, run **Developer: Reload Window**, open Copilot Chat, and type `/` to find its skills. Plugin skills carry the plugin name as a prefix, so `/rpi` appears as `/hve-core:rpi` (or `/hve-base:rpi` for focused `hve-base`).
 

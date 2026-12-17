@@ -1,18 +1,4 @@
----
-title: "Stage 5: Sprint Planning"
-description: Organize work items into sprints and manage backlog priorities with AI-assisted planning
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - sprint planning
-  - backlog
-  - triage
-  - agile
-estimated_reading_time: 6
----
+# Stage 5: Sprint Planning
 
 ## Overview
 

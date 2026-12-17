@@ -1,22 +1,6 @@
----
-title: Trust and safety (security, supply chain, privacy, Responsible AI, and accessibility)
-description: Plan and review application security, software supply chain security (SSSC) and OpenVEX, privacy, Responsible AI, and accessibility with hve-trust-and-safety.
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - Copilot plugin
-  - hve-trust-and-safety
-  - trust-and-safety
-  - security
-  - supply-chain
-  - privacy
-  - responsible-ai
-  - accessibility
----
+# Trust and safety: security, supply chain, privacy, RAI, and accessibility
 
-Use `/security` for six-phase security planning, STRIDE threat modeling, TM7 generation, security-plan drift correlation, framework reviews across OWASP/MCSB/Secure by Design/container hardening, and GitHub code-scanning alert triage. Use `/supply-chain` for OpenSSF Scorecard, SLSA, Sigstore, and SBOM posture reviews, six-phase SSSC planning, and fail-closed OpenVEX v0.2.0 CVE reachability triage.
+Use `/security` for security planning, STRIDE threat modeling, TM7 generation, security-plan drift correlation, framework reviews across OWASP/MCSB/Secure by Design/container hardening, and GitHub code-scanning alert triage. Use `/supply-chain` for OpenSSF Scorecard, SLSA, Sigstore, and SBOM posture reviews, SSSC planning, and fail-closed OpenVEX v0.2.0 CVE reachability triage.
 
 Use `/privacy` for privacy planning, data mapping, DPIA threshold gating, retention/disposal controls, and Privacy by Design technical reviews.
 Use `/responsible-ai` for NIST AI RMF 1.0 governance, EU AI Act technical screening, AI STRIDE reviews, and impact assessments.

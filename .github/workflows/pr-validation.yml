@@ -531,20 +531,6 @@ jobs:
       soft-fail: false
       changed-files-only: true
 
-  msdate-freshness:
-    name: ms.date Freshness Check
-    needs: [change-range, osv-lockfile-gate]
-    uses: $/.github/workflows/msdate-freshness-check.yml
-    permissions:
-      contents: read
-    with:
-      change-mode: ${{ needs.change-range.outputs.mode }}
-      base-sha: ${{ needs.change-range.outputs.base-sha }}
-      head-sha: ${{ needs.change-range.outputs.head-sha }}
-      staleness-threshold-days: 90
-      changed-files-only: true
-      soft-fail: false
-
   plugin-validation:
     name: Plugin Validation
     needs: osv-lockfile-gate
@@ -1100,7 +1086,6 @@ jobs:
       - adr-consistency-validation
       - ai-artifact-validation
       - asset-docs-validation
-      - msdate-freshness
       - plugin-validation
       - skill-validation
       - link-lang-check
@@ -1193,7 +1178,6 @@ jobs:
             adr-consistency-validation
             ai-artifact-validation
             asset-docs-validation
-            msdate-freshness
             plugin-validation
             skill-validation
             link-lang-check

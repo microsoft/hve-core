@@ -1,14 +1,4 @@
----
-title: Investigation Evidence Collector
-description: "Explicit-dispatch only (invoked by the investigation skill; do not invoke autonomously): read-only bounded log, telemetry, and artifact evidence extraction returning redacted structured observations. Complexity: low to medium (use fast family model, low or medium reasoning, and long_context only for large log bundles)."
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - evidence-collector
----
+# Investigation Evidence Collector
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |

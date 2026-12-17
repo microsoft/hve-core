@@ -1,23 +1,4 @@
----
-title: Why RAI Planning?
-description: How structured Responsible AI assessment catches risks that traditional security planning misses and why it matters for AI systems
-sidebar_position: 2
-sidebar_label: Why RAI Planning?
-keywords:
-  - responsible AI
-  - AI risk
-  - bias
-  - fairness
-  - NIST AI RMF
-tags:
-  - rai-planning
-  - responsible-ai
-  - concepts
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: concept
-estimated_reading_time: 6
----
+# Why RAI Planning?
 
 ## A Different Kind of Risk
 
@@ -41,15 +22,15 @@ Establishes what the AI system does, who it affects, and where it operates. Iden
 
 ### Phase 2: Risk Classification
 
-Screens the AI system against three risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics: safety and reliability, rights and fairness and privacy, and security and explainability. Assigns a depth tier that determines assessment thoroughness for subsequent phases.
+Screens the AI system against risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics: safety and reliability, rights and fairness and privacy, and security and explainability. Assigns a depth tier that determines assessment thoroughness for subsequent phases.
 
 ### Phase 3: RAI Standards Mapping
 
-Maps each AI component against seven NIST AI RMF 1.0 trustworthiness characteristics and subcategories. Identifies which characteristics apply to which components and what regulatory obligations exist. This mapping becomes the evaluation framework for Phases 4 and 5.
+Maps each AI component against NIST AI RMF 1.0 trustworthiness characteristics and subcategories. Identifies which characteristics apply to which components and what regulatory obligations exist. This mapping becomes the evaluation framework for Phases 4 and 5.
 
 ### Phase 4: RAI Security Model Analysis
 
-Applies AI-specific threat analysis across seven categories: data poisoning, model evasion, prompt injection, output manipulation, bias amplification, privacy leakage, and misuse escalation. These categories reflect how AI systems fail, not how traditional applications are exploited.
+Applies AI-specific threat analysis across these categories: data poisoning, model evasion, prompt injection, output manipulation, bias amplification, privacy leakage, and misuse escalation. These categories reflect how AI systems fail, not how traditional applications are exploited.
 
 ### Phase 5: RAI Impact Assessment
 
@@ -57,13 +38,13 @@ Explores whether adequate controls exist for each identified threat. Documents e
 
 ### Phase 6: Review and Handoff
 
-Produces a review summary covering observations across six dimensions and converts gaps into actionable backlog items. The summary supports handoff decisions and backlog prioritization.
+Produces a review summary covering observations across the review dimensions and converts gaps into actionable backlog items. The summary supports handoff decisions and backlog prioritization.
 
 ## Quality Comparison
 
 | Dimension                | Ad-hoc assessment                   | RAI Planner                                                                              |
 |--------------------------|-------------------------------------|------------------------------------------------------------------------------------------|
-| Threat coverage          | Varies by assessor expertise        | Seven AI-specific threat categories applied systematically                               |
+| Threat coverage          | Varies by assessor expertise        | AI-specific threat categories applied systematically                                     |
 | Standards traceability   | Often informal or missing           | Each finding mapped to NIST AI RMF 1.0 trustworthiness characteristics and subcategories |
 | Reproducibility          | Depends on individual documentation | Structured state and artifacts produce consistent results                                |
 | Backlog integration      | Manual translation to work items    | Automated generation with autonomy tiers and dual-platform support                       |

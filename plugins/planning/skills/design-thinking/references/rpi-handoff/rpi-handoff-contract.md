@@ -7,7 +7,7 @@ Defines the formal contract for lateral handoffs from Design Thinking coaching i
 
 ## Tiered Handoff Schema
 
-Three exit points align with DT space boundaries. Every exit targets `rpi` (`phase=research`); the tier communicates how much validated DT evidence is available.
+Exit points align with DT space boundaries. Every exit targets `rpi` (`phase=research`), and the tier communicates how much validated DT evidence is available.
 
 | Exit Point                 | DT Methods   | DT Space Boundary         | RPI Target               | What Transfers                                                                         |
 |----------------------------|--------------|---------------------------|--------------------------|----------------------------------------------------------------------------------------|
@@ -68,7 +68,7 @@ Frame the DT outputs as the research topic and reference artifact paths so `rpi`
 
 ## Graduation Awareness Behavior
 
-The DT coach monitors for handoff readiness at every space boundary using this four-step flow:
+The DT coach monitors for handoff readiness at every space boundary using this flow:
 
 1. **Detect**: At each method boundary, assess whether the team's work satisfies the space boundary readiness signals defined in the method sequencing protocol.
 2. **Surface**: When readiness signals are met, explicitly name the lateral handoff option alongside forward and backward options. State which exit point applies. All exits hand off to `rpi` (`phase=research`).

@@ -1,15 +1,4 @@
----
-title: ADR Creator
-description: Redirect to the canonical ADR Creator agent and identity instructions
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - adr creator
-  - architecture decision record
-  - project planning
----
+# ADR Creator
 
 ADR authoring is consolidated into the `architecture` skill (`hve-planning` plugin or All `hve-core`).
 

@@ -1,21 +1,4 @@
----
-title: Customizing HVE Core
-description: Overview of customization approaches from lightweight settings to full fork-and-extend, with role-based entry points
-author: Microsoft
-ms.date: 2026-12-09
-ms.topic: overview
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Customizing HVE Core"
-pagination_label: Customizing HVE Core
-keywords:
-  - customization
-  - github copilot
-  - hve-core
-  - configuration
-estimated_reading_time: 5
----
+# Customizing HVE Core
 
 ## Before You Customize
 

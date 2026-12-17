@@ -1,23 +1,4 @@
----
-title: RPI Workflow Canvas
-description: Follow an RPI session phase by phase in a canvas beside the chat, steer optional phases and skills, answer decisions, send input, and show other local sessions' RPI work from the session picker
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - rpi workflow canvas
-  - rpi skill
-  - canvas
-  - copilot canvases
-  - decisions
-  - feedback
-  - review and send
-  - github copilot
-  - session picker
-  - copilot project
-estimated_reading_time: 15
----
+# RPI Workflow Canvas
 
 The RPI Workflow canvas (`hve-core-rpi-workflow`) shows the session that `/rpi phase=full` is working on, one phase at a time, in a panel beside the chat. You read research and plans as they are written, answer decisions, watch tasks move during implementation, and work through review findings and follow-ups. Anything you add waits in the canvas until you send it, and the session reads each item back so you can see how it understood you.
 
@@ -64,7 +45,7 @@ Your choice follows you across phases and loops while the page remains open. Rel
 
 The screenshots below show expanded content. Use Full detail or expand individual headings to compare those views.
 
-The canvas has four regions, numbered here on the example's Research phase:
+The canvas layout has numbered regions, shown here on the example's Research phase:
 
 ![Screenshot of the canvas in Research, with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
 
@@ -87,9 +68,9 @@ On a narrow panel, the steering panel becomes a drawer below 1360 pixels wide an
 
 ### Answer a Decision
 
-In the example, research found that two top-level docs folders have no README, so the session asked what the check should do about them (D1). It also chose a name for the npm script itself (D2):
+In the example, research found top-level docs folders without a README, so the session asked what the check should do about them (D1). It also chose a name for the npm script itself (D2):
 
-![Screenshot of two research decisions: D1 waits for your answer with three options, and D2 shows the agent's choice with Override.](../docusaurus/static/img/rpi-workflow-canvas/research-decisions.webp)
+![Screenshot of research decisions: D1 waits for your answer with selectable options, and D2 shows the agent's choice with Override.](../docusaurus/static/img/rpi-workflow-canvas/research-decisions.webp)
 
 To answer, choose an option, add a note if you like, and select **Answer**. **Your own answer** lets you write something else. A decision the agent made offers **Override**, where you pick an alternative or say what to do instead.
 
@@ -193,7 +174,7 @@ The card beside each finding gives the decision (`RD-xxx` or `FD-xxx`) and where
 
 Follow-up ranks the work that remains. Required items keep the session open, and optional ones never block it:
 
-![Screenshot of ranked follow-ups: two required review fixes and one optional item, each with Select as next loop and Skip.](../docusaurus/static/img/rpi-workflow-canvas/follow-up.webp)
+![Screenshot of ranked follow-ups showing required review fixes and an optional item, each with Select as next loop and Skip.](../docusaurus/static/img/rpi-workflow-canvas/follow-up.webp)
 
 **Select as next loop** and **Skip** each add a request for the agent, which waits in **Review and send** with your other input. Below the list, **Loops in this session** shows each loop the conversation worked on, parent first.
 
@@ -205,7 +186,7 @@ When one session takes on a new request, the new work gets its own research, pla
 
 Any chat can show another local session's RPI work and send input to that session's agent. A GitHub Copilot app Project is the usual case: the Project coordinates its sessions, each session runs RPI on its own when its work needs it, and you follow them all from the Project without switching chats.
 
-Only your own words approve a session's plan or start its Implementation: what you type in that session's chat, or a canvas item you send to its task, which that session's canvas confirms. The Project's messages to its sessions, even ones that quote you, guide their work. A session the Project started stops before Implementation until you approve in one of those two ways.
+Only your own words approve a session's plan or start its Implementation: what you type in that session's chat, or a canvas item you send to its task, which that session's canvas confirms. The Project's messages to its sessions, even ones that quote you, guide their work. A session the Project started stops before Implementation until you approve in one of those ways.
 
 ### Find a Session
 

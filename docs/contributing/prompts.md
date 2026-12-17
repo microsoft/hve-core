@@ -1,17 +1,4 @@
----
-title: 'Contributing Slash Commands to HVE Core'
-description: 'Why HVE Core no longer accepts prompt files and how to contribute a reusable slash command as a skill'
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - contributing
-  - prompts
-  - slash commands
-  - skills
-  - standards
----
+# Contributing Slash Commands to HVE Core
 
 HVE Core no longer accepts prompt files (`.prompt.md`). Contribute a reusable slash command as a user-invocable skill, and follow [Contributing Skills](skills.md) for the package structure, frontmatter, scripts, tests, and validation rules.
 
@@ -62,10 +49,10 @@ A user then types `/release-notes from=v3.1.0 format=text`, and the skill reads 
 
 ## Choose Who Can Start the Skill
 
-Two optional fields control invocation. The [Invocation Control Matrix](skills.md#invocation-control-matrix) in Contributing Skills covers every combination.
+Optional frontmatter fields `user-invocable` and `disable-model-invocation` control invocation. The [Invocation Control Matrix](skills.md#invocation-control-matrix) in Contributing Skills covers every combination.
 
 * `user-invocable` defaults to `true`, which lists the skill in the `/` menu. Set it to `false` to hide the slash command.
-* `disable-model-invocation: true` hides the skill from `<available_skills>` and blocks the `skill()` tool for both parent/coordinator-driven sessions and `general-purpose` subagents, permitting only direct human `/slash` input and `.agent.md` `skills:` preloads. HVE Core reserves it for `investigation` (formal outage/RCA workflow) and the four standalone opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, `mural`).
+* `disable-model-invocation: true` hides the skill from `<available_skills>` and blocks the `skill()` tool for both parent/coordinator-driven sessions and `general-purpose` subagents, permitting only direct human `/slash` input and `.agent.md` `skills:` preloads. HVE Core reserves it for `investigation` (formal outage/RCA workflow) and the standalone opt-in `hve-experimentation` skills (`caveman`, `copilot-otel-metrics`, `demo-setup`, `mural`).
 
 Leave `disable-model-invocation` unset on all other core skills so coordinators and `general-purpose` subagents can invoke them via `skill()`. When a `disable-model-invocation: true` skill dispatches a `general-purpose` subagent, resolve exact absolute paths from `<skill-context>` `Base directory` so the subagent reads references via `view` instead of calling `skill()`.
 

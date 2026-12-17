@@ -1,16 +1,4 @@
----
-title: Contributing Skills to HVE Core
-description: Requirements and standards for contributing skill packages to hve-core
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - skills
-  - contributing
-  - ai artifacts
-estimated_reading_time: 8
----
+# Contributing Skills to HVE Core
 
 This guide defines the requirements, standards, and best practices for contributing skill packages to the hve-core library.
 
@@ -145,13 +133,13 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 
 **`disable-model-invocation`** (boolean, optional)
 
-| Property   | Value                                                                                                                                                                             |
-|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                              |
-| Default    | `false`                                                                                                                                                                           |
-| When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                              |
-| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload        |
-| Use case   | Reserve for strictly human-triggered skills (`investigation` and the 4 `hve-experimentation` skills) or internal `.agent.md`-preloaded skills; keep all other core skills `false` |
+| Property   | Value                                                                                                                                                                              |
+|------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                               |
+| Default    | `false`                                                                                                                                                                            |
+| When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                               |
+| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload         |
+| Use case   | Reserve for strictly human-triggered skills (`investigation` and opt-in `hve-experimentation` skills) or internal `.agent.md`-preloaded skills. Keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
 
@@ -647,7 +635,7 @@ npm run lint:md               # Validate markdown formatting
 npm run validate:skills       # Validate skill directory structure
 npm run lint:artifact-portability  # Flag workspace-root .github paths and #file: directives
 npm run test:ps               # Run PowerShell unit tests
-npm run docs:test             # Validate Docusaurus artifact counts
+npm run docs:test             # Run the Docusaurus tests
 npm run docs:generate         # Scaffold reference page under docs/reference/skills/ (new skills)
 npm run lint:asset-docs       # Validate asset reference pages and AUTO-GENERATED regions
 ```

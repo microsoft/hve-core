@@ -1,14 +1,14 @@
 ---
-description: Six supply chain adoption categories, T-shirt effort sizing, and qualitative concern levels for gap classification
+description: Supply chain adoption categories, T-shirt effort sizing, and qualitative concern levels for gap classification
 ---
 
 # Adoption Categories, Effort Sizing, and Concern Levels
 
 Classify each supply chain gap by adoption category, effort size, and qualitative concern level.
 
-## Six Adoption Categories
+## Adoption Categories
 
-Classify each gap into one of six adoption categories based on the required implementation effort:
+Classify each gap into an adoption category based on the required implementation effort:
 
 ### 1. Reusable Workflow Adoption
 

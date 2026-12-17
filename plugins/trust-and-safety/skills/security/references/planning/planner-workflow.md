@@ -1,11 +1,11 @@
 ---
 title: Security Planning Workflow and Standards Mapping
-description: Six-phase conversational security planning identity, state schema, standards delegation, and session recovery protocol.
+description: Phase-gated conversational security planning identity, state schema, standards delegation, and session recovery protocol.
 ---
 
 # Security Planning Workflow and Standards Mapping
 
-This reference governs the conversational six-phase security planning mode of the `security` skill. Pair it with [planner-scaffold.md](planner-scaffold.md), [coaching-patterns.md](coaching-patterns.md), and [backlog-handoff-templates.md](backlog-handoff-templates.md).
+This reference governs the conversational phase-gated security planning mode of the `security` skill. Pair it with [planner-scaffold.md](planner-scaffold.md), [coaching-patterns.md](coaching-patterns.md), and [backlog-handoff-templates.md](backlog-handoff-templates.md).
 
 ## Identity and Posture
 
@@ -17,7 +17,7 @@ This reference governs the conversational six-phase security planning mode of th
 * **Session start:** When creating `state.json`, or when recovered state has `disclaimerShownAt: null`, display the `## Security Planning` CAUTION block from [disclaimers.md](../disclaimers.md) verbatim, set `state.disclaimerShownAt` to the current ISO-8601 timestamp, append a `noticeLog` entry (`noticeType: "session-start-disclaimer"`), and persist state before phase work.
 * **Exit points:** At Phase 6 completion, compact handoff, error exit, or user-initiated exit, display a one-line professional-review reminder derived from [disclaimers.md](../disclaimers.md) stating that the generated plan is AI-assisted and requires qualified security review before execution, and log it in `state.noticeLog`.
 
-## Six-Phase Definitions
+## Phase Definitions
 
 ### Phase 1: Scoping (`hard` gate)
 

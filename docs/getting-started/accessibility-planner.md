@@ -1,19 +1,4 @@
----
-title: Accessibility Planner Quickstart
-description: A five-minute walkthrough of starting the Accessibility Planner, selecting frameworks, mapping success criteria, and handing off a dual-format backlog
-sidebar_position: 10
-sidebar_label: Accessibility Planner Quickstart
-keywords:
-  - accessibility planner
-  - quickstart
-  - WCAG 2.2
-  - Section 508
-  - getting started
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-estimated_reading_time: 5
----
+# Accessibility Planner Quickstart
 
 This quickstart walks through a first accessibility planning session using the `/accessibility` skill: starting discovery, selecting frameworks, mapping success criteria, and handing off a dual-format backlog. The full workflow reference lives in [Accessibility Planner](../agents/accessibility/accessibility-planner).
 
@@ -33,7 +18,7 @@ If no upstream artifact exists, the workflow enters capture mode and asks three 
 
 ## Step 2: Select Frameworks
 
-At Phase 2, the workflow presents the five supported frameworks as a multi-select, with `wcag-22@AA` and `section-508` pre-checked as defaults:
+At Phase 2, the workflow presents the supported frameworks as a multi-select, with `wcag-22@AA` and `section-508` pre-checked as defaults:
 
 * `wcag-22`: WCAG 2.2 success criteria
 * `aria-apg`: ARIA Authoring Practices

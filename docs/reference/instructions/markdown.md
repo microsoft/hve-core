@@ -1,14 +1,4 @@
----
-title: Markdown
-description: "Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files"
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - markdown
----
+# Markdown
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                    |
@@ -22,15 +12,17 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files
+Markdown style, heading, table formatting, and typed-artifact frontmatter invariants for .md files
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
 Apply these conventions whenever you create or modify Markdown in the
-repository, including frontmatter, headings, lists, tables, links, and code
-fences. Follow any narrower path-specific schema or documentation instructions
-in addition to this baseline rather than substituting a generic Markdown style.
+repository, including headings, lists, tables, links, code fences, and YAML
+frontmatter on typed artifacts and structured records. Ordinary documentation
+and prose pages start with a single H1 heading without YAML frontmatter.
+Follow any narrower path-specific schema or documentation instructions in
+addition to this baseline rather than substituting a generic Markdown style.
 
 ## Example usage
 

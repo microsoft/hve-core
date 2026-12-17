@@ -1,13 +1,4 @@
----
-title: "Method 1: Scope Conversations"
-description: "Define project boundaries and stakeholder alignment through structured conversations that surface constraints, expectations, and success criteria."
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-01, scope-conversations]
-estimated_reading_time: 5
----
+# Method 1: Scope Conversations
 
 ## What This Method Does
 
@@ -66,7 +57,7 @@ During each conversation:
 
 ## Quality Checks
 
-* All three stakeholder tiers are represented (primary, secondary, and hidden stakeholders)
+* All stakeholder tiers are represented (primary, secondary, and hidden stakeholders)
 * Every identified constraint has a frozen or fluid classification
 * Scope boundaries are explicit about what is excluded, not just what is included
 * Success criteria are measurable and agreed upon by sponsors

@@ -1,18 +1,4 @@
----
-title: Team Adoption and Governance
-description: Establish governance practices, naming conventions, onboarding patterns, and change management for team-wide HVE Core adoption
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - governance
-  - adoption
-  - onboarding
-  - naming conventions
-  - change management
-  - copilot plugin
-estimated_reading_time: 8
----
+# Team Adoption and Governance
 
 ## Recommended Starting Point
 
@@ -236,7 +222,7 @@ To deprecate an artifact:
 ## Role-Based Adoption Paths
 
 Each role enters customization at a different level. These paths provide
-starting points and progression for each of the nine roles.
+starting points and progression for each role.
 
 ### Engineer
 

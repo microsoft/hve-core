@@ -1,23 +1,6 @@
----
-title: Setup Methods
-description: Guides for each way to install HVE Core and load it in the Copilot agent harness
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Setup Methods"
-sidebar_position: 0
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - setup
-  - installation
-  - workspace
-  - configuration
-  - copilot plugin
-estimated_reading_time: 3
----
+# Setup Methods
 
-HVE Core installs several ways. The Copilot Plugin is the starting point: choose All (`hve-core`) or any of four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), plus optional opt-in `hve-experimentation` (which can coexist with either All or core focused plugins). Do not combine All with the four core focused plugins.
+HVE Core installs several ways. The Copilot Plugin is the starting point: choose All (`hve-core`) or core focused plugins from the [plugin selection table](../../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), plus optional opt-in `hve-experimentation` (which can coexist with either All or core focused plugins). Do not combine All with core focused plugins.
 
 The other methods suit teams that pin a version, customize components, develop local plugins live from a clone, or work in containers. For MCP setup or a repository copy, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code).
 

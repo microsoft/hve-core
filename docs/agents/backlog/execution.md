@@ -1,17 +1,4 @@
----
-title: Execution Workflow
-description: Apply reviewed backlog changes to Azure DevOps, GitHub, or Jira with autonomy gates, dry-run preview, and resumable state
-author: Microsoft
-ms.date: 2026-11-08
-ms.topic: tutorial
-keywords:
-  - backlog management
-  - execution
-  - work item creation
-  - github copilot
-estimated_reading_time: 5
-sidebar_position: 6
----
+# Execution Workflow
 
 The Execution workflow is the only part of backlog management that changes your tracker. It consumes a reviewed handoff file and applies the planned operations in sequence, or creates a single item through guided field collection.
 
@@ -23,13 +10,13 @@ Run `/backlog-execute run` for a handoff, or `/backlog-execute add` for one item
 * ➕ You need to file one item quickly with correct fields
 * 🔁 An interrupted execution needs to resume without duplicating work
 
-## Five Safety Protocols
+## Safety Protocols
 
-Every operation here is externally visible. These five protocols run on every path, not as optional refinements.
+Every operation here is externally visible. These protocols run on every path, not as optional refinements.
 
 ### Autonomy gating
 
-Three tiers control which operations proceed without approval.
+Autonomy tiers control which operations proceed without approval.
 
 | Tier              | Field and label updates | Iteration assignment | Create | Transition and close |
 |-------------------|-------------------------|----------------------|--------|----------------------|
@@ -51,7 +38,7 @@ The command never checks a box for you. Full autonomy removes per-operation gate
 
 ### Content sanitization
 
-Six guards run before any tracker call:
+Content sanitization runs every guard below before any tracker call:
 
 1. Strip `.copilot-tracking/` paths
 2. Remove planning reference IDs, including namespaced planner families
@@ -80,7 +67,7 @@ Operations run in dependency order rather than file order: parents before childr
 | State change        | State field transition                     | Open and closed, plus reason | **Workflow transition, name resolved** |
 
 > [!NOTE]
-> Item types are discovered rather than assumed on GitHub and Jira, where available types vary by organization and project, so a fixed five-type list would be wrong there.
+> Item types are discovered rather than assumed on GitHub and Jira, where available types vary by organization and project, so a fixed type list would be wrong there.
 >
 > Azure DevOps is the exception: no tool in the granted surface lists a project's process types. The workflow confirms the intended types with you and records them as unvalidated rather than claiming it discovered them.
 >

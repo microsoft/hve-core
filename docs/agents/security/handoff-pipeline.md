@@ -1,23 +1,6 @@
----
-title: Handoff Pipeline
-description: How the Security Planner generates backlog items and hands off to the RAI Planner for AI/ML risk assessment
-sidebar_position: 6
-sidebar_label: Handoff Pipeline
-keywords:
-  - security planner
-  - backlog handoff
-  - RAI planner
-  - work items
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-09-21
-ms.topic: concept
-estimated_reading_time: 6
----
+# Handoff Pipeline
 
-The Security Planner's final two phases convert analysis artifacts into actionable outputs. Phase 5 generates backlog items, and Phase 6 orchestrates the handoff, including recommending the RAI Planner when AI/ML components are in scope.
+The Security Planner's final phases convert analysis artifacts into actionable outputs. Phase 5 generates backlog items, and Phase 6 orchestrates the handoff, including recommending the RAI Planner when AI/ML components are in scope.
 
 ## Backlog Generation Pipeline
 
@@ -77,7 +60,7 @@ When Phase 1 detects AI/ML components, the Security Planner tracks the RAI-relat
 | `raiRecommendationShown` | Phase 6    | `true` once the recommendation is presented   |
 | `raiPlannerDispatched`   | Phase 6    | `true` only after the user starts the handoff |
 
-The two Phase 6 flags carry distinct semantics: presenting the recommendation sets `raiRecommendationShown`, while `raiPlannerDispatched` flips to `true` only once the user actually starts the RAI Planner. A later resume still surfaces the handoff for an AI-enabled system the user has not yet acted on.
+These Phase 6 flags carry distinct semantics: presenting the recommendation sets `raiRecommendationShown`, while `raiPlannerDispatched` flips to `true` only once the user actually starts the RAI Planner. A later resume still surfaces the handoff for an AI-enabled system the user has not yet acted on.
 
 ### The Handoff
 

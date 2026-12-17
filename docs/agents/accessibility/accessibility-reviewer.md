@@ -1,22 +1,4 @@
----
-title: Accessibility Reviewer
-description: Orchestrator agent that profiles a codebase, assesses applicable accessibility skills, verifies findings, and generates a consolidated WCAG, ARIA APG, COGA, Section 508, and EN 301 549 conformance report
-sidebar_position: 2
-sidebar_label: Accessibility Reviewer
-keywords:
-  - accessibility reviewer
-  - accessibility audit
-  - WCAG 2.2
-  - Section 508
-  - conformance report
-tags:
-  - agents
-  - accessibility
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-estimated_reading_time: 6
----
+# Accessibility Reviewer
 
 The Accessibility Reviewer is an orchestrator agent that audits a codebase against accessibility skills, verifies the findings, and produces a consolidated conformance report. It delegates to specialized subagents and supports audit, diff, and plan modes.
 

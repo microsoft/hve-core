@@ -1,20 +1,7 @@
----
-title: Your First Interaction
-description: Invoke an HVE Core skill in Copilot Chat or Copilot CLI and see it respond in under 60 seconds
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - getting started
-  - first interaction
-  - rpi skill
-  - github copilot
-estimated_reading_time: 2
----
+# Your First Interaction
 
 > [!NOTE]
-> Step 1 of 4 in the [Getting Started Journey](./).
+> First step in the [Getting Started Journey](./), followed by [Your First Research](first-research).
 
 Before starting a multi-phase workflow, confirm that your installation works by
 running one slash command that produces a visible response.

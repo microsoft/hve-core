@@ -1,21 +1,4 @@
----
-title: Getting Started with HVE Core
-description: Quick setup guide for using HVE Core Copilot customizations in your projects
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Getting Started with HVE Core"
-pagination_label: Getting Started with HVE Core
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - github copilot
-  - copilot plugin
-  - setup
-  - getting started
-estimated_reading_time: 5
----
+# Getting Started with HVE Core
 
 You have installed HVE Core. Here is how to put it to work.
 
@@ -25,14 +8,14 @@ Review), a methodology that separates investigation, planning, execution, and
 independent verification. Instead of asking AI to write code right away, you
 research unknowns first, plan second, implement third, and review last.
 
-This guide walks you through four steps, each building on the last:
+This guide walks you through these steps, each building on the last:
 
 | Step                                                   | What You Do                                                | Time    |
 |--------------------------------------------------------|------------------------------------------------------------|---------|
 | [First Interaction](first-interaction)                 | Invoke `/rpi` in Copilot Chat or CLI and see it respond    | 1 min   |
 | [First Research](first-research)                       | Use `/rpi phase=research` on your own codebase             | 5 min   |
 | [First Full Workflow](first-workflow)                  | Run a complete Research, Plan, Implement, and Review cycle | 20 min  |
-| [Growing with HVE](../hve-guide/roles/new-contributor) | Progress through four milestones toward independent use    | Ongoing |
+| [Growing with HVE](../hve-guide/roles/new-contributor) | Progress through milestones toward independent use         | Ongoing |
 
 > [!TIP]
 > Already comfortable with AI-assisted development? Skip to
@@ -75,11 +58,11 @@ Review [HVE Core Identity and Channels](packages) to choose a source channel or 
 
 HVE Core includes utility scripts you may want to copy into your project:
 
-| Script                                             | Purpose                                            |
-|----------------------------------------------------|----------------------------------------------------|
-| `scripts/linting/Validate-MarkdownFrontmatter.ps1` | Validate markdown frontmatter against JSON schemas |
-| `scripts/linting/Invoke-PSScriptAnalyzer.ps1`      | Run PSScriptAnalyzer with project settings         |
-| `scripts/security/Test-DependencyPinning.ps1`      | Check GitHub Actions for pinned dependencies       |
+| Script                                             | Purpose                                                  |
+|----------------------------------------------------|----------------------------------------------------------|
+| `scripts/linting/Validate-MarkdownFrontmatter.ps1` | Validate typed-artifact frontmatter and Markdown footers |
+| `scripts/linting/Invoke-PSScriptAnalyzer.ps1`      | Run PSScriptAnalyzer with project settings               |
+| `scripts/security/Test-DependencyPinning.ps1`      | Check GitHub Actions for pinned dependencies             |
 
 Copy the scripts you need to your project's `scripts/` directory and adjust paths as needed.
 
