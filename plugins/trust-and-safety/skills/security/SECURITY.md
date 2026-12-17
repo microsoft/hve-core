@@ -1,26 +1,26 @@
 <!-- markdownlint-disable-file -->
 # Security Skill Security Model
 
-This document records the unified STRIDE threat model for the `security` skill's shipped executables: the TM7 threat-model generation and native Windows feedback runtime (`scripts/generate_tm7.py`, `scripts/generate_markdown.py`, `scripts/generate_tb7.py`, `scripts/populate_tm7_threats.py`, `scripts/validate_gap_citations.py`, `scripts/validate_tm7_with_tmt.py`, `scripts/tm7_visual_feedback.py`, `scripts/Deserialize-Tm7.ps1`) and the GitHub code-scanning alert CLI twins (`scripts/code-scanning/Get-CodeScanningAlerts.ps1`, `scripts/code-scanning/get-code-scanning-alerts.sh`). The model is organized by trust bucket: TMT process automation and UI Automation (B1), local screenshots and evidence capture (B2), overlay manifest and output path handling (B3), CLI to gh/GitHub API subprocess (B4), untrusted alert-data rendering (B5), and CLI caller process and credentials (B6). Each bucket covers every STRIDE category with in-code mitigations and risk ratings. Assets and adversaries are enumerated first, and all acknowledged enterprise readiness gaps appear in the gap register at the end.
+This document records the unified STRIDE threat model for the `security` skill's shipped executables: the TM7 threat-model generation and native Windows feedback runtime (`scripts/generate_tm7.py`, `scripts/generate_markdown.py`, `scripts/generate_tb7.py`, `scripts/populate_tm7_threats.py`, `scripts/validate_gap_citations.py`, `scripts/validate_tm7_with_tmt.py`, `scripts/tm7_visual_feedback.py`, `scripts/Deserialize-Tm7.ps1`), the OWASP Threat Dragon export (`scripts/generate_threat_dragon.py`, `scripts/validate_threat_dragon.py`), and the GitHub code-scanning alert CLI twins (`scripts/code-scanning/Get-CodeScanningAlerts.ps1`, `scripts/code-scanning/get-code-scanning-alerts.sh`). The model is organized by trust bucket: TMT process automation and UI Automation (B1), local screenshots and evidence capture (B2), overlay manifest and output path handling (B3), CLI to gh/GitHub API subprocess (B4), untrusted alert-data rendering (B5), and CLI caller process and credentials (B6). Each bucket covers every STRIDE category with in-code mitigations and risk ratings. Assets and adversaries are enumerated first, and all acknowledged enterprise readiness gaps appear in the gap register at the end.
 
 > **See also: repo-wide STRIDE model.** The [HVE Core skill security model registry](https://github.com/microsoft/hve-core/blob/main/docs/security/security-model.md#skill-security-models) places this runtime in the repository-wide threat model.
 
 ## Executive Summary
 
-The `security` skill ships local CLI runtimes for TM7 generation and GitHub code-scanning alerts with no local network listeners:
+The `security` skill ships local CLI runtimes for TM7 generation, Threat Dragon export, and GitHub code-scanning alerts with no local network listeners:
 
-1. **TM7 generation and native feedback runtime (B1–B3):** Parses YAML/JSON threat-model specs, optional overlay inputs, template profiles, and local `.tm7` models, and optionally drives Microsoft Threat Modeling Tool `7.3.51110.1` via Windows UI Automation with pinned versions, deterministic manifests, text redaction, bounded timeouts, window-handle-isolated capture, and pending-approval overlays.
+1. **TM7 generation and native feedback runtime (B1–B3):** Parses YAML/JSON threat-model specs, optional overlay inputs, template profiles, and local `.tm7` models, and optionally drives Microsoft Threat Modeling Tool `7.3.51110.1` via Windows UI Automation with pinned versions, deterministic manifests, text redaction, bounded timeouts, window-handle-isolated capture, and pending-approval overlays. The same spec also drives a one-way Threat Dragon v2.6.2 JSON export that is schema-validated before it atomically replaces the caller-selected output.
 2. **GitHub code-scanning alert CLI twins (B4–B6):** Read-only PowerShell and bash wrappers over `gh api` that validate caller inputs against strict allowlists, delegate credentials and TLS entirely to `gh`, group returned alerts by tool and rule, and render output as data to stdout only.
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                                                                                   |
-|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Runtime surface    | Local Python TM7 generator/validator + PowerShell TMT fidelity probe + Windows UIA/screenshot capture; local PowerShell/bash `gh` CLI wrappers (stdout only)            |
-| Trust buckets      | B1 TMT process/UIA; B2 local screenshots/evidence; B3 overlay/path handling; B4 CLI→gh/GitHub API; B5 untrusted alert-data rendering; B6 CLI caller process/credentials |
-| Credentials        | None handled or persisted in-script; `gh` owns the GitHub token (keyring or `GH_TOKEN`, `security_events` scope) for B4–B6                                              |
-| Network egress     | None for TM7 runtime (B1–B3); read-only HTTPS GET to GitHub REST API via `gh` for code-scanning scripts (B4–B6)                                                         |
-| Open residual gaps | Highest residual severity: High (Spoofing-High, Repudiation-High). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)                                          |
+| Dimension          | Value                                                                                                                                                                            |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Local Python TM7 and Threat Dragon generators/validators + PowerShell TMT fidelity probe + Windows UIA/screenshot capture; local PowerShell/bash `gh` CLI wrappers (stdout only) |
+| Trust buckets      | B1 TMT process/UIA; B2 local screenshots/evidence; B3 overlay/path handling; B4 CLI→gh/GitHub API; B5 untrusted alert-data rendering; B6 CLI caller process/credentials          |
+| Credentials        | None handled or persisted in-script; `gh` owns the GitHub token (keyring or `GH_TOKEN`, `security_events` scope) for B4–B6                                                       |
+| Network egress     | None for TM7 runtime (B1–B3); read-only HTTPS GET to GitHub REST API via `gh` for code-scanning scripts (B4–B6)                                                                  |
+| Open residual gaps | Highest residual severity: High (Spoofing-High, Repudiation-High). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)                                                   |
 
 ## Contents
 
@@ -45,7 +45,8 @@ The `security` skill ships local CLI runtimes for TM7 generation and GitHub code
 2. `scripts/validate_tm7_with_tmt.py` and `scripts/tm7_visual_feedback.py`: discover local TMT executable, enforce pinned version and Authenticode signature, drive Windows UI Automation, capture window-handle-isolated screenshots, write redacted evidence bundles (`manifest.json`, `status.json`, `feedback-manifest.json`, `agent-review-request.json`), and emit pending layout overlays.
 3. `scripts/Deserialize-Tm7.ps1`: standalone PowerShell fidelity probe that verifies Authenticode signatures and loads TMT assemblies in-process under 32-bit Windows PowerShell to validate `DataContractSerializer.ReadObject`.
 4. `assets/schemas/`: publishes `security-state`, `tm7-layout-overlay`, `tm7-visual-feedback-manifest`, and `tm7-agent-review-request` JSON schemas.
-5. `scripts/code-scanning/Get-CodeScanningAlerts.ps1` and `scripts/code-scanning/get-code-scanning-alerts.sh`: PowerShell and POSIX twins that validate `Owner`, `Repo`, `Branch`, format, and severity inputs, invoke `gh api` read-only GETs, group alerts by tool and rule, and emit table or JSON to stdout.
+5. `scripts/generate_threat_dragon.py` and `scripts/validate_threat_dragon.py`: reuse the TM7 spec loading, validation, and layout to emit an OWASP Threat Dragon v2.6.2 JSON model, validate it in a sibling temporary file against the vendored schema in `assets/threat-dragon/` and semantic graph rules, and atomically replace the caller-selected output; the validator also checks any hand-supplied model through a bounded read without modifying it.
+6. `scripts/code-scanning/Get-CodeScanningAlerts.ps1` and `scripts/code-scanning/get-code-scanning-alerts.sh`: PowerShell and POSIX twins that validate `Owner`, `Repo`, `Branch`, format, and severity inputs, invoke `gh api` read-only GETs, group alerts by tool and rule, and emit table or JSON to stdout.
 
 ### Data Flow
 
@@ -59,6 +60,8 @@ flowchart TD
         GEN["generate_tm7.py / markdown / tb7"]
         VAL["validate_tm7_with_tmt.py + UIA"]
         PROBE["Deserialize-Tm7.ps1 (standalone)"]
+        TD["generate_threat_dragon.py / validate_threat_dragon.py"]
+        TD_OUT["Validated Threat Dragon JSON"]
         EVID["Redacted evidence + pending overlay"]
     end
     subgraph CS["Code-Scanning CLI Runtime (local trust zone)"]
@@ -73,6 +76,8 @@ flowchart TD
     GEN -->|"local .tm7"| VAL
     GEN -. "generated .tm7, standalone" .-> PROBE
     VAL -->|"window capture + UIA"| EVID
+    SPEC -->|"local file read"| TD
+    TD -->|"atomic local write"| TD_OUT
     ARGS -->|"allowlist validated"| CLI
     CLI -->|"subprocess args"| GHSUB["gh CLI subprocess"]
     GHSUB -->|"reads token"| GHAUTH
@@ -217,6 +222,7 @@ flowchart TD
 ### Tampering
 
 * Strict schema validation (`validate_layout_overlay`, `validate_feedback_manifest`), full invalidation fingerprints, and `approval_state: pending` prevent replaying stale or unreviewed overlays.
+* The Threat Dragon generator writes to a sibling temporary file, validates it, and only then replaces the output with `os.replace`, so a failed or interrupted run leaves an existing model intact and a symlinked destination is swapped rather than written through.
 
 ### Repudiation
 
@@ -229,6 +235,7 @@ flowchart TD
 ### Denial of Service
 
 * Output paths are confined to local evidence directories; absolute and traversal references are rejected.
+* The Threat Dragon validator reads a model only when it fits the 64 MiB model ceiling, implements every schema keyword it relies on in-module, fails closed on any other keyword, and reports parse and read failures as exit code 2 rather than an unhandled traceback.
 
 ### Elevation of Privilege
 
@@ -236,11 +243,12 @@ flowchart TD
 
 ### Risk Rating
 
-| Threat                                                                | Likelihood | Impact | Residual Risk | Status                                                               |
-|-----------------------------------------------------------------------|------------|--------|---------------|----------------------------------------------------------------------|
-| Overlay or manifest tampering alters replay contract or metadata      | Medium     | Medium | Medium        | Mitigated (schema, fingerprints, pending approval) (G-TAM-3)         |
-| Path traversal writes evidence or overlay outside local evidence root | Low        | Medium | Low           | Mitigated (path confinement validation) (G-EOP-1)                    |
-| Visual scores or pending overlays treated as semantic approval        | Medium     | High   | Medium        | Mitigated (semantic checks, no auto-promotion, human gate) (G-REP-1) |
+| Threat                                                                 | Likelihood | Impact | Residual Risk | Status                                                               |
+|------------------------------------------------------------------------|------------|--------|---------------|----------------------------------------------------------------------|
+| Overlay or manifest tampering alters replay contract or metadata       | Medium     | Medium | Medium        | Mitigated (schema, fingerprints, pending approval) (G-TAM-3)         |
+| Path traversal writes evidence or overlay outside local evidence root  | Low        | Medium | Low           | Mitigated (path confinement validation) (G-EOP-1)                    |
+| Visual scores or pending overlays treated as semantic approval         | Medium     | High   | Medium        | Mitigated (semantic checks, no auto-promotion, human gate) (G-REP-1) |
+| A crafted Threat Dragon model exhausts memory or crashes the validator | Low        | Low    | Low           | Mitigated (bounded read, in-module schema check, fail-closed errors) |
 
 ## Bucket B4: CLI → gh/GitHub API subprocess
 
