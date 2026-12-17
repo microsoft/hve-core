@@ -26,7 +26,6 @@ function card(name: string, overrides: Partial<PackageCardData> = {}): PackageCa
     contents: [
       { kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
     ],
-    maturity: 'Stable',
     href: `/docs/plugins/${name}`,
     ...overrides,
   };
@@ -53,23 +52,9 @@ describe('Home page', () => {
 
     const main = container.querySelector('main');
     expect(main).toBeInTheDocument();
-    expect(main?.querySelector('[aria-labelledby="featured-title"]')).toBeInTheDocument();
-    expect(main?.querySelector('[aria-labelledby="deep-dive-title"]')).toBeInTheDocument();
+    expect(main?.querySelector('[aria-labelledby="hero-title"]')).toBeInTheDocument();
+    expect(main?.querySelector('[aria-labelledby="tasks-title"]')).toBeInTheDocument();
     expect(main?.querySelector('[aria-labelledby="packages-title"]')).toBeInTheDocument();
-  });
-
-  it('renders the purpose statement inside the main landmark', () => {
-    const { container } = render(<Home />);
-
-    expect(container.querySelector('main')?.textContent).toContain(
-      'idea to a shipped solution',
-    );
-  });
-
-  it('renders a visually-hidden Featured resources heading', () => {
-    render(<Home />);
-
-    expect(screen.getByText('Featured resources')).toBeInTheDocument();
   });
 
   it('titles the packages section from the label registry', () => {
@@ -80,11 +65,11 @@ describe('Home page', () => {
     );
   });
 
-  it('offers a hero call to action that browses the marketplace packages', () => {
+  it('offers a hero call to action to install HVE Core', () => {
     render(<Home />);
 
-    const cta = screen.getByRole('link', { name: 'Browse Marketplace Packages' });
-    expect(cta).toHaveAttribute('href', '/docs/getting-started/packages');
+    const cta = screen.getByRole('link', { name: 'Install HVE Core' });
+    expect(cta).toHaveAttribute('href', '/docs/getting-started/install');
   });
 
   it('describes the package section as multiple choices', () => {

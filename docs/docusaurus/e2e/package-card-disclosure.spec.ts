@@ -32,11 +32,11 @@ test.describe('Package card disclosure', () => {
     await page.goto(HOME);
     await waitForHydration(page);
 
-    const card = page.locator('article[data-name="hve-core"]');
-    const badge = card.getByRole('link', { name: 'Stable', exact: true });
+    const card = page.locator('article[data-name="hve-experimentation"]');
+    const badge = card.getByRole('link', { name: 'Opt-in experimental', exact: true });
     const tooltip = card.getByRole('tooltip');
     const glossary =
-      'Production-ready, fully supported, and generally available (GA) for everyday use.';
+      'Opt-in experimental skills excluded from the default bundle. Review before use.';
 
     await expect(badge).toHaveAccessibleDescription(glossary);
     await expect(tooltip).toBeHidden();
@@ -141,8 +141,9 @@ test.describe('Package card disclosure', () => {
       });
 
       if (scenario.width === 320 || scenario.textScale) {
-        const badge = card.getByRole('link', { name: 'Stable', exact: true });
-        const tooltip = card.getByRole('tooltip');
+        const experimentalCard = page.locator('article[data-name="hve-experimentation"]');
+        const badge = experimentalCard.getByRole('link', { name: 'Opt-in experimental', exact: true });
+        const tooltip = experimentalCard.getByRole('tooltip');
         await badge.focus();
         await expect(tooltip).toBeVisible();
 

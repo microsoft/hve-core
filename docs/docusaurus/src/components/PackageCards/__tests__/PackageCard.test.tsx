@@ -15,11 +15,10 @@ const defaultProps = {
   description: 'RPI workflow, planning, and implementation',
   contents: [
     { kind: 'agents' as const, label: 'Agents', href: '/docs/reference/agents' },
-    { kind: 'prompts' as const, label: 'Prompts', href: '/docs/reference/prompts' },
     { kind: 'instructions' as const, label: 'Instructions', href: '/docs/reference/instructions' },
     { kind: 'skills' as const, label: 'Skills', href: '/docs/reference/skills' },
+    { kind: 'canvases' as const, label: 'Canvases', href: '/docs/plugins/hve-core#canvases' },
   ],
-  maturity: 'Stable' as const,
   href: '/docs/getting-started/packages',
 };
 
@@ -51,15 +50,14 @@ describe('PackageCard', () => {
   });
 
   it.each([
-    ['Stable', 'maturityStable', 'Production-ready, fully supported, and generally available (GA) for everyday use.'],
-    ['Preview', 'maturityPreview', 'Available for early adoption and testing, but may contain breaking changes.'],
-    ['Experimental', 'maturityExperimental', 'Early-stage proof of concept. Not recommended for production environments.'],
+    ['Preview', 'Preview', 'maturityPreview', 'Available for early adoption and testing, and subject to change.'],
+    ['Experimental', 'Opt-in experimental', 'maturityExperimental', 'Opt-in experimental skills excluded from the default bundle. Review before use.'],
   ] as const)(
     'renders the %s maturity badge with its own class and glossary text',
-    (maturity, maturityClass, glossary) => {
+    (maturity, expectedLabel, maturityClass, glossary) => {
       render(<PackageCard {...defaultProps} maturity={maturity} />);
 
-      const badgeLink = screen.getByText(maturity);
+      const badgeLink = screen.getByText(expectedLabel);
       expect(badgeLink).toBeInTheDocument();
 
       const wrapper = badgeLink.parentElement;
@@ -117,10 +115,6 @@ describe('PackageCard', () => {
       'href',
       '/docs/reference/agents',
     );
-    expect(screen.getByRole('link', { name: 'Prompts' })).toHaveAttribute(
-      'href',
-      '/docs/reference/prompts',
-    );
     expect(screen.getByRole('link', { name: 'Instructions' })).toHaveAttribute(
       'href',
       '/docs/reference/instructions',
@@ -128,6 +122,10 @@ describe('PackageCard', () => {
     expect(screen.getByRole('link', { name: 'Skills' })).toHaveAttribute(
       'href',
       '/docs/reference/skills',
+    );
+    expect(screen.getByRole('link', { name: 'Canvases' })).toHaveAttribute(
+      'href',
+      '/docs/plugins/hve-core#canvases',
     );
     expect(screen.getByRole('link', { name: 'View package overview' })).toHaveAttribute(
       'href',

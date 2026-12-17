@@ -33,9 +33,9 @@ const manifest = readManifest(".");
 function expectedContents(entry: PluginManifest) {
   return [
     { field: "agents", kind: "agents", label: "Agents", href: "/docs/reference/agents" },
-    { field: "commands", kind: "prompts", label: "Prompts", href: "/docs/reference/prompts" },
     { field: "rules", kind: "instructions", label: "Instructions", href: "/docs/reference/instructions" },
     { field: "skills", kind: "skills", label: "Skills", href: "/docs/reference/skills" },
+    { field: "extensions", kind: "canvases", label: "Canvases", href: "/docs/plugins/hve-core#canvases" },
   ].flatMap(({ field, ...definition }) => {
     const value = entry[field];
     const hasEntries = typeof value === "string" || (Array.isArray(value) && value.length > 0);
@@ -54,9 +54,9 @@ describe("loadPackageCards against the canonical plugin manifest", () => {
         title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
         description: local.description,
         href: `/docs/plugins/${name}`,
-        maturity: name === "hve-experimentation"
-          ? labelRegistry.experimental
-          : labelRegistry.stable,
+        ...(name === "hve-experimentation"
+          ? { maturity: labelRegistry.experimental }
+          : {}),
         contents: expectedContents(local),
       };
     }));
@@ -71,9 +71,9 @@ describe("summarizePluginComponents", () => {
   it("omits component kinds with no declared entries", () => {
     expect(summarizePluginComponents({
       agents: ["a.md"],
-      commands: [],
       rules: null,
       skills: "skill-path",
+      extensions: [],
     })).toEqual([
       { kind: "agents", label: "Agents", href: "/docs/reference/agents" },
       { kind: "skills", label: "Skills", href: "/docs/reference/skills" },
@@ -97,9 +97,9 @@ describe("resolvePluginMaturity", () => {
     ).toBe(labelRegistry.experimental);
   });
 
-  it("maps standard plugins to stable maturity", () => {
+  it("leaves standard plugins without inferred maturity", () => {
     expect(
       resolvePluginMaturity("hve-base", { keywords: ["hve", "rpi"] }),
-    ).toBe(labelRegistry.stable);
+    ).toBeUndefined();
   });
 });
