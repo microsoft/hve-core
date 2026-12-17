@@ -8,7 +8,10 @@ import * as path from 'path';
 import { labelRegistry } from './src/data/labelRegistry';
 import { loadPackageCards } from './src/data/pluginManifestCards';
 import remarkTableCaption from './plugins/remark-table-caption.mjs';
+import remarkReadingTime from './plugins/remark-reading-time.mjs';
 import rehypeTableScope from './plugins/rehype-table-scope.mjs';
+import rehypeReadingTime from './plugins/rehype-reading-time.mjs';
+import { deriveDocDescription, deriveDocTags } from './plugins/doc-metadata.mjs';
 import { loadSlideBundles } from './scripts/slide-bundles.cjs';
 
 const DOCS_ROOT = path.resolve(__dirname, '..');
@@ -363,18 +366,26 @@ const config = {
         return result;
       }
       const docId = relPath.replace(/\.(mdx?)$/i, '');
-      const tags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
+      const overrideTags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
+      const existingTags = result.frontMatter.tags ?? overrideTags;
+      const derivedTags = deriveDocTags(docId, params.fileContent, existingTags);
+      const derivedDescription = !result.frontMatter.description
+        ? deriveDocDescription(params.fileContent)
+        : undefined;
       const explicitPaginationLabel = DOC_PAGINATION_OVERRIDES[docId];
       const isTopLevelOverview = OVERVIEW_DOC_IDS.has(docId) && docId.split('/').length === 2;
       const needsPaginationLabel =
         (Boolean(explicitPaginationLabel) || isTopLevelOverview) &&
         !result.frontMatter.pagination_label;
-      if (!tags && !needsPaginationLabel) {
+      if (!derivedTags?.length && !derivedDescription && !needsPaginationLabel) {
         return result;
       }
       const frontMatter = { ...result.frontMatter };
-      if (tags && !frontMatter.tags) {
-        frontMatter.tags = tags;
+      if (derivedTags?.length && !frontMatter.tags) {
+        frontMatter.tags = derivedTags;
+      }
+      if (derivedDescription && !frontMatter.description) {
+        frontMatter.description = derivedDescription;
       }
       if (needsPaginationLabel) {
         if (explicitPaginationLabel) {
@@ -424,8 +435,8 @@ const config = {
           showLastUpdateAuthor: true,
           editUrl: ({ docPath }) =>
             `https://github.com/microsoft/hve-core/tree/main/docs/${docPath}`,
-          remarkPlugins: [remarkGithubAlert, remarkDirective, remarkTableCaption],
-          rehypePlugins: [rehypeTableScope],
+          remarkPlugins: [remarkGithubAlert, remarkDirective, remarkTableCaption, remarkReadingTime],
+          rehypePlugins: [rehypeTableScope, rehypeReadingTime],
         },
         blog: false,
         theme: {
@@ -451,6 +462,7 @@ const config = {
         // keyboard affordance to dismiss it.
         highlightSearchTermsOnTargetPage: false,
         explicitSearchResultPath: true,
+        ignoreCssSelectors: ['.hve-reading-time', '.hve-doc-meta'],
       }),
     ],
   ],
