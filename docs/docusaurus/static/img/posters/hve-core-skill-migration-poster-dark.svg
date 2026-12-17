@@ -11,7 +11,7 @@
   <rect x="0" y="0" width="2400" height="1700" fill="url(#mig-dotgrid)" opacity="0.65" />
   <rect x="24" y="20" width="2352" height="1660" rx="18" fill="#111722" stroke="#303c4e" stroke-width="1.5" />
 
-  
+
   <rect x="44" y="34" width="2312" height="114" rx="14" fill="#161d29" stroke="#2a3546" stroke-width="1.2" />
   <rect x="64" y="52" width="48" height="48" rx="12" fill="#4338ca" />
   <path d="M77 65h9.5v22H77V65zm13.5 0h9.5v9H90.5V65zm0 13h9.5V87H90.5v-9z" fill="#ffffff" />
@@ -21,7 +21,7 @@
   <text x="126" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="27.5" font-weight="800" fill="#f0f6fc">How Consolidated Skills Replace Legacy Agents &amp; Prompt Commands</text>
   <text x="126" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.2" font-weight="500" fill="#cbd5e1">Find the skill and mode that replace an older command under plugins/&lt;pkg&gt;/skills/.</text>
 
-  
+
   <rect x="1690" y="50" width="646" height="82" rx="10" fill="#1c2432" stroke="#2a3546" stroke-width="1.1" />
   <text x="1708" y="72" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="800" fill="#9fb3c8">HOW TO READ &amp; INVOKE:</text>
   <rect x="1888" y="59" width="112" height="19" rx="9.5" fill="#163058" stroke="#3b82f6" stroke-width="1" />
@@ -33,7 +33,7 @@
   <text x="1708" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#cbd5e1">• Ask in plain language for auto skills, or pin a mode with /skill mode=&lt;name&gt;.</text>
   <text x="1708" y="119" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#cbd5e1">• In VS Code with a plugin installed, add the plugin prefix (for example /hve-core:requirements).</text>
 
-  
+
   <rect x="44" y="164" width="1146" height="1478" rx="14" fill="#171b38" stroke="#6366f1" stroke-width="1.8" />
   <rect x="44" y="164" width="1146" height="42" rx="13" fill="#4338ca" />
   <rect x="44" y="192" width="1146" height="14" fill="#4338ca" />
@@ -146,7 +146,7 @@
   <text x="76" y="1580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" fill="#cbd5e1">• outlook-drafter.agent.md creates approved HTML Outlook drafts for /engagement-reporting with read and CreateDraftMessage only (never sends).</text>
   <text x="76" y="1604" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" fill="#a5b4fc" font-weight="600">• Cross-plugin handoffs: Use a PRD for backlog decomposition. Send Design Thinking findings to /rpi phase=research.</text>
 
-  
+
   <rect x="1210" y="164" width="1146" height="338" rx="14" fill="#112038" stroke="#3b82f6" stroke-width="1.7" />
   <rect x="1210" y="164" width="1146" height="36" rx="13" fill="#1d4ed8" />
   <rect x="1210" y="188" width="1146" height="12" fill="#1d4ed8" />
@@ -330,7 +330,7 @@
   <text x="1240" y="1582" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#cbd5e1">• Replace platform-specific backlog commands (such as /ado-discover-work-items, /github-triage-issues, and /jira-execute-backlog) with /backlog.</text>
   <text x="1240" y="1602" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#cbd5e1">• Legacy agents are replaced by skills. Published .agent.md files set user-invocable: false so they stay hidden from the picker even when dispatched.</text>
 
-  
+
   <text x="44" y="1668" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="500" fill="#9fb3c8">Source: microsoft/hve-core · See docs/getting-started/package-migration.md and docs/reference/skills/ for the full command reference.</text>
   <text x="2356" y="1668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#9fb3c8" text-anchor="end">Self-contained SVG Poster · 2400 × 1700 · Zoom &amp; Print Ready</text>
 </svg>

@@ -10,6 +10,7 @@ Decide whether a missing README should block a pull request. Try the rule agains
 * HVE Core installed from `main` in Copilot CLI, GitHub Copilot App, or VS Code (see [Installing HVE Core](install)). Stable and Prerelease branches currently carry older plugin catalogs until promotion.
 * A repository with documentation folders you want to check.
 * `.copilot-tracking/` added to the repository's `.gitignore` so local plans and review notes stay out of commits.
+* About 15 to 20 minutes of hands-on time for the full workflow (about 5 minutes if you stop after Part 1).
 
 ## Invoke `/rpi` in Your Client
 

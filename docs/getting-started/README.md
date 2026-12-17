@@ -2,12 +2,12 @@
 
 Start a new chat and check that Copilot recognizes `/rpi`. Then try the README policy example.
 
-| Step                       | What you do                                                                   | Guide                                                            |
-|----------------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------|
-| First interaction          | Invoke `/rpi` in Copilot CLI, Copilot App, or VS Code and confirm it responds | [First Interaction](#first-interaction)                          |
-| First workflow             | Run a README policy decision through Plan, Implement, Review, and Follow-up   | [Your First Full Workflow](first-workflow)                       |
-| Optional research          | Investigate an unknown codebase question before or alongside planning         | [Optional Research](first-research)                              |
-| New contributor milestones | Progress through milestones toward independent day-to-day use                 | [New Contributor Milestones](../hve-guide/roles/new-contributor) |
+| Step                       | What you do                                                                   | Hands-on time | Guide                                                            |
+|----------------------------|-------------------------------------------------------------------------------|---------------|------------------------------------------------------------------|
+| First interaction          | Invoke `/rpi` in Copilot CLI, Copilot App, or VS Code and confirm it responds | About 5 min   | [First Interaction](#first-interaction)                          |
+| First workflow             | Run a README policy decision through Plan, Implement, Review, and Follow-up   | 15-20 min     | [Your First Full Workflow](first-workflow)                       |
+| Optional research          | Investigate an unknown codebase question before or alongside planning         | About 5 min   | [Optional Research](first-research)                              |
+| New contributor milestones | Progress through milestones toward independent day-to-day use                 | Ongoing       | [New Contributor Milestones](../hve-guide/roles/new-contributor) |
 
 > [!TIP]
 > Need installation help first? [Installing HVE Core](install) compares the Copilot plugin, GitHub Copilot App, VS Code extension, repository defaults, repository copies, and clones. Review [HVE Core Identity and Channels](packages) to compare branches, tags, and release attestations.
