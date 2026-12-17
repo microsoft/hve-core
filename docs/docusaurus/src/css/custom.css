@@ -1,133 +1,251 @@
 /**
- * MS Learn Architecture Center Color System
- * Three-blue palette: #005ba1 (hero), #0078d4 (cards), #0f6cbd (primary)
- * Dual-layer: Infima overrides + custom --ms-learn-* properties
+ * HVE Core Documentation Visual System
+ * Shared light/dark token palette mapped cleanly onto Infima and legacy
+ * --ms-learn-* aliases.
  */
 
 @import 'remark-github-blockquote-alert/alert.css';
 
-/* Segoe UI Variable web font (matches MS Learn) */
-@font-face {
-  font-family: 'Segoe UI Variable Text';
-  src: url('https://learn.microsoft.com/static/third-party/SegoeUIVariable/SegoeUI-VF.ttf') format('truetype-variations');
-  font-weight: 100 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'SegoeUI';
-  src: url('https://learn.microsoft.com/static/third-party/SegoeUIWeb/1.01.206/SegoeUI-Roman-VF_web.woff2') format('woff2');
-  font-weight: 100 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Layer 1: Infima variable overrides */
+/* Layer 1: Core study tokens + Infima variable mappings */
 :root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --fg: #182331;
+  --dim: #516173;
+  --line: #d5dde7;
+  --wash: #f6f8fb;
+  --blue: #065ec0;
+  --soft: #e7f2ff;
+  --btn: #ffffff;
+
+  /* Control stroke token with >= 3:1 contrast against --bg and --wash.
+     Keep --line decorative only. */
+  --hve-control-border: #637385;
+
   /* Search selection pair. Declared once and reused in both color modes so the
      cue never inherits the theme primary, which differs per mode and fails
      contrast against the selected foreground in dark mode. */
   --hve-search-selected-bg: #005a9e;
   --hve-search-selected-fg: #ffffff;
-  --ifm-color-primary: #0f6cbd;
-  --ifm-color-primary-dark: #115ea3;
-  --ifm-color-primary-darker: #0c3b5e;
-  --ifm-color-primary-darkest: #0a2e4a;
-  --ifm-color-primary-light: #2886c7;
-  --ifm-color-primary-lighter: #479ef5;
-  --ifm-color-primary-lightest: #96c6fa;
-  --ifm-background-color: #ffffff;
-  --ifm-font-color-base: #161616;
-  --ifm-link-color: #0065b3;
-  --ifm-footer-background-color: #e8e6df;
-  --ifm-card-background-color: #ffffff;
-  --ifm-code-font-size: 95%;
-  --ifm-font-family-base: 'Segoe UI', 'Segoe UI Variable Text', -apple-system, 'system-ui', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --ifm-heading-font-family: 'Segoe UI', 'Segoe UI Variable Text', -apple-system, 'system-ui', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
 
-  /* Heading sizes to match MS Learn */
-  --ifm-h1-font-size: 2.5rem;
-  --ifm-h2-font-size: 1.125rem;
-  --ifm-h3-font-size: 1rem;
-  --ifm-h4-font-size: 0.875rem;
-  --ifm-heading-font-weight: 600;
-  --ifm-line-height-base: 1.3;
-
-  /* Layer 2: Custom MS Learn properties */
-  /* SC 1.4.3/1.4.6: gradient stops kept dark so white hero text holds >=7:1 at
-     the lightest stop (extra margin vs. the 4.5:1 minimum) */
-  --ms-learn-hero-bg: #004e8a;
-  --ms-learn-hero-gradient: linear-gradient(174.2deg, #004e8a 0%, #004478 66.72%, #003459);
-  --ms-learn-hero-text: #ffffff;
-  --ms-learn-hero-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none'%3E%3Cpath d='M8 6l10 10m0-10L8 16M38 36l10 10m0-10L38 46' stroke='%23000' stroke-opacity='0.05' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-  --ms-learn-card-accent: #0078d4;
-
-  /* WCAG 2.4.7 + 1.4.11: dual-band keyboard focus indicator tokens. The inner
-     band stays light and the outer band stays dark so the ring keeps >=3:1
-     contrast against both light and dark surfaces. */
+  /* WCAG 2.4.7 + 1.4.11: dual-band keyboard focus indicator tokens. */
   --hve-focus-ring-inner: #ffffff;
   --hve-focus-ring-outer: #003a66;
-  --ms-learn-card-border: #e6e6e6;
-  --ms-learn-text-subtle: #505050;
-  --ms-learn-section-bg: #f2f2f2;
-  --ms-learn-footer-bg: #e8e6df;
-  --ms-learn-visited-link: #624991;
+
+  --ifm-color-primary: var(--blue);
+  --ifm-color-primary-dark: #0550a5;
+  --ifm-color-primary-darker: #044692;
+  --ifm-color-primary-darkest: #033773;
+  --ifm-color-primary-light: #1a70d1;
+  --ifm-color-primary-lighter: #3b88de;
+  --ifm-color-primary-lightest: #8bc0fa;
+
+  --ifm-background-color: var(--bg);
+  --ifm-background-surface-color: var(--bg);
+  --ifm-font-color-base: var(--fg);
+  --ifm-heading-color: var(--fg);
+  --ifm-link-color: var(--blue);
+  --ifm-footer-background-color: var(--wash);
+  --ifm-card-background-color: var(--bg);
+  --ifm-navbar-background-color: var(--bg);
+  --ifm-navbar-shadow: none;
+  --ifm-toc-border-color: var(--line);
+  --ifm-hr-border-color: var(--line);
+  --ifm-table-border-color: var(--line);
+  --ifm-table-stripe-background: var(--wash);
+  --ifm-code-background: var(--wash);
+  --ifm-pre-background: var(--wash);
+  --ifm-breadcrumb-item-background-active: var(--soft);
+  --ifm-menu-color: var(--fg);
+  --ifm-menu-color-active: var(--blue);
+  --ifm-menu-color-background-active: var(--soft);
+  --ifm-menu-color-background-hover: var(--wash);
+
+  --ifm-font-family-base: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-heading-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace: ui-monospace, 'SF Mono', Consolas, monospace;
+  --ifm-font-size-base: 100%;
+  --ifm-code-font-size: 90%;
+  --ifm-line-height-base: 1.6;
+  --ifm-heading-font-weight: 650;
+  --ifm-heading-line-height: 1.17;
+  --ifm-h1-font-size: clamp(2.125rem, 4vw, 2.9375rem);
+  --ifm-h2-font-size: 1.5rem;
+  --ifm-h3-font-size: 1.1875rem;
+  --ifm-h4-font-size: 1rem;
+  --docusaurus-highlighted-code-line-bg: rgba(6, 94, 192, 0.08);
+
+  /* Layer 2: Compatibility aliases mapped onto the study tokens */
+  --ms-learn-card-accent: var(--blue);
+  --ms-learn-card-border: var(--line);
+  --ms-learn-text-subtle: var(--dim);
+  --ms-learn-section-bg: var(--soft);
+  --ms-learn-footer-bg: var(--wash);
+  --ms-learn-visited-link: #5b4399;
   --ms-learn-success: #107c10;
   --ms-learn-danger: #bc2f32;
+
+  /* WI-07: search dropdown muted-text contrast (>= 4.5:1 on both popup and footer). */
+  --search-local-muted-color: var(--dim);
 }
 
-/* Link hover: MS Learn style (darker color + underline) */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e141d;
+  --fg: #e8eef5;
+  --dim: #b1bfce;
+  --line: #313e50;
+  --wash: #161e2a;
+  --blue: #80bcff;
+  --soft: #1a304b;
+  --btn: #101a28;
+
+  --hve-control-border: #7d8fa3;
+  --hve-focus-ring-inner: #0e141d;
+  --hve-focus-ring-outer: #80bcff;
+
+  --ifm-color-primary: var(--blue);
+  --ifm-color-primary-dark: #5da6f8;
+  --ifm-color-primary-darker: #4899f5;
+  --ifm-color-primary-darkest: #2181ee;
+  --ifm-color-primary-light: #9eccff;
+  --ifm-color-primary-lighter: #b3d8ff;
+  --ifm-color-primary-lightest: #d6eaff;
+
+  --ifm-background-color: var(--bg);
+  --ifm-background-surface-color: var(--bg);
+  --ifm-font-color-base: var(--fg);
+  --ifm-heading-color: var(--fg);
+  --ifm-link-color: var(--blue);
+  --ifm-footer-background-color: var(--wash);
+  --ifm-card-background-color: var(--bg);
+  --ifm-navbar-background-color: var(--bg);
+  --docusaurus-highlighted-code-line-bg: rgba(128, 188, 255, 0.14);
+
+  --ms-learn-card-accent: var(--blue);
+  --ms-learn-card-border: var(--line);
+  --ms-learn-text-subtle: var(--dim);
+  --ms-learn-section-bg: var(--soft);
+  --ms-learn-footer-bg: var(--wash);
+  --ms-learn-visited-link: #c2a6ff;
+  --ms-learn-success: #3fb950;
+  --ms-learn-danger: #f85149;
+
+  --search-local-muted-color: var(--dim);
+}
+
+html {
+  scroll-padding-top: 56px;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--ifm-font-family-base);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+:target {
+  scroll-margin-top: 56px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.17;
+  color: var(--fg);
+}
+
+h1 {
+  text-wrap: balance;
+}
+
+code {
+  font-family: var(--ifm-font-family-monospace);
+  background-color: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+
+pre {
+  font-family: var(--ifm-font-family-monospace);
+  background-color: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+/* Inline links: underlined by default so color is never the sole cue (WCAG 1.4.1). */
+a {
+  color: var(--blue);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 a:hover {
   color: var(--ifm-color-primary-dark);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
-/* No underline on card links */
-a[class*="cardContainer"]:hover,
-a[class*="card"]:hover {
+a[class*='cardContainer']:hover,
+a[class*='card']:hover {
   text-decoration: none;
 }
 
-a:visited {
-  color: inherit;
-}
-
-/* WI-06 / SC 1.4.1: content links carry an underline so color is not the sole
-   means of distinguishing them from surrounding text */
 .markdown a:not([class*='card']):not([class*='button']) {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* WCAG 2.4.7 + 1.4.11: visible, four-sided keyboard focus indicator with a
-   dual-band treatment that stays visible against both light and dark backgrounds. */
+.markdown a:not([class*='card']):not([class*='button']):visited {
+  color: var(--ms-learn-visited-link);
+}
+
+/* WCAG 2.4.7 + 1.4.11: dual-band 3px focus ring with 3px offset across both
+   light and dark surfaces. */
 a:focus-visible,
 button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible,
 .cardTitle:focus-visible,
 .packageName:focus-visible,
 .boxCardLinks a:focus-visible {
-  outline: 2px solid var(--hve-focus-ring-inner);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--hve-focus-ring-outer);
-  border-radius: 2px;
+  outline: 3px solid var(--hve-focus-ring-outer);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--hve-focus-ring-inner);
+  border-radius: 3px;
 }
 
 /* WCAG 1.4.1: persistent link underlines provide a non-color distinction. */
 .menu__link,
 .table-of-contents__link,
 .navbar__link,
+.footer__link-item,
 .cardTitle,
 .packageName,
 .boxCardLinks a {
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
-/* Navbar link hover: keep the persistent underline for navigation links. */
 .navbar__link:hover {
+  color: var(--blue);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .navbar__link:visited {
@@ -135,86 +253,83 @@ button:focus-visible,
 }
 
 .navbar__search kbd {
-  background-color: #ebedf0;
-  border-color: #6b7680;
-  box-shadow: inset 0 -1px 0 #6b7680;
-  color: #4a5560;
+  background-color: var(--wash);
+  border-color: var(--hve-control-border);
+  box-shadow: inset 0 -1px 0 var(--hve-control-border);
+  color: var(--dim);
 }
 
-/* SC 1.4.4 Resize Text: the Ctrl+K badges are positioned inside the search
-   field and do not yield as the field narrows, so under browser zoom the
-   "Search" placeholder is clipped from 150% upward (at 200% roughly 36 CSS px
-   of space remains for 51 CSS px of text). The badges are a redundant hint,
-   since the shortcut keeps working without them, so they are removed from
-   layout once the field is too narrow to show both. */
+/* SC 1.4.4 Resize Text: remove redundant Ctrl+K badges below 996px so the
+   "Search" placeholder keeps room under browser zoom. */
 @media (max-width: 996px) {
   .navbar__search kbd {
     display: none;
   }
 }
 
-/* SC 1.4.3 / 1.4.11: pin search input colors so typed text, placeholder, and the
-   field border keep deterministic >=4.5:1 (text) / >=3:1 (border) contrast
-   instead of inheriting low-contrast Infima defaults */
+/* SC 1.4.3 / 1.4.11: pin search input colors so typed text, placeholder, and
+   the field border hold >= 4.5:1 (text) and >= 3:1 (border) in both modes. */
 .navbar__search-input {
-  background-color: #ffffff;
-  color: #161616;
-  border: 1px solid #6b7680;
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--hve-control-border);
+  border-radius: 8px;
 }
 
 .navbar__search-input::placeholder {
-  color: #595959;
+  color: var(--dim);
   opacity: 1;
 }
 
 [data-theme='dark'] .navbar__search-input {
-  background-color: #292929;
-  color: #f2f2f2;
-  border: 1px solid #8a8a8a;
+  background-color: var(--wash);
+  color: var(--fg);
+  border: 1px solid var(--hve-control-border);
 }
 
 [data-theme='dark'] .navbar__search-input::placeholder {
-  color: #b0b0b0;
+  color: var(--dim);
   opacity: 1;
 }
 
-html {
-  scroll-padding-top: 54px;
-}
-
-:target {
-  scroll-margin-top: 54px;
-}
-
-/* Navbar: MS Learn-style sizing */
+/* Navbar */
 .navbar {
-  height: 54px;
+  height: 56px;
   padding: 0 24px;
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
 }
 
 .navbar__brand {
   gap: 0;
+  color: var(--fg);
+}
+
+.navbar__brand:hover {
+  text-decoration: none;
+  color: var(--fg);
+}
+
+.navbar__brand:visited {
+  color: var(--fg);
 }
 
 @media (max-width: 420px) {
   .navbar {
     height: auto;
-    min-height: 54px;
+    min-height: 56px;
     padding: 0 12px;
   }
 
-  /* SC 1.4.10 Reflow: the search plugin renders its container with
-     `position: absolute; right: 16px`, so the expanded field is outside the flex
-     flow and cannot be stacked by any flex rule. Space is instead made for it by
-     letting the brand size to its content: `flex-basis: 100%` previously forced
-     the brand across the full row, so its title ran underneath the field. */
+  /* SC 1.4.10 Reflow: let the brand size to its content so the expanded search
+     field never overlaps the logo or wordmark at 320px. */
   .navbar__brand {
     flex-basis: auto;
   }
 
-  /* The wordmark is removed from layout rather than hidden outright so the brand
-     link keeps its full accessible name ("Microsoft HVE Core") while only the
-     logo occupies the row alongside the search field. */
+  /* Keep the full accessible name ("Microsoft HVE Core") in the accessibility
+     tree while only the logo occupies the narrow row beside search. */
   .navbar__title {
     position: absolute;
     width: 1px;
@@ -231,22 +346,16 @@ html {
 .navbar__logo {
   margin-right: 8px;
   padding-right: 8px;
-  border-right: 2px solid #161616;
+  border-right: 2px solid var(--fg);
   height: 24px;
 }
 
 .navbar__title {
-  font-size: 20px;
+  font-size: 1.125rem;
   font-weight: 600;
-}
-
-.navbar__brand:hover {
-  text-decoration: none;
-}
-
-.navbar__brand:visited,
-.navbar__brand {
-  color: inherit;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--fg);
 }
 
 .navbar__title:hover {
@@ -255,20 +364,51 @@ html {
 }
 
 .navbar__link {
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+button.navbar__link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .dropdown > .navbar__link {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 18.2px;
-  padding: 4px 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 6px 12px;
   display: block;
 }
 
 .dropdown.navbar__item {
   padding: 0;
+}
+
+.dropdown__menu {
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(24, 35, 49, 0.08);
+}
+
+[data-theme='dark'] .dropdown__menu {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.dropdown__link {
+  color: var(--fg);
+  border-radius: 6px;
+}
+
+.dropdown__link:hover,
+.dropdown__link--active {
+  background-color: var(--soft);
+  color: var(--blue);
 }
 
 /* Replace filled triangle dropdown arrow with chevron - only on dropdown items */
@@ -281,43 +421,33 @@ html {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg) translateY(-4px);
-  margin-left: 4px;
+  margin-left: 5px;
   vertical-align: middle;
 }
 
-/* Navbar dark mode */
-[data-theme='dark'] .navbar {
-  background-color: #1f1f1f;
-  border-bottom: 1px solid var(--ms-learn-card-border);
+/* Keep the mobile drawer opaque while sliding in so drawer text holds full
+   contrast on every animation frame (WCAG 1.4.3). */
+.navbar-sidebar {
+  background-color: var(--bg);
+  transition-property: transform, visibility;
 }
 
-[data-theme='dark'] .navbar__logo {
-  border-right-color: #fff;
+.navbar-sidebar--show .navbar-sidebar {
+  opacity: 1;
 }
 
-[data-theme='dark'] .navbar__title {
-  color: #fff;
-}
-
-[data-theme='dark'] .navbar__link {
-  color: #fff;
-}
-
-[data-theme='dark'] .navbar__link:hover {
-  color: #75b6e7;
-}
-
-/* Sidebar: MS Learn-style */
+/* Sidebar */
 .menu__link {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.3;
-  padding: 4px 0 4px 16px;
-  min-height: 24px;
+  font-size: 0.875rem;
+  font-weight: 450;
+  line-height: 1.4;
+  padding: 5px 8px 5px 16px;
+  min-height: 28px;
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  color: var(--ifm-font-color-base);
+  color: var(--fg);
+  border-radius: 6px;
 }
 
 .table-of-contents__link {
@@ -326,29 +456,55 @@ html {
   min-height: 24px;
   padding-block: 4px;
   box-sizing: border-box;
+  color: var(--dim);
+}
+
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--blue);
+  font-weight: 600;
 }
 
 .menu__link:hover {
-  color: inherit;
+  color: var(--blue);
+  background-color: var(--wash);
 }
 
 .menu__link:visited {
-  color: inherit;
+  color: var(--fg);
 }
 
-.menu__link--active {
+.menu__link--active,
+.menu__link--active:visited {
   font-weight: 600;
-  color: var(--ifm-font-color-base);
-  background-color: var(--ms-learn-section-bg);
+  color: var(--blue);
+  background-color: var(--soft);
 }
 
-[data-theme='dark'] .menu__link {
-  color: #e6e6e6;
+/* Distinct left border cue on the active document link in addition to --soft. */
+a.menu__link--active {
+  border-left: 3px solid var(--blue);
+  padding-left: 13px;
+  border-radius: 0;
+}
+
+button.menu__link {
+  text-decoration: none;
+}
+
+button.menu__link:hover {
+  text-decoration: underline;
 }
 
 .menu__list-item-collapsible > .menu__link {
-  font-weight: 400;
+  font-weight: 500;
   text-align: start;
+}
+
+.menu__list-item-collapsible > .menu__link--active {
+  font-weight: 600;
+  color: var(--fg);
+  background-color: transparent;
 }
 
 /* Move caret/chevron to left side of label */
@@ -388,7 +544,7 @@ html {
 
 /* Sidebar container */
 .menu {
-  padding: 0 24px 24px;
+  padding: 8px 16px 24px;
 }
 
 .theme-doc-sidebar-menu {
@@ -396,25 +552,32 @@ html {
   top: 24px;
 }
 
-/* Footer: MS Learn-style warm gray background */
+/* Footer */
 .footer--dark {
-  background-color: var(--ms-learn-footer-bg);
-  color: var(--ifm-font-color-base);
+  background-color: var(--wash);
+  border-top: 1px solid var(--line);
+  color: var(--fg);
 }
 
 .footer--dark .footer__title {
-  color: var(--ifm-font-color-base);
+  color: var(--fg);
+  font-weight: 600;
+  font-weight: 650;
 }
 
 .footer--dark .footer__link-item {
-  color: var(--ifm-link-color);
+  color: var(--blue);
+}
+
+.footer--dark .footer__link-item:hover {
+  color: var(--ifm-color-primary-dark);
 }
 
 .footer--dark .footer__copyright {
-  color: var(--ms-learn-text-subtle);
+  color: var(--dim);
 }
 
-/* Breadcrumbs: MS Learn-style spacing */
+/* Breadcrumbs */
 .breadcrumbs__item:not(:last-child)::after {
   margin: 0 0.5rem;
 }
@@ -424,53 +587,262 @@ html {
   align-items: center;
   min-height: 24px;
   min-width: 24px;
-  padding: 2px 0;
-  font-size: 14px;
-  color: var(--ifm-link-color);
+  padding: 2px 4px;
+  font-size: 0.875rem;
+  color: var(--blue);
 }
 
 /* Grouping crumbs with no landing page are plain text, not links. */
 span.breadcrumbs__link:not([aria-current]) {
-  color: var(--ifm-font-color-base);
+  color: var(--fg);
 }
 
-/* Content area padding */
+.breadcrumbs__item--active .breadcrumbs__link {
+  background-color: var(--soft);
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* Article reading column, measure, and prose rhythm */
 .theme-doc-markdown {
-  padding: 24px 0;
+  max-width: 820px;
+  padding: 32px 0;
+}
+
+.markdown p,
+.markdown li {
+  max-width: 69ch;
+  line-height: 1.6;
+}
+
+.markdown > header + p,
+.markdown > h1 + p {
+  font-size: 1.125rem;
+  color: var(--dim);
+  max-width: 60ch;
+  line-height: 1.6;
+}
+
+.markdown h2 {
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.markdown h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown img,
+.markdown picture {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.markdown figure {
+  margin: 1.5rem 0;
+}
+
+.markdown figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--dim);
+}
+
+.markdown details {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 12px 0;
+  margin: 16px 0;
+}
+
+.markdown summary {
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* GitHub blockquote alerts: honor Docusaurus [data-theme] explicitly rather
+   than relying only on prefers-color-scheme, keeping titles >= 4.5:1 in both
+   light and dark modes regardless of OS theme. */
+.markdown-alert {
+  border-left-width: 3px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  color: var(--fg);
+  background-color: var(--wash);
+}
+
+.markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-alert .markdown-alert-title {
+  font-weight: 600;
+}
+
+.markdown-alert.markdown-alert-note {
+  border-left-color: #065ec0;
+}
+
+.markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: #065ec0;
+}
+
+.markdown-alert.markdown-alert-tip {
+  border-left-color: #1a7f37;
+}
+
+.markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: #1a7f37;
+}
+
+.markdown-alert.markdown-alert-important {
+  border-left-color: #6f42c1;
+}
+
+.markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: #6f42c1;
+}
+
+.markdown-alert.markdown-alert-warning {
+  border-left-color: #9a6700;
+}
+
+.markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: #9a6700;
+}
+
+.markdown-alert.markdown-alert-caution {
+  border-left-color: #cf222e;
+}
+
+.markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: #cf222e;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-note {
+  border-left-color: #80bcff;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: #80bcff;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-tip {
+  border-left-color: #56d364;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: #56d364;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-important {
+  border-left-color: #d2a8ff;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: #d2a8ff;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-warning {
+  border-left-color: #e3b341;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: #e3b341;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-caution {
+  border-left-color: #ff7b72;
+}
+
+[data-theme='dark'] .markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: #ff7b72;
+}
+
+/* Docusaurus Tabs styled to match the study client switcher */
+.tabs {
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs__item {
+  border-radius: 6px 6px 0 0;
+  color: var(--dim);
+  font-weight: 550;
+  padding: 8px 14px;
+  border-bottom: 2px solid transparent;
+}
+
+.tabs__item:hover {
+  background-color: var(--wash);
+  color: var(--blue);
+}
+
+.tabs__item--active {
+  background-color: var(--soft);
+  color: var(--blue);
+  border-bottom-color: var(--blue);
 }
 
 /* TOC: right-side article heading styling */
 .table-of-contents {
-  border-left: 2px solid var(--ms-learn-card-border);
+  border-left: 1px solid var(--line);
   padding-left: 1rem;
 }
 
 .table-of-contents__title {
   display: block;
-  font-size: 14px;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ifm-font-color-base);
+  font-weight: 650;
+  color: var(--dim);
   margin-bottom: 0.5rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
 
 /* Article metadata styling */
 .theme-doc-markdown header + div {
-  color: var(--ms-learn-text-subtle);
+  color: var(--dim);
   font-size: 0.875rem;
   margin-bottom: 1.5rem;
 }
 
-/* Generated-index cards: MS Learn-style treatment */
+/* Pagination links */
+.pagination-nav__link {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--bg);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--blue);
+  background-color: var(--wash);
+}
+
+.pagination-nav__sublabel {
+  color: var(--dim);
+}
+
+/* Generated-index cards */
 .docCard {
-  border: 1px solid var(--ms-learn-card-border);
-  border-radius: 4px;
-  transition: box-shadow 0.2s;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--bg);
+  box-shadow: none;
+  transition: border-color 0.15s ease;
 }
 
 .docCard:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-color: var(--blue);
+  box-shadow: none;
 }
 
 .docCard a:hover {
@@ -495,8 +867,7 @@ span.breadcrumbs__link:not([aria-current]) {
 
 /* Accessible tables: wide tables scroll inside a focusable wrapper (WCAG 2.1.1),
    while the table keeps native display:table semantics so screen-reader table
-   navigation works. The wrapper shrinks to the table's content width (capped at
-   the content area) so short tables do not draw a full-width outline. */
+   navigation works. */
 .tableWrapper {
   display: block;
   width: fit-content;
@@ -510,48 +881,23 @@ span.breadcrumbs__link:not([aria-current]) {
   margin-bottom: 0;
 }
 
-/* Search: highlight the "See all results" footer while it is the active combobox
-   option (aria-activedescendant is roved onto it after the last result), so the
-   selection is visible instead of appearing to jump straight back to the top.
-   Match the result-option highlight exactly (upstream options use
-   background-color: var(--search-local-highlight-color, var(--ifm-color-primary)))
-   and force a contrasting text color, since the footer link is muted gray by
-   default. Keep the link underline in the active state (WCAG 1.4.1: underline is
-   a non-color distinction and must not be removed on selection). */
-/* This repository owns the active-option cue rather than borrowing the upstream
-   hashed CSS-module "cursor" class, which changes on every package build and
-   silently stops matching. aria-selected is set by the SearchBar swizzle on
-   exactly one option at a time, so it is a stable, semantic hook.
+.tableWrapper th,
+.tableWrapper td {
+  max-width: none;
+}
 
-   The selected pair is declared explicitly and identically in both color modes.
-   Deferring to the theme primary resolved to a light blue in dark mode, giving
-   2.19:1 against the forced white text. White on #005a9e computes to 7.10:1.
-
-   --search-local-highlight-color is the upstream package's own override hook:
-   its .suggestion.cursor rule reads background-color from that variable and
-   falls back to --ifm-color-primary. That rule carries four class selectors and
-   outweighs the attribute selector below, so declaring background-color here
-   alone loses the cascade and the dark-mode primary (#75b6e7) keeps painting
-   the row. Setting the variable on the selected element resolves upstream's own
-   declaration to the accessible color, so no specificity contest is needed.
-   It is scoped to the selected option rather than :root on purpose: upstream
-   also reads the same variable for unselected mark text, which would then be
-   painted #005a9e on the near-black unselected row. */
+/* Search: preserve the verified high-contrast selected-option color pair in
+   both themes (white on #005a9e = 7.10:1). */
 [role='listbox'] [role='option'][aria-selected='true'],
 [class*='hitFooter'] a.search-footer-active {
   --search-local-highlight-color: var(--hve-search-selected-bg);
   background-color: var(--hve-search-selected-bg);
   color: var(--hve-search-selected-fg);
-  border-radius: 4px;
+  border-radius: 6px;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-/* The upstream package paints the matched term with its own color, which
-   resolves to the selected background and makes the characters the user typed
-   disappear from the option they are reading. Repaint it on the selected pair,
-   and keep a weight difference so the match stays distinguishable from adjacent
-   option text for anyone who cannot perceive the color difference. */
 [role='listbox'] [role='option'][aria-selected='true'] mark,
 [class*='hitFooter'] a.search-footer-active mark {
   background-color: transparent;
@@ -559,13 +905,7 @@ span.breadcrumbs__link:not([aria-current]) {
   font-weight: 700;
 }
 
-/* WCAG 1.4.11 / Windows High Contrast: in forced-colors mode the browser
-   replaces author colors with the user's system palette, so a selection cue
-   expressed only as background-color disappears and the active option becomes
-   indistinguishable. Re-express the cue with system color keywords, which are
-   the only values honoured in this mode, and draw the outline in the paired
-   foreground so it contrasts with the selection background rather than being
-   painted in that same background. */
+/* WCAG 1.4.11 / Windows High Contrast */
 @media (forced-colors: active) {
   [class*='hitFooter'] a.search-footer-active,
   [role='option'][aria-selected='true'],
@@ -577,8 +917,6 @@ span.breadcrumbs__link:not([aria-current]) {
     forced-color-adjust: none;
   }
 
-  /* forced-color-adjust does not inherit, so descendants of the selected option
-     would keep their author colors over a system background. */
   [class*='hitFooter'] a.search-footer-active *,
   [role='option'][aria-selected='true'] *,
   [role='option'][class*='cursor'] * {
@@ -587,61 +925,15 @@ span.breadcrumbs__link:not([aria-current]) {
     forced-color-adjust: none;
   }
 
-  /* The focus indicator is drawn with a box-shadow, which forced-colors mode
-     removes. Keep a system-colored outline so keyboard focus stays visible. */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
+  summary:focus-visible,
   [tabindex]:focus-visible {
     outline: 3px solid Highlight;
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
-}
-
-/* Dark mode: derived from MS Learn dark theme (extracted via Chrome DevTools) */
-[data-theme='dark'] {
-  --ifm-color-primary: #75b6e7;
-  --ifm-color-primary-dark: #479ef5;
-  --ifm-color-primary-darker: #2886c7;
-  --ifm-color-primary-darkest: #0f6cbd;
-  --ifm-color-primary-light: #96c6fa;
-  --ifm-color-primary-lighter: #b8d7f5;
-  --ifm-color-primary-lightest: #cfe4fa;
-  --ifm-background-color: #1f1f1f;
-  --ifm-font-color-base: #ffffff;
-  /* WI-06: lighter link tone for additional dark-mode contrast margin (~11:1 on #1f1f1f) */
-  --ifm-link-color: #b8d7f5;
-  --ifm-footer-background-color: #091f2c;
-  --ifm-card-background-color: #091f2c;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
-
-  --ms-learn-hero-bg: #1a6fb5;
-  --ms-learn-hero-gradient: linear-gradient(174.2deg, #1a6fb5 0%, #115ea3 66.72%, #0c3b5e);
-  --ms-learn-hero-text: #ffffff;
-  --ms-learn-card-accent: #75b6e7;
-  --ms-learn-card-border: #404040;
-  --ms-learn-text-subtle: #d2d2d2;
-  --ms-learn-section-bg: #292929;
-  --ms-learn-footer-bg: #091f2c;
-  --ms-learn-visited-link: #ac7ee1;
-  --ms-learn-success: #2ea043;
-  --ms-learn-danger: #f85149;
-}
-
-/* WI-07: search dropdown muted-text contrast.
-   @easyops-cn/docusaurus-search-local colors the breadcrumb path and the
-   "See all results" footer link via `var(--search-local-muted-color, ...)`,
-   whose default (#969faf) fails WCAG 1.4.3 against both the popup (#ffffff) and
-   footer (#f5f6f7) backgrounds in light mode and against the dark popup in dark
-   mode. Overriding the variable raises every consumer above 4.5:1 in one place,
-   avoiding a specificity battle with the library's hashed-class rules. */
-:root {
-  --search-local-muted-color: #505050;
-}
-
-[data-theme='dark'] {
-  --search-local-muted-color: #b8d7f5;
 }
 

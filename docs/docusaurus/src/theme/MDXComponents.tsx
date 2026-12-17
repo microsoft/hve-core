@@ -2,7 +2,67 @@
 // SPDX-License-Identifier: MIT
 import React from 'react';
 import MDXComponents from '@theme-original/MDXComponents';
+import { useColorMode } from '@docusaurus/theme-common';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import DemoMaterialCatalog from '../components/DemoMaterialCatalog';
+
+interface ThemedImagePair {
+  match: RegExp;
+  lightPath: string;
+  darkPath: string;
+}
+
+const THEMED_CANVAS_IMAGES: readonly ThemedImagePair[] = [
+  {
+    match: /(?:^|\/)plan-full-light(?:-[a-f0-9]+)?\.webp$/i,
+    lightPath: '/img/rpi-workflow-canvas/plan-full-light.webp',
+    darkPath: '/img/rpi-workflow-canvas/plan-full-dark.webp',
+  },
+  {
+    match: /(?:^|\/)readme-decision-light(?:-[a-f0-9]+)?\.webp$/i,
+    lightPath: '/img/rpi-workflow-canvas/readme-decision-light.webp',
+    darkPath: '/img/rpi-workflow-canvas/readme-decision-dark.webp',
+  },
+];
+
+// Render light/dark RPI Workflow canvas screenshots using the active Docusaurus
+// color mode after hydration, with a prefers-color-scheme <picture> fallback
+// before hydration. Ordinary Markdown files keep plain relative paths for GitHub.
+function ThemedImage(props: React.ComponentProps<'img'>): React.ReactElement {
+  const { src, alt, ...rest } = props;
+  const pair = typeof src === 'string'
+    ? THEMED_CANVAS_IMAGES.find((candidate) => candidate.match.test(src))
+    : undefined;
+  const lightUrl = useBaseUrl(pair?.lightPath ?? '');
+  const darkUrl = useBaseUrl(pair?.darkPath ?? '');
+  const { colorMode } = useColorMode();
+  const [isMounted, setIsMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!pair) {
+    return <img src={src} alt={alt} {...rest} />;
+  }
+
+  if (!isMounted) {
+    return (
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcSet={darkUrl} />
+        <img src={lightUrl} alt={alt} {...rest} />
+      </picture>
+    );
+  }
+
+  return (
+    <img
+      src={colorMode === 'dark' ? darkUrl : lightUrl}
+      alt={alt}
+      {...rest}
+    />
+  );
+}
 
 // Docusaurus renders wide markdown tables as horizontally scrollable. A
 // scrollable region must be operable by keyboard so it can be scrolled without
@@ -55,5 +115,6 @@ function Table(props: React.ComponentProps<'table'>): React.ReactElement {
 export default {
   ...MDXComponents,
   DemoMaterialCatalog,
+  img: ThemedImage,
   table: Table,
 };
