@@ -2,7 +2,7 @@
 
 ## Overview
 
-HVE Core supports an end-to-end project lifecycle, from initial setup through ongoing operations, with consolidated skills, instructions, and guard-isolated subagents at each stage. Use this guide to navigate the full lifecycle and find the right workflow for your current project phase.
+HVE Core supports an end-to-end project lifecycle, from initial setup through ongoing operations, with consolidated skills, instructions, and guard-isolated subagents at each stage. Use this guide to navigate the lifecycle and find the workflow matching your current project phase. See the [HVE Guide overview](../) for the visual stage diagram.
 
 ## Stage Overview
 
@@ -13,7 +13,7 @@ HVE Core supports an end-to-end project lifecycle, from initial setup through on
 | Stage 3 | Product Definition | `/requirements`, `/architecture`, `/data-engineering`, `/security`, `/supply-chain`, `/responsible-ai`, `/privacy`, `/accessibility`                    | [Product Definition](product-definition) |
 | Stage 4 | Decomposition      | `/backlog mode=decompose`, `/backlog mode=plan`                                                                                                         | [Decomposition](decomposition)           |
 | Stage 5 | Sprint Planning    | `/backlog mode=plan`, `/backlog mode=groom`, `/backlog mode=execute`                                                                                    | [Sprint Planning](sprint-planning)       |
-| Stage 6 | Implementation     | `/rpi phase=full`, `/rpi phase=plan`, `/rpi phase=implement`, `/hve-builder`, `/data-science`, coding-standard instructions                             | [Implementation](implementation)         |
+| Stage 6 | Implementation     | `/rpi phase=full`, `/rpi phase=plan`, `/rpi phase=implement`, `/hve-builder`, `/data-science`, workflow and repository-owned instructions               | [Implementation](implementation)         |
 | Stage 7 | Review             | `/rpi phase=review`, `/rpi phase=refine`, `/code-review`, `/hve-builder mode=review`, `/documentation mode=validate`                                    | [Review](review)                         |
 | Stage 8 | Delivery           | `/git-workflow` (`commit`, `merge`, `pr-github`, `pr-ado`, `build-ado`, `gitlab`), `/backlog mode=execute`                                              | [Delivery](delivery)                     |
 | Stage 9 | Operations         | `/documentation`, `/hve-builder`, `/investigation`                                                                                                      | [Operations](operations)                 |
@@ -33,25 +33,6 @@ Use this navigator to jump directly to the stage matching your current need.
 | Review code or get PR feedback                 | [Stage 7: Review](review)                         |
 | Merge, release, or deploy                      | [Stage 8: Delivery](delivery)                     |
 | Monitor, maintain, or respond to incidents     | [Stage 9: Operations](operations)                 |
-
-## Lifecycle Flow
-
-```mermaid
-flowchart LR
-  accTitle: Project Lifecycle Flow and Feedback Loops
-  accDescr: Project stages progress from setup through operations, with feedback from review, delivery, and operations returning work to implementation.
-    S1["Setup"] --> S2["Discovery"]
-    S2 --> S3["Product Definition"]
-    S3 --> S4["Decomposition"]
-    S4 --> S5["Sprint Planning"]
-    S5 --> S6["Implementation"]
-    S6 --> S7["Review"]
-    S7 --> S8["Delivery"]
-    S8 --> S9["Operations"]
-    S7 -.->|"rework"| S6
-    S8 -.->|"next sprint"| S6
-    S9 -.->|"hotfix"| S6
-```
 
 > [!TIP]
 > [Design Thinking](../../design-thinking/using-together) can feed into this lifecycle at Problem, Solution, and Implementation Space handoffs. See the [DT-RPI integration guide](../../design-thinking/dt-rpi-integration) for details.
@@ -76,16 +57,17 @@ flowchart LR
 
 ## Coverage Notes
 
-Implementation has the broadest tooling surface because it combines RPI,
-language standards, AI-artifact authoring, data science, and infrastructure
-work. Delivery relies mainly on `/git-workflow`, `/backlog`, and auto-applied
-instructions, while Setup remains intentionally narrow.
+Implementation spans Plan-first RPI, AI-artifact authoring, data science, data
+engineering, and repository-owned instructions. HVE Core ships workflow,
+documentation, and governance instructions (`copilot-tracking`,
+`copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`,
+`writing-style`, `telemetry-overlay`, and `vex-standards`) rather than automatic
+programming-language rule sets. Delivery relies mainly on `/git-workflow` and
+`/backlog`, while Setup remains intentionally narrow.
 
-Each stage page follows a consistent structure covering purpose, key
-activities, AI-assisted workflow, and cross-references. In Copilot CLI (or with
-a repository copy in VS Code), invoke skills directly as `/rpi` or `/backlog`.
-In VS Code with a plugin installed, add the plugin prefix such as
-`/hve-core:rpi` or `/hve-base:rpi`.
+In Copilot CLI (or with a repository copy in VS Code), invoke skills directly
+as `/rpi` or `/backlog`. In VS Code with a plugin installed, add the plugin
+prefix such as `/hve-core:rpi` or `/hve-base:rpi`.
 
 ## Next Steps
 

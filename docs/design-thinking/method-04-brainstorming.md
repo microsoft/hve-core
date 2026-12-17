@@ -25,16 +25,17 @@ Method 4 is the **entry point to the Solution Space**. The Solution Space spans 
 * Divergent ideation: Generate a high volume of ideas without evaluation. Target 15 or more ideas across 4 to 6 categories. Quantity and variety matter more than polish at this stage.
 * Constraint-informed generation: Use frozen constraints from Method 1 as creative boundaries that shape ideas rather than block them. Fluid constraints can be challenged or redesigned as part of the solution.
 * AI collaboration: Use AI as a brainstorming partner through these patterns: Prep and Synthesis (AI prepares stimulus material and organizes outputs), Backup Generator (AI generates additional ideas when team momentum stalls), and Silent Observer (AI captures and categorizes ideas during team sessions).
-* Philosophy-based clustering: Group ideas not by surface similarity but by their underlying approach or philosophy. Ideas that look different but share the same theory of change belong together.
+* Philosophy-based clustering: Group ideas by their underlying approach or theory of change rather than surface similarity.
 * Convergent evaluation: Assess clusters against the problem statement, validated constraints, and stakeholder needs. Identify 3 to 5 themes that represent distinct solution directions worth developing further.
 
 ## How to Start
 
 Review the problem statement and key themes from Method 3. Set up a brainstorming session with clear rules: defer judgment, build on others' ideas, and aim for quantity over quality.
 
-Use this prompt to kick off ideation:
+Use this prompt with `/design-thinking mode=coach` to kick off ideation:
 
 ```text
+/design-thinking mode=coach method=4
 Our problem statement is: [problem statement from Method 3]. The key constraints are
 [frozen constraints]. Generate 15+ diverse solution ideas that address this problem,
 including unconventional approaches that challenge fluid constraints.
@@ -43,8 +44,8 @@ including unconventional approaches that challenge fluid constraints.
 During brainstorming:
 
 * Separate idea generation from idea evaluation completely
-* Encourage wild ideas: they often contain seeds of practical innovation
-* Use constraints as creative prompts, not filters
+* Encourage wild ideas because they often contain seeds of practical innovation
+* Use constraints as creative prompts rather than filters
 * Document every idea, even ones that seem impractical
 
 ## Expected Outputs
@@ -58,20 +59,20 @@ During brainstorming:
 ## Quality Checks
 
 * Divergent phase produced sufficient quantity and variety (15+ ideas, 4+ categories)
-* Ideas are clustered by underlying philosophy, not surface similarity
-* Frozen constraints are respected; fluid constraints are challenged intentionally
+* Ideas are clustered by underlying philosophy rather than surface similarity
+* Frozen constraints are respected, while fluid constraints are challenged intentionally
 * Converged themes trace back to validated problem statements and user needs
 * No single stakeholder perspective dominates the idea selection
 
 ## Next Method
 
-When you have 3 to 5 converged solution themes grounded in the problem statement and constraint landscape, proceed to [Method 5: User Concepts](method-05-user-concepts.md) to articulate these themes into structured concept descriptions.
+When you have 3 to 5 converged solution themes grounded in the problem statement and constraint landscape, proceed to [Method 5: User Concepts](method-05-user-concepts) to articulate these themes into structured concept descriptions.
 
 ## Related Resources
 
-* [Method 3: Input Synthesis](method-03-input-synthesis.md)
-* [Method 5: User Concepts](method-05-user-concepts.md)
-* [Design Thinking Overview](README.md)
+* [Method 3: Input Synthesis](method-03-input-synthesis)
+* [Method 5: User Concepts](method-05-user-concepts)
+* [Design Thinking Overview](./)
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

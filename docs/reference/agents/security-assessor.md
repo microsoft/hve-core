@@ -21,7 +21,7 @@ You do not invoke this subagent directly. The [`security`](../skills/security) s
 
 ## Example usage
 
-Invoke `/security` in review mode on a target directory or diff; the skill dispatches `Security Framework Assessor` per applicable checklist:
+Invoke `/security` in review mode on a target directory or diff, and the skill dispatches `Security Framework Assessor` per applicable checklist:
 
 ```text
 /security mode=review scope=src/auth review authentication and session handling against OWASP ASVS

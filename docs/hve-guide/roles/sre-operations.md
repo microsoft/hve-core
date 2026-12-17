@@ -12,18 +12,19 @@ This guide is for you if you manage infrastructure, handle incidents, deploy sys
 ## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-delivery`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI. Focused installs need `hve-planning` for `/architecture` (SLOs, load tests, and telemetry foundations) and `telemetry-overlay`, `hve-trust-and-safety` for `/security` and `/supply-chain`, `hve-delivery` for `/investigation` and `/git-workflow`, and `hve-base` for `/rpi` and `/code-review`.
 >
 > To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 
 ## What HVE Core Does for You
 
-1. Activates infrastructure-as-code standards for Terraform, Bicep, Bash, and PowerShell automatically
-2. Runs formal incident triage, falsifiable root cause analysis, and postmortem reporting with `/investigation` (direct `/slash` only)
-3. Plans SLOs, load tests, and OpenTelemetry telemetry foundations with `/architecture`
-4. Validates dependency pinning, OpenSSF posture, and OpenVEX triage with `/supply-chain`
-5. Reviews infrastructure changes with `/code-review` and `/rpi phase=review`
-6. Manages Git workflows for infrastructure repositories with `/git-workflow`
+1. Runs formal incident triage, falsifiable root cause analysis, and postmortem reporting with `/investigation` (direct `/slash` only)
+2. Plans SLOs, load tests, and OpenTelemetry telemetry foundations with `/architecture` and the `telemetry-overlay` instruction
+3. Validates dependency pinning, OpenSSF posture, and OpenVEX triage with `/supply-chain` and `/security`
+4. Coordinates Plan-first infrastructure changes and reviews them with `/rpi` and `/code-review`
+5. Manages Git workflows for infrastructure repositories with `/git-workflow`
+
+HVE Core does not ship automatic Terraform, Bicep, Kubernetes, Bash, or PowerShell language instructions. Author repository-owned IaC rules under `.github/instructions/` when your team enforces environment or module conventions automatically.
 
 ## Your Lifecycle Stages
 

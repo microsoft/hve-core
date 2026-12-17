@@ -32,17 +32,18 @@ Method 1 is the **entry point to the Problem Space**. The Problem Space spans Me
 
 Begin by identifying the stakeholders who own, use, or are affected by the outcome. Then conduct structured conversations to surface constraints and expectations.
 
-Use this prompt to start a scope conversation session:
+Use this prompt with `/design-thinking mode=coach` to start a scope conversation session:
 
 ```text
-I'm beginning a Design Thinking project focused on [topic]. Help me identify
+/design-thinking mode=coach method=1
+I am beginning a Design Thinking project focused on [topic]. Help me identify
 stakeholders across primary, secondary, and hidden groups and classify the known
 constraints as frozen or fluid.
 ```
 
 During each conversation:
 
-* Ask open-ended questions that invite detail, not yes-or-no confirmations
+* Ask open-ended questions that invite detail rather than yes-or-no confirmations
 * Listen for assumptions stated as facts
 * Document constraints immediately with their frozen or fluid classification
 * Note areas where stakeholders disagree
@@ -59,19 +60,19 @@ During each conversation:
 
 * All stakeholder tiers are represented (primary, secondary, and hidden stakeholders)
 * Every identified constraint has a frozen or fluid classification
-* Scope boundaries are explicit about what is excluded, not just what is included
+* Scope boundaries are explicit about what is included and what is excluded
 * Success criteria are measurable and agreed upon by sponsors
 * No stakeholder group is assumed to share another group's perspective
 
 ## Next Method
 
-When you have a clear scope statement, stakeholder map, and constraint inventory, proceed to [Method 2: Design Research](method-02-design-research.md) to investigate user needs within the boundaries you established.
+When you have a clear scope statement, stakeholder map, and constraint inventory, proceed to [Method 2: Design Research](method-02-design-research) to investigate user needs within the boundaries you established.
 
 ## Related Resources
 
-* [Design Thinking Overview](README.md)
-* [Method 2: Design Research](method-02-design-research.md)
-* [Method 3: Input Synthesis](method-03-input-synthesis.md)
+* [Design Thinking Overview](./)
+* [Method 2: Design Research](method-02-design-research)
+* [Method 3: Input Synthesis](method-03-input-synthesis)
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

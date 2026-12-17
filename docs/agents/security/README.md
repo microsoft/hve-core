@@ -1,26 +1,29 @@
 # Security Planning
 
-The Security Planner agent walks your team through a structured security analysis. It starts with project scoping, classifies components into operational buckets, maps relevant standards, performs STRIDE-based threat modeling, generates prioritized backlog items, and recommends a Responsible AI assessment when AI/ML components are detected.
+Application security planning runs through `/security mode=planning` (`hve-trust-and-safety` or `hve-core`). In VS Code with a plugin installed, invoke `/hve-core:security` or `/hve-trust-and-safety:security`. The workflow scopes your system, classifies components into operational buckets, maps applicable standards, models STRIDE threats, generates prioritized backlog items, and recommends `/responsible-ai mode=planning` whenever AI or ML components are detected.
 
-> The goal is not to replace security expertise. It is to make sure the right questions get asked, the right standards get referenced, and the resulting work items land in your backlog with enough context to act on.
+> Structured security planning ensures every project asks consistent scoping questions, maps controls to recognized standards, and delivers threat-linked work items ready for human review.
 
-## Why Use Security Planning?
+The consolidated `/security` skill also handles defensive framework code and architecture reviews (`mode=review`), baseline plan-drift correlation (`mode=drift`), Microsoft Threat Modeling Tool file generation (`mode=tm7`), and GitHub code-scanning alert retrieval (`mode=code-scanning`). See the [Security skill reference](../../reference/skills/security) for all modes and flags.
 
-| Benefit                             | Description                                                                                                                   |
-|-------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| 🛡️ Consistent coverage              | Every project gets the same structured analysis across operational buckets, so nothing falls through the cracks               |
-| 🔍 Standards-backed threat modeling | Threats are mapped to OWASP Top 10, NIST 800-53, and CIS Benchmarks rather than ad-hoc checklists                             |
-| ⚡ Actionable output                | The final phase produces backlog items with acceptance criteria, autonomy tiers, and direct links to the threats they address |
+## Why Use Security Planning
+
+| Benefit                          | Description                                                                                                                |
+|----------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Consistent coverage              | Every project runs the same structured analysis across operational buckets so deployment layers stay accounted for         |
+| Standards-backed threat modeling | Threats map to OWASP Top 10, NIST SP 800-53, and CIS Benchmarks rather than ad-hoc checklists                              |
+| Guard-isolated framework reviews | In `mode=review`, `/security` dispatches read-only `Security Framework Assessor` and `Security Finding Verifier` subagents |
+| Actionable backlog handoff       | Phase 5 produces backlog items with acceptance criteria, autonomy tiers, and traceability to source threats                |
 
 > [!TIP]
-> New to the agent? Read [Why Security Planning?](why-security-planning) for the reasoning behind each phase.
+> New to the workflow? Read [Why Security Planning](why-security-planning) for the rationale behind each phase.
 
 ## The Security Planning Flow
 
 ```mermaid
 flowchart LR
   accTitle: Security Planning Workflow
-  accDescr: Security planning moves from project scoping through bucket analysis, standards mapping, security modeling, backlog generation, and review handoff, with an optional RAI path for AI systems.
+  accDescr: Security planning in the security skill moves from project scoping through bucket analysis, standards mapping, security modeling, backlog generation, and review handoff, with an optional handoff to the responsible-ai skill for AI systems.
   subgraph Scoping
     A["Phase 1<br/>Project Scoping"]
   end
@@ -37,97 +40,98 @@ flowchart LR
   end
 
   A --> B --> C --> D --> E --> F
-  F -.->|"AI/ML detected"| G["RAI Planner<br/>(recommended)"]
+  F -.->|"AI/ML detected"| G["/responsible-ai<br/>mode=planning"]
 ```
 
 ## Planning Workflow
 
 ### Phase 1: Project Scoping
 
-Captures the project's purpose, technology stack, deployment model, data classification, and compliance requirements. When AI/ML components are detected, the agent flags them and sets the scope for a downstream RAI assessment.
+Captures project purpose, technology stack, deployment model, data classification, and compliance targets. When AI or ML components are detected, Phase 1 flags them and records scope fields for a downstream Responsible AI assessment.
 
 ### Phase 2: Bucket Analysis
 
-Classifies the application into operational buckets: infrastructure, DevOps/platform-ops, build, messaging, data, web/UI/reporting, and identity/auth. A cross-cutting "GS" overlay captures concerns that span multiple buckets.
+Classifies application components into operational buckets: infrastructure, DevOps and platform-ops, build, messaging, data, web/UI/reporting, and identity/auth. A cross-cutting `GS` overlay captures concerns spanning multiple buckets.
 
 ### Phase 3: Standards Mapping
 
-Maps each operational bucket to the relevant controls from OWASP Top 10, NIST 800-53, and CIS Benchmarks. The agent activates `rpi-research` for WAF and CAF runtime lookups when cloud-hosted components are in scope.
+Maps each operational bucket to applicable controls from OWASP Top 10, NIST SP 800-53, and CIS Benchmarks. When cloud-hosted components are in scope, the workflow activates `/rpi phase=research` for Well-Architected Framework (WAF) and Cloud Adoption Framework (CAF) runtime lookups.
 
 ### Phase 4: Security Model Analysis
 
-Performs STRIDE-based threat modeling per bucket, generating threats in `T-{BUCKET}-{NNN}` format. Each threat receives a likelihood-impact severity rating, and data flow diagrams connect threats to the components they affect.
+Performs STRIDE threat modeling per bucket, assigning threat IDs in `T-{BUCKET}-{NNN}` format. Each threat receives a likelihood-impact severity rating, and data flow diagrams tie threats to affected components. When you need a `.tm7` artifact, follow up with `/security mode=tm7`.
 
 ### Phase 5: Backlog Generation
 
-Produces work items for Azure DevOps (`WI-SEC-{NNN}`) or GitHub Issues (`{{SEC-TEMP-N}}`), each linked to the threats and standards that motivated it. Items are assigned an autonomy tier that controls how much human review is required.
+Produces work items for Azure DevOps (`WI-SEC-{NNN}`) or GitHub Issues (`{{SEC-TEMP-N}}`), linked to source threats and standards. Each item receives an autonomy tier governing how much human review applies when handed off to `/backlog mode=execute`.
 
 ### Phase 6: Review and Handoff
 
-Summarizes the full analysis, validates completeness across all buckets, and presents the final deliverables. When Phase 1 detected AI/ML components, this phase recommends a Responsible AI assessment and points the handoff at the Security Planner `state.json`. The RAI Planner is marked dispatched only once the user actually starts that follow-up.
+Validates completeness across buckets, displays the verbatim planning CAUTION disclaimer, and summarizes deliverables. When Phase 1 detected AI or ML components, Phase 6 recommends `/responsible-ai mode=planning` using `from-security-plan` pointing at the Security Planner `state.json`. The handoff flag flips to dispatched only after you start that follow-up.
 
 ## Autonomy Levels
 
-Work items generated in Phase 5 are assigned an autonomy tier that controls how much human oversight each item receives.
+Work items generated in Phase 5 carry an autonomy tier controlling human oversight during backlog execution.
 
-| Tier    | Description                     | When used                                         |
-|---------|---------------------------------|---------------------------------------------------|
-| Full    | Agent executes without approval | Low-risk items with clear implementation paths    |
-| Partial | Agent drafts, human approves    | Default tier for most security work items         |
-| Manual  | Human plans and executes        | High-risk items requiring architectural decisions |
+| Tier    | Description                       | When used                                         |
+|---------|-----------------------------------|---------------------------------------------------|
+| Full    | Agent executes after pre-approval | Low-risk items with clear implementation paths    |
+| Partial | Agent drafts, human approves      | Default tier for most security work items         |
+| Manual  | Human plans and executes          | High-risk items requiring architectural decisions |
 
 ## Entry Modes
 
-The Security Planner supports From-PRD and Capture entry modes. Select the Security Planner agent and describe your starting point. The agent resolves the mode from your request and any artifacts you supply.
+`/security mode=planning` supports `from-prd` and `capture` entry modes. State your starting point in the prompt or attach upstream requirements files so the workflow selects the matching mode.
 
-| Mode     | How to start                                      | Starting point                                              |
-|----------|---------------------------------------------------|-------------------------------------------------------------|
-| From-PRD | Ask to start from your product requirements       | Seeds Phase 1 from PRD/BRD artifacts found in the workspace |
-| Capture  | Describe the project, optionally with prior notes | Starts a blank Phase 1 interview to gather scope directly   |
+| Mode       | How to start                                      | Starting point                                            |
+|------------|---------------------------------------------------|-----------------------------------------------------------|
+| `from-prd` | Reference existing PRD or BRD artifacts           | Seeds Phase 1 from PRD or BRD artifacts in the workspace  |
+| `capture`  | Describe the project, optionally with prior notes | Starts a blank Phase 1 interview to gather scope directly |
 
 ## When to Use
 
-| Scenario                                     | Recommended approach            |
-|----------------------------------------------|---------------------------------|
-| New project with existing PRD/BRD            | From-PRD mode                   |
-| Existing project without formal requirements | Capture mode                    |
-| Project with AI/ML components                | Either mode (RAI auto-detected) |
-| Quick security checklist only                | Manual review instead           |
+| Scenario                                     | Recommended approach                    |
+|----------------------------------------------|-----------------------------------------|
+| New project with existing PRD or BRD         | `/security mode=planning` (`from-prd`)  |
+| Existing project without formal requirements | `/security mode=planning` (`capture`)   |
+| Project with AI or ML components             | Either entry mode (AI/ML auto-detected) |
+| Codebase, diff, or plan defensive audit      | `/security mode=review`                 |
+| Baseline threat model versus code findings   | `/security mode=drift`                  |
+| Quick ad-hoc checklist only                  | Manual review instead                   |
 
 ## Quick Start
 
-1. Select **Security Planner** in the agent picker and name the entry mode, Capture or From-PRD (which also takes a BRD), or let the agent pick it from your request and the files you supply.
-2. Provide a project slug when prompted (or let the agent generate one).
-3. Answer the scoping questions. The agent asks 3-5 questions per turn until each phase is complete.
-4. Review the generated backlog items and adjust autonomy tiers as needed.
-5. If AI/ML components were detected, select the **RAI Planner** agent when the Security Planner recommends it in Phase 6.
+1. Start a fresh chat session and invoke `/security mode=planning` (or `/hve-core:security mode=planning` in VS Code), naming `capture` or `from-prd` and any upstream files.
+2. Provide a project slug when prompted or accept the generated slug.
+3. Answer 3 to 5 scoping questions per turn until each phase gate completes.
+4. Review generated backlog items and adjust autonomy tiers before passing them to `/backlog mode=execute`.
+5. If AI or ML components were detected, invoke `/responsible-ai mode=planning` (`from-security-plan`) when Phase 6 recommends it.
 
 > [!IMPORTANT]
-> Start each new security plan in a fresh chat session. Use `/clear` to reset context if you need to restart.
+> Start each new security plan in a fresh chat session. Use `/clear` to reset context before beginning another plan.
 
 ## Prerequisites
 
-* HVE Core installed in one of these hosts:
-  * VS Code with the `hve-core` plugin ([Install the Plugin](../../getting-started/install.md#install-the-plugin)) or the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`).
-  * GitHub Copilot CLI with the `hve-core` plugin (`copilot plugin install hve-core@hve-core`).
-* For From-PRD mode: PRD or BRD artifacts present under `.copilot-tracking/`.
-
-Either install delivers the Security Planner with the skills it uses, including `rpi-research` for Phase 3 standards lookups, and the RAI Planner and SSSC Planner it hands off to.
-There is no separate security extension.
-The planner reads its security `identity` instructions by name at session start, so it does not depend on `applyTo` matching.
-To copy HVE Core into your repository instead, see [Copy HVE Core Into Your Repository](../../getting-started/install.md#copy-hve-core-into-your-repository). The installer copies every component, including Security Planner and the skills and instructions it loads.
+* HVE Core installed through `hve-core` or `hve-trust-and-safety` plugins ([Install the Plugin](../../getting-started/install#install-the-plugin)), the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core), or a repository copy ([Copy HVE Core Into Your Repository](../../getting-started/install#copy-hve-core-into-your-repository)).
+* For `from-prd` mode: PRD or BRD artifacts present under `.copilot-tracking/`.
+* For `mode=tm7`: Python 3.11+ and `uv` (plus Windows with Microsoft Threat Modeling Tool 7.3.51110.1 for native visual validation).
+* For `mode=code-scanning`: PowerShell 7+ and authenticated `gh` CLI (or Bash with `jq`).
 
 ## Next Steps
 
-* [Why Security Planning?](why-security-planning) for the reasoning behind each phase.
-* [Agent Overview](agent-overview) for the architecture and state management details.
-* [Entry Modes](entry-modes) for a deep dive into From-PRD vs. capture workflows.
-* [Phase Reference](phase-reference) for phase-by-phase field and artifact details.
-* [Handoff Pipeline](handoff-pipeline) for backlog generation and RAI dispatch.
+* [Why Security Planning](why-security-planning) for the rationale behind each phase.
+* [Architecture and State Overview](agent-overview) for skill modes, guard-isolated subagents, and state management.
+* [Entry Modes](entry-modes) for `from-prd` versus `capture` workflows.
+* [Phase Reference](phase-reference) for phase-by-phase fields and state transitions.
+* [Handoff Pipeline](handoff-pipeline) for backlog generation and Responsible AI handoff.
 
-## Related Agents
+## Related Security and Supply Chain Guides
 
-* [SSSC Reviewer](sssc-reviewer) for an automated, evidence-verified supply-chain posture report in audit, diff, or plan mode.
+* [Supply Chain Security Review](sssc-reviewer) for evidence-backed posture reviews via `/supply-chain mode=posture`.
+* [VEX Capability](vex-capability) for per-CVE reachability triage and OpenVEX v0.2.0 drafting via `/supply-chain mode=vex`.
+* [Security Framework Assessor](../../reference/agents/security-assessor) and [Security Finding Verifier](../../reference/agents/security-verifier) for delegated subagent contracts.
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

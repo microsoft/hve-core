@@ -2,11 +2,9 @@
 
 Use standalone `/rpi phase=walkthrough` whenever you want to understand code, UI flows, or `.copilot-tracking/` artifacts before deciding what to change. In VS Code with a plugin installed, use `/hve-core:rpi phase=walkthrough` (for All) or `/hve-base:rpi phase=walkthrough` (for `hve-base`).
 
-Invoke it directly in chat anytime. It inspects the target first, splits it into coherent segments, and explains one segment at a time with navigable links (or delivers all segments at once when requested or running non-interactively).
+Walkthrough runs directly in chat and is never toggled as a phase on the [RPI Workflow canvas](rpi-workflow-canvas). It inspects the target first, splits it into coherent segments, and explains one segment at a time with navigable links (or delivers all segments at once when requested or running non-interactively).
 
-Walkthrough mode is read-only by default. It records a decisions-and-changes ledger
-only when you make a material decision or request a change during the
-conversation.
+Walkthrough mode is read-only by default. It records a decisions-and-changes ledger only when you make a material decision or request a change during the conversation.
 
 ## Start a Walkthrough
 
@@ -32,15 +30,11 @@ The available inputs are:
 | `detail=deep`   | Trace detailed behavior, dependencies, and design rationale                     |
 | `chat`          | Use the current conversation to refine the target and starting point            |
 
-When no target can be inferred, the skill asks what you want to explore. When
-several unrelated targets match, it asks you to choose one before continuing.
+When no target can be inferred, the skill asks what you want to explore. When several unrelated targets match, it asks you to choose one before continuing.
 
 ## Follow the Segment Loop
 
-Before the explanation begins, the walkthrough reviews the target and plans a
-sequence that follows its real structure. A code walkthrough might move from
-an entry point through control flow and key dependencies. An artifact
-walkthrough usually follows its sections in reading order.
+Before the explanation begins, the walkthrough reviews the target and plans a sequence that follows its real structure. A code walkthrough moves from an entry point through control flow and key dependencies. An artifact walkthrough follows its sections in reading order.
 
 ```mermaid
 flowchart LR
@@ -60,59 +54,44 @@ Each segment includes:
 * A heading that shows your current position
 * An explanation of what the segment does, how it connects, and why it exists
 * Inline links and a reference table pointing to the relevant files and lines
-* One or two questions that let you continue or request more depth
+* Questions that let you continue or request more depth
 
-Before the first segment, the walkthrough includes an overview diagram when the
-target has meaningful structure or flow. A later segment includes a focused
-diagram only when it clarifies relationships not already clear from the overview
-and prose.
+Before the first segment, the walkthrough includes an overview diagram when the target has meaningful structure or flow. A later segment includes a focused diagram only when it clarifies relationships not already clear from the overview and prose.
 
-The skill pauses at each segment boundary. You control the pace and can change
-the detail level during the walkthrough.
+The skill pauses at each segment boundary. You control the pace and can change the detail level during the walkthrough.
 
 ## Capture Decisions and Requested Changes
 
-An explanation alone does not create an artifact. When you make a material
-decision or request a change, the skill creates a dated ledger at:
+An explanation alone does not create an artifact. When you make a material decision or request a change, the skill creates a dated ledger at:
 
 ```text
 .copilot-tracking/walkthroughs/{{YYYY-MM-DD}}/{{task_slug}}-decisions.md
 ```
 
-The ledger keeps the request connected to the evidence that prompted it. Each
-entry is reconciled as applied now, handed off to RPI work, deferred, or
-declined. The walkthrough does not modify source files unless you explicitly
-ask it to apply the requested change now and the change is safely scoped.
+The ledger keeps the request connected to the evidence that prompted it. Each entry is reconciled as applied now, handed off to RPI work, deferred, or declined. The walkthrough does not modify source files unless you explicitly ask it to apply the requested change now and the change is safely scoped.
 
-For example, after learning how an authentication path handles expired tokens,
-you might request consistent audit logging. The walkthrough records that
-request and its disposition without interrupting the remaining explanation.
+For example, after learning how an authentication path handles expired tokens, you might request consistent audit logging. The walkthrough records that request and its disposition without interrupting the remaining explanation.
 
 ## Continue into RPI Work
 
-A walkthrough may pull in research evidence needed for an accurate explanation.
-In a standalone walkthrough, it does not automatically continue into downstream
-RPI work. At closeout, it recommends the smallest applicable `/rpi` command
-when a ledger entry was handed off or still needs further work:
+A walkthrough may pull in research evidence needed for an accurate explanation. In a standalone walkthrough, it does not automatically continue into downstream RPI work. At closeout, it recommends the smallest applicable `/rpi` command when a ledger entry was handed off or still needs further work:
 
 | Need                                                       | Recommended command    |
 |------------------------------------------------------------|------------------------|
-| A decision depends on missing evidence                     | `/rpi phase=research`  |
 | A requested change needs a durable implementation strategy | `/rpi phase=plan`      |
+| A decision depends on missing evidence                     | `/rpi phase=research`  |
 | A scoped, approved change is ready to apply                | `/rpi phase=implement` |
 | Completed work needs acceptance review                     | `/rpi phase=review`    |
 | Completed work needs subtractive simplification or rework  | `/rpi phase=refine`    |
 
-When an active RPI parent workflow owns continuation, the walkthrough returns
-the ledger and evidence to that parent instead of selecting the next command.
-When no decision or requested change needs follow-up, it closes without an RPI
-handoff.
+When an active RPI parent workflow owns continuation, the walkthrough returns the ledger and evidence to that parent instead of selecting the next command. When no decision or requested change needs follow-up, it closes without an RPI handoff.
 
 ## Next Steps
 
 * [Understanding the RPI Workflow](./): Choose the `/rpi` phase that owns your next action
 * [Using RPI Together](using-together): See how RPI lifecycle concepts connect through durable evidence
 * [Context Engineering](context-engineering): Manage conversation context across longer workflows
+* [RPI Workflow Canvas](rpi-workflow-canvas): Follow and steer a full RPI session beside the chat
 
 ---
 

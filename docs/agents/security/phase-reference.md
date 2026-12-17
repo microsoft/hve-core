@@ -1,6 +1,6 @@
 # Phase Reference
 
-Each phase of the Security Planner has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete security analysis.
+Each phase of `/security mode=planning` defines concrete inputs, outputs, state transitions, and gate behavior. This reference documents how the skill progresses through a complete security plan.
 
 ## Phase Summary
 
@@ -13,35 +13,35 @@ Each phase of the Security Planner has defined inputs, outputs, state transition
 | 5     | Backlog Generation | Work items                     | `handoffGenerated`                                   | Summary-and-advance |
 | 6     | Review & Handoff   | Summary and RAI recommendation | `raiRecommendationShown`, `raiPlannerDispatched`     | Hard gate           |
 
-Gate status for every phase is tracked under the `phaseGates` state object. Phases 1, 4, and 6 are hard gates that require explicit user confirmation before advancing; phases 2, 3, and 5 are summary-and-advance gates. Cross-cutting state fields such as `noticeLog`, `disclaimerShownAt`, and `referencesProcessed` accumulate across phases independent of the gate model.
+Gate status is recorded under `phaseGates` in `state.json`. Phases 1, 4, and 6 are hard gates requiring explicit confirmation before advancing, while Phases 2, 3, and 5 are summary-and-advance gates. Cross-cutting fields (`noticeLog`, `disclaimerShownAt`, `referencesProcessed`) accumulate across every phase.
 
 ## Phase 1: Project Scoping
 
 ### Purpose
 
-Capture the project's purpose, technology stack, deployment model, data classification, and compliance requirements. Detect AI/ML components that trigger downstream RAI assessment.
+Capture the project's purpose, technology stack, deployment model, data classification, and compliance targets, and detect AI or ML components that warrant a downstream Responsible AI plan.
 
 ### Inputs
 
-* User responses to scoping questions (capture mode).
-* PRD/BRD artifacts from `.copilot-tracking/prd-sessions/` and `.copilot-tracking/brd-sessions/` (From-PRD mode).
+* User responses to scoping questions (`capture` mode).
+* PRD or BRD artifacts under `.copilot-tracking/prd-sessions/` and `.copilot-tracking/brd-sessions/` (`from-prd` mode).
 
 ### Process
 
-The agent asks 3-5 questions per turn covering:
+The workflow asks 3 to 5 questions per turn covering:
 
 * Project purpose and business context.
 * Technology stack and programming languages.
 * Deployment model (cloud, on-premises, hybrid).
 * Data classification and sensitivity levels.
 * Compliance and regulatory requirements.
-* AI/ML component identification.
+* AI and ML component identification.
 
 ### Outputs
 
-* Completed scope definition in the plan file.
-* Project context stored in the `context` state object (`techStack`, `deploymentModel`, `dataClassification`, `complianceTargets`).
-* AI/ML detection results stored in state (`raiEnabled`, `raiScope`, `raiTier`, `aiComponents`).
+* Completed scope definition in the security plan Markdown file.
+* Project context stored under `context` (`techStack`, `deploymentModel`, `dataClassification`, `complianceTargets`).
+* AI and ML detection results stored in state (`raiEnabled`, `raiScope`, `raiTier`, `aiComponents`).
 
 ### State Transitions
 
@@ -72,11 +72,11 @@ Classify all application components into operational buckets with a cross-cuttin
 | Web / UI / Reporting  | Frontend apps, APIs, dashboards, reporting             |
 | Identity / Auth       | Authentication, authorization, secrets management      |
 
-The **GS (cross-cutting)** overlay captures concerns that span multiple buckets, such as logging, encryption at rest, and network segmentation.
+The cross-cutting `GS` overlay captures shared controls spanning multiple buckets, such as audit logging, encryption at rest, and network segmentation.
 
 ### Process
 
-The agent walks through each bucket, asking which components belong to it, and identifies cross-cutting concerns. Components can belong to multiple buckets.
+The workflow walks through each bucket to map components and cross-cutting controls. Components can appear in multiple buckets.
 
 ### State Transitions
 
@@ -89,17 +89,17 @@ The agent walks through each bucket, asking which components belong to it, and i
 
 ### Purpose
 
-Map each operational bucket to the relevant controls from OWASP Top 10, NIST 800-53, and CIS Benchmarks.
+Map each operational bucket to applicable controls from OWASP Top 10, NIST SP 800-53, and CIS Benchmarks.
 
 ### Frameworks
 
-| Framework      | Scope                           | Usage                              |
-|----------------|---------------------------------|------------------------------------|
-| OWASP Top 10   | Web application risks           | Mapped to Web/UI and Data buckets  |
-| NIST 800-53    | Comprehensive security controls | Mapped across all buckets          |
-| CIS Benchmarks | Configuration baselines         | Mapped to Infrastructure and Build |
+| Framework      | Scope                         | Usage                              |
+|----------------|-------------------------------|------------------------------------|
+| OWASP Top 10   | Web application risks         | Mapped to Web/UI and Data buckets  |
+| NIST SP 800-53 | Security and privacy controls | Mapped across all buckets          |
+| CIS Benchmarks | Configuration baselines       | Mapped to Infrastructure and Build |
 
-The agent activates `rpi-research` to perform WAF (Well-Architected Framework) and CAF (Cloud Adoption Framework) runtime lookups when cloud-hosted components are in scope.
+When cloud-hosted components are in scope, the workflow activates `/rpi phase=research` for Well-Architected Framework (WAF) and Cloud Adoption Framework (CAF) runtime lookups.
 
 ### State Transitions
 
@@ -112,7 +112,7 @@ The agent activates `rpi-research` to perform WAF (Well-Architected Framework) a
 
 ### Purpose
 
-Perform STRIDE-based threat modeling per bucket, generating a structured threat catalog.
+Perform STRIDE threat modeling per bucket, producing a structured threat catalog.
 
 ### STRIDE Categories
 
@@ -129,19 +129,19 @@ Perform STRIDE-based threat modeling per bucket, generating a structured threat 
 
 ### Threat Identification Format
 
-Each threat receives a unique identifier in the format `T-{BUCKET}-{NNN}`, where `BUCKET` is the operational bucket abbreviation and `NNN` is a sequential number.
+Each threat receives a unique identifier in `T-{BUCKET}-{NNN}` format, where `BUCKET` identifies the operational bucket and `NNN` is sequential.
 
 ### Severity Rating
 
-Threats are rated using a likelihood-impact matrix:
+Threats use a likelihood-impact matrix:
 
-| Likelihood × Impact | Result   |
+| Likelihood x Impact | Result   |
 |---------------------|----------|
-| High × High         | Critical |
-| High × Medium       | High     |
-| Medium × High       | High     |
-| Medium × Medium     | Medium   |
-| Low × any           | Low      |
+| High x High         | Critical |
+| High x Medium       | High     |
+| Medium x High       | High     |
+| Medium x Medium     | Medium   |
+| Low x any           | Low      |
 
 ### State Transitions
 
@@ -154,7 +154,7 @@ Threats are rated using a likelihood-impact matrix:
 
 ### Purpose
 
-Convert identified threats into actionable backlog items with acceptance criteria and autonomy tier assignments.
+Convert identified threats into actionable backlog items with acceptance criteria and autonomy tier assignments ready for `/backlog mode=execute`.
 
 ### Work Item Formats
 
@@ -167,7 +167,7 @@ Convert identified threats into actionable backlog items with acceptance criteri
 
 | Tier    | Human involvement          | Typical use                             |
 |---------|----------------------------|-----------------------------------------|
-| Full    | None required              | Low-risk configuration changes          |
+| Full    | Pre-approves batch run     | Low-risk configuration changes          |
 | Partial | Review and approve         | Default for most security remediations  |
 | Manual  | Human plans and implements | Architectural changes, policy decisions |
 
@@ -182,26 +182,26 @@ Convert identified threats into actionable backlog items with acceptance criteri
 
 ### Purpose
 
-Validate the complete analysis, present a summary, and recommend RAI Planner follow-up when AI/ML components are in scope.
+Validate the complete analysis, present a summary, and recommend `/responsible-ai mode=planning` when AI or ML components are in scope.
 
 ### Review Checklist
 
-The agent validates:
+Validation confirms:
 
 * All operational buckets have been classified.
-* Standards are mapped for each bucket.
-* Threats exist for each bucket with severity ratings.
-* Backlog items are linked to their source threats.
-* AI/ML components (if detected) have been flagged for RAI assessment.
+* Standards are mapped for every in-scope bucket.
+* Threats exist per bucket with severity ratings.
+* Backlog items link back to source threats.
+* AI and ML components (when detected) are flagged for Responsible AI assessment.
 
-### RAI Dispatch
+### Responsible AI Recommendation
 
-When `raiEnabled` is `true`, the agent:
+When `raiEnabled` is `true`, Phase 6:
 
-1. Names the RAI Planner as the target agent.
-2. Suggests the `from-security-plan` entry mode and sets `securityPlanRef` to the Security Planner `state.json`.
+1. Recommends invoking `/responsible-ai mode=planning` in `from-security-plan` mode.
+2. Sets `securityPlanRef` to the Security Planner `state.json`.
 3. Sets `raiRecommendationShown` to `true` after presenting the recommendation.
-4. Sets `raiPlannerDispatched` to `true` only once the user actually starts the RAI Planner handoff.
+4. Sets `raiPlannerDispatched` to `true` only once you actually launch the Responsible AI follow-up.
 
 ### State Transitions
 
@@ -210,6 +210,8 @@ When `raiEnabled` is `true`, the agent:
 | `currentPhase`           | 6       | 6                                               |
 | `raiRecommendationShown` | `false` | `true`                                          |
 | `raiPlannerDispatched`   | `false` | `true` (only after the user starts the handoff) |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

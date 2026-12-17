@@ -1,6 +1,6 @@
 # Data Scientist Guide
 
-This guide is for you if you analyze data, build Jupyter notebooks, create dashboards, define data catalogs, design AI evaluations, or develop analytics pipelines. Data scientists use consolidated HVE Core skills spanning data exploration, DataOps pipelines, AI evaluation, and Python `uv` workflows.
+This guide is for you if you analyze data, build Jupyter notebooks, create dashboards, define data catalogs, design AI evaluations, or develop analytics pipelines. Data scientists use consolidated HVE Core skills spanning data exploration, DataOps pipelines, AI evaluation, and Plan-first delivery.
 
 ## Recommended Installation
 
@@ -15,8 +15,9 @@ This guide is for you if you analyze data, build Jupyter notebooks, create dashb
 2. Frames ML problem classes, feasibility studies, and Minimum Viable Experiments with `/data-science`
 3. Builds and validates `DS_CATALOG_V1` data catalogs, Bronze/Silver/Gold DataOps pipelines, and synthetic datasets with `/data-engineering`
 4. Designs and validates AI evaluation datasets and metrics with `/ai-evaluation`
-5. Supports research and planning workflows for complex analytics pipelines with `/rpi`
-6. Applies modern Python and `uv` virtual environment standards automatically to `.py` and `.ipynb` files
+5. Coordinates Plan-first planning, optional research, implementation, and review for analytics pipelines with `/rpi`
+
+HVE Core does not ship automatic Python or Jupyter notebook coding-standard instructions. Add repository-owned Python and `uv` rules under `.github/instructions/` (alongside `pyproject.toml` and `ruff` configuration) when your team enforces local coding standards.
 
 ## Your Lifecycle Stages
 

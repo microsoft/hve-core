@@ -1,134 +1,82 @@
 # Context Engineering: Why AI Context Management Matters
 
-You begin a long RPI lifecycle with `/rpi phase=full` to add a feature. The research-readiness assessment reuses adequate evidence or activates research for a demonstrated gap. Planning, implementation, and review then leave durable task evidence. In the same conversation, you ask for a second feature: "Now add input validation to the API endpoint."
+You finish a long `/rpi phase=full` run for one feature. Planning, implementation, and review leave durable artifacts on disk. In the same conversation, you ask for a second feature: "Now add input validation to the API endpoint."
 
-The conversation jumps straight to writing code without reassessing whether the new task has adequate evidence, an approved plan, or a decision-critical gap. The output compiles. Tests pass. Yet the validation logic misses three edge cases, ignores the validation patterns already established in your codebase, and introduces a naming convention that contradicts every other validator in the project.
+The conversation jumps straight to writing code without planning or checking existing validators. The output compiles and tests pass, yet it misses edge cases and contradicts the validation naming convention used everywhere else in the repository.
 
-This failure stems from what the model sees in its active context window.
+This failure stems from what occupies the model's active context window.
 
-## The Root Cause: LLM Recency Bias
+## LLM Recency Bias and Token Budgets
 
-Large language models process conversations as sequences of tokens with limited attention. Every message you send and every response you receive becomes part of that sequence, competing for the model's focus.
+Large language models process conversations as token sequences with finite attention. Every prompt, file read, tool output, and response competes for focus.
 
-At the start of a conversation, system prompt instructions occupy roughly 3K tokens. The model follows them closely because they represent most of what it can see. After a long RPI lifecycle, a conversation can grow to 50K, 100K, or even 200K tokens of implementation output, file contents, tool results, and validation logs.
-
-Those 3K tokens of instructions now compete against 50K+ tokens of recent implementation context. The model does not forget the instructions. It deprioritizes them because more recent tokens receive disproportionate attention weight.
-
-The result is predictable. After completing implementation work, the dominant pattern in the conversation can become "implement and validate." When you make a new request, the model may pattern-match to that behavior rather than reassessing research readiness, planning evidence, and the next responsible lifecycle concept.
+* System prompt instructions typically occupy a few thousand tokens. In a fresh session, they represent a large share of the context window.
+* After a long implementation loop, accumulated diffs, logs, and file contents can grow to 50K to 200K tokens.
+* Recent tokens receive disproportionate attention weight. When the tail of a conversation is filled with code edits and test runs, the model pattern-matches to "implement and validate" instead of starting in Plan and checking for unknowns.
 
 > [!WARNING]
-> A concrete failure sequence:
+> Common degradation sequence:
 >
-> 1. A long lifecycle creates plan, implementation, and review evidence for one task.
-> 2. The conversation grows to 50K+ tokens with implementation output, file contents, and tool results.
-> 3. A new task jumps directly to implementation without a readiness assessment, producing shallow output that misses edge cases.
+> 1. One lifecycle fills the conversation with implementation diffs, file reads, and test logs.
+> 2. A new request arrives in the same chat.
+> 3. Recency bias skips planning and local convention checks, producing shallow code that misses edge cases.
 
-## What Context Engineering Is
+## Choosing Between `/clear`, `/compact`, and a New Chat
 
-Context engineering is the practice of deliberately managing what information an AI model can see when processing a request. Instead of treating the conversation as a growing log that the model will sort out, you treat context as a finite resource that requires active management.
+`/rpi` stores canonical state on disk under `.copilot-tracking/`, so you do not need chat history to retain decisions, plans, or progress. Reset or shrink context deliberately:
 
-These concepts define the discipline:
+| Command or action   | Effect                            | Use when                                                            |
+|---------------------|-----------------------------------|---------------------------------------------------------------------|
+| `/clear`            | Removes all conversation history  | Switching tasks, changing phases, or recovering from drift          |
+| `/compact`          | Summarizes history to cut tokens  | Mid-phase when you need continuity without carrying raw tool output |
+| New chat            | Opens a separate clean session    | Starting unrelated work or running a phase in fresh isolation       |
+| Reference artifacts | Loads only selected files on disk | Resuming an existing RPI task after a reset                         |
 
-* Context window: the total token capacity a model considers when generating a response. Current models range from 128K to 200K tokens, and performance degrades well before the limit.
-* Token budget: how those tokens distribute between system prompt instructions, conversation history, and tool outputs. A 200K context window does not mean 200K tokens of useful capacity. System prompts, conversation scaffolding, and tool metadata all consume tokens before your actual content arrives.
-* Conversation length degradation: instruction adherence drops as conversations grow. A 3K system prompt that dominates a 10K conversation (30% of tokens) becomes background noise in a 200K conversation (1.5% of tokens).
-* Deliberate input control: managing what files, instructions, and prior outputs enter each turn so the model focuses on current requirements rather than stale history.
+You run `/compact` yourself in chat. When stale tool output outweighs useful state, a phase's closing Next Steps section suggests running `/compact` and names the state and artifact paths to keep. Keep in mind that `/compact` summarizes history and can drop subtle details. For cross-session persistence or phase transitions, rely on the durable files in `.copilot-tracking/`.
 
-## Why /clear Works
+## Restoring Context From Durable Artifacts
 
-`/clear` removes competing signals:
+After `/clear` or in a new chat, bring only the needed task evidence back into view:
 
-* It eliminates the 50K to 200K tokens of accumulated implementation context that cause recency bias.
-* It restores the token ratio so that system prompt instructions receive more attention again.
-* A new lifecycle phase or task can begin from a cleaner context when that helps the work.
-* Artifacts carry context through files on disk, not through chat history.
+* Name the artifact path directly so Copilot reads the exact record.
+* With `/rpi phase=full` (or `/hve-core:rpi phase=full` and `/hve-base:rpi phase=full` in VS Code), pass the task slug. The skill matches it against `.copilot-tracking/rpi-sessions/` and resumes from the recorded phase and artifact pointers.
 
-Starting a new chat achieves the same result through a different mechanism. Both approaches reset the token ratio. `/clear` keeps you in the same editor window. A new chat creates a fresh session. Use either when a long lifecycle has accumulated context, when changing tasks, or when the current conversation no longer supports the next action.
-
-## Restoring Context After /clear
-
-`/clear` removes chat history, while durable artifacts remain on disk in `.copilot-tracking/` (gitignored). Bring the relevant task evidence back into view by naming it in your message:
-
-* Reference the artifact's file path so Copilot knows where to look.
-* With `/rpi phase=full` (or `/hve-core:rpi phase=full` / `/hve-base:rpi phase=full` in VS Code), you can name the task slug instead. The skill matches it against the session state under `.copilot-tracking/rpi-sessions/` and continues from the recorded phase and artifact pointers.
-
-### What to Open at Each Transition
-
-| Transition or resumption point | Open or Reference                                                                                                                                  |
+| Transition or resumption point | Files to reference                                                                                                                                 |
 |--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Research, when it runs → Plan  | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                                                                              |
-| Plan → Implement               | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md` and `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` |
-| Implement → Review             | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md` with the task-centered plan and critique                                       |
-| Review → Follow-up             | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`                                                                            |
+| Optional Research -> Plan      | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                                                                              |
+| Plan -> Implement              | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md` and `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` |
+| Implement -> Review            | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md` with the plan and critique                                                     |
+| Review -> Follow-up            | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md` (and `-refinement.md` when Refine ran)                                     |
 
-When resuming a plan, navigate by the stable task ID, `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers such as `<!-- rpi:phase id=P01 -->` or `<!-- rpi:task id=P01-T01 -->`.
+Navigate plans by stable `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers such as `<!-- rpi:phase id=P01 -->` or `<!-- rpi:task id=P01-T01 -->`. When multiple artifact sets exist, cite the exact path so the resumed session uses the intended task identity.
 
-When multiple artifact sets exist, reference the relevant file's path explicitly so the resumed work uses the intended task identity.
-
-> [!TIP]
-> For longer workflows spanning multiple sessions, resume from the dated RPI artifacts and stable task identifiers. These files preserve evidence and progress without relying on chat history.
-
-## The /compact Alternative
-
-`/compact` takes a different approach. Instead of removing conversation history entirely, it summarizes the history into a condensed form that preserves key context while reducing the token count.
-
-You run `/compact` yourself by typing it in chat. The `/rpi` skill tells you when it helps: if stale tool output or finished-phase detail outweighs the useful context, a phase's closing Next Steps section asks you to run `/compact` before the next `/rpi` command and names the state and artifact pointers to keep.
-
-When to use `/compact`:
-
-* Mid-phase, when a conversation grows long while you need to continue the current task
-* When you want to retain awareness of prior decisions without carrying the full token weight
-
-When to use `/clear` instead:
-
-* When changing lifecycle phases and a fresh context will improve the next action
-* When switching to a different task entirely
-* When output quality has visibly degraded
-
-For session persistence, resume from the dated RPI artifacts rather than relying on `/compact`. Reference only the files needed for the next action so the fresh context stays focused.
-
-The tradeoff is precision. `/compact` summaries lose detail because the model decides what to keep and what to discard. Critical nuances from earlier in the conversation may not survive summarization.
-
-| Command or action   | Effect                             | Use when                             |
-|---------------------|------------------------------------|--------------------------------------|
-| `/clear`            | Removes all conversation history   | Changing phases, switching tasks     |
-| `/compact`          | Summarizes history, reduces tokens | Mid-phase, conversation growing long |
-| New chat            | Starts with a fresh context        | Starting unrelated work              |
-| Reference artifacts | Restores selected durable evidence | Resuming an existing RPI task        |
-
-## Long-Lifecycle Context
-
-`/rpi phase=full` coordinates phases across a long task, while preserving research readiness as a conditional decision: adequate evidence is reused, and a demonstrated gap activates research. A context reset preserves those decisions and lets you resume the next responsible action from the durable artifact set.
-
-Use `/clear` or `/compact` when the conversation has accumulated irrelevant detail, then reference the stable task ID and the plan, critique, changes, or review record that establishes the next action.
+Note that Critique (`phase=critique`), Review (`phase=review`), and Review-phase Refine (`phase=refine`) already run in fresh isolated subagents by default so they never inherit implementation reasoning even within an active session.
 
 ## Recognizing Context Degradation
 
-Context degradation produces observable symptoms. Catching them early prevents wasted effort.
+Reset or compact context when you notice these symptoms:
 
-* Copilot skips a readiness assessment and jumps from your request directly to writing code without checking available evidence, planning, or decisions.
-* Copilot ignores explicit instructions from its system prompt. Evidence, formatting, or convention requirements disappear from the output.
-* Output quality drops. Analysis becomes shallow, edge cases go unaddressed, and responses repeat earlier patterns instead of investigating alternatives.
-* Copilot echoes earlier conversation patterns. Instead of following new instructions for a new task, it reproduces the structure and approach of the previous task.
+* Copilot skips planning or decision checks and jumps directly to editing code.
+* Formatting, evidence, or repository conventions from system instructions stop appearing in output.
+* Analysis turns shallow, edge cases go unchecked, or answers echo the structure of an earlier unrelated task.
 
 ## Common Pitfalls
 
-| Pitfall                                              | What Happens                                        | Solution                                                      |
-|------------------------------------------------------|-----------------------------------------------------|---------------------------------------------------------------|
-| Reusing a long lifecycle conversation for a new task | Recency bias bypasses readiness and evidence checks | Reset context, then begin from the new task's evidence        |
-| Long accumulated sessions                            | Token budget is consumed by history                 | Use `/compact` or start a new chat                            |
-| Mixing unrelated tasks                               | Cross-contamination between task contexts           | Use `/clear` and resume from the relevant durable artifacts   |
-| Ignoring degradation signs                           | Progressively worse output quality                  | Recognize the signs and reset or compact context deliberately |
+| Pitfall                                    | What happens                                     | Remedy                                                       |
+|--------------------------------------------|--------------------------------------------------|--------------------------------------------------------------|
+| Reusing a completed session for a new task | Recency bias skips planning and local inspection | Run `/clear` or open a new chat before starting the new task |
+| Carrying raw logs across phases            | Token budget fills with stale tool output        | Run `/compact` mid-phase or `/clear` at the phase boundary   |
+| Mixing unrelated tasks in one conversation | Requirements and conventions bleed across tasks  | Separate tasks by chat and resume from `.copilot-tracking/`  |
 
 ## Next Steps
 
-* [Why RPI?](why-rpi): the rationale behind phase separation
-* [RPI Overview](./): complete workflow guide
-* [Using RPI Together](using-together): the full lifecycle walkthrough and `/rpi phase=full` modes
+* [Why the RPI Workflow Works](why-rpi): Rationale for phase boundaries and fresh-context review
+* [RPI Overview](./): Core phases, optional levers, and entry modes
+* [Using RPI Together](using-together): Full Plan-first lifecycle walkthrough and `/rpi phase=full` modes
 
 ---
 
 <!-- markdownlint-disable MD036 -->
-_🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
-then carefully refined by our team of discerning human reviewers._
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
 <!-- markdownlint-enable MD036 -->

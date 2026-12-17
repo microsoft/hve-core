@@ -1,71 +1,71 @@
-# Why SSSC Planning?
+# Why SSSC Planning
 
-Supply chain security assessment often follows a brittle pattern. Teams either run the OpenSSF Scorecard CLI once and react to whatever score it returns, or they rely on senior engineers who carry the adoption roadmap in their heads. Both approaches break down as repositories grow, teams onboard new members, and compliance targets shift.
+Supply chain security often stalls when teams run OpenSSF Scorecard once and react to raw numbers or rely on an informal roadmap carried by one maintainer. As repositories grow, dependencies shift, and compliance targets rise, ad-hoc posture work loses continuity.
 
-The SSSC Planner exists to close that gap. It provides a repeatable structure that inventories existing capabilities, maps them to industry standards, identifies gaps with concrete adoption paths, and produces work items that are specific enough to act on.
+`/supply-chain mode=planning` gives teams a repeatable path from capability inventory through standards mapping, adoption categorization, and backlog handoff.
 
-## The Core Insight
+## Adoption Paths Over Raw Scores
 
-Most supply chain security gaps do not come from missing awareness. They come from missing adoption paths. A team knows that dependency pinning matters, but without a structured workflow that classifies the gap, identifies the reusable workflow to adopt, and sizes the effort, the improvement stalls.
+Most supply chain gaps persist because adoption steps stay vague rather than because teams lack awareness. Engineers know dependency pinning and build provenance matter, yet progress slows until each gap names a concrete reusable workflow, configuration change, or new capability with clear effort sizing.
 
-The SSSC Planner makes the process explicit: every repository gets the same [capability inventory](phase-reference#capability-inventory), the same [OpenSSF Scorecard mapping](phase-reference#openssf-scorecard), and the same [adoption framework](phase-reference#adoption-categories).
+`/supply-chain mode=planning` applies the same [capability inventory](phase-reference#capability-inventory), [OpenSSF Scorecard mapping](phase-reference#openssf-scorecard), and [adoption categories](phase-reference#adoption-categories) across every repository.
 
-## How Each Phase Helps
+## How Each Phase Contributes
 
 ### Phase 1: Project Scoping
 
-Scoping forces the team to articulate the target repository's technology stack, package managers, CI platform, and release strategy before any assessment begins. This prevents the common failure mode of running a Scorecard check without understanding what the repository actually builds or deploys.
+Scoping captures the repository's languages, package managers, CI platform, and release model up front so downstream checks reflect how artifacts are actually built and shipped.
 
 ### Phase 2: Supply Chain Assessment
 
-Inventorying capabilities across hve-core and physical-ai-toolchain ensures that no existing security tool is overlooked. Source classification (hve-core unique, PAT unique, shared) prevents teams from building what already exists.
+Inventorying capabilities across hve-core and physical-ai-toolchain patterns highlights existing workflows teams can reuse instead of rebuilding controls from scratch.
 
 ### Phase 3: Standards Mapping
 
-Mapping capabilities to OpenSSF Scorecard checks, SLSA Build levels, Best Practices Badge criteria, Sigstore maturity, and SBOM standards anchors the analysis in established frameworks. This gives reviewers and auditors a shared vocabulary and reduces the risk of reinventing guidance that already exists.
+Mapping capabilities to OpenSSF Scorecard, SLSA Build levels, Best Practices Badge criteria, Sigstore maturity, and SBOM standards gives engineering and security reviewers a shared vocabulary.
 
 ### Phase 4: Gap Analysis
 
-Classifying each gap by adoption category (reusable workflow, workflow copy/modify, workflow + script, platform configuration, new capability, N/A) with T-shirt effort sizing turns abstract gaps into concrete adoption steps. Prioritization by Scorecard risk level ensures Critical gaps are addressed first.
+Classifying every gap by adoption category (reusable workflow, workflow copy/modify, reusable workflow + script, platform configuration, new capability, or N/A) alongside T-shirt effort turns abstract audit findings into concrete work. Sorting by Scorecard risk ensures Critical gaps move first.
 
 ### Phase 5: Backlog Generation
 
-Converting gaps into backlog items with adoption steps and acceptance criteria closes the loop between analysis and action. Priority derivation from risk level (Critical → P1, High → P2, Medium → P3, Low → P4) and dual-platform support (ADO + GitHub) ensure items are ready for immediate triage.
+Translating gaps into Azure DevOps or GitHub work items with adoption steps, acceptance criteria, and risk-derived priorities (Critical -> P1, High -> P2, Medium -> P3, Low -> P4) prepares them directly for `/backlog mode=execute`.
 
 ### Phase 6: Review and Handoff
 
-The review phase validates completeness, generates Scorecard improvement projections (current vs. projected score per check), SLSA level assessment, and Badge readiness evaluation. These projections give stakeholders a clear picture of the return on investment before any work begins.
+Projections for Scorecard checks, SLSA Build level, and Best Practices Badge readiness show stakeholders expected outcomes before implementation begins.
 
 ## Quality Comparison
 
-| Dimension              | Manual Scorecard Review            | SSSC Planner                                               |
+| Dimension              | Manual Scorecard Review            | `/supply-chain mode=planning`                              |
 |------------------------|------------------------------------|------------------------------------------------------------|
 | Coverage consistency   | Varies by who runs the CLI         | Same capability inventory every time                       |
-| Standards traceability | Scorecard score only               | Scorecard, SLSA, Badge, Sigstore, SBOM mapped per check    |
+| Standards traceability | Scorecard score only               | Scorecard, SLSA, Badge, Sigstore, and SBOM mapped together |
 | Gap identification     | Score-based without adoption paths | Standardized adoption categories with effort sizing        |
 | Backlog quality        | Generic "improve score" items      | Specific items with adoption steps and acceptance criteria |
-| Knowledge transfer     | Lost when engineers leave          | Captured in plan artifacts and state files                 |
-| Improvement projection | Not available                      | Per-check Scorecard projections, SLSA and Badge readiness  |
+| Knowledge transfer     | Lost when maintainers rotate       | Captured in `sssc-plan.md` and `state.json`                |
+| Improvement projection | Unavailable                        | Per-check Scorecard projections plus SLSA and Badge status |
 
-## Learning Curve
+## Incremental Adoption
 
-Adoption does not need to be all-or-nothing. Teams can scale up incrementally:
+Teams can adopt SSSC planning step by step:
 
-1. **Start with Capture mode** on a single repository to see the full planning flow.
-2. **Switch to From-PRD or From-BRD mode** once requirement artifacts are routinely available.
-3. **Use From-Security-Plan mode** to extend an existing security analysis with supply chain coverage.
-4. **Adjust autonomy tiers** to match your team's comfort level with agent-generated work items.
+1. Start with `capture` mode on one active repository to see the complete flow.
+2. Adopt `from-prd` or `from-brd` mode when upstream `/requirements` artifacts exist.
+3. Use `from-security-plan` mode to extend an existing `/security mode=planning` baseline with supply chain controls.
+4. Adjust autonomy tiers before running `/backlog mode=execute` to match your team's review process.
 
-## Choosing Your Approach
+## Choosing an Entry Mode
 
-The right entry mode depends on what artifacts already exist and how much context the agent needs to gather.
+| Starting point                 | Recommended mode     | Reason                                            |
+|--------------------------------|----------------------|---------------------------------------------------|
+| PRD available                  | `from-prd`           | Seeds Phase 1 from existing product requirements  |
+| BRD available                  | `from-brd`           | Seeds Phase 1 from existing business requirements |
+| Completed security plan exists | `from-security-plan` | Inherits scope from Security Planner `state.json` |
+| No formal requirements         | `capture`            | Gathers scope through structured interview        |
 
-| Starting point                 | Recommended mode   | Reason                                            |
-|--------------------------------|--------------------|---------------------------------------------------|
-| PRD available                  | From-PRD           | Seeds Phase 1 from existing product requirements  |
-| BRD available                  | From-BRD           | Seeds Phase 1 from existing business requirements |
-| Completed security plan exists | From-Security-Plan | Inherits scope from Security Planner state file   |
-| No formal requirements         | Capture            | Gathers scope through structured interview        |
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -1,6 +1,6 @@
 # New Contributor Guide
 
-This guide helps you get started with HVE Core from your first install through independent, AI-assisted engineering. Follow the four milestones below to build fluency with HVE Core's consolidated skills and workflows.
+This guide helps you get started with HVE Core from your first install through independent, AI-assisted engineering. Follow the onboarding milestones below to build fluency with HVE Core's consolidated skills and workflows.
 
 ## Recommended Installation
 
@@ -19,22 +19,22 @@ This guide helps you get started with HVE Core from your first install through i
 
 1. Provides guided workflows that structure your first contributions
 2. Teaches AI-assisted engineering patterns through progressive exposure
-3. Offers `/rpi` for research, planning, implementation, review, and walkthroughs at every experience level
+3. Offers Plan-first `/rpi` for planning, optional research, implementation, review, and walkthroughs at every experience level
 4. Preserves workflow state in durable `.copilot-tracking/` artifacts so work can resume across sessions
 5. Applies workflow, Markdown, and repository-owned instructions automatically so you follow project conventions from the start
 
 ## Your Onboarding Path
 
-Progress through four milestones at your own pace. Each milestone builds on the previous one and introduces new skills and workflows.
+Progress through these milestones at your own pace. Each milestone builds on the previous one and introduces additional skills and workflows.
 
 ### Milestone 1: Setup and Exploration
 
 Install HVE Core and run your first skill invocation.
 
 1. Follow the [installation guide](../../getting-started/install) to set up your development environment.
-2. Install the [HVE Core plugin](../../getting-started/methods/cli-plugins), the recommended method. It carries every core skill, instruction, guard-isolated subagent, and canvas, working across VS Code and Copilot CLI.
-3. Open a chat and invoke `/rpi` (`/hve-core:rpi` or `/hve-base:rpi` in VS Code) to verify responsiveness.
-4. Run `/rpi phase=research` against a file or concept in the codebase to see evidence-focused research output. In VS Code with All installed, the command is `/hve-core:rpi phase=research` (or `/hve-base:rpi phase=research` with `hve-base`).
+2. Install the [HVE Core plugin](../../getting-started/methods/cli-plugins). It carries every core skill, instruction, guard-isolated subagent, and canvas, working across VS Code, GitHub Copilot app, and Copilot CLI.
+3. Open a chat and complete [First Interaction](../../getting-started/#first-interaction) with `/rpi` (`/hve-core:rpi` or `/hve-base:rpi` in VS Code) to verify responsiveness.
+4. Run `/rpi phase=plan` on a small task (or `/rpi phase=walkthrough` to explore an unfamiliar file). In VS Code with All installed, add the plugin prefix: `/hve-core:rpi phase=plan` (or `/hve-base:rpi phase=plan` with `hve-base`).
 
 Start with single-phase `/rpi phase=<phase>` runs so you can inspect each artifact, then move to `/rpi phase=full` as you gain confidence.
 
@@ -42,14 +42,13 @@ Checkpoint: You can invoke HVE Core skills, inspect their output, and understand
 
 ### Milestone 2: Guided Workflow
 
-Complete a full research-plan-implement-review cycle step by step.
+Complete a Plan-Implement-Review cycle step by step.
 
 1. Pick a small, well-defined task (a bug fix or documentation update works well).
-2. Research the task with `/rpi phase=research` when the available evidence has a demonstrated gap.
-3. Plan the implementation with `/rpi phase=plan` to create a structured approach.
-4. Implement the approved work with `/rpi phase=implement` following the plan.
-5. Review your changes with `/rpi phase=review` (or `/code-review` for standalone diff review) before committing.
-6. Commit using `/git-workflow mode=commit` for a Conventional Commits message.
+2. Plan the implementation with `/rpi phase=plan` (and run optional `/rpi phase=research` only if genuine unknowns arise).
+3. Implement the approved work with `/rpi phase=implement` following the plan.
+4. Review your changes in fresh context with `/rpi phase=review` (or `/code-review` for standalone diff review) before committing.
+5. Commit using `/git-workflow mode=commit` for a Conventional Commits message.
 
 Checkpoint: You have completed one full RPI cycle and understand how phases connect.
 
@@ -60,7 +59,7 @@ Use skills selectively and combine workflows for larger tasks.
 1. Use `/rpi phase=full` for end-to-end coordination on a multi-file change, with the optional RPI Workflow canvas (`hve-core-rpi-workflow`).
 2. Explore additional skills from the [Engineer Guide](engineer) or your role guide.
 3. Explore the complete plugin inventory, or invoke `/hve-setup` to configure repository adoption or MCP servers (see the [Role Overview](./#role-overview)).
-4. Resume longer workflows from their dated research, task-centered plan, changes, and review artifacts.
+4. Resume longer workflows from their dated task-centered plan, optional research, changes, and review artifacts.
 
 Checkpoint: You choose which skills and phases to run based on task needs.
 
@@ -78,17 +77,17 @@ Checkpoint: You use HVE Core skills consistently, customize workflows, and help 
 ## Starter Prompts
 
 ```text
-/rpi phase=research Research how error handling works in this codebase. Look at
-exception hierarchies in src/errors/, how validation errors propagate from API
-handlers to responses, and logging patterns including structured logging and
-correlation IDs.
-```
-
-```text
 /rpi phase=plan Plan the implementation for adding CSV export to the reporting
 API. The endpoint should accept date range parameters, stream results for large
 datasets, and follow existing response format patterns in
 src/api/handlers/reports.py.
+```
+
+```text
+/rpi phase=research Research how error handling works in this codebase. Look at
+exception hierarchies in src/errors/, how validation errors propagate from API
+handlers to responses, and logging patterns including structured logging and
+correlation IDs.
 ```
 
 ```text
@@ -99,7 +98,7 @@ under each Pxx-Txx item. Run tests after each component.
 
 ```text
 /rpi phase=review Review my implementation. Check for error handling gaps,
-verify correctness against the plan, and validate compliance with coding
+verify correctness against the plan, and validate compliance with repository
 standards.
 ```
 
@@ -126,10 +125,10 @@ validator.
 
 | Skill          | How to Invoke                          | Purpose                                     | When to Use  |
 |----------------|----------------------------------------|---------------------------------------------|--------------|
-| `rpi`          | `/rpi phase=research`                  | Codebase and context research               | Milestone 1+ |
-| `rpi`          | `/rpi phase=plan`                      | Structured implementation planning          | Milestone 2+ |
+| `rpi`          | `/rpi phase=plan`                      | Structured implementation planning          | Milestone 1+ |
+| `rpi`          | `/rpi phase=research`                  | Optional investigation for genuine unknowns | Milestone 1+ |
 | `rpi`          | `/rpi phase=implement`                 | Evidence-led implementation                 | Milestone 2+ |
-| `rpi`          | `/rpi phase=review`                    | Implementation review and outcome routing   | Milestone 2+ |
+| `rpi`          | `/rpi phase=review`                    | Fresh-context acceptance review and routing | Milestone 2+ |
 | `rpi`          | `/rpi phase=full`                      | Full RPI lifecycle coordination             | Milestone 3+ |
 | `code-review`  | `/code-review`                         | Standalone PR, branch, or local diff review | Milestone 2+ |
 | `git-workflow` | `/git-workflow mode=commit\|pr-github` | Conventional commits and pull requests      | Milestone 2+ |
@@ -146,7 +145,7 @@ validator.
 
 ## Related Roles
 
-* New Contributor to Engineer: After completing all four milestones, you have the skills and tooling fluency described in the [Engineer Guide](engineer). Transition to that guide for advanced engineering workflows.
+* New Contributor to Engineer: After completing these onboarding milestones, you have the skills and tooling fluency described in the [Engineer Guide](engineer). Transition to that guide for advanced engineering workflows.
 * New Contributor to Any Role: The onboarding milestones build foundational skills applicable to every role. After Milestone 2, explore the role guide that matches your work (TPM, Data Scientist, SRE, and more).
 
 ## Next Steps

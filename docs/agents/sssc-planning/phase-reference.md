@@ -1,6 +1,6 @@
 # Phase Reference
 
-Each phase of the SSSC Planner has defined inputs, outputs, state transitions, and artifacts. This reference documents the details that govern how the agent moves through a complete supply chain security assessment.
+Each phase of `/supply-chain mode=planning` defines concrete inputs, outputs, state transitions, and artifacts. This reference documents how the skill progresses through a complete supply chain security plan.
 
 ## Phase Summary
 
@@ -17,32 +17,32 @@ Each phase of the SSSC Planner has defined inputs, outputs, state transitions, a
 
 ### Purpose
 
-Capture the target repository's technology stack, package managers, CI platform, release strategy, and compliance targets. Determine entry mode and establish the assessment context.
+Capture target repository technology stack, package managers, CI platform, release strategy, and compliance targets, establishing entry mode and planning context.
 
 ### Inputs
 
-* User responses to scoping questions (capture mode).
-* PRD artifacts from `.copilot-tracking/` (From-PRD mode).
-* BRD artifacts from `.copilot-tracking/` (From-BRD mode).
-* Security Planner state file (From-Security-Plan mode).
+* User answers to scoping questions (`capture` mode).
+* PRD artifacts under `.copilot-tracking/` (`from-prd` mode).
+* BRD artifacts under `.copilot-tracking/` (`from-brd` mode).
+* Security Planner `state.json` (`from-security-plan` mode).
 
 ### Process
 
-The agent asks 3-5 questions per turn covering:
+The workflow asks 3 to 5 questions per turn covering:
 
 * Target repository purpose and technology stack.
-* Package managers (npm, pip, NuGet, etc.).
-* CI/CD platform (GitHub Actions, Azure Pipelines, etc.).
-* Release strategy (tags, branches, release-please, etc.).
-* Deployment targets (cloud, on-prem, hybrid, container registries).
+* Package managers (npm, pip, NuGet, and others).
+* CI/CD platform (GitHub Actions, Azure Pipelines, and others).
+* Release strategy (tags, branches, automated releases).
+* Deployment targets (cloud, on-premises, hybrid, container registries).
 * Compliance targets (OpenSSF Scorecard tier, SLSA level, Badge tier).
 * Existing supply chain security tooling already in place.
-* Cross-agent references (Security Planner link, RAI Planner link).
+* Cross-workflow references (Security Planner link, Responsible AI link).
 
 ### Outputs
 
-* Completed scope definition in the plan file.
-* Context fields populated in state.
+* Completed scope definition in `sssc-plan.md`.
+* Context fields populated in `state.json`.
 
 ### State Transitions
 
@@ -59,11 +59,11 @@ The agent asks 3-5 questions per turn covering:
 
 ### Purpose
 
-Inventory supply chain security capabilities across hve-core and physical-ai-toolchain, classifying each by source and coverage status.
+Inventory supply chain security capabilities across hve-core and physical-ai-toolchain reference patterns, classifying each by source and coverage status.
 
 ### Capability Inventory
 
-Capabilities are classified by source category:
+Capabilities group by source category:
 
 #### hve-core Unique
 
@@ -84,7 +84,7 @@ Capabilities are classified by source category:
 | 8  | Sigstore signing           | gitsign keyless signing for release tags and commits      |
 | 9  | DAST / ZAP integration     | Dynamic application security testing                      |
 | 10 | Dual attestation           | Build provenance + SBOM attestation                       |
-| 11 | Stale docs → issue         | Automated issue creation for outdated documentation       |
+| 11 | Stale docs -> issue        | Automated issue creation for outdated documentation       |
 | 12 | Best Practices Badge       | OpenSSF Best Practices Badge enrollment                   |
 | 13 | Dependabot security prefix | `security(deps):` title prefix on security Dependabot PRs |
 | 14 | Threat model               | Structured threat model documentation                     |
@@ -108,8 +108,6 @@ Capabilities are classified by source category:
 | 27 | CODEOWNERS           | Code ownership and review enforcement        |
 
 ### Assessment Protocol
-
-The agent follows this protocol for each capability:
 
 | Step     | Action                                                                                           |
 |----------|--------------------------------------------------------------------------------------------------|
@@ -138,13 +136,13 @@ The agent follows this protocol for each capability:
 
 ### Purpose
 
-Map the capability inventory to the standard areas below, assigning current score estimates and identifying coverage gaps.
+Map the capability inventory across standard areas, estimating current scores and surfacing coverage gaps.
 
 ### Standard Areas
 
 #### OpenSSF Scorecard
 
-| #  | Check                  | Risk     | Score Range | Agent Mapping            |
+| #  | Check                  | Risk     | Score Range | Mapping                  |
 |----|------------------------|----------|-------------|--------------------------|
 | 1  | Binary-Artifacts       | High     | 0-10        | Convention enforcement   |
 | 2  | Branch-Protection      | High     | 0-10        | Platform configuration   |
@@ -212,11 +210,11 @@ Map the capability inventory to the standard areas below, assigning current scor
 
 ### Purpose
 
-Compare current posture against desired state, classify gaps by adoption category, and assign effort sizing.
+Compare current posture against desired state, classify gaps by adoption category, and assign T-shirt effort sizing.
 
 ### Gap Table Format
 
-Gaps are sorted by Scorecard risk level (Critical > High > Medium > Low):
+Gaps sort by Scorecard risk level (`Critical` > `High` > `Medium` > `Low`):
 
 | Gap           | Scorecard Check | Risk    | Concern                 | Current State | Target State | Adoption Type | Effort     | Workflow/Script Reference |
 |---------------|-----------------|---------|-------------------------|---------------|--------------|---------------|------------|---------------------------|
@@ -224,27 +222,27 @@ Gaps are sorted by Scorecard risk level (Critical > High > Medium > Low):
 
 ### Adoption Categories
 
-| Category                   | Description                                       | Effort   |
-|----------------------------|---------------------------------------------------|----------|
-| Reusable Workflow Adoption | Reference an hve-core workflow via `uses:`        | Lowest   |
-| Workflow Copy/Modify       | Copy and adapt a workflow to the target repo      | Medium   |
-| Reusable Workflow + Script | Adopt both a workflow and supporting scripts      | Medium   |
-| Platform Configuration     | GitHub or ADO settings via UI or API              | Variable |
-| New Capability             | Build something not available in either repo      | Highest  |
-| N/A / Organic              | Not actionable; improves through natural activity | None     |
+| Category                   | Description                                           | Effort   |
+|----------------------------|-------------------------------------------------------|----------|
+| Reusable Workflow Adoption | Reference an hve-core workflow via `uses:`            | Lowest   |
+| Workflow Copy/Modify       | Copy and adapt a workflow to the target repo          | Medium   |
+| Reusable Workflow + Script | Adopt both a workflow and supporting scripts          | Medium   |
+| Platform Configuration     | GitHub or ADO settings via UI or API                  | Variable |
+| New Capability             | Build something not available in either reference set | Highest  |
+| N/A / Organic              | Not actionable and improves through natural activity  | None     |
 
 ### Effort Sizing
 
 | Size | Criteria                                           | Typical Duration |
 |------|----------------------------------------------------|------------------|
 | S    | Single file addition or configuration change       | < 1 day          |
-| M    | Multiple files or workflow customization required  | 1-3 days         |
-| L    | Cross-cutting changes across CI/CD pipeline        | 3-5 days         |
+| M    | Multiple files or workflow customization required  | 1 to 3 days      |
+| L    | Cross-cutting changes across CI/CD pipeline        | 3 to 5 days      |
 | XL   | New capability build or major architectural change | 1+ weeks         |
 
 ### Prioritization
 
-Gaps are prioritized by Scorecard risk level, with adoption type as a secondary sort (reusable workflow first, new capability last).
+Gaps sort first by Scorecard risk level and second by adoption category (reusable workflow first, new capability last).
 
 ### State Transitions
 
@@ -286,11 +284,11 @@ Convert gap analysis results into actionable work items with adoption steps, acc
 
 ### Autonomy Tiers
 
-| Tier    | Human involvement                           | Behavior                                                        |
-|---------|---------------------------------------------|-----------------------------------------------------------------|
-| Full    | Pre-approves the run                        | All work items are created in one operation                     |
-| Partial | Reviews each batch of 5 to 10 items         | Default; items are created only after their batch is approved   |
-| Guided  | Creates each work item in the target system | The planner writes a handoff file and invokes no creation tools |
+| Tier    | Human involvement                           | Behavior                                                         |
+|---------|---------------------------------------------|------------------------------------------------------------------|
+| Full    | Pre-approves the run                        | Creates the sanitized batch in one operation                     |
+| Partial | Reviews each batch of 5 to 10 items         | Default where items are created only after batch approval        |
+| Guided  | Creates each work item in the target system | Writes the handoff file without invoking external creation tools |
 
 ### State Transitions
 
@@ -303,23 +301,21 @@ Convert gap analysis results into actionable work items with adoption steps, acc
 
 ### Purpose
 
-Validate the complete analysis, generate improvement projections, and produce platform-specific handoff files for backlog managers.
+Validate analysis completeness, generate improvement projections, and emit platform-specific handoff files for `/backlog mode=execute`.
 
 ### Handoff Protocol
 
-1. Read the neutral work item list from Phase 5.
-2. Validate completeness: every gap from Phase 4 has a corresponding work item.
-3. Generate improvement projections (Scorecard, SLSA, Badge).
-4. Present the complete plan to the user for final review.
+1. Read the neutral work item list from Phase 5 (`sssc-backlog.md`).
+2. Confirm every Phase 4 gap maps to a corresponding work item.
+3. Generate Scorecard, SLSA, and Badge improvement projections.
+4. Present the complete plan for final review.
 5. On confirmation, generate platform-specific handoff files.
-6. Finalize the consolidated SSSC plan markdown.
-7. Sign the planner artifacts.
-8. Update state with handoff flags and signing fields.
-9. Present the completion summary as the final message.
+6. Finalize `sssc-plan.md`.
+7. Offer optional artifact signing (`sssc-manifest.json`).
+8. Update `state.json` with handoff flags and signing metadata.
+9. Present the completion summary with the verbatim SSSC Planning CAUTION notice.
 
 ### Scorecard Improvement Projection
-
-For each applicable check, project the score improvement if all related work items are completed:
 
 | #   | Check        | Risk   | Current Score | Projected Score | Work Items             |
 |-----|--------------|--------|---------------|-----------------|------------------------|
@@ -343,13 +339,13 @@ For each applicable check, project the score improvement if all related work ite
 
 ### Review Checklist
 
-The agent validates:
+Validation confirms:
 
-* All applicable Scorecard checks have been assessed.
-* Standards mapping covers every standard area.
-* Every gap has a corresponding work item.
-* Work items have adoption steps and acceptance criteria.
-* Cross-agent references are populated if applicable.
+* Applicable Scorecard checks have been assessed.
+* Standards mapping covers every in-scope standard area.
+* Every gap maps to a corresponding work item.
+* Work items specify adoption steps and acceptance criteria.
+* Cross-workflow references are populated where applicable.
 
 ### ADO and GitHub Handoff Paths
 
@@ -364,6 +360,8 @@ The agent validates:
 |--------------------|-------------------------------|--------------------|
 | `currentPhase`     | 6                             | 6                  |
 | `handoffGenerated` | `{ado: false, github: false}` | Updated per target |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

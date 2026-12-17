@@ -5,7 +5,7 @@ HVE Core provides consolidated skills tailored to UX design workflows: `/design-
 ## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-planning`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-planning`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI. In a focused setup, `hve-planning` provides `/design-thinking` and `/ux-design`, `hve-trust-and-safety` is required for `/accessibility`, and `hve-base` provides `/rpi`.
 >
 > To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 
@@ -64,12 +64,12 @@ risks.
 
 ## Key Skills and Workflows
 
-| Skill             | How to Invoke                                                             | Purpose                                                                 | Docs                                                  |
-|-------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|-------------------------------------------------------|
-| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Design Thinking coaching, the curriculum, Figma export, and RPI handoff | [DT Coach](../../design-thinking/dt-coach)            |
-| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts          | [UX Design](../../reference/skills/ux-design)         |
-| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification             | [Accessibility](../../reference/skills/accessibility) |
-| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                      | [RPI workflow](../../rpi/)                            |
+| Skill             | How to Invoke                                                             | Purpose                                                                 | Docs                                                       |
+|-------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------------------------------------------|
+| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Design Thinking coaching, the curriculum, Figma export, and RPI handoff | [Design Thinking Coaching](../../design-thinking/dt-coach) |
+| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts          | [UX Design](../../reference/skills/ux-design)              |
+| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification             | [Accessibility](../../reference/skills/accessibility)      |
+| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                      | [RPI workflow](../../rpi/)                                 |
 
 ## Tips
 
@@ -91,7 +91,7 @@ risks.
 
 > [!TIP]
 > Learn Design Thinking methods: [Design Thinking Overview](../../design-thinking/)
-> Try the DT learning curriculum: [DT Learning Tutor](../../design-thinking/dt-learning-tutor)
+> Try the DT learning curriculum: [Design Thinking Learning Curriculum](../../design-thinking/dt-learning-tutor)
 > See how your stages connect: [AI-Assisted Project Lifecycle](../lifecycle/)
 
 ---

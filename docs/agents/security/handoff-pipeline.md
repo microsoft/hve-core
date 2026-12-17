@@ -1,99 +1,100 @@
 # Handoff Pipeline
 
-The Security Planner's final phases convert analysis artifacts into actionable outputs. Phase 5 generates backlog items, and Phase 6 orchestrates the handoff, including recommending the RAI Planner when AI/ML components are in scope.
+The final phases of `/security mode=planning` turn threat analysis into actionable outputs. Phase 5 generates backlog items ready for `/backlog mode=execute`, and Phase 6 orchestrates final review and recommends `/responsible-ai mode=planning` when AI or ML components are in scope.
 
 ## Backlog Generation Pipeline
 
 ```mermaid
 flowchart TD
   accTitle: Security Backlog Generation Pipeline
-  accDescr: The threat catalog and standards map feed work-item generation and autonomy-tier assignment, producing Azure DevOps work items and GitHub issues.
+  accDescr: The threat catalog and standards map feed work-item generation and autonomy-tier assignment, producing Azure DevOps work items and GitHub issues for the backlog skill.
   T["Threat Catalog<br/>(Phase 4)"] --> WI["Work Item<br/>Generation"]
   S["Standards Map<br/>(Phase 3)"] --> WI
   WI --> AT["Autonomy Tier<br/>Assignment"]
   AT --> ADO["ADO Work Items<br/>WI-SEC-{NNN}"]
   AT --> GH["GitHub Issues<br/>{{SEC-TEMP-N}}"]
+  ADO --> EXEC["/backlog mode=execute"]
+  GH --> EXEC
 ```
 
 ### From Threats to Work Items
 
-Each threat from Phase 4 maps to one or more backlog items. The mapping follows this structure:
+Each threat from Phase 4 maps to one or more backlog items:
 
-* The threat ID (`T-{BUCKET}-{NNN}`) links the work item to its source.
-* The severity rating influences the autonomy tier assignment.
-* The standards mapping from Phase 3 provides compliance context for acceptance criteria.
+* The threat ID (`T-{BUCKET}-{NNN}`) links each work item back to its source threat.
+* Severity ratings inform the suggested autonomy tier.
+* Phase 3 standards mappings provide compliance context for acceptance criteria.
 
 ### Dual-Platform Support
 
-The agent generates work items for the platform the user selects (or both when requested):
+Phase 5 writes work items for Azure DevOps, GitHub, or both depending on your selection:
 
 | Platform | Format           | Structure                                                        |
 |----------|------------------|------------------------------------------------------------------|
 | ADO      | `WI-SEC-{NNN}`   | Title, description, acceptance criteria, severity, autonomy tier |
 | GitHub   | `{{SEC-TEMP-N}}` | Issue title, body, labels, milestone suggestion                  |
 
-Work items include enough context for an implementer to act without re-reading the full security plan: the threat description, affected components, relevant standards, and specific acceptance criteria.
+Each work item carries enough context for an implementer to act without re-reading the entire security plan: threat description, affected components, applicable standards, and concrete acceptance criteria. Before `/backlog mode=execute` submits items to an external tracker, content sanitization strips internal planning IDs and `.copilot-tracking/` paths.
 
 ### Autonomy Tier Assignment
 
-The agent assigns each work item an autonomy tier based on implementation risk:
+Each work item receives a suggested autonomy tier based on implementation risk:
 
 | Signal                         | Typical tier | Rationale                            |
 |--------------------------------|--------------|--------------------------------------|
 | Critical severity threat       | Manual       | Requires architectural decisions     |
-| High severity, clear fix       | Partial      | Agent can draft, human reviews       |
+| High severity, clear fix       | Partial      | Agent drafts, human reviews          |
 | Medium severity, known pattern | Partial      | Standard remediation with oversight  |
-| Low severity, configuration    | Full         | Low risk, agent can execute directly |
+| Low severity, configuration    | Full         | Low risk, agent executes on approval |
 
-Users can override the suggested tier for any work item during the Phase 5 review.
+You can adjust any suggested tier during Phase 5 review.
 
-## RAI Planner Dispatch
+## Responsible AI Handoff
 
-When Phase 1 detects AI/ML components, the Security Planner tracks the RAI-related fields throughout the analysis:
+When Phase 1 detects AI or ML components, `state.json` tracks Responsible AI fields throughout analysis:
 
-| Field                    | Set during | Values                                        |
-|--------------------------|------------|-----------------------------------------------|
-| `raiEnabled`             | Phase 1    | `true` / `false`                              |
-| `raiScope`               | Phase 1    | `none`, `embedded`, `delegated`               |
-| `raiTier`                | Phase 1    | `none`, `basic`, `standard`, `comprehensive`  |
-| `aiComponents`           | Phase 1    | List of detected components                   |
-| `raiRecommendationShown` | Phase 6    | `true` once the recommendation is presented   |
-| `raiPlannerDispatched`   | Phase 6    | `true` only after the user starts the handoff |
+| Field                    | Set during | Values                                          |
+|--------------------------|------------|-------------------------------------------------|
+| `raiEnabled`             | Phase 1    | `true` or `false`                               |
+| `raiScope`               | Phase 1    | `none`, `embedded`, or `delegated`              |
+| `raiTier`                | Phase 1    | `none`, `basic`, `standard`, or `comprehensive` |
+| `aiComponents`           | Phase 1    | List of detected components                     |
+| `raiRecommendationShown` | Phase 6    | `true` once the recommendation is presented     |
+| `raiPlannerDispatched`   | Phase 6    | `true` only after the user starts the handoff   |
 
-These Phase 6 flags carry distinct semantics: presenting the recommendation sets `raiRecommendationShown`, while `raiPlannerDispatched` flips to `true` only once the user actually starts the RAI Planner. A later resume still surfaces the handoff for an AI-enabled system the user has not yet acted on.
+Presenting the recommendation sets `raiRecommendationShown`, while `raiPlannerDispatched` turns `true` only once you actually launch `/responsible-ai mode=planning`. Resuming a pending session continues surfacing the handoff until you act on it.
 
-### The Handoff
+### How the Handoff Works
 
-In Phase 6, when `raiEnabled` is `true`, the agent:
+In Phase 6, when `raiEnabled` is `true`, `/security mode=planning`:
 
-1. **Summarizes AI/ML findings** from the security analysis, including which buckets contain AI/ML components and what threats were identified against them.
-2. Names the RAI Planner as the target agent.
-3. **Recommends the `from-security-plan` entry mode**, which allows the RAI Planner to read the completed security plan state as a starting point.
-4. **Sets `securityPlanRef`** to the Security Planner `state.json` path so the RAI `from-security-plan` flow can read fields such as `aiComponents` directly from state rather than from the markdown plan file.
+1. Summarizes AI and ML findings from the security analysis, including affected buckets and identified threats.
+2. Recommends invoking `/responsible-ai mode=planning` in `from-security-plan` entry mode.
+3. Points `securityPlanRef` at the Security Planner `state.json` path so `/responsible-ai` reads structured fields such as `aiComponents` directly from state.
 
-### What the RAI Planner Receives
+### What Responsible AI Planning Receives
 
-The RAI Planner's `from-security-plan` entry mode consumes:
+`/responsible-ai mode=planning` (`from-security-plan`) consumes:
 
 * The security plan's `state.json` (read-only).
-* The detected AI/ML components list.
+* The detected AI and ML components list.
 * The RAI scope and tier classification.
-* Threat IDs that involve AI/ML components, allowing the RAI Planner to continue threat ID sequences rather than starting fresh.
+* Threat counts and AI-related threat IDs so Responsible AI threat numbering continues cleanly.
 
 ```mermaid
 flowchart LR
-  accTitle: Security to RAI Planner Handoff
-  accDescr: Security Planner Phase 6 passes session state and AI context into RAI Planner Phase 1, which continues through the remaining RAI analysis phases.
-  SP["Security Planner<br/>Phase 6"] -->|"state.json<br/>AI/ML context"| RP["RAI Planner<br/>Phase 1"]
+  accTitle: Security to Responsible AI Handoff
+  accDescr: Security planning Phase 6 passes session state and AI context into responsible-ai planning Phase 1, which continues through Phases 2 to 6.
+  SP["/security mode=planning<br/>Phase 6"] -->|"state.json<br/>AI/ML context"| RP["/responsible-ai<br/>mode=planning Phase 1"]
   RP --> RP2["RAI Analysis<br/>Phases 2-6"]
 ```
 
 > [!NOTE]
-> The handoff is a recommendation, not an automatic dispatch. The user decides whether to continue with the RAI Planner in a new chat session.
+> The handoff is a recommendation rather than an automatic dispatch. Start `/responsible-ai mode=planning` in a fresh chat session when you are ready to proceed.
 
 ## Pipeline Artifacts
 
-All artifacts generated by the handoff pipeline are stored under the project's tracking directory.
+All handoff artifacts persist under the project's tracking directory:
 
 | Artifact               | Path                                                        | Phase |
 |------------------------|-------------------------------------------------------------|-------|
@@ -107,15 +108,16 @@ All artifacts generated by the handoff pipeline are stored under the project's t
 <details>
 <summary>Complete pipeline from threat to handoff</summary>
 
-1. Phase 4 produces threats with IDs, severity, and bucket assignments.
-2. Phase 5 converts each threat into one or more work items with acceptance criteria.
-3. Each work item receives an autonomy tier based on severity and implementation complexity.
-4. Work items are formatted for the selected platform (ADO, GitHub, or both).
-5. Phase 6 validates completeness across all buckets and threats.
-6. If `raiEnabled`, the agent presents the RAI Planner handoff with entry mode guidance.
-7. The user starts a new session with the RAI Planner to continue the assessment.
+1. Phase 4 produces threats with IDs, severity ratings, and bucket assignments.
+2. Phase 5 converts each threat into work items with acceptance criteria and suggested autonomy tiers.
+3. Work items render in Azure DevOps, GitHub, or both formats.
+4. Phase 6 validates completeness across all buckets and threats.
+5. If `raiEnabled` is `true`, Phase 6 recommends starting `/responsible-ai mode=planning` (`from-security-plan`).
+6. Reviewed backlog handoffs apply through `/backlog mode=execute`, and AI follow-ups run in a fresh `/responsible-ai` session.
 
 </details>
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

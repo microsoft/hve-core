@@ -9,13 +9,13 @@ Research findings replace speculation with observed reality. Every insight you c
 ## When to Use
 
 * After completing scope conversations (Method 1) with clear boundaries and stakeholder alignment
-* When you need to understand how users actually work, not just how they describe their work
+* When you need to observe how users actually work alongside how they describe their work
 * When assumptions from stakeholder conversations need field validation
 * Before attempting to synthesize patterns or generate solutions
 
 ## Space Context
 
-Method 2 sits in the **middle of the Problem Space**, between scope definition (Method 1) and pattern synthesis (Method 3). Where Method 1 defines the boundaries, Method 2 fills those boundaries with evidence. The research you conduct here directly determines the quality of insights available for synthesis.
+Method 2 sits in the middle of the Problem Space, between scope definition (Method 1) and pattern synthesis (Method 3). Where Method 1 defines the boundaries, Method 2 fills those boundaries with evidence. The research you conduct here directly determines the quality of insights available for synthesis.
 
 > [!NOTE]
 > Research quality depends on observing real behavior in real environments. Surveys and questionnaires alone cannot replace direct observation and conversation.
@@ -32,10 +32,11 @@ Method 2 sits in the **middle of the Problem Space**, between scope definition (
 
 Review the scope statement and constraint inventory from Method 1. Identify your Tier 1 research targets and plan your first observation or interview session.
 
-Use this prompt to prepare a research session:
+Use this prompt with `/design-thinking mode=coach` to prepare a research session:
 
 ```text
-I've completed scope conversations for [project]. The direct end users are [user group]
+/design-thinking mode=coach method=2
+I completed scope conversations for [project]. The direct end users are [user group]
 working in [environment]. Help me design a research plan that covers interview
 questions, environmental observation points, and assumption validation checks.
 ```
@@ -43,7 +44,7 @@ questions, environmental observation points, and assumption validation checks.
 During research sessions:
 
 * Observe before asking questions
-* Follow the user's narrative; don't redirect to your agenda
+* Follow the user's narrative instead of redirecting to your agenda
 * Document environmental factors (noise, lighting, space, workflow interruptions)
 * Capture direct quotes alongside behavioral observations
 
@@ -65,13 +66,13 @@ During research sessions:
 
 ## Next Method
 
-When you have sufficient research across user tiers and confidence in your evidence base, proceed to [Method 3: Input Synthesis](method-03-input-synthesis.md) to identify patterns and develop actionable insights.
+When you have sufficient research across user tiers and confidence in your evidence base, proceed to [Method 3: Input Synthesis](method-03-input-synthesis) to identify patterns and develop actionable insights.
 
 ## Related Resources
 
-* [Method 1: Scope Conversations](method-01-scope-conversations.md)
-* [Method 3: Input Synthesis](method-03-input-synthesis.md)
-* [Design Thinking Overview](README.md)
+* [Method 1: Scope Conversations](method-01-scope-conversations)
+* [Method 3: Input Synthesis](method-03-input-synthesis)
+* [Design Thinking Overview](./)
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

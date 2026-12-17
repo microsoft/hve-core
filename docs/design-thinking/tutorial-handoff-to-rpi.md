@@ -4,116 +4,114 @@
 
 Before starting a handoff, ensure you have:
 
-* A DT Coach session with a project slug, such as `factory-floor-maintenance`
+* A `/design-thinking mode=coach` project with a project slug, such as `factory-floor-maintenance`
 * Completed Methods 7-9 for the Implementation Spec Ready exit
 * A coaching state file at `.copilot-tracking/dt/{project-slug}/coaching-state.md`
 * A project folder at `.copilot-tracking/dt/{project-slug}/`
-* Familiarity with [RPI workflow basics](../rpi/README.md)
+* Familiarity with [RPI workflow basics](../rpi/)
 
 > [!NOTE]
-> This tutorial continues the manufacturing scenario from [Using DT Methods Together](using-together.md). The team discovered that the plant manager's "quality dashboard" request actually reflects a knowledge-loss problem across shifts.
+> This tutorial continues the manufacturing scenario from [Using DT Methods Together](using-together). The team discovered that the plant manager's "quality dashboard" request reflects a knowledge-loss problem across shifts.
 
 ## Implementation Spec Ready Handoff
 
-The DT-to-RPI handoff can occur at these exit points: Problem Statement Complete (Methods 1-3), Concept Validated (Methods 4-6), and Implementation Spec Ready (Methods 7-9).
-Every exit enters the RPI pipeline through `rpi-research`, and later exits seed the Research phase with progressively richer context.
-This tutorial walks through the Implementation Spec Ready exit, which hands off the richest artifact set after Methods 7-9 are complete. The same steps apply to the earlier exits with leaner artifacts.
+A Design Thinking handoff can happen at Problem Statement Complete (Methods 1-3), Concept Validated (Methods 4-6), or Implementation Spec Ready (Methods 7-9). Every exit targets `/rpi phase=research` (`handoff_target: "rpi:research"`), with later exits seeding Research with richer validated evidence.
+
+This walkthrough uses the Implementation Spec Ready exit after Methods 7-9. Problem Space and Solution Space exits follow the same sequence using their exit-specific paths documented in [DT to RPI Integration](dt-rpi-integration#exit-specific-artifact-paths).
 
 ### What the Handoff Includes
 
-The handoff artifact carries the richer DT evidence you gathered through the Implementation Space:
+The Implementation Space exit carries the evidence gathered across Methods 7-9 alongside Problem and Solution Space lineage:
 
 * Architecture decisions and technical trade-offs
 * High-fidelity prototype outcomes and test evidence
 * Stakeholder and constraint context from earlier methods
-* Confidence markers for each artifact, constraint, and assumption
+* Confidence markers (`validated`, `assumed`, `unknown`, `conflicting`) on every artifact, constraint, and assumption
 
-When you review the handoff before activating `rpi-research`, pay attention to items marked `assumed`, `unknown`, or `conflicting`. Those items become research targets for the incoming RPI work.
+Review items marked `assumed`, `unknown`, or `conflicting` before starting `/rpi phase=research`, because those items drive the technical investigation targets.
 
-### Step 1: Confirm Readiness with DT Coach
+### Step 1: Confirm Readiness
 
-After completing Method 9, ask the coach to assess readiness:
+After completing Method 9 inside `/design-thinking mode=coach`, ask for a readiness assessment:
 
 ```text
-We've finished Method 9. Assess where we are and recommend the next step.
+/design-thinking mode=coach project-slug=factory-floor-maintenance
+We finished Method 9. Assess readiness and recommend the next step.
 ```
 
-The coach reviews the completed Implementation Space work and confirms that the handoff is ready for `rpi-research`.
+Coaching reviews the completed Implementation Space evidence and confirms readiness to hand off to `/rpi phase=research`.
 
 ### Step 2: Generate the Handoff Artifact
 
-In the same DT Coach session, ask the coach to package the Implementation Space for RPI:
+Explicitly invoke `/design-thinking mode=rpi-handoff` to compile the Implementation Space exit (in VS Code with a plugin installed, prefix with `/hve-core:design-thinking` or `/hve-planning:design-thinking`):
 
 ```text
-Prepare the Implementation Space handoff to RPI for project
-factory-floor-maintenance.
+/design-thinking mode=rpi-handoff project-slug=factory-floor-maintenance
+Prepare the Implementation Space handoff to RPI.
 ```
 
-The coach follows the Implementation Space exit procedure from the `dt-rpi-integration` skill. Your request counts as the explicit handoff choice. The coach compiles the available DT artifacts, applies the current handoff contract, and produces these files:
+Your request establishes explicit handoff consent. The skill compiles the DT artifacts, records `handoff_target: "rpi:research"` and the `transition_log` entry in `coaching-state.md`, and writes:
 
-* `.copilot-tracking/dt/{project-slug}/handoff-summary-implementation-space.md`: The structured handoff metadata with the exit tier and confidence markers
-* `.copilot-tracking/research/{project-slug}-research-topic.md`: A self-contained document for `rpi-research`
+* `.copilot-tracking/dt/factory-floor-maintenance/handoff-summary-implementation-space.md`: Handoff metadata with exit tier and confidence markers
+* `.copilot-tracking/research/factory-floor-maintenance-research-topic.md`: Self-contained research topic for `/rpi phase=research`
 
 ### Step 3: Review the Artifact
 
 Open `.copilot-tracking/research/factory-floor-maintenance-research-topic.md` and verify that it includes:
 
-* A clear problem framing and implementation context
+* Clear problem framing and implementation context
 * Stakeholder context, constraints, and assumptions with confidence markers
 * Evidence from High-Fidelity Prototypes, User Testing, and Iteration at Scale
-* Clear investigation targets for items marked `assumed`, `unknown`, or `conflicting`
+* Explicit investigation priorities for `assumed`, `unknown`, and `conflicting` items
 
-### Step 4: Hand Off to rpi-research
+### Step 4: Hand Off to `/rpi phase=research`
 
-Clear your chat context, then invoke the Research phase skill with the path to the generated handoff file:
+Clear chat history, then invoke `/rpi phase=research` pointing to the generated handoff document (in VS Code with a plugin installed, use `/hve-core:rpi phase=research` or `/hve-base:rpi phase=research`):
 
 ```text
 /clear
-/rpi-research Research implementation options for the voice-guided
+/rpi phase=research Research implementation options for the voice-guided
 repair system based on the DT handoff artifact at
 .copilot-tracking/research/factory-floor-maintenance-research-topic.md
 ```
 
-With the plugin installed in VS Code, the Research skill appears as `/hve-core:rpi-research`.
+`/rpi phase=research` uses the handoff to:
 
-`rpi-research` uses the handoff to:
-
-* Scope technical research around the validated implementation context
-* Treat `assumed` items as verification targets
-* Treat `unknown` items as primary research targets
-* Pass the DT-informed findings into the standard RPI pipeline
+* Scope technical investigation around the validated implementation context
+* Verify `assumed` items
+* Investigate `unknown` items and resolve `conflicting` items
+* Produce a dated research record under `.copilot-tracking/research/` for downstream planning
 
 ### Step 5: Continue Through RPI
 
-After research completes, continue with the standard RPI phases:
+After research finishes, continue through the Plan-first RPI phases individually:
 
 ```text
-/clear → /rpi-plan → /clear → /rpi-implement → /clear → /rpi-review
+/clear -> /rpi phase=plan -> /rpi phase=implement -> /rpi phase=review
 ```
 
-The research artifact carries the validated DT context into planning and implementation rather than recreating it from scratch.
-
-Each phase ends with a Next Steps section that names the exact command to run next. To have one agent carry the work through the phases instead, select **RPI Agent** in the agent picker and point it at the research artifact.
+Alternatively, pass the research artifact to `/rpi phase=full` so one resumable session coordinates Plan, Implement, fresh-context Review, optional Refine, and Follow-up (with the RPI Workflow canvas when your host supports it).
 
 ## When RPI Returns to DT
 
-The handoff is not one-way. `rpi-research` can recommend returning to DT coaching when research reveals issues that trace back to DT assumptions. When that happens, open a new DT Coach session, restate the finding that invalidated the assumption, and resume from the earlier method that needs revision.
+When `/rpi phase=research` surfaces technical findings that invalidate a Design Thinking assumption or reveal unrepresented stakeholders, return to coaching by invoking `/design-thinking mode=coach project-slug=factory-floor-maintenance` and describing the finding so coaching resumes from the affected method.
 
 ## Quick Reference
 
-| Action                              | Command or Step                                                                            |
-|-------------------------------------|--------------------------------------------------------------------------------------------|
-| Check readiness                     | Ask DT Coach to assess readiness and recommend the next step                               |
-| Generate the implementation handoff | Ask DT Coach to prepare the Implementation Space handoff to RPI                            |
-| Switch to RPI                       | `/clear`, then run `/rpi-research` with the path to the handoff artifact                   |
-| Return to DT from RPI               | Select **DT Coach** in the agent picker and describe the finding that triggered the return |
+| Action                              | Command                                                                                           |
+|-------------------------------------|---------------------------------------------------------------------------------------------------|
+| Check readiness                     | `/design-thinking mode=coach project-slug={slug}` and ask for a readiness assessment              |
+| Generate the implementation handoff | `/design-thinking mode=rpi-handoff project-slug={slug}`                                           |
+| Enter RPI Research                  | `/clear`, then `/rpi phase=research` with the generated RPI entry document path                   |
+| Coordinate remaining RPI phases     | `/rpi phase=full` (or single-phase `/rpi phase=plan`, `phase=implement`, `phase=review`)          |
+| Return to DT from RPI               | `/design-thinking mode=coach project-slug={slug}` and state the finding that triggered the return |
 
 ## Related Resources
 
-* [DT to RPI Integration](dt-rpi-integration.md): Reference for the handoff contract, per-phase mappings, and confidence markers
-* [Using DT Methods Together](using-together.md): End-to-end walkthrough of Design Thinking methods
-* [RPI Workflow](../rpi/README.md): Research, Plan, Implement, Review framework
-* [DT Coach Guide](dt-coach.md): How to use the DT Coach agent
+* [DT to RPI Integration](dt-rpi-integration): Contract fields, exit-specific file paths, per-phase mappings, and confidence markers
+* [Using DT Methods Together](using-together): End-to-end manufacturing walkthrough
+* [RPI Workflow](../rpi/): Plan-first RPI overview and modes
+* [Design Thinking Coaching](dt-coach): How to use `/design-thinking mode=coach`
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

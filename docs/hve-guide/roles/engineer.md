@@ -30,10 +30,10 @@ This guide is for you if you write code, implement features, fix bugs, review pu
 
 ## Stage Walkthrough
 
-1. Stage 2: Discovery. Use `/rpi phase=research` to investigate requirements, explore codebase patterns, and gather evidence for your approach.
-2. Stage 3: Product Definition. Use `/rpi phase=plan` to transform adequate evidence into a structured implementation plan with phases, tasks, and success criteria.
-3. Stage 6: Implementation. Execute the approved plan with `/rpi phase=implement`, or run `/rpi phase=full` when you want full lifecycle coordination and the RPI Workflow canvas (`hve-core-rpi-workflow`).
-4. Stage 7: Review. Run `/rpi phase=review` (and optional `/rpi phase=refine`) to validate implementation against the plan, and use `/code-review` (with the optional Code Review canvas `hve-core-code-review`) for standalone PR, branch, or local diff reviews.
+1. Stage 2: Discovery. Use `/rpi phase=research` when unfamiliar subsystems, external APIs, or architectural unknowns need investigation before planning.
+2. Stage 3: Product Definition. Start in Plan with `/rpi phase=plan` to inspect local context, surface open policy decisions, and build a task-centered plan with optional fresh-context Critique (`/rpi phase=critique`).
+3. Stage 6: Implementation. Execute approved `Pxx` and `Pxx-Txx` work with `/rpi phase=implement`, or run `/rpi phase=full` when you want Plan-first lifecycle coordination and the RPI Workflow canvas (`hve-core-rpi-workflow`).
+4. Stage 7: Review. Run fresh-context `/rpi phase=review` (and optional `/rpi phase=refine`) to reconcile delivered work against the approved plan, and use `/code-review` (with the optional Code Review canvas `hve-core-code-review`) for standalone PR, branch, or local diff reviews.
 5. Stage 8: Delivery. Use `/git-workflow mode=commit` for conventional commit messages, `/git-workflow mode=pr-github` (or `mode=pr-ado` / `mode=gitlab`) for PR/MR creation, and `/git-workflow mode=merge` for merge workflows.
 
 ## Starter Prompts

@@ -1,8 +1,8 @@
 # Language Skills
 
-The standards perspective of [Code Review](README.md) checks a change against your project's own conventions. Its criteria come from the repository instructions that apply to the changed files and from the skills that match the changed languages, frameworks, or file types. Each finding cites the instruction or skill behind it, so you can trace a finding back to the rule that produced it. To extend coverage, add an instruction file or a skill; the review workflow stays the same.
+The standards perspective of [Code Review](./) checks a change against your project's own conventions. Its criteria come from the repository instructions that apply to changed files and from skills matching the changed languages, frameworks, or file types. Each finding cites the instruction or skill behind it so you can trace every remark back to its rule. To extend coverage, add an instruction file or a Workspace-origin skill while keeping the `/code-review` workflow unchanged.
 
-## How the standards perspective selects criteria
+## How the Standards Perspective Selects Criteria
 
 ```mermaid
 flowchart LR
@@ -17,69 +17,63 @@ flowchart LR
 ```
 
 1. Code Review assigns the standards perspective a set of areas, files, and hunks from the captured snapshot.
-2. The perspective reads the repository instructions whose scope covers the changed files.
-3. It selects available skills by changed language, framework, or literal file type, using each skill's `name` and `description`.
-4. It keeps each source's name, location or origin label, applicable scope, and criterion together. It doesn't infer provenance from prose.
+2. The perspective reads repository instructions whose scope covers the changed files.
+3. It selects available skills by changed language, framework, or literal file type using each skill's `name` and `description`.
+4. It keeps each source's name, location or origin label, applicable scope, and criterion together rather than inferring provenance from prose.
 5. It resolves same-named skills by origin, applies instruction precedence, and records any unresolved conflict with both sources.
-6. It reviews the assigned changes against the selected criteria and established local patterns, then writes its result. Each finding cites the instruction or exact skill name and the criterion, and the observations list every criteria source used.
+6. It reviews assigned changes against selected criteria and local patterns, writing findings that cite exact instruction or skill names and listing every criteria source used under observations.
 
-There's no fixed cap on the number of skills. The perspective loads each distinct match the changed surface needs, so a change that spans several languages can load a skill for each one.
+There is no fixed cap on loaded skills. A multi-language change can load matching skills for each language in scope.
 
-### Skill origins
+### Skill Origins
 
-The perspective keeps each skill's origin with it through selection:
+The perspective tracks each skill's origin through selection:
 
-| Origin    | What it represents                                                            |
-|-----------|-------------------------------------------------------------------------------|
-| Workspace | Skills authored in the repository or workspace under review                   |
-| User      | Skills from the user's profile, when the platform exposes them                |
-| Bundled   | Skills packaged with an installed extension, plugin, or the hve-core baseline |
-| Unknown   | A skill with no identifiable source label                                     |
+| Origin    | What it represents                                          |
+|-----------|-------------------------------------------------------------|
+| Workspace | Skills authored in the repository or workspace under review |
+| User      | Skills from the user's profile when exposed by the host     |
+| Bundled   | Skills packaged with an installed plugin or extension       |
+| Unknown   | A skill with no identifiable source label                   |
 
-Origin comes from each skill's source label or location. The perspective doesn't guess it from the skill's text. Author repository skills so they present as Workspace origin, which takes precedence over User and Bundled copies with the same name.
+Origin comes from each skill's source label or location. Author repository skills so they present as Workspace origin, which takes precedence over User and Bundled copies with the same name.
 
-### Duplicates and conflicts
+### Duplicates and Conflicts
 
 | Case                 | Behavior                                                                                                                                                                  |
 |----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Distinct skill names | Every matching skill loads. Findings cite the exact skill name                                                                                                            |
-| Same skill name      | Workspace shadows User, which shadows Bundled. When origin is unknown, one copy loads and the result discloses the ambiguity. Same-named bodies are never combined        |
+| Distinct skill names | Every matching skill loads, and findings cite the exact skill name                                                                                                        |
+| Same skill name      | Workspace shadows User, which shadows Bundled. When origin is unknown, one copy loads and discloses ambiguity. Same-named bodies are never combined                       |
 | Conflicting criteria | Instruction precedence decides. An unresolved conflict is recorded with both sources, and a material conflict stops the perspective as blocked for Code Review to resolve |
 
 ### Boundaries
 
-| Situation                                 | How the standards perspective handles it                                                   |
-|-------------------------------------------|--------------------------------------------------------------------------------------------|
-| A functional defect                       | Left to the functional perspective                                                         |
-| Acceptance-criteria coverage              | Left to the perspective Code Review assigns as its owner                                   |
-| A departure that only reflects preference | Not reported. A finding explains the consequence of the departure                          |
-| No applicable instructions or skills      | Recorded as unavailable standards evidence. It doesn't count as a standards pass           |
-| Production telemetry emitters             | Reviewed with `telemetry-foundations` and its semantic conventions, without invented names |
+| Situation                                 | How the standards perspective handles it                                                         |
+|-------------------------------------------|--------------------------------------------------------------------------------------------------|
+| A functional defect                       | Left to the functional perspective                                                               |
+| Acceptance-criteria coverage              | Left to the perspective Code Review assigns as owner                                             |
+| A departure that reflects preference only | Not reported because findings must explain concrete consequences                                 |
+| No applicable instructions or skills      | Recorded as unavailable standards evidence rather than a standards pass                          |
+| Production telemetry emitters             | Reviewed against `/architecture` (`mode=telemetry`) semantic conventions without inventing names |
 
-## Built-in workflow instructions and repository standards
+## Built-In Workflow Instructions and Repository Standards
 
-HVE Core retired its generic language coding-standard instructions (Bash, Bicep,
-C#, PowerShell, Python, Rust, Terraform, and TypeScript) because modern models
-already cover general language idioms. Instead, HVE Core ships focused
-workflow and governance instructions (`copilot-tracking`,
-`copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`,
-`writing-style`, `telemetry-overlay`, and `vex-standards`), while each
-repository supplies its own project-specific conventions through
-`.github/instructions/` or Workspace-origin skills under
-`.github/skills/coding-standards/`.
+HVE Core retired generic language coding-standard instructions (Bash, Bicep, C#, PowerShell, Python, Rust, Terraform, and TypeScript) because current models handle general idioms directly.
 
-Instructions apply passively to every matching file. Skills load on demand when the standards perspective selects them. When both cover the same language or framework in your repository, keep them consistent.
+HVE Core ships focused workflow and governance instructions (`copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`, `writing-style`, `telemetry-overlay`, and `vex-standards`), while each repository supplies project-specific conventions through `.github/instructions/` or Workspace-origin skills under `.github/skills/coding-standards/`.
+
+Instructions apply passively to matching files, whereas skills load on demand when the standards perspective selects them. When both cover the same language or framework in your repository, keep their rules aligned.
 
 > [!TIP]
-> When you author a repository language skill, check your repository's matching instruction files for contradictions. A mismatch creates a generate-then-flag loop, where Copilot writes code that the standards perspective then flags.
+> When authoring a repository language skill, check matching `.github/instructions/` files for contradictions so Copilot does not generate code that the standards perspective immediately flags.
 
-## Authoring a custom skill
+## Authoring a Custom Skill
 
-You extend the standards perspective by creating a `SKILL.md` file under `.github/skills/coding-standards/` in your repository. The perspective treats it as a Workspace-origin skill and selects it when its name or description matches the languages, frameworks, or file types in the change.
+Extend the standards perspective by creating a `SKILL.md` file under `.github/skills/coding-standards/` in your repository. The perspective treats it as Workspace origin and selects it when its `name` or `description` matches changed languages, frameworks, or file types.
 
-### Skill stacking
+### Skill Stacking
 
-Skills stack. When a Python change is reviewed, the perspective can combine your repository's language skill (`python-enterprise`) with a framework skill (`api-standards`). Findings from every loaded skill appear in the same report, and each cites the skill and criterion that produced it.
+Skills stack. Reviewing a Python change can combine your repository's language skill (`python-enterprise`) with a framework skill (`api-standards`). Findings from every loaded skill appear together in `review.md`, each citing the skill and criterion behind it.
 
 ```mermaid
 flowchart TD
@@ -97,7 +91,7 @@ flowchart TD
   D -->|"findings with skill provenance"| E["Review report"]
 ```
 
-### Directory structure
+### Directory Structure
 
 Place custom skills under `.github/skills/coding-standards/{your-package}/{skill-name}/`:
 
@@ -110,7 +104,7 @@ Place custom skills under `.github/skills/coding-standards/{your-package}/{skill
             └── api-conventions.md
 ```
 
-### SKILL.md template
+### SKILL.md Template
 
 ```yaml
 ---
@@ -121,16 +115,11 @@ description: >-
 ---
 ```
 
-The `name` and `description` are required. The description drives selection, so include the language names, framework names, or file extensions your skill targets.
+The `name` and `description` fields are required. Because `description` drives selection, name the languages, frameworks, or file extensions your skill targets.
 
-### Checklist structure
+### Checklist Structure
 
-Organize checks into numbered sections with bullet points. Each bullet should be a concrete, verifiable check.
-
-In the resulting `SKILL.md`, `## Core Checklist` renders as a level-two
-heading and each `###` section heading renders as level three. The following
-block shows the literal Markdown source; these markers are not headings while
-displayed inside this example.
+Organize checks into numbered sections with concrete, verifiable bullet items. The following fenced block shows literal Markdown source:
 
 ```markdown
 ## Core Checklist
@@ -148,51 +137,54 @@ displayed inside this example.
 * Pin all production dependencies with exact versions in `pyproject.toml`.
 ```
 
-### What makes a good skill
+### What Makes a Good Skill
 
-| Quality         | Guidance                                                                                 |
-|-----------------|------------------------------------------------------------------------------------------|
-| Specificity     | Each check should be verifiable from the changed code without running it                 |
-| Traceability    | Group checks into named, numbered sections so each finding can cite a specific criterion |
-| Scope alignment | Write the description to match only the languages and frameworks you intend to cover     |
-| Consequence     | State why a check matters, because findings must explain the consequence of a departure  |
-| Reasonable size | Aim for 5-15 sections with 2-5 checks each; larger skills dilute focus                   |
-| No duplication  | Do not repeat checks already covered by the foundational skill your skill stacks with    |
+| Quality         | Guidance                                                                               |
+|-----------------|----------------------------------------------------------------------------------------|
+| Specificity     | Make each check verifiable from changed code without running the application           |
+| Traceability    | Group checks into named, numbered sections so findings cite a specific criterion       |
+| Scope alignment | Write `description` to match only the languages and frameworks you intend to cover     |
+| Consequence     | State why each check matters because findings must explain consequences                |
+| Concise scope   | Keep checklists focused so every check stays actionable without diluting review signal |
+| No duplication  | Avoid repeating checks already covered by repository instructions or stacked skills    |
 
-### Testing your skill
+### Testing Your Skill
 
-1. Place the `SKILL.md` file in your repository.
-2. Change a file that matches the skill's target language.
-3. Run `/code-review` on that change. The default `standard` profile includes the standards perspective.
-4. Open `review.md` and check Context and limitations, where the standards observations list the criteria sources used. Findings from your skill cite it in their `criterion` field in `review-state.json`.
-5. If the skill isn't selected, confirm that it's authored under `.github/skills/coding-standards/` (Workspace origin) and that its `description` names the language, framework, or file extension in the change.
+1. Place `SKILL.md` under `.github/skills/coding-standards/` in your repository.
+2. Modify a file matching the skill's target language or framework.
+3. Run `/code-review` on that change (the default functional suite runs the standards perspective).
+4. Open `review.md` and inspect Context and limitations to verify your skill appears among loaded criteria sources and that findings cite it in `criterion` inside `review-state.json`.
+5. If the skill was not selected, confirm its path gives it Workspace origin and its `description` names the language, framework, or file extension in the diff.
 
-## Enterprise scenarios
+## Enterprise Scenarios
 
-### Overlay company standards across repositories
+### Overlay Company Standards Across Repositories
 
-A financial services team adds `.github/skills/coding-standards/woodgrove/python-finserv/SKILL.md` with checks for audit logging, PII handling, and approved cryptographic libraries, alongside shared repository instructions under `.github/instructions/`. The standards perspective loads both for every Python change, and each finding cites the exact skill or instruction it came from.
+A financial services team adds `.github/skills/coding-standards/woodgrove/python-finserv/SKILL.md` covering audit logging, PII handling, and approved cryptographic libraries alongside shared `.github/instructions/` files. The standards perspective loads both for every Python change and cites exact provenance on each finding.
 
-### Add coverage for an unsupported language
+### Add Coverage for an Additional Language
 
-A team working in Go creates `.github/skills/coding-standards/tailspin/go-standards/SKILL.md` with checks for error wrapping conventions, context propagation, and struct tag formatting. The standards perspective selects it for any `.go` files in the change because its description names Go.
+A team working in Go creates `.github/skills/coding-standards/tailspin/go-standards/SKILL.md` covering error wrapping, context propagation, and struct tag formatting. The standards perspective selects it whenever `.go` files appear in a change.
 
-### Scope a skill to a specific framework
+### Scope a Skill to a Specific Framework
 
-A frontend team authors `.github/skills/coding-standards/northwind/react-standards/SKILL.md` with a description that mentions "React components, hooks, and JSX patterns." The standards perspective selects it only when React files such as `.tsx` or `.jsx` appear in the change, so unrelated reviews aren't affected.
+A frontend team authors `.github/skills/coding-standards/northwind/react-standards/SKILL.md` whose description mentions React components, hooks, and JSX patterns. It activates only when `.tsx` or `.jsx` files appear in a diff, leaving backend changes unaffected.
 
 ## Reference
 
-| Resource                        | Path                                                                                  |
-|---------------------------------|---------------------------------------------------------------------------------------|
-| Standards perspective reference | `plugins/base/skills/code-review/references/standards.md`                             |
-| Review contract                 | `plugins/base/skills/code-review/references/review-contract.md`                       |
-| Standards output guidance       | [Code Review Standards Output Format](../../templates/standards-review-output-format) |
-| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                |
-| Engineering fundamentals        | `docs/templates/engineering-fundamentals.md`                                          |
-| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                 |
-| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                     |
-| HVE Core plugin manifest        | `plugin.json`                                                                         |
+| Resource                        | Path                                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------|
+| Standards perspective reference | `plugins/base/skills/code-review/references/standards.md`                                           |
+| Review contract                 | `plugins/base/skills/code-review/references/review-contract.md`                                     |
+| Code Review skill reference     | [Code Review skill reference](../../reference/skills/code-review)                                   |
+| Standards output guidance       | [Code Review Standards Output Format](../../templates/full-review-output-format#standards-findings) |
+| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                              |
+| Engineering fundamentals        | [Engineering Fundamentals](../../templates/engineering-fundamentals)                                |
+| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                               |
+| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                                   |
+| HVE Core plugin manifest        | `plugin.json`                                                                                       |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
