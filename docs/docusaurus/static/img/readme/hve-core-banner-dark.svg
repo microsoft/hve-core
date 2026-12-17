@@ -1,75 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="HVE Core: Hypervelocity Engineering for GitHub Copilot banner">
-  <title>HVE Core: Hypervelocity Engineering for GitHub Copilot</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img" aria-label="HVE Core: Hypervelocity Engineering. AI carries the rules, humans keep the judgment.">
+  <title>HVE Core: Hypervelocity Engineering</title>
   <defs>
     <linearGradient id="bg-grad-dark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0e141d"/>
-      <stop offset="60%" stop-color="#141e2e"/>
-      <stop offset="100%" stop-color="#1a304b"/>
+      <stop offset="0%" stop-color="#091224"/>
+      <stop offset="50%" stop-color="#0c182f"/>
+      <stop offset="100%" stop-color="#0e1d38"/>
     </linearGradient>
-    <radialGradient id="accent-glow-dark" cx="82%" cy="22%" r="48%">
-      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    <radialGradient id="glow-dark" cx="36%" cy="42%" r="40%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
     </radialGradient>
-    <pattern id="grid-dark" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.1" fill="#26354a"/>
-    </pattern>
+    <linearGradient id="chev-grad-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3cecff"/>
+      <stop offset="52%" stop-color="#4ab8ff"/>
+      <stop offset="100%" stop-color="#7aa2ff"/>
+    </linearGradient>
+    <clipPath id="card-clip-dark">
+      <rect x="0" y="0" width="1200" height="296" rx="22"/>
+    </clipPath>
   </defs>
 
-  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#bg-grad-dark)"/>
-  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#grid-dark)" opacity="0.6"/>
-  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#accent-glow-dark)"/>
-  <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="#2d3d54" stroke-width="1.5"/>
+  <g clip-path="url(#card-clip-dark)">
+    <rect x="0" y="0" width="1200" height="296" fill="url(#bg-grad-dark)"/>
+    <g>
+      <line x1="-180" y1="310" x2="-5" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="-132" y1="310" x2="43" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="-84" y1="310" x2="91" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="-36" y1="310" x2="139" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="12" y1="310" x2="187" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="60" y1="310" x2="235" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="108" y1="310" x2="283" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="156" y1="310" x2="331" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="204" y1="310" x2="379" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="252" y1="310" x2="427" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="300" y1="310" x2="475" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="348" y1="310" x2="523" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="396" y1="310" x2="571" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="444" y1="310" x2="619" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="492" y1="310" x2="667" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="540" y1="310" x2="715" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="588" y1="310" x2="763" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="636" y1="310" x2="811" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="684" y1="310" x2="859" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="732" y1="310" x2="907" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="780" y1="310" x2="955" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="828" y1="310" x2="1003" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="876" y1="310" x2="1051" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="924" y1="310" x2="1099" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="972" y1="310" x2="1147" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1020" y1="310" x2="1195" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1068" y1="310" x2="1243" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1116" y1="310" x2="1291" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1164" y1="310" x2="1339" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1212" y1="310" x2="1387" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1260" y1="310" x2="1435" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1308" y1="310" x2="1483" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+      <line x1="1356" y1="310" x2="1531" y2="-14" stroke="#233b66" stroke-width="1.15" opacity="0.35"/>
+    </g>
+    <rect x="0" y="0" width="1200" height="296" fill="url(#glow-dark)"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="294" rx="21" fill="none" stroke="#1d3254" stroke-width="1.6"/>
 
-  <!-- Top accent bar -->
-  <rect x="64" y="34" width="44" height="44" rx="11" fill="#3b82f6"/>
-  <path d="M76 46h8.5v20H76V46zm11.8 0h8.5v8.2h-8.5V46zm0 11.8h8.5V66h-8.5v-8.2z" fill="#ffffff"/>
-  <rect x="122" y="43" width="164" height="26" rx="13" fill="#1a304b" stroke="#3b82f6" stroke-width="1"/>
-  <text x="204" y="60" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#80bcff" text-anchor="middle">MICROSOFT / HVE-CORE</text>
+  <!-- Centered HVE Core mark and wordmark -->
+  <g transform="translate(78, 0)">
+    <path d="M 232 54 L 296 116 L 232 178" fill="none" stroke="url(#chev-grad-dark)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M 276 54 L 340 116 L 276 178" fill="none" stroke="url(#chev-grad-dark)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M 320 54 L 384 116 L 320 178" fill="none" stroke="url(#chev-grad-dark)" stroke-width="16.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <text x="424" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="86" font-weight="800" letter-spacing="-2.2" fill="#ffffff">HVE Core</text>
+    <text x="429" y="168" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="22" font-weight="600" letter-spacing="2.4" fill="#9cb7d8">HYPERVELOCITY ENGINEERING</text>
+  </g>
 
-  <!-- Title and copy -->
-  <text x="64" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.2" fill="#e8eef5">HVE Core</text>
-  <text x="64" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="19.5" font-weight="600" fill="#80bcff">Hypervelocity Engineering for GitHub Copilot</text>
-  <text x="64" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="400" fill="#b1bfce">Consolidated skills, scoped instructions, guard-isolated subagents,</text>
-  <text x="64" y="230" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="400" fill="#b1bfce">and interactive canvases for Copilot CLI, Copilot App, and VS Code.</text>
-
-  <!-- Plugin pills -->
-  <rect x="64" y="250" width="76" height="26" rx="13" fill="#172554" stroke="#2563eb" stroke-width="1.1"/>
-  <text x="102.0" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#60a5fa" text-anchor="middle">hve-base</text>
-  <rect x="148" y="250" width="103" height="26" rx="13" fill="#064e3b" stroke="#059669" stroke-width="1.1"/>
-  <text x="199.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#34d399" text-anchor="middle">hve-delivery</text>
-  <rect x="259" y="250" width="103" height="26" rx="13" fill="#1e1b4b" stroke="#4f46e5" stroke-width="1.1"/>
-  <text x="310.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#a5b4fc" text-anchor="middle">hve-planning</text>
-  <rect x="370" y="250" width="158" height="26" rx="13" fill="#450a0a" stroke="#dc2626" stroke-width="1.1"/>
-  <text x="449.0" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#fca5a5" text-anchor="middle">hve-trust-and-safety</text>
-  <rect x="536" y="250" width="151" height="26" rx="13" fill="#451a03" stroke="#d97706" stroke-width="1.1" stroke-dasharray="4 2"/>
-  <text x="611.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#fcd34d" text-anchor="middle">hve-experimentation</text>
-
-  <!-- Right architectural stack preview -->
-  <rect x="748" y="32" width="472" height="256" rx="14" fill="#131b27" stroke="#2a3a50" stroke-width="1.3"/>
-  <rect x="748" y="32" width="472" height="44" rx="13" fill="#162030"/>
-  <rect x="748" y="64" width="472" height="12" fill="#162030"/>
-  <line x1="748" y1="76" x2="1220" y2="76" stroke="#2a3a50" stroke-width="1"/>
-  <circle cx="768" cy="54" r="5" fill="#2563eb"/>
-  <circle cx="784" cy="54" r="5" fill="#059669"/>
-  <circle cx="800" cy="54" r="5" fill="#d97706"/>
-  <text x="818" y="58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#e8eef5">Copilot CLI · Copilot App · VS Code</text>
-
-  <rect x="766" y="92" width="436" height="46" rx="9" fill="#162030" stroke="#2a3a50" stroke-width="1.1"/>
-  <rect x="766" y="92" width="5" height="46" rx="2.5" fill="#818cf8"/>
-  <text x="782" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#e8eef5">Plan &amp; Design</text>
-  <text x="782" y="128" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#b1bfce">/requirements · /design-thinking · /architecture · /ux-design</text>
-  <rect x="766" y="148" width="436" height="46" rx="9" fill="#162030" stroke="#2a3a50" stroke-width="1.1"/>
-  <rect x="766" y="148" width="5" height="46" rx="2.5" fill="#f87171"/>
-  <text x="782" y="167" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#e8eef5">Trust &amp; Safety</text>
-  <text x="782" y="184" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#b1bfce">/security · /privacy · /supply-chain · /responsible-ai · /accessibility</text>
-  <rect x="766" y="204" width="436" height="46" rx="9" fill="#162030" stroke="#2a3a50" stroke-width="1.1"/>
-  <rect x="766" y="204" width="5" height="46" rx="2.5" fill="#34d399"/>
-  <text x="782" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#e8eef5">Build, Review &amp; Deliver</text>
-  <text x="782" y="240" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#b1bfce">/rpi · /code-review · /backlog · /git-workflow · Canvases</text>
-
-  <!-- Bottom install command strip -->
-  <rect x="766" y="258" width="436" height="22" rx="6" fill="#0a0f17"/>
-  <text x="778" y="272.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#7dd3fc">$</text>
-  <text x="792" y="272.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#e2e8f0">copilot plugin install hve-core@hve-core</text>
+  <!-- Centered tagline -->
+  <text x="600" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="24.5" font-weight="700" letter-spacing="-0.2" fill="#f8fafc" text-anchor="middle">AI carries the rules, humans keep the judgment.</text>
 </svg>

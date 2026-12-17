@@ -1,11 +1,12 @@
 <!-- markdownlint-disable MD033 MD041 -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-dark.svg">
-  <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering for GitHub Copilot with consolidated skills, scoped instructions, guard-isolated subagents, and interactive canvases." width="100%">
-</picture>
+<div align="center">
 
-<br>
-<!-- markdownlint-enable MD033 MD041 -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-dark.svg">
+    <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering. AI carries the rules, humans keep the judgment." width="100%">
+  </picture>
+</p>
 
 <!-- markdownlint-disable MD013 -->
 [![Stable Release](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml/badge.svg)](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml)
@@ -20,6 +21,17 @@
 [![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-hve--core-065ec0)](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)
 <!-- markdownlint-enable MD013 -->
 
+<br>
+
+[How it fits together](#how-hve-core-fits-together) · [Install](#install-hve-core) · [Example prompts](#example-prompts-across-hve-core) · [Plan with RPI](#plan-a-change-with-rpi) · [Posters](#architecture-and-skill-migration-posters) · [Documentation](https://microsoft.github.io/hve-core/)
+
+</div>
+
+<br>
+<!-- markdownlint-enable MD033 MD041 -->
+
+---
+
 <!-- markdownlint-disable MD033 -->
 <br>
 <!-- markdownlint-enable MD033 -->
@@ -27,8 +39,6 @@
 # HVE Core
 
 Use HVE Core in GitHub Copilot to draft requirements, plan changes, and review the results against your team's standards.
-
-[How it fits together](#how-hve-core-fits-together) · [Install](#install-hve-core) · [Example prompts](#example-prompts-across-hve-core) · [Plan with RPI](#plan-a-change-with-rpi) · [Posters](#architecture-and-skill-migration-posters) · [Documentation](https://microsoft.github.io/hve-core/)
 
 <!-- markdownlint-disable MD033 -->
 <br>
