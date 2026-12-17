@@ -197,15 +197,15 @@ The [`rpi` skill](https://github.com/microsoft/hve-core/blob/main/plugins/base/s
 
 The phases coordinate through durable artifacts stored in `.copilot-tracking/`.
 
-### Prompt Engineering
+### Artifact Authoring with HVE Builder
 
-The `hve-builder` skill uses one lifecycle for agents, prompts, instructions, subagents, and skills:
+The `hve-builder` skill uses one lifecycle for instructions, agents, subagents, skills, and Vally conformance tests:
 
 1. Resolve mode, targets, write boundary, architecture, and applicable conventions
 2. Author or perform read-only review according to the selected mode
 3. Complete known edits and local validation, then run a review pass against the requirements catalog and review rubric
-4. In a mutating mode, batch required in-scope corrections in the main agent, rerun affected checks, and close the corrected findings with a targeted re-review; stop on advisory-only polish or unsupported repetition
-5. Keep known target files and caller-supplied canonical references as bounded lifecycle reads; activate `/rpi` research for open-ended exploration and decision-critical research
+4. In a mutating mode, batch required in-scope corrections in the main agent, rerun affected checks, and close the corrected findings with a targeted re-review, stopping on advisory-only polish or unsupported repetition
+5. Keep known target files and caller-supplied canonical references as bounded lifecycle reads, activating `/rpi` research only for open-ended exploration and decision-critical research
 6. Resolve one overall outcome from the delivered candidate's validation and review evidence
 
 By default, the main agent dispatches a standard read-only fresh-context subagent against the canonical files and `git diff`, returning severity-graded findings as suggestions for the main agent to verify before recording. The lifecycle lead keeps bounded authoring and local validation in the current context rather than creating a worker turn for each stage.
@@ -256,11 +256,11 @@ flowchart LR
         VEX_DETECT["VEX Detection<br/><i>scheduled scan</i>"]
         VEX_DRAFT["VEX Draft<br/><i>dispatched</i>"]
         TRIAGE -- "agent-ready label" --> IMPL
-        IMPL -- "opens PR; user with required access invokes /review" --> REVIEW
+        IMPL -- "opens PR and reviewer invokes /review" --> REVIEW
         VEX_DETECT -- "untriaged CVEs" --> VEX_DRAFT
     end
 
-    subgraph INTERACTIVE["Interactive Agents"]
+    subgraph INTERACTIVE["Interactive Skills"]
         direction TB
         RPI["RPI Orchestration"]
         HB["HVE Builder"]
@@ -273,7 +273,7 @@ flowchart LR
 
     subgraph ARTIFACTS["Shared Artifacts"]
         direction TB
-        INST["Instructions<br/>.github/instructions/"]
+        INST["Instructions<br/>plugins/&lt;pkg&gt;/instructions/ &amp; .github/instructions/"]
         TRACK[".copilot-tracking/<br/>plans, research, changes"]
         LABELS["GitHub Labels<br/>and Milestones"]
     end

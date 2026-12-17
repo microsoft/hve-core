@@ -1,5 +1,8 @@
 # Feed Two Birds With One Scone
 
+> [!NOTE]
+> This post is a **historic snapshot** preserved for context rather than current onboarding guidance. Earlier standalone planner pickers and direct phase skill names referenced below (such as `rpi-research`, SSSC Planner, Security Planner, and RAI Planner) have since been consolidated into HVE Core's plugin skills (such as `/rpi`, `/supply-chain`, `/security`, and `/responsible-ai`). For current setup and workflows, see the [Documentation Home](../README.md) and [Getting Started](../getting-started/README.md).
+
 ## The kinder version of an old idiom
 
 There's an older expression about birds and stones. It works, but it's grim. The newer version, "feed two birds with one scone," lands softer and points at the same thing: you can get two outcomes from one action.

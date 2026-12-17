@@ -104,7 +104,7 @@ Rebuild the dev container to regenerate the lockfile. In VS Code, use the **Dev 
 
 The `==` exact-version convention applies to `requirements*.txt` and `Pipfile`-style dependency declarations.
 The pip scanner validates packages that are *already* pinned with the `==` operator, checking each pinned version for staleness against PyPI.
-It does not flag range specifiers (`>=`, `~=`, `<`) as violations: its regex only matches `package==version` references, so range pins are simply not inspected.
+It does not flag range specifiers (`>=`, `~=`, `<`) as violations: its regex only matches `package==version` references, so range pins are not inspected.
 The scanner excludes virtual environment directories (`.venv`, `venv`, `.tox`, `.nox`, `__pypackages__`) to avoid false positives from installed package metadata.
 
 ```text
@@ -281,8 +281,8 @@ flowchart LR
 
 ## Related Resources
 
-* [Security Model](security-model.md): Supply chain threats S-1, S-2, and T-5, and controls SC-1, SC-4, SC-6, and SC-10
-* [Branch Protection](../contributing/branch-protection.md): The `main` ruleset, its required status checks, and how CI gates merges
+* [Security Model](security-model): Supply chain threats S-1, S-2, and T-5, and controls SC-1, SC-4, SC-6, and SC-10
+* [Branch Protection](../contributing/branch-protection): The `main` ruleset, its required status checks, and how CI gates merges
 
 ---
 

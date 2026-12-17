@@ -2,7 +2,7 @@
 
 <!-- Keep this file under 60 lines. Move extended rationale to separate reference files. -->
 
-These principles apply to every review regardless of language or framework. Skills provide language-specific rules; these fundamentals apply universally.
+These principles apply to every review regardless of language or framework. Language skills provide stack-specific rules, while these fundamentals apply universally.
 
 ## DRY
 

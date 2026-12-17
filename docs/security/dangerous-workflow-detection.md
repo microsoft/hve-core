@@ -19,7 +19,7 @@ The homegrown check enforces `dangerous-workflow/template-injection` across untr
 values and workflow inputs:
 
 * `dangerous-workflow/template-injection`
-  * **Untrusted event values.** Triggered when attacker-controllable GitHub event values are
+  * Untrusted event values trigger when attacker-controllable GitHub event values are
     interpolated directly into `run:` or `github-script` code execution contexts.
     The narrowed scope covers free-text and ref fields such as `github.event.pull_request.title`,
     `github.event.pull_request.body`, `github.event.pull_request.head.ref`,
@@ -29,11 +29,11 @@ values and workflow inputs:
     `github.event.head_commit.author.*`, `github.event.commits[*].message`,
     `github.event.commits[*].author.*`, `github.event.workflow_run.head_branch`,
     `github.event.workflow_run.display_title`, `github.event.pages[*].page_name`, and `github.head_ref`.
-  * **Workflow inputs.** Triggered when a workflow input is interpolated directly into the same
+  * Workflow inputs trigger when a workflow input is interpolated directly into the same
     execution contexts. Input declarations are resolved from every trigger that declares them, so a
-    `workflow_dispatch` input is treated exactly like a `workflow_call` input. Inputs declared
+    `workflow_dispatch` input is treated like a `workflow_call` input. Inputs declared
     `boolean` or `number` are validated by GitHub before the runner receives them and are never
-    reported; a name declared by more than one trigger is exempt only when every one of its
+    reported. A name declared by more than one trigger is exempt only when every one of its
     declarations is typed `boolean` or `number`. Compound expressions such as
     `${{ inputs.max-age-days || 30 }}` are classified on every input they reference, so
     `${{ inputs.a || inputs.b }}` is reported when either `a` or `b` is unsafe.
@@ -70,12 +70,12 @@ wider class of issues as advisory SARIF, including:
 * Known vulnerabilities in build-platform components.
 
 Poutine findings appear in the Security tab under the `poutine` category. They are **advisory**
-and do not block merge; the homegrown template-injection gate is the only required check.
+and do not block merge, while the homegrown template-injection gate is the required check.
 
 ### Standing default-branch coverage
 
 `weekly-security-maintenance.yml` calls the same reusable `dangerous-workflow-scan.yml`
-every Sunday at 02:00 UTC on the default branch. Manual dispatch scans the selected ref;
+every Sunday at 02:00 UTC on the default branch. Manual dispatch scans the selected ref, so
 select `main` when collecting a merged-state baseline. Both scanners are advisory in this
 maintenance caller. The homegrown check remains blocking in PR validation.
 
@@ -98,7 +98,7 @@ The split is deliberate:
   affect the homegrown template-injection gate.
 * Taint-based expansion of the injection rule (indirect derivations) remains tracked as follow-on work.
   CodeQL's `actions/code-injection` query models untrusted sources as `github.event.*` values, so it
-  does not report workflow-input interpolation either; the homegrown input rule covers that case.
+  does not report workflow-input interpolation either, and the homegrown input rule covers that case.
 * A repository-derived value that reaches a `run:` block through a dynamic job matrix is an indirect
   derivation and is not reported here. Project discovery paths are validated separately by
   `scripts/security/Assert-WorkflowProjectDirectory.ps1` before they enter a matrix.
@@ -140,8 +140,8 @@ combination that matches the reviewed finding.
 
 For creator-list false positives, use the exact package URL with
 `github_action_from_unverified_creator_used`, not an organization-wide or rule-only skip.
-A Marketplace verified-creator badge establishes publisher verification, not action safety;
-SHA pinning and least privilege remain necessary.
+A Marketplace verified-creator badge establishes publisher verification rather than action safety,
+so SHA pinning and least privilege remain necessary.
 
 Review expectations:
 
@@ -197,7 +197,7 @@ When the required homegrown check fails, resolve the blocking `dangerous-workflo
 Advisory Poutine findings appear separately under the `poutine` category and do not block merge:
 
 1. Record the scanner revision, scanned commit/ref, complete SARIF, rule, path, job, and package identity where available.
-2. Classify each finding as actionable, a verified false positive, or an accepted residual risk. Cite source controls or upstream evidence; advisory status alone is not a disposition.
+2. Classify each finding as actionable, a verified false positive, or an accepted residual risk. Cite source controls or upstream evidence because advisory status alone is not a disposition.
 3. Harden actionable findings. Acknowledge proven false positives with the narrowest supported selector and a removal condition. Keep accepted-risk signal visible unless maintainers explicitly decide otherwise.
 4. After publication, inspect hosted SARIF and step logs for the actual change. Confirm scheduled default-branch coverage after merge.
 5. Reconcile remote alerts and review threads only with current hosted evidence and separate authorization. A local contract test does not prove remote resolution.

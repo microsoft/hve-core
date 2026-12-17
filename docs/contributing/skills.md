@@ -1,22 +1,22 @@
 # Contributing Skills to HVE Core
 
-This guide defines the requirements, standards, and best practices for contributing skill packages to the hve-core library.
+This guide defines the requirements, standards, and best practices for contributing skill packages and reusable slash commands to the HVE Core library.
 
-⚙️ Common Standards: See [AI Artifacts Common Standards](ai-artifacts-common.md) for shared requirements (XML blocks, markdown quality, RFC 2119, validation, testing).
+See [AI Artifacts Common Standards](ai-artifacts-common) for shared requirements (XML blocks, markdown quality, RFC 2119 directives, validation, and testing).
 
 ## What is a Skill?
 
-A **skill** is a self-contained package that provides guidance and utilities for specific tasks. Unlike agents, which guide conversation flows, skills bundle documentation, and optionally executable scripts, to perform concrete operations. A skill can be purely documentation-driven (providing structured knowledge and instructions) or can include cross-platform scripts for automated task execution. A user-invocable skill is also how HVE Core ships a reusable slash command.
+A **skill** is a self-contained package that provides guidance and optional utilities for specific tasks. Skills can be purely documentation-driven or bundle cross-platform scripts for automated task execution. A user-invocable skill is also how HVE Core ships a reusable slash command.
 
 ## Skill vs Agent vs Instruction
 
-| Artifact    | Purpose                                  | Includes Scripts | User Interaction                                     |
-|-------------|------------------------------------------|------------------|------------------------------------------------------|
-| Skill       | Task execution with utilities            | Optional         | Minimal after invocation                             |
-| Agent       | Conversational guidance                  | No               | Multi-turn conversation                              |
-| Instruction | Conventions for files matching `applyTo` | No               | None; applies when a matching file is read or edited |
+| Artifact    | Purpose                                  | Includes Scripts | User Interaction                                 |
+|-------------|------------------------------------------|------------------|--------------------------------------------------|
+| Skill       | Task execution with utilities            | Optional         | Minimal after invocation                         |
+| Agent       | Guard-isolated delegated subagent        | No               | Dispatched via `task` with scoped tools          |
+| Instruction | Conventions for files matching `applyTo` | No               | Automatic when a matching file is read or edited |
 
-HVE Core no longer accepts prompt files. A user-invocable skill replaces a prompt as a reusable slash command; see [Contributing Slash Commands](prompts.md).
+HVE Core does not accept `.prompt.md` files. Contribute reusable slash commands as user-invocable skills as described in [Reusable Slash Commands](#reusable-slash-commands).
 
 ## Use Cases for Skills
 
@@ -37,7 +37,7 @@ The following skill types will likely be rejected:
 |----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Duplicate Skills           | Skills that replicate functionality of existing tools or skills                                                                                                                                        |
 | Missing PowerShell Scripts | Skills that include a `scripts/` directory without a `.ps1` file when the skill targets PowerShell or cross-platform execution (Python skills can instead package executable modules under `scripts/`) |
-| Undocumented Utilities     | Scripts without comprehensive SKILL.md documentation                                                                                                                                                   |
+| Undocumented Utilities     | Scripts without complete `SKILL.md` documentation                                                                                                                                                      |
 | Untested Skills            | Skills that lack unit tests or fail to achieve 80% code coverage                                                                                                                                       |
 
 ## File Structure Requirements
@@ -107,7 +107,7 @@ under [Skill Security Models](../security/security-model#skill-security-models).
 | Property | Value                                                               |
 |----------|---------------------------------------------------------------------|
 | Purpose  | Concise explanation of skill functionality                          |
-| Format   | Single sentence describing the skill; no attribution suffix         |
+| Format   | Single sentence describing the skill without an attribution suffix  |
 | Example  | `'Video-to-GIF conversion skill with FFmpeg two-pass optimization'` |
 
 ### Frontmatter Example
@@ -123,13 +123,13 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 
 **`user-invocable`** (boolean, optional)
 
-| Property   | Value                                                                                                                                                                                     |
-|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Purpose    | Controls whether the skill appears as a slash command in the `/` menu                                                                                                                     |
-| Default    | `true`                                                                                                                                                                                    |
-| When true  | Skill appears in the `/` menu for manual invocation via `/skill-name`                                                                                                                     |
-| When false | Skill does not appear in the `/` menu; Copilot can still load it by semantic matching, an agent can preload it with `skills:`, and an agent with the `skill` tool can activate it by name |
-| Use case   | Set `false` for background skills that support other workflows without direct user invocation                                                                                             |
+| Property   | Value                                                                                                                                                                                  |
+|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Purpose    | Controls whether the skill appears as a slash command in the `/` menu                                                                                                                  |
+| Default    | `true`                                                                                                                                                                                 |
+| When true  | Skill appears in the `/` menu for manual invocation via `/skill-name`                                                                                                                  |
+| When false | Skill does not appear in the `/` menu, while Copilot can still load it by semantic matching, an agent can preload it with `skills:`, and an agent with `skill` can activate it by name |
+| Use case   | Set `false` for background skills that support other workflows without direct user invocation                                                                                          |
 
 **`disable-model-invocation`** (boolean, optional)
 
@@ -138,7 +138,7 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 | Purpose    | Controls whether Copilot can invoke the skill via the `skill()` tool                                                                                                               |
 | Default    | `false`                                                                                                                                                                            |
 | When false | Copilot loads the skill via semantic matching, `skill()` calls from parent/coordinator sessions or `general-purpose` subagents, or `/slash` commands                               |
-| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents; permits only direct human `/slash` input and `.agent.md` `skills:` preload         |
+| When true  | Strictly blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents, permitting only direct human `/slash` input and `.agent.md` `skills:` preload      |
 | Use case   | Reserve for strictly human-triggered skills (`investigation` and opt-in `hve-experimentation` skills) or internal `.agent.md`-preloaded skills. Keep all other core skills `false` |
 
 **`argument-hint`** (string, optional)
@@ -192,7 +192,7 @@ Recognized metadata fields:
 | `true` (default) | `false` (default)          | Yes      | Yes                          | Automatic, `skill()` from parent/coordinator or `general-purpose` subagents, and manual `/skill-name`               |
 | `true`           | `true`                     | Yes      | No (blocked)                 | Direct human `/skill-name` or `.agent.md` `skills:` preload only (`investigation` and opt-in `hve-experimentation`) |
 | `false`          | `false`                    | No       | Yes                          | Semantic match, `skills:` preload, or `skill()` activation by name                                                  |
-| `false`          | `true`                     | No       | No (blocked)                 | Hidden internal skill loaded only via `.agent.md` `skills:` preload; unreachable from `/` or `skill()`              |
+| `false`          | `true`                     | No       | No (blocked)                 | Hidden internal skill loaded only via `.agent.md` `skills:` preload, unreachable from `/` or `skill()`              |
 
 > [!NOTE]
 > Because `disable-model-invocation: true` blocks the `skill()` tool for both parent/coordinator sessions and `general-purpose` subagents, leave it omitted (or `false`) on general core skills. When a `disable-model-invocation: true` skill (such as `investigation`) dispatches a `general-purpose` subagent, pass exact absolute file paths resolved from `<skill-context>` `Base directory` so the subagent reads references via `view` rather than calling `skill()`.
@@ -203,15 +203,55 @@ In VS Code, plugin installs prefix the plugin name to the slash command, so HVE 
 
 ```yaml
 ---
-name: pr-reference
-description: 'Generate PR reference XML files with commit history and diffs for pull request workflows'
+name: release-notes
+description: 'Drafts release notes from commits and merged pull requests between two refs. Use when preparing a release summary.'
 user-invocable: true
 disable-model-invocation: false
-argument-hint: "[--base-branch=origin/main] [--exclude-markdown]"
+argument-hint: "[from=<tag>] [to=HEAD] [format={markdown|text}]"
 ---
 ```
 
-This example demonstrates a skill configured for both automatic semantic loading and manual `/pr-reference` invocation, with an argument hint for its slash command.
+This example demonstrates a skill configured for both automatic semantic loading and manual `/release-notes` invocation, with an argument hint for its slash command.
+
+## Reusable Slash Commands
+
+HVE Core does not accept `.prompt.md` prompt files. The Copilot agent harness (which runs Copilot CLI, Copilot App, and VS Code's default agent runtime) does not load prompt files, so HVE Core ships reusable slash commands exclusively as user-invocable skills under `plugins/<pkg>/skills/<skill-name>/SKILL.md` (or `.github/skills/<skill-name>/SKILL.md` for repository-maintainer-only contributor commands such as `setup-local-dev`).
+
+Legacy prompt and chat mode frontmatter schemas remain in `scripts/linting/schemas/` until separately retired, and the manifest `commands` array remains empty.
+
+### Map a Prompt File to a Skill
+
+| Legacy Prompt Feature               | User-Invocable Skill Counterpart                                                   |
+|-------------------------------------|------------------------------------------------------------------------------------|
+| File under `.github/prompts/`       | `SKILL.md` under `plugins/<pkg>/skills/<skill-name>/`                              |
+| Slash command named after filename  | Slash command named after frontmatter `name` matching the skill folder             |
+| `argument-hint`                     | `argument-hint` in `SKILL.md` frontmatter using the same argument conventions      |
+| `${input:...}` placeholders         | Documented parameters and defaults in an `Inputs` section in the skill body        |
+| `#file:` directives                 | Skill-root-relative links to bundled files or explicit workspace paths in the body |
+| `agent` field running a named agent | Mode workflow in `SKILL.md` (add a `.agent.md` subagent only for strict isolation) |
+| `model` field                       | Not supported on skills. Route model choice on subagent dispatch instead           |
+
+Name each argument and its default in an `Inputs` section:
+
+```markdown
+## Inputs
+
+* `from` (optional): Tag or commit to start after. Defaults to the latest tag.
+* `to` (optional): Commit to end at. Defaults to `HEAD`.
+* `format` (optional): `markdown` (default) or `text`.
+```
+
+A user then invokes `/release-notes from=v3.1.0 format=text`, and Copilot reads the parameter values directly from the message.
+
+### Authoring and Converting Slash Commands with HVE Builder
+
+Use `/hve-builder` to author a new skill, convert an existing `.prompt.md` file, or run read-only review and validation passes:
+
+```text
+/hve-builder mode=create targets=plugins/delivery/skills/release-notes/SKILL.md requirements="Create a user-invocable release notes skill following existing delivery skill conventions"
+```
+
+HVE Builder supports `create`, `improve`, `refactor`, `replace`, `review`, `validate`, and `conformance-tests` modes, applying `plugins/base/instructions/hve-builder.instructions.md` and dispatching a fresh-context review subagent before reporting a verdict. See [hve-builder](../reference/skills/hve-builder) for full mode details.
 
 ### Frontmatter Example with License and Metadata
 
@@ -415,7 +455,7 @@ PowerShell skill scripts require Pester 6.x tests:
 
 * Use `.Tests.ps1` suffix matching the source script name
 * Follow the same conventions as `scripts/tests/` (see [Testing Architecture](../architecture/testing))
-* Pester configuration is defined at `scripts/tests/pester.config.ps1`; co-located skill tests run when their `tests/` directories are included in the Pester run paths (for example via CI or explicit test invocation)
+* Pester configuration is defined at `scripts/tests/pester.config.ps1`. Co-located skill tests run when their `tests/` directories are passed to `npm run test:ps -- -TestPath <dir>` (inspect `logs/pester-summary.json` and `logs/pester-failures.json` afterward)
 
 Minimal example:
 
@@ -570,7 +610,7 @@ An agent can also load a skill by name:
 * An agent that needs a skill's rules from its first turn lists the skill in its `skills:` frontmatter. Copilot injects the `SKILL.md` body at session start, but not the files it links to.
 * An agent that needs a skill later lists `skill` in its `tools` and names the skill in its body, so the agent activates it by name.
 
-The Copilot harness does not load `#file:` directives, and `npm run lint:artifact-portability` flags any `#file:` directive outside inline code. See [Contributing Agents](custom-agents.md) for the agent side of these mechanisms.
+The Copilot harness does not load `#file:` directives, and `npm run lint:artifact-portability` flags any `#file:` directive outside inline code. See [Contributing Agents](custom-agents) for the agent side of these mechanisms.
 
 Avoid hardcoded script paths, platform detection logic, or extension fallback code in caller files.
 
@@ -582,9 +622,9 @@ Before submitting your skill, verify:
 
 ### Structure
 
-* [ ] Directory at `.github/skills/<skill-name>/`
-* [ ] SKILL.md present with valid frontmatter
-* [ ] If `scripts/` directory exists: at least one `.ps1` file present (`.sh` recommended)
+* [ ] Distributed skill directory at `plugins/<pkg>/skills/<skill-name>/` (or `.github/skills/<skill-name>/` strictly for repository-maintainer-only skills excluded from plugins and VSIX)
+* [ ] `SKILL.md` present with valid frontmatter
+* [ ] If `scripts/` directory exists: at least one `.ps1` file present for PowerShell/cross-platform skills (`.sh` recommended), or executable Python/Node.js modules with matching tests
 * [ ] Only recognized subdirectories used (`scripts`, `references`, `assets`, `examples`, `tests`, `templates`)
 * [ ] Examples README (recommended)
 
@@ -602,7 +642,7 @@ Before submitting your skill, verify:
 
 ### Scripts (when included)
 
-* [ ] `scripts/` directory contains at least one `.ps1` file
+* [ ] `scripts/` directory contains at least one `.ps1` file for PowerShell/cross-platform skills (or valid Python/Node.js modules)
 * [ ] PowerShell script passes PSScriptAnalyzer
 * [ ] If bash scripts are included: uses strict mode (`set -euo pipefail`) and passes ShellCheck
 * [ ] When both exist, scripts implement equivalent functionality
@@ -612,13 +652,13 @@ Before submitting your skill, verify:
 
 * [ ] Unit tests present in `tests/` subdirectory
 * [ ] PowerShell tests use `.Tests.ps1` naming convention
-* [ ] Tests pass locally via `npm run test:ps`
+* [ ] Tests pass locally via `npm run test:ps -- -TestPath <dir>` (checking `logs/pester-summary.json` and `logs/pester-failures.json`) or `npm run test:py` / `node --test`
 * [ ] Python skills include `tests/fuzz_harness.py` (required for Scorecard compliance)
 * [ ] Fuzz harness passes in pytest mode: `uv run pytest tests/fuzz_harness.py -v`
 
 ### Documentation
 
-* [ ] All required SKILL.md sections present
+* [ ] All required `SKILL.md` sections present
 * [ ] Prerequisites documented per platform
 * [ ] Parameters fully documented
 * [ ] Troubleshooting section included
@@ -629,33 +669,32 @@ Before submitting your skill, verify:
 Run these commands before submission:
 
 ```bash
-npm run lint:frontmatter      # Validate SKILL.md frontmatter
-npm run lint:ps               # Validate PowerShell scripts (when present)
-npm run lint:md               # Validate markdown formatting
-npm run validate:skills       # Validate skill directory structure
-npm run lint:artifact-portability  # Flag workspace-root .github paths and #file: directives
-npm run test:ps               # Run PowerShell unit tests
-npm run docs:test             # Run the Docusaurus tests
-npm run docs:generate         # Scaffold reference page under docs/reference/skills/ (new skills)
-npm run lint:asset-docs       # Validate asset reference pages and AUTO-GENERATED regions
+npm run plugin:sync                # Sync root plugin.json and plugins/<pkg>/plugin.json
+npm run plugin:validate            # Validate plugin manifest drift, locators, and hooks
+npm run lint:frontmatter           # Validate SKILL.md frontmatter
+npm run lint:ps                    # Validate PowerShell scripts (when present)
+npm run lint:md                    # Validate markdown formatting
+npm run validate:skills            # Validate skill directory structure
+npm run lint:artifact-portability  # Flag workspace-root paths and #file: directives
+npm run test:ps -- -TestPath <dir> # Run targeted PowerShell unit tests
+npm run test:py                    # Run Python unit tests (when present)
+npm run docs:test                  # Run Docusaurus tests
+npm run docs:generate              # Scaffold reference page under docs/reference/skills/ (new skills)
+npm run lint:asset-docs            # Validate asset reference pages and AUTO-GENERATED regions
 ```
 
-When a skill contains `SECURITY.md`, `npm run validate:skills` also enforces its
-canonical heading structure: trust buckets use `## Bucket Bn` headings, and STRIDE
-categories plus Risk Rating use H3 headings.
+When a skill contains `SECURITY.md`, `npm run validate:skills` also enforces its canonical heading structure: trust buckets use `## Bucket Bn` headings, and STRIDE categories plus Risk Rating use H3 headings.
 
 All checks **MUST** pass before merge.
 
 ## Related Documentation
 
-* [AI Artifacts Common Standards](ai-artifacts-common.md) - Shared standards for all contributions
-* [Contributing Agents](custom-agents.md) - Agent file guidelines
-* [Contributing Slash Commands](prompts.md) - Why reusable slash commands are contributed as skills
-* [Contributing Instructions](instructions.md) - Instructions file guidelines
-* [Agent Skills Specification](https://agentskills.io/specification) - Core specification for skill structure and metadata
-* [Agent Skills in VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) - VS Code integration, progressive disclosure, and frontmatter controls
-
----
+* [AI Artifacts Common Standards](ai-artifacts-common): Shared standards for all contributions
+* [Contributing Agents](custom-agents): Agent file guidelines
+* [Contributing Instructions](instructions): Instructions file guidelines
+* [Asset Reference Documentation](asset-docs): Reference page generation and authored sections
+* [Agent Skills Specification](https://agentskills.io/specification): Core specification for skill structure and metadata
+* [Agent Skills in VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills): VS Code integration, progressive disclosure, and frontmatter controls
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

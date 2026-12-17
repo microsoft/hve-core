@@ -1,13 +1,8 @@
 # VEX Verification
 
-Each Stable HVE Core release publishes a Vulnerability Exploitability eXchange
-(VEX) document in [OpenVEX](https://openvex.dev/) v0.2.0 JSON format alongside
-the Software Bill of Materials (SBOM). PreRelease does not publish a VEX
-document. Where the SBOM tells you *what* components ship in a release, the VEX
-document tells you *whether a known vulnerability in one of those components
-actually affects HVE Core*. Like the SBOM, the VEX document is cryptographically
-attested with Sigstore so you can confirm it was produced by the official CI/CD
-pipeline.
+Published Stable VSIX releases include a Vulnerability Exploitability eXchange (VEX) document in [OpenVEX](https://openvex.dev/) v0.2.0 JSON format attested via `vex-attest.yml` alongside the release Software Bill of Materials (SBOM). PreRelease VSIX builds and source-installed plugins (installed from `main`, a release branch, or a tag) do not publish a VEX document or release attestation.
+
+Where the SBOM tells you *what* components ship in a published Stable VSIX release, the VEX document tells you *whether a known vulnerability in one of those components actually affects HVE Core*. Like the SBOM, the VEX document is cryptographically attested with Sigstore so you can confirm it was produced by the official CI/CD pipeline.
 
 ## How VEX Complements the SBOM
 
@@ -130,11 +125,12 @@ grype sbom:hve-core-<version>.vsix.spdx.json --vex hve-core.openvex.json
 
 ## Related Resources
 
-* [SBOM Verification](sbom-verification.md): Download and verify the Software Bill of Materials that pairs with the VEX document
-* [Security Model](security-model.md): Security controls including VEX attestation (SC-9)
-* [VEX capability](../agents/security/vex-capability.md): How HVE Core drafts its VEX determinations
+* [SBOM Verification](sbom-verification): Download and verify the Software Bill of Materials that pairs with the VEX document
+* [Security Model](security-model): Security controls including VEX attestation (SC-9)
+* [VEX capability](../agents/security/vex-capability): How HVE Core drafts its VEX determinations
 * [OpenVEX specification](https://github.com/openvex/spec): The OpenVEX v0.2.0 format reference
 
----
-
-🤖 *Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->
