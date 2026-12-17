@@ -1,82 +1,292 @@
 .hero {
-  background: var(--ms-learn-hero-gradient);
-  position: relative;
-  padding: 0 24px;
-  overflow: hidden;
+  background: var(--bg);
+  padding: clamp(32px, 5vw, 64px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
 }
 
-.heroPattern {
-  position: absolute;
-  inset: 0;
-  background-image: var(--ms-learn-hero-pattern);
-  background-repeat: repeat;
-  background-size: 50px;
-  pointer-events: none;
+.heroSplit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 6%;
 }
 
 .heroContent {
-  position: relative;
-  max-width: min(800px, 100%);
-  width: 100%;
   min-width: 0;
-  padding: clamp(1.5rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
-  box-sizing: border-box;
-  z-index: 1;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue);
 }
 
 .heroTitle {
-  color: var(--ms-learn-hero-text);
-  font-size: clamp(2rem, 3.5vw, 2.5rem);
+  color: var(--fg);
+  font-size: clamp(2.5rem, 4.2vw, 3.625rem);
   font-weight: 600;
-  line-height: 1.15;
-  margin: 0 0 24px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  margin: 0 0 16px;
 }
 
 .heroSubtitle {
-  /* 16px regular text: white on the dark hero gradient holds >=7:1 (SC 1.4.3) */
-  color: var(--ms-learn-hero-text);
-  font-size: 16px;
-  line-height: 25.6px;
+  color: var(--dim);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  max-width: 48ch;
   margin: 0;
 }
 
 .heroCta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 24px;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0 16px;
 }
 
 .heroCtaPrimary {
-  display: inline-block;
-  padding: 10px 20px;
-  background: #ffffff;
-  color: #0078d4;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: var(--blue);
+  color: var(--btn);
   font-weight: 600;
-  font-size: 14px;
-  border-radius: 2px;
+  font-size: 0.9375rem;
+  border-radius: 8px;
   text-decoration: none;
 }
 
+.heroCtaPrimary:visited {
+  color: var(--btn);
+}
+
 .heroCtaPrimary:hover {
-  background: #f0f0f0;
-  color: #005a9e;
+  background: var(--ifm-color-primary-dark);
+  color: var(--btn);
   text-decoration: none;
 }
 
 .heroCtaSecondary {
-  display: inline-block;
-  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 4px;
   background: transparent;
-  color: var(--ms-learn-hero-text);
+  color: var(--blue);
   font-weight: 600;
-  font-size: 14px;
-  border-radius: 2px;
-  border: 1px solid var(--ms-learn-hero-text);
-  text-decoration: none;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .heroCtaSecondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  text-decoration: none;
+  color: var(--ifm-color-primary-dark);
+  text-decoration-thickness: 2px;
+}
+
+.heroNote {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--dim);
+  max-width: 52ch;
+}
+
+/* Interactive README policy example panel */
+.case {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.caseBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+
+.caseTitle {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.caseTag {
+  color: var(--dim);
+}
+
+.caseBody {
+  padding: 20px 24px;
+}
+
+.caseEyebrow {
+  margin: 0 0 8px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.caseHeading {
+  margin: 0 0 10px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--fg);
+}
+
+.caseCopy {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+.fieldset {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.radioOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 0.9375rem;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.radioInput {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.result {
+  border-left: 3px solid var(--blue);
+  padding: 2px 0 2px 14px;
+  margin-top: 14px;
+}
+
+.resultText {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.resultText + .resultText {
+  margin-top: 8px;
+}
+
+.printOutcomes {
+  display: none;
+}
+
+.staticOutcome {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+.caseLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.caseLink:hover {
+  color: var(--ifm-color-primary-dark);
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 850px) {
+  .heroSplit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .heroSubtitle {
+    max-width: 60ch;
+  }
+}
+
+@media (max-width: 620px) {
+  .hero {
+    padding: 24px 0 32px;
+  }
+
+  .caseBar {
+    padding: 12px 16px;
+  }
+
+  .caseBody {
+    padding: 16px;
+  }
+}
+
+@media print {
+  .heroSplit {
+    display: block;
+  }
+
+  .case {
+    margin-top: 16px;
+    break-inside: avoid;
+  }
+
+  .result {
+    display: none;
+  }
+
+  .printOutcomes {
+    display: block;
+    border-left: 3px solid var(--blue);
+    padding-left: 14px;
+    margin-top: 14px;
+  }
 }
