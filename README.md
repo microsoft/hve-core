@@ -213,7 +213,7 @@ Use **Copilot** as the chat session target. Run **Chat: Open Customizations**, o
 <br>
 <!-- markdownlint-enable MD033 -->
 
-The plugin name appears in the command prefix. Look for `/hve-core:rpi` in a new Copilot chat.
+The installed plugin name appears in the command prefix. On `main` with `hve-core` installed, look for `/hve-core:rpi` in a new Copilot chat. If you installed a focused plugin (such as `hve-base`) or a different full bundle (such as `hve-core-all` on current `release/prerelease`), use that installed plugin name as the prefix.
 
 <details>
 <summary>Install from VS Code chat instead</summary>
@@ -314,7 +314,10 @@ For multi-step engineering changes, [`/rpi`](docs/reference/skills/rpi.md) runs 
 Suppose you want the build to catch missing READMEs in top-level documentation folders, while some folders already lack one. Add `.copilot-tracking/` to `.gitignore` and run:
 
 ```text
-/rpi phase=plan Check how this project documents its folders. Propose a README policy that fits the existing layout. Show me an example from the repo and flag any exceptions. Stop before editing source files.
+/rpi phase=plan Check how this project documents its folders.
+Propose a README policy that fits the existing layout.
+Show me an example from the repo and flag any exceptions.
+Stop before editing source files.
 ```
 
 In Copilot App, select the `rpi` skill and enter the request starting at `phase=plan`. In VS Code, use `/hve-core:rpi` (or `/hve-base:rpi`).
