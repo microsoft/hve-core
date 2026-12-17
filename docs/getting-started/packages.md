@@ -39,7 +39,9 @@ When the release workflow publishes a channel release, it runs review and releas
 
 ## What's included
 
-Stable and PreRelease VSIX packages contain identical non-experimental skills, instructions, and delegated subagents from their tagged commit, and choosing a channel never filters membership. Root `plugin.json` includes tracked package-scoped artifacts under `plugins/` (excluding opt-in `hve-experimentation`) and excludes skills with a top-level noncommercial license qualifier.
+Each VSIX packages whatever root `plugin.json` declares at its tagged commit, and choosing a channel never filters membership. On `main` (for future VSIX releases), root `plugin.json` includes tracked non-experimental artifacts under `plugins/` (excluding opt-in `hve-experimentation` and skills with a top-level noncommercial license qualifier) and ships `/hve-setup`.
+
+The currently published `v4.0.0` Stable VSIX was tagged before the `plugins/` consolidation on `main`, so it still ships experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`.
 
 ## Copilot Marketplace Registration
 
@@ -47,18 +49,18 @@ Stable and PreRelease VSIX packages contain identical non-experimental skills, i
 
 ## Repository Adoption
 
-For a repository-owned copy, invoke `/hve-setup` to copy every component declared by root `plugin.json`. Schema version 2 records `selection.profile` and `selection.components`, does not assign package ownership, and copies no hooks.
+For a repository-owned copy, invoke `/hve-setup` (or `/hve-core-installer` on the currently published `v4.0.0` Stable VSIX) to copy every component declared by root `plugin.json`. Schema version 2 records `selection.profile` and `selection.components`, does not assign package ownership, and copies no hooks.
 
 ## After Installation
 
 With the plugin installed:
 
-1. Consolidated skills become available as slash commands and through model discovery. In Copilot CLI, invoke them directly as `/rpi`. In GitHub Copilot App, choose the skill in chat. In VS Code, plugin skills carry the plugin name as a prefix, such as `/hve-core:rpi` (All) or `/hve-base:rpi` (`hve-base`).
+1. Consolidated skills appear as slash commands and through model discovery. In Copilot CLI, invoke a skill from your installed package directly (`/rpi`, `/backlog`, `/requirements`, `/security`, or `/caveman`). In GitHub Copilot App, choose the skill in chat. In VS Code, plugin skills use the `/<plugin>:<skill>` prefix (for example `/hve-core:rpi` or `/hve-delivery:backlog`). See [Check That It Works](install#check-that-it-works).
 2. Copilot can select skills automatically unless `disable-model-invocation: true` is set. Invoke manual skills explicitly by name (`investigation`, plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`).
 3. Guard-isolated specialist subagents (`evidence-collector`, `outlook-drafter`, `privacy-control-assessor`, `rai-governance-assessor`, `cve-reachability-assessor`, `security-assessor`, and `security-verifier`) declare `user-invocable: false` and are dispatched by owning skills for narrowly delegated tasks. For example, `evidence-collector` reads telemetry and logs for `/investigation`, and `outlook-drafter` creates an approved HTML draft for `/engagement-reporting`.
 4. The manifest includes path-scoped instruction rules. Whether a client applies a rule automatically when its `applyTo` pattern matches depends on the host.
 
-The VS Code extension delivers the same non-experimental skills and subagents as All to Copilot sessions, but its instructions may not reach them and it omits canvases. See [Use the VS Code Extension](install#use-the-vs-code-extension).
+The VS Code extension delivers the skills and subagents from its tagged commit's root `plugin.json` to Copilot sessions (future builds from `main` match All without opt-in experimental skills, while the currently published `v4.0.0` Stable VSIX predates consolidation and still includes experimental skills and `/hve-core-installer`), but its instructions may not reach sessions and it omits canvases. See [Use the VS Code Extension](install#use-the-vs-code-extension).
 
 ---
 

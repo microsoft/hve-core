@@ -257,7 +257,9 @@ Send each line separately:
 
 Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) for Stable, or select **Switch to Pre-Release Version** on the extension page. Both share the same extension ID.
 
-The extension omits canvases and experimental skills, and its instructions may not reach Copilot sessions. Use one installation route at a time. [Compare setup options](docs/getting-started/install.md) or [verify a published build](docs/security/sbom-verification.md).
+The extension omits canvases, and its instructions may not reach Copilot sessions. Use one installation route at a time. [Compare setup options](docs/getting-started/install.md) or [verify a published build](docs/security/sbom-verification.md).
+
+The currently published `v4.0.0` Stable VSIX was packaged before the `plugins/` consolidation on `main`, so it still ships experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX releases built from `main` omit experimental skills and ship `/hve-setup` with the consolidated skill set.
 
 <!-- markdownlint-disable MD033 -->
 <br>

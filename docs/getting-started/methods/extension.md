@@ -2,7 +2,9 @@
 
 The HVE Core extension (`ise-hve-essentials.hve-core`) installs HVE Core from the Visual Studio Marketplace with Stable and PreRelease channels. VS Code forwards the extension's skills and delegated subagents to Copilot chat sessions. Published VSIX builds carry SLSA provenance and SPDX SBOM attestations, and Stable also publishes OpenVEX evidence. See [SBOM and Provenance Verification](../../security/sbom-verification).
 
-The extension omits canvases and opt-in `hve-experimentation`, and its instructions may not reach Copilot sessions. Choose the [Copilot Plugin](cli-plugins) when you need canvases, path-specific instructions, or experimental skills.
+The extension omits canvases, and its instructions may not reach Copilot sessions. Choose the [Copilot Plugin](cli-plugins) when you need canvases, path-specific instructions, or the current `main` skill set and opt-in experimental plugins.
+
+The currently published `v4.0.0` Stable VSIX was tagged before the `plugins/` consolidation on `main`, so it still ships experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX releases built from `main` omit opt-in `hve-experimentation` and ship `/hve-setup` with the consolidated skill set.
 
 ## When to Use This Method
 
@@ -22,13 +24,15 @@ Consider alternatives when:
 
 ## How It Works
 
-The extension ships the non-experimental HVE Core component set from root `plugin.json` (excluding opt-in `hve-experimentation` and canvases). Stable and PreRelease use the same extension ID (`ise-hve-essentials.hve-core`) and package identical component kinds from their tagged commits, differing in version, cadence, and release timing.
+Each VSIX release packages whatever root `plugin.json` declares at its tagged commit (without canvases). Stable and PreRelease use the same extension ID (`ise-hve-essentials.hve-core`) and differ in version, cadence, and release timing.
+
+On `main` (for future VSIX releases), root `plugin.json` packages the non-experimental consolidated component set under `plugins/` without opt-in `hve-experimentation`. The currently published `v4.0.0` Stable VSIX predates that consolidation and ships the earlier `.github/` component layout, including experimental skills and `/hve-core-installer`.
 
 ```text
 VS Code
 ├── HVE Core extension (from the Visual Studio Marketplace)
-│   ├── plugins/*/agents/         # Delegated subagents forwarded to Copilot sessions
-│   ├── plugins/*/skills/         # Consolidated skills forwarded to Copilot sessions
+│   ├── plugins/*/agents/         # Delegated subagents forwarded to Copilot sessions (main layout)
+│   ├── plugins/*/skills/         # Consolidated skills forwarded to Copilot sessions (main layout)
 │   └── plugins/*/instructions/   # May not reach Copilot sessions
 └── Copilot chat sessions use the forwarded skills and subagents
 ```
@@ -56,7 +60,7 @@ code-insiders --install-extension ise-hve-essentials.hve-core
 ## Verification
 
 1. Open GitHub Copilot Chat (`Ctrl+Alt+I`). New chat sessions use the Copilot harness by default.
-2. Type `/` and confirm consolidated HVE Core skills such as `/rpi`, `/code-review`, `/documentation`, and `/architecture` appear.
+2. Type `/` and confirm HVE Core skills such as `/rpi`, `/code-review`, and `/documentation` appear. On future VSIX builds promoted from `main`, consolidated skills such as `/architecture` and `/hve-setup` also appear in place of pre-consolidation `v4.0.0` skill names and `/hve-core-installer`.
 
 If you switch to another route later, such as the plugin, uninstall the extension first so skills and subagents do not appear twice.
 
@@ -66,7 +70,7 @@ Add `.copilot-tracking/` to your project's `.gitignore`. Skills write working ar
 
 ## Included Components
 
-The extension packages non-experimental distributable skills, delegated subagents, and instruction files from root `plugin.json` (opt-in `hve-experimentation` and canvases are plugin-only):
+The table below reflects the consolidated `main` component set packaged by future VSIX releases from root `plugin.json` (excluding opt-in `hve-experimentation` and plugin-only canvases). The currently published `v4.0.0` Stable VSIX was cut before `plugins/` consolidation, so it still includes experimental skills (`caveman`, `mural`, and `copilot-otel-metrics`), pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`:
 
 | Component           | Examples                                                                                                            | Reaches Copilot sessions |
 |---------------------|---------------------------------------------------------------------------------------------------------------------|--------------------------|
@@ -101,7 +105,7 @@ See [VS Code Extension Channels](../packages#vs-code-extension-channels) for how
 | Personal editor setup         | Install from the Marketplace and invoke `/rpi phase=plan`, `/rpi phase=full`, or `/code-review`                                                                      |
 | Multi-machine developer       | Enable VS Code Settings Sync so the extension installs across synced machines                                                                                        |
 | Team onboarding               | Share the Marketplace link, or commit plugin defaults in `.github/copilot/settings.json` ([Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team)) |
-| Moving to local customization | Run `/hve-setup` to copy components into `.github/`, then uninstall the extension to avoid duplicates                                                                |
+| Moving to local customization | Run `/hve-setup` (or `/hve-core-installer` on the `v4.0.0` Stable VSIX) to copy components into `.github/`, then uninstall the extension to avoid duplicates         |
 
 ## Troubleshooting
 
@@ -118,17 +122,17 @@ See [Troubleshooting](../troubleshooting) for all install routes. Specific check
 
 ## MCP Configuration or Repository Copies
 
-The extension includes `/hve-setup`. Invoke `/hve-setup` when you want curated `.mcp.json` setup, help comparing install routes, or a repository-owned copy of HVE Core under `.github/`.
+Future VSIX releases built from `main` include `/hve-setup`, while the currently published `v4.0.0` Stable VSIX ships `/hve-core-installer` for the same setup flow. Invoke `/hve-setup` (or `/hve-core-installer` on `v4.0.0`) when you want curated `.mcp.json` setup, help comparing install routes, or a repository-owned copy of HVE Core under `.github/`.
 
-| Capability                 | HVE Core Extension | `/hve-setup` Skill                          |
-|----------------------------|--------------------|---------------------------------------------|
-| Managed component delivery | Yes                | Copies components into your repository      |
-| MCP server templates       | No                 | Generates curated `.mcp.json` entries       |
-| Repository-owned files     | No                 | Copies subagents, instructions, and skills  |
-| Install route guidance     | No                 | Compares plugin, clone, and settings routes |
+| Capability                 | HVE Core Extension | `/hve-setup` Skill (`/hve-core-installer` on `v4.0.0`) |
+|----------------------------|--------------------|--------------------------------------------------------|
+| Managed component delivery | Yes                | Copies components into your repository                 |
+| MCP server templates       | No                 | Generates curated `.mcp.json` entries                  |
+| Repository-owned files     | No                 | Copies subagents, instructions, and skills             |
+| Install route guidance     | No                 | Compares plugin, clone, and settings routes            |
 
 > [!NOTE]
-> `/hve-setup` runs as a skill inside any Copilot conversation. There is no separate installer agent or extension ID.
+> `/hve-setup` (and `/hve-core-installer` on `v4.0.0`) runs as a skill inside any Copilot conversation. There is no separate installer agent or extension ID.
 
 ## Migration Guide
 

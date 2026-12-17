@@ -115,7 +115,7 @@ Teams that need a narrower set can enable [focused plugins](../plugins/hve-core#
 
 ## Copy HVE Core Into Your Repository
 
-Copilot discovers skills, instructions, and subagents inside a project's `.github/skills`, `.github/instructions`, and `.github/agents` folders without extra settings. If your repository should own its HVE Core files, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code) to run the guided copy flow:
+Copilot discovers skills, instructions, and subagents inside a project's `.github/skills`, `.github/instructions`, and `.github/agents` folders without extra settings. If your repository should own its HVE Core files, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code, or `/hve-core-installer` on the published `v4.0.0` Stable VSIX) to run the guided copy flow:
 
 1. Clone or pin the HVE Core source version to adopt.
 2. Confirm that the installer copies every component declared by root `plugin.json`.
@@ -128,9 +128,12 @@ Copied components land under `.github/agents`, `.github/instructions`, and `.git
 
 ## Use the VS Code Extension
 
-Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`) for Stable, or choose **Switch to Pre-Release Version** on the extension page for PreRelease builds. Both channels use the same extension ID and package identical non-experimental skills, instructions, and subagents from root `plugin.json`.
+Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) (`ise-hve-essentials.hve-core`) for Stable, or choose **Switch to Pre-Release Version** on the extension page for PreRelease builds. Both channels use the same extension ID and package whatever root `plugin.json` declares at their tagged commit.
 
-Published VSIX releases carry SLSA provenance and SPDX SBOM attestations (and Stable also publishes OpenVEX evidence). See [SBOM and Provenance Verification](../security/sbom-verification). The extension omits canvases and opt-in experimental skills, and its instructions may not reach Copilot sessions. See [VS Code Extension](methods/extension) for install and update steps.
+Published VSIX releases carry SLSA provenance and SPDX SBOM attestations (and Stable also publishes OpenVEX evidence). See [SBOM and Provenance Verification](../security/sbom-verification). The extension omits canvases, and its instructions may not reach Copilot sessions.
+
+> [!NOTE]
+> The currently published `v4.0.0` Stable VSIX was built before the `plugins/` consolidation on `main`. It still includes experimental skills such as `caveman`, `mural`, and `copilot-otel-metrics`, pre-consolidation skill names, and `/hve-core-installer` instead of `/hve-setup`. Future VSIX builds promoted from `main` omit opt-in `hve-experimentation` skills and ship `/hve-setup` with the consolidated skill set. See [VS Code Extension](methods/extension) for install and update steps.
 
 ## Work From a Clone
 
@@ -180,11 +183,29 @@ Earlier HVE Core guides set `chat.agentFilesLocations`, `chat.instructionsFilesL
 
 ## Check That It Works
 
-| Client             | How to verify                                                                                                                                                                      |
-|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Copilot CLI        | Run `copilot plugin list` and `copilot skill list` (or `/help` inside a session) and look for `rpi`                                                                                |
-| GitHub Copilot App | Open **Customize** then **Installed** to confirm `hve-core` (or your focused plugins) appear, start a new project session, and select `rpi`                                        |
-| VS Code            | Confirm **Copilot** appears at the start of the chat title, type `/`, and look for `/hve-core:rpi` (All), `/hve-base:rpi` (focused Base), or `/rpi` (repository copy or extension) |
+Verify with a skill that belongs to the package or route you installed. Only `hve-core` (All), `hve-base`, repository copies, and the VS Code extension include `/rpi`.
+
+### Check Each Client
+
+| Client             | How to verify                                                                                                                                                                |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Copilot CLI        | Run `copilot plugin list` and `copilot skill list` (or `/help` inside a session) and confirm a skill from your installed package appears                                     |
+| GitHub Copilot App | Open **Customize** then **Installed** to confirm `hve-core` or your focused plugins appear, start a new project session, and select a skill from your installed package      |
+| VS Code            | Confirm **Copilot** appears at the start of the chat title, type `/`, and look for the command matching your installed package below (plugin skills use `/<plugin>:<skill>`) |
+
+### Package-Specific Verification Commands
+
+| Installed package (on `main`)        | Copilot CLI / Copilot App          | VS Code (plugin prefix)          |
+|--------------------------------------|------------------------------------|----------------------------------|
+| `hve-core` (All)                     | `/rpi`                             | `/hve-core:rpi`                  |
+| `hve-base`                           | `/rpi`                             | `/hve-base:rpi`                  |
+| `hve-delivery`                       | `/backlog` or `/git-workflow`      | `/hve-delivery:backlog`          |
+| `hve-planning`                       | `/requirements` or `/architecture` | `/hve-planning:requirements`     |
+| `hve-trust-and-safety`               | `/security` or `/accessibility`    | `/hve-trust-and-safety:security` |
+| `hve-experimentation`                | `/caveman` or `/mural`             | `/hve-experimentation:caveman`   |
+| Repository copy or VS Code extension | `/rpi` (unprefixed)                | `/rpi` (unprefixed)              |
+
+If you installed an older catalog such as `hve-core-all` on current `release/prerelease`, use that installed plugin name as the VS Code prefix (for example `/hve-core-all:rpi`).
 
 After installing, updating, or editing HVE Core files in VS Code, run **Developer: Reload Window**. VS Code caches path-specific instructions for the life of the window, so new chat sessions see instruction updates only after a reload.
 
