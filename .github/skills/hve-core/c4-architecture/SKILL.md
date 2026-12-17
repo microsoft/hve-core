@@ -7,7 +7,7 @@ compatibility: "Generates Mermaid source in any chat context. Preview needs a Me
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"
-  last_updated: 2026-12-04
+  last_updated: 2026-12-17
   content_based_on: "https://c4model.com/; https://mermaid.js.org/"
 ---
 

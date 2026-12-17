@@ -2,13 +2,13 @@
 title: HTML Explorer C4 Renderer
 description: Opt-in C4 renderer that emits one self-contained, interactive HTML explorer with click-through navigation between levels
 author: Microsoft
-ms.date: 2026-12-04
+ms.date: 2026-12-17
 ms.topic: reference
 ---
 
 This renderer emits the complete C4 model of one software system as a single self-contained HTML file. Readers start at the System Context, click through to containers, components, and code, open a details panel for any element, and follow its relationships. The file is the [explorer template](../templates/c4-explorer.html) with the model embedded as JSON. The template's runtime draws, lays out, and validates every view, so you write model data rather than drawing code.
 
-Use this renderer when readers explore the architecture in a browser. Use the [Mermaid renderer](renderer-mermaid.md) when diagrams must appear inline in Markdown.
+Use this renderer when readers explore the architecture in a browser. The skill's renderer table lists the other renderers.
 
 This renderer changes only how the model is presented. Apply the [C4 modelling instructions](c4-modelling-instructions.md) in full before writing or changing the model, including the modelling uncertainty gate and the deployment diagram offer. Where this reference restates a modelling rule, it describes how the explorer encodes that rule. If the two ever disagree, the modelling instructions take precedence.
 
@@ -64,7 +64,7 @@ The model is one JSON object. The template's sample model shows a complete five-
 
 ### Element types
 
-The palette matches the Mermaid renderer, so both renderers present the same notation. The bracketed stereotype states the type; shape and color reinforce it. Apply the modelling instructions' external system rules to choose between `container` and `external`, and model separately owned data as separate elements even when it shares a database platform.
+The bracketed stereotype states the type; shape and color reinforce it. Apply the modelling instructions' external system rules to choose between `container` and `external`, and model separately owned data as separate elements even when it shares a database platform.
 
 | `type`               | Id prefix          | Stereotype shown                                | Shape                                            | Fill      |
 |----------------------|--------------------|-------------------------------------------------|--------------------------------------------------|-----------|
@@ -79,11 +79,11 @@ The palette matches the Mermaid renderer, so both renderers present the same not
 | `deployment-node`    | `deploy_`          | `[Deployment Node: metadata]`                   | Solid boundary                                   | None      |
 | `boundary`           | `bnd_`             | `[kind]`, or `[Boundary]` when `kind` is absent | Dashed boundary                                  | None      |
 
-Only the software system in focus uses `system`, matching the Mermaid renderer. Model every other software system the evidence shows as `external`.
+Only the software system in focus uses `system`. Model every other software system the evidence shows as `external`.
 
 ### Identifier scheme
 
-* Create an element id by lowercasing the element name, replacing each run of non-alphanumeric characters with one underscore, trimming leading or trailing underscores, and adding the type prefix. These are the same ids the Mermaid renderer uses, plus `code_` for Level 4.
+* Create an element id by lowercasing the element name, replacing each run of non-alphanumeric characters with one underscore, trimming leading or trailing underscores, and adding the type prefix.
 * Keep an element's id stable in every view and across updates. Append a short, meaningful qualifier when two names normalize to the same id.
 * Name a container instance `<container id>_i`. When one deployment view holds several instances of the same container, append a qualifier derived from each containing deployment node, for example `ctr_api_i_zone_1`.
 * Use lowercase kebab-case view ids, for example `context`, `containers`, `components-order-api`, `code-pricing-engine`, and `deployment-production`.
@@ -126,7 +126,7 @@ Each relationship is `{ "from", "to", "label", "tech" }`. Apply the modelling in
 
 ## 3-Bands layout
 
-The runtime stacks the three bands vertically, so the band an element sits in carries the same meaning as in the Mermaid renderer:
+The runtime stacks three bands vertically. The band an element sits in shows its role under the modelling instructions' edge direction rules:
 
 * Put the initiators in `bands.top`: users, clients, and callers, including any external system that calls into the in-focus element. The modelling instructions treat such an external system as an actor for layout purposes.
 * Put the system, container, or component under scrutiny in `bands.center`. At Levels 2, 3, and 4 it is a boundary listed in `groups` with its contents as children.
@@ -154,7 +154,8 @@ The runtime provides the navigation, so do not reimplement it. It renders:
 
 * A level bar, a breadcrumb back to the System Context, and a switcher between sibling views that share a level and parent
 * A details panel with the description, details, relationships in both directions, decisions, other views that show the element, evidence, and links
-* An open button on every element that has a child view, double-click and Enter-twice to open, and Esc to go back
+* An open button (⊕) on every element that has a child view, and double-click or Enter twice to open it
+* An up button beside the view title, a collapse button (⊖) on the boundary the view details, and Esc to go up one level. Going up selects the element that opens the view the reader left
 * Deep links in the form `#<view-id>` or `#<view-id>/<element-id>`, so a URL can point at a view or a selected element
 * Keyboard focus on every element and an accessible table of each view's elements and relationships
 
@@ -313,7 +314,7 @@ Report the two validation methods separately:
 
 ## Limitations
 
-* Diagrams render only in a browser with JavaScript enabled. They do not appear inline on GitHub or in Markdown previews, so use the Mermaid renderer when inline diagrams are required.
+* Diagrams render only in a browser with JavaScript enabled. They do not appear inline on GitHub or in Markdown previews, so choose another renderer from the skill's renderer table when inline diagrams are required.
 * Layout is automatic. Edges are straight, or bend once to avoid boxes, and dense views can still show crossing edges or crowded labels. Element order is the only layout control.
 * Level 4 shows code constructs as boxes with relationships, not UML class compartments.
 * Some browsers restrict links from a `file://` page to other local files. Prefer an `https` `sourceBase` when the explorer is shared outside the repository.

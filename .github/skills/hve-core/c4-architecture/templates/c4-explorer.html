@@ -39,8 +39,11 @@ nav.levels button[aria-current="true"] { background: #fff; color: #0f2a44; borde
 main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - 120px); }
 @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
 .stage { padding: 14px 20px; overflow: auto; }
-.stage h2 { margin: 0 0 4px; font-size: 17px; }
+.viewhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
+.stage h2 { margin: 0; font-size: 17px; }
 .stage h2:focus { outline: none; }
+button.up { background: #fff; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 2px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+button.up:hover, button.up:focus-visible { background: #e7f0fa; }
 .viewnote { margin: 0 0 10px; color: var(--muted); }
 .canvas { background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: auto; }
 svg.c4 { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
@@ -60,8 +63,8 @@ code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 12.
 .edge-label rect { fill: #fff; opacity: .92; }
 .edge-label text { font-size: 11.5px; fill: #38424e; }
 .edge-label.hi text { fill: #0f2a44; font-weight: 600; }
-.drill circle { fill: #fff; stroke: #0f2a44; stroke-width: 1.5; }
-.drill path { stroke: #0f2a44; stroke-width: 2; }
+.drill circle, .collapse circle { fill: #fff; stroke: #0f2a44; stroke-width: 1.5; }
+.drill path, .collapse path { stroke: #0f2a44; stroke-width: 2; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .banner { background: #fdecea; color: var(--bad); border: 1px solid #f5c2c0; padding: 10px 14px; margin: 12px 20px; border-radius: 6px; }
@@ -72,7 +75,7 @@ table.c4t { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px
 table.c4t caption { text-align: left; font-weight: 600; padding: 4px 0; }
 table.c4t th, table.c4t td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); background: #fff; }
-@media print { nav.levels, .subbar, aside, details.tables { display: none; } main { display: block; } }
+@media print { nav.levels, .subbar, aside, details.tables, button.up { display: none; } main { display: block; } }
 @media (prefers-reduced-motion: no-preference) { .dim { transition: opacity .15s; } }
 </style>
 </head>
@@ -87,13 +90,13 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
 <div class="subbar">
   <nav class="crumbs" aria-label="Breadcrumb"><ol id="c4-crumbs"></ol></nav>
   <div class="siblings" id="c4-siblings"></div>
-  <span class="help">Select a box for details. Double-click it, use its &#8853; button, or press Enter twice to open the next level. Press Esc to go back.</span>
+  <span class="help">Select a box for details. Double-click it, use its &#8853; button, or press Enter twice to open the next level. Use &#8854; or press Esc to go up one level.</span>
 </div>
 <div id="c4-errors" class="banner" role="alert" hidden></div>
 <noscript><p class="banner">This architecture explorer needs JavaScript to draw its diagrams.</p></noscript>
 <main id="c4-main" hidden>
   <section class="stage" aria-labelledby="c4-view-title">
-    <h2 id="c4-view-title" tabindex="-1"></h2>
+    <div class="viewhead"><h2 id="c4-view-title" tabindex="-1"></h2><button type="button" class="up" id="c4-up" hidden></button></div>
     <p class="viewnote" id="c4-view-note"></p>
     <div class="canvas"><svg id="c4-diagram" class="c4" role="group" aria-label="Diagram" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="legend" id="c4-legend" role="list" aria-label="Legend"></div>
@@ -676,10 +679,12 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
     const g = s('g', { class: 'node group', 'data-id': id, tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': `${e.name}, ${stereotype(e)} boundary${e.planned ? ', planned' : ''}` }, layer);
     s('rect', { class: 'shape', x: p.x, y: p.y, width: p.w, height: p.h, rx: 6, fill: solid ? 'rgba(46,98,149,0.035)' : 'rgba(136,136,136,0.035)', stroke: colour, 'stroke-width': 1.5, 'stroke-dasharray': solid ? null : '6 5' }, g);
     const drill = canDrill(id, vid);
-    const name = wrap(e.name, Math.floor((p.w - (drill ? 56 : 28)) / 8.2), 1);
+    const up = !drill && e.view === vid ? upTarget(vid) : null;
+    const name = wrap(e.name, Math.floor((p.w - (drill || up ? 56 : 28)) / 8.2), 1);
     textBlock(g, p.x + 14, p.y + 22, name, 17, { 'font-size': 14, 'font-weight': 700, fill: solid ? '#2e6295' : '#4a4a4a' });
     textBlock(g, p.x + 14, p.y + 39, wrap(stereotype(e) + (e.planned ? ' (planned)' : ''), Math.floor((p.w - 28) / 6.4), 1), 14, { 'font-size': 11.5, 'font-style': 'italic', fill: solid ? '#2e6295' : '#4a4a4a' });
     if (drill) drawDrill(g, p.x + p.w - 18, p.y + 18, views[e.view].title);
+    else if (up) drawCollapse(g, p.x + p.w - 18, p.y + 18, views[up.view]);
   }
 
   function drawDrill(g, cx, cy, target) {
@@ -687,6 +692,13 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
     s('title', {}, d).textContent = 'Open the detailed view' + (target ? ': ' + target : '');
     s('circle', { cx, cy, r: 10 }, d);
     s('path', { d: `M${cx - 5},${cy} H${cx + 5} M${cx},${cy - 5} V${cy + 5}` }, d);
+  }
+
+  function drawCollapse(g, cx, cy, parent) {
+    const d = s('g', { class: 'collapse' }, g);
+    s('title', {}, d).textContent = `Go up one level: ${LEVEL[parent.level].label}: ${parent.title}`;
+    s('circle', { cx, cy, r: 10 }, d);
+    s('path', { d: `M${cx - 5},${cy} H${cx + 5}` }, d);
   }
 
   function drawNode(layer, id, p, vid) {
@@ -733,6 +745,14 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
   function canDrill(id, vid) {
     const e = els[id];
     return !!(e && isText(e.view) && views[e.view] && e.view !== vid);
+  }
+
+  // The parent view plus the element that opens this view, so going up keeps the reader's place.
+  function upTarget(vid) {
+    const pid = views[vid].parent;
+    if (!pid || !views[pid]) return null;
+    const from = [...check.placed[pid].keys()].find((id) => els[id].view === vid);
+    return { view: pid, sel: from || null };
   }
 
   function renderDiagram(vid) {
@@ -851,6 +871,7 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
     location.replace(target);
   }
   function drill(id) { if (canDrill(id, state.view)) navigate(els[id].view, null); }
+  function goUp() { const t = upTarget(state.view); if (t) navigate(t.view, t.sel); }
   function levelTarget(level) {
     const up = chain(state.view).find((vid) => views[vid].level === level);
     if (up) return up;
@@ -890,6 +911,10 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
       h('button', { type: 'button', 'aria-current': String(x.id === v.id), onclick: () => navigate(x.id) }, x.title))] : []);
     $('c4-view-title').replaceChildren(h('span', { class: 'tag' }, LEVEL[v.level].label), ' ', v.title);
     $('c4-view-note').textContent = v.summary || '';
+    const up = upTarget(state.view);
+    const upButton = $('c4-up');
+    upButton.hidden = !up;
+    upButton.textContent = up ? `\u2296 Up to ${LEVEL[views[up.view].level].label}: ${views[up.view].title}` : '';
   }
 
   function legendKey(id) {
@@ -935,6 +960,12 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
       s('circle', { cx: 10, cy: 10, r: 8, fill: '#fff', stroke: '#0f2a44', 'stroke-width': 1.5 }, sv);
       s('path', { d: 'M6,10 H14 M10,6 V14', stroke: '#0f2a44', 'stroke-width': 2 }, sv);
       items.push(h('span', { role: 'listitem' }, sv, 'Opens a more detailed view'));
+    }
+    if (upTarget(state.view) && [...check.placed[state.view].keys()].some((id) => els[id].view === state.view)) {
+      const sv = s('svg', { width: 20, height: 20, viewBox: '0 0 20 20', 'aria-hidden': 'true' });
+      s('circle', { cx: 10, cy: 10, r: 8, fill: '#fff', stroke: '#0f2a44', 'stroke-width': 1.5 }, sv);
+      s('path', { d: 'M6,10 H14', stroke: '#0f2a44', 'stroke-width': 2 }, sv);
+      items.push(h('span', { role: 'listitem' }, sv, 'Goes up one level'));
     }
     $('c4-legend').replaceChildren(...items);
   }
@@ -1072,6 +1103,7 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
   svg.addEventListener('click', (ev) => {
     const node = ev.target.closest('.node');
     if (node && ev.target.closest('.drill')) { drill(node.dataset.id); return; }
+    if (node && ev.target.closest('.collapse')) { goUp(); return; }
     select(node ? node.dataset.id : null);
   });
   svg.addEventListener('dblclick', (ev) => { const node = ev.target.closest('.node'); if (node) drill(node.dataset.id); });
@@ -1085,8 +1117,9 @@ footer { padding: 10px 20px; color: var(--muted); font-size: 12px; border-top: 1
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape' || ev.defaultPrevented) return;
     if (state.sel) select(null);
-    else if (views[state.view].parent) navigate(views[state.view].parent);
+    else goUp();
   });
+  $('c4-up').addEventListener('click', goUp);
   window.addEventListener('hashchange', apply);
   apply();
 })();
