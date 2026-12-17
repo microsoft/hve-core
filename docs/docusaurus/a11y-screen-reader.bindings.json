@@ -148,7 +148,9 @@
         "trigger": { "action": "focus", "target": "header[aria-label='HVE Core documentation header'] a.navbar__brand" },
         "commands": [{ "kind": "pause", "durationMs": 500 }],
         "assertions": [
-          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "banner" }, "minCount": 1, "maxCount": 1 }
+          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "banner" }, "minCount": 1, "maxCount": 1 },
+          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "link", "name": "Install HVE Core" } },
+          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "link", "name": "See the workflow" } }
         ]
       }]
     },
@@ -160,6 +162,7 @@
         "trigger": { "action": "focus", "target": "[aria-labelledby='tasks-title'] a[href$='/docs/getting-started/first-workflow']" },
         "commands": [{ "kind": "pause", "durationMs": 500 }],
         "assertions": [
+          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "region", "name": "What do you want to do?" } },
           { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "region", "name": "Packages" } }
         ]
       }]

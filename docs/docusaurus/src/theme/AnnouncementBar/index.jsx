@@ -3,6 +3,10 @@
 import React, {useEffect, useRef} from 'react';
 import clsx from 'clsx';
 import {ThemeClassNames, useThemeConfig} from '@docusaurus/theme-common';
+// useAnnouncementBar is imported from @docusaurus/theme-common/internal because
+// it connects to AnnouncementBarProvider dismissal state and localStorage
+// persistence, which public useThemeConfig does not expose. Re-verify this
+// import when upgrading Docusaurus past pinned 3.10.2.
 import {useAnnouncementBar} from '@docusaurus/theme-common/internal';
 import AnnouncementBarCloseButton from '@theme/AnnouncementBar/CloseButton';
 import AnnouncementBarContent from '@theme/AnnouncementBar/Content';
