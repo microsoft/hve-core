@@ -47,7 +47,8 @@ The schema validates structure. The validator applies these branch rules:
   authority.
 * Subgroup evaluation is active when its decision is applicable. It requires approved
   and current `rai-fairness-owner` and `domain-owner` authority plus at least one
-  qualified activated subgroup reference.
+  qualified activated subgroup reference. An inactive subgroup branch declares no
+  activated subgroups.
 * `replace-local` requires approved, current, applicable `data-owner` replacement
   authority and an expected source digest.
 * A current qualified `not-applicable` decision is valid only for an optional inactive
@@ -102,11 +103,15 @@ be empty (`[]`).
 
 ## Local Replacement State Model
 
-New versioned output is the default. `replace-local` supports one existing regular file
-under a caller-approved local root. Before replacement, the commit adapter:
+`new-output` writes a new versioned output. `replace-local` supports one existing regular
+file under a caller-approved local root (`commit-local --approved-root`): the target and
+candidate are regular files and the `--final-result` destination is a new file, all
+resolved under that root. Before replacement, the commit adapter:
 
-1. Revalidates the result and matching preflight.
-2. Rechecks the target SHA-256 digest against the approved precondition.
+1. Revalidates the result and matching preflight, and requires a `replace-local`,
+   `not-attempted` result whose validation checks all `passed`.
+2. Rechecks the target SHA-256 digest against the approved precondition and the
+   candidate digest against `output_digest`.
 3. Creates and synchronizes a recoverable predecessor.
 4. Stages and synchronizes candidate bytes beside the target.
 5. Validates commit readiness, then performs one local replacement.
