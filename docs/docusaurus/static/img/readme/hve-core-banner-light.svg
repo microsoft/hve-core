@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img" aria-label="HVE Core: Hypervelocity Engineering. AI carries the rules, humans keep the judgment.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img" aria-label="HVE Core: Hypervelocity Engineering. Engineered to accelerate · Grounded in open standards · Secure by default · Built in the open.">
   <title>HVE Core: Hypervelocity Engineering</title>
   <defs>
     <linearGradient id="bg-grad-light" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -72,5 +72,5 @@
   </g>
 
   <!-- Centered tagline -->
-  <text x="600" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="24.5" font-weight="700" letter-spacing="-0.2" fill="#182331" text-anchor="middle">AI carries the rules, humans keep the judgment.</text>
+  <text x="600" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="19.5" font-weight="600" font-style="italic" letter-spacing="0.1" fill="#182331" text-anchor="middle">Engineered to accelerate · Grounded in open standards · Secure by default · Built in the open</text>
 </svg>

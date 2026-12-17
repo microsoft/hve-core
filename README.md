@@ -5,7 +5,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-light.svg">
-    <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering. AI carries the rules, humans keep the judgment." width="100%">
+    <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering. Engineered to accelerate · Grounded in open standards · Secure by default · Built in the open." width="100%">
   </picture>
 </p>
 
