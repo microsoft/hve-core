@@ -19,7 +19,7 @@
   <rect x="434" y="56" width="268" height="21" rx="10.5" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1"/>
   <text x="568" y="69.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="700" fill="#4338ca" text-anchor="middle">LEGACY AGENTS &amp; PROMPTS -&gt; FLAT SKILLS</text>
   <text x="126" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="27.5" font-weight="800" fill="#0f172a">How Consolidated Skills Replace Legacy Agents &amp; Prompt Commands</text>
-  <text x="126" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.2" font-weight="500" fill="#334155">Every former standalone agent, platform-specific command, and prompt file now lives inside a consolidated mode-based skill under plugins/&lt;pkg&gt;/skills/.</text>
+  <text x="126" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.2" font-weight="500" fill="#334155">Find the skill and mode that replace an older command under plugins/&lt;pkg&gt;/skills/.</text>
 
   <!-- Right-side Legend inside Header -->
   <rect x="1690" y="50" width="646" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
@@ -28,33 +28,33 @@
   <text x="1944" y="71.6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <rect x="2010" y="59" width="112" height="19" rx="9.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
   <text x="2066" y="71.6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#92400e" text-anchor="middle">* /slash only</text>
-  <rect x="2132" y="59" width="188" height="19" rx="9.5" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-dasharray="4 2"/>
-  <text x="2226" y="71.6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#b45309" text-anchor="middle">opt-in hve-experimentation</text>
+  <rect x="2132" y="59" width="188" height="19" rx="9.5" fill="#fffbeb" stroke="#92400e" stroke-width="1" stroke-dasharray="4 2"/>
+  <text x="2226" y="71.6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#92400e" text-anchor="middle">opt-in hve-experimentation</text>
   <text x="1708" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#334155">• Ask in plain language for auto skills, or pin a mode with /skill mode=&lt;name&gt;.</text>
   <text x="1708" y="119" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#334155">• In VS Code with a plugin installed, add the plugin prefix (for example /hve-core:requirements).</text>
 
-  <!-- ================= LEFT COLUMN: PROMINENT PLANNING PLUGIN BLOWOUT ================= -->
+  <!-- ================= LEFT COLUMN: PROMINENT PLANNING PLUGIN GUIDE ================= -->
   <rect x="44" y="164" width="1146" height="1478" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
   <rect x="44" y="164" width="1146" height="42" rx="13" fill="#4f46e5"/>
   <rect x="44" y="192" width="1146" height="14" fill="#4f46e5"/>
-  <text x="64" y="191" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="800" fill="#ffffff">PLANNING BLOWOUT  ·  hve-planning</text>
-  <text x="1170" y="190" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" fill="#e0e7ff" text-anchor="end">./plugins/planning  ·  Standalone planning agents &amp; prompts -&gt; mode-based skills</text>
+  <text x="64" y="191" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="800" fill="#ffffff">SKILL MIGRATION GUIDE  ·  hve-planning</text>
+  <text x="1170" y="190" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/planning  ·  Standalone planning agents &amp; prompts -&gt; mode-based skills</text>
 
   <rect x="60" y="218" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="218" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="243" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/requirements</text>
-  <text x="205" y="242" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: hypothesis · meeting-intake · brd · prd · proposal · risk-register</text>
+  <text x="205" y="242" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: hypothesis · meeting-intake · brd · prd · proposal · risk-register</text>
   <rect x="1058" y="227" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="240.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
-  <text x="142" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">BRD Builder, PRD Builder, Meeting Analyst, Product Manager Advisor, /risk-register</text>
+  <text x="142" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">BRD Builder, PRD Builder, Meeting Analyst, Product Manager Advisor, Experiment Designer (hypotheses), /risk-register</text>
   <rect x="76" y="279" width="1086" height="58" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.1"/>
   <text x="86" y="301" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#0f172a">Try: "Draft a PRD from docs/brd-payments.md with FR/NFR IDs and acceptance criteria"</text>
   <text x="86" y="322" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" font-weight="500" fill="#475569">Pin a mode:  /requirements mode=brd  |  /requirements mode=proposal  |  /requirements mode=risk-register</text>
   <rect x="60" y="360" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="360" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="385" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/architecture</text>
-  <text x="205" y="384" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: adr · review · c4 · diagrams · slo · isa95 · telemetry</text>
+  <text x="205" y="384" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: adr · review · c4 · diagrams · slo · isa95 · telemetry</text>
   <rect x="1058" y="369" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="382.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -65,7 +65,7 @@
   <rect x="60" y="502" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="502" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="527" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/design-thinking</text>
-  <text x="232" y="526" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: coach · learn · export · customer-cards · rpi-handoff</text>
+  <text x="232" y="526" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: coach · learn · export · customer-cards · rpi-handoff</text>
   <rect x="1058" y="511" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="524.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="552" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -76,7 +76,7 @@
   <rect x="60" y="644" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="644" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="669" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/ux-design</text>
-  <text x="178" y="668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: coach · artifact  (optional figma | mural destination)</text>
+  <text x="178" y="668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: coach · artifact  (optional figma | mural destination)</text>
   <rect x="1058" y="653" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="666.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="694" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -87,18 +87,18 @@
   <rect x="60" y="786" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="786" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="811" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/data-science</text>
-  <text x="205" y="810" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: coach · feasibility · analysis · ml · problem-framing · experiment</text>
+  <text x="205" y="810" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: coach · feasibility · analysis · ml · problem-framing · experiment</text>
   <rect x="1058" y="795" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="808.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="836" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
-  <text x="142" y="836" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">Data Science and Engineering Coach, Experiment Designer</text>
+  <text x="142" y="836" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">Data Science and Engineering Coach, Experiment Designer (MVE. Hypotheses also map to /requirements mode=hypothesis)</text>
   <rect x="76" y="847" width="1086" height="58" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.1"/>
   <text x="86" y="869" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#0f172a">Try: "Scope a Minimum Viable Experiment for demand forecasting and prepare a PRD handoff"</text>
   <text x="86" y="890" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" font-weight="500" fill="#475569">Pin a mode:  /data-science mode=feasibility  |  /data-science mode=analysis  |  /data-science mode=ml</text>
   <rect x="60" y="928" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="928" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="953" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/data-engineering</text>
-  <text x="241" y="952" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: catalog · dataops · testing · observability · synth-data</text>
+  <text x="241" y="952" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: catalog · dataops · testing · observability · synth-data</text>
   <rect x="1058" y="937" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="950.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="978" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -109,18 +109,18 @@
   <rect x="60" y="1070" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="1070" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="1095" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/ai-evaluation</text>
-  <text x="214" y="1094" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: scope · generate · validate · review · metrics</text>
+  <text x="214" y="1094" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: scope · generate · validate · review · metrics</text>
   <rect x="1058" y="1079" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="1092.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="1120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
-  <text x="142" y="1120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">Ad-hoc evaluation scoping, dataset contract validation &amp; metric selection prompts</text>
+  <text x="142" y="1120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="500" fill="#334155">Data Science and Engineering Coach (AI evaluation), ad-hoc dataset contract validation prompts</text>
   <rect x="76" y="1131" width="1086" height="58" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.1"/>
   <text x="86" y="1153" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#0f172a">Try: "Run a scoping interview and validate our RAG assistant evaluation dataset contract"</text>
   <text x="86" y="1174" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" font-weight="500" fill="#475569">Pin a mode:  /ai-evaluation mode=scope  |  /ai-evaluation mode=validate  |  /ai-evaluation mode=metrics</text>
   <rect x="60" y="1212" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="1212" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="1237" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/engagement-reporting</text>
-  <text x="277" y="1236" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: report · review · council · distribute  (+ outlook-drafter)</text>
+  <text x="277" y="1236" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: report · review · council · distribute  (+ outlook-drafter)</text>
   <rect x="1058" y="1221" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="1234.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="1262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -131,7 +131,7 @@
   <rect x="60" y="1354" width="1114" height="130" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.3"/>
   <rect x="60" y="1354" width="5" height="130" rx="2.5" fill="#4f46e5"/>
   <text x="76" y="1379" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15.0" font-weight="800" fill="#0f172a">/presentation-media-production</text>
-  <text x="358" y="1378" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#64748b">modes: slides · capture · voiceover · video · gif · demo-material</text>
+  <text x="358" y="1378" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#475569">modes: slides · capture · voiceover · video · gif · demo-material</text>
   <rect x="1058" y="1363" width="104" height="20" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
   <text x="1110.0" y="1376.4" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
   <text x="76" y="1404" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.0" font-weight="700" fill="#4338ca">Replaced:</text>
@@ -142,23 +142,23 @@
 
   <rect x="60" y="1504" width="1114" height="122" rx="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
   <text x="76" y="1530" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.6" font-weight="800" fill="#4338ca">COMPANION INSTRUCTION, GUARD-ISOLATED SUBAGENT &amp; HANDOFFS IN hve-planning</text>
-  <text x="76" y="1556" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" fill="#334155">• telemetry-overlay.instructions.md applies OpenTelemetry naming and PII denylist vocabulary automatically across planning and review files.</text>
-  <text x="76" y="1580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" fill="#334155">• outlook-drafter.agent.md creates approved HTML Outlook drafts for /engagement-reporting with read and CreateDraftMessage only (never sends).</text>
-  <text x="76" y="1604" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.8" fill="#4338ca" font-weight="600">• Cross-plugin flow: /requirements &amp; /design-thinking hand off directly into /architecture, /security, /backlog, and /rpi phase=research.</text>
+  <text x="76" y="1556" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" fill="#334155">• In supported hosts, matching files activate telemetry-overlay.instructions.md. Copilot CLI does not currently load plugin rules.</text>
+  <text x="76" y="1580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" fill="#334155">• outlook-drafter.agent.md creates approved HTML Outlook drafts for /engagement-reporting with read and CreateDraftMessage only (never sends).</text>
+  <text x="76" y="1604" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.6" fill="#4338ca" font-weight="600">• Cross-plugin handoffs: Use a PRD for backlog decomposition. Send Design Thinking findings to /rpi phase=research.</text>
 
   <!-- ================= RIGHT COLUMN: BASE, DELIVERY, TRUST & SAFETY, EXPERIMENTATION ================= -->
   <rect x="1210" y="164" width="1146" height="338" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.7"/>
   <rect x="1210" y="164" width="1146" height="36" rx="13" fill="#2563eb"/>
   <rect x="1210" y="188" width="1146" height="12" fill="#2563eb"/>
   <text x="1228" y="187" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">hve-base  ·  Core Engineering &amp; Live Canvases</text>
-  <text x="2338" y="186.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#dbeafe" text-anchor="end">./plugins/base · RPI Workflow, Code Review &amp; Session Log canvases</text>
+  <text x="2338" y="186.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/base · RPI Workflow, Code Review &amp; Session Log canvases</text>
   <rect x="1226" y="208" width="1114" height="68" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
   <rect x="1226" y="208" width="4" height="68" rx="2" fill="#2563eb"/>
   <text x="1238" y="226.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/rpi</text>
   <rect x="2244" y="213" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="224" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
-  <text x="1295" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">RPI Agent, Task Researcher/Planner/Implementor/Reviewer, /rpi-research, /rpi-plan, /rpi-implement, /rpi-review, /rpi-refine, /rpi-challenger, /rpi-walkthrough</text>
+  <text x="1238" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#475569">Replaced:</text>
+  <text x="1295" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.0" font-weight="500" fill="#334155">RPI Agent, Task Researcher/Planner/Implementor/Reviewer, /rpi-research, /rpi-plan, /rpi-plan-critique, /rpi-implement, /rpi-review, /rpi-refine, /rpi-challenger, /rpi-walkthrough</text>
   <rect x="1238" y="251" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="264.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/rpi phase=plan Check docs/ folders for missing READMEs"   |   "/rpi phase=full mode=manual"</text>
   <rect x="1226" y="282" width="1114" height="68" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.1"/>
@@ -166,7 +166,7 @@
   <text x="1238" y="300.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/code-review</text>
   <rect x="2244" y="287" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="298" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Code Review agent, /pr-review (opens optional hve-core-code-review canvas)</text>
   <rect x="1238" y="325" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="338.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Review my branch diff with functional checks and add the security vector"</text>
@@ -175,7 +175,7 @@
   <text x="1238" y="374.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/hve-builder</text>
   <rect x="2244" y="361" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="372" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">/vally-tests, /vally-test-write, /evals-import, manual skill/agent scaffolding</text>
   <rect x="1238" y="399" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="412.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Convert our team prompt file into a user-invocable skill and review its frontmatter"</text>
@@ -184,23 +184,23 @@
   <text x="1238" y="448.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/hve-setup</text>
   <rect x="2244" y="435" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="446" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">hve-core-installer skill, /hve-core-installer prompt</text>
   <rect x="1238" y="473" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="486.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/hve-setup Check our plugin defaults in .github/copilot/settings.json and gitignore"</text>
 
-  <rect x="1210" y="516" width="1146" height="338" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.7"/>
-  <rect x="1210" y="516" width="1146" height="36" rx="13" fill="#059669"/>
-  <rect x="1210" y="540" width="1146" height="12" fill="#059669"/>
+  <rect x="1210" y="516" width="1146" height="338" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.7"/>
+  <rect x="1210" y="516" width="1146" height="36" rx="13" fill="#047857"/>
+  <rect x="1210" y="540" width="1146" height="12" fill="#047857"/>
   <text x="1228" y="539" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">hve-delivery  ·  Multi-Tracker Backlogs, Git, Docs &amp; RCA</text>
-  <text x="2338" y="538.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#d1fae5" text-anchor="end">./plugins/delivery · Runtime tracker resolution (ADO · GitHub · Jira)</text>
+  <text x="2338" y="538.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/delivery · Runtime tracker resolution (ADO · GitHub · Jira)</text>
   <rect x="1226" y="560" width="1114" height="68" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
-  <rect x="1226" y="560" width="4" height="68" rx="2" fill="#059669"/>
+  <rect x="1226" y="560" width="4" height="68" rx="2" fill="#047857"/>
   <text x="1238" y="578.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/backlog</text>
   <rect x="2244" y="565" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="576" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="596" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
-  <text x="1295" y="596" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">ADO/GitHub/Jira Backlog Manager, ADO/Jira PRD to WIT, Functional Planner, Agile Coach, /ado-*, /github-*, /jira-*</text>
+  <text x="1238" y="596" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#475569">Replaced:</text>
+  <text x="1295" y="596" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.1" font-weight="500" fill="#334155">ADO/GitHub/Jira Backlog Manager, ADO/Jira PRD to WIT, Functional Planner, Agile Coach, /ado-discover-work-items, /github-triage-issues, /jira-execute-backlog</text>
   <rect x="1238" y="603" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="616.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Decompose docs/prd-auth.md into GitHub issues with a dry-run preview before writing"</text>
   <rect x="1226" y="634" width="1114" height="68" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1"/>
@@ -208,7 +208,7 @@
   <text x="1238" y="652.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/git-workflow</text>
   <rect x="2244" y="639" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="650" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">/git-setup, /git-commit, /git-merge, /pull-request, /ado-pull-request, /ado-build-info, gitlab skill</text>
   <rect x="1238" y="677" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="690.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Create an Azure Repos pull request for this branch and check the failing pipeline build"</text>
@@ -217,7 +217,7 @@
   <text x="1238" y="726.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/documentation</text>
   <rect x="2244" y="713" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="724" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="744" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="744" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="744" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Documentation agent, /cspell-config prompt</text>
   <rect x="1238" y="751" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="764.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Audit docs/ for drift against recent code changes and configure cspell"</text>
@@ -226,7 +226,7 @@
   <text x="1238" y="800.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/investigation*</text>
   <rect x="2244" y="787" width="88" height="16" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
   <text x="2288.0" y="798" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
-  <text x="1238" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="818" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">/incident-response prompt (dispatches read-only evidence-collector subagent)</text>
   <rect x="1238" y="825" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="838.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/investigation mode=rca scope=logs/prod/ Triage checkout 502 spike and draft postmortem"</text>
@@ -235,13 +235,13 @@
   <rect x="1210" y="868" width="1146" height="36" rx="13" fill="#dc2626"/>
   <rect x="1210" y="892" width="1146" height="12" fill="#dc2626"/>
   <text x="1228" y="891" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">hve-trust-and-safety  ·  Assurance Skills &amp; Read-Only Subagents</text>
-  <text x="2338" y="890.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#fee2e2" text-anchor="end">./plugins/trust-and-safety · Dispatches isolated read-only subagents</text>
+  <text x="2338" y="890.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/trust-and-safety · Dispatches isolated read-only subagents</text>
   <rect x="1226" y="912" width="1114" height="68" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
   <rect x="1226" y="912" width="4" height="68" rx="2" fill="#dc2626"/>
   <text x="1238" y="930.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/security</text>
   <rect x="2244" y="917" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="928" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="948" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="948" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="948" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Security Planner &amp; Reviewer, /security-review*, /security-capture, /security-plan-from-prd, gh-code-scanning</text>
   <rect x="1238" y="955" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="968.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Run a defensive STRIDE threat model and OWASP review on src/api/"</text>
@@ -250,8 +250,8 @@
   <text x="1238" y="1004.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/supply-chain</text>
   <rect x="2244" y="991" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="1002" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="1022" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
-  <text x="1295" y="1022" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">SSSC Planner &amp; Reviewer, /sssc-*, /vex-scan, /vex-triage, /vex-implement (dispatches cve-reachability-assessor)</text>
+  <text x="1238" y="1022" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="700" fill="#475569">Replaced:</text>
+  <text x="1295" y="1022" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.2" font-weight="500" fill="#334155">SSSC Planner &amp; Reviewer, /sssc-*, /vex-implement (mode=planning), /vex-scan &amp; /vex-triage (mode=vex)</text>
   <rect x="1238" y="1029" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1042.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/supply-chain mode=vex Triage Trivy findings in trivy-report.json for release"</text>
   <rect x="1226" y="1060" width="1114" height="68" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.1"/>
@@ -259,7 +259,7 @@
   <text x="1238" y="1078.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/privacy</text>
   <rect x="2244" y="1065" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="1076" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="1096" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="1096" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="1096" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Privacy Planner &amp; standalone PbD / DPIA reviews (dispatches privacy-control-assessor)</text>
   <rect x="1238" y="1103" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1116.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Map user data flows in src/profiles/ and check DPIA threshold triggers"</text>
@@ -268,7 +268,7 @@
   <text x="1238" y="1152.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/responsible-ai</text>
   <rect x="2244" y="1139" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="1150" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="1170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="1170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="1170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">RAI Planner, /rai, /rai-capture, /rai-plan-from-prd (dispatches rai-governance-assessor)</text>
   <rect x="1238" y="1177" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1190.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Screen our retrieval assistant against NIST AI RMF 1.0 and the EU AI Act"</text>
@@ -277,23 +277,23 @@
   <text x="1238" y="1226.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/accessibility</text>
   <rect x="2244" y="1213" width="88" height="16" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="0.9"/>
   <text x="2288.0" y="1224" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#1e40af" text-anchor="middle">auto + /slash</text>
-  <text x="1238" y="1244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="1244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="1244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Accessibility Planner &amp; Reviewer, /accessibility-coverage-matrix</text>
   <rect x="1238" y="1251" width="1094" height="19" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1264.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"Review our modal dialog against WCAG 2.2 and ARIA APG and build a coverage matrix"</text>
 
-  <rect x="1210" y="1296" width="1146" height="346" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" stroke-dasharray="8 5"/>
-  <rect x="1210" y="1296" width="1146" height="36" rx="13" fill="#d97706"/>
-  <rect x="1210" y="1320" width="1146" height="12" fill="#d97706"/>
+  <rect x="1210" y="1296" width="1146" height="346" rx="14" fill="#fffbeb" stroke="#92400e" stroke-width="1.8" stroke-dasharray="8 5"/>
+  <rect x="1210" y="1296" width="1146" height="36" rx="13" fill="#92400e"/>
+  <rect x="1210" y="1320" width="1146" height="12" fill="#92400e"/>
   <text x="1228" y="1319" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">hve-experimentation  ·  Opt-In Explicit /slash-Only Skills</text>
-  <text x="2338" y="1318.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#fef3c7" text-anchor="end">./plugins/experimentation · Excluded from default hve-core &amp; VSIX</text>
+  <text x="2338" y="1318.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="end">./plugins/experimentation · Excluded from default hve-core &amp; VSIX</text>
   <rect x="1226" y="1344" width="552" height="76" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
-  <rect x="1226" y="1344" width="4" height="76" rx="2" fill="#d97706"/>
+  <rect x="1226" y="1344" width="4" height="76" rx="2" fill="#92400e"/>
   <text x="1238" y="1362.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/caveman*</text>
   <rect x="1682" y="1349" width="88" height="16" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
   <text x="1726.0" y="1360" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
-  <text x="1238" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
-  <text x="1295" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Manual terse-prose prompts (lite | full | ultra | off)</text>
+  <text x="1238" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
+  <text x="1295" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Manual terse-prose prompts (lite | full | ultra | wenyan | off)</text>
   <rect x="1238" y="1387" width="532" height="27" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1404.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/caveman full Summarize this build log"</text>
   <rect x="1788" y="1344" width="552" height="76" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
@@ -301,7 +301,7 @@
   <text x="1800" y="1362.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/copilot-otel-metrics*</text>
   <rect x="2244" y="1349" width="88" height="16" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
   <text x="2288.0" y="1360" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
-  <text x="1800" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1800" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1857" y="1380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Manual OTel &amp; Grafana dashboard setup</text>
   <rect x="1800" y="1387" width="532" height="27" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1807" y="1404.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/copilot-otel-metrics local-stack"</text>
@@ -310,7 +310,7 @@
   <text x="1238" y="1448.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/demo-setup*</text>
   <rect x="1682" y="1435" width="88" height="16" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
   <text x="1726.0" y="1446" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
-  <text x="1238" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1238" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1295" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Ad-hoc DT persona workshop scripts</text>
   <rect x="1238" y="1473" width="532" height="27" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1245" y="1490.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/demo-setup Build a DT workshop demo"</text>
@@ -319,18 +319,18 @@
   <text x="1800" y="1448.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="12.4" font-weight="800" fill="#0f172a">/mural*</text>
   <rect x="2244" y="1435" width="88" height="16" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
   <text x="2288.0" y="1446" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.7" font-weight="700" fill="#92400e" text-anchor="middle">/slash only</text>
-  <text x="1800" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#64748b">Replaced:</text>
+  <text x="1800" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="700" fill="#475569">Replaced:</text>
   <text x="1857" y="1466" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.4" font-weight="500" fill="#334155">Manual Mural REST board automation scripts</text>
   <rect x="1800" y="1473" width="532" height="27" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.9"/>
   <text x="1807" y="1490.0" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#1e293b">"/mural Export board sticky notes"</text>
 
   <rect x="1226" y="1518" width="1114" height="110" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.1"/>
   <text x="1240" y="1540" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="800" fill="#92400e">QUICK MIGRATION NOTES FOR EXISTING HVE CORE TEAMS</text>
-  <text x="1240" y="1562" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#334155">• Retired prompt commands (such as /rpi-plan, /git-commit, /security-review, and /dt-figma-export) now route through mode or phase parameters.</text>
-  <text x="1240" y="1582" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#334155">• Platform-specific backlog commands (/ado-*, /github-*, /jira-*) resolve your tracker automatically at runtime inside /backlog.</text>
-  <text x="1240" y="1602" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#334155">• Legacy agents are replaced by skills. Published .agent.md files set user-invocable: false so they stay out of the picker until dispatched.</text>
+  <text x="1240" y="1562" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#334155">• Replace retired commands (such as /rpi-plan, /git-commit, /security-review, and /dt-figma-export) with the new skill and mode. They are not forwarding aliases.</text>
+  <text x="1240" y="1582" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#334155">• Replace platform-specific backlog commands (such as /ado-discover-work-items, /github-triage-issues, and /jira-execute-backlog) with /backlog.</text>
+  <text x="1240" y="1602" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.0" fill="#334155">• Legacy agents are replaced by skills. Published .agent.md files set user-invocable: false so they stay hidden from the picker even when dispatched.</text>
 
   <!-- Footer -->
-  <text x="44" y="1668" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="500" fill="#64748b">Source: microsoft/hve-core · See docs/getting-started/package-migration.md and docs/reference/skills/ for the full command reference.</text>
-  <text x="2356" y="1668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#64748b" text-anchor="end">Self-contained SVG Poster · 2400 × 1700 · Zoom &amp; Print Ready</text>
+  <text x="44" y="1668" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.6" font-weight="500" fill="#475569">Source: microsoft/hve-core · See docs/getting-started/package-migration.md and docs/reference/skills/ for the full command reference.</text>
+  <text x="2356" y="1668" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" font-weight="600" fill="#475569" text-anchor="end">Self-contained SVG Poster · 2400 × 1700 · Zoom &amp; Print Ready</text>
 </svg>
