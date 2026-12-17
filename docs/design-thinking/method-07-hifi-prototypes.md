@@ -18,7 +18,7 @@ High-Fidelity Prototypes answer the question: can this actually be built and dep
 Method 7 is the **entry point to the Implementation Space**. The Implementation Space spans Methods 7 through 9 and focuses on proving that solutions work technically, validating them with users, and scaling them for deployment. Method 7 establishes technical feasibility, Method 8 gathers user evidence, and Method 9 handles iteration and rollout.
 
 > [!WARNING]
-> Focus on functional proof rather than visual design. Over-engineering at this stage wastes resources on polish that user testing in Method 8 may invalidate.
+> Test the working prototype under normal conditions rather than spending time on visual polish that user testing in Method 8 may change.
 
 ## Key Activities
 
@@ -67,7 +67,7 @@ When building High-Fidelity Prototypes:
 
 ## Next Method
 
-When you have functional prototypes validated under real conditions with documented trade-offs across multiple approaches, proceed to [Method 8: User Testing](method-08-test-validate) to conduct structured user testing with evidence-based evaluation.
+Once you have tested the working prototype under normal conditions and recorded tradeoffs and failures across approaches, proceed to [Method 8: User Testing](method-08-test-validate).
 
 ## Related Resources
 

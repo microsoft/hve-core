@@ -8,14 +8,14 @@ Research findings replace speculation with observed reality. Every insight you c
 
 ## When to Use
 
-* After completing scope conversations (Method 1) with clear boundaries and stakeholder alignment
-* When you need to observe how users actually work alongside how they describe their work
+* After identifying stakeholders and constraints in Method 1
+* When you need to compare what people say with what you observe
 * When assumptions from stakeholder conversations need field validation
-* Before attempting to synthesize patterns or generate solutions
+* Before looking for patterns across user groups in Method 3
 
 ## Space Context
 
-Method 2 sits in the middle of the Problem Space, between scope definition (Method 1) and pattern synthesis (Method 3). Where Method 1 defines the boundaries, Method 2 fills those boundaries with evidence. The research you conduct here directly determines the quality of insights available for synthesis.
+Method 2 sits in the middle of the Problem Space, between scope definition (Method 1) and pattern synthesis (Method 3). Method 1 defines the boundaries, and Method 2 tests assumptions against direct observation.
 
 > [!NOTE]
 > Research quality depends on observing real behavior in real environments. Surveys and questionnaires alone cannot replace direct observation and conversation.
@@ -66,7 +66,7 @@ During research sessions:
 
 ## Next Method
 
-When you have sufficient research across user tiers and confidence in your evidence base, proceed to [Method 3: Input Synthesis](method-03-input-synthesis) to identify patterns and develop actionable insights.
+When your observations cover each user group and compare what people say with what they do, proceed to [Method 3: Input Synthesis](method-03-input-synthesis) to look for patterns across user groups.
 
 ## Related Resources
 

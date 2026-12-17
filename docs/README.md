@@ -1,10 +1,10 @@
 # HVE Core Documentation
 
-Hypervelocity Engineering (HVE) Core gives GitHub Copilot a structured way to apply your team's engineering standards to a change. Ask for a plan, settle open decisions before editing files, and review the finished result against what you approved.
+Use HVE Core to plan a change in GitHub Copilot and check the result against your team's standards.
 
 ## Install and Choose a Source
 
-Start with the plugin (`hve-core` for All, or [focused plugins](plugins/hve-core#choose-a-plugin)) in Copilot CLI, GitHub Copilot App, or VS Code. Use `main` to follow the current examples while release branches carry older catalogs, or install the VS Code extension when you need a published VSIX with release attestations.
+Start with the plugin (`hve-core` for All on `main`, or [focused plugins](plugins/hve-core#choose-a-plugin)) in Copilot CLI, GitHub Copilot App, or VS Code. Check `.github/plugin/marketplace.json` before targeting a release branch or tag, or install the VS Code extension when you need a published VSIX with release attestations.
 
 | Goal                             | Where to start                                                                 | What it covers                                                                                               |
 |----------------------------------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
@@ -16,7 +16,7 @@ Start with the plugin (`hve-core` for All, or [focused plugins](plugins/hve-core
 
 ## Plan and Take a Change Through Review
 
-The `/rpi` skill coordinates Plan, Implement, Review, and Follow-up in a resumable session (`phase=full`) or runs a single phase on demand (`phase=plan`, `phase=research`, `phase=implement`, `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, or `phase=walkthrough`).
+Use `/rpi phase=full` to take a change through review, or ask for the phase you need.
 
 | Task                             | Guide                                                      | What you get                                                                              |
 |----------------------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------------|
@@ -29,7 +29,7 @@ The `/rpi` skill coordinates Plan, Implement, Review, and Follow-up in a resumab
 
 ## Run Domain Workflows
 
-Domain skills apply standards across delivery, planning, architecture, data, design, and trust and safety. Each workflow starts from a slash command in chat rather than a separate agent picker entry.
+Choose a skill in Copilot App or enter its slash command in chat. Domain skills apply standards across delivery, planning, architecture, data, design, and trust and safety.
 
 | Area                             | Guide                                                                  | Skills included                                                                                            |
 |----------------------------------|------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
@@ -61,7 +61,7 @@ Use the generated reference catalog to look up exact parameters, activation rule
 | Guard-isolated subagents | [Subagents Reference](reference/agents/)          | Delegated specialists invoked by owning skills when tool or context isolation is required |
 | Plugin packages          | [Plugins](plugins/hve-core)                       | Exact install names, canvases, and composition guidance for All and focused plugins       |
 
-## Contribute and Architecture
+## Architecture and contributions
 
 Maintain repository artifacts, test local plugin changes live across hosts, and inspect build and verification pipelines.
 

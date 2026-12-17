@@ -10,7 +10,7 @@ HVE Core also consolidated retired prompt files, standalone top-level agents, an
 
 ## Replace Retired Identities
 
-Remove any retired focused plugin (`hve-sdlc`, `hve-sdlc-git`, `hve-sdlc-azure-devops`, `hve-project-planning`, `hve-sdlc-security`, or `hve-core-all`) and install its mapped replacement below, or install `hve-core` for All. Remove any package-suffixed HVE Core VS Code extension before installing `ise-hve-essentials.hve-core`.
+On `main` (the flat catalog), remove any retired focused plugin (`hve-sdlc`, `hve-sdlc-git`, `hve-sdlc-azure-devops`, `hve-project-planning`, `hve-sdlc-security`, or `hve-core-all`) and install its mapped replacement below, or install `hve-core` for All. Older catalogs such as the current `release/prerelease` branch still list `hve-core-all` as the full bundle. Remove any package-suffixed HVE Core VS Code extension before installing `ise-hve-essentials.hve-core`.
 
 ## GitHub Copilot Plugin Selection
 
@@ -25,21 +25,21 @@ Follow this sequence whenever you upgrade plugins from the `microsoft/hve-core` 
    copilot plugin list
    ```
 
-2. Refresh the marketplace catalog first, then update each selected plugin:
+2. Refresh the marketplace catalog first, then update each installed plugin by its actual installed name:
 
    ```bash
    copilot plugin marketplace update hve-core
-   copilot plugin update hve-core@hve-core
+   copilot plugin update <installed-plugin>@hve-core
    ```
 
-   If you use core focused plugins (or opt-in `hve-experimentation`), update each installed plugin by name, such as `copilot plugin update hve-base@hve-core` or `copilot plugin update hve-experimentation@hve-core`.
+   For example, update `hve-core@hve-core` for All on `main`, Stable, or `v4.0.0`, `hve-core-all@hve-core` if installed from the current Prerelease branch, or each installed focused or experimental plugin (`hve-base@hve-core`, `hve-experimentation@hve-core`).
 
 > [!WARNING]
 > Never run `copilot plugin marketplace remove --force` as a normal upgrade. It uninstalls every plugin selection installed from that marketplace across your setup without creating a restoration plan.
 
 ### Switching Branches or Tags
 
-Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0` or `#prerelease-v<version>`). Use `main` for the current flat plugin catalog. The Stable and Prerelease branches currently carry older plugin catalogs until promotion, so inspect the catalog at a chosen ref before naming focused plugins. A plugin installed from source carries no release attestation at any ref.
+Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0` or `#prerelease-v<version>`). Use `main` for the current flat plugin catalog. The Stable and Prerelease branches currently carry older plugin catalogs until promotion, and the current Prerelease branch still uses `hve-core-all` as the full bundle. A plugin installed from source carries no release attestation at any ref.
 
 Every source registers under the `hve-core` marketplace alias. Removing that alias with `--force` uninstalls every plugin installed from it. Do not run `--force` during routine updates on the same branch.
 
@@ -47,19 +47,32 @@ Every source registers under the `hve-core` marketplace alias. Removing that ali
 <summary>Switch an existing registration to another branch or tag</summary>
 
 1. Inventory every marketplace alias and plugin selection across user scope (`copilot plugin marketplace list`, `copilot plugin list`, `~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`), and write down the exact plugins to restore.
-2. Only when you are ready to remove the existing installation, remove the old registration, register your new source ref, and reinstall each recorded plugin from its catalog:
+2. Before you remove your current marketplace, check `.github/plugin/marketplace.json` on the destination branch or tag. Match the plugins you need by description.
+3. Only when you are ready to remove the existing installation, remove the old registration (this uninstalls **all plugins installed from `hve-core`**):
 
    ```bash
    copilot plugin marketplace remove hve-core --force
-   copilot plugin marketplace add microsoft/hve-core
-   copilot plugin install hve-core@hve-core
    ```
 
-   Replace `microsoft/hve-core` with `microsoft/hve-core#release/stable`, `microsoft/hve-core#release/prerelease`, or `microsoft/hve-core#<tag>` when targeting a release ref.
+4. Register the new source ref and inspect its catalog. Replace `microsoft/hve-core` with `microsoft/hve-core#release/stable`, `microsoft/hve-core#release/prerelease`, or `microsoft/hve-core#<tag>` when targeting a release ref:
+
+   ```bash
+   copilot plugin marketplace add microsoft/hve-core
+   copilot plugin marketplace browse hve-core
+   ```
+
+5. Reinstall your selections using the exact names from that catalog. For All on `main`, Stable, or `v4.0.0`, run:
+
+   ```bash
+   copilot plugin install hve-core@hve-core
+   copilot plugin list
+   ```
+
+   If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead and check the result with `copilot plugin list`.
 
 </details>
 
-To update plugins on the same branch afterward, use the normal upgrade steps above or see [Update the Plugin](install#update-the-plugin).
+To update plugins on the same branch afterward, keep the registration and use the normal upgrade steps above with each actual installed plugin name, or see [Update the Plugin](install#update-the-plugin).
 
 ## VS Code Extension Selection
 
@@ -82,11 +95,11 @@ Schema version 2 stores `selection.profile` and `selection.components`, and its 
 
 ### Retired focused plugins
 
-Earlier focused Copilot plugins were consolidated into core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) plus opt-in `hve-experimentation`. Install All (`hve-core`) or the mapped focused plugins below:
+On `main` (the flat catalog), earlier focused Copilot plugins were consolidated into core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) plus optional `hve-experimentation`. Older catalogs such as the current `release/prerelease` branch still list `hve-core-all` as the full bundle. On `main`, install All (`hve-core`) or the mapped focused plugins below:
 
 | Retired focused plugin  | Replacement focused plugin                                                                                                      |
 |-------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| `hve-core-all`          | `hve-core` (All)                                                                                                                |
+| `hve-core-all`          | `hve-core` (All on `main`, Stable, and `v4.0.0`. Older catalogs such as current `release/prerelease` still use `hve-core-all`)  |
 | `hve-sdlc`              | `hve-base` (RPI, code review, HVE Builder, HVE Setup, canvases) or `hve-delivery` (Git, backlogs, docs, investigation), by task |
 | `hve-sdlc-git`          | `hve-delivery`                                                                                                                  |
 | `hve-sdlc-azure-devops` | `hve-delivery`                                                                                                                  |

@@ -1,6 +1,6 @@
 # Handoff Pipeline
 
-The final phases of `/security mode=planning` turn threat analysis into actionable outputs. Phase 5 generates backlog items ready for `/backlog mode=execute`, and Phase 6 orchestrates final review and recommends `/responsible-ai mode=planning` when AI or ML components are in scope.
+Phase 5 generates backlog items ready for `/backlog mode=execute`. Phase 6 validates completeness and recommends `/responsible-ai mode=planning` when AI or ML components are in scope.
 
 ## Backlog Generation Pipeline
 

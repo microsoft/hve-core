@@ -2,7 +2,7 @@
 
 ## Overview
 
-Decomposition converts finalized product specifications into trackable work items. This stage bridges planning artifacts and execution by creating structured task hierarchies in Azure DevOps, GitHub Issues, or Jira through the same `/backlog` skill.
+Use `/backlog` to turn PRD requirements into work items across Azure DevOps, GitHub Issues, or Jira.
 
 ## When You Enter This Stage
 
@@ -13,17 +13,17 @@ You enter Decomposition after completing [Stage 3: Product Definition](product-d
 
 ## Available Tools
 
-| Skill     | How to Invoke                  | Purpose                                                                       |
-|-----------|--------------------------------|-------------------------------------------------------------------------------|
-| `backlog` | `/backlog mode=decompose`      | Plan a work item hierarchy from a PRD across Azure DevOps, GitHub, or Jira    |
-| `backlog` | `/backlog mode=plan my-work`   | Retrieve your assigned work items from the active tracker                     |
-| `backlog` | `/backlog mode=plan task-plan` | Enrich assigned work into an implementation handoff                           |
-| `backlog` | `/backlog mode=execute run`    | Apply a reviewed handoff to Azure DevOps, GitHub, or Jira                     |
-| `backlog` | `/backlog mode=groom`          | Refine stories and assess backlog health across Azure DevOps, GitHub, or Jira |
+| Skill     | How to Invoke                  | Purpose                                                                    |
+|-----------|--------------------------------|----------------------------------------------------------------------------|
+| `backlog` | `/backlog mode=decompose`      | Plan a work item hierarchy from a PRD across Azure DevOps, GitHub, or Jira |
+| `backlog` | `/backlog mode=plan my-work`   | Review your assigned work items before sprint planning                     |
+| `backlog` | `/backlog mode=plan task-plan` | Enrich assigned work into an implementation handoff                        |
+| `backlog` | `/backlog mode=execute run`    | Apply a reviewed handoff to Azure DevOps, GitHub, or Jira                  |
+| `backlog` | `/backlog mode=groom`          | Assess GitHub issue health and prepare bounded writeback after review      |
 
 ## Role-Specific Guidance
 
-TPMs own Decomposition, creating work item hierarchies that engineers pick up during Sprint Planning. Clear acceptance criteria and sizing during decomposition keep implementation focused.
+TPMs own Decomposition, defining acceptance criteria and estimating effort. Engineers review their assignments before sprint planning.
 
 * [TPM Guide](../roles/tpm)
 
@@ -39,7 +39,7 @@ individual capabilities, and tasks for implementation steps. Tag all items with
 "onboarding-v2".
 ```
 
-Decomposition plans read-only and emits a reviewed handoff that a separate execution pass applies to the tracker:
+Decomposition is read-only. Review the generated handoff, then apply it with `/backlog mode=execute run`:
 
 ```text
 /backlog mode=execute run
@@ -75,7 +75,7 @@ hierarchy plan. Map functional requirements to stories with testable acceptance
 criteria and label all items "onboarding-v2".
 ```
 
-Review the handoff, then apply it with `/backlog mode=execute run`, or groom drafted stories across any supported tracker with `/backlog mode=groom`.
+Review the handoff, then apply it with `/backlog mode=execute run`. On GitHub, use `/backlog mode=groom` for issue staleness and backlog health checks.
 
 ## Stage Outputs and Next Stage
 

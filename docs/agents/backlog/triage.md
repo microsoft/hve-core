@@ -20,7 +20,7 @@ Invoke it with `/backlog mode=plan triage` (or `/hve-core:backlog mode=plan tria
 5. Produces a reviewable triage plan before any external write occurs
 
 > [!NOTE]
-> Triage recommends changes rather than writing them directly. Correcting a classification costs a line edit in `triage-plan.md` instead of undoing a tracker mutation.
+> Edit classifications in `triage-plan.md` before applying them.
 
 ## Classification Dimensions
 

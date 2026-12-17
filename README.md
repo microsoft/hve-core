@@ -1,12 +1,12 @@
 # HVE Core
 
-Hypervelocity Engineering (HVE) Core gives GitHub Copilot a way to apply your team's engineering standards to a change. You can ask for a plan, settle open questions before editing files and check the finished work against what you approved.
+Use HVE Core to plan a change in GitHub Copilot and check the result against your team's standards.
 
 [Install HVE Core](#install-hve-core) · [Try a plan](#try-a-plan) · [Set up your team](docs/customization/team-adoption.md) · [Documentation](https://microsoft.github.io/hve-core/)
 
-## A decision you might make during planning
+## Should a missing README block a pull request?
 
-Suppose you want the build to catch missing READMEs in top-level documentation folders. Some folders already lack a README. Should that block the next pull request?
+Suppose you want the build to catch missing READMEs in top-level documentation folders. Some folders already lack a README. Choose which gaps should fail the build:
 
 | Your choice                 | What changes in the plan                                                                |
 |-----------------------------|-----------------------------------------------------------------------------------------|
@@ -20,13 +20,13 @@ Suppose you want the build to catch missing READMEs in top-level documentation f
 </picture>
 <!-- markdownlint-enable MD033 -->
 
-Full-size capture: [Open the full Plan view](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp) · [Dark view](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
+Full Plan view: [Light](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp) · [Dark](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
 
 [Answer a decision in the RPI Workflow canvas](docs/rpi/rpi-workflow-canvas.md#answer-a-decision). In a full session, you can send your choice to Copilot and check how it understood you before approving the plan.
 
 ## Install HVE Core
 
-Use `main` to follow the examples here. The Stable and Prerelease branches currently have older plugin catalogs. If your team uses a release branch or tag, check which skills it includes before you start.
+Use `main` to follow the examples here. The Stable and Prerelease branches currently have older plugin catalogs. Before you remove your current marketplace or choose plugins from a release branch or tag, check `.github/plugin/marketplace.json` on the destination branch or tag and match the plugins you need by description.
 
 > [!IMPORTANT]
 > HVE Core changes quickly. Review the workflows before relying on them in production. A plugin installed from source has no release attestation. For a verified release build, use the [VS Code extension](#vs-code-extension).
@@ -59,15 +59,18 @@ copilot plugin marketplace add microsoft/hve-core#release/prerelease
 copilot plugin marketplace add microsoft/hve-core#v4.0.0
 ```
 
-Then install the `hve-core` plugin from your chosen marketplace:
+After registering the source, run `copilot plugin marketplace browse hve-core`. For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`. If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`:
 
 ```bash
+copilot plugin marketplace browse hve-core
 copilot plugin install hve-core@hve-core
 copilot plugin list
 ```
 
 <details>
 <summary>Switch an existing installation to another branch or tag</summary>
+
+Before you remove your current marketplace, check `.github/plugin/marketplace.json` on the destination branch or tag. Match the plugins you need by description.
 
 Every source above registers as `hve-core`. Removing that marketplace with `--force` **uninstalls all plugins you installed from it**. Run `copilot plugin list` and record the plugins you want to restore. Check your user and repository settings for shared defaults before you proceed.
 
@@ -77,7 +80,9 @@ Only when you're ready to remove that installation, run:
 copilot plugin marketplace remove hve-core --force
 ```
 
-Register the new source and reinstall your selections from its catalog. For updates on the same branch, keep the registration and [update the plugin](docs/getting-started/methods/cli-plugins.md).
+Register the new source, then run `copilot plugin marketplace browse hve-core`. For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`. If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`.
+
+For routine updates on the same branch, keep the registration and update each plugin by its actual installed name (`copilot plugin marketplace update hve-core`, then `copilot plugin update <installed-plugin>@hve-core`). See [Copilot Plugin](docs/getting-started/methods/cli-plugins.md).
 
 </details>
 
@@ -159,14 +164,16 @@ Open the plan under `.copilot-tracking/plans/`. Check the cited folder against t
 
 ### Take a change through review
 
-Start `/rpi phase=full` with your task for a resumable workflow.
+Run `/rpi phase=full` for a resumable workflow and choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt.
 
-| Phase     | What to expect                                                                                                       |
-|-----------|----------------------------------------------------------------------------------------------------------------------|
-| Plan      | Copilot proposes the work and asks about decisions that affect it. Review the scope before approving implementation. |
-| Implement | Copilot makes the approved changes and records what it checked.                                                      |
-| Review    | By default, a reviewer with fresh context compares the changes with the plan.                                        |
-| Follow-up | Decide which findings to address now and which to leave for later.                                                   |
+| Phase     | What to expect                                                                                                            |
+|-----------|---------------------------------------------------------------------------------------------------------------------------|
+| Plan      | Copilot proposes the work and asks about decisions that affect it. Choose **Plan with me** to approve scope before edits. |
+| Implement | Copilot makes the approved changes and records what it checked.                                                           |
+| Review    | By default, a reviewer with fresh context compares the changes with the plan.                                             |
+| Follow-up | Decide which findings to address now and which to leave for later.                                                        |
+
+For a plan only, run `/rpi phase=plan`. To resume, give Copilot the saved plan and change log. Include the critique if one ran.
 
 When information is missing, planning can pull in research. Ask for a challenge to an assumption or a critique of the plan before implementation. After review, ask for refinement to simplify the change.
 
@@ -174,9 +181,7 @@ You can also request a [single phase](docs/reference/skills/rpi.md). For example
 
 ## Choose skills for your project
 
-On `main`, `hve-core` includes the core workflows. If you already installed it, skip the focused plugins to avoid duplicates.
-
-For a smaller installation, choose [focused plugins](docs/plugins/hve-core.md#choose-a-plugin) instead of `hve-core`. For example, install Base and Delivery together to plan a change with `/rpi` and work with issues through `/backlog`:
+On `main`, install `hve-core` for all core skills or choose [focused plugins](docs/plugins/hve-core.md#choose-a-plugin). Installing both duplicates skills. For example, install Base and Delivery together to plan a change with `/rpi` and work with issues through `/backlog`:
 
 ```bash
 copilot plugin install hve-base@hve-core
@@ -189,7 +194,9 @@ Add `hve-planning` to a focused setup for `/requirements` and `/architecture`, o
 copilot plugin install hve-experimentation@hve-core
 ```
 
-Skills can delegate limited work to a subagent. For example, `/investigation` can ask an evidence collector to read logs. You start the skill directly. The collector stays out of the agent picker.
+Run experimental skills by name. Copilot won't start them automatically.
+
+Skills can delegate limited work to a subagent. Start `/investigation` to have an evidence collector read logs. The collector doesn't appear in the agent picker.
 
 In Copilot App, the plugin's **RPI Workflow** canvas shows decisions and progress. **Code Review** puts findings beside the captured changes. **Session Log** shows what happened during the session. You can use the skills in chat without opening a canvas.
 

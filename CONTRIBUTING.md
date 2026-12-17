@@ -1,6 +1,6 @@
 # Contributing
 
-Contribute code, documentation, scripts, or AI artifacts to HVE Core. Read the route that matches your change type before opening a pull request.
+Contribute code, documentation, scripts, or AI artifacts to HVE Core. Choose the instructions for your change before opening a pull request.
 
 ## Route by Change Type
 
@@ -236,7 +236,7 @@ New functionality MUST include focused tests covering introduced or fixed behavi
 * Bug fixes should include a regression test when feasible.
 * Documentation-only or configuration-only changes do not require new tests.
 
-CI reports PowerShell coverage at an 18% informational baseline. Focus on meaningful behavior coverage rather than chasing percentages.
+CI reports PowerShell coverage against an informational baseline of 18%. Run the smallest suite that tests the behavior you changed.
 
 ### Test Conventions
 

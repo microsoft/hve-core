@@ -2,7 +2,7 @@
 
 The Accessibility Coverage Matrix workflow runs through `/accessibility mode=coverage` (`hve-trust-and-safety` or `hve-core`), with companion runtime probes in `/accessibility mode=probe` and design-intent verification in `/accessibility mode=verify-intent`. In VS Code with a plugin installed, invoke `/hve-core:accessibility` or `/hve-trust-and-safety:accessibility`.
 
-The workflow evaluates whether an accessibility assessment holds sufficient evidence to mark a criterion, surface, and method cell covered, combining static evidence, prior reports, and runtime probe results under strict method adequacy rules instead of treating every passing check as equal.
+The matrix combines static evidence, earlier reports, and runtime probes under method adequacy rules to decide whether a criterion, surface, and method cell counts as covered.
 
 ## Execution Operations
 
@@ -36,9 +36,9 @@ Each cell moves through a defined lifecycle when new evidence is ingested, a hum
 
 ## Method Adequacy Semantics
 
-A cell counts as covered only when its winning evidence method appears in the criterion's `adequateMethods` list in the reviewed criteria catalog. A pass from an inadequate method does not count as covered. The `probe-criteria-map.json` file records which criteria a probe reports on rather than authorizing coverage on its own.
+A cell counts as covered only when its winning evidence method appears in the criterion's `adequateMethods` list in the reviewed criteria catalog. The `probe-criteria-map.json` file lists which criteria a probe reports on without authorizing coverage on its own.
 
-The engine computes adequate coverage by dividing the number of applicable cells covered through an adequate method by the total number of applicable cells in scope, expressing the result as a percentage per framework and for the overall matrix.
+Coverage is the percentage of applicable cells with evidence the catalog accepts, reported per framework and for the overall matrix.
 
 ## Surface Inventory, Runtime Harness, and Design Intent
 

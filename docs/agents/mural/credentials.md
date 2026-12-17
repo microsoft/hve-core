@@ -8,11 +8,11 @@ The `mural auth` subcommands, keyring-backed credential storage, and migration t
 
 :::
 
-The `/mural` skill resolves credentials through an `env -> backend -> file` lookup. `MURAL_CREDENTIAL_BACKEND` selects the active backend, and `mural auth status` reports the resolved configuration. This page covers choosing a backend, interactive bootstrap, devcontainer recipes, troubleshooting, backend migration, and the underlying credential threat model. See the [Mural skill reference](../../reference/skills/mural) for board workflows and write-approval rules.
+`/mural` checks environment variables, the selected backend (`MURAL_CREDENTIAL_BACKEND`), then the credentials file. Run `mural auth status` to see which configuration it uses. This page covers choosing a backend, interactive bootstrap, devcontainer recipes, troubleshooting, backend migration, and the underlying credential threat model. See the [Mural skill reference](../../reference/skills/mural) for board workflows and write-approval rules.
 
 ## Why Credential Storage Matters
 
-The Mural OAuth flow stores sensitive secrets on the operator workstation: the OAuth client ID, the OAuth client secret (for confidential clients), and a long-lived refresh token. The credential backend selected on this page stores the client ID and client secret.
+The Mural OAuth flow stores an OAuth client ID, an OAuth client secret (for confidential clients), and a long-lived refresh token on your workstation. The selected backend stores the client ID and client secret.
 
 `mural auth login` writes access and refresh tokens to a separate token store, `mural-token.json`, at mode `0600` regardless of backend. The token store lives under `$XDG_DATA_HOME/hve-core/` (`~/.local/share/hve-core/` when unset) on POSIX and in the local application data folder (`AppData\Local\hve-core\`) on Windows, overridable with `MURAL_TOKEN_STORE`.
 

@@ -2,9 +2,9 @@
 
 ## What This Method Does
 
-Method 5 transforms the converged brainstorming themes from Method 4 into structured concept descriptions that stakeholders can evaluate. Each concept is articulated clearly enough for a 30-second comprehension test and assessed through desirability (do users want it?), feasibility (can it be built?), and viability (does it make business sense?).
+Method 5 turns the converged themes from Method 4 into structured concept descriptions stakeholders can evaluate. Ask someone outside the team to explain each concept after 30 seconds, and have stakeholders assess demand (desirability), feasibility, and cost or business viability.
 
-Concepts bridge the gap between abstract ideas and tangible prototypes. A well-articulated concept communicates its value, constraints, and trade-offs clearly enough for informed decision-making before committing to prototype construction.
+Clear concepts surface value, constraints, and trade-offs before you commit time to prototyping.
 
 ## When to Use
 
@@ -15,18 +15,18 @@ Concepts bridge the gap between abstract ideas and tangible prototypes. A well-a
 
 ## Space Context
 
-Method 5 sits in the middle of the Solution Space, between idea generation (Method 4) and Low-Fidelity Prototypes (Method 6). Where brainstorming produces raw directions, concepts give those directions enough definition to evaluate and compare. The concepts you develop here determine which prototypes get built.
+Method 5 sits between idea generation (Method 4) and Low-Fidelity Prototypes (Method 6) in the Solution Space. Giving each theme enough definition to evaluate determines which prototypes get built.
 
 > [!NOTE]
-> Concepts should be clear enough for someone outside the project team to understand in 30 seconds. If a concept requires lengthy explanation, refine the articulation or split it before moving to prototyping.
+> Ask someone outside the team to explain each concept after 30 seconds. Simplify or split unclear concepts before moving to prototyping.
 
 ## Key Activities
 
-* Concept articulation: Develop each brainstorming theme into a structured concept description. Define the core value proposition, target user, key interaction pattern, and primary constraint trade-offs.
-* Desirability, feasibility, and viability evaluation: Assess whether each concept addresses validated user needs from research, works within frozen technical and environmental constraints, and aligns with business objectives and resource realities.
-* 30-second comprehension test: Verify that someone unfamiliar with the project can understand each concept in 30 seconds or less.
-* Silent Review sequence: Have stakeholders review concepts independently before group discussion so the loudest voice does not anchor the group.
-* Concept comparison: Compare concepts across desirability, feasibility, and viability ratings. Decide which concepts advance to prototyping, merge, or pause with documented rationale.
+* Concept articulation: Describe each theme with its core value, target user, key interaction pattern, and primary constraint trade-offs.
+* Desirability, feasibility, and viability evaluation: Have stakeholders assess demand (desirability), technical feasibility, and cost or business viability against validated user needs and frozen constraints.
+* 30-second comprehension test: Ask someone outside the team to explain each concept after reading it for 30 seconds, then simplify or split unclear concepts.
+* Silent Review sequence: Have stakeholders assess demand, feasibility, and cost independently before group discussion so the loudest voice does not anchor the group.
+* Concept comparison: Compare ratings and decide which concepts advance, merge, or pause. Record why you set ideas aside.
 
 ## How to Start
 
@@ -62,12 +62,12 @@ When articulating concepts:
 * Each concept passes the 30-second comprehension test
 * Evaluation covers desirability, feasibility, and viability with specific evidence
 * Concepts trace back to validated user needs from the Problem Space
-* Silent Review was conducted before group discussion to prevent anchoring bias
-* Set-aside decisions include documented rationale
+* Silent Review was conducted independently before group discussion to prevent anchoring bias
+* Set-aside ideas record why they were not advanced
 
 ## Next Method
 
-When you have evaluated concepts with clear advancement decisions, proceed to [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes) to build scrappy, fast prototypes that test your concept assumptions in real environments.
+Once stakeholders agree which concepts to test and you have recorded why other ideas were set aside, proceed to [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes).
 
 ## Related Resources
 

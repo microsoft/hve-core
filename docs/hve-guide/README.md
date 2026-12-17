@@ -2,13 +2,13 @@
 
 ## Overview
 
-The HVE Guide pairs two views of AI-assisted engineering: the project lifecycle that defines what happens at each stage of delivery, and the role guides that show how each team member participates. Together, they map HVE Core skills, instructions, and guard-isolated subagents by workflow stage and team responsibility.
+Choose your role or the stage of your project to find the relevant workflows. The HVE Guide maps HVE Core skills, instructions, and guard-isolated subagents by lifecycle stage and team role.
 
 ## Sections
 
 ### AI-Assisted Project Lifecycle
 
-An end-to-end lifecycle from initial setup through ongoing operations, with consolidated skills, auto-applied instructions, and guard-isolated subagents at each stage.
+Find the skill for your current project stage, from initial setup through ongoing operations.
 
 ```mermaid
 flowchart LR
@@ -43,13 +43,13 @@ flowchart LR
 | Stage 8 | Delivery           | `/git-workflow` (`commit`, `merge`, `pr-github`, `pr-ado`, `build-ado`, `gitlab`), `/backlog mode=execute`                                              |
 | Stage 9 | Operations         | `/documentation`, `/hve-builder`, `/investigation`                                                                                                      |
 
-> Cross-cutting: each workflow persists its own durable state, evidence, and handoff artifacts when work must span conversations.
+> Each workflow saves its own state and handoff files when work spans chats.
 
 [AI-Assisted Project Lifecycle Overview](lifecycle/)
 
 ### Role Guides
 
-Role-specific guides covering recommended plugins, skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
+Find the recommended plugins, skills, and starter prompts for your role.
 
 | Role                     | Primary Stages                              | Guide                                                      |
 |--------------------------|---------------------------------------------|------------------------------------------------------------|

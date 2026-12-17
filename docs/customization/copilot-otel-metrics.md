@@ -187,17 +187,17 @@ processors:
 
 The allow-list is not the whole story, and the difference is worth knowing before you rely on it. It governs **attributes**, plus a map-valued log body. It does not reach span names, span status messages, span event names, log event names, trace state, non-map log bodies, severity text, metric metadata, span links, or metric exemplars.
 A second `transform/scrub` processor closes the ones nothing in the shipped dashboards reads: it replaces span names outside the `invoke_agent.*` family, span status messages, span event names, log event names, severity text, non-map log bodies, and metric descriptions and units with `[redacted]`, and clears trace state.
-So the `chat`, `execute_tool`, and `execute_hook` span names and the event names in the table near the top of this page describe what the extension emits. On the shipped stack they are stored as `[redacted]`.
+The extension emits the `chat`, `execute_tool`, and `execute_hook` span names and event names listed above. The bundled Collector stores them as `[redacted]`.
 
-These residual carriers still reach the store unfiltered, and they are recorded as gaps rather than described away:
+These residual carriers remain unfiltered and are recorded as gaps:
 
-* The `invoke_agent.*` span-name family and metric names, because dashboard queries match on them. A span name is composed by the emitter, so this is the residual worth watching.
-* Span link attributes and metric exemplar attributes, because this Collector distribution offers no way to reach them. OTTL has no `spanlink` context, refuses to index `links`, and silently ignores an assignment to `datapoint.exemplars`.
-* Instrumentation scope name and version, and the resource and scope schema URLs, because they are expected to carry library identity rather than content. That is an expectation about a well-behaved emitter, not a control: nothing filters these fields, so anything placed in them is stored.
+* Dashboard queries use `invoke_agent.*` span names and metric names. Because the emitter composes span names, monitor this field.
+* Span link attributes and metric exemplar attributes remain unfiltered because this Collector distribution cannot reach them. OTTL has no `spanlink` context, refuses to index `links`, and silently ignores an assignment to `datapoint.exemplars`.
+* Instrumentation scope names, versions, and schema URLs remain unfiltered. Nothing strips values placed in these fields.
 
-None of that is inferred from reading the configuration. `tests/test_collector_carriers.py` starts the pinned Collector, sends a distinct marker through each tested carrier, and records what survives, with a paired control run proving each marker is visible when nothing filters it. The recorded map is asserted, so a change that opens a carrier fails the test suite.
+`tests/test_collector_carriers.py` starts the pinned Collector, sends a distinct marker through each tested carrier, and verifies what survives alongside a paired unfiltered control run. A change that opens a carrier fails the test suite.
 
-That direction is the whole point. A delete-list removes the content attributes someone already knows about, while passing through whatever a future extension release adds. An allow-list drops anything it has not been told to keep, so an unfamiliar attribute is a dropped attribute rather than a stored one. The full file is in the skill's examples directory.
+An allow-list drops new attributes by default. A delete-list retains them until you exclude them. The full configuration lives in the skill's examples directory.
 
 ```bash
 export COPILOT_OTEL_GRAFANA_USER=admin
@@ -259,9 +259,8 @@ Run **Preferences: Open Application Settings (JSON)** from the command palette a
 The first keys turn export on, and the remaining keys tune it. Every name below is prefixed with `github.copilot.chat.otel.`.
 
 Verified against GitHub Copilot Chat 0.52.0.
-An earlier revision of this page listed additional settings (`protocol`, `headers`, `serviceName`, and `resourceAttributes`) verified against build `0.59.2026072702`, where those keys were application-scoped.
-Both observations were accurate for their own build, which is the real lesson: this surface moves with the extension.
-Writing a key your build does not declare gives you a setting that is silently inert, so check your own installed extension before using any of them.
+Build `0.59.2026072702` also supported application-level `protocol`, `headers`, `serviceName`, and `resourceAttributes` settings.
+Check your installed extension before using a key, because unrecognized settings are silently ignored.
 
 | Setting                  | Type    | Default                   | Sets what                                                              |
 |--------------------------|---------|---------------------------|------------------------------------------------------------------------|
@@ -331,7 +330,7 @@ The agent metrics that do exist are still worth watching. Turn count in particul
 Metric names translate from the OTel names by turning dots into underscores, appending `_total` to monotonic counters, and appending a unit suffix when the emitter declares one.
 
 :::warning Verify these names against your own store
-The queries below worked against the extension build verified for this page. The translation rule is a rule of thumb, not a guarantee: `gen_ai.client.operation.duration` is emitted with no unit, so its histogram is `gen_ai_client_operation_duration_bucket` and *not* `..._seconds_bucket`. Assuming the suffix produces an empty panel and no error.
+The queries below worked against the extension build verified for this page. The tested build emits `gen_ai.client.operation.duration` without a unit. Query `gen_ai_client_operation_duration_bucket`. Adding `_seconds` returns an empty panel.
 :::
 
 Token totals over rolling windows:
@@ -386,7 +385,7 @@ Which custom agent ran, with turn counts:
   | select(span.copilot_chat.mode_name, span.github.copilot.agent.type, span.copilot_chat.turn_count)
 ```
 
-![Custom agent activity showing RPI Agent sessions](../docusaurus/static/img/otel/custom-agent-traces.png)
+![Earlier RPI Agent sessions in a recorded trace.](../docusaurus/static/img/otel/custom-agent-traces.png)
 
 Tokens attributed to that agent:
 
@@ -599,7 +598,7 @@ None of these get invented for you, and the skill stops rather than substituting
 * Resource naming, which usually follows a convention you already have.
 * The environment the deployment serves. It has no default, because the templates are deployed once per environment.
 * The principal that gets `Monitoring Reader`, plus `Monitoring Data Reader` where Prometheus data is involved. Only the Bicep and Terraform routes can assign it. With `deploy.sh`, grant it separately.
-* Retention, which is a cost decision rather than a default. It applies to the Log Analytics workspace, while the Application Insights `App*` tables keep their own retention unless you configure them separately.
+* Retention. Choose a retention period based on cost. Retention applies to the Log Analytics workspace, and you must set retention separately for Application Insights `App*` tables.
 * The fleet ingest token and the TLS certificate and key paths for the collector, which come from your secret store and are never generated.
 
 ### What gets generated
@@ -619,7 +618,7 @@ Verify every API and provider version against current documentation at deploy ti
 
 ### The Azure dashboard is a different dashboard
 
-The local dashboard and the Azure one share a subject and nothing else. The local one queries Prometheus and Tempo in PromQL and TraceQL, whereas the Azure one queries Log Analytics in KQL, where Copilot spans arrive as `dependencies` rows with their attributes under `customDimensions`. Panels do not port between them, so import the one that matches your backend.
+Local panels use PromQL and TraceQL against Prometheus and Tempo. Azure panels use KQL to query `dependencies` rows and `customDimensions` in Log Analytics. Panels do not port between them, so import the dashboard that matches your backend.
 
 It needs Grafana 10.0 or later and the Azure Monitor datasource, which both products bundle. Microsoft also publishes a prebuilt Copilot dashboard for Azure Managed Grafana at `aka.ms/amg/dash/gh-copilot`. Treat that as an alternative rather than an equivalent, since its panels have not been compared against the generated one.
 

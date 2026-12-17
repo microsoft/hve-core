@@ -782,7 +782,7 @@ Channel selection changes version, source ownership, release assurance, and the 
 | New contributions | Place the artifact under `plugins/<pkg>/` and run `npm run plugin:sync`.                                                                                                                      |
 | Validation        | Run `npm run plugin:validate` and applicable artifact, documentation, and extension checks.                                                                                                   |
 | Deprecation       | Add migration guidance, then move the artifact under `.github/deprecated/` when it should leave both channels. See [Deprecated Artifacts](../architecture/ai-artifacts#deprecated-artifacts). |
-| Removal           | Delete the active source and synchronize the manifest. Preserve needed history in the changelog or migration documentation rather than a distribution tombstone.                              |
+| Removal           | Delete the retired artifact, sync the manifest with `npm run plugin:sync`, and document how to migrate in `CHANGELOG.md` and migration docs.                                                  |
 
 ---
 

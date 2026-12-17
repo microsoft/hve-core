@@ -1,6 +1,6 @@
 # Customizing HVE Core
 
-Adopt HVE Core at the depth your team needs, from sharing plugin defaults in repository settings to authoring custom skills or maintaining an independent fork.
+Share plugin defaults through repository settings. Create a skill for a custom workflow, copy HVE Core into your repository, or maintain a fork to change HVE Core itself.
 
 ## Before You Customize
 
@@ -20,7 +20,7 @@ Start with the [plugin](../getting-started/install#install-the-plugin), choosing
 
 When your repository should own and modify its HVE Core files directly, run `/hve-setup` to [copy HVE Core into your repository](../getting-started/install#copy-hve-core-into-your-repository). The setup skill copies agents, instructions, and complete skill directories into `.github/` with repository-relative paths, omits hooks, and can also recommend an install route or configure MCP servers.
 
-The [VS Code extension](../getting-started/install#use-the-vs-code-extension) installs the core bundle from the Marketplace, though it omits canvases and `hve-experimentation` and its instructions may not reach Copilot sessions. For structural changes or custom distribution channels, [work from a clone](../getting-started/install#work-from-a-clone) or [fork the repository](forking).
+The [VS Code extension](../getting-started/install#use-the-vs-code-extension) installs the core bundle from the Marketplace, though it omits canvases and `hve-experimentation` and its instructions may not reach Copilot sessions. To change HVE Core itself or run a custom distribution channel, [work from a clone](../getting-started/install#work-from-a-clone) or [fork the repository](forking).
 
 ## Adoption and Customization Spectrum
 

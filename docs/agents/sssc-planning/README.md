@@ -4,7 +4,7 @@ Software supply chain security (SSSC) planning runs through `/supply-chain mode=
 
 The workflow scopes your repository, inventories existing security capabilities across hve-core and physical-ai-toolchain patterns, maps posture to OpenSSF Scorecard, SLSA, Sigstore, SBOM, and Best Practices Badge criteria, classifies gaps by adoption path, generates prioritized backlog items, and computes improvement projections.
 
-> Repeatable SSSC planning gives every repository the same capability inventory, concrete adoption categories per gap, and evidence-linked work items ready for `/backlog mode=execute`.
+> For each Scorecard gap, identify the workflow or configuration change you need, estimate the effort, and review Critical gaps first before running `/backlog mode=execute`.
 
 The consolidated `/supply-chain` skill also handles point-in-time posture reviews (`mode=posture`, see [Supply Chain Security Review](../security/sssc-reviewer)) and OpenVEX v0.2.0 vulnerability triage (`mode=vex`, see [VEX Capability](../security/vex-capability)). Check the [Supply Chain skill reference](../../reference/skills/supply-chain) for complete flags.
 

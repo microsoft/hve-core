@@ -1,30 +1,30 @@
 # Why Design Thinking
 
-Teams often build features that users never adopt. Requirements documents capture what stakeholders ask for, yet stated requests frequently mask deeper operational problems. Design Thinking closes that gap by grounding every product and engineering decision in observed user behavior before implementation starts.
+A feature request can miss the problem people face. Observe their work before choosing a solution so product and engineering decisions reflect real needs and constraints.
 
 ## When to Use Design Thinking
 
 Use `/design-thinking mode=coach` when:
 
-* Requirements are unclear and stakeholders describe solutions ("build me a dashboard") rather than underlying problems ("operators miss equipment warnings between shifts").
-* Multiple stakeholders hold conflicting priorities that require synthesis.
-* The problem spans organizational boundaries, user roles, or physical environments.
+* Requirements are unclear and stakeholders ask for a feature ("build me a dashboard") before validating the underlying problem ("operators miss equipment warnings between shifts").
+* Stakeholders disagree on priorities or definitions of success.
+* The problem crosses teams, user roles, or physical environments.
 * Adoption depends on how people actually work in context.
 
 For well-understood engineering tasks with clear specifications, start directly in [RPI](../rpi/) with `/rpi phase=plan` or `/rpi phase=full`.
 
 ## The Space Model
 
-Design Thinking organizes work into Problem, Solution, and Implementation spaces, each with distinct goals and fidelity bars.
+Design Thinking organizes work into Problem, Solution, and Implementation spaces.
 
-Problem Space (Methods 1-3) focuses on understanding who you are solving for and what they need. Explore broadly and keep outputs rough.
+Problem Space (Methods 1-3) observes how people work and defines the problem before choosing a solution. Keep outputs rough.
 
-Solution Space (Methods 4-6) generates and tests ideas at low fidelity to maximize learning before engineering investment. Scrappy prototypes invite candid feedback that polished mockups suppress.
+Solution Space (Methods 4-6) tests ideas with simple prototypes before engineering begins. Rough prototypes invite candid feedback that polished mockups suppress.
 
-Implementation Space (Methods 7-9) builds functional prototypes with real data, tests with real users, and refines based on evidence. Quality becomes functionally rigorous while visual polish remains secondary to correctness.
+Implementation Space (Methods 7-9) tests a working version with real data, validates it with users, and tracks adoption in production. Focus on working behavior rather than visual polish.
 
 > [!IMPORTANT]
-> Each space carries a deliberate fidelity bar. Producing polished output in the Problem Space or Solution Space wastes effort and discourages honest criticism.
+> Keep early outputs rough. Polished mockups in the Problem or Solution Space waste effort and discourage candid feedback.
 
 ## DT vs Traditional Requirements Gathering
 
@@ -40,19 +40,19 @@ Implementation Space (Methods 7-9) builds functional prototypes with real data, 
 
 ## Relationship with RPI
 
-Design Thinking and RPI handle different questions. Design Thinking determines what to build and why. RPI plans, implements, and reviews how to build it accurately in your codebase.
+Design Thinking clarifies what to build and why. Use the findings to plan, implement, and review the change in RPI.
 
-When a Design Thinking session reaches a space exit point, `/design-thinking mode=rpi-handoff` compiles validated findings, confidence markers, and stakeholder maps targeting `/rpi phase=research` (`handoff_target: "rpi:research"`):
+At a space boundary, run `/design-thinking mode=rpi-handoff` to prepare findings, confidence markers, and stakeholder maps for `/rpi phase=research` (`handoff_target: "rpi:research"`):
 
-* Problem Statement Complete (after Methods 1-3): `/rpi phase=research` uses validated problem framing to scope technical investigation.
-* Concept Validated (after Methods 4-6): `/rpi phase=research` uses stakeholder-validated concepts and lo-fi constraint discoveries to scope feasibility research.
-* Implementation Spec Ready (after Methods 7-9): `/rpi phase=research` uses functionally validated prototypes and test evidence for focused production-readiness research.
+* Problem Statement Complete (after Methods 1-3): `/rpi phase=research` starts with the validated problem statement.
+* Concept Validated (after Methods 4-6): `/rpi phase=research` adds the tested concept and discovered constraints.
+* Implementation Spec Ready (after Method 7, plus user testing and rollout evidence if you completed Methods 8 and 9): `/rpi phase=research` focuses on production readiness and open technical gaps.
 
 See [DT to RPI Integration](dt-rpi-integration) for the handoff contract and exit paths.
 
 ## Industry Applicability
 
-`/design-thinking mode=coach` includes industry context templates that adjust vocabulary, constraints, and stakeholder archetypes without changing the underlying method structure:
+`/design-thinking mode=coach` includes industry templates that adjust vocabulary, constraints, and stakeholder roles while keeping the same method structure:
 
 * Energy
 * Financial services

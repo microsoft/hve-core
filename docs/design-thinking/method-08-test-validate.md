@@ -45,9 +45,9 @@ including task definitions, success criteria, and leap-enabling question progres
 During testing:
 
 * Observe behavior first, then ask questions
-* Document what users do alongside what they say
-* Test under realistic environmental conditions rather than ideal settings
-* Prepare for findings that challenge core assumptions
+* Record what users do alongside what they say
+* Test the working prototype under normal conditions rather than ideal settings
+* Record tradeoffs, failures, and findings that challenge core assumptions
 
 ## Expected Outputs
 
@@ -61,15 +61,15 @@ During testing:
 
 * Test protocols use specific tasks rather than opinion questions
 * Participants represent primary, secondary, and edge-case user groups
-* Testing occurred under realistic environmental conditions
-* Analysis addresses both negative findings and positive outcomes
+* Testing occurred under normal environmental conditions
+* Analysis records tradeoffs, failures, and negative findings alongside positive outcomes
 * Loop decisions are supported by evidence and correctly mapped to target methods
 
 ## Next Method
 
 When testing produces sufficient evidence for a clear decision:
 
-* For minor usability issues or validated assumptions, proceed to [Method 9: Iteration at Scale](method-09-iteration-at-scale) to optimize and deploy.
+* If only minor usability issues remain and core assumptions hold, move to [Method 9: Iteration at Scale](method-09-iteration-at-scale).
 * For deeper findings, return to the appropriate earlier method as indicated by the non-linear loop decision framework.
 
 ## Related Resources

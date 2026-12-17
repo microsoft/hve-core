@@ -1,6 +1,6 @@
 # Design Thinking Learning Curriculum (`/design-thinking mode=learn`)
 
-Learning mode in `/design-thinking` (`mode=learn`) provides adaptive, syllabus-driven instruction across the Design Thinking framework. It combines comprehension checks, practice exercises, and pacing tailored to your experience level so you can build fluency before coaching a live project. In Copilot CLI (or with a repository copy in VS Code), invoke `/design-thinking mode=learn`. In VS Code with a plugin installed, use `/hve-core:design-thinking mode=learn` or `/hve-planning:design-thinking mode=learn`.
+Practice Design Thinking with `/design-thinking mode=learn` using the Meridian Components example before starting a live project. In Copilot CLI (or with a repository copy in VS Code), invoke `/design-thinking mode=learn`. In VS Code with a plugin installed, use `/hve-core:design-thinking mode=learn` or `/hve-planning:design-thinking mode=learn`.
 
 ## When to Use Learning Mode
 
@@ -8,23 +8,23 @@ Start with `/design-thinking mode=learn` when you want to:
 
 * Study Design Thinking methodology before applying it to a live project
 * Build foundational vocabulary (frozen versus fluid requests, affinity clustering, low-fidelity prototyping)
-* Practice techniques in a low-stakes manufacturing reference scenario
+* Practice with the Meridian Components example
 * Assess readiness to facilitate or join a real coaching session
 
 ## What Learning Mode Does
 
-1. Assesses your experience level (beginner, intermediate, or advanced)
-2. Teaches concepts, principles, and techniques for each method using module references loaded on demand
+1. Checks your experience level (beginner, intermediate, or advanced)
+2. Covers concepts, principles, and techniques for each method using module references loaded on demand
 3. Checks comprehension with targeted questions before advancing
-4. Runs hands-on exercises grounded in the Meridian Components manufacturing scenario
-5. Adapts depth and rigor based on your answers
+4. Runs exercises using the Meridian Components example
+5. Adjusts depth based on your answers
 
 > [!NOTE]
-> Learning mode (`mode=learn`) is syllabus-driven and stays separate from live project coaching. When you are ready to work on a real project, switch to `/design-thinking mode=coach` (see [Design Thinking Coaching](dt-coach)).
+> Learning mode (`mode=learn`) stays separate from live project coaching. Switch to `/design-thinking mode=coach` for your own project (see [Design Thinking Coaching](dt-coach)).
 
 ## Output
 
-Learning mode tracks curriculum progress under `.copilot-tracking/dt/{project-slug}/`, recording comprehension assessments and exercise outputs per completed module. When you finish, it summarizes competencies and offers to start a real project with `/design-thinking mode=coach`.
+The tutor assesses progress during this session. Save the summary if you want to share it with the coach. When you are ready for your own project, switch to `/design-thinking mode=coach`.
 
 ## How to Use Learning Mode
 
@@ -47,11 +47,11 @@ How Might We framing.
 
 ### Step 2: Calibrate Pacing
 
-The skill assesses your experience level and adjusts depth accordingly:
+The skill adjusts pacing to your experience level:
 
-* Beginner: foundational concepts, concrete examples, and frequent comprehension checks
-* Intermediate: method connections, technique comparisons, and scenario-based assessment
-* Advanced: methodology critiques, cross-method integration challenges, and industry-specific depth
+* Beginner: work through foundational concepts and concrete examples with frequent comprehension checks
+* Intermediate: compare techniques across methods and work through scenario-based questions
+* Advanced: apply methods to your industry, critique trade-offs, and handle cross-method integration
 
 ### Step 3: Work Through Each Module
 
@@ -77,11 +77,11 @@ Every module covers:
 | 8      | User Testing             | Implementation | Test protocols, evidence-based evaluation, severity classification       |
 | 9      | Iteration at Scale       | Implementation | Change management, scaling patterns, telemetry-driven optimization       |
 
-The Problem, Solution, and Implementation spaces follow a natural progression:
+The Problem, Solution, and Implementation spaces build on one another:
 
-* Problem Space (Methods 1-3): Understand the problem deeply before generating solutions
-* Solution Space (Methods 4-6): Generate and shape ideas into testable concepts
-* Implementation Space (Methods 7-9): Build, test, and refine solutions with real users
+* Problem Space (Methods 1-3): understand the problem before generating solutions
+* Solution Space (Methods 4-6): generate and shape ideas into testable concepts
+* Implementation Space (Methods 7-9): build, test, and refine solutions with real users
 
 ## Tips for Effective Learning
 

@@ -1,6 +1,6 @@
 # Handoff Pipeline
 
-The final phases of `/supply-chain mode=planning` turn gap analysis into tracker-ready deliverables. Phase 5 writes a neutral backlog, and Phase 6 generates improvement projections for OpenSSF Scorecard scores, SLSA Build levels, and Best Practices Badge readiness alongside platform handoffs consumed by `/backlog mode=execute`.
+Phase 5 writes a neutral backlog in `sssc-backlog.md`. Phase 6 computes OpenSSF Scorecard, SLSA Build level, and Best Practices Badge projections and renders platform handoffs for `/backlog mode=execute`.
 
 ## Backlog Generation Pipeline
 

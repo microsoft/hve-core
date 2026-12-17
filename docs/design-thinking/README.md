@@ -1,18 +1,17 @@
 # Design Thinking Guide
 
-Design Thinking is a framework for human-centered design across Problem, Solution, and Implementation spaces.
-The unified `/design-thinking` skill guides you through project coaching (`mode=coach`), curriculum learning (`mode=learn`), collaborative board export (`mode=export`), customer-card slide YAML (`mode=customer-cards`), and RPI handoffs (`mode=rpi-handoff`).
+Use `/design-thinking` to work through a project (`mode=coach`), practice a method (`mode=learn`), export a board (`mode=export`), generate customer cards (`mode=customer-cards`), or prepare an RPI handoff (`mode=rpi-handoff`).
 In Copilot CLI (or with a repository copy in VS Code), invoke `/design-thinking` directly.
 In VS Code with a plugin installed, add the plugin prefix: `/hve-core:design-thinking` for All (`hve-core`) or `/hve-planning:design-thinking` for `hve-planning`.
 
 ## Why Use Design Thinking
 
-Projects stall when teams build the requested feature before validating the underlying user problem. Design Thinking keeps user behavior and operational constraints at the center of scoping, ideation, and prototyping before full engineering investment begins.
+Teams can build the requested feature and still miss the problem people face. Design Thinking grounds scoping, ideation, and prototyping in observed user behavior and operational constraints before engineering begins.
 
-* Surfaces the real problem behind initial solution requests.
-* Validates concepts with stakeholders before committing to implementation.
-* Produces structured handoff artifacts that enter [RPI workflows](../rpi/) through `/rpi phase=research`.
-* Adapts vocabulary and stakeholder archetypes across domains including manufacturing, healthcare, energy, financial services, and public sector.
+* Uncovers the real problem behind initial feature requests.
+* Tests concepts with stakeholders before committing to implementation.
+* Prepares structured handoffs for `/rpi phase=research` in [RPI workflows](../rpi/).
+* Adapts vocabulary and stakeholder roles across industries such as manufacturing, healthcare, energy, financial services, and public sector.
 
 See [Why Design Thinking](why-design-thinking) for the full rationale and comparison with traditional requirements gathering.
 
@@ -48,31 +47,31 @@ Each exit point produces a handoff summary with confidence markers and a self-co
 
 ## The Design Thinking Spaces
 
-Design Thinking organizes work into Problem, Solution, and Implementation spaces, each with a distinct purpose and fidelity bar.
+Design Thinking groups work into Problem, Solution, and Implementation spaces.
 
 ### Problem Space (Methods 1-3)
 
-Understand who you are solving for and what they actually need. Outputs stay rough and exploratory.
+Observe how people work and interview them about the problem. Keep outputs rough and exploratory.
 
-* [Method 1: Scope Conversations](method-01-scope-conversations) discovers real problems behind solution requests
-* [Method 2: Design Research](method-02-design-research) gathers firsthand stakeholder interviews and environmental observations
-* [Method 3: Input Synthesis](method-03-input-synthesis) turns raw observations into evidence-backed themes and problem statements
+* [Method 1: Scope Conversations](method-01-scope-conversations) defines scope boundaries, stakeholders, and constraints
+* [Method 2: Design Research](method-02-design-research) gathers firsthand interviews and workplace observations
+* [Method 3: Input Synthesis](method-03-input-synthesis) turns observations into evidence-backed themes and problem statements
 
 ### Solution Space (Methods 4-6)
 
-Generate and validate ideas at low fidelity. Outputs stay scrappy and concept-grade, and visual polish is discouraged.
+Group ideas and ask stakeholders which ones to test. Try rough prototypes where people work.
 
-* [Method 4: Brainstorming](method-04-brainstorming) runs divergent ideation and convergent clustering on validated problems
-* [Method 5: User Concepts](method-05-user-concepts) articulates concept options for stakeholder alignment
-* [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes) tests scrappy prototypes in real environments to surface constraints
+* [Method 4: Brainstorming](method-04-brainstorming) generates ideas and groups them by approach
+* [Method 5: User Concepts](method-05-user-concepts) turns themes into concepts stakeholders can evaluate
+* [Method 6: Low-Fidelity Prototypes](method-06-lofi-prototypes) tests rough prototypes in real environments to surface constraints
 
 ### Implementation Space (Methods 7-9)
 
-Build functional prototypes, test with users, and scale. Outputs stay functionally rigorous without premature visual polish.
+Build working prototypes, test a working version before rollout, and track adoption in production.
 
-* [Method 7: High-Fidelity Prototypes](method-07-hifi-prototypes) proves technical feasibility under real conditions
+* [Method 7: High-Fidelity Prototypes](method-07-hifi-prototypes) proves technical feasibility with real data
 * [Method 8: User Testing](method-08-test-validate) gathers behavioral evidence for go, iterate, or revisit decisions
-* [Method 9: Iteration at Scale](method-09-iteration-at-scale) establishes telemetry-driven refinement and rollout plans
+* [Method 9: Iteration at Scale](method-09-iteration-at-scale) sets up telemetry-driven refinement and rollout plans
 
 ## Method Overview
 
@@ -96,7 +95,7 @@ To study the framework before running a live project, run `/design-thinking mode
 
 ## Integration with RPI
 
-Design Thinking outputs feed into the [RPI](../rpi/) pipeline via `/design-thinking mode=rpi-handoff`. Every space exit compiles a handoff targeting `/rpi phase=research` (`handoff_target: "rpi:research"`), and downstream `/rpi phase=plan`, `/rpi phase=implement`, and `/rpi phase=review` consume the resulting context.
+Use `/design-thinking mode=rpi-handoff` to prepare findings for `/rpi phase=research` (`handoff_target: "rpi:research"`). Downstream `/rpi phase=plan`, `/rpi phase=implement`, and `/rpi phase=review` consume the resulting context.
 
 * [Tutorial: Handing Off from DT to RPI](tutorial-handoff-to-rpi): Step-by-step walkthrough using the manufacturing scenario
 * [DT to RPI Integration](dt-rpi-integration): Contract fields, exit-specific file paths, per-phase mappings, and confidence markers

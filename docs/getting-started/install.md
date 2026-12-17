@@ -31,7 +31,9 @@ Choose [focused plugins](../plugins/hve-core#choose-a-plugin) instead if you wan
 
 ### Copilot CLI
 
-In Copilot CLI, choose the source ref on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0`). Branch sources pick up changes when you update, while a tag stays at that version. Check the catalog at a chosen release ref before naming focused plugins.
+In Copilot CLI, choose the source ref on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0`). Branch sources pick up changes when you update, while a tag stays at that version.
+
+Before you remove your current marketplace or choose plugins from a release branch or tag, check `.github/plugin/marketplace.json` on the destination branch or tag and match the plugins you need by description.
 
 ```bash
 # Main (current development and current flat catalog)
@@ -42,6 +44,12 @@ copilot plugin marketplace add microsoft/hve-core
 # copilot plugin marketplace add microsoft/hve-core#release/prerelease
 # copilot plugin marketplace add microsoft/hve-core#v4.0.0
 
+copilot plugin marketplace browse hve-core
+```
+
+For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`. If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`:
+
+```bash
 copilot plugin install hve-core@hve-core
 copilot plugin list
 ```
@@ -71,14 +79,15 @@ If your editor has no **Browse** page, select **Plugins** and then **Browse Mark
 
 ### Update the Plugin
 
-In VS Code, select **Check for and Apply Updates** on the **Plugins** page, or run **Chat: Update Plugins**. In Copilot CLI, refresh the marketplace before updating each installed plugin:
+In VS Code, select **Check for and Apply Updates** on the **Plugins** page, or run **Chat: Update Plugins**. In Copilot CLI, refresh the marketplace before updating each plugin by its actual installed name:
 
 ```bash
+copilot plugin list
 copilot plugin marketplace update hve-core
-copilot plugin update hve-core@hve-core
+copilot plugin update <installed-plugin>@hve-core
 ```
 
-For branch sources, this pulls newer changes on the registered branch. For tag refs, the registration stays at that tag. To switch an existing registration to another branch or tag, follow [Replace an Earlier Registration](methods/cli-plugins#replace-an-earlier-registration).
+For example, use `hve-core@hve-core` for All on `main`, Stable, or `v4.0.0`, or `hve-core-all@hve-core` if that is the full bundle installed from the current Prerelease branch. For branch sources, this pulls newer changes on the registered branch. For tag refs, the registration stays at that tag. To switch an existing registration to another branch or tag, follow [Replace an Earlier Registration](methods/cli-plugins#replace-an-earlier-registration).
 
 ## Offer the Plugin to Your Team
 
@@ -125,7 +134,7 @@ Published VSIX releases carry SLSA provenance and SPDX SBOM attestations (and St
 
 ## Work From a Clone
 
-A clone holds a pinned or editable copy of HVE Core, and Copilot can load it through several routes.
+Use a clone to pin a revision or work on HVE Core locally.
 
 ### Live Directory Marketplace (Recommended for Clones)
 

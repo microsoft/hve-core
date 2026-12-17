@@ -1,6 +1,6 @@
 # AI Artifacts Common Standards
 
-This document defines shared standards, conventions, and quality gates that apply to **all** AI artifact contributions to hve-core (agents, instructions, and skills). HVE Core no longer accepts prompt files. Contribute a reusable slash command as a user-invocable skill, as [Reusable Slash Commands](skills#reusable-slash-commands) explains.
+These requirements apply to agents, instructions, and skills in HVE Core. HVE Core no longer accepts prompt files. Contribute reusable slash commands as user-invocable skills, as [Reusable Slash Commands](skills#reusable-slash-commands) explains.
 
 ## Asset Reference Documentation
 

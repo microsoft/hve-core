@@ -22,8 +22,8 @@ The `hve-core` plugin is installed, but its skills or subagents are missing from
 1. In VS Code, run **Chat: Open Customizations**, select **Plugins**, and confirm `hve-core` (or your focused plugin) is listed and enabled.
 2. Confirm that agent plugins are enabled in VS Code: `chat.plugins.enabled` must be `true`.
 3. In GitHub Copilot App, open **Customize** then **Installed** to confirm the plugin is active, then start a new project session.
-4. In Copilot CLI, run `copilot plugin list` and `copilot skill list` to confirm the expected plugins appear from your registered source ref. If you registered a release branch or tag ref, inspect its catalog with `copilot plugin marketplace browse hve-core`, because release branches currently carry older catalogs until promotion.
-5. Reload VS Code and look for the plugin prefix. VS Code lists plugin skills with the plugin name in front, such as `/hve-core:rpi` (All) or `/hve-base:rpi` (`hve-base`).
+4. In Copilot CLI, run `copilot plugin list` and `copilot skill list` to confirm the expected plugins appear from your registered source ref. If you registered a release branch or tag ref, inspect `.github/plugin/marketplace.json` on that ref and run `copilot plugin marketplace browse hve-core`, because release branches currently carry older catalogs until promotion (for example, the current Prerelease branch uses `hve-core-all` as the full bundle).
+5. Reload VS Code and look for the plugin prefix. In VS Code, prefix the skill with the plugin name, for example `/hve-core:rpi` (All) or `/hve-base:rpi` (`hve-base`).
 
 ### Extension Not Loading After Install
 
@@ -42,14 +42,14 @@ Some skills or guard-isolated subagents are missing from the `/` command list or
 
 #### Solutions
 
-1. Check the harness in VS Code. Copilot appears at the start of the chat title. HVE Core supports only the Copilot harness, and a Local session does not load package-scoped skills. If the title shows Local, start a new chat and select **Copilot** in the **Session Target** control. See [Use the Copilot Harness](install#use-the-copilot-harness).
+1. Check the harness in VS Code. **Copilot** appears at the start of the chat title. HVE Core supports only the **Copilot** harness, and a **Local** session does not load package-scoped skills. If the title shows **Local**, start a new chat and select **Copilot** in the **Session Target** control. See [Use the Copilot Harness](install#use-the-copilot-harness).
 2. Check the route you used. Plugin components appear on the **Plugins** page of the Agent Customizations editor (or **Customize** then **Installed** in Copilot App). Components copied into your repository load from `.github/agents`, `.github/skills`, and `.github/instructions`.
 3. Copilot Chat loads workspace-scoped customizations only when a folder or workspace is open. Opening a single file does not activate workspace customizations.
 4. For a clone listed in `.github/copilot/settings.json`, check that each path is a literal folder inside the checkout and that the workspace folder is trusted. Copilot rejects absolute paths, `~`, environment variables, globs, and paths that leave the checkout.
 5. If you copied HVE Core into your repository, inspect `.hve-tracking.json` (schema version 2) and confirm that the recorded subagents, instructions, and complete skills were copied.
 6. Ensure your `.gitignore` does not exclude `.github/agents/` or `.github/skills/` directories.
 7. Copilot can select skills automatically unless `disable-model-invocation: true` is set. Manual skills (`investigation` plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) require direct human `/slash` invocation.
-8. Remember that HVE Core's `.agent.md` files are guard-isolated specialist subagents (`user-invocable: false`) dispatched by skills rather than top-level chat picker agents. Invoke workflows through their consolidated slash commands such as `/rpi`, `/code-review`, `/security`, `/privacy`, `/responsible-ai`, `/supply-chain`, and `/accessibility`.
+8. Skills call specialist subagents (`.agent.md` files with `user-invocable: false`). You won't see those subagents in the picker. Invoke workflows through their slash commands such as `/rpi`, `/code-review`, `/security`, `/privacy`, `/responsible-ai`, `/supply-chain`, and `/accessibility`.
 
 ### Instructions Not Applied
 

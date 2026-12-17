@@ -2,9 +2,9 @@
 
 ## A Different Kind of Risk
 
-Traditional application security planning focuses on how adversaries exploit software: injection, broken access control, and cryptographic failures where an attacker deliberately subverts intended behavior.
+Traditional application security planning focuses on how adversaries exploit software through injection, broken access control, or cryptographic failures.
 
-AI systems introduce an additional failure surface. A model can produce biased outputs, make opaque decisions affecting people's rights, or amplify existing disparities while operating exactly as engineered, with no external attacker present.
+Biased or opaque model decisions can affect people's rights or amplify disparities even without an attack.
 
 ## Complementary Questions
 

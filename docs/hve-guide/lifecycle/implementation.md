@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implementation covers coding, content creation, AI customization authoring, data analysis, and infrastructure work. `/rpi` uses a Plan-first core flow (`Plan -> Implement -> Review -> Follow-up`) backed by durable `.copilot-tracking/` artifacts, pulling in optional Research, Challenge, Critique, and Refine phases only when the task needs them.
+Plan the change, research questions the local files cannot answer, implement the approved tasks, and review the diff against the plan with `/rpi`. Use `/code-review` for a standalone review.
 
 ## When You Enter This Stage
 
@@ -15,7 +15,7 @@ You enter Implementation after completing [Stage 5: Sprint Planning](sprint-plan
 
 ### Auto-Activated Instructions
 
-HVE Core ships distributable workflow, documentation, and governance instructions that activate automatically based on file path. It does not ship automatic programming-language rule sets. Add language conventions under your own repository's `.github/instructions/` directory when needed:
+HVE Core includes workflow and governance instructions that activate automatically based on file path. Add your team's language rules in the repository under `.github/instructions/` with `/hve-builder`:
 
 | Instruction                 | Plugin                 | Activates On                                                             | Purpose                                            |
 |-----------------------------|------------------------|--------------------------------------------------------------------------|----------------------------------------------------|
@@ -33,10 +33,10 @@ HVE Core ships distributable workflow, documentation, and governance instruction
 | Skill                           | How to Invoke                                 | Purpose                                                                 |
 |---------------------------------|-----------------------------------------------|-------------------------------------------------------------------------|
 | `rpi`                           | `/rpi phase=full`                             | Coordinate the complete resumable RPI lifecycle with optional canvas    |
-| `rpi`                           | `/rpi phase=plan` (optional `phase=critique`) | Default start: create a task-centered plan and optional critique        |
-| `rpi`                           | `/rpi phase=research`                         | Optional on-demand investigation for genuine unknowns                   |
-| `rpi`                           | `/rpi phase=implement`                        | Execute approved work and record change evidence                        |
-| `rpi`                           | `/rpi phase=review` (optional `phase=refine`) | Fresh-context acceptance reconciliation and optional refinement         |
+| `rpi`                           | `/rpi phase=plan` (optional `phase=critique`) | Plan the change and optionally critique the plan                        |
+| `rpi`                           | `/rpi phase=research`                         | Research questions the local files cannot answer                        |
+| `rpi`                           | `/rpi phase=implement`                        | Implement the approved tasks and record change evidence                 |
+| `rpi`                           | `/rpi phase=review` (optional `phase=refine`) | Review the diff against the plan, with optional refinement              |
 | `data-science`                  | `/data-science mode=analysis` (or `mode=ml`)  | Produce EDA notebooks, dashboards, and ML experiments                   |
 | `data-engineering`              | `/data-engineering mode=dataops`              | Implement Bronze/Silver/Gold pipeline code and DataOps invariants       |
 | `hve-builder`                   | `/hve-builder mode=create` (or `improve`)     | Author or refine instructions, subagents, skills, and conformance tests |
@@ -45,7 +45,7 @@ HVE Core ships distributable workflow, documentation, and governance instruction
 
 ## Role-Specific Guidance
 
-Engineers spend the majority of their engagement time here. Tech Leads contribute architecture-sensitive implementations. Data Scientists use notebook and dashboard workflows. SREs handle infrastructure code. New Contributors start with guided tasks.
+Engineers write code, tech leads handle architecture, data scientists build notebooks, SREs manage infrastructure, and new contributors start with guided tasks.
 
 * [Engineer Guide](../roles/engineer)
 * [Tech Lead Guide](../roles/tech-lead)
@@ -68,7 +68,7 @@ src/api/handlers/list-resources.py.
 
 ### Single-Phase RPI Runs
 
-Use single-phase invocations when you want explicit boundaries between phases. Start in Plan by default, and invoke Research only when genuine unknowns cannot be settled from local files:
+Use single-phase runs when you want Copilot to stop after that step. Plan the change first, and run Research for questions the local files cannot answer:
 
 ```text
 /rpi phase=plan Create an implementation plan for adding cursor-based
@@ -110,7 +110,7 @@ and error handling for invalid cursor values.
 
 ## Stage Outputs and Next Stage
 
-Implementation produces source code, documentation, notebooks, dashboards, customization artifacts, and infrastructure definitions. Transition to [Stage 7: Review](review) when implementation is complete. Use `/clear` to reset context before starting review if accumulated history no longer serves the task.
+Implementation produces source code, documentation, notebooks, dashboards, customization artifacts, and infrastructure definitions. Move to [Stage 7: Review](review) when implementation is complete, or run `/code-review` for a standalone review. Use `/clear` before review when earlier chat history no longer helps.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

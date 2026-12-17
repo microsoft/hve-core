@@ -1,6 +1,6 @@
 # Export DT Artifacts to Figma
 
-`/design-thinking mode=export` moves `.copilot-tracking/dt/` artifacts onto collaborative FigJam boards or structured Figma Design files. In VS Code with a plugin installed, invoke `/hve-core:design-thinking mode=export` (for All) or `/hve-planning:design-thinking mode=export` (for `hve-planning`).
+Export copies project artifacts from `.copilot-tracking/dt/` to FigJam or Figma Design using `/design-thinking mode=export`. The originals stay in `.copilot-tracking/dt/`. In VS Code with a plugin installed, invoke `/hve-core:design-thinking mode=export` (for All) or `/hve-planning:design-thinking mode=export` (for `hve-planning`).
 
 For optional Mural board facilitation instead of Figma, install the opt-in `hve-experimentation` plugin and invoke `/mural`.
 
@@ -14,20 +14,20 @@ Use Figma export when your team wants to review or facilitate around artifacts s
 * Method 5 concepts and evaluation notes
 * Method 6 prototype plans and testing hypotheses
 
-The export is additive to Design Thinking coaching and does not replace `.copilot-tracking/dt/` artifacts.
-
 ## Output Types
 
-| Type                 | Tool              | Best For                                                                                             |
-|----------------------|-------------------|------------------------------------------------------------------------------------------------------|
-| **FigJam** (default) | FigJam board      | Collaborative whiteboarding: sticky notes, text, connectors, and diagrams for workshop facilitation. |
-| **Design**           | Figma Design file | Structured frames with auto-layout for higher-fidelity visual outputs and stakeholder presentations. |
-| **Both**             | One of each       | Teams that want both a working board and a structured summary.                                       |
+Choose FigJam for a workshop or Figma Design for a structured summary.
+
+| Type                 | Tool              | Best For                                                                |
+|----------------------|-------------------|-------------------------------------------------------------------------|
+| **FigJam** (default) | FigJam board      | Workshop facilitation with sticky notes, text, connectors, and diagrams |
+| **Design**           | Figma Design file | Structured summary with auto-layout frames for stakeholder reviews      |
+| **Both**             | One of each       | Both a workshop board and a structured summary                          |
 
 ## Prerequisites
 
 * A completed or in-progress DT project under `.copilot-tracking/dt/{project-slug}/`
-* A Figma account with a Dev or Full seat on a Professional, Organization, or Enterprise plan (recommended for sustained usage)
+* A Figma account with edit access to your target workspace or file
 * The `figma` MCP server configured as described in [Setup](#setup)
 
 ## Setup
@@ -56,7 +56,7 @@ After adding the configuration, restart VS Code. Before exporting anything, `/de
 
 ## Usage and Confirmation Gate
 
-Run `/design-thinking mode=export` with your project slug and optional inputs, or accept the board-export offer presented at method milestones during `/design-thinking mode=coach`. The skill reads your project artifacts, asks for explicit per-target write confirmation before creating or modifying any Figma board or file, and reports the created target after confirmation.
+Run `/design-thinking mode=export` with your project slug and optional inputs, or accept the board-export offer presented at method milestones during `/design-thinking mode=coach`. Confirm each destination separately before the skill creates or modifies any Figma board or file. After confirmation, the skill writes the export and reports the created target.
 
 ### Basic export (FigJam board from latest method)
 
@@ -98,23 +98,12 @@ FigJam exports create a collaborative whiteboard with:
 Design file exports create structured frames with:
 
 * Auto-layout frames with consistent spacing and alignment across all content.
-* Card components where each artifact item renders as a styled card colored by type (evidence, insight, question, decision, constraint).
+* Card colors that identify evidence, insights, questions, decisions, and constraints.
 * Typography hierarchy using title (24px), body (16px), and label (12px) text.
 
-## Rate Limits
+## Limits and Pricing
 
-The Figma MCP server applies rate limits based on your Figma plan:
-
-| Plan                                                      | Limit                                     |
-|-----------------------------------------------------------|-------------------------------------------|
-| Starter, View, or Collab seats                            | Up to 6 tool calls per month              |
-| Dev or Full seats on Professional/Organization/Enterprise | Per-minute limits (Figma REST API Tier 1) |
-
-A typical DT export session uses 5-15 tool calls depending on the number of artifacts. Teams on Starter plans should batch exports carefully.
-
-## Beta Notice
-
-The `use_figma` write capability is currently in beta and free during the beta period. Figma has indicated this will eventually become a usage-based paid feature. Read-only tools such as `get_figjam` and `get_screenshot` are unaffected. `/design-thinking mode=export` treats `generate_diagram` as a write tool, so check Figma's [tool catalog](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/) for its current billing.
+Check Figma's current limits and pricing before you export. They depend on your plan, seat, and tools. `/design-thinking mode=export` treats `generate_diagram` as a write tool and requires explicit confirmation before creating or modifying any board or file. Check Figma's [tool catalog](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/) for current tool details.
 
 ## Troubleshooting
 
@@ -122,7 +111,7 @@ The `use_figma` write capability is currently in beta and free during the beta p
 |-----------------------------|--------------------------------------------------------------------------------------|
 | `figma` tools not available | Add the Figma server to `.mcp.json` at the workspace root and restart VS Code        |
 | Authentication fails        | Ensure your browser can reach `mcp.figma.com` and complete the OAuth flow            |
-| Rate limit exceeded         | Check your Figma plan and upgrade to a Dev or Full seat for higher limits            |
+| Rate limit exceeded         | Check Figma's current limits for your plan and seat, or export one method at a time  |
 | `use_figma` rejects writes  | Verify you have edit access to the target Figma file or create a new one             |
 | Large exports timeout       | Break the export into per-method calls instead of exporting the full project at once |
 

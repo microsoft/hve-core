@@ -143,7 +143,7 @@ Retired artifacts retained temporarily for migration traceability live under `.g
 
 ## Removed Artifacts
 
-Delete a retired artifact from its active `plugins/<pkg>/` path and run `npm run plugin:sync`. Preserve migration history in `CHANGELOG.md` and documentation rather than leaving distribution tombstones.
+Delete the retired artifact from its active `plugins/<pkg>/` path, sync the manifest with `npm run plugin:sync`, and document how to migrate in `CHANGELOG.md` and the relevant guides.
 
 ## Related Documentation
 

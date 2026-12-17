@@ -1,22 +1,20 @@
 # Getting Started with HVE Core
 
-You have installed HVE Core. Here is how to confirm your setup works and take your first change from a planning decision through independent review.
+Start a new chat and check that Copilot recognizes `/rpi`. Then try the README policy example.
 
-HVE Core brings structured workflows into GitHub Copilot through `/rpi`, standalone `/code-review`, and domain skills across delivery, planning, and trust and safety. Rather than jumping straight into edits, you can inspect a repository layout, settle open questions before changing files, apply approved work, and review the result in fresh context.
-
-| Step              | What you do                                                                   | Guide                                                            |
-|-------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------|
-| First interaction | Invoke `/rpi` in Copilot CLI, Copilot App, or VS Code and confirm it responds | [First Interaction](#first-interaction)                          |
-| First workflow    | Run a README policy decision through Plan, Implement, Review, and Follow-up   | [Your First Full Workflow](first-workflow)                       |
-| Optional research | Investigate an unknown codebase question before or alongside planning         | [Optional Research](first-research)                              |
-| Growing with HVE  | Progress through milestones toward independent day-to-day use                 | [New Contributor Milestones](../hve-guide/roles/new-contributor) |
+| Step                       | What you do                                                                   | Guide                                                            |
+|----------------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------|
+| First interaction          | Invoke `/rpi` in Copilot CLI, Copilot App, or VS Code and confirm it responds | [First Interaction](#first-interaction)                          |
+| First workflow             | Run a README policy decision through Plan, Implement, Review, and Follow-up   | [Your First Full Workflow](first-workflow)                       |
+| Optional research          | Investigate an unknown codebase question before or alongside planning         | [Optional Research](first-research)                              |
+| New contributor milestones | Progress through milestones toward independent day-to-day use                 | [New Contributor Milestones](../hve-guide/roles/new-contributor) |
 
 > [!TIP]
 > Need installation help first? [Installing HVE Core](install) compares the Copilot plugin, GitHub Copilot App, VS Code extension, repository defaults, repository copies, and clones. Review [HVE Core Identity and Channels](packages) to compare branches, tags, and release attestations.
 
 ## First Interaction
 
-Before starting a multi-phase workflow, confirm that your installation resolves HVE Core skills in a new session.
+Start a new chat and check that Copilot recognizes `/rpi` before starting a full workflow.
 
 ### Run Your First `/rpi` Command
 
@@ -28,27 +26,28 @@ Before starting a multi-phase workflow, confirm that your installation resolves 
 | VS Code with focused `hve-base` plugin | Use `/hve-base:rpi` in a Copilot chat session  |
 | Repository copy in VS Code             | Use `/rpi` directly in a Copilot chat session  |
 
-1. Open your client and start a new session in a workspace. In VS Code, confirm that **Copilot** appears at the start of the chat title rather than Local.
+1. Open your client and start a new session in a workspace. In VS Code, confirm that **Copilot** appears at the start of the chat title rather than **Local**.
 2. Send this verification prompt using the invocation form for your client:
 
    ```text
    /rpi I am learning HVE Core. Explain when to use /rpi phase=full, when a single phase such as phase=plan or phase=research is enough, and when to use /code-review instead. Do not start a task yet.
    ```
 
-3. Confirm Copilot explains the full resumable lifecycle (`phase=full`), single-phase commands (`phase=plan`, `phase=research`, `phase=implement`, `phase=review`, `phase=refine`, `phase=critique`, `phase=challenge`, and `phase=walkthrough`), and standalone `/code-review` for reviewing pull requests, branches, or local changes.
+3. Check that Copilot explains when to use a single phase, a full run, or `/code-review`.
 
 ### How Workflow Context Persists
 
-HVE Core writes durable artifacts under `.copilot-tracking/` when work spans phases or sessions. RPI stores plans, research, critique notes, change logs, and review records on disk. Add `.copilot-tracking/` to your project's `.gitignore` so local working notes stay out of commits. A later phase or new session resumes from those recorded files rather than relying on chat history alone.
+RPI saves plans and review notes in `.copilot-tracking/`. Add that folder to `.gitignore` so your notes stay local. A later phase or new session resumes from those saved files instead of relying on chat history.
 
 ## Quick Troubleshooting
 
-| Symptom                       | First check                                                                                                                |
-|-------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| Skill not listed              | Confirm the chat uses the Copilot harness, reload the VS Code window (`Developer: Reload Window`), and start a new session |
-| Plugin skills missing prefix  | Remember that VS Code prefixes plugin skills with the plugin name, such as `/hve-core:rpi` or `/hve-base:rpi`              |
-| Duplicate skills or subagents | Keep a single installation route and do not combine All (`hve-core`) with core focused plugins                             |
-| Cloned folders ignored        | Check that `.github/copilot/settings.json` uses literal relative paths inside a trusted checkout                           |
+| Symptom                       | First check                                                                                                                                    |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skill not listed              | Confirm the chat uses the **Copilot** harness (not **Local**), reload the VS Code window (`Developer: Reload Window`), and start a new session |
+| Plugin skills missing prefix  | In VS Code, prefix the skill with the plugin name, for example `/hve-core:rpi` or `/hve-base:rpi`                                              |
+| Specialist subagents missing  | Skills call specialist subagents. You won't see those subagents in the picker                                                                  |
+| Duplicate skills or subagents | Keep a single installation route and do not combine All (`hve-core`) with core focused plugins                                                 |
+| Cloned folders ignored        | Check that `.github/copilot/settings.json` uses literal relative paths inside a trusted checkout                                               |
 
 See [Troubleshooting](troubleshooting) for client-specific diagnostics, canvas checks, and proxy registry guidance.
 

@@ -1,6 +1,6 @@
 # DT to RPI Integration
 
-Design Thinking and RPI connect through structured handoff artifacts created by `/design-thinking mode=rpi-handoff`. When a coaching session reaches a space boundary, it compiles validated findings, confidence markers, and stakeholder maps targeting `/rpi phase=research` (`handoff_target: "rpi:research"`), and downstream `/rpi` phases consume the resulting context.
+At a space boundary, run `/design-thinking mode=rpi-handoff` to prepare findings, confidence markers, and stakeholder maps for `/rpi phase=research` (`handoff_target: "rpi:research"`). Downstream `/rpi` phases consume the resulting context.
 
 ## Handoff Pipeline Overview
 
@@ -32,7 +32,7 @@ flowchart TD
     RR -.->|"return when DT assumptions need revision"| DT
 ```
 
-Each exit point produces a handoff summary carrying the contract fields (`exit_point`, `dt_method`, `dt_space`, `handoff_target`, `date`, `artifacts`, `constraints`, and `assumptions`, plus `tier` for Implementation Space exits). Every exit sets `handoff_target: "rpi:research"` so `/rpi phase=research` validates technical feasibility and remaining unknowns before planning begins:
+Each exit writes a handoff summary carrying the contract fields (`exit_point`, `dt_method`, `dt_space`, `handoff_target`, `date`, `artifacts`, `constraints`, and `assumptions`, plus `tier` for Implementation Space exits). Every exit targets `handoff_target: "rpi:research"` so `/rpi phase=research` checks technical feasibility and open questions before planning begins:
 
 ```yaml
 exit_point: "implementation-spec-ready"
@@ -72,13 +72,13 @@ Implementation Space exits also record a `tier` based on completed methods (`gui
 
 ## Subagent Handoff Workflow
 
-When `/design-thinking mode=rpi-handoff` runs, it can dispatch assessment, compilation, and validation subagents to verify readiness signals, compile the handoff payload against the contract schema, and validate the generated RPI entry document before `/rpi phase=research` consumes it. At Method 5b, the workflow can also generate image prompts to express concept directions visually for stakeholder review.
+`/design-thinking mode=rpi-handoff` can dispatch subagents to check readiness signals, compile the handoff payload against the contract schema, and validate the RPI entry document before `/rpi phase=research` reads it. At Method 5b, the skill can also generate image prompts for stakeholder concept review.
 
 ## Exit Points
 
 ### Problem Statement Complete (Methods 1-3 to `/rpi phase=research`)
 
-After completing Scope Conversations, Design Research, and Input Synthesis, the team holds a validated problem statement backed by multi-source evidence. `/rpi phase=research` uses this framing to:
+After Method 3, `/rpi phase=research` starts with the validated problem statement and multi-source evidence:
 
 * Scope technical research around stakeholder-validated needs rather than assumed requirements
 * Treat `assumed` items as verification targets
@@ -87,25 +87,25 @@ After completing Scope Conversations, Design Research, and Input Synthesis, the 
 
 ### Concept Validated (Methods 4-6 to `/rpi phase=research`)
 
-After Brainstorming, User Concepts, and Low-Fidelity Prototypes, the team holds a stakeholder-validated concept with known constraints. `/rpi phase=research` receives these richer artifacts to:
+After Method 6, `/rpi phase=research` also uses the tested concept and discovered constraints:
 
-* Validate the narrowed solution directions through technical investigation
+* Validate narrowed solution directions through technical investigation
 * Resolve constraints marked `assumed` or `unknown` from low-fidelity prototype testing
 * Assess feasibility of tested concepts across stakeholder perspectives
 * Investigate integration and scaling concerns before planning begins
 
 ### Implementation Spec Ready (Methods 7-9 to `/rpi phase=research`)
 
-After High-Fidelity Prototypes, User Testing, and optional Iteration at Scale, the team holds functionally validated specifications. `/rpi phase=research` receives the cumulative lineage to:
+After Method 7, you can hand off a working prototype. Include user testing and rollout evidence if you completed Methods 8 and 9. `/rpi phase=research` uses the cumulative evidence to:
 
 * Investigate production readiness, scaling gaps, and integration concerns
 * Verify items where testing evidence was limited or conflicting
-* Assess whether architecture decisions hold under production constraints
-* Narrow research scope significantly because extensive DT validation already occurred
+* Check whether architecture decisions hold under production constraints
+* Narrow research scope to the open questions that remain
 
 ## Per-Phase Input Mapping
 
-Each RPI phase applies DT-specific adjustments when consuming the handoff evidence.
+Each RPI phase adjusts its checks based on the DT handoff.
 
 ### `/rpi phase=research`
 
@@ -129,7 +129,7 @@ Source: direct from DT handoff.
 | Technical success criteria      | Stakeholder-segmented success criteria                      |
 | Forward-only validation         | Validation incorporating DT coaching return triggers        |
 
-Plans include a DT Reconnection phase that assesses whether findings warrant returning to `/design-thinking mode=coach` before downstream implementation.
+Plans include a DT Reconnection step to check whether findings change the problem before implementation begins.
 
 Source: indirect, via the upstream `/rpi phase=research` output.
 
@@ -142,7 +142,7 @@ Source: indirect, via the upstream `/rpi phase=research` output.
 | Technical correctness focus  | Stakeholder experience validation alongside correctness     |
 | Full polish and optimization | Anti-polish: functional core without premature optimization |
 
-Implementation enforces fidelity constraints from the originating DT space and references DT artifact paths in change evidence.
+Implementation follows the fidelity constraints of the originating DT space and records which findings informed the implementation.
 
 Source: indirect, through the upstream `/rpi phase=research` and `/rpi phase=plan` artifacts.
 
@@ -155,11 +155,11 @@ Source: indirect, through the upstream `/rpi phase=research` and `/rpi phase=pla
 | Style guide conformance  | Think/Speak/Empower coaching identity conformance |
 | Single output evaluation | Multi-stakeholder coverage evaluation             |
 
-Review checks that identified stakeholder groups are represented, confidence markers are applied accurately, and output fidelity matches the originating space.
+Review checks that identified stakeholder groups are represented, confidence markers are accurate, and output fidelity matches the originating space.
 
 ## Confidence Markers
 
-Every handoff artifact tags its contents with confidence markers that downstream phases use to calibrate investigation and verification:
+Use confidence markers to decide what to verify:
 
 | Marker        | Meaning                                 | Downstream Treatment                    |
 |---------------|-----------------------------------------|-----------------------------------------|
@@ -170,18 +170,18 @@ Every handoff artifact tags its contents with confidence markers that downstream
 
 ## Iteration Support
 
-The DT-to-RPI handoff supports returning to Design Thinking whenever technical research surfaces invalidated user assumptions:
+If research challenges an assumption, decide whether to return to coaching:
 
-* `/rpi phase=research` returns directly to `/design-thinking mode=coach` when the problem statement needs revision, unrepresented stakeholders emerge, or core assumptions fail.
-* `/rpi phase=plan` and `/rpi phase=implement` route DT-related evidence gaps back to `/rpi phase=research`, which can recommend returning to Design Thinking.
-* `/rpi phase=review` flags items needing DT method re-entry based on stakeholder coverage or fidelity criteria.
+* `/rpi phase=research` flags when the problem statement needs revision, unrepresented stakeholders emerge, or core assumptions fail so you can decide whether to return to `/design-thinking mode=coach`.
+* `/rpi phase=plan` and `/rpi phase=implement` route DT-related evidence gaps back to `/rpi phase=research`, where you can decide whether to return to coaching.
+* `/rpi phase=review` flags items that may need DT re-entry based on stakeholder coverage or fidelity criteria.
 
 > [!TIP]
-> Returning to Design Thinking from RPI strengthens the solution before production investment. Both frameworks are built for non-linear iteration.
+> Return to coaching if evidence changes the problem before investing in production work.
 
 ## Running a Space Exit
 
-Invoke `/design-thinking mode=rpi-handoff project-slug={slug}` once you explicitly choose a lateral handoff from Problem, Solution, or Implementation Space. Before writing Implementation Space handoff files, the skill verifies explicit user confirmation of the handoff choice rather than assuming completion means automatic exit.
+Invoke `/design-thinking mode=rpi-handoff project-slug={slug}` at a space boundary. Confirm your choice before the skill writes the handoff.
 
 ## Related Resources
 

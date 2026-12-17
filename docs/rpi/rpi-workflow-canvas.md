@@ -37,28 +37,35 @@ Choose **Ask the agent**, which sends a one-line request naming this canvas to t
 
 ## Find Your Way Around
 
-The **View** selector in the document's context bar starts on **Focused**. It keeps summaries, pending decisions, risks, validation, and required work expanded. Supporting rows show their titles and status badges. Select a heading to read its detail.
+Focused view keeps open decisions visible alongside summaries, risks, validation, and required work. Supporting rows show their titles and status badges until you select a heading. Select **Full detail** in the **View** selector to expand supporting rows for close reading or comparison. No information is removed. Following an ID opens its containing row, and an open editor or pending decision form stays visible.
 
-Choose **Full detail** to expand the supporting rows for close reading or comparison. No information is removed. Task details, evidence chips, and record sections still have their own controls. Following an ID opens its containing row, and an open editor or pending decision form stays visible.
+Your view choice follows you across phases and loops while the page remains open. Reloading restores Focused view. In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy or editor actions.
 
-Your choice follows you across phases and loops while the page remains open. Reloading starts Focused again. In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy or editor actions, and narrow headers in Focused keep the primary action labels visible.
-
-Here is the Plan-first layout in Focused view, waiting for a policy choice before implementation starts:
+Plan is waiting for your README policy choice:
 
 ![Plan is active with research available and a pending decision beside the proposed work.](../docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp)
 
-The layout uses numbered regions for the header, navigator, document, and steering panel (shown on a Research phase capture below):
+<details>
+<summary>Dark view</summary>
+
+![Plan is active in dark theme with research available and a pending decision beside the proposed work.](../docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
+
+</details>
+
+The numbered Research example identifies the main controls:
 
 ![Screenshot of a Research phase capture with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
 
 1. The header holds the task and its session, then the canvas badge with its handle (`R4P2` in the Plan view above), which also starts every message this canvas sends to the chat.
-   The phase rail follows the Plan-first core flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using status icons: dotted circle for optional, solid circle for scheduled, green check for completed, green refresh-arc with checkmark for updating with new information, slash circle for disabled), **Challenge** and **Critique** beneath **Plan**, and **Refine** beneath **Review**.
+   The phase rail follows the Plan-first core flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it, **Challenge** and **Critique** beneath **Plan**, and **Refine** beneath **Review**.
    **Review and send** opens everything you have not sent. The **Live** / **Follow agent** button doubles as the **Needs you** indicator (clicking when items wait pauses following and jumps to them, and clicking again resumes following). **Appearance & settings** holds theme, contrast, and keyboard shortcuts.
 2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide. Select the top-left panel toggle (or press `b` or `/`) to open it.
 3. The document shows the phase's file as rows.
    Its single-line context bar shows Back and Forward, the phase title and status icon (whose tooltip carries the status and active next action), clickable jump-to-edit execution preference badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents` with preferred model in its tooltip, and `Custom instruction`), the **View** selector, and the **Source file** popover (with **Copy path** and **Open in VS Code**).
    The margin beside each row holds decision cards, optional phase controls, research lanes, and your comments.
 4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
+
+Phase status icons on the rail show each phase's state: dotted circle for optional, solid circle for scheduled, green check for completed, green refresh-arc with checkmark for updating with new information, and slash circle for disabled.
 
 IDs such as `F2`, `D1`, or `P01-T02` are links. Hover over one to preview the whole item, or select it to go there. **Back** and **Forward** retrace your steps.
 
@@ -70,9 +77,16 @@ On a narrow panel, the steering panel becomes a drawer below 1360 pixels wide an
 
 ### Answer a Decision
 
-In the [README policy tutorial](../getting-started/first-workflow), Plan inspects top-level folders under `docs/`, finds existing folders without a README, and places decision `D1` directly beside the proposed task `P01-T02` before implementation starts:
+In this example from the [README policy tutorial](../getting-started/first-workflow), `D1` sits beside task `P01-T02`. Your project may have no missing READMEs:
 
 ![The Plan view shows folders missing a README beside the question about existing gaps.](../docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp)
+
+<details>
+<summary>Dark view</summary>
+
+![The Plan view in dark theme shows folders missing a README beside the question about existing gaps.](../docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp)
+
+</details>
 
 To answer, choose an option (such as **Flag new gaps only** or **Require a README everywhere**), add an optional note, and select **Answer**. **Your own answer** lets you write a different policy in your own words.
 
@@ -182,7 +196,7 @@ Follow-up ranks the work that remains. Required items keep the session open, and
 
 ### Research (Optional)
 
-Research is optional in the Plan-first workflow: planning pulls in Research (`phase=research`) on demand when genuine unknowns arise, or you can request it directly from **Optional planning phases** in Plan, from the **Research** tab (using **Request research** / **Request more research**), or from **Workflow preferences**.
+Request Research when the plan needs information you can't find locally. Planning can pull in Research (`phase=research`) on demand, or you can request it directly from **Optional planning phases** in Plan, from the **Research** tab (using **Request research** / **Request more research**), or from **Workflow preferences**.
 Once Research runs, the view shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence.
 Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place.
 When the session runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.

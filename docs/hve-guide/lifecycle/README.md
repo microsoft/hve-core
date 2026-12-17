@@ -2,7 +2,7 @@
 
 ## Overview
 
-HVE Core supports an end-to-end project lifecycle, from initial setup through ongoing operations, with consolidated skills, instructions, and guard-isolated subagents at each stage. Use this guide to navigate the lifecycle and find the workflow matching your current project phase. See the [HVE Guide overview](../) for the visual stage diagram.
+Find the skill for your current task across the project lifecycle, from setup through operations. See the [HVE Guide overview](../) for the stage diagram.
 
 ## Stage Overview
 
@@ -57,13 +57,12 @@ Use this navigator to jump directly to the stage matching your current need.
 
 ## Coverage Notes
 
-Implementation spans Plan-first RPI, AI-artifact authoring, data science, data
-engineering, and repository-owned instructions. HVE Core ships workflow,
-documentation, and governance instructions (`copilot-tracking`,
+HVE Core includes workflow and governance instructions (`copilot-tracking`,
 `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`,
-`writing-style`, `telemetry-overlay`, and `vex-standards`) rather than automatic
-programming-language rule sets. Delivery relies mainly on `/git-workflow` and
-`/backlog`, while Setup remains intentionally narrow.
+`writing-style`, `telemetry-overlay`, and `vex-standards`). Add your team's
+language rules in the repository under `.github/instructions/` with
+`/hve-builder`. Delivery uses `/git-workflow` and `/backlog`, while Setup covers
+installation and repository conventions.
 
 In Copilot CLI (or with a repository copy in VS Code), invoke skills directly
 as `/rpi` or `/backlog`. In VS Code with a plugin installed, add the plugin

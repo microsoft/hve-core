@@ -1,8 +1,6 @@
 # Backlog Management
 
-Backlog management runs through the consolidated `/backlog` skill across Azure DevOps, GitHub, and Jira. In VS Code with a plugin installed, invoke it as `/hve-core:backlog` or `/hve-delivery:backlog`. You can pass `platform=ado`, `platform=github`, or `platform=jira` when you already know the tracker, or let the skill resolve the platform from your workspace context while keeping the same preview, confirmation, and sanitization rules for tracker writes.
-
-> Each backlog workflow handles a bounded scope, limiting the decisions made in any single step and separating read-only exploration from external mutations.
+Backlog management runs through the consolidated `/backlog` skill across Azure DevOps, GitHub, and Jira. In VS Code with a plugin installed, invoke it as `/hve-core:backlog` or `/hve-delivery:backlog`. Pass `platform=ado`, `platform=github`, or `platform=jira` when you already know the tracker, or let the skill resolve the platform from your workspace context.
 
 ## Mode Split
 
@@ -51,7 +49,7 @@ Read-only planning may proceed on a readiness probe, while any mutating operatio
 Some hosts withhold GitHub MCP tools when the `gh` CLI is installed. In that case, GitHub workflows fall back to constrained `gh` commands using your existing `gh auth login` session, while every write still runs inside the single-tracker isolated execution subagent.
 
 > [!NOTE]
-> GitLab is handled as a delivery surface rather than a backlog tracker. Use `/git-workflow mode=gitlab` for GitLab merge requests, notes, pipelines, and job logs.
+> For GitLab merge requests, notes, pipelines, and job logs, use `/git-workflow mode=gitlab`.
 
 ## The Workflows
 
@@ -63,7 +61,7 @@ See the [Discovery workflow guide](discovery).
 
 ### Triage workflow
 
-Classifies existing items and recommends field, label, priority, and status changes. Duplicate detection compares items across multiple similarity dimensions (`Match`, `Similar`, `Distinct`, `Uncertain`) before noise accumulates.
+Triage proposes label, priority, assignment, and field changes and classifies possible duplicates as `Match`, `Similar`, `Distinct`, or `Uncertain`.
 
 See the [Triage workflow guide](triage).
 
@@ -87,7 +85,7 @@ See the [Execution workflow guide](execution).
 
 ### Single Item and Resume workflows
 
-Single-item creation (`/backlog mode=execute` with `add`) collects fields without running a full planning pipeline, discovering available types from your tracker rather than assuming fixed names. Resume (`/backlog mode=plan` with `resume`) rebuilds context from durable planning files and continues an interrupted run without duplicating completed writes.
+Single-item creation (`/backlog mode=execute add`) collects fields without running a full planning pipeline and discovers available item types from your tracker. Planning is read-only: use `/backlog mode=plan resume` to recover planning context. To continue an interrupted update, rerun `/backlog mode=execute run` with the reviewed handoff. It skips successful operations recorded in `handoff-logs.md`.
 
 ## Platform Differences
 

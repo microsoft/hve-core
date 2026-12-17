@@ -34,18 +34,20 @@ Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add`. Choos
 | Prerelease branch          | `copilot plugin marketplace add microsoft/hve-core#release/prerelease` | Moving prerelease branch (currently holds an older catalog until promotion)                                                      |
 | Specific release tag       | `copilot plugin marketplace add microsoft/hve-core#v4.0.0`             | Fixed catalog at the named `v<version>` or `prerelease-v<version>` [release tag](https://github.com/microsoft/hve-core/releases) |
 
-Inspect the catalog at your registered ref before naming focused plugins:
+Before you remove your current marketplace or choose plugins from a release branch or tag, check `.github/plugin/marketplace.json` on the destination branch or tag. Match the plugins you need by description. After registering the source, inspect its catalog:
 
 ```bash
 copilot plugin marketplace browse hve-core
 ```
 
-Install `hve-core` (All) from your chosen marketplace:
+For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`:
 
 ```bash
 copilot plugin install hve-core@hve-core
 copilot plugin list
 ```
+
+If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`.
 
 VS Code also discovers plugins installed through Copilot CLI. Each push to `main` publishes an unattested dependency SBOM (see [Continuous Main SBOM](../../contributing/release-process#continuous-main-sbom)), which does not replace release attestations.
 
@@ -96,14 +98,14 @@ In Copilot CLI:
    copilot plugin list
    ```
 
-2. Refresh the marketplace catalog, then update each installed plugin by name:
+2. Refresh the marketplace catalog, then update each installed plugin by its actual installed name:
 
    ```bash
    copilot plugin marketplace update hve-core
-   copilot plugin update hve-core@hve-core
+   copilot plugin update <installed-plugin>@hve-core
    ```
 
-   If you use focused plugins or opt-in `hve-experimentation`, update each installed name (such as `copilot plugin update hve-base@hve-core` or `copilot plugin update hve-experimentation@hve-core`).
+   For example, update `hve-core@hve-core` for All on `main`, Stable, or `v4.0.0`, `hve-core-all@hve-core` if installed from the current Prerelease branch, or each installed focused or experimental plugin (`hve-base@hve-core`, `hve-experimentation@hve-core`).
 
 > [!WARNING]
 > Never run `copilot plugin marketplace remove hve-core --force` as a routine update. Removing the marketplace uninstalls every plugin installed from that registration.
@@ -120,30 +122,32 @@ Every source ref (`main`, `#release/stable`, `#release/prerelease`, or a publish
 <details>
 <summary>Switch an existing installation to another branch or tag</summary>
 
-1. Inventory every marketplace alias and plugin selection across user and repository settings:
+1. Inventory every marketplace alias and plugin selection across user (`~/.copilot/settings.json`) and repository (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`) settings, and record the plugins you want to restore:
 
    ```bash
    copilot plugin marketplace list
    copilot plugin list
    ```
 
-2. Confirm that the destination branch or tag offers the plugins you plan to reinstall.
-3. Only when you are ready to remove the current installation, remove the existing registration:
+2. Before you remove your current marketplace, check `.github/plugin/marketplace.json` on the destination branch or tag. Match the plugins you need by description.
+3. Only when you are ready to remove the current installation, remove the existing registration (this uninstalls all plugins installed from `hve-core`):
 
    ```bash
    copilot plugin marketplace remove hve-core --force
    ```
 
-4. Register the new source ref (`microsoft/hve-core`, `microsoft/hve-core#release/stable`, `microsoft/hve-core#release/prerelease`, or `microsoft/hve-core#<tag>`), inspect its catalog with `copilot plugin marketplace browse hve-core`, and reinstall your recorded plugins:
+4. Register the new source ref (`microsoft/hve-core`, `microsoft/hve-core#release/stable`, `microsoft/hve-core#release/prerelease`, or `microsoft/hve-core#<tag>`) and inspect its catalog:
 
    ```bash
    copilot plugin marketplace add microsoft/hve-core
-   copilot plugin install hve-core@hve-core
+   copilot plugin marketplace browse hve-core
    ```
+
+5. Reinstall your selections using the plugin names from that catalog. For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`. If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`.
 
 </details>
 
-If your earlier setup used a retired focused plugin name (`hve-sdlc`, `hve-project-planning`, `hve-sdlc-security`, or `hve-core-all`), see [Retired Package Identities](../package-migration#retired-package-identities) for its replacement.
+If your earlier setup on `main` used a retired focused plugin name (`hve-sdlc`, `hve-project-planning`, `hve-sdlc-security`, or `hve-core-all` on the flat catalog), see [Retired Package Identities](../package-migration#retired-package-identities) for its replacement.
 
 ## Install From a Clone or Branch
 

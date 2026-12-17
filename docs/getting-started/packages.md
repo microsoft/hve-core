@@ -1,10 +1,10 @@
 # HVE Core Identity and Channels
 
-HVE Core publishes one marketplace (`hve-core`) for Copilot plugins and one Visual Studio Marketplace extension (`ise-hve-essentials.hve-core`). Use this page to compare plugin source refs, VS Code extension channels, membership parity, and release attestations.
+Compare what each plugin and VS Code extension includes and which releases have attestations. HVE Core publishes one marketplace (`hve-core`) for Copilot plugins and one Visual Studio Marketplace extension (`ise-hve-essentials.hve-core`).
 
 ## Choose Your Scope
 
-The marketplace offers `hve-core` (All), [core focused plugins](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. Install either All or selected core focused plugins, not both. Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either setup. No common companion plugin is required to use a focused plugin.
+On `main`, the marketplace offers `hve-core` (All), [core focused plugins](../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and optional `hve-experimentation`. Install either All or selected core focused plugins, not both. Optional `hve-experimentation` is excluded from All and the VSIX and can coexist with either setup. No common companion plugin is required to use a focused plugin.
 
 Root `plugin.json` lists every distributable non-experimental component for All and is the sole input to `ise-hve-essentials.hve-core`. Each marketplace entry points to its own manifest. Focused plugins do not produce separate VSIX packages.
 
@@ -19,7 +19,9 @@ In Copilot CLI, `copilot plugin marketplace add` accepts `microsoft/hve-core` (d
 | `microsoft/hve-core#release/prerelease`      | Follows the moving Prerelease branch (currently carries an older catalog until promotion)     | None                |
 | `microsoft/hve-core#v4.0.0` (or another tag) | Stays fixed at that published `v<version>` or `prerelease-v<version>` tag                     | None                |
 
-Use `main` to follow the current guides and flat catalog names. Check `.github/plugin/marketplace.json` or run `copilot plugin marketplace browse hve-core` at a chosen release ref before installing focused plugins by name. A plugin loaded from source has no release attestation, even when registered against a release branch or tag.
+Use `main` to follow the current guides and flat catalog names. Before you remove your current marketplace, check `.github/plugin/marketplace.json` on the destination branch or tag. Match the plugins you need by description.
+
+After registering the source, run `copilot plugin marketplace browse hve-core`. For All on `main`, Stable, or `v4.0.0`, run `copilot plugin install hve-core@hve-core`. If the catalog lists `hve-core-all` as the full bundle, as the current Prerelease branch does, run `copilot plugin install hve-core-all@hve-core` instead. Check the result with `copilot plugin list`. A plugin loaded from source has no release attestation, even when registered against a release branch or tag.
 
 In GitHub Copilot App and VS Code UI marketplace dialogs, add `microsoft/hve-core`. Keep CLI `#ref` syntax separate from UI claims unless your client explicitly supports ref selectors.
 
@@ -35,7 +37,7 @@ Maintainers create each release branch before its first release, as described in
 
 When the release workflow publishes a channel release, it runs review and release gates, packages one VSIX from that exact tag, attaches SLSA provenance and SPDX SBOM attestations, and verifies provenance. Stable releases also publish OpenVEX evidence. That release assurance applies only to the published VSIX, not to plugins installed from source. See [SBOM and Provenance Verification](../security/sbom-verification).
 
-## Membership Parity
+## What's included
 
 Stable and PreRelease VSIX packages contain identical non-experimental skills, instructions, and delegated subagents from their tagged commit, and choosing a channel never filters membership. Root `plugin.json` includes tracked package-scoped artifacts under `plugins/` (excluding opt-in `hve-experimentation`) and excludes skills with a top-level noncommercial license qualifier.
 

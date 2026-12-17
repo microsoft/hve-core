@@ -228,12 +228,11 @@ linting (`npm run lint:artifact-notices`, running read-only on pull requests,
 forks, and merge groups), two-approver CODEOWNERS review, Gitleaks secret
 scanning, and CodeQL analysis.
 
-Legacy Vally behavioral evals, `agent-conformance.yml`, and
-`eval-validation.yml` were retired during repository consolidation pending a
-lean skill-native Vally (`>=0.23.0`) rebuild. Checks that call AI models
-require CI credentials and do not run on fork pull requests. See
+Pull requests and merge groups run offline Vally checks. Live model trials run
+separately on scheduled or manually dispatched workflows that require CI
+credentials and do not run on fork pull requests. See
 [Evals in CI](docs/contributing/evals-ci.md) for the authentication contract,
-fork-PR policy, and current status.
+schedules, fork-PR policy, and current status.
 
 ## Safeguards and human review
 

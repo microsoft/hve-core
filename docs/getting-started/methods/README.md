@@ -1,8 +1,8 @@
 # Setup Methods
 
-HVE Core supports several setup routes across Copilot CLI, GitHub Copilot App, VS Code, devcontainers, and Codespaces. Start with the [Copilot Plugin](cli-plugins) unless you need Marketplace VSIX attestations, repository-owned copies, a pinned clone, or a live contributor checkout.
+Start with the [Copilot Plugin](cli-plugins) unless you need an attested VSIX, a repository copy, or a clone.
 
-Choose All (`hve-core`) or core focused plugins from the [plugin selection table](../../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), plus optional opt-in `hve-experimentation`. Do not combine All with core focused plugins. For MCP setup or a repository-owned copy, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code).
+Choose All (`hve-core` on `main`) or core focused plugins from the [plugin selection table](../../plugins/hve-core#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), plus optional `hve-experimentation`. Do not combine All with core focused plugins. For MCP setup or a repository-owned copy, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code).
 
 ## Available Methods
 

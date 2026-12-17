@@ -1,30 +1,30 @@
 # Design Thinking Coaching (`/design-thinking mode=coach`)
 
-The `/design-thinking` skill (`mode=coach`, the default mode) guides teams through Design Thinking using a Think/Speak/Empower coaching philosophy.
-It works with you to discover real problems, develop validated solutions, and prepare implementation handoffs rather than prescribing answers.
+Use coaching (`mode=coach`, the default mode of `/design-thinking`) when requirements are unclear or stakeholders disagree.
+The coach uses **Think/Speak/Empower** to ask questions and suggest options while you decide what to try next.
 In Copilot CLI (or with a repository copy in VS Code), invoke `/design-thinking`.
 In VS Code with a plugin installed, add the plugin prefix: `/hve-core:design-thinking` for All (`hve-core`) or `/hve-planning:design-thinking` for `hve-planning`.
 
 ## When to Use Coaching Mode
 
-Use `/design-thinking mode=coach` when your project involves:
+Use `/design-thinking mode=coach` when:
 
-* Unclear requirements that need user-centered discovery
-* Multiple stakeholders with conflicting needs
-* Domains spanning organizational, physical, or technical boundaries
-* Early prototyping where constraint discovery can prevent downstream rework
-* Deliverables where user adoption determines success
+* Requirements are unclear and need user-centered discovery
+* Stakeholders disagree on the problem or success criteria
+* The work crosses organizational, physical, or technical boundaries
+* Early prototyping can surface constraints before engineering starts
+* User adoption determines whether the solution succeeds
 
 ## What Coaching Mode Does
 
-1. Coaches through Problem, Solution, and Implementation Space methods using Think/Speak/Empower
-2. Creates and resumes project state under `.copilot-tracking/dt/{project-slug}/coaching-state.md`
-3. Enforces space-appropriate fidelity (rough in Problem Space, scrappy in Solution Space, functional in Implementation Space)
-4. Guides transitions between methods based on readiness signals rather than arbitrary timelines
+1. Uses **Think/Speak/Empower** across Problem, Solution, and Implementation Space methods to ask questions and suggest options
+2. Saves and resumes project state in `.copilot-tracking/dt/{project-slug}/coaching-state.md`
+3. Keeps early prototypes rough so people feel comfortable criticizing them, and focuses late prototypes on working behavior
+4. Surfaces readiness signals at method boundaries so you decide when to advance or revisit earlier work
 5. Supports board export (`mode=export`), customer-card slide YAML (`mode=customer-cards`), and RPI handoffs (`mode=rpi-handoff`)
 
 > [!NOTE]
-> Coaching mode shares observations, asks guiding questions, and offers choices rather than prescribing solutions. You make the project decisions while the skill helps structure the thinking.
+> The coach shares observations, asks guiding questions, and offers choices. You decide what to try next.
 
 ## Output Artifacts
 
@@ -44,7 +44,7 @@ This directory contains:
 
 ### Start a New Project
 
-Invoke `/design-thinking mode=coach` and describe your project context. Coaching begins with Method 1 (Scope Conversations) to uncover the real problem behind the initial request:
+Invoke `/design-thinking mode=coach` and describe the original request and who made it. Coaching begins with Method 1 (Scope Conversations):
 
 ```text
 /design-thinking mode=coach project-slug=plant-incident-response
@@ -54,7 +54,7 @@ We were asked to "build a digital dashboard" and I want to validate whether
 that addresses the real problem.
 ```
 
-When a new project starts, the skill creates `.copilot-tracking/dt/{project-slug}/`, initializes `coaching-state.md`, displays the standard coaching disclaimer on first use, and opens with observations and a guiding question.
+The skill creates `.copilot-tracking/dt/{project-slug}/`, initializes `coaching-state.md`, displays the coaching disclaimer on first use, and opens with observations and a guiding question.
 
 ### Use Companion Modes During a Project
 
@@ -69,20 +69,20 @@ All Design Thinking capabilities run through `/design-thinking`:
 | Compile a space exit handoff to RPI | `/design-thinking mode=rpi-handoff project-slug={slug}`    |
 | Export to an optional Mural board   | `/mural` (requires opt-in `hve-experimentation` plugin)    |
 
-At the Method 3 and Method 5 exits, coaching offers a canonical deck snapshot and asks whether to generate `content.yaml` customer-card slide content via `/design-thinking mode=customer-cards`. Hand reviewed `content.yaml` to `/presentation-media-production` (`mode=slides` or `mode=demo`) when building final decks.
+At Methods 3 and 5, coaching offers to generate customer-card YAML (`content.yaml`) with `/design-thinking mode=customer-cards`. Review the YAML before passing it to `/presentation-media-production` (`mode=slides` or `mode=demo`).
 
-At a space boundary, run `/design-thinking mode=rpi-handoff` to generate the exit handoff targeting `/rpi phase=research` (`handoff_target: "rpi:research"`), then continue in `/rpi phase=research` or `/rpi phase=full`.
+At a space boundary, run `/design-thinking mode=rpi-handoff` to prepare findings for `/rpi phase=research` (`handoff_target: "rpi:research"`), then continue in `/rpi phase=research` or `/rpi phase=full`.
 
 ### Navigate Methods Non-Linearly
 
-Coaching tracks your progress and surfaces readiness signals at each method boundary. You can:
+Coaching tracks progress and checks readiness at each method boundary. You can:
 
 * Continue deeper in the current method
-* Advance to the next method when readiness signals are satisfied
-* Return to an earlier method when new evidence invalidates an assumption
+* Advance to the next method when readiness signals hold
+* Revisit an earlier method when new evidence changes an assumption
 
 > [!TIP]
-> Method progression is intentionally non-linear. Revisiting Method 2 after Method 5 strengthens the evidence base before engineering begins.
+> Revisit decisions when evidence changes. Returning to Method 2 after Method 5 strengthens the evidence base before engineering begins.
 
 ### Pause and Resume
 
@@ -108,8 +108,8 @@ Coach: "That points to a time gap between when equipment starts degrading and wh
 ## Tips
 
 * Start broad in the Problem Space before exploring solutions.
-* Follow readiness signals at method boundaries rather than rushing forward.
-* Keep Problem and Solution Space artifacts rough so stakeholders give candid feedback.
+* Check readiness signals at method boundaries before moving on.
+* Keep early prototypes rough so people feel comfortable criticizing them.
 * Name your industry early (for example, manufacturing, healthcare, or energy) so vocabulary and constraints match your domain.
 
 ## Common Pitfalls

@@ -2,7 +2,7 @@
 
 Responsible AI (RAI) planning runs through `/responsible-ai mode=planning` (`hve-trust-and-safety` or `hve-core`). In VS Code with a plugin installed, invoke `/hve-core:responsible-ai` or `/hve-trust-and-safety:responsible-ai`. The workflow structures AI risk governance around NIST AI RMF 1.0 Trustworthy AI Characteristics and Govern, Map, Measure, and Manage functions, producing traceable plans and backlog handoffs.
 
-> Applying the same structured evaluation across every AI system improves risk coverage, makes tradeoffs explicit for stakeholders, and surfaces governance gaps before launch.
+> Record risks, unresolved governance questions, and tradeoffs before launch.
 
 The consolidated `/responsible-ai` skill also supports codebase, diff, and design-plan governance reviews (`mode=review`) and optional Phase 2 stakeholder-impact Mural bootstrapping (`mode=mural`, requiring opt-in `hve-experimentation` for live Mural board access). See the [Responsible AI skill reference](../../reference/skills/responsible-ai) for full arguments and mode rules.
 

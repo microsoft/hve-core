@@ -1,16 +1,19 @@
 # Understanding the RPI Workflow
 
-The `/rpi` skill organizes AI-assisted engineering around a Plan-first core flow backed by durable `.copilot-tracking/` artifacts on disk, plus optional phases you can invoke on demand. In Copilot CLI (or with a repository copy in VS Code), invoke `/rpi` directly. In VS Code with a plugin installed, add the plugin prefix: `/hve-core:rpi` for All (`hve-core`) or `/hve-base:rpi` for `hve-base`.
+RPI starts by inspecting your project and planning the change. It saves the plan in `.copilot-tracking/` so another session can review the work. Ask for research if local files don't answer a question.
+
+In Copilot CLI (or with a repository copy in VS Code), invoke `/rpi` directly. In VS Code with a plugin installed, add the plugin prefix: `/hve-core:rpi` for All (`hve-core`) or `/hve-base:rpi` for `hve-base`.
 
 * Core flow: Plan (`phase=plan`) -> Implement (`phase=implement`) -> Review (`phase=review`, fresh context by default) -> Follow-up
 * Selectable optional phases (chat or RPI Workflow canvas): Challenge (`phase=challenge`), Research (`phase=research`), Critique (`phase=critique`), and Refine (`phase=refine`)
-* Standalone on demand: Walkthrough (`phase=walkthrough`) and full coordinated lifecycle (`phase=full`)
+* Resumable workflow: `/rpi phase=full`
+* Standalone on demand: Walkthrough (`phase=walkthrough`)
 
 ## Why Use RPI
 
-AI coding assistants complete isolated edits quickly, while multi-file changes benefit from separating planning, execution, and independent review. Keeping canonical artifacts under `.copilot-tracking/` gives each phase a clean on-disk handoff so an isolated subagent or a separate session can critique a plan, implement changes, or review delivered code without inheriting earlier reasoning.
+Multi-file changes benefit from separating planning, execution, and independent review. Keeping saved plans, change logs, and review records under `.copilot-tracking/` lets an isolated subagent or a separate session critique a plan, implement changes, or review delivered code without inheriting earlier reasoning.
 
-* Starts in Plan (`/rpi phase=plan`), inspecting local context first and invoking Research only when genuine unknowns appear.
+* Starts in Plan (`/rpi phase=plan`), inspecting local context first and invoking Research only when local files don't answer a question.
 * Isolates Review (`/rpi phase=review`) and optional Critique (`/rpi phase=critique`) in fresh context by default so an agent does not review its own work.
 * Runs phases in the current session, via subagents, or in dedicated child sessions coordinated by a Project (`execution_plan` in session state).
 * Lets you adjust optional phases and per-phase preferences for the current session or explicitly save them to `AGENTS.md` or a repository RPI skill.
@@ -22,13 +25,13 @@ AI coding assistants complete isolated edits quickly, while multi-file changes b
 
 ### Plan with `/rpi phase=plan`
 
-`/rpi phase=plan` is the default entry point. It inspects the local codebase, tests, docs, and supplied context directly to create a task-centered plan:
+`/rpi phase=plan` writes a task-centered plan and stops before implementation. Starting a full workflow in Plan is different from running only `phase=plan`, because `phase=full` can continue automatically depending on the mode you choose. Plan inspects the local codebase, tests, docs, and supplied context directly to write:
 
 ```text
 .copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md
 ```
 
-When planning encounters genuine unknowns, architectural alternatives, or external specs that local inspection cannot settle, it pulls in Research (`phase=research`) on demand.
+When local files don't answer a question, planning pulls in Research (`phase=research`) on demand.
 
 The plan uses stable `Pxx` phase IDs and `Pxx-Txx` task IDs with matching `<!-- rpi:... -->` markers. It opens with an executive summary and a Phase Checklist containing a Mermaid change map (with a Before diagram when connections change). Each task carries `Goals:`, `Requirements:`, `Details:`, `References:`, and `Dependencies:` blocks.
 
@@ -52,7 +55,7 @@ Out-of-scope discoveries stay outside the approved scope and are recorded under 
 .copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md
 ```
 
-Review can also run optional `/rpi phase=refine` (subtractive simplification and redesign, writing `{{task_slug}}-refinement.md`). The skill decides whether to include refinement from work scope and complexity, and you can request or disable it anytime via chat or the [RPI Workflow canvas](rpi-workflow-canvas). Both records keep execution status (`Complete`, `Partial`, `Blocked`) separate from outcome.
+Use Refine (`/rpi phase=refine`) to remove unnecessary code or revise the design (writing `{{task_slug}}-refinement.md`). The skill decides whether to include refinement from work scope and complexity, and you can request or disable it anytime via chat or the [RPI Workflow canvas](rpi-workflow-canvas). Both records keep execution status (`Complete`, `Partial`, `Blocked`) separate from outcome.
 
 After a session's initial Review, repeated loops in the same session skip extra reviews for localized fixes and run a `surface`-depth check only for significant architectural or contract changes (unless you explicitly request a full review).
 
@@ -60,7 +63,7 @@ For standalone code reviews of any pull request, branch diff, commit, or local c
 
 ### Follow-up
 
-Follow-up feeds accepted `RV-xxx` and `RF-xxx` findings back into planning as new `Pxx` phases, routes evidence gaps to Research, hands broader redesigns off to a separate RPI session, or closes out cleanly once acceptance criteria hold.
+In Follow-up, decide what to fix, investigate, or defer. Accepted `RV-xxx` and `RF-xxx` findings feed back into planning as new `Pxx` phases, route evidence gaps to Research, hand broader redesigns off to a separate RPI session, or close out cleanly once acceptance criteria hold.
 
 ## Optional Phases and Standalone Modes
 
@@ -68,47 +71,49 @@ Enable, request, skip, or disable optional phases anytime via slash commands, ch
 
 * Challenge (`/rpi phase=challenge`): grill assumptions, boundaries, and unstated decisions with one sharp non-leading question per turn before planning or acting. Skippable anytime once started (`.copilot-tracking/challenges/`).
 * Research (`/rpi phase=research`): gather and synthesize codebase (`C#`) and external (`W#`) evidence directly before planning or on demand from planning (`.copilot-tracking/research/`).
-* Critique (`/rpi phase=critique`): fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
-* Refine (`/rpi phase=refine`): subtractive simplification and redesign (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
+* Critique (`/rpi phase=critique`): optional fresh-context independent critique (`PC-xxx`) before Implementation (`.copilot-tracking/reviews/plans/`).
+* Refine (`/rpi phase=refine`): remove unnecessary code or revise the design (`RF-xxx`) as an optional part of Review (`.copilot-tracking/reviews/logs/`).
 
-You can also invoke Walkthrough (`/rpi phase=walkthrough`) directly whenever you want a guided explanation of code, UI flows, or `.copilot-tracking/` artifacts (`.copilot-tracking/walkthroughs/` when a decisions ledger is created). Walkthrough is standalone and never canvas-toggled.
+You can also invoke Walkthrough (`/rpi phase=walkthrough`) directly whenever you want a guided explanation of code, UI flows, or `.copilot-tracking/` artifacts. Walkthrough writes a record under `.copilot-tracking/walkthroughs/` only if you make a decision or request a change. It is standalone and never canvas-toggled.
 
 ## RPI Entry Modes
 
-Invoke `/rpi` in Copilot CLI (or `/hve-core:rpi` for All and `/hve-base:rpi` for `hve-base` in VS Code) with the phase that fits your work:
+Invoke `/rpi` in Copilot CLI (or `/hve-core:rpi` for All and `/hve-base:rpi` for `hve-base` in VS Code) with the entry mode that fits your work:
 
-| Command                  | Tier            | Use it when                                                                               |
-|--------------------------|-----------------|-------------------------------------------------------------------------------------------|
-| `/rpi phase=full`        | Full lifecycle  | You want resumable multi-phase state, multi-session handoffs, and the RPI Workflow canvas |
-| `/rpi phase=plan`        | Core phase      | Default start: create or revise a task-centered plan                                      |
-| `/rpi phase=implement`   | Core phase      | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes                               |
-| `/rpi phase=review`      | Core phase      | Run fresh-context acceptance reconciliation (`RV-xxx`)                                    |
-| `/rpi phase=challenge`   | Optional phase  | Pressure-test assumptions and framing before acting                                       |
-| `/rpi phase=research`    | Optional phase  | Investigate unknowns directly or on demand from planning                                  |
-| `/rpi phase=critique`    | Optional phase  | Independently critique a complex plan before Implementation                               |
-| `/rpi phase=refine`      | Optional phase  | Subtractive simplification and redesign as part of Review (`RF-xxx`)                      |
-| `/rpi phase=walkthrough` | Standalone mode | Understand existing code, UI, or tracking artifacts step by step                          |
-| `/code-review`           | Separate skill  | Review any PR, branch comparison, commit, or local diff with optional Code Review canvas  |
+| Command                  | Tier               | Use it when                                                                               |
+|--------------------------|--------------------|-------------------------------------------------------------------------------------------|
+| `/rpi phase=full`        | Resumable workflow | You want resumable multi-phase state, multi-session handoffs, and the RPI Workflow canvas |
+| `/rpi phase=plan`        | Core phase         | You want a plan only and a clean stop before implementation                               |
+| `/rpi phase=implement`   | Core phase         | Execute approved `Pxx` / `Pxx-Txx` tasks and record changes                               |
+| `/rpi phase=review`      | Core phase         | Run fresh-context acceptance reconciliation (`RV-xxx`)                                    |
+| `/rpi phase=challenge`   | Optional phase     | Pressure-test assumptions and framing before acting                                       |
+| `/rpi phase=research`    | Optional phase     | Investigate unknowns directly or on demand from planning                                  |
+| `/rpi phase=critique`    | Optional phase     | Independently critique a complex plan before Implementation                               |
+| `/rpi phase=refine`      | Optional phase     | Remove unnecessary code or revise the design as part of Review (`RF-xxx`)                 |
+| `/rpi phase=walkthrough` | Standalone mode    | Understand existing code, UI, or tracking artifacts step by step                          |
+| `/code-review`           | Separate skill     | Review any PR, branch comparison, commit, or local diff with optional Code Review canvas  |
+
+Run `/rpi phase=full` and choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt. Pass `mode=manual` to stop for approval at every phase transition. For a plan only, run `/rpi phase=plan`.
 
 > [!TIP]
 > When your host shows canvases, `/rpi phase=full` opens the [RPI Workflow canvas](rpi-workflow-canvas) (`hve-core-rpi-workflow`) beside the chat so you can follow phases across single or coordinated sessions, answer decisions, adjust optional phases and per-phase preferences for the current session, or save those preferences to `AGENTS.md` or a repository RPI skill.
 
 ## Managing Context Between Phases
 
-Because canonical artifacts live on disk under `.copilot-tracking/`, you can run `/clear`, start a fresh session, or dispatch isolated subagents without losing task identity, decisions, or progress:
+Because plans, change logs, and review records live on disk under `.copilot-tracking/`, you can run `/clear`, start a fresh session, or dispatch isolated subagents without losing task identity, decisions, or progress:
 
 ```text
 [optional challenge / research] -> plan [+ optional critique] -> changes -> fresh-context review [+ optional refine] -> follow-up
 ```
 
-For details on context isolation, see [Context Engineering](context-engineering).
+To resume, give Copilot the saved plan and change log. Include the critique if one ran. For details on context isolation, see [Context Engineering](context-engineering).
 
 ## Quick Start
 
-1. Start with `/rpi phase=full` (or `/rpi phase=plan` directly) and describe your goal.
-2. Pull in `/rpi phase=challenge` or `/rpi phase=research` only if framing or unknowns need deeper investigation.
+1. Run `/rpi phase=full` and choose **Plan with me** (or pass `mode=manual`) to stop before implementation, or run `/rpi phase=plan` for a plan only.
+2. Pull in `/rpi phase=challenge` or `/rpi phase=research` if framing or local files leave questions open.
 3. Implement approved tasks with `/rpi phase=implement`.
-4. Verify with fresh-context `/rpi phase=review` (plus optional `/rpi phase=refine` for broader changes), then route any accepted findings into Follow-up.
+4. Verify with fresh-context `/rpi phase=review` (plus optional `/rpi phase=refine` if the change could be simpler), then decide what to fix, investigate, or defer in Follow-up.
 
 ## Next Steps
 

@@ -27,7 +27,7 @@ Walk through a Plan-first RPI lifecycle for a multi-file task using `/rpi`. Invo
 
 Use `/clear` or start a new chat when a long lifecycle has accumulated context, when switching tasks, or when a fresh context will improve the next responsible action. A reset does not require repeating completed phases because canonical state lives under `.copilot-tracking/`.
 
-See [Context Engineering](context-engineering) for token budget tradeoffs and artifact resumption paths.
+See [Context Engineering](context-engineering) for reset guidance and artifact resumption paths.
 
 ## Walkthrough: Adding Azure Blob Storage
 
@@ -154,7 +154,7 @@ Dependencies:
 ### [ ] P03: Integration
 ````
 
-Use `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers to navigate the plan. Every RPI phase dispatches subagents when available and allowed (pass `subagents=none` to work inline). Optional Critique runs in fresh context for complex or multi-phase plans and is skipped by default for small straightforward plans unless overridden via chat or canvas (`critique=standard|deep|skip`).
+Use `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers to navigate the plan. RPI can delegate work when the host permits it. Use `subagents=none` to work inline. Optional Critique runs in fresh context for complex or multi-phase plans and is skipped by default for small straightforward plans unless overridden via chat or canvas (`critique=standard|deep|skip`).
 
 ### Implement Approved Scope
 
@@ -183,7 +183,7 @@ Use `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers to navigat
 
 ### Review in Fresh Context
 
-1. Invoke `/rpi phase=review` (and optional `/rpi phase=refine` when scope warrants subtractive simplification):
+1. Invoke `/rpi phase=review`. Ask for Refine (`/rpi phase=refine`) if the change could be simpler:
 
    ```text
    /rpi phase=review task=blob-storage
@@ -244,17 +244,17 @@ RPI keeps approved scope strictly separate from follow-up work so tasks do not d
 | Evidence or plan gaps | Findings routed to Research or Plan                | Sent back to `/rpi phase=research` or `/rpi phase=plan` before resuming downstream  |
 | Follow-up items       | `## Follow-Up Items` in changes or residual review | Kept out of the active task and tracked as distinct follow-up work or a new session |
 
-To avoid back-and-forth looping between Review and Implement in the same session, follow-up loops after the first Review skip another review for localized fixes, run a bounded `surface`-depth check when the loop introduces architectural or cross-cutting changes, and run another full review only when you request one.
+A small follow-up fix may not need another full review. After the first Review in a session, localized fixes skip another review, architectural or cross-cutting changes run a bounded `surface`-depth check, and a full review runs when you request one.
 
 ## Artifact Summary
 
 | Artifact                  | Location                                                                                  | Purpose                                                             |
 |---------------------------|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 | Session state             | `.copilot-tracking/rpi-sessions/{{YYYY-MM-DD}}/{{session_slug}}/{{task_slug}}-state.json` | Resumable phase state, `optional_skills`, and `execution_plan`      |
-| Challenge, when it runs   | `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`                  | Assumption interrogation and scope framing before planning          |
+| Challenge, when it runs   | `.copilot-tracking/challenges/{{YYYY-MM-DD}}/{{task_slug}}-challenge.md`                  | Assumptions to check                                                |
 | Research, when it runs    | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                     | Evidence and recommendations for unknowns                           |
 | Plan                      | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md`                            | Goals, task context, requirements, decisions, and status            |
-| Critique, when it runs    | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`           | Independent fresh-context planning credibility assessment           |
+| Critique, when it runs    | `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md`           | Independent review of the plan                                      |
 | Changes                   | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md`                       | Implementation, validation, follow-up items, and handoff evidence   |
 | Acceptance review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md`                   | Requirement reconciliation, `RV-xxx` findings, outcome, and routing |
 | Refinement review         | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-refinement.md`               | Subtractive simplification, `RF-xxx` findings, outcome, and routing |
@@ -282,7 +282,7 @@ You can also specify your own boundary (such as keeping only Plan decisions or c
 
 Because durable artifacts carry state independently of chat history, you can pause, reset context, or hand work off to a teammate:
 
-1. Open or reference the dated artifact that establishes the next action.
+1. To resume, open the saved session record, or reference the saved plan and change log (include the critique if one ran).
 2. Locate remaining scope using stable `Pxx`, `Pxx-Txx`, headings, and `<!-- rpi:... -->` markers.
 3. Break very large efforts into separate task identities so each outcome stays independently reviewable.
 4. Reuse adequate research instead of repeating discovery.

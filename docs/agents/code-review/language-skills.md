@@ -139,14 +139,14 @@ Organize checks into numbered sections with concrete, verifiable bullet items. T
 
 ### What Makes a Good Skill
 
-| Quality         | Guidance                                                                               |
-|-----------------|----------------------------------------------------------------------------------------|
-| Specificity     | Make each check verifiable from changed code without running the application           |
-| Traceability    | Group checks into named, numbered sections so findings cite a specific criterion       |
-| Scope alignment | Write `description` to match only the languages and frameworks you intend to cover     |
-| Consequence     | State why each check matters because findings must explain consequences                |
-| Concise scope   | Keep checklists focused so every check stays actionable without diluting review signal |
-| No duplication  | Avoid repeating checks already covered by repository instructions or stacked skills    |
+| Quality         | Guidance                                                                            |
+|-----------------|-------------------------------------------------------------------------------------|
+| Specificity     | Make each check verifiable from changed code without running the application        |
+| Traceability    | Group checks into named, numbered sections so findings cite a specific criterion    |
+| Scope alignment | Write `description` to match only the languages and frameworks you intend to cover  |
+| Consequence     | Explain what can go wrong if a check fails                                          |
+| Concise scope   | Include only checks that apply to the changed files                                 |
+| No duplication  | Avoid repeating checks already covered by repository instructions or stacked skills |
 
 ### Testing Your Skill
 

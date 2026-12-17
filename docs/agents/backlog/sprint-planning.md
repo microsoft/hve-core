@@ -35,7 +35,7 @@ Iteration containers represent the largest platform difference across supported 
 
 ### GitHub capability gaps
 
-GitHub capability gaps are handled explicitly rather than approximated silently:
+GitHub has these limits:
 
 * GitHub has no native effort field. Capacity analysis reports item counts instead of effort totals unless you supply a size-label convention such as `size/S`, `size/M`, and `size/L`. When supplied, the mapping is recorded in the planning file.
 * A GitHub milestone has no start date. The window start is derived and the derivation basis is written into the planning file so the assumption stays visible.

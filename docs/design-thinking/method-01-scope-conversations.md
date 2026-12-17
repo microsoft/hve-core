@@ -60,13 +60,13 @@ During each conversation:
 
 * All stakeholder tiers are represented (primary, secondary, and hidden stakeholders)
 * Every identified constraint has a frozen or fluid classification
-* Scope boundaries are explicit about what is included and what is excluded
+* Scope boundaries record what is in scope and what is excluded
 * Success criteria are measurable and agreed upon by sponsors
 * No stakeholder group is assumed to share another group's perspective
 
 ## Next Method
 
-When you have a clear scope statement, stakeholder map, and constraint inventory, proceed to [Method 2: Design Research](method-02-design-research) to investigate user needs within the boundaries you established.
+Once you have recorded scope boundaries, stakeholders, and constraints, proceed to [Method 2: Design Research](method-02-design-research) before starting solution work.
 
 ## Related Resources
 

@@ -45,7 +45,7 @@ Entering via `from-security-plan` reads the security plan's `state.json` (read-o
 
 ## Review Summary Generation
 
-Phase 6 synthesizes `rai-plan.md` sections from Phases 1 through 5 into maturity observations across review dimensions rather than numeric scores, supporting review sign-off and backlog prioritization.
+Phase 6 summarizes earlier findings in `rai-plan.md` as maturity observations across review dimensions rather than numeric scores. Reviewers use them to sign off and prioritize work.
 
 ```mermaid
 flowchart TD

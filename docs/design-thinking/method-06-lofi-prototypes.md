@@ -46,10 +46,10 @@ assemble in under an hour. Include 3 variations that test different approaches.
 
 When building prototypes:
 
-* Set a build-time limit and stick to it (minutes to hours rather than days)
-* Keep artifacts rough because scrappy prototypes generate more candid feedback than polished ones
-* Test in the real environment rather than a conference room
-* Plan feedback questions that observe behavior rather than asking for satisfaction ratings
+* Spend minutes or hours on each version rather than days
+* Keep prototypes rough so users feel comfortable criticizing them
+* Test rough prototypes where people work rather than in a conference room
+* Record what people do and say instead of asking for satisfaction ratings
 
 ## Expected Outputs
 
@@ -61,15 +61,15 @@ When building prototypes:
 
 ## Quality Checks
 
-* Prototypes were built in minutes to hours rather than days (scrappy enforcement)
-* Multiple variations were tested rather than a single "best guess" prototype
-* Testing occurred in the real user environment
-* Feedback captures what users did alongside what they said
+* Each version took minutes or hours to build
+* Multiple variations were tested rather than a single guess
+* Rough prototypes were tested where people work
+* Notes record what people do and say, which assumptions held up, and which constraints you found
 * Constraint discoveries are documented with enough detail for Method 7 to act on
 
 ## Next Method
 
-When you have constraint discoveries from real-environment testing and clear evidence about which concept assumptions held up, proceed to [Method 7: High-Fidelity Prototypes](method-07-hifi-prototypes) to translate those findings into technically feasible implementations, or compile a Solution Space exit handoff to `/rpi phase=research` with `/design-thinking mode=rpi-handoff`.
+Once you have recorded which assumptions held up and which constraints you found, proceed to [Method 7: High-Fidelity Prototypes](method-07-hifi-prototypes) or compile a Solution Space handoff to `/rpi phase=research` with `/design-thinking mode=rpi-handoff`.
 
 ## Related Resources
 

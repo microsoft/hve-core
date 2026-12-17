@@ -1,6 +1,6 @@
 # Contributing Skills to HVE Core
 
-This guide defines the requirements, standards, and best practices for contributing skill packages and reusable slash commands to the HVE Core library.
+Package and validate a skill or reusable slash command before submitting it to HVE Core.
 
 See [AI Artifacts Common Standards](ai-artifacts-common) for shared requirements (XML blocks, markdown quality, RFC 2119 directives, validation, and testing).
 

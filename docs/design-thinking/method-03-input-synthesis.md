@@ -54,7 +54,7 @@ During synthesis:
 * Validated themes rated across the synthesis dimensions (research fidelity, stakeholder completeness, pattern robustness, actionability, team alignment)
 * Problem statement framing user needs, behaviors, and constraints
 * Contradictions and tensions documented for brainstorming consideration
-* Transition readiness assessment for entering the Solution Space (or handing off to `/rpi phase=research` with `/design-thinking mode=rpi-handoff`)
+* Transition readiness assessment for brainstorming or preparing a Problem Space handoff with `/design-thinking mode=rpi-handoff`
 
 ## Quality Checks
 
@@ -66,7 +66,7 @@ During synthesis:
 
 ## Next Method
 
-When your synthesis produces validated themes, a clear problem statement, and team alignment on the core insights, proceed to [Method 4: Brainstorming](method-04-brainstorming) to generate solution ideas within the Solution Space, or compile a Problem Space exit handoff to `/rpi phase=research` with `/design-thinking mode=rpi-handoff`.
+Once the team agrees on the problem, move to [Method 4: Brainstorming](method-04-brainstorming) or prepare a Problem Space handoff to `/rpi phase=research` with `/design-thinking mode=rpi-handoff`.
 
 ## Related Resources
 

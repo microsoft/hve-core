@@ -1,26 +1,22 @@
 # Why Backlog Management Works
 
-Backlog work often stalls when exploration, classification, iteration planning, and external mutations all happen inside one undifferentiated chat session. The `/backlog` skill separates those activities into focused workflows so each stage carries a single responsibility and writes durable handoff files.
+Discovery finds items. Triage checks for duplicates. Sprint planning accounts for capacity and dependencies. Review the handoff before execution updates your tracker.
 
 ## Separating Cognitive Modes
 
-Discovering work, classifying it, organizing an iteration, and applying tracker updates require different mental models. Discovery is exploratory and divergent. Triage is analytical and convergent. Sprint planning balances capacity and dependencies. Execution is mechanical and deterministic.
-
-Combining all of those steps in one pass causes inconsistent field assignments, missed duplicates, and sprints that drift from team priorities. Running one focused workflow per session keeps decisions visible in Markdown handoff files rather than hidden in chat history.
+Combining discovery, triage, sprint planning, and execution in one chat session leads to inconsistent field assignments, missed duplicates, and sprints that drift from team priorities. Running one focused `/backlog` workflow per session keeps decisions visible in Markdown handoff files rather than hidden in chat history.
 
 ## Read-Only Planning Versus Mutating Execution
 
 The `/backlog` skill divides modes along one boundary: whether they change your tracker.
 
-`mode=plan` and `mode=decompose` are strictly read-only, so you can explore, re-query, and revise plans without facing confirmation prompts on every read. Risk and approval gates concentrate in `mode=execute` (and confirmed writeback paths for `mode=groom` and `mode=jira`), where destination binding, dry-run previews, human-review checks, and content sanitization run before any external API call.
+Planning reads the tracker. `mode=plan` and `mode=decompose` never mutate external items, so you can explore, re-query, and revise plans without confirmation prompts on every read. Risk and approval gates concentrate in `mode=execute` (and confirmed writeback paths for `mode=groom` and `mode=jira`), where destination binding, dry-run previews, human-review checks, and content sanitization run before any external API call.
 
-Gating every read the same way as a write trains reviewers to approve prompts without reading them. Concentrating approvals at the mutation boundary keeps review meaningful.
+Concentrating approvals at the mutation boundary keeps review focused on actual writes.
 
 ## One Skill Across Supported Trackers
 
-Earlier per-platform workflows duplicated discovery, triage, and planning logic across Azure DevOps, GitHub, and Jira, differing mainly in field names and API calls. Maintaining separate commands led to drift whenever a classification rule changed on one platform and forced teams switching trackers to relearn familiar steps.
-
-Runtime platform resolution keeps one shared workflow definition in `/backlog` while pushing tracker-specific bindings into platform reference files. Genuine capability differences, such as GitHub's missing native effort field or milestone start date, are surfaced explicitly rather than hidden behind silent approximations.
+`/backlog` loads field names and operations for your platform from platform reference files while keeping one shared workflow across Azure DevOps, GitHub, and Jira. Genuine capability differences, such as GitHub's missing native effort field or milestone start date, are surfaced explicitly rather than hidden behind silent approximations.
 
 ## How Each Workflow Contributes
 
@@ -47,7 +43,7 @@ Runtime platform resolution keeps one shared workflow definition in `/backlog` w
 
 ## Platform Capabilities
 
-Platform capabilities vary across trackers, and `/backlog` uses what each tracker supports rather than flattening them to a lowest common denominator.
+`/backlog` loads field names and operations for your platform rather than flattening trackers to a lowest common denominator.
 
 | Capability      | Azure DevOps                          | GitHub                      | Jira                              |
 |-----------------|---------------------------------------|-----------------------------|-----------------------------------|
@@ -60,14 +56,10 @@ Platform capabilities vary across trackers, and `/backlog` uses what each tracke
 
 ## Progressive Adoption
 
-Teams can adopt the pipeline incrementally:
-
 1. Start with `/backlog mode=plan discover` to survey your backlog read-only.
 2. Add `/backlog mode=plan triage` when you want consistent field classification and duplicate checks.
 3. Introduce `/backlog mode=plan sprint` when iteration capacity and hierarchy coverage matter.
 4. Adopt `/backlog mode=execute` once your team trusts the handoff files produced by earlier stages.
-
-Each workflow delivers value on its own without requiring the entire pipeline up front.
 
 ## Next Steps
 

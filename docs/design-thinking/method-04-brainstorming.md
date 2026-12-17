@@ -23,10 +23,10 @@ Method 4 is the **entry point to the Solution Space**. The Solution Space spans 
 ## Key Activities
 
 * Divergent ideation: Generate a high volume of ideas without evaluation. Target 15 or more ideas across 4 to 6 categories. Quantity and variety matter more than polish at this stage.
-* Constraint-informed generation: Use frozen constraints from Method 1 as creative boundaries that shape ideas rather than block them. Fluid constraints can be challenged or redesigned as part of the solution.
+* Constraint-informed generation: Work within frozen constraints from Method 1 and test which fluid constraints can change.
 * AI collaboration: Use AI as a brainstorming partner through these patterns: Prep and Synthesis (AI prepares stimulus material and organizes outputs), Backup Generator (AI generates additional ideas when team momentum stalls), and Silent Observer (AI captures and categorizes ideas during team sessions).
-* Philosophy-based clustering: Group ideas by their underlying approach or theory of change rather than surface similarity.
-* Convergent evaluation: Assess clusters against the problem statement, validated constraints, and stakeholder needs. Identify 3 to 5 themes that represent distinct solution directions worth developing further.
+* Problem-based clustering: Group ideas by how they address the problem rather than surface similarity.
+* Convergent evaluation: Assess clusters against the problem statement, validated constraints, and stakeholder needs. Choose 3 to 5 themes that represent distinct solution directions worth describing as concepts.
 
 ## How to Start
 
@@ -43,30 +43,30 @@ including unconventional approaches that challenge fluid constraints.
 
 During brainstorming:
 
-* Separate idea generation from idea evaluation completely
-* Encourage wild ideas because they often contain seeds of practical innovation
-* Use constraints as creative prompts rather than filters
-* Document every idea, even ones that seem impractical
+* Separate idea generation from idea evaluation
+* Include unconventional ideas that test which fluid constraints can change
+* Use frozen constraints to shape options instead of discarding the problem
+* Record every idea before clustering
 
 ## Expected Outputs
 
 * Idea inventory with 15 or more ideas across 4 to 6 categories
-* Philosophy-based clusters grouping ideas by underlying approach
+* Idea clusters grouped by how they address the problem
 * 3 to 5 converged themes representing distinct solution directions
-* Constraint analysis showing which ideas work within frozen constraints and which challenge fluid constraints
+* Constraint analysis showing which ideas work within frozen constraints and which test fluid constraints
 * Evaluation notes connecting promising clusters to validated user needs from Method 3
 
 ## Quality Checks
 
 * Divergent phase produced sufficient quantity and variety (15+ ideas, 4+ categories)
-* Ideas are clustered by underlying philosophy rather than surface similarity
-* Frozen constraints are respected, while fluid constraints are challenged intentionally
+* Ideas are grouped by how they address the problem rather than surface similarity
+* Frozen constraints are respected and fluid constraints are tested where they can change
 * Converged themes trace back to validated problem statements and user needs
 * No single stakeholder perspective dominates the idea selection
 
 ## Next Method
 
-When you have 3 to 5 converged solution themes grounded in the problem statement and constraint landscape, proceed to [Method 5: User Concepts](method-05-user-concepts) to articulate these themes into structured concept descriptions.
+Once you choose 3 to 5 themes grounded in the problem statement and constraints, proceed to [Method 5: User Concepts](method-05-user-concepts) to describe each as a concept.
 
 ## Related Resources
 

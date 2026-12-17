@@ -1,6 +1,6 @@
 # Task Planning Workflow
 
-Task planning turns your assigned work into an ordered, implementation-ready plan. Separating retrieval from enrichment keeps refreshing your assigned set cheap and repeatable while making deeper enrichment explicit and reviewable.
+Refresh your assignments before planning the work, then enrich them into an ordered, implementation-ready plan.
 
 Invoke `/backlog mode=plan my-work` to retrieve assigned items, then `/backlog mode=plan task-plan` to enrich them. In VS Code with a plugin installed, use `/hve-core:backlog` or `/hve-delivery:backlog`. See the [Backlog skill reference](../../reference/skills/backlog) for details.
 
@@ -24,7 +24,7 @@ Enrichment reads the retrieved set and builds an implementation handoff:
 4. Selects a top recommendation and records why it ranks first
 5. Writes an implementation-ready handoff
 
-Comment history is retained rather than summarized away. A decision recorded in a comment weeks earlier often explains why an item is shaped the way it is.
+Check the comments for earlier decisions that explain the current scope of an item.
 
 ## Platform Differences
 

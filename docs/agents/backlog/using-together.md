@@ -1,6 +1,6 @@
 # Using Workflows Together
 
-Individual `/backlog` workflows work on their own, and chaining them builds a pipeline where each stage reads the reviewed Markdown output of the previous stage rather than relying on chat memory.
+Run each `/backlog` workflow separately or pass its reviewed Markdown output to the next.
 
 ## The Pipeline
 
@@ -66,7 +66,7 @@ Most days need only your assigned work slice:
 /backlog mode=plan task-plan
 ```
 
-Retrieval refreshes your assigned set, and enrichment hydrates it with parent-child context and comment history before writing an ordered recommendation.
+Retrieval refreshes your assigned items, and task planning includes parent and child items and comment history before writing an ordered recommendation.
 
 ## Resuming After an Interruption
 
@@ -74,7 +74,7 @@ Retrieval refreshes your assigned set, and enrichment hydrates it with parent-ch
 /backlog mode=plan resume
 ```
 
-Resume reads the durable planning artifacts, rebuilds context, and reports where work stopped. During an interrupted execution run, resuming reads `handoff-logs.md`, skips completed operations, and rebuilds live temporary identifier mappings rather than creating duplicates.
+Planning is read-only. Use `/backlog mode=plan resume` to recover planning context and see where work stopped. To continue an interrupted update, rerun `/backlog mode=execute run` with the reviewed handoff. It skips successful operations recorded in `handoff-logs.md` and rebuilds temporary identifier mappings.
 
 ## Where Handoff Files Live
 
@@ -86,7 +86,7 @@ All artifacts sit under the tracking root for the resolved platform.
 | GitHub       | `.copilot-tracking/github-issues/` |
 | Jira         | `.copilot-tracking/jira-issues/`   |
 
-Because handoff files are plain Markdown, editing a recommendation before execution is a quick file edit rather than an API rollback afterward.
+Edit the Markdown handoff file before running execution so changes are reviewed before they reach your tracker.
 
 ## Related Workflows
 

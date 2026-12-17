@@ -1,10 +1,10 @@
 # Testing Architecture
 
-HVE Core verifies code, documentation, plugin manifests, and skills through modular validation layers and narrow language-specific test runners before escalating to full suites.
+HVE Core verifies code, documentation, plugin manifests, and skills with modular linters and language-specific test runners.
 
 ## Modular Validation Layers
 
-Start with the smallest runner that covers your change rather than running every suite by default:
+Run the smallest suite that tests the behavior you changed:
 
 | Layer                 | Primary Commands                                                                                                                            | Scope                                                                    |
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|

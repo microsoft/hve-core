@@ -1,25 +1,12 @@
 # Context Engineering: Why AI Context Management Matters
 
-You finish a long `/rpi phase=full` run for one feature. Planning, implementation, and review leave durable artifacts on disk. In the same conversation, you ask for a second feature: "Now add input validation to the API endpoint."
+In a long chat, Copilot may continue editing when you meant to plan a different change. If it skips the project's existing validators, start a new chat and ask it to inspect them first. For work already in progress, point it to the saved plan.
 
-The conversation jumps straight to writing code without planning or checking existing validators. The output compiles and tests pass, yet it misses edge cases and contradicts the validation naming convention used everywhere else in the repository.
+## Why Long Chats Drift
 
-This failure stems from what occupies the model's active context window.
+After a long implementation loop, the conversation holds diffs, file reads, and test output from the previous task. When a new request arrives in the same chat, Copilot may continue editing in that pattern instead of planning the new change or checking local validators.
 
-## LLM Recency Bias and Token Budgets
-
-Large language models process conversations as token sequences with finite attention. Every prompt, file read, tool output, and response competes for focus.
-
-* System prompt instructions typically occupy a few thousand tokens. In a fresh session, they represent a large share of the context window.
-* After a long implementation loop, accumulated diffs, logs, and file contents can grow to 50K to 200K tokens.
-* Recent tokens receive disproportionate attention weight. When the tail of a conversation is filled with code edits and test runs, the model pattern-matches to "implement and validate" instead of starting in Plan and checking for unknowns.
-
-> [!WARNING]
-> Common degradation sequence:
->
-> 1. One lifecycle fills the conversation with implementation diffs, file reads, and test logs.
-> 2. A new request arrives in the same chat.
-> 3. Recency bias skips planning and local convention checks, producing shallow code that misses edge cases.
+Starting a new chat or running `/clear` clears stale output from earlier work while keeping saved plans, change logs, and review records intact under `.copilot-tracking/`.
 
 ## Choosing Between `/clear`, `/compact`, and a New Chat
 
@@ -32,21 +19,21 @@ Large language models process conversations as token sequences with finite atten
 | New chat            | Opens a separate clean session    | Starting unrelated work or running a phase in fresh isolation       |
 | Reference artifacts | Loads only selected files on disk | Resuming an existing RPI task after a reset                         |
 
-You run `/compact` yourself in chat. When stale tool output outweighs useful state, a phase's closing Next Steps section suggests running `/compact` and names the state and artifact paths to keep. Keep in mind that `/compact` summarizes history and can drop subtle details. For cross-session persistence or phase transitions, rely on the durable files in `.copilot-tracking/`.
+You run `/compact` yourself in chat. When stale tool output outweighs useful state, a phase's closing Next Steps section suggests running `/compact` and names the state and artifact paths to keep. Keep in mind that `/compact` summarizes history and can drop subtle details. For cross-session persistence or phase transitions, rely on the saved files in `.copilot-tracking/`.
 
 ## Restoring Context From Durable Artifacts
 
-After `/clear` or in a new chat, bring only the needed task evidence back into view:
+After `/clear` or in a new chat, bring only the needed task evidence back into view. To resume, give Copilot the saved plan and change log. Include the critique if one ran:
 
-* Name the artifact path directly so Copilot reads the exact record.
+* Name the artifact paths directly so Copilot reads the exact records.
 * With `/rpi phase=full` (or `/hve-core:rpi phase=full` and `/hve-base:rpi phase=full` in VS Code), pass the task slug. The skill matches it against `.copilot-tracking/rpi-sessions/` and resumes from the recorded phase and artifact pointers.
 
-| Transition or resumption point | Files to reference                                                                                                                                 |
-|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Optional Research -> Plan      | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                                                                              |
-| Plan -> Implement              | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md` and `.copilot-tracking/reviews/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan-critique.md` |
-| Implement -> Review            | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md` with the plan and critique                                                     |
-| Review -> Follow-up            | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md` (and `-refinement.md` when Refine ran)                                     |
+| Transition or resumption point | Files to reference                                                                                                        |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Optional Research -> Plan      | `.copilot-tracking/research/{{YYYY-MM-DD}}/{{task_slug}}-research.md`                                                     |
+| Plan -> Implement              | `.copilot-tracking/plans/{{YYYY-MM-DD}}/{{task_slug}}-plan.md` (include `-plan-critique.md` if Critique ran)              |
+| Implement -> Review            | `.copilot-tracking/changes/{{YYYY-MM-DD}}/{{task_slug}}-changes.md` with the saved plan (include the critique if one ran) |
+| Review -> Follow-up            | `.copilot-tracking/reviews/logs/{{YYYY-MM-DD}}/{{task_slug}}-review.md` (and `-refinement.md` when Refine ran)            |
 
 Navigate plans by stable `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... -->` markers such as `<!-- rpi:phase id=P01 -->` or `<!-- rpi:task id=P01-T01 -->`. When multiple artifact sets exist, cite the exact path so the resumed session uses the intended task identity.
 
@@ -62,11 +49,11 @@ Reset or compact context when you notice these symptoms:
 
 ## Common Pitfalls
 
-| Pitfall                                    | What happens                                     | Remedy                                                       |
-|--------------------------------------------|--------------------------------------------------|--------------------------------------------------------------|
-| Reusing a completed session for a new task | Recency bias skips planning and local inspection | Run `/clear` or open a new chat before starting the new task |
-| Carrying raw logs across phases            | Token budget fills with stale tool output        | Run `/compact` mid-phase or `/clear` at the phase boundary   |
-| Mixing unrelated tasks in one conversation | Requirements and conventions bleed across tasks  | Separate tasks by chat and resume from `.copilot-tracking/`  |
+| Pitfall                                    | What happens                                             | Remedy                                                       |
+|--------------------------------------------|----------------------------------------------------------|--------------------------------------------------------------|
+| Reusing a completed session for a new task | Copilot may jump straight into edits instead of planning | Run `/clear` or open a new chat before starting the new task |
+| Carrying raw logs across phases            | Earlier tool output crowds out current instructions      | Run `/compact` mid-phase or `/clear` at the phase boundary   |
+| Mixing unrelated tasks in one conversation | Requirements and conventions bleed across tasks          | Separate tasks by chat and resume from `.copilot-tracking/`  |
 
 ## Next Steps
 

@@ -2,7 +2,7 @@
 
 Application security planning runs through `/security mode=planning` (`hve-trust-and-safety` or `hve-core`). In VS Code with a plugin installed, invoke `/hve-core:security` or `/hve-trust-and-safety:security`. The workflow scopes your system, classifies components into operational buckets, maps applicable standards, models STRIDE threats, generates prioritized backlog items, and recommends `/responsible-ai mode=planning` whenever AI or ML components are detected.
 
-> Structured security planning ensures every project asks consistent scoping questions, maps controls to recognized standards, and delivers threat-linked work items ready for human review.
+> Use `/security mode=planning` to describe the system, its data, and where it runs, map controls to standards, and link each threat to a backlog item with acceptance criteria and an approval tier.
 
 The consolidated `/security` skill also handles defensive framework code and architecture reviews (`mode=review`), baseline plan-drift correlation (`mode=drift`), Microsoft Threat Modeling Tool file generation (`mode=tm7`), and GitHub code-scanning alert retrieval (`mode=code-scanning`). See the [Security skill reference](../../reference/skills/security) for all modes and flags.
 

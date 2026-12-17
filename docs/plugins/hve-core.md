@@ -5,7 +5,7 @@ Install `hve-core` for **All**, or install focused plugins if you need only spec
 > [!CAUTION]
 > HVE Core changes quickly. Review the workflows before relying on them in production. A plugin installed from source has no release attestation, even when registered against a release branch or tag. For an attested release build, install the VS Code extension from the Visual Studio Marketplace.
 
-Root `plugin.json` owns complete non-experimental membership and is the sole component source for the VSIX. The marketplace lists All, the core focused plugins, and opt-in `hve-experimentation`. Each focused manifest lists only descendants of its own folder under `plugins/`, while All references the same tracked non-experimental files. Pairings between focused plugins are recommendations, not installation dependencies.
+The VS Code extension uses root `plugin.json` to decide what to package. The marketplace lists All, the core focused plugins, and optional `hve-experimentation`. Each focused manifest lists only descendants of its own folder under `plugins/`, while All references the same tracked non-experimental files. Pairings between focused plugins are recommendations, not installation dependencies.
 
 ## Choose a Plugin
 
@@ -33,7 +33,7 @@ Combine focused plugins to match your team's scope without installing All:
 
 In Copilot CLI, `copilot plugin marketplace add` accepts `microsoft/hve-core` (default `main`) as well as `owner/repo#ref` selectors such as `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0`. Use `main` for the current flat plugin catalog.
 
-The Stable and Prerelease branches currently carry older plugin catalogs until promotion, so inspect the catalog at a chosen ref before installing focused plugins by name. A plugin installed from source has no release attestation at any ref.
+The Stable and Prerelease branches currently carry older plugin catalogs until promotion (for example, the current Prerelease branch uses `hve-core-all` as the full bundle). Before you remove an existing marketplace or pick plugins from a release branch or tag, check `.github/plugin/marketplace.json` on the destination ref and run `copilot plugin marketplace browse hve-core`. A plugin installed from source has no release attestation at any ref.
 
 The VS Code extension (`ise-hve-essentials.hve-core`) ships identical non-experimental agents, instructions, and skills on its Stable and PreRelease channels. Release workflows package one VSIX from an exact release tag and bind it to its source SHA with SLSA provenance and SPDX SBOM attestations. Stable also publishes OpenVEX evidence. Canvases ship only in the Copilot plugin, because the VSIX has no canvas contribution point. See [SBOM and Provenance Verification](../security/sbom-verification).
 

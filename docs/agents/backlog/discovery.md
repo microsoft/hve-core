@@ -86,14 +86,14 @@ Discovery writes under `<tracking-root>/discovery/<scope-name>/`:
 
 * `planning-log.md` records search terms, resolved platform, discovered items, and phase tracking.
 * The resolved analysis file records extracted requirements and field values (artifact-driven path only).
-* The resolved plan file serves as the source of truth for planned operations (artifact-driven path only).
+* The resolved plan file lists the discovery operations (artifact-driven path only).
 * `handoff.md` holds the reviewed summary that downstream workflows consume.
 
 ```text
 <tracking-root>/discovery/<scope-name>/
 ├── planning-log.md       # Search terms, discovered items, and phase tracking
 ├── <analysis-file>.md    # Extracted requirements and field values (artifact-driven only)
-├── <plan-file>.md        # Source of truth for planned operations (artifact-driven only)
+├── <plan-file>.md        # Discovery operations (artifact-driven only)
 └── handoff.md            # Reviewed summary for the next workflow
 ```
 

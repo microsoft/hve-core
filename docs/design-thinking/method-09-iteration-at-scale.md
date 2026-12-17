@@ -18,12 +18,12 @@ Method 9 focuses on iterative enhancement of what works, not fundamental redesig
 Method 9 is the **exit point of the Implementation Space** and the final method in the Design Thinking sequence. It concludes the Implementation Space for Methods 7 through 9 and transitions solutions from active Design Thinking coaching into production operations. The coach's role diminishes as the team takes ownership of iteration cadence, telemetry interpretation, and deployment decisions.
 
 > [!NOTE]
-> Method 9 transitions the solution from active coaching into sustained operations. Solutions continue evolving through production telemetry and user feedback once the team owns the iteration cadence independently.
+> Coaching ends when the team can review production data and user feedback independently.
 
 ## Key Activities
 
 * Baseline measurement: Establish metrics for current system performance and user satisfaction before making changes. Every optimization cycle measures improvement against these baselines.
-* Telemetry framework design: Implement monitoring that captures meaningful usage patterns and user behavior signals connected to business outcomes.
+* Telemetry framework design: Track how usage affects business outcomes alongside system behavior.
 * Iterative refinement cycles: Execute data-driven optimization in regular cycles. Prioritize high-impact, low-risk changes first. Validate each change through telemetry before proceeding to the next cycle.
 * Scaling assessment: Evaluate readiness across scaling dimensions: technical scaling (infrastructure, load, integrations), user scaling (diverse populations, skill levels, usage contexts), process scaling (governance, review cadences), and constraint reassessment (revisit frozen and fluid constraints from Method 1 that may have shifted).
 * Organizational deployment planning: Address the human side of rollout: change management, stakeholder communication for different audiences (end users, managers, executives), training that accounts for real-world constraints, and adoption metrics that distinguish genuine usage from surface compliance.
@@ -60,7 +60,7 @@ When planning iteration:
 ## Quality Checks
 
 * Baseline metrics are established before any optimization changes
-* Telemetry connects usage patterns to measurable business outcomes alongside activity counts
+* Telemetry tracks how usage affects business outcomes alongside activity counts
 * Refinement cycles prioritize high-impact, low-risk changes and validate improvements through data
 * Deployment planning addresses people and process alongside technology
 * Adoption metrics distinguish genuine usage from surface compliance (detect workarounds, track voluntary usage growth)
@@ -68,9 +68,9 @@ When planning iteration:
 
 ## Next Method
 
-Method 9 is the final method in the Design Thinking sequence. When continuous improvement cycles are operating independently and the team owns the iteration cadence without coaching intervention, the Design Thinking engagement concludes. To hand validated artifacts into engineering delivery, run `/design-thinking mode=rpi-handoff` to generate an Implementation Space exit targeting `/rpi phase=research`.
+Method 9 is the final method in the Design Thinking sequence. Coaching ends when the team can review production data and feedback independently. To pass validated artifacts to engineering delivery, run `/design-thinking mode=rpi-handoff` to generate an Implementation Space exit targeting `/rpi phase=research`.
 
-Coaching remains available through `/design-thinking mode=coach` for periodic reassessment or when new constraints warrant returning to earlier methods.
+Coaching remains available through `/design-thinking mode=coach` for periodic reassessment or when new constraints require revisiting earlier methods.
 
 ## Related Resources
 

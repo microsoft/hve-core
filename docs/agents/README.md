@@ -1,8 +1,6 @@
 # Workflows
 
-HVE Core groups task-oriented engineering workflows into consolidated skills that you invoke directly in GitHub Copilot Chat, such as `/requirements`, `/architecture`, `/backlog`, `/git-workflow`, `/code-review`, `/accessibility`, `/security`, `/supply-chain`, `/responsible-ai`, `/privacy`, and the opt-in `/mural` skill from `hve-experimentation`. In VS Code with a plugin installed, skill commands include the plugin prefix, such as `/hve-core:security` or `/hve-trust-and-safety:security`.
-
-Use this guide to pick the workflow that matches your current task. For full command flags and mode options, check the generated [Skills Reference](../reference/skills/).
+Choose a skill for your task and invoke it directly in GitHub Copilot Chat. In VS Code with a plugin installed, skill commands include the plugin prefix, such as `/hve-core:security` or `/hve-trust-and-safety:security`. See the [Skills Reference](../reference/skills/) for flags and modes.
 
 ## Route by Task
 

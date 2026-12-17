@@ -3,7 +3,7 @@
 > [!NOTE]
 > Part of the [Getting Started Journey](./), following [First Interaction](./#first-interaction) and continuing in [New Contributor Milestones](../hve-guide/roles/new-contributor#milestone-3-independent-workflow).
 
-Run a real planning decision from proposal to independent review using `/rpi`. In this walkthrough, you inspect how a project documents its top-level documentation folders, decide how existing missing READMEs should behave, approve the resulting scope, apply the changes, and review the result in fresh context.
+Decide whether a missing README should block a pull request. Try the rule against a folder in your project before you approve it, then apply the approved changes and review the result in fresh context using `/rpi`.
 
 ## Prerequisites
 
@@ -43,7 +43,7 @@ In Copilot App or VS Code, use the invocation form from the table above with the
 
 ## Part 2: Settle the Policy Decision in a Full Workflow
 
-Suppose your build should catch missing READMEs in top-level documentation folders, and some folders already lack a README. That creates a real scope decision before anyone edits code:
+Some folders already lack a README. Choose which gaps should fail the build:
 
 | Your choice                 | What changes in the plan                                                                |
 |-----------------------------|-----------------------------------------------------------------------------------------|
@@ -52,32 +52,34 @@ Suppose your build should catch missing READMEs in top-level documentation folde
 
 If your project has no existing gaps, Copilot reports that directly and lets you review the proposed scope instead of asking about exceptions.
 
-Start a resumable workflow with `phase=full`:
+Run `/rpi phase=full mode=manual` for a resumable workflow that stops for your approval at every phase transition:
 
 ```text
-/rpi phase=full Enforce a README policy for top-level documentation folders that matches this repository's layout. Flag any folders currently missing a README, confirm how to handle existing gaps before editing source files, apply the approved changes, and review the result against the plan.
+/rpi phase=full mode=manual Enforce a README policy for top-level documentation folders that matches this repository's layout. Flag any folders currently missing a README, confirm how to handle existing gaps before editing source files, apply the approved changes, and review the result against the plan.
 ```
+
+If you run `/rpi phase=full` without `mode=manual`, choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt. For a plan only, run `/rpi phase=plan`.
 
 ### What Happens in Each Phase
 
-| Phase     | Responsibility                                                                                                                      | Durable artifact                                              |
-|-----------|-------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
-| Plan      | Inspects the repository, surfaces folder evidence beside the open question, and waits for your scope approval before editing files  | `.copilot-tracking/plans/<date>/<task-slug>-plan.md`          |
-| Implement | Applies only the approved changes and records the checks it ran                                                                     | `.copilot-tracking/changes/<date>/<task-slug>-changes.md`     |
-| Review    | Dispatches a reviewer with fresh context by default to compare the implementation and check evidence against every plan requirement | `.copilot-tracking/reviews/logs/<date>/<task-slug>-review.md` |
-| Follow-up | Presents findings so you decide which items to address now and which to leave for later                                             | Recorded in the session state and follow-up summary           |
+| Phase     | Responsibility                                                                                                                                 | Durable artifact                                              |
+|-----------|------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| Plan      | Inspects the repository, surfaces folder evidence beside the open question, and stops for your approval with `mode=manual` or **Plan with me** | `.copilot-tracking/plans/<date>/<task-slug>-plan.md`          |
+| Implement | Applies only the approved changes and records the checks it ran                                                                                | `.copilot-tracking/changes/<date>/<task-slug>-changes.md`     |
+| Review    | Dispatches a reviewer with fresh context by default to compare the implementation and check evidence against every plan requirement            | `.copilot-tracking/reviews/logs/<date>/<task-slug>-review.md` |
+| Follow-up | Presents findings so you decide which items to address now and which to leave for later                                                        | Recorded in the session state and follow-up summary           |
 
-When information is missing during planning, `/rpi` can pull in research on demand. Before approving implementation, you can also ask for a challenge to an assumption (`phase=challenge`) or a plan critique (`phase=critique`). After acceptance review, you can ask for subtractive simplification (`phase=refine`).
+Ask for research if facts are missing, a challenge to an assumption (`phase=challenge`), or a critique of the plan (`phase=critique`). After review, use `phase=refine` to simplify the change.
 
 ### Answer Decisions in Chat or the Canvas
 
-In Copilot App (and hosts with canvases enabled), `/rpi phase=full` opens the **RPI Workflow** canvas (`hve-core-rpi-workflow`) beside the chat. You can read the folder evidence, pick your answer to the existing-gaps question, review the exact message before sending, and inspect how Copilot understood your choice before approving implementation. See [Answer a Decision in the RPI Workflow Canvas](../rpi/rpi-workflow-canvas#answer-a-decision).
+In Copilot App (and hosts with canvases enabled), `/rpi phase=full` opens the **RPI Workflow** canvas (`hve-core-rpi-workflow`) beside the chat. When stopped for your review (with `mode=manual` or **Plan with me**), you can read the folder evidence, pick your answer to the existing-gaps question, review the exact message before sending, and inspect how Copilot understood your choice before approving implementation. See [Answer a Decision in the RPI Workflow Canvas](../rpi/rpi-workflow-canvas#answer-a-decision).
 
 The same workflow runs in plain chat without opening a canvas. You can answer open questions directly in your reply and confirm when the plan is ready for implementation.
 
 ## Run Single Phases or Standalone Reviews
 
-You do not need `phase=full` for every task. Use single phases when you want manual control or a narrow check:
+You do not need the `phase=full` resumable workflow for every task. Use single phases when you want manual control or a narrow check:
 
 | Command                            | When to use it                                                                                 |
 |------------------------------------|------------------------------------------------------------------------------------------------|
@@ -88,7 +90,7 @@ You do not need `phase=full` for every task. Use single phases when you want man
 | `/rpi phase=walkthrough <target>`  | Explain a change or subsystem you want to understand                                           |
 | `/code-review`                     | Run an independent functional review of any existing PR, branch diff, commit, or local changes |
 
-When running single phases manually, use `/clear` whenever accumulated chat context stops serving the next phase. Because each phase writes durable files under `.copilot-tracking/`, naming the preceding plan or change record carries the verified evidence forward without relying on chat history. See [Context Engineering](../rpi/context-engineering) and the [RPI Skill Reference](../reference/skills/rpi).
+When running single phases manually, use `/clear` whenever accumulated chat context stops serving the next phase. To resume, give Copilot the saved plan and change log under `.copilot-tracking/`. Include the critique if one ran. Walkthrough saves a record only when you record a decision or request a change. See [Context Engineering](../rpi/context-engineering) and the [RPI Skill Reference](../reference/skills/rpi).
 
 ## Troubleshooting
 

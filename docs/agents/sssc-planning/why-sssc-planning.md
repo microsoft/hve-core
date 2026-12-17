@@ -1,14 +1,10 @@
 # Why SSSC Planning
 
-Supply chain security often stalls when teams run OpenSSF Scorecard once and react to raw numbers or rely on an informal roadmap carried by one maintainer. As repositories grow, dependencies shift, and compliance targets rise, ad-hoc posture work loses continuity.
-
-`/supply-chain mode=planning` gives teams a repeatable path from capability inventory through standards mapping, adoption categorization, and backlog handoff.
+For each OpenSSF Scorecard gap, identify the workflow or configuration change you need. `/supply-chain mode=planning` checks which workflows you can reuse, maps capabilities to standards, estimates effort, and produces a backlog handoff.
 
 ## Adoption Paths Over Raw Scores
 
-Most supply chain gaps persist because adoption steps stay vague rather than because teams lack awareness. Engineers know dependency pinning and build provenance matter, yet progress slows until each gap names a concrete reusable workflow, configuration change, or new capability with clear effort sizing.
-
-`/supply-chain mode=planning` applies the same [capability inventory](phase-reference#capability-inventory), [OpenSSF Scorecard mapping](phase-reference#openssf-scorecard), and [adoption categories](phase-reference#adoption-categories) across every repository.
+Supply chain work slows down when findings stop at a score without naming the change required. `/supply-chain mode=planning` applies the same [capability inventory](phase-reference#capability-inventory), [OpenSSF Scorecard mapping](phase-reference#openssf-scorecard), and [adoption categories](phase-reference#adoption-categories) to every repository so each gap maps to a concrete reusable workflow, configuration change, or new capability.
 
 ## How Each Phase Contributes
 
@@ -18,15 +14,15 @@ Scoping captures the repository's languages, package managers, CI platform, and 
 
 ### Phase 2: Supply Chain Assessment
 
-Inventorying capabilities across hve-core and physical-ai-toolchain patterns highlights existing workflows teams can reuse instead of rebuilding controls from scratch.
+Check which workflows you can reuse across hve-core and physical-ai-toolchain reference patterns before building new controls.
 
 ### Phase 3: Standards Mapping
 
-Mapping capabilities to OpenSSF Scorecard, SLSA Build levels, Best Practices Badge criteria, Sigstore maturity, and SBOM standards gives engineering and security reviewers a shared vocabulary.
+Map capabilities to OpenSSF Scorecard, SLSA Build levels, Best Practices Badge criteria, Sigstore maturity, and SBOM standards.
 
 ### Phase 4: Gap Analysis
 
-Classifying every gap by adoption category (reusable workflow, workflow copy/modify, reusable workflow + script, platform configuration, new capability, or N/A) alongside T-shirt effort turns abstract audit findings into concrete work. Sorting by Scorecard risk ensures Critical gaps move first.
+Classify each gap by adoption category (reusable workflow, workflow copy/modify, reusable workflow + script, platform configuration, new capability, or N/A) and estimate T-shirt effort. Review Critical gaps first.
 
 ### Phase 5: Backlog Generation
 
@@ -48,8 +44,6 @@ Projections for Scorecard checks, SLSA Build level, and Best Practices Badge rea
 | Improvement projection | Unavailable                        | Per-check Scorecard projections plus SLSA and Badge status |
 
 ## Incremental Adoption
-
-Teams can adopt SSSC planning step by step:
 
 1. Start with `capture` mode on one active repository to see the complete flow.
 2. Adopt `from-prd` or `from-brd` mode when upstream `/requirements` artifacts exist.
