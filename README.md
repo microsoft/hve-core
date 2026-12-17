@@ -31,6 +31,13 @@
 <br>
 <!-- markdownlint-enable MD033 MD041 -->
 
+> [!NOTE]
+> **[HVE Core v4.0.0](https://github.com/microsoft/hve-core/releases/tag/v4.0.0)** is out on GitHub Releases. Review the [v4.0.0 release notes](https://github.com/microsoft/hve-core/releases/tag/v4.0.0) for verified VSIX downloads, or use the [Migration Guide](docs/getting-started/package-migration.md) when upgrading from an older package or prompt layout. The examples in this README follow `main`, which uses the newer flat `plugins/` catalog.
+
+<!-- markdownlint-disable MD033 -->
+<br>
+<!-- markdownlint-enable MD033 -->
+
 ---
 
 <!-- markdownlint-disable MD033 -->
