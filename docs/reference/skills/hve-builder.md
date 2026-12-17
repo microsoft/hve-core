@@ -1,14 +1,4 @@
----
-title: hve-builder
-description: "Create, improve, refactor, replace, review, validate, or author Vally conformance tests for Copilot instructions, agents, subagents, and skills. Use for artifact authoring, frontmatter and plugin conventions, workflow extensions, fresh-context review, and conformance test scaffolding."
-sidebar_position: 15
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - hve-builder
----
+# hve-builder
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                         |
@@ -33,7 +23,7 @@ By default, the parent dispatches a standard read-only fresh-context subagent ag
 
 Modes compose naturally and default to `create,improve,refactor` together. Refactoring preserves behavior outside intended improvements. Replacing an architecture or retiring required behavior needs an approved boundary. `review` and `validate` alone remain strictly read-only and never edit source files.
 
-Use `mode=conformance-tests` for Vally `0.23.0` conformance-test authoring into the six in-repo specs under `evals/specs/` or explicit external consumer `target=` directories. Invoke the `/rpi` skill's research phase only for open-ended exploration or decision-critical research gaps.
+Use `mode=conformance-tests` for Vally `0.23.0` conformance-test authoring into the in-repo specs under `evals/specs/` or explicit external consumer `target=` directories. Invoke the `/rpi` skill's research phase only for open-ended exploration or decision-critical research gaps.
 
 ## Example usage
 

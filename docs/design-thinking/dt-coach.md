@@ -1,19 +1,6 @@
----
-title: Using the DT Coach
-description: Guide to using the dt-coach agent for AI-assisted Design Thinking sessions
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: tutorial
-keywords:
-  - dt-coach
-  - design thinking
-  - agent
-  - copilot
-estimated_reading_time: 8
----
+# Using the DT Coach
 
-The DT Coach is a custom agent that guides you through the nine Design Thinking methods. It works WITH you to discover problems and develop solutions rather than prescribing answers.
+The DT Coach is a custom agent that guides teams through Design Thinking. It works WITH you to discover problems and develop solutions rather than prescribing answers.
 
 ## When to Use DT Coach
 
@@ -27,7 +14,7 @@ Use the DT Coach when your project involves:
 
 ## What It Does
 
-1. Coaches through all nine methods using a Think/Speak/Empower philosophy
+1. Coaches through Design Thinking methods using a Think/Speak/Empower philosophy
 2. Manages session state so you can pause and resume across conversations
 3. Enforces quality appropriate to each space (rough in Problem, scrappy in Solution, functional in the Implementation Space)
 4. Guides transitions between methods based on exit signals rather than arbitrary timelines
@@ -142,7 +129,7 @@ Session state persists in `.copilot-tracking/dt/{project-slug}/coaching-state.md
 
 ## Next Steps
 
-* [Design Thinking Guide](README.md): Overview of all nine methods and three spaces
+* [Design Thinking Guide](README.md): Overview of Design Thinking methods and spaces
 * [DT to RPI Integration](dt-rpi-integration.md): How DT outputs feed into the RPI workflow
 * [Export DT Artifacts to Figma](figma-export.md): Optional board export workflow for workshop collaboration
 * [DT Learning Tutor](dt-learning-tutor.md): Curriculum-based training across all methods

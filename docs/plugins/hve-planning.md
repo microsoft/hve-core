@@ -1,22 +1,4 @@
----
-title: Requirements, architecture, design thinking, data, reporting, and presentation media
-description: Author requirements, ADRs, architecture reviews, UX and Design Thinking workstreams, data catalogs and DataOps, data science and AI evaluation, engagement reports, and presentation media with hve-planning.
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - Copilot plugin
-  - hve-planning
-  - requirements
-  - architecture
-  - design-thinking
-  - data-engineering
-  - data-science
-  - ai-evaluation
-  - engagement-reporting
-  - presentation-media-production
----
+# Planning, architecture, design, data, and presentation media
 
 Use `/requirements` to author and review outcome hypotheses, BRDs, PRDs, and proposal responses, and `/architecture` for ADRs, architecture and C4 diagrams, ISA-95 network planning, performance SLOs, and architecture reviews. Use `/design-thinking` for coaching, curriculum modules, Figma export, customer cards, and UX artifacts.
 

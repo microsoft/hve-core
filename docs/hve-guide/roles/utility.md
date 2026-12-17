@@ -1,18 +1,4 @@
----
-title: Utility Reference
-description: Cross-cutting HVE Core utilities for documentation, media, Git workflows, durable workflow state, and diagnostics
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - utility
-  - workflow state
-  - documentation
-  - Git workflows
-  - cross-cutting
-estimated_reading_time: 8
----
+# Utility Reference
 
 Use these cross-cutting skills when your workflow spans multiple roles or lifecycle stages. They handle documentation maintenance, presentation and media production, Git workflows, installation management, and CI/CD diagnostics. Each stateful workflow resumes from its own durable artifacts rather than a general memory or checkpoint capability.
 
@@ -41,7 +27,7 @@ without repeating completed research.
 
 ### Documentation Operations
 
-The `/documentation` skill handles audit, drift detection, authoring, validation, and spell-check configuration through its five modes. Resume a documentation session from its durable session artifacts when available.
+The `/documentation` skill handles audit, drift detection, authoring, validation, and spell-check configuration through dedicated modes. Resume a documentation session from its durable session artifacts when available.
 
 ```text
 /documentation mode=author Update documentation for the notification service.

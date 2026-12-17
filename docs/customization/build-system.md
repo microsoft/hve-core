@@ -1,17 +1,4 @@
----
-title: Build System and Validation
-description: Understand plugin manifest synchronization, schema validation, npm scripts, and CI checks for customizing HVE Core
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - build system
-  - plugin manifest
-  - schema validation
-  - linting
-  - npm scripts
-estimated_reading_time: 8
----
+# Build System and Validation
 
 ## Plugin Manifest Synchronization
 
@@ -33,24 +20,24 @@ npm run plugin:validate
 
 ## Schema Validation System
 
-YAML frontmatter in markdown files is validated against JSON schemas stored in
-`scripts/linting/schemas/`. The validation system uses glob-based pattern matching to
-determine which schema applies to each file.
+YAML frontmatter in typed AI artifacts and structured ADR records is validated against
+JSON schemas stored in `scripts/linting/schemas/` and
+`plugins/planning/skills/architecture/assets/schemas/`. Ordinary documentation and
+prose Markdown files do not use YAML frontmatter and receive no frontmatter schema.
 
 ### Schema Files
 
 :::table{caption="Frontmatter schemas and the files they validate"}
 
-| Schema                                   | Applies To                                                                 |
-|------------------------------------------|----------------------------------------------------------------------------|
-| `docs-frontmatter.schema.json`           | `docs/**/*.md`                                                             |
-| `instruction-frontmatter.schema.json`    | `plugins/*/instructions/*.instructions.md`, `.github/**/*.instructions.md` |
-| `agent-frontmatter.schema.json`          | `plugins/*/agents/*.agent.md`, `.github/**/*.agent.md`                     |
-| `prompt-frontmatter.schema.json`         | `plugins/*/prompts/*.prompt.md`, `.github/**/*.prompt.md`                  |
-| `skill-frontmatter.schema.json`          | `plugins/*/skills/*/SKILL.md`, `.github/skills/**/SKILL.md`                |
-| `chatmode-frontmatter.schema.json`       | `.github/**/*.chatmode.md`                                                 |
-| `root-community-frontmatter.schema.json` | Root files (README, CONTRIBUTING)                                          |
-| `base-frontmatter.schema.json`           | Default fallback                                                           |
+| Schema                                | Applies To                                                                 |
+|---------------------------------------|----------------------------------------------------------------------------|
+| `adr-frontmatter.schema.json`         | `docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md`                             |
+| `adr-consistency-rules.schema.json`   | `scripts/linting/rules/adr-consistency-rules.json`                         |
+| `instruction-frontmatter.schema.json` | `plugins/*/instructions/*.instructions.md`, `.github/**/*.instructions.md` |
+| `agent-frontmatter.schema.json`       | `plugins/*/agents/*.agent.md`, `.github/**/*.agent.md`                     |
+| `prompt-frontmatter.schema.json`      | `plugins/*/prompts/*.prompt.md`, `.github/**/*.prompt.md`                  |
+| `skill-frontmatter.schema.json`       | `plugins/*/skills/*/SKILL.md`, `.github/skills/**/SKILL.md`                |
+| `chatmode-frontmatter.schema.json`    | `.github/**/*.chatmode.md`                                                 |
 
 :::
 
@@ -64,7 +51,9 @@ agents.
 
 The `scripts/linting/schemas/schema-mapping.json` file defines the glob-to-schema mapping.
 Patterns are evaluated from most specific to least specific, and the first match determines
-the schema. When no pattern matches, `base-frontmatter.schema.json` applies as the default.
+the schema. Unmapped files receive no schema. Schema validation runs as an advisory overlay
+when `-EnableSchemaValidation` is passed to `Validate-MarkdownFrontmatter.ps1` (emitting
+warnings outside summary error accounting).
 
 ### Planner State Schemas
 
@@ -82,9 +71,9 @@ state. These validate the `state.json` files that phase-based planning agents pe
 
 Each schema is the source of truth for its planner's required keys, field types, enum
 values, and defaults. Agent and instruction files show illustrative state snippets with
-JSON-literal defaults; when a snippet and its schema disagree, the schema wins.
+JSON-literal defaults. When a snippet and its schema disagree, the schema wins.
 
-Two enforcement paths cover these schemas:
+Enforcement paths for these schemas:
 
 * Editor validation through the `json.schemas` entries in `.vscode/settings.json`, which
   bind the RAI and accessibility state paths to their schemas as you edit.
@@ -121,7 +110,7 @@ for the complete set.
 | `lint:workflows`                | `npm run lint:workflows`                | Workflow and composite action validation with GitHub's parser and pinned shellcheck           |
 | `lint:links`                    | `npm run lint:links`                    | Link language checking                                                                        |
 | `lint:md-links`                 | `npm run lint:md-links`                 | Markdown link target validation                                                               |
-| `lint:frontmatter`              | `npm run lint:frontmatter`              | Frontmatter schema validation                                                                 |
+| `lint:frontmatter`              | `npm run lint:frontmatter`              | Typed-artifact frontmatter and Markdown footer validation                                     |
 | `lint:json`                     | `npm run lint:json`                     | JSON syntax validation                                                                        |
 | `lint:adr-consistency`          | `npm run lint:adr-consistency`          | ADR structure and consistency checks                                                          |
 | `lint:plugin-manifest`          | `npm run lint:plugin-manifest`          | Plugin manifest and locator drift check                                                       |
@@ -176,7 +165,7 @@ The `validate:local` script chains local-safe checks in a fixed sequence:
 6. `lint:json` validates JSON syntax
 7. `lint:links` checks link text language patterns
 8. `lint:md-links` resolves markdown link targets
-9. `lint:frontmatter` validates YAML frontmatter against schemas
+9. `lint:frontmatter` validates typed-artifact YAML frontmatter against schemas (advisory overlay) and checks Markdown footers
 10. `lint:adr-consistency` checks ADR structure and consistency rules
 11. `lint:hooks` validates hook manifests
 12. `lint:design-intent` validates design intent declarations

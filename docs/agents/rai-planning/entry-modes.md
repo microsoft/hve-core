@@ -1,22 +1,4 @@
----
-title: Entry Modes
-description: Three ways to start a RAI assessment with the RAI Planner agent including capture, from-prd, and from-security-plan modes
-sidebar_position: 4
-sidebar_label: Entry Modes
-keywords:
-  - RAI Planner
-  - entry modes
-  - capture mode
-  - from-prd
-  - from-security-plan
-tags:
-  - rai-planning
-  - how-to
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: how-to
-estimated_reading_time: 5
----
+# Entry Modes
 
 ## Capture Mode
 
@@ -100,7 +82,7 @@ To start from-security-plan mode, select the **RAI Planner** agent and ask it to
 
 ## After Choosing a Mode
 
-Once Phase 1 completes, all three modes converge into the same workflow for Phases 2 through 6. The entry mode is recorded in `state.json` and cannot change after assessment begins.
+Once Phase 1 completes, all entry modes converge into the same workflow for Phases 2 through 6. The entry mode is recorded in `state.json` and cannot change after assessment begins.
 
 See [Phase Reference](phase-reference) for the complete specification of each phase.
 

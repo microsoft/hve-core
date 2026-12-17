@@ -1,7 +1,4 @@
----
-title: HVE Core Agent Instructions
-description: Cross-harness repository invariants, layout, validation commands, and commit conventions for microsoft/hve-core
----
+# HVE Core Agent Instructions
 
 Repository-wide invariants for any AI coding agent operating in `microsoft/hve-core`. Read applicable file-scoped rules under `.github/instructions/` before editing matching files.
 
@@ -13,7 +10,7 @@ Repository-wide invariants for any AI coding agent operating in `microsoft/hve-c
 * Establish dependencies with `npm ci` per package root (repository root and `docs/docusaurus` independently) when no installation for the current lockfile is known. Do not substitute `npm install` or reinstall a known-current root.
 * Generic validation uses local-safe commands and never selects `ci:*` lanes. Do not infer browser installation, service startup, or credentials from generic checks.
 * Keep code comments brief and factual (behavior, intent, invariants, edge cases). Omit narrative reasoning and remove temporal markers (phase references, dates, task IDs).
-* When editing any Markdown file whose frontmatter already contains `ms.date`, update it to today's ISO 8601 date (`YYYY-MM-DD`).
+* Do not include inventory or section totals in documentation, including generated pages and UI copy. Name the items or link to the source list. This applies to digits, spelled-out numbers, and approximate totals. Keep numbers that define behavior, identify a step or version, record a historical fact, or explain an example.
 * Never check or mark complete any human review checkbox (`- [ ] ...`). Only a human may convert `[ ]` to `[x]`.
 * Fix directly blocking or in-scope root causes. Record unrelated issues without widening source changes silently.
 
@@ -60,7 +57,7 @@ Check `.github/instructions/` for domain-specific rules before editing matching 
 * `ci-owned-validation.instructions.md` - `package.json` command taxonomy and CI-owned lane conventions
 * `content-policy-citation.instructions.md` - Content-policy and terms-of-service guardrails for public output and eval stimuli
 * `dependency-feeds.instructions.md` - Public registry and lockfile integrity policy
-* `docusaurus-edits.instructions.md` - Docusaurus frontmatter, links, and authoring rules under `docs/`
+* `docusaurus-edits.instructions.md` - Docusaurus structure, navigation, links, and authoring rules under `docs/`
 * `licensing-posture.instructions.md` - Licensing, reproduction, and attribution posture for third-party standards in skills and tracking artifacts
 * `pull-request.instructions.md` - PR template mapping, validation reporting, and plugin membership sections
 * `python-skills.instructions.md` - `pyproject.toml`, `ruff`, `pytest`, and `uv.lock` requirements for Python skills

@@ -1,19 +1,6 @@
----
-title: AI Artifacts Architecture
-description: Agent, skill, and instruction model for Copilot customizations in the Copilot harness
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - ai artifacts
-  - agents
-  - skills
-  - instructions
-  - slash commands
----
+# AI Artifacts Architecture
 
-HVE Core customizes GitHub Copilot with three artifact types. Agents orchestrate workflows, skills carry entry points and reusable procedures, and instructions encode standards for matching files. Each type reaches a Copilot session in its own way, and together they take a request from user intent to technology-specific standards and executable utilities.
+HVE Core customizes GitHub Copilot with agents, skills, and instructions. Agents orchestrate workflows, skills carry entry points and reusable procedures, and instructions encode standards for matching files. Each type reaches a Copilot session in its own way, and together they take a request from user intent to technology-specific standards and executable utilities.
 
 > [!NOTE]
 > HVE Core targets the Copilot harness, the Copilot SDK runtime that is VS Code's default agent harness and also runs Copilot CLI. The Copilot harness does not load prompt files (`.prompt.md`) or `#file:` directives, and it has no handoff buttons. Prompt files were the entry points under VS Code's older Local harness. Skills fill that role now, and HVE Core ships no prompt files.
@@ -92,7 +79,7 @@ Instructions placed at the root of `.github/instructions/` (without a subdirecto
 
 ### Skills
 
-Skills (`plugins/<pkg>/skills/<name>/SKILL.md` in HVE Core, or `.github/skills/<name>/SKILL.md` when copied into a consumer repository) package reusable workflows, domain knowledge, and executable utilities. HVE Core also uses them for two jobs: a user-invocable skill is an entry point that runs as a slash command, such as `/rpi`, and a shared protocol lives in a skill that several agents preload.
+Skills (`plugins/<pkg>/skills/<name>/SKILL.md` in HVE Core, or `.github/skills/<name>/SKILL.md` when copied into a consumer repository) package reusable workflows, domain knowledge, and executable utilities. HVE Core uses skills both as user-invocable slash commands (such as `/rpi`) and as shared protocols that agents preload.
 
 #### Core Characteristics
 
@@ -146,11 +133,11 @@ user-invocable: false
 
 #### Invocation Fields
 
-| Field                      | Effect                                                                                                                                                                                                                                                                                                |
-|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `argument-hint`            | Shows the arguments a slash command expects                                                                                                                                                                                                                                                           |
-| `user-invocable`           | `false` hides the slash command for a skill that only agents load                                                                                                                                                                                                                                     |
-| `disable-model-invocation` | `true` hides the skill from `<available_skills>` and blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents, allowing only direct human `/slash` input and `.agent.md` `skills:` preloads (reserved for `investigation` and the 4 opt-in `hve-experimentation` skills) |
+| Field                      | Effect                                                                                                                                                                                                                                                                                              |
+|----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `argument-hint`            | Shows the arguments a slash command expects                                                                                                                                                                                                                                                         |
+| `user-invocable`           | `false` hides the slash command for a skill that only agents load                                                                                                                                                                                                                                   |
+| `disable-model-invocation` | `true` hides the skill from `<available_skills>` and blocks `skill()` for both parent/coordinator sessions and `general-purpose` subagents, allowing only direct human `/slash` input and `.agent.md` `skills:` preloads (reserved for `investigation` and the opt-in `hve-experimentation` skills) |
 
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Distribution is determined by tracked path and license classification, not skill maturity metadata. See [Plugin Identity](#plugin-identity).
 
@@ -302,7 +289,7 @@ Stable and PreRelease differ in source ownership, cadence, and version, not comp
 
 ### Extension Identities
 
-HVE Core has one root Copilot plugin at the repository root, five focused plugin packages under `plugins/<pkg>/`, and one VSIX identity, `ise-hve-essentials.hve-core`. Artifact discovery remains bounded to eligible flat plugin roots under `plugins/<pkg>/`.
+HVE Core ships the root Copilot plugin at the repository root, focused plugin packages under `plugins/<pkg>/`, and one VSIX identity, `ise-hve-essentials.hve-core`. Artifact discovery remains bounded to eligible flat plugin roots under `plugins/<pkg>/`.
 
 The VS Code extension is prepared with `Prepare-Extension.ps1` and packaged with `Package-Extension.ps1`. Both Stable and PreRelease preparation write the same component set to the single extension manifest and README. No Copilot package assembly step exists.
 
@@ -312,7 +299,7 @@ For a repository-owned selection, the installer validates chosen component paths
 
 ### Activation Context
 
-The three artifact types activate differently:
+Each artifact type activates differently:
 
 * Instructions with `applyTo` apply after the session reads or edits a matching file. Instructions without `applyTo` are inlined in every session.
 * Agents activate when a user selects them in the agent picker, or when a parent dispatches them as subagents through the `task` tool.

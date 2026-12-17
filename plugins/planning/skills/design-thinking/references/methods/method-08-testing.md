@@ -9,11 +9,11 @@ These instructions guide coaches through Method 8 of the Design Thinking process
 
 Method 8 puts prototypes in front of real or representative users and gathers evidence for go, iterate, or revisit decisions. Unlike Method 6's lo-fi feedback planning, Method 8 conducts structured testing with the functional prototypes validated in Method 7, producing actionable evidence rather than opinions.
 
-Method 8 is the primary trigger for non-linear navigation across the nine-method sequence. Test results may reveal gaps requiring return to Method 2 (research), Method 4 (brainstorming), or Method 6/7 (prototyping), making honest evidence interpretation the defining coaching challenge.
+Method 8 is the primary trigger for non-linear navigation across the Design Thinking framework. Test results may reveal gaps requiring return to Method 2 (research), Method 4 (brainstorming), or Method 6/7 (prototyping), making honest evidence interpretation the defining coaching challenge.
 
 ## Sub-Methods Structure
 
-Method 8 operates through three sequential sub-methods addressing distinct testing phases:
+Method 8 operates through sequential sub-methods addressing distinct testing phases:
 
 | Sub-Method               | Purpose                                                        | Coaching Focus                                                          |
 |--------------------------|----------------------------------------------------------------|-------------------------------------------------------------------------|
@@ -33,7 +33,7 @@ Advance to test execution when test protocols define specific tasks (not opinion
 
 Advance to results analysis when testing sessions cover all planned user types and scenarios, observations capture behavior (what users did) not just opinions (what users said), environmental and stress conditions are tested alongside normal operation, and raw data is documented before interpretation begins. Each criterion receives a status of Pass, Needs Improvement, or Requires Rework.
 
-## Two Specialized Hats
+## Specialized Hats
 
 | Hat                  | Activation Trigger                           | Primary Responsibilities                                                                            |
 |----------------------|----------------------------------------------|-----------------------------------------------------------------------------------------------------|

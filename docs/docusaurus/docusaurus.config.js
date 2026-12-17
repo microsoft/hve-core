@@ -11,6 +11,294 @@ import remarkTableCaption from './plugins/remark-table-caption.mjs';
 import rehypeTableScope from './plugins/rehype-table-scope.mjs';
 import { loadSlideBundles } from './scripts/slide-bundles.cjs';
 
+const DOCS_ROOT = path.resolve(__dirname, '..');
+
+// Landing pages whose sidebar label is "Overview". Accessible names are derived
+// as "Overview: <doc.title>" (WCAG 2.5.3), and top-level Overview pages derive
+// their pagination_label from their H1 heading.
+const OVERVIEW_DOC_IDS = new Set([
+  'agents/README',
+  'agents/code-review/README',
+  'agents/rai-planning/README',
+  'agents/security/README',
+  'agents/sssc-planning/README',
+  'architecture/README',
+  'contributing/README',
+  'customization/README',
+  'demo-material/README',
+  'design-thinking/README',
+  'getting-started/README',
+  'getting-started/methods/README',
+  'hve-guide/README',
+  'planning/README',
+  'reference/README',
+  'rpi/README',
+  'security/README',
+  'templates/README',
+]);
+
+// Non-default sidebar labels where the sidebar text intentionally differs from H1.
+const SIDEBAR_LABEL_OVERRIDES = {
+  'agents/accessibility/coverage-matrix': 'Coverage Matrix',
+  'agents/code-review/canvas': 'Canvas',
+  'demo-material/v2-migration': 'v2 Migration Runbook',
+  'templates/skill-security-model-template': 'Skill Security Model Template',
+};
+
+// Explicit pagination labels where the page H1 is a template placeholder.
+const DOC_PAGINATION_OVERRIDES = {
+  'templates/skill-security-model-template': 'Skill Security Model Template',
+};
+
+// Curated document sequences where reading order differs from README-first path order.
+// Positions are 0-indexed (README at 0) so nested _category_.json positions
+// (such as Setup Methods at position 10) sort natively inside defaultSidebarItemsGenerator.
+const CURATED_DOC_ORDER = {
+  'getting-started': [
+    'getting-started/README',
+    'getting-started/install',
+    'getting-started/packages',
+    'getting-started/first-interaction',
+    'getting-started/package-migration',
+    'getting-started/first-research',
+    'getting-started/first-workflow',
+    'getting-started/mcp-configuration',
+    'getting-started/troubleshooting',
+    'getting-started/tts-voiceover',
+    'getting-started/accessibility-planner',
+    'getting-started/cross-planner-integration',
+  ],
+  'getting-started/methods': [
+    'getting-started/methods/README',
+    'getting-started/methods/cli-plugins',
+    'getting-started/methods/extension',
+    'getting-started/methods/git-ignored',
+    'getting-started/methods/peer-clone',
+    'getting-started/methods/mounted',
+    'getting-started/methods/multi-root',
+    'getting-started/methods/submodule',
+    'getting-started/methods/codespaces',
+    'getting-started/methods/comparison',
+  ],
+  rpi: [
+    'rpi/README',
+    'rpi/why-rpi',
+    'rpi/context-engineering',
+    'rpi/using-together',
+    'rpi/rpi-walkthrough',
+    'rpi/rpi-workflow-canvas',
+  ],
+  'hve-guide/lifecycle': [
+    'hve-guide/lifecycle/README',
+    'hve-guide/lifecycle/setup',
+    'hve-guide/lifecycle/discovery',
+    'hve-guide/lifecycle/product-definition',
+    'hve-guide/lifecycle/decomposition',
+    'hve-guide/lifecycle/sprint-planning',
+    'hve-guide/lifecycle/implementation',
+    'hve-guide/lifecycle/review',
+    'hve-guide/lifecycle/delivery',
+    'hve-guide/lifecycle/operations',
+  ],
+  'hve-guide/roles': [
+    'hve-guide/roles/README',
+    'hve-guide/roles/new-contributor',
+    'hve-guide/roles/engineer',
+    'hve-guide/roles/tech-lead',
+    'hve-guide/roles/tpm',
+    'hve-guide/roles/business-program-manager',
+    'hve-guide/roles/security-architect',
+    'hve-guide/roles/sre-operations',
+    'hve-guide/roles/data-scientist',
+    'hve-guide/roles/utility',
+    'hve-guide/roles/ux-designer',
+  ],
+  'design-thinking': [
+    'design-thinking/README',
+    'design-thinking/why-design-thinking',
+    'design-thinking/dt-coach',
+    'design-thinking/dt-learning-tutor',
+    'design-thinking/method-01-scope-conversations',
+    'design-thinking/method-02-design-research',
+    'design-thinking/method-03-input-synthesis',
+    'design-thinking/figma-export',
+    'design-thinking/method-04-brainstorming',
+    'design-thinking/method-05-user-concepts',
+    'design-thinking/method-06-lofi-prototypes',
+    'design-thinking/method-07-hifi-prototypes',
+    'design-thinking/method-08-test-validate',
+    'design-thinking/method-09-iteration-at-scale',
+    'design-thinking/dt-rpi-integration',
+    'design-thinking/tutorial-handoff-to-rpi',
+    'design-thinking/using-together',
+  ],
+  customization: [
+    'customization/README',
+    'customization/copilot-otel-metrics',
+  ],
+  templates: [
+    'templates/README',
+    'templates/skill-security-model-template',
+    'templates/user-journey-template',
+    'templates/engineering-fundamentals',
+    'templates/standards-review-output-format',
+    'templates/full-review-output-format',
+  ],
+  contributing: [
+    'contributing/README',
+    'contributing/accessibility-manual-validation',
+    'contributing/ai-artifacts-common',
+    'contributing/instructions',
+    'contributing/prompts',
+    'contributing/custom-agents',
+    'contributing/skills',
+    'contributing/copyright-headers',
+    'contributing/hooks',
+    'contributing/branch-protection',
+    'contributing/release-process',
+    'contributing/ROADMAP',
+    'contributing/evals-ci',
+    'contributing/asset-docs',
+    'contributing/validation',
+  ],
+  architecture: [
+    'architecture/README',
+    'architecture/ai-artifacts',
+    'architecture/workflows',
+    'architecture/agentic-workflows',
+    'architecture/testing',
+  ],
+  security: [
+    'security/README',
+    'security/branch-protection',
+    'security/security-model',
+    'security/dependency-pinning',
+    'security/sbom-verification',
+    'security/vex-verification',
+    'security/fuzzing',
+    'security/dangerous-workflow-detection',
+    'security/code-scanning-alert-lifecycle',
+  ],
+  'agents/backlog': [
+    'agents/backlog/README',
+    'agents/backlog/discovery',
+    'agents/backlog/triage',
+    'agents/backlog/sprint-planning',
+    'agents/backlog/task-planning',
+    'agents/backlog/execution',
+    'agents/backlog/why-backlog-management',
+    'agents/backlog/using-together',
+  ],
+  'agents/code-review': [
+    'agents/code-review/README',
+    'agents/code-review/language-skills',
+    'agents/code-review/canvas',
+  ],
+  'agents/project-planning': [
+    'agents/project-planning/README',
+    'agents/project-planning/brd-prd-builders',
+    'agents/project-planning/adr-creation',
+    'agents/project-planning/arch-diagram-builder',
+    'agents/project-planning/security-plan-creator',
+  ],
+  'agents/security': [
+    'agents/security/README',
+    'agents/security/why-security-planning',
+    'agents/security/agent-overview',
+    'agents/security/entry-modes',
+    'agents/security/phase-reference',
+    'agents/security/handoff-pipeline',
+    'agents/security/sssc-reviewer',
+    'agents/security/vex-capability',
+  ],
+  'agents/sssc-planning': [
+    'agents/sssc-planning/README',
+    'agents/sssc-planning/why-sssc-planning',
+    'agents/sssc-planning/agent-overview',
+    'agents/sssc-planning/entry-modes',
+    'agents/sssc-planning/phase-reference',
+    'agents/sssc-planning/handoff-pipeline',
+  ],
+  'agents/rai-planning': [
+    'agents/rai-planning/README',
+    'agents/rai-planning/why-rai-planning',
+    'agents/rai-planning/agent-overview',
+    'agents/rai-planning/entry-modes',
+    'agents/rai-planning/phase-reference',
+    'agents/rai-planning/handoff-pipeline',
+  ],
+};
+
+const DOC_SIDEBAR_POSITIONS = new Map(
+  Object.values(CURATED_DOC_ORDER).flatMap((docIds) =>
+    docIds.map((docId, index) => [docId, index]),
+  ),
+);
+
+// Preserve existing public tag routes without per-page publication frontmatter.
+// Directories whose pages share one tag set are grouped here.
+const DIRECTORY_TAG_OVERRIDES = {
+  'agents/accessibility': ['agents', 'accessibility'],
+  'agents/security': ['agents', 'security'],
+  'agents/sssc-planning': ['agents', 'security'],
+};
+
+// Individual tag overrides for pages with distinct tag sets.
+const DOC_TAG_OVERRIDES = {
+  'agents/code-review/README': ['agents', 'code-review', 'coding-standards'],
+  'agents/code-review/canvas': ['agents'],
+  'agents/code-review/language-skills': ['agents', 'code-review', 'skills', 'coding-standards'],
+  'agents/rai-planning/README': ['agents', 'rai-planning'],
+  'agents/rai-planning/agent-overview': ['rai-planning', 'architecture', 'reference'],
+  'agents/rai-planning/entry-modes': ['rai-planning', 'how-to'],
+  'agents/rai-planning/handoff-pipeline': ['rai-planning', 'concepts', 'handoff'],
+  'agents/rai-planning/phase-reference': ['rai-planning', 'reference', 'phases'],
+  'agents/rai-planning/why-rai-planning': ['rai-planning', 'responsible-ai', 'concepts'],
+  'planning/brds/sssc-planner-security-brd': ['security', 'supply-chain', 'planning'],
+  'planning/prds/sssc-planner': ['security', 'supply-chain', 'planning'],
+};
+
+function enrichDocForSidebar(doc) {
+  const curatedPosition = DOC_SIDEBAR_POSITIONS.get(doc.id);
+  const sidebarPosition =
+    doc.sidebarPosition !== undefined
+      ? doc.sidebarPosition
+      : curatedPosition !== undefined
+        ? curatedPosition
+        : doc.id === 'README' || doc.id.endsWith('/README')
+          ? 0
+          : undefined;
+
+  const isOverview = OVERVIEW_DOC_IDS.has(doc.id);
+  const labelOverride = isOverview ? 'Overview' : SIDEBAR_LABEL_OVERRIDES[doc.id];
+  const needsCustomProps = isOverview && !doc.frontMatter?.sidebar_custom_props?.accessibleName;
+
+  if (
+    sidebarPosition === doc.sidebarPosition &&
+    (!labelOverride || doc.frontMatter?.sidebar_label) &&
+    !needsCustomProps
+  ) {
+    return doc;
+  }
+
+  return {
+    ...doc,
+    ...(sidebarPosition !== undefined ? { sidebarPosition } : {}),
+    frontMatter: {
+      ...doc.frontMatter,
+      ...(labelOverride && !doc.frontMatter?.sidebar_label ? { sidebar_label: labelOverride } : {}),
+      ...(needsCustomProps
+        ? {
+            sidebar_custom_props: {
+              ...doc.frontMatter?.sidebar_custom_props,
+              accessibleName: `Overview: ${doc.title}`,
+            },
+          }
+        : {}),
+    },
+  };
+}
+
 const packageCards = loadPackageCards(
   path.resolve(__dirname, '../../.github/plugin/marketplace.json'),
 );
@@ -58,6 +346,38 @@ const config = {
   markdown: {
     format: 'detect',
     mermaid: true,
+    async parseFrontMatter(params) {
+      const result = await params.defaultParseFrontMatter(params);
+      const relPath = path.relative(DOCS_ROOT, params.filePath).replace(/\\/g, '/');
+      if (relPath.startsWith('..') || path.isAbsolute(relPath)) {
+        return result;
+      }
+      const docId = relPath.replace(/\.(mdx?)$/i, '');
+      const tags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
+      const explicitPaginationLabel = DOC_PAGINATION_OVERRIDES[docId];
+      const isTopLevelOverview = OVERVIEW_DOC_IDS.has(docId) && docId.split('/').length === 2;
+      const needsPaginationLabel =
+        (Boolean(explicitPaginationLabel) || isTopLevelOverview) &&
+        !result.frontMatter.pagination_label;
+      if (!tags && !needsPaginationLabel) {
+        return result;
+      }
+      const frontMatter = { ...result.frontMatter };
+      if (tags && !frontMatter.tags) {
+        frontMatter.tags = tags;
+      }
+      if (needsPaginationLabel) {
+        if (explicitPaginationLabel) {
+          frontMatter.pagination_label = explicitPaginationLabel;
+        } else {
+          const h1Match = params.fileContent.match(/^#\s+(.+)$/m);
+          if (h1Match) {
+            frontMatter.pagination_label = h1Match[1].trim();
+          }
+        }
+      }
+      return { ...result, frontMatter };
+    },
     hooks: {
       onBrokenMarkdownLinks: 'throw',
     },
@@ -84,6 +404,12 @@ const config = {
             '**/__tests__/**',
           ],
           sidebarPath: './sidebars.js',
+          async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
+            return defaultSidebarItemsGenerator({
+              ...args,
+              docs: args.docs.map(enrichDocForSidebar),
+            });
+          },
           showLastUpdateTime: true,
           showLastUpdateAuthor: true,
           editUrl: ({ docPath }) =>

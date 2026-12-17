@@ -1,20 +1,4 @@
----
-title: GitHub Codespaces Installation
-description: Set up HVE Core in GitHub Codespaces with committed plugin defaults or a cloned copy
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - codespaces
-  - installation
-  - github copilot
-  - postCreateCommand
-  - cloud development
-  - copilot settings
-  - plugins
-estimated_reading_time: 8
----
+# GitHub Codespaces Installation
 
 GitHub Codespaces runs your repository in a cloud container with no access to your local file system, so setups that depend on a peer directory or a host bind mount do not work there. Start by committing `.github/copilot/settings.json` with the HVE Core plugin defaults. That needs no clone, and Copilot offers HVE Core to everyone who opens the repository in a codespace. If you need a pinned or customized copy, use the [clone option](#clone-option) instead.
 

@@ -1,20 +1,4 @@
----
-title: GitHub Actions Workflows
-description: Modular CI/CD workflow architecture for validation, security scanning, and automated maintenance
-author: HVE Core Team
-ms.date: 2026-12-16
-ms.topic: reference
-keywords:
-  - github actions
-  - ci/cd
-  - workflows
-  - security scanning
-  - automation
-  - reusable workflows
-  - validation
-  - security
-estimated_reading_time: 25
----
+# GitHub Actions Workflows
 
 This directory contains GitHub Actions workflows for continuous integration, security scanning, and automated maintenance of the `hve-core` repository.
 
@@ -108,10 +92,6 @@ or `github.sha` in full mode.
 Full mode runs each owning validation across its complete scope instead of
 skipping it:
 
-* ms.date freshness checks every markdown file but reports stale files as an
-  advisory warning for the aggregate's changed-files caller, because staleness
-  accrues with time rather than with the change. The weekly repository-wide run
-  stays blocking.
 * Gitleaks scans every commit reachable from the checked-out commit instead of
   every fetched ref, keeping its default history and diff filters and adding
   first-parent merge patches.
@@ -222,8 +202,8 @@ without requiring an Azure subscription (`allow-no-subscriptions: true`).
 ### Release Channel Contract
 
 The reviewed branch ladder is `main` to `release/prerelease` to
-`release/stable`. Each hop has two review boundaries: a promotion pull request
-and a release-please managed pull request. Promotion preparation writes exact
+`release/stable`. Each hop requires a promotion pull request and a
+release-please managed pull request. Promotion preparation writes exact
 release intent but creates no tag or release.
 
 After release-please opens the managed pull request, `sync-release-pr`
@@ -283,7 +263,7 @@ Actions `workflow/v1`, the `push` event, a GitHub-hosted runner, the expected
 external parameters, one resolved source dependency, and the expected builder
 identity.
 
-`extension-marketplace-publish.yml` has four jobs: `validate-inputs`, `verify`,
+`extension-marketplace-publish.yml` defines `validate-inputs`, `verify`,
 `prepare-publisher`, and `publish`. Input validation resolves immutable release
 and protected-main commits plus the committed publisher toolchain digest before
 Marketplace environment activation. Verification downloads the one VSIX and checks
@@ -643,17 +623,17 @@ cannot start or continue a sweep.
 
 ### Validation Workflows
 
-| Workflow                     | Tool                     | Purpose                              | Key Inputs                                                                                                                        | Artifacts                      |
-|------------------------------|--------------------------|--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
-| `spell-check.yml`            | cspell                   | Validate spelling across all files   | `soft-fail` (false)                                                                                                               | spell-check-results            |
-| `markdown-lint.yml`          | markdownlint-cli         | Enforce markdown standards           | `soft-fail` (false)                                                                                                               | markdown-lint-results          |
-| `table-format.yml`           | markdown-table-formatter | Verify table formatting (check-only) | `soft-fail` (false)                                                                                                               | table-format-results           |
-| `typescript-check.yml`       | tsc (`npm run lint:ts`)  | Type-check TypeScript sources        | `soft-fail` (false)                                                                                                               | typescript-check-results       |
-| `ps-script-analyzer.yml`     | PSScriptAnalyzer         | PowerShell static analysis           | `soft-fail` (false), `changed-files-only` (true)                                                                                  | psscriptanalyzer-results       |
-| `frontmatter-validation.yml` | Custom PS script         | YAML frontmatter validation          | `soft-fail` (false), `changed-files-only` (true), `skip-footer-validation` (false), `warnings-as-errors` (true)                   | frontmatter-validation-results |
-| `skill-validation.yml`       | Custom PS script         | Skill directory structure validation | `soft-fail` (false), `changed-files-only` (true)                                                                                  | skill-validation-results       |
-| `link-lang-check.yml`        | Custom PS script         | Detect language-specific URLs        | `soft-fail` (false)                                                                                                               | link-lang-check-results        |
-| `markdown-link-check.yml`    | markdown-link-check      | Validate internal and external links | `soft-fail` (false), `changed-files-only` (true, external links only), `external-links-as-warnings` (false), `throttle-limit` (8) | markdown-link-check-results    |
+| Workflow                     | Tool                     | Purpose                                                        | Key Inputs                                                                                                                        | Artifacts                      |
+|------------------------------|--------------------------|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
+| `spell-check.yml`            | cspell                   | Validate spelling across all files                             | `soft-fail` (false)                                                                                                               | spell-check-results            |
+| `markdown-lint.yml`          | markdownlint-cli         | Enforce markdown standards                                     | `soft-fail` (false)                                                                                                               | markdown-lint-results          |
+| `table-format.yml`           | markdown-table-formatter | Verify table formatting (check-only)                           | `soft-fail` (false)                                                                                                               | table-format-results           |
+| `typescript-check.yml`       | tsc (`npm run lint:ts`)  | Type-check TypeScript sources                                  | `soft-fail` (false)                                                                                                               | typescript-check-results       |
+| `ps-script-analyzer.yml`     | PSScriptAnalyzer         | PowerShell static analysis                                     | `soft-fail` (false), `changed-files-only` (true)                                                                                  | psscriptanalyzer-results       |
+| `frontmatter-validation.yml` | Custom PS script         | Typed-artifact YAML frontmatter and Markdown footer validation | `soft-fail` (false), `changed-files-only` (true), `skip-footer-validation` (false), `warnings-as-errors` (true)                   | frontmatter-validation-results |
+| `skill-validation.yml`       | Custom PS script         | Skill directory structure validation                           | `soft-fail` (false), `changed-files-only` (true)                                                                                  | skill-validation-results       |
+| `link-lang-check.yml`        | Custom PS script         | Detect language-specific URLs                                  | `soft-fail` (false)                                                                                                               | link-lang-check-results        |
+| `markdown-link-check.yml`    | markdown-link-check      | Validate internal and external links                           | `soft-fail` (false), `changed-files-only` (true, external links only), `external-links-as-warnings` (false), `throttle-limit` (8) | markdown-link-check-results    |
 
 Parenthesized values are the defaults declared by each reusable workflow, not the values its callers pass. `pr-validation.yml` sets `soft-fail: false` and `external-links-as-warnings: true`, so internal failures block while external findings remain advisory. `weekly-validation.yml` sets `soft-fail: true` and `changed-files-only: false` for an advisory full-repository sweep.
 
@@ -671,7 +651,7 @@ jobs:
 
 ## Workflow Result Publishing Strategy
 
-Each modular workflow implements comprehensive 4-channel result publishing:
+Each modular workflow publishes results across these channels:
 
 1. PR Annotations: Warnings/errors appear on Files Changed tab
 2. Artifacts: Raw output files retained for 30 days
@@ -706,11 +686,11 @@ All workflows in this repository follow security best practices:
 
 ### Coverage Uploads
 
-The five coverage-producing test jobs across `pytest-tests.yml`, `node-tests.yml`,
+Coverage-producing test jobs across `pytest-tests.yml`, `node-tests.yml`,
 `docusaurus-tests.yml`, and `pester-tests.yml` (separate unit and integration
 jobs) run with `contents: read` and no OIDC permission. Each job uploads its
 coverage artifact and hands off to a dedicated upload job that holds
-`id-token: write`. Those five isolated upload jobs check out with
+`id-token: write`. Those isolated upload jobs check out with
 `persist-credentials: false`, download the artifact, and invoke Codecov without
 installing dependencies, restoring caches, or executing project code. Callers
 (`pr-validation.yml` and `weekly-validation.yml`) grant `id-token: write` only on
@@ -755,7 +735,7 @@ Features:
 * Languages: `actions` (GitHub Actions workflows), `python` (Python scripts), and `javascript-typescript` (VS Code extension source)
 * Generated slides: the `analyze-generated-slides` job scans the delivered `docs/slides/*.html` decks, including the inlined and bundler-patched reveal.js, with `.github/codeql/generated-slides.yml` under category `/language:javascript-typescript/generated-slides`. The authored-source categories keep ignoring those generated files, so third-party findings stay separate from the authored-source baseline
 * Queries: security-extended and security-and-quality query suites
-* Coverage: Detects SQL injection, XSS, command injection, path traversal, and 200+ other vulnerabilities
+* Coverage: Detects SQL injection, XSS, command injection, path traversal, and other security vulnerabilities
 * Not analyzed: CodeQL does not analyze Markdown, generic YAML, PowerShell, shell, or PPTX content; markdownlint, the workflow validator, PSScriptAnalyzer, shellcheck, and the dependency and workflow security lints cover those formats
 * Integration: Results appear in Security > Code Scanning tab
 * Threshold gate: after each analysis uploads its SARIF, `scripts/security/Test-CodeQLSarifThreshold.ps1` fails the job on any result with `security-severity` of 4.0 or higher, or any error- or warning-level result from a rule without a security severity. Because the gate runs inside the job, it also blocks merge-queue groups, which ruleset code-scanning protection does not cover.
@@ -821,7 +801,7 @@ The gate runs in every mode and fails on any unpinned dependency that no tracked
 Inputs:
 
 * `threshold` (number, default: 100): Compliance percentage reported in `is-compliant`; it does not gate
-* `dependency-types` (string, default: all nine types): Types to validate (`github-actions,npm,pip,workflow-npm-commands,shell-downloads,setup-action-versions,python-tool-runs,container-images,install-hints`)
+* `dependency-types` (string, default: all supported types): Types to validate (`github-actions,npm,pip,workflow-npm-commands,shell-downloads,setup-action-versions,python-tool-runs,container-images,install-hints`)
 * `soft-fail` (boolean, default: false): Report the gate result without failing the job
 * `upload-sarif` (boolean, default: false): Upload to Security tab
 * `upload-artifact` (boolean, default: true): Upload JSON results
@@ -837,7 +817,9 @@ Outputs:
 
 #### SARIF-gated scans
 
-Each of these reusable workflows runs one scanner to SARIF, uploads it to code scanning under its own category (skipped for fork pull requests, which never receive `security-events: write`), and then runs `Test-CodeQLSarifThreshold.ps1 -Threshold All`. Every finding fails unless a tracked exception excuses it, and a stale or malformed exception also fails. None takes inputs. `npm run validate:local` runs the first three through the same gate with `scripts/security/Invoke-ScannerGate.ps1`.
+Each of these reusable workflows runs one scanner to SARIF, uploads it to code scanning under its own category (skipped for fork pull requests, which never receive `security-events: write`), and then runs `Test-CodeQLSarifThreshold.ps1 -Threshold All`.
+Every finding fails unless a tracked exception excuses it, and a stale or malformed exception also fails.
+None takes inputs. `npm run validate:local` runs `workflow-validation-scan.yml`, `tool-version-consistency-scan.yml`, and `dependency-pinning-scan.yml` through the same gate with `scripts/security/Invoke-ScannerGate.ps1`.
 
 | Workflow                            | Scanner                                                                          | SARIF category             |
 |-------------------------------------|----------------------------------------------------------------------------------|----------------------------|
@@ -846,7 +828,7 @@ Each of these reusable workflows runs one scanner to SARIF, uploads it to code s
 | `zizmor-scan.yml`                   | Manifest-pinned zizmor, `pedantic` persona, `--no-ignores`                       | `zizmor`                   |
 | `action-pin-provenance-scan.yml`    | `Test-ActionPinProvenance.ps1` against upstream tags and default branches        | `action-pin-provenance`    |
 
-`zizmor-scan.yml` also runs on pushes to `main` that touch workflows, actions, `dependabot.yml`, the exception register, or the tool manifest, and weekly, so its alerts stay current on `main`. The other three run only from `pr-validation.yml` (pull requests, merge-queue groups, and manual runs), so `main` has no analysis for them; the weekly exception status reports their exceptions as not observed.
+`zizmor-scan.yml` also runs on pushes to `main` that touch workflows, actions, `dependabot.yml`, the exception register, or the tool manifest, and weekly, so its alerts stay current on `main`. The remaining scanners in this table run only from `pr-validation.yml` (pull requests, merge-queue groups, and manual runs), so `main` has no analysis for them, and the weekly exception status reports their exceptions as not observed.
 
 #### `action-version-consistency-scan.yml`
 
@@ -1217,7 +1199,7 @@ This lint error appears in VS Code but workflows run correctly on GitHub. The ed
 
 ### Outputs not available in downstream jobs
 
-Ensure outputs are defined at three levels:
+Ensure outputs are defined at each required level:
 
 1. Step outputs: `echo "key=value" >> $GITHUB_OUTPUT`
 2. Job outputs: `outputs.key: ${{ steps.step-id.outputs.key }}`

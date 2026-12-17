@@ -1,17 +1,4 @@
----
-title: Discovery Workflow
-description: Discover and categorize work items across Azure DevOps, GitHub, and Jira through user-centric, artifact-driven, and search-based paths
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: tutorial
-keywords:
-  - backlog management
-  - work item discovery
-  - issue discovery
-  - github copilot
-estimated_reading_time: 5
-sidebar_position: 2
----
+# Discovery Workflow
 
 The Discovery workflow finds and categorizes work from multiple sources, producing structured analysis files that feed triage and planning. It is read-only: discovery never creates or modifies an item.
 
@@ -28,7 +15,7 @@ Run it with `/backlog-plan discover`.
 ## What It Does
 
 1. Resolves the backing tracker and runs its preflight
-2. Identifies items through one of three discovery paths
+2. Identifies items through the selected discovery path
 3. Retrieves full item metadata using the platform's field vocabulary
 4. Categorizes items by type, area, and current state
 5. Produces structured analysis files with summaries and recommendations
@@ -52,7 +39,7 @@ flowchart TD
     Output --> Hand[Handoff to Triage]
 ```
 
-## The Three Discovery Paths
+## Discovery Paths
 
 ### User-Centric Discovery
 
@@ -68,7 +55,7 @@ Queries the tracker using criteria you define: types, states, areas, keywords, o
 
 ## Platform Differences
 
-The three paths are identical everywhere. The query surface underneath differs.
+The discovery paths are identical everywhere. The query surface underneath differs.
 
 | Aspect                 | Azure DevOps                       | GitHub                      | Jira                                                 |
 |------------------------|------------------------------------|-----------------------------|------------------------------------------------------|
@@ -84,7 +71,7 @@ The three paths are identical everywhere. The query surface underneath differs.
 
 Discovery writes to the tracking root for the resolved platform: `.copilot-tracking/workitems/` for Azure DevOps, `.copilot-tracking/github-issues/` for GitHub, `.copilot-tracking/jira-issues/` for Jira.
 
-Two of the four file names are platform bindings rather than fixed names. Resolve them from the Platform Binding Resolution table in the `backlog-management` skill before reading or writing:
+The analysis and plan file names are platform bindings rather than fixed names. Resolve them from the Platform Binding Resolution table in the `backlog-management` skill before reading or writing:
 
 | File             | Azure DevOps           | GitHub              | Jira                |
 |------------------|------------------------|---------------------|---------------------|

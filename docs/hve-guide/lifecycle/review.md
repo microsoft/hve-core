@@ -1,18 +1,4 @@
----
-title: "Stage 7: Review"
-description: Validate implementations through code review, PR management, and quality assessment
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - review
-  - pull request
-  - code review
-  - quality
-estimated_reading_time: 6
----
+# Stage 7: Review
 
 ## Overview
 

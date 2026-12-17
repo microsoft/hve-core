@@ -1,22 +1,7 @@
----
-title: Supply Chain Skill Security Model
-description: STRIDE threat model for the supply-chain skill runtime (scripts/vex_gate.py) organized by assets, adversaries, and trust buckets (untrusted detection-issue body parsing, OpenVEX document parsing, gate decision with adjacent workflow-owned fetch) with in-code mitigations and acknowledged enterprise readiness gaps
-author: microsoft/hve-core
-ms.date: 2026-12-13
-ms.topic: reference
-estimated_reading_time: 7
-keywords:
-  - security
-  - STRIDE
-  - supply-chain
-  - vex
-  - openvex
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Supply Chain Skill Security Model
 
-This document records the STRIDE threat model for the `supply-chain` skill's executable runtime, `scripts/vex_gate.py`. The model is organized by trust bucket: untrusted detection-issue body parsing (B1), OpenVEX document parsing (B2), and the gate decision with its adjacent workflow-owned fetch (B3). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
+This document records the STRIDE threat model for the `supply-chain` skill's executable runtime, `scripts/vex_gate.py`. The model is organized by trust bucket: untrusted detection-issue body parsing (B1), OpenVEX document parsing (B2), and the gate decision with its adjacent workflow-owned fetch (B3). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
 All other files in the `supply-chain` skill (`SKILL.md`, `references/`, `assets/`) are non-executable markdown, JSON schemas, and YAML templates. `scripts/vex_gate.py` is a deterministic gate: it reads a detection-issue body from **stdin**, reads an OpenVEX JSON document from a **local path** passed as its first argument, decides whether automated VEX drafting should proceed, and returns an exit code (`0` proceed, `1` skip, or `2` when the path argument is missing). It handles no credentials, opens no network connection, spawns no subprocess, writes no files, and parses JSON with `json.loads` (never `pickle` or a YAML object loader). The upstream fetch of the issue body, the OpenVEX document, and this gate script itself — and the `GH_TOKEN` those calls use — is a separate, workflow-owned step (`gh issue view` and `gh api`) governed by read-only `contents` / `issues` permissions.
 
@@ -34,7 +19,7 @@ The `supply-chain` skill's highest-risk executable behavior is **parsing an exte
 | Trust buckets      | B1 detection-issue body parsing, B2 OpenVEX document parsing, B3 gate decision + adjacent workflow fetch                                            |
 | Credentials        | None handled or persisted (upstream `GH_TOKEN` is workflow-owned)                                                                                   |
 | Network egress     | None (upstream `gh api` / `gh issue view` fetch is workflow-owned)                                                                                  |
-| Open residual gaps | 2 (Tamper-Low gate-suppression; DoS-Low forced-proceed AI-credit consumption)                                                                       |
+| Open residual gaps | Highest residual severity: Low (Tamper-Low, DoS-Low). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)                                   |
 
 ## Contents
 

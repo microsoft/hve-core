@@ -1,27 +1,4 @@
----
-title: Language Skills
-description: How the Code Review standards perspective selects repository instructions and skills as review criteria, and how to author your own standards skill
-sidebar_position: 2
-sidebar_label: Language Skills
-keywords:
-  - skills
-  - language skills
-  - coding standards
-  - instructions
-  - criteria provenance
-  - python
-  - enterprise
-  - custom skills
-tags:
-  - agents
-  - code-review
-  - skills
-  - coding-standards
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-estimated_reading_time: 8
----
+# Language Skills
 
 The standards perspective of [Code Review](README.md) checks a change against your project's own conventions. Its criteria come from the repository instructions that apply to the changed files and from the skills that match the changed languages, frameworks, or file types. Each finding cites the instruction or skill behind it, so you can trace a finding back to the rule that produced it. To extend coverage, add an instruction file or a skill; the review workflow stays the same.
 
@@ -83,7 +60,7 @@ Origin comes from each skill's source label or location. The perspective doesn't
 
 HVE Core retired its generic language coding-standard instructions (Bash, Bicep,
 C#, PowerShell, Python, Rust, Terraform, and TypeScript) because modern models
-already cover general language idioms. Instead, HVE Core ships eight focused
+already cover general language idioms. Instead, HVE Core ships focused
 workflow and governance instructions (`copilot-tracking`,
 `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`,
 `writing-style`, `telemetry-overlay`, and `vex-standards`), while each

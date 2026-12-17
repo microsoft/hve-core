@@ -1,13 +1,4 @@
----
-title: "Method 3: Input Synthesis"
-description: "Transform raw research data into structured insights, themes, and problem statements that frame the transition from understanding to ideation."
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-03, input-synthesis]
-estimated_reading_time: 5
----
+# Method 3: Input Synthesis
 
 ## What This Method Does
 
@@ -27,13 +18,13 @@ Synthesis bridges the gap between research and ideation. Without it, teams eithe
 Method 3 is the **exit point of the Problem Space**. It concludes the understanding phase (Methods 1 through 3) and prepares the team for the transition into the Solution Space (Methods 4 through 6). The quality of synthesis directly determines whether brainstorming produces targeted solutions or scattered ideas.
 
 > [!IMPORTANT]
-> The Problem-to-Solution transition is one of three critical space boundaries in the nine-method sequence. Crossing this boundary with weak synthesis leads to unfocused ideation and fragmented solutions.
+> The Problem-to-Solution transition is a critical space boundary in the Design Thinking sequence. Crossing this boundary with weak synthesis leads to unfocused ideation and fragmented solutions.
 
 ## Key Activities
 
 * Pattern recognition: Group related research findings into clusters based on behavioral similarity, environmental context, or user need. Look for patterns that appear across multiple users and settings, not isolated incidents.
 * Theme development: Progress from individual insights to evidence-backed themes. Each theme follows the chain: insight (what you observed) connects to evidence (specific observations supporting it), which forms a theme (the broader pattern), which suggests a direction (where solutions should look).
-* Five-dimension validation: Assess synthesis quality across research fidelity, stakeholder completeness, pattern robustness, actionability, and team alignment. Each dimension gets a rating to identify weak areas before proceeding.
+* Multi-dimension validation: Assess synthesis quality across research fidelity, stakeholder completeness, pattern robustness, actionability, and team alignment. Each dimension gets a rating to identify weak areas before proceeding.
 * Problem statement articulation: Frame the core problem in terms of user needs, observed behaviors, and validated constraints. A strong problem statement guides brainstorming without prescribing solutions.
 * Red flag detection: Watch for synthesis that ignores contradictory evidence, represents a single stakeholder view, lacks grounding in observed behavior, produces vague directions, or skips over environmental constraints.
 
@@ -59,7 +50,7 @@ During synthesis:
 ## Expected Outputs
 
 * Insight clusters organized by theme with supporting evidence
-* Validated themes rated across the five dimensions (research fidelity, stakeholder completeness, pattern robustness, actionability, team alignment)
+* Validated themes rated across the synthesis dimensions (research fidelity, stakeholder completeness, pattern robustness, actionability, team alignment)
 * Problem statement framing user needs, behaviors, and constraints
 * Contradictions and tensions documented for brainstorming consideration
 * Transition readiness assessment for entering the Solution Space

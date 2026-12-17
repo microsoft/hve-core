@@ -1,25 +1,4 @@
----
-title: Code Review Canvas
-description: Follow a code review in a canvas beside the chat, see why the change was made and what it touches, assess findings, and send the agent your questions
-sidebar_position: 3
-sidebar_label: Canvas
-author: Microsoft
-ms.date: 2026-11-17
-ms.topic: how-to
-keywords:
-  - code review canvas
-  - code review
-  - canvas
-  - copilot canvases
-  - coverage board
-  - change map
-  - why these changes
-  - findings
-  - review and send
-tags:
-  - agents
-estimated_reading_time: 8
----
+# Code Review Canvas
 
 The Code Review canvas shows one review in a panel beside the chat: what changed and why, how the changed parts connect, which areas each perspective has covered, the findings, and the pull request discussion. You can ask for an explanation, dispute a finding, or draft a comment, and the agent reads each item back so you can see how it understood you. The canvas uses the same layout, colors, and controls as the [RPI Workflow canvas](../../rpi/rpi-workflow-canvas).
 
@@ -66,7 +45,7 @@ Review is where you understand and assess the change. From top to bottom it show
 
 #### Coverage Board
 
-The board has three lanes, **Needs review**, **In progress**, and **Reviewed**, and each lane shows one card. Needs review shows the next area, In progress shows the area the agent is working on or else one whose work has stopped, and Reviewed shows the area you selected or else the last one. Areas whose required work is blocked, unavailable, skipped, or stale stay in In progress with their status words and a red edge.
+The board has lanes for **Needs review**, **In progress**, and **Reviewed**, and each lane shows one card. Needs review shows the next area, In progress shows the area the agent is working on or else one whose work has stopped, and Reviewed shows the area you selected or else the last one. Areas whose required work is blocked, unavailable, skipped, or stale stay in In progress with their status words and a red edge.
 
 The board stays pinned under the context bar while you scroll Review, and its collapse button shrinks it to its title. On panels 560 pixels tall or less, it scrolls with the page instead.
 
@@ -74,7 +53,7 @@ When a lane holds more areas, select its title to list all of them over the page
 
 #### Review Flow
 
-The review flow shows how the review runs across five numbered steps, prioritizing functional review by default while keeping non-functional vectors opt-in:
+The review flow shows how the review runs across numbered steps, prioritizing functional review by default while keeping non-functional vectors opt-in:
 
 | Step       | Who acts                                                          | What it shows                                                                               |
 |------------|-------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
@@ -102,7 +81,7 @@ Select a reason to narrow the files, findings, and change map to it, and select 
 
 #### Change Map
 
-The change map shows the parts the change touches and how they connect. Its three views share one layout, so no part moves when you switch:
+The change map shows the parts the change touches and how they connect. Its views share one layout, so no part moves when you switch:
 
 | View              | What it shows                                             |
 |-------------------|-----------------------------------------------------------|

@@ -1,24 +1,13 @@
----
-title: Security Planner (Moved)
-description: This page has moved to the Security Planning documentation
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-11-03
-ms.topic: tutorial
-keywords:
-  - security planner
-  - security planning
-  - project planning
----
+# Security Planner (Moved)
 
 This page has moved. The former Security Plan Creator agent is now the **Security Planner**, documented under the Security agents section.
 
 > [!IMPORTANT]
-> The Security Planner uses a six-phase conversational workflow and a seven-bucket operational analysis overlay. It stores state under `.copilot-tracking/security-plans/{project-slug}/` and recommends an RAI Planner follow-up when AI/ML components are detected.
+> The Security Planner uses a phased conversational workflow and an operational bucket analysis overlay. It stores state under `.copilot-tracking/security-plans/{project-slug}/` and recommends an RAI Planner follow-up when AI/ML components are detected.
 
 ## Where to Go
 
-* [Security Planning](../security/README.md): Overview, six-phase workflow, operational buckets, and invocation details.
+* [Security Planning](../security/README.md): Overview, planning workflow, operational buckets, and invocation details.
 * [Entry Modes](../security/entry-modes): From-PRD and capture entry modes.
 * [Phase Reference](../security/phase-reference): Phase-by-phase inputs, outputs, and state transitions.
 * [Handoff Pipeline](../security/handoff-pipeline): Backlog generation and RAI Planner recommendation.

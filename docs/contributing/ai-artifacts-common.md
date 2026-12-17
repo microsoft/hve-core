@@ -1,15 +1,4 @@
----
-title: 'AI Artifacts Common Standards'
-description: 'Common standards and quality gates for all AI artifact contributions to hve-core'
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - contributing
-  - ai artifacts
-  - standards
----
+# AI Artifacts Common Standards
 
 This document defines shared standards, conventions, and quality gates that apply to **all** AI artifact contributions to hve-core (agents, instructions, and skills). HVE Core no longer accepts prompt files; a reusable slash command is contributed as a user-invocable skill, as [Contributing Slash Commands](prompts.md) explains.
 

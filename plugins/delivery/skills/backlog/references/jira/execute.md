@@ -20,12 +20,12 @@ Read-only dispatches supply bounded JQL queries instead of mutations and return 
 
 ## Constrained Terminal Invocation Shape
 
-Every terminal command MUST match ONE exact shape: `python scripts/jira/scripts/jira.py` (resolved to the skill's bundled CLI), followed by **exactly one** of the eight allowlisted subcommands — `search`, `get`, `create`, `update`, `transition`, `comment`, `comments`, or `fields` — plus that subcommand's arguments (including `--confirm` for authorized live mutations).
+Every terminal command MUST match ONE exact shape: `python scripts/jira/scripts/jira.py` (resolved to the skill's bundled CLI), followed by **exactly one** allowlisted subcommand (`search`, `get`, `create`, `update`, `transition`, `comment`, `comments`, or `fields`), plus that subcommand's arguments (including `--confirm` for authorized live mutations).
 
 **Reject and stop** on ANY command that violates these bounds:
 
 * A first token other than the resolved `scripts/jira/scripts/jira.py` invocation (no direct `curl`, custom HTTP clients, or alternate scripts).
-* Any subcommand outside the eight allowlisted commands.
+* Any subcommand outside the allowlisted commands.
 * Shell pipes, redirections, command substitutions, background execution, chaining (`;`, `&&`, `||`), or wrapper commands (`sh`, `bash`, `env`, `sudo`).
 * Any attempt to set, export, or echo credential variables inline on the command.
 
@@ -45,7 +45,7 @@ Read `references/jira/platform.md` (and `references/jira/jql-reference.md` for J
 5. **Dry-run preview & resumable checkpoints:**
    * For dry runs, validate everything, render exact payloads to `handoff-dryrun.md`, and run zero mutating CLI subcommands.
    * For live runs, rebuild `{{TEMP-N}}` mappings strictly from successful live Create entries in `handoff-logs.md`, execute in Operation Contract order, and append each operation's reference ID, action, and returned issue key to `handoff-logs.md` before starting the next.
-6. **Re-sanitize executor-authored text:** Re-run all six Content Sanitization Guards from `SKILL.md` on any text composed during execution. Never write `.copilot-tracking/` paths into Jira fields or comments.
+6. **Re-sanitize executor-authored text:** Re-run every Content Sanitization Guard from `SKILL.md` on any text composed during execution. Never write `.copilot-tracking/` paths into Jira fields or comments.
 
 ## Constraints & Stop Rules
 

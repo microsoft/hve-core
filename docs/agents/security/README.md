@@ -1,27 +1,6 @@
----
-title: Security Planning
-description: Automated security analysis agent that guides teams through threat modeling, standards mapping, and backlog generation using a structured six-phase workflow
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Security Planning"
-keywords:
-  - security planning
-  - threat modeling
-  - STRIDE
-  - OWASP
-  - security backlog
-  - standards mapping
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: concept
-estimated_reading_time: 8
----
+# Security Planning
 
-The Security Planner agent walks your team through a structured six-phase security analysis. It starts with project scoping, classifies components into operational buckets, maps relevant standards, performs STRIDE-based threat modeling, generates prioritized backlog items, and recommends a Responsible AI assessment when AI/ML components are detected.
+The Security Planner agent walks your team through a structured security analysis. It starts with project scoping, classifies components into operational buckets, maps relevant standards, performs STRIDE-based threat modeling, generates prioritized backlog items, and recommends a Responsible AI assessment when AI/ML components are detected.
 
 > The goal is not to replace security expertise. It is to make sure the right questions get asked, the right standards get referenced, and the resulting work items land in your backlog with enough context to act on.
 
@@ -29,7 +8,7 @@ The Security Planner agent walks your team through a structured six-phase securi
 
 | Benefit                             | Description                                                                                                                   |
 |-------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| 🛡️ Consistent coverage              | Every project gets the same structured analysis across seven operational buckets, so nothing falls through the cracks         |
+| 🛡️ Consistent coverage              | Every project gets the same structured analysis across operational buckets, so nothing falls through the cracks               |
 | 🔍 Standards-backed threat modeling | Threats are mapped to OWASP Top 10, NIST 800-53, and CIS Benchmarks rather than ad-hoc checklists                             |
 | ⚡ Actionable output                | The final phase produces backlog items with acceptance criteria, autonomy tiers, and direct links to the threats they address |
 
@@ -40,7 +19,7 @@ The Security Planner agent walks your team through a structured six-phase securi
 
 ```mermaid
 flowchart LR
-  accTitle: Security Planning Six-Phase Workflow
+  accTitle: Security Planning Workflow
   accDescr: Security planning moves from project scoping through bucket analysis, standards mapping, security modeling, backlog generation, and review handoff, with an optional RAI path for AI systems.
   subgraph Scoping
     A["Phase 1<br/>Project Scoping"]
@@ -61,7 +40,7 @@ flowchart LR
   F -.->|"AI/ML detected"| G["RAI Planner<br/>(recommended)"]
 ```
 
-## The Six Phases
+## Planning Workflow
 
 ### Phase 1: Project Scoping
 
@@ -69,7 +48,7 @@ Captures the project's purpose, technology stack, deployment model, data classif
 
 ### Phase 2: Bucket Analysis
 
-Classifies the application into seven operational buckets: infrastructure, DevOps/platform-ops, build, messaging, data, web/UI/reporting, and identity/auth. A cross-cutting "GS" overlay captures concerns that span multiple buckets.
+Classifies the application into operational buckets: infrastructure, DevOps/platform-ops, build, messaging, data, web/UI/reporting, and identity/auth. A cross-cutting "GS" overlay captures concerns that span multiple buckets.
 
 ### Phase 3: Standards Mapping
 
@@ -81,7 +60,7 @@ Performs STRIDE-based threat modeling per bucket, generating threats in `T-{BUCK
 
 ### Phase 5: Backlog Generation
 
-Produces work items for Azure DevOps (`WI-SEC-{NNN}`) or GitHub Issues (`{{SEC-TEMP-N}}`), each linked to the threats and standards that motivated it. Items are assigned one of three autonomy tiers that control how much human review is required.
+Produces work items for Azure DevOps (`WI-SEC-{NNN}`) or GitHub Issues (`{{SEC-TEMP-N}}`), each linked to the threats and standards that motivated it. Items are assigned an autonomy tier that controls how much human review is required.
 
 ### Phase 6: Review and Handoff
 
@@ -99,7 +78,7 @@ Work items generated in Phase 5 are assigned an autonomy tier that controls how 
 
 ## Entry Modes
 
-The Security Planner supports two entry modes. Select the Security Planner agent and describe your starting point; the agent resolves the mode from your request and any artifacts you supply.
+The Security Planner supports From-PRD and Capture entry modes. Select the Security Planner agent and describe your starting point. The agent resolves the mode from your request and any artifacts you supply.
 
 | Mode     | How to start                                      | Starting point                                              |
 |----------|---------------------------------------------------|-------------------------------------------------------------|

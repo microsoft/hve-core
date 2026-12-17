@@ -1,18 +1,6 @@
----
-title: UX Designer
-description: Design Thinking coaching, user research, and prototyping workflows for UX Designers
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - ux designer
-  - design thinking
-  - prototyping
-  - user research
-estimated_reading_time: 10
----
+# UX Designer
 
-HVE Core provides consolidated skills tailored to UX design workflows: `/design-thinking` for the nine-method Design Thinking progression, `/ux-design` for focused UX coaching moments and evidence-labelled artifacts, and `/accessibility` for inclusion and conformance planning.
+HVE Core provides consolidated skills tailored to UX design workflows: `/design-thinking` for Design Thinking methods, `/ux-design` for focused UX coaching moments and evidence-labelled artifacts, and `/accessibility` for inclusion and conformance planning.
 
 ## Recommended Installation
 
@@ -23,8 +11,8 @@ HVE Core provides consolidated skills tailored to UX design workflows: `/design-
 
 ## What HVE Core Does for You
 
-1. Coaches teams through all nine Design Thinking methods from scope conversations to iteration at scale with `/design-thinking mode=coach`
-2. Teaches the nine-module Design Thinking curriculum with `/design-thinking mode=learn`
+1. Coaches teams through Design Thinking methods from scope conversations to iteration at scale with `/design-thinking mode=coach`
+2. Teaches the Design Thinking curriculum with `/design-thinking mode=learn`
 3. Exports Design Thinking artifacts to FigJam or Figma Design with `/design-thinking mode=export` and hands off validated outputs to RPI with `/design-thinking mode=rpi-handoff`
 4. Coaches focused UX moments (problem framing, design critique, stakeholder advocacy) and builds evidence-labelled UX artifacts (user needs, journeys, surface structure, concept-stage inclusion, engineering handoff) with `/ux-design`
 5. Plans and verifies accessibility across WCAG 2.2, ARIA APG, COGA, Section 508, and EN 301 549 with `/accessibility`
@@ -42,7 +30,7 @@ HVE Core provides consolidated skills tailored to UX design workflows: `/design-
 
 ## Stage Walkthrough
 
-1. Discovery. Start with `/design-thinking mode=coach` to run scope conversations (Method 1), design research (Method 2), and input synthesis (Method 3), or use `/ux-design mode=artifact op=frame-needs` for focused user-needs framing outside the nine-method progression.
+1. Discovery. Start with `/design-thinking mode=coach` to run scope conversations (Method 1), design research (Method 2), and input synthesis (Method 3), or use `/ux-design mode=artifact op=frame-needs` for focused user-needs framing outside the Design Thinking method progression.
 2. Design. Continue with `/design-thinking mode=coach` for brainstorming (Method 4) and user concepts (Method 5), or use `/ux-design mode=artifact op=sketch-structure` and `op=decide-inclusion`.
 3. Prototype. Build lo-fi prototypes (Method 6) with `/design-thinking mode=coach`, testing prototypes with real users and documenting constraint discoveries.
 4. Test. Transition to hi-fi prototypes (Method 7) and user testing (Method 8), pairing with `/accessibility mode=review` and `/ux-design mode=coach moment=critique`.
@@ -76,22 +64,22 @@ risks.
 
 ## Key Skills and Workflows
 
-| Skill             | How to Invoke                                                             | Purpose                                                                     | Docs                                                  |
-|-------------------|---------------------------------------------------------------------------|-----------------------------------------------------------------------------|-------------------------------------------------------|
-| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Nine-method Design Thinking coaching, curriculum, Figma export, RPI handoff | [DT Coach](../../design-thinking/dt-coach)            |
-| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts              | [UX Design](../../reference/skills/ux-design)         |
-| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification                 | [Accessibility](../../reference/skills/accessibility) |
-| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                          | [RPI workflow](../../rpi/)                            |
+| Skill             | How to Invoke                                                             | Purpose                                                                 | Docs                                                  |
+|-------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|-------------------------------------------------------|
+| `design-thinking` | `/design-thinking mode=coach\|learn\|export\|customer-cards\|rpi-handoff` | Design Thinking coaching, the curriculum, Figma export, and RPI handoff | [DT Coach](../../design-thinking/dt-coach)            |
+| `ux-design`       | `/ux-design mode=coach\|artifact`                                         | Focused UX coaching moments and evidence-labelled UX artifacts          | [UX Design](../../reference/skills/ux-design)         |
+| `accessibility`   | `/accessibility mode=planning\|review\|coverage\|probe\|verify-intent`    | WCAG, ARIA, COGA, and Section 508 planning and verification             | [Accessibility](../../reference/skills/accessibility) |
+| `rpi`             | `/rpi phase=research`                                                     | Deep technical and market research                                      | [RPI workflow](../../rpi/)                            |
 
 ## Tips
 
-| Do                                                                  | Don't                                                          |
-|---------------------------------------------------------------------|----------------------------------------------------------------|
-| Complete each DT method before progressing to the next              | Skip methods without validating readiness signals              |
-| Test prototypes with real users, not only team members              | Treat internal reviews as user validation                      |
-| Use `/design-thinking mode=learn` to study methods before coaching  | Start coaching a real project without understanding methods    |
-| Use `/ux-design` when you need a single UX artifact without full DT | Force a full nine-method sequence for a single critique moment |
-| Document constraint discoveries from every prototype round          | Discard prototype feedback that contradicts your hypothesis    |
+| Do                                                                  | Don't                                                       |
+|---------------------------------------------------------------------|-------------------------------------------------------------|
+| Complete each DT method before progressing to the next              | Skip methods without validating readiness signals           |
+| Test prototypes with real users, not only team members              | Treat internal reviews as user validation                   |
+| Use `/design-thinking mode=learn` to study methods before coaching  | Start coaching a real project without understanding methods |
+| Use `/ux-design` when you need a single UX artifact without full DT | Force a full Design Thinking sequence for a critique moment |
+| Document constraint discoveries from every prototype round          | Discard prototype feedback that contradicts your hypothesis |
 
 ## Related Roles
 

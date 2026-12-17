@@ -1,19 +1,4 @@
----
-title: HVE Core
-description: Agentic SDLC framework for context management, governance, shift-left engineering, reusable organizational knowledge, and consistent practices across teams
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - hypervelocity engineering
-  - prompt engineering
-  - github copilot
-  - ai workflows
-  - custom agents
-  - copilot instructions
-  - rpi methodology
-estimated_reading_time: 3
----
+# HVE Core
 
 ## Hypervelocity Engineering (HVE) Core
 
@@ -29,7 +14,7 @@ estimated_reading_time: 3
 
 HVE Core is a highly opinionated agentic software development lifecycle (SDLC) framework. Its core value lies in context management, governance, reusable organizational knowledge, and consistent engineering practices across teams
 
-HVE Core encodes engineering patterns into the workflow itself so they become part of the development process. Skills and workflows make expertise reusable by systematically bringing security requirements, approximately 80 standards, compliance processes, architecture reviews, and organizational practices into engineering work.
+HVE Core encodes engineering patterns into the workflow itself so they become part of the development process. Skills and workflows make expertise reusable by systematically bringing security requirements, engineering standards, compliance processes, architecture reviews, and organizational practices into engineering work.
 
 The central principle driving HVE Core is **"AI carries the rules, humans keep the judgment."** AI carries relevant context, standards, and process guidance through the workflow. People remain responsible for judgment, tradeoffs, review, and decision-making.
 
@@ -37,7 +22,7 @@ HVE Core provides structured workflow building blocks:
 
 * Consolidated domain skills that add reusable workflows, slash commands, and tool capabilities (`/rpi`, `/code-review`, `/hve-setup`, `/hve-builder`, and domain skills across delivery, planning, and trust and safety)
 * Guard-isolated specialist subagents invoked by owning skills for read-only security, privacy, Responsible AI, supply-chain, and evidence workflows
-* Eight distributable workflow, documentation, and governance instructions that apply automatically to matching files (`markdown`, `writing-style`, `backlog-guardrails`, `copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `telemetry-overlay`, and `vex-standards`)
+* Instructions apply automatically to matching files across workflow, documentation, and governance topics (see [Instructions Reference](docs/reference/instructions/README.md))
 * Interactive canvases (`hve-core-rpi-workflow`, `hve-core-code-review`, and `hve-core-session-log`) bundled in the plugin
 
 > [!CAUTION]
@@ -48,7 +33,8 @@ HVE Core provides structured workflow building blocks:
 
 ## Where to Start
 
-1. Choose [All (`hve-core`) or core focused plugins](docs/plugins/hve-core.md#choose-a-plugin). All (`hve-core`) includes the four core plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and can be paired with opt-in `hve-experimentation`. Do not combine All with core focused plugins. In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
+1. Choose [All (`hve-core`) or core focused plugins](docs/plugins/hve-core.md#choose-a-plugin). All (`hve-core`) includes the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and can be paired with opt-in `hve-experimentation`. Do not combine All with core focused plugins.
+   In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
 
    ```bash
    copilot plugin marketplace add microsoft/hve-core

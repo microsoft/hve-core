@@ -1,22 +1,4 @@
----
-title: VEX Verification
-description: Download, verify, and interpret the OpenVEX vulnerability exploitability document published with Stable HVE Core releases
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-10-03
-ms.topic: how-to
-keywords:
-  - VEX
-  - OpenVEX
-  - vulnerability exploitability
-  - SBOM
-  - attestation
-  - Sigstore
-  - supply chain
-  - Trivy
-  - Grype
-estimated_reading_time: 6
----
+# VEX Verification
 
 Each Stable HVE Core release publishes a Vulnerability Exploitability eXchange
 (VEX) document in [OpenVEX](https://openvex.dev/) v0.2.0 JSON format alongside
@@ -29,7 +11,7 @@ pipeline.
 
 ## How VEX Complements the SBOM
 
-A scanner run against the SBOM can report dozens of CVEs in transitive dependencies. Most are not exploitable in HVE Core: the vulnerable function is never called, the code path is unreachable, or the dependency is only used at build time. The VEX document records a per-vulnerability determination so you can separate real exposure from scanner noise.
+A scanner run against the SBOM can report CVEs in transitive dependencies. Most are not exploitable in HVE Core: the vulnerable function is never called, the code path is unreachable, or the dependency is only used at build time. The VEX document records a per-vulnerability determination so you can separate real exposure from scanner noise.
 
 | Artifact | Answers                                                     | Format              |
 |----------|-------------------------------------------------------------|---------------------|
@@ -61,7 +43,7 @@ gh release download v<version> -R microsoft/hve-core \
 
 ## Verifying the VEX Attestation
 
-A Stable release publishes two Sigstore attestations for the VEX document:
+A Stable release publishes Sigstore attestations for VEX document provenance and the SBOM-bound OpenVEX predicate:
 
 ```bash
 TAG='v<version>'
@@ -92,7 +74,7 @@ A successful verification confirms the artifact was produced by the dedicated re
 
 ## Interpreting VEX Status Values
 
-Each statement in the VEX document assigns one of four OpenVEX status values to a vulnerability:
+Each statement in the VEX document assigns an OpenVEX status value (`not_affected`, `affected`, `fixed`, or `under_investigation`) to a vulnerability:
 
 | Status                | Meaning                                                                          | What you should do                                                             |
 |-----------------------|----------------------------------------------------------------------------------|--------------------------------------------------------------------------------|

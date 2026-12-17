@@ -1,22 +1,4 @@
----
-title: Contributing AI Artifacts
-description: Guides for contributing agents, instructions, and prompts to hve-core
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Contributing AI Artifacts"
-pagination_label: Contributing AI Artifacts
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: overview
-keywords:
-  - contributing
-  - agents
-  - instructions
-  - prompts
-  - ai artifacts
-estimated_reading_time: 2
----
+# Contributing AI Artifacts
 
 Guidelines and standards for contributing AI artifacts to hve-core.
 

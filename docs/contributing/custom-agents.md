@@ -1,15 +1,4 @@
----
-title: 'Contributing Agents to HVE Core'
-description: 'Requirements and standards for contributing GitHub Copilot agent files to hve-core'
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - contributing
-  - custom agents
-  - standards
----
+# Contributing Agents to HVE Core
 
 This guide defines the requirements, standards, and best practices for contributing GitHub Copilot agent files (`.agent.md`) to the hve-core library. HVE Core agents target the Copilot agent harness, the Copilot SDK runtime that VS Code uses by default and that also runs Copilot CLI.
 

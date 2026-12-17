@@ -1,13 +1,4 @@
----
-title: Installing HVE Core
-description: Install HVE Core for the Copilot agent harness as a plugin, a repository default, a repository copy, the VS Code extension, or a clone
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords: [installation, setup, github copilot, copilot plugin, agent plugins, marketplace, repository copy]
-estimated_reading_time: 7
----
+# Installing HVE Core
 
 HVE Core is a library of agents, skills, and instructions for GitHub Copilot. It targets the Copilot agent harness, which VS Code uses for chat sessions by default and which also runs Copilot CLI. Pick one install route, check that HVE Core loaded, and add `.copilot-tracking/` to your project's `.gitignore`.
 
@@ -31,7 +22,7 @@ VS Code shows a session's harness at the start of its chat title. To switch, sta
 
 ## Install the Plugin
 
-The `hve-core` plugin carries all four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas) and the Code Review canvas (`hve-core-code-review`). Choose [one or more focused plugins](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. Do not combine All (`hve-core`) with the core focused plugins.
+The `hve-core` plugin carries all core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), including the [RPI Workflow canvas](../rpi/rpi-workflow-canvas) and the Code Review canvas (`hve-core-code-review`). Choose [one or more focused plugins](../plugins/hve-core#choose-a-plugin) instead if you need only part of All. Do not combine All (`hve-core`) with the core focused plugins.
 
 Opt-in `hve-experimentation` is excluded from All and the VSIX and can coexist with either All or core focused plugins. The marketplace registration follows `main`, carries no release attestation, and does not support installer-level version pinning. For attested Marketplace release channels, install the [VS Code extension](#use-the-vs-code-extension) instead. See [Copilot Plugin limitations](methods/cli-plugins#limitations) for details.
 
@@ -42,7 +33,7 @@ To install it in VS Code:
 3. Select **Add Marketplace** and enter `microsoft/hve-core`.
 4. Return to **Browse**, choose the `hve-core` marketplace from the source menu, and install the `hve-core` plugin. The first install from a new marketplace asks you to trust it.
 
-If your editor has no **Browse** page, select **Plugins** and then **Browse Marketplace** instead. In a Copilot chat session, these two commands do the same thing:
+If your editor has no **Browse** page, select **Plugins** and then **Browse Marketplace** instead. In a Copilot chat session, these commands do the same thing:
 
 ```text
 /plugin marketplace add microsoft/hve-core
@@ -91,11 +82,11 @@ Commit `.github/copilot/settings.json` to a repository to offer HVE Core to ever
 
 The Copilot harness treats this file as the repository's plugin defaults. Each person can still turn the plugin off on the **Plugins** page, and enterprise-managed settings take precedence. The key under `extraKnownMarketplaces` must be `hve-core` because that is the marketplace's name.
 
-Teams that need only specific topics can enable one or more [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` instead of `"hve-core@hve-core": true`. Do not combine All (`hve-core`) with the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`). Opt-in `"hve-experimentation@hve-core": true` can coexist with either All or core focused plugins.
+Teams that need only specific topics can enable one or more [focused plugins](../plugins/hve-core#choose-a-plugin) such as `"hve-base@hve-core": true` instead of `"hve-core@hve-core": true`. Do not combine All (`hve-core`) with core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`). Opt-in `"hve-experimentation@hve-core": true` can coexist with either All or core focused plugins.
 
 ## Copy HVE Core Into Your Repository
 
-Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `/hve-setup` skill (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code), which ships with the plugin and the extension. Invoke `/hve-setup` and it walks you through four steps:
+Copilot finds agents, skills, and instructions in a project's `.github/agents`, `.github/skills`, and `.github/instructions` folders without any settings. If your repository should own its HVE Core files, copy them into those folders with the `/hve-setup` skill (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code), which ships with the plugin and the extension. Invoke `/hve-setup` and it walks you through these steps:
 
 1. Clone or pin the HVE Core version to adopt.
 2. Confirm that the installer copies every component declared by root `plugin.json`.
@@ -112,7 +103,7 @@ The `ise-hve-essentials.hve-core` extension installs HVE Core from the VS Code M
 
 ## Work From a Clone
 
-A clone holds a pinned or editable copy of HVE Core, and Copilot can load it in three ways.
+A clone holds a pinned or editable copy of HVE Core, and Copilot can load it through these routes.
 
 ### Live Directory Marketplace (Recommended for Clones)
 
@@ -194,7 +185,7 @@ See [Live Directory Marketplace](methods/cli-plugins#live-directory-marketplace)
 
 ## Distribution Identity and Channels
 
-The marketplace offers All (`hve-core`), four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
+The marketplace offers All (`hve-core`), the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and opt-in `hve-experimentation`. The single `ise-hve-essentials.hve-core` extension takes its supported components from All. [HVE Core Identity and Channels](packages) explains the plugin registration and the extension's Stable and PreRelease channels.
 
 ## Post-Installation: Update Your .gitignore
 

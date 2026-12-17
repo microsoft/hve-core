@@ -1,13 +1,4 @@
----
-title: "Method 4: Brainstorming"
-description: "Generate diverse solution ideas through structured divergent thinking and converge on promising directions through evidence-informed clustering."
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-09-28
-ms.topic: tutorial
-keywords: [design thinking, method-04, brainstorming]
-estimated_reading_time: 5
----
+# Method 4: Brainstorming
 
 ## What This Method Does
 
@@ -33,7 +24,7 @@ Method 4 is the **entry point to the Solution Space**. The Solution Space spans 
 
 * Divergent ideation: Generate a high volume of ideas without evaluation. Target 15 or more ideas across 4 to 6 categories. Quantity and variety matter more than polish at this stage.
 * Constraint-informed generation: Use frozen constraints from Method 1 as creative boundaries that shape ideas rather than block them. Fluid constraints can be challenged or redesigned as part of the solution.
-* AI collaboration: Use AI as a brainstorming partner through three patterns: Prep and Synthesis (AI prepares stimulus material and organizes outputs), Backup Generator (AI generates additional ideas when team momentum stalls), and Silent Observer (AI captures and categorizes ideas during team sessions).
+* AI collaboration: Use AI as a brainstorming partner through these patterns: Prep and Synthesis (AI prepares stimulus material and organizes outputs), Backup Generator (AI generates additional ideas when team momentum stalls), and Silent Observer (AI captures and categorizes ideas during team sessions).
 * Philosophy-based clustering: Group ideas not by surface similarity but by their underlying approach or philosophy. Ideas that look different but share the same theory of change belong together.
 * Convergent evaluation: Assess clusters against the problem statement, validated constraints, and stakeholder needs. Identify 3 to 5 themes that represent distinct solution directions worth developing further.
 

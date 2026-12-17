@@ -37,7 +37,7 @@ Review channel ownership, release assurance, and selective clone adoption:
 
 ## Pre-release Channel
 
-HVE Core publishes the same complete component set on two release channels:
+Stable and PreRelease ship the same components:
 
 | Channel     | Description                                         | Membership        |
 |-------------|-----------------------------------------------------|-------------------|

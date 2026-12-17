@@ -1,14 +1,4 @@
----
-title: investigation
-description: "Explicit user-invoked investigation workflow for operational incident triage, falsifiable root cause analysis, statistical cohort testing, and postmortem reporting. Invoke ONLY when explicitly asked to investigate an outage, production incident, or formal root-cause analysis, never for routine code debugging."
-sidebar_position: 17
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - investigation
----
+# investigation
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                        |

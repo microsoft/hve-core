@@ -40,17 +40,17 @@ A Compose `.env` file is not an equivalent substitute here. It would reach the c
 
 Hand those over. Do not run them. Do not invent the password or suggest one; the user chooses it.
 
-| Surface    | Where                   | For                                                 |
-|------------|-------------------------|-----------------------------------------------------|
-| Grafana    | `http://localhost:3000` | Dashboards; credentials come from the two variables |
-| Prometheus | `http://localhost:9090` | Metrics store                                       |
-| Tempo      | `http://localhost:3200` | Trace store                                         |
-| OTLP HTTP  | `http://localhost:4318` | Where Copilot exports; served by the Collector      |
-| OTLP gRPC  | `localhost:4317`        | Alternative transport; served by the Collector      |
+| Surface    | Where                   | For                                                                              |
+|------------|-------------------------|----------------------------------------------------------------------------------|
+| Grafana    | `http://localhost:3000` | Dashboards, with credentials from `COPILOT_OTEL_GRAFANA_USER` and `..._PASSWORD` |
+| Prometheus | `http://localhost:9090` | Metrics store                                                                    |
+| Tempo      | `http://localhost:3200` | Trace store                                                                      |
+| OTLP HTTP  | `http://localhost:4318` | Where Copilot exports, served by the Collector                                   |
+| OTLP gRPC  | `localhost:4317`        | Alternative transport, served by the Collector                                   |
 
 ## The generated compose contract
 
-Seed from `examples/compose.yaml` and `examples/otel-collector-local.yaml`. Seven choices in them are load-bearing. A user adapting the files may change anything else; tell them what these cost before they change one of these.
+Seed from `examples/compose.yaml` and `examples/otel-collector-local.yaml`. These choices in them are load-bearing. A user adapting the files may change anything else, and you should tell them what these cost before they change one.
 
 * **The Collector is the only OTLP listener published on the host.** LGTM's own `4317` and `4318` are deliberately not mapped. This is the difference between filtering telemetry and merely hoping it is filtered: if LGTM published OTLP itself, any local process could write straight past the allow-list. Loopback binding does not prevent that, because every process on the machine is already on loopback.
 * **The attribute policy is an allow-list, not a delete-list.** `allow_all_keys: false` means an attribute the configuration has never seen is dropped. The emitter's attribute set is not a stable contract, so a delete-list is only correct until the next extension release adds a content-bearing key. Adding a key to `allowed_keys` is a deliberate decision to store it.
@@ -70,7 +70,7 @@ Be accurate about this when the user asks. The allow-list governs what reaches t
 
 ### Updating a pinned digest
 
-Three separate things, and doing one does not do the others.
+Treat these as separate checks. Doing one does not satisfy the others.
 
 1. **Resolve the digest.** Read the manifest digest for the intended tag from the publisher's registry metadata. Use the multi-architecture manifest-list digest, not a per-architecture one, or the pin breaks on other machines.
 2. **Verify the publisher.** A digest proves the bytes did not change; it does not prove who published them. Check the upstream signature or attestation, with `cosign` where the publisher provides one, before adopting a digest from anywhere but the publisher's own listing.
@@ -78,7 +78,7 @@ Three separate things, and doing one does not do the others.
 
 ## Teardown
 
-Two variants, and the difference is the entire history.
+Stopping the stack and destroying its history are distinct actions.
 
 ```bash
 # Stop the stack, keep all history
@@ -102,7 +102,7 @@ Generate it; do not ship the user a fixed file and leave them to adapt it.
 
 Verify every metric name against the user's own store before emitting a panel that uses it. A name that does not exist renders an empty panel with no error, which is indistinguishable from a panel that is correct but idle.
 
-Two panel-level constraints came out of building the seed and are easy to reintroduce by accident:
+These panel-level constraints came out of building the seed and are easy to reintroduce by accident:
 
 * **One TraceQL metrics query per panel.** The Tempo datasource renames every returned series after its own label and overwrites the frame `refId`, so two queries in one panel produce two frames with the same name that neither `legendFormat` nor a `byFrameRefID` override can separate.
 * **A span table needs `tableType: spans`.** With `traces`, Grafana renders fixed columns and drops the selected attributes entirely.
@@ -122,9 +122,9 @@ These are for the user to run. Present the command; let them decide. Everything 
 | `settings_upsert.py`    | Edits a settings file in place after a backup, with an optional audit record                                 | Performing the assisted settings write                     |
 | `_input_policy.py`      | Not run directly. Shared endpoint, redirect, path, and credential policy                                     | Never offered; it is imported by the helpers above         |
 
-All five helpers import `_input_policy.py`, so every request and every write crosses it. It refuses non-http schemes, credentials in the authority, unrelated local ports, and hosts that do not resolve entirely to loopback without an explicit opt-in; it re-applies the same rules to every redirect target and keeps written paths inside their root. `verify.py` and `inspect_metrics.py` take no configurable endpoint, so they exercise the transport half only; `baseline.py`, `validate_dashboard.py`, and `settings_upsert.py` additionally pass configurable endpoints or paths through it. Names are classified by the addresses they resolve to rather than by how they are spelled, which is what stops a hosts-file entry making a routable host look local.
+Every bundled helper (`verify.py`, `inspect_metrics.py`, `baseline.py`, `validate_dashboard.py`, and `settings_upsert.py`) imports `_input_policy.py`, so every request and every write crosses it. It refuses non-http schemes, credentials in the authority, unrelated local ports, and hosts that do not resolve entirely to loopback without an explicit opt-in, and it re-applies the same rules to every redirect target and keeps written paths inside their root. `verify.py` and `inspect_metrics.py` take no configurable endpoint, so they exercise the transport half only. `baseline.py`, `validate_dashboard.py`, and `settings_upsert.py` additionally pass configurable endpoints or paths through it. Names are classified by the addresses they resolve to rather than by how they are spelled, which is what stops a hosts-file entry making a routable host look local.
 
-`validate_dashboard.py` needs two constraints stated when offered. It handles Prometheus and Tempo panels only: it has no Azure Monitor path, so pointing it at the Azure dashboard imports the dashboard and then runs empty queries that prove nothing. And it imports with `overwrite: true`, so it replaces any dashboard sharing the uid; it refuses a non-loopback Grafana unless `COPILOT_OTEL_ALLOW_REMOTE=1` is set. It accepts a dashboard path argument so a generated local dashboard can be checked instead of the bundled one. The endpoint comes from `COPILOT_OTEL_GRAFANA` and defaults to the local stack. `COPILOT_OTEL_GRAFANA_USER` and `COPILOT_OTEL_GRAFANA_PASSWORD` are required with no default: they are the same pair the compose file requires, so a running stack always has them, and the helper exits with a configuration error naming both rather than sending a request that fails as an auth error.
+State these constraints whenever offering `validate_dashboard.py`. It handles Prometheus and Tempo panels only: it has no Azure Monitor path, so pointing it at the Azure dashboard imports the dashboard and then runs empty queries that prove nothing. It also imports with `overwrite: true`, so it replaces any dashboard sharing the uid, and refuses a non-loopback Grafana unless `COPILOT_OTEL_ALLOW_REMOTE=1` is set. It accepts a dashboard path argument so a generated local dashboard can be checked instead of the bundled one. The endpoint comes from `COPILOT_OTEL_GRAFANA` and defaults to the local stack. `COPILOT_OTEL_GRAFANA_USER` and `COPILOT_OTEL_GRAFANA_PASSWORD` are required with no default: they are the same pair the compose file requires, so a running stack always has them, and the helper exits with a configuration error naming both rather than sending a request that fails as an auth error.
 
 The helpers use only the Python standard library, so there is nothing to install.
 

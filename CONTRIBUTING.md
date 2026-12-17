@@ -1,18 +1,4 @@
----
-title: Contributing
-description: Guidelines for contributing code, documentation, and improvements to the HVE Core project
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: guide
-keywords:
-  - contributing
-  - code contributions
-  - development workflow
-  - pull requests
-  - code review
-  - development environment
-estimated_reading_time: 8
----
+# Contributing
 
 First off, thanks for taking the time to contribute! ❤️
 
@@ -96,7 +82,7 @@ npm run validate:local             # Run the local-safe validation aggregate
 npm run lint:md                   # Run markdownlint
 npm run lint:ps                   # Run PowerShell analyzer
 npm run lint:workflows            # Validate workflows and composite actions
-npm run lint:frontmatter          # Validate markdown frontmatter
+npm run lint:frontmatter          # Validate typed-artifact frontmatter and Markdown footers
 npm run lint:links                # Check link language paths
 npm run lint:md-links             # Check markdown links
 npm run plugin:validate           # Validate plugin manifest drift, locator, and hooks
@@ -236,6 +222,8 @@ This project also includes a Dev Container for development work, and using that 
 ### Improving The Documentation
 
 If you see issues with the documentation, please follow the [your first code contribution](#your-first-code-contribution) guidance.
+
+Follow the documentation inventory rule in [AGENTS.md](AGENTS.md#priority-rules). Describe what readers can do and link to the relevant list.
 
 For AI artifact documentation (agents, instructions, skills), see the [AI Artifact Contributions](#ai-artifact-contributions) section below and refer to the specialized guides in [docs/contributing/](./docs/contributing/README.md).
 

@@ -1,18 +1,4 @@
----
-title: Roadmap
-description: Project direction and priorities for HVE Core over the next 12-18 months
-sidebar_position: 10
-author: HVE Core Team
-ms.date: 2026-10-22
-ms.topic: reference
-keywords:
-  - roadmap
-  - project direction
-  - priorities
-  - AI coding agents
-  - github copilot
-estimated_reading_time: 8
----
+# Roadmap
 
 ## Overview
 
@@ -26,10 +12,10 @@ HVE Core v1.1.0 provides:
 
 * RPI Agent for lifecycle coordination, with `rpi-research`, `rpi-plan`, `rpi-implement`, and `rpi-review` skills for direct phase workflows
 * Marketplace distribution via VS Code extension for zero-configuration setup
-* 15+ specialized agents for BRD building, architecture diagrams, issue management, and more
-* 20+ instruction files covering C#, Terraform, Bicep, Python, bash, and prompt engineering
+* Specialized agents for BRD building, architecture diagrams, issue management, and related workflows
+* Instruction files covering C#, Terraform, Bicep, Python, bash, and prompt engineering
 * Git workflow prompts, ADR planning, risk registers, and PR creation templates
-* Frontmatter validation, markdown linting, security scanning, and dependency pinning tooling
+* Typed-artifact frontmatter validation, markdown linting, security scanning, and dependency pinning tooling
 * Pre-configured DevContainer with all required development tools
 
 ## Priorities for 2026-2027
@@ -144,15 +130,15 @@ The following areas are explicitly out of scope for HVE Core:
 
 Progress is measured by:
 
-| Metric                     | Target                                 | Rationale                                     |
-|----------------------------|----------------------------------------|-----------------------------------------------|
-| Agent coverage             | 25+ agents                             | Cover common Azure development scenarios      |
-| Instruction coverage       | 35+ instructions                       | Address major Azure technologies and patterns |
-| VS Code extension installs | 10,000+                                | Validate community adoption                   |
-| GitHub stars               | 500+                                   | Measure community interest                    |
-| Active contributors        | 10+                                    | Ensure project sustainability                 |
-| Issue response time        | < 7 days                               | Maintain community engagement                 |
-| Documentation completeness | 100% of agents/instructions documented | Enable self-service adoption                  |
+| Metric                     | Target                                 | Rationale                           |
+|----------------------------|----------------------------------------|-------------------------------------|
+| Agent coverage             | Common Azure development scenarios     | Cover core engineering workflows    |
+| Instruction coverage       | Major Azure technologies and patterns  | Maintain consistent coding guidance |
+| VS Code extension installs | 10,000+                                | Validate community adoption         |
+| GitHub stars               | 500+                                   | Measure community interest          |
+| Active contributors        | 10+                                    | Ensure project sustainability       |
+| Issue response time        | < 7 days                               | Maintain community engagement       |
+| Documentation completeness | 100% of agents/instructions documented | Enable self-service adoption        |
 
 ## Timeline Overview
 

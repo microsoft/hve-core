@@ -1,14 +1,4 @@
----
-title: Writing Style
-description: "Writing style conventions for voice, tone, clarity, and language in Markdown content"
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - writing-style
----
+# Writing Style
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                         |

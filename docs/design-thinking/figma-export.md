@@ -1,18 +1,4 @@
----
-title: Export DT Artifacts to Figma
-description: Optional workflow for exporting Design Thinking artifacts from HVE Core to FigJam boards and Figma Design files
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: how-to
-keywords:
-  - design thinking
-  - figma
-  - figjam
-  - mcp
-  - workshop
-estimated_reading_time: 5
----
+# Export DT Artifacts to Figma
 
 The Design Thinking collection includes an optional `dt-figma-export` skill for teams who want to move `.copilot-tracking/dt/` artifacts onto collaborative boards or structured design files.
 
@@ -143,6 +129,6 @@ The `use_figma` write capability is currently in beta and free during the beta p
 ## Next Steps
 
 * [DT Coach Guide](dt-coach.md): Overview of the coaching agent and session workflow
-* [Design Thinking Guide](README.md): All nine methods and three spaces
+* [Design Thinking Guide](README.md): Design Thinking methods and spaces
 
 🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.

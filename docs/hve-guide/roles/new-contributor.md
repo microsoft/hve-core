@@ -1,17 +1,4 @@
----
-title: New Contributor Guide
-description: Guided onboarding path from first install through autonomous AI-assisted engineering with HVE Core
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - onboarding
-  - getting started
-  - new contributor
-  - learning path
-estimated_reading_time: 12
----
+# New Contributor Guide
 
 This guide helps you get started with HVE Core from your first install through independent, AI-assisted engineering. Follow the four milestones below to build fluency with HVE Core's consolidated skills and workflows.
 

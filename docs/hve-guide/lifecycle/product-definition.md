@@ -1,18 +1,4 @@
----
-title: "Stage 3: Product Definition"
-description: Transform business requirements into product specifications and architecture decisions
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - product definition
-  - PRD
-  - ADR
-  - architecture
-estimated_reading_time: 6
----
+# Stage 3: Product Definition
 
 ## Overview
 

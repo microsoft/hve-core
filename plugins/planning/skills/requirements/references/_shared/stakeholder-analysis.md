@@ -32,7 +32,7 @@ Apply this skill in the following situations:
 
 ## Pattern Selector
 
-The BRD Builder picks one of the three patterns below based on the question being answered. Each row lists the canonical reference in this skill.
+The BRD Builder picks one of the patterns below based on the question being answered. Each row lists the canonical reference in this skill.
 
 | Question being answered                                                     | Pattern                                   | Reference                                                          |
 |-----------------------------------------------------------------------------|-------------------------------------------|--------------------------------------------------------------------|
@@ -40,7 +40,7 @@ The BRD Builder picks one of the three patterns below based on the question bein
 | Who is accountable, responsible, consulted, or informed for this item?      | RACI (or a variant: RASCI, RACI-VS, DACI) | [raci-patterns.md](raci-patterns.md)                               |
 | Where does the broader BA vocabulary for stakeholders live authoritatively? | IIBA BABOK v3 (cite-only)                 | [standards-excerpts.md](standards-excerpts.md#iiba-babok-guide-v3) |
 
-The three patterns are complementary. A given stakeholder typically has a Mendelow quadrant assignment that drives engagement cadence and a RACI letter (or variant) for each requirement, decision, or process step they touch. BABOK is named when a reader asks for the upstream definition of the vocabulary; its text is never embedded.
+These patterns are complementary. A given stakeholder typically has a Mendelow quadrant assignment that drives engagement cadence and a RACI letter (or variant) for each requirement, decision, or process step they touch. BABOK is named when a reader asks for the upstream definition of the vocabulary, and its text is never embedded.
 
 ## Pattern Summaries
 

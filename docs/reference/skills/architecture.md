@@ -1,14 +1,4 @@
----
-title: architecture
-description: "Author Architecture Decision Records (ADRs), conduct Well-Architected system architecture reviews, model C4 software architectures, render cloud/IaC and data-catalog diagrams, plan performance SLOs and load tests, design ISA-95 edge-to-Azure networks, and apply OpenTelemetry-aligned telemetry foundations."
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - architecture
----
+# architecture
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                          |

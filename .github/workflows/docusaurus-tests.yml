@@ -84,7 +84,7 @@ jobs:
             # Marketplace package metadata is under .github/, which is already
             # checked by the repository validation lanes. The workflow files are
             # included so test/config changes still trigger a run.
-            $changed = @(git diff --name-only --diff-filter=ACMR "$env:INPUT_BASE_SHA..$env:INPUT_HEAD_SHA" -- `
+            $changed = @(git diff --name-only --diff-filter=ACMRD "$env:INPUT_BASE_SHA..$env:INPUT_HEAD_SHA" -- `
               docs `
               .github/workflows/docusaurus-tests.yml `
               .github/workflows/deploy-docs.yml)

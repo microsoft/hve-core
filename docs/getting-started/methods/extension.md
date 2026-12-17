@@ -1,17 +1,4 @@
----
-title: VS Code Extension Installation
-description: Install HVE Core as a VS Code extension from the Marketplace and learn which components reach Copilot sessions
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - extension
-  - installation
-  - marketplace
-  - github copilot
-estimated_reading_time: 5
----
+# VS Code Extension Installation
 
 The HVE Core extension, `ise-hve-essentials.hve-core`, installs HVE Core from the VS Code Marketplace with Stable and PreRelease channels. VS Code forwards the extension's guard-isolated subagents and skills to Copilot chat sessions. The extension's instructions may not reach those sessions, and the extension has no canvases, so the [Copilot Plugin](cli-plugins) is the better fit when you need either.
 
@@ -84,7 +71,7 @@ Add `.copilot-tracking/` to your project's `.gitignore`. Skills write working fi
 
 ## What's Included
 
-The extension provides all 22 non-experimental distributable skills, 7 guard-isolated subagents, and 8 instruction files from root `plugin.json` (opt-in `hve-experimentation` is plugin-only):
+The extension provides the non-experimental distributable skills, guard-isolated subagents, and instruction files from root `plugin.json` (opt-in `hve-experimentation` is plugin-only):
 
 | Component                | Examples                                                                                              | Reaches Copilot sessions |
 |--------------------------|-------------------------------------------------------------------------------------------------------|--------------------------|

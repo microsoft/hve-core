@@ -1,26 +1,12 @@
----
-title: Dangerous Workflow Detection
-description: How the hybrid dangerous-workflow control combines a homegrown template-injection gate with the Poutine supply-chain scanner for GitHub Actions workflows
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-11-09
-ms.topic: reference
-keywords:
-  - security
-  - github actions
-  - workflow
-  - pull_request_target
-  - workflow_run
-  - poutine
-estimated_reading_time: 4
----
+# Dangerous Workflow Detection
 
 <!-- cspell:ignore githubactions -->
 
 ## Overview
 
 This page documents the defensive CI control that guards against risky GitHub Actions
-workflow patterns before merge. The control is a hybrid of two complementary parts:
+workflow patterns before merge. The control combines a blocking homegrown gate with
+advisory Poutine scanning:
 
 * A **homegrown template-injection gate** that runs in PR validation as a fast, deterministic,
   offline **blocking** check and surfaces findings in the Security tab as SARIF.
@@ -29,8 +15,8 @@ workflow patterns before merge. The control is a hybrid of two complementary par
 
 ## The homegrown gate (blocking)
 
-The homegrown check enforces one rule with two detection sources, both reported under the
-same rule identifier:
+The homegrown check enforces `dangerous-workflow/template-injection` across untrusted event
+values and workflow inputs:
 
 * `dangerous-workflow/template-injection`
   * **Untrusted event values.** Triggered when attacker-controllable GitHub event values are

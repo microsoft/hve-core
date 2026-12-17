@@ -1,14 +1,4 @@
----
-title: documentation
-description: "Audit, detect drift in, validate, author, and configure spell-checking for repository documentation with local-safe verification and specialist planner escalation."
-sidebar_position: 12
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - documentation
----
+# documentation
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                           |

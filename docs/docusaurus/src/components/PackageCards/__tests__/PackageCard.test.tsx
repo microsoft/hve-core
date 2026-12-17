@@ -13,12 +13,11 @@ const defaultProps = {
   name: 'hve-core',
   title: 'HVE Core',
   description: 'RPI workflow, planning, and implementation',
-  artifacts: 59,
   contents: [
-    { kind: 'agents' as const, label: 'Agents', count: 20, href: '/docs/reference/agents' },
-    { kind: 'prompts' as const, label: 'Prompts', count: 15, href: '/docs/reference/prompts' },
-    { kind: 'instructions' as const, label: 'Instructions', count: 14, href: '/docs/reference/instructions' },
-    { kind: 'skills' as const, label: 'Skills', count: 10, href: '/docs/reference/skills' },
+    { kind: 'agents' as const, label: 'Agents', href: '/docs/reference/agents' },
+    { kind: 'prompts' as const, label: 'Prompts', href: '/docs/reference/prompts' },
+    { kind: 'instructions' as const, label: 'Instructions', href: '/docs/reference/instructions' },
+    { kind: 'skills' as const, label: 'Skills', href: '/docs/reference/skills' },
   ],
   maturity: 'Stable' as const,
   href: '/docs/getting-started/packages',
@@ -49,13 +48,6 @@ describe('PackageCard', () => {
       'href',
       '/docs/getting-started/packages',
     );
-  });
-
-  it('renders the artifact count', () => {
-    render(<PackageCard {...defaultProps} />);
-
-    expect(screen.getByText('59')).toBeInTheDocument();
-    expect(screen.getByText('artifacts')).toBeInTheDocument();
   });
 
   it.each([

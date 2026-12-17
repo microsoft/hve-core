@@ -67,16 +67,6 @@
   color: var(--ms-learn-text-subtle);
 }
 
-.artifactCount {
-  font-size: 0.8rem;
-  color: var(--ms-learn-text-subtle);
-  margin: 0 0 0.75rem;
-}
-
-.artifactCount strong {
-  color: var(--ifm-font-color-base);
-}
-
 .disclosure {
   position: relative;
   z-index: 1;

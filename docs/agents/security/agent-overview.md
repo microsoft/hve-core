@@ -1,20 +1,4 @@
----
-title: Agent Overview
-description: Architecture, state management, and operational details for the Security Planner agent
-sidebar_position: 3
-sidebar_label: Agent Overview
-keywords:
-  - security planner
-  - agent architecture
-  - state management
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 7
----
+# Agent Overview
 
 The Security Planner is a phase-based conversational agent that produces security models, standards mappings, and backlog handoff artifacts. It detects AI/ML components during scoping and coordinates with the RAI Planner for responsible AI assessments.
 
@@ -50,7 +34,7 @@ The agent is driven by the Security Planner agent definition plus a small set of
 
 ## State Management
 
-All state lives in `.copilot-tracking/security-plans/{project-slug}/state.json`. The agent follows a six-step protocol on every turn:
+All state lives in `.copilot-tracking/security-plans/{project-slug}/state.json`. The agent follows this protocol on every turn:
 
 | Step      | Action                                                                 |
 |-----------|------------------------------------------------------------------------|
@@ -63,7 +47,7 @@ All state lives in `.copilot-tracking/security-plans/{project-slug}/state.json`.
 
 ### State Fields
 
-The state file tracks 26 fields across scoping, analysis, and handoff concerns. Twenty-one are required in every state file and five are optional, appearing once the planner reaches the step that sets them.
+The state file tracks scoping, analysis, and handoff fields. Required fields appear in every state file, while optional fields appear once the planner reaches the step that sets them.
 
 | Field                      | Type           | Description                                                                                                                                                                |
 |----------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -107,14 +91,14 @@ The agent follows strict question rules during each phase:
 
 ## Session Resume
 
-When a conversation resumes from a prior session, the agent follows a four-step recovery protocol:
+When a conversation resumes from a prior session, the agent follows this recovery protocol:
 
 1. Read the state file from `.copilot-tracking/security-plans/{project-slug}/`.
 2. Validate that the state schema matches the expected version.
 3. Present a summary of completed phases and pending work.
 4. Continue from the current phase without re-asking answered questions.
 
-A five-step post-summarization recovery handles cases where conversation context was compacted by the chat system.
+A post-summarization recovery protocol handles cases where conversation context was compacted by the chat system.
 
 ## Operational Constraints
 

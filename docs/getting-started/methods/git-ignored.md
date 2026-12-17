@@ -1,17 +1,4 @@
----
-title: Git-Ignored Folder Installation
-description: Install HVE Core in a git-ignored folder for devcontainer environments
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - git-ignored
-  - installation
-  - github copilot
-  - devcontainer
-estimated_reading_time: 7
----
+# Git-Ignored Folder Installation
 
 Git-Ignored Folder installation places HVE Core inside your project in a `.hve-core/` folder that is excluded from version control. This suits solo developers using devcontainers who want a self-contained setup.
 
@@ -33,7 +20,7 @@ Git-Ignored Folder installation places HVE Core inside your project in a `.hve-c
 
 ## How It Works
 
-HVE Core is cloned into a `.hve-core/` folder inside your project. The folder is added to `.gitignore` so it does not pollute your repository. Copilot can use the copy in two ways: install the folder as a plugin from source (Option A), or, because the folder sits inside your checkout, declare its folders in `.github/copilot/settings.json` (Option B).
+HVE Core is cloned into a `.hve-core/` folder inside your project. The folder is added to `.gitignore` so it does not pollute your repository. Copilot can load the copy through a live directory marketplace or plugin from source (Option A), or, because the folder sits inside your checkout, by declaring its folders in `.github/copilot/settings.json` (Option B).
 
 ```text
 my-project/
@@ -90,7 +77,7 @@ fi
 
 ### Step 3: Connect the Copy to Copilot
 
-Use one route at a time: pick one of the two options below, and don't also install the VS Code extension or the marketplace plugin. Copilot doesn't remove copies that arrive by different routes, so a second route lists agents more than once in the subagent list.
+Use one route at a time: pick one of the options below, and don't also install the VS Code extension or the marketplace plugin. Copilot doesn't remove copies that arrive by different routes, so a second route lists agents more than once in the subagent list.
 
 > [!NOTE]
 > If you set `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations` for HVE Core in `.vscode/settings.json` or your devcontainer settings, remove those entries. Copilot doesn't need them. Switch to the Copilot harness and confirm HVE Core loads there before you remove them, as [Use One Route at a Time](../install#use-one-route-at-a-time) describes.

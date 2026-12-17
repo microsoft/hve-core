@@ -1,17 +1,4 @@
----
-title: "Build Monitoring Workflow"
-description: "Where Azure DevOps build status, logs, and failure analysis moved after the backlog consolidation"
-author: Microsoft
-ms.date: 2026-11-18
-ms.topic: tutorial
-keywords:
-  - ado
-  - build
-  - pipeline
-  - migration
-estimated_reading_time: 3
-sidebar_position: 9
----
+# Build Monitoring Workflow
 
 Use `/ado-build-info` to inspect an Azure Pipelines build. Supply the Azure DevOps project and a build ID, Azure Repos PR, or branch.
 

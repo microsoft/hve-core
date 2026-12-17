@@ -64,7 +64,12 @@ const sidebars = {
       items: [
         // The first child is the category landing page; category headers are
         // toggle-only buttons, so keep the landing page reachable in the list.
-        {type: 'doc', id: 'planning/README'},
+        {
+          type: 'doc',
+          id: 'planning/README',
+          label: 'Overview',
+          customProps: {accessibleName: 'Overview: Planning'},
+        },
         {type: 'doc', id: 'planning/runbooks/accessibility/real-screen-reader-testing'},
       ],
     },

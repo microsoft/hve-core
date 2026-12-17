@@ -16,7 +16,6 @@ export type PackageContentKind =
 export interface PackageContentSummary {
   kind: PackageContentKind;
   label: string;
-  count: number;
   href: string;
 }
 
@@ -24,7 +23,6 @@ export interface PackageCardData {
   name: string;
   title: string;
   description: string;
-  artifacts: number;
   contents: PackageContentSummary[];
   maturity: PackageMaturity;
   href: string;

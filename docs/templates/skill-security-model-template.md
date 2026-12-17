@@ -1,40 +1,22 @@
----
-title: Skill Security Model Template
-description: 'Canonical structure for per-skill STRIDE security models (SECURITY.md) mirroring the repo-wide security model, with data-flow and trust-boundary diagrams, risk-rating tables, and a G-prefixed gap register'
-sidebar_position: 1
-author: microsoft/hve-core
-ms.date: 2026-12-02
-ms.topic: reference
-estimated_reading_time: 8
-keywords:
-  - security
-  - STRIDE
-  - threat model
-  - skill
-  - template
----
 <!-- markdownlint-disable-file -->
 <!--
 USAGE: Copy this file to `.github/skills/<package>/<skill>/SECURITY.md` and replace every
 {{PLACEHOLDER}} and guidance comment. Every diagram, asset, adversary, mitigation, and risk
-rating MUST be derived from the skill's actual runtime — never invent threats or ratings.
-Keep all six STRIDE headings per bucket and write "Not applicable. <reason>." when a category genuinely does not apply.
+rating MUST be derived from the skill's actual runtime. Never invent threats or ratings.
+Keep every STRIDE heading per bucket and write "Not applicable. <reason>." when a category genuinely does not apply.
 This template mirrors `docs/security/security-model.md` so per-skill models reach full parity.
 
 Use it only for a skill whose shipped scripts meet a trigger in "When a Model Is Required" in
 `.github/instructions/skill-security-model.instructions.md`, which owns the conformance rules.
-In the copy, replace this page's frontmatter: set `title` to "{{Skill}} Skill Security Model",
-write the skill's own `description`, `keywords`, `ms.date`, and `estimated_reading_time`, keep
-`author: microsoft/hve-core` and `ms.topic: reference`, and drop `sidebar_position`.
 In the same change, add the skill's row (runtime surface and primary residual gaps) to the
 Skill Security Models table in `docs/security/security-model.md`, and remove any `pending` or
-`exempt` entry for the skill from `scripts/linting/skill-security-classification.json`;
+`exempt` entry for the skill from `scripts/linting/skill-security-classification.json`.
 `npm run validate:skills` fails a skill that has a SECURITY.md and still carries an entry.
 -->
 # {{Skill}} Skill Security Model
 
 {{One-paragraph intro: name the runtime files, the trust-bucket decomposition, and state
-"Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them."}}
+"Each bucket covers every STRIDE category with the in-code mitigations that address them."}}
 
 > **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model recorded in `docs/security/security-model.md` and is registered in its Skill Security Models section. In the copied `SECURITY.md`, link to the repo model with a relative path such as `../../../../docs/security/security-model.md`.
 
@@ -44,13 +26,13 @@ Skill Security Models table in `docs/security/security-model.md`, and remove any
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                    |
-|--------------------|--------------------------------------------------------------------------|
-| Runtime surface    | {{e.g., REST CLI; environment credentials; subprocess}}                  |
-| Trust buckets      | {{count and one-line list, e.g., B1 CLI→API, B2 credentials, B3 caller}} |
-| Credentials        | {{what secrets are handled and how}}                                     |
-| Network egress     | {{endpoints reached, transport}}                                         |
-| Open residual gaps | {{count}} ({{highest severity}})                                         |
+| Dimension          | Value                                                         |
+|--------------------|---------------------------------------------------------------|
+| Runtime surface    | {{e.g., REST CLI, environment credentials, subprocess}}       |
+| Trust buckets      | {{bucket IDs and names, e.g., B1 CLI to API, B2 credentials}} |
+| Credentials        | {{what secrets are handled and how}}                          |
+| Network egress     | {{endpoints reached, transport}}                              |
+| Open residual gaps | {{highest residual severity and link to the gap register}}    |
 
 ## Contents
 
@@ -130,7 +112,7 @@ flowchart TD
 | ADV-a | {{adversary}} | {{mitigations}}      |
 
 <!-- For EACH trust bucket, add a `## Bucket Bn: {{name}}` section (there is no umbrella
-"Trust Buckets" heading). Enumerate ALL SIX STRIDE categories as ### headings in canonical
+"Trust Buckets" heading). Enumerate every STRIDE category as ### headings in canonical
 order: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service,
 Elevation of Privilege. Use "Not applicable. <reason>." where a category genuinely does not apply.
 End each bucket with a ### Risk Rating summary table. -->

@@ -27,34 +27,20 @@ const componentDefinitions: ComponentDefinition[] = [
 ];
 const errorPrefix = '[pluginManifestCards]';
 
-function countComponents(value: unknown): number {
+function hasDeclaredComponents(value: unknown): boolean {
   if (typeof value === 'string') {
-    return 1;
+    return true;
   }
-  if (Array.isArray(value)) {
-    return value.length;
-  }
-  return 0;
-}
-
-export function countPluginComponents(
-  entry: Record<string, unknown>,
-): number {
-  return componentDefinitions.reduce(
-    (count, definition) => count + countComponents(entry[definition.field]),
-    0,
-  );
+  return Array.isArray(value) && value.length > 0;
 }
 
 export function summarizePluginComponents(
   entry: Record<string, unknown>,
 ): PackageContentSummary[] {
   return componentDefinitions.flatMap((definition) => {
-    const count = countComponents(entry[definition.field]);
-    return count === 0 ? [] : [{
+    return !hasDeclaredComponents(entry[definition.field]) ? [] : [{
       kind: definition.kind,
       label: definition.label,
-      count,
       href: definition.href,
     }];
   });
@@ -173,7 +159,6 @@ export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
       name,
       title: manifestPath === rootManifest ? labelRegistry.hveCore : name,
       description: requireText(manifest.description, 'manifest.description', name),
-      artifacts: countPluginComponents(manifest),
       contents: summarizePluginComponents(manifest),
       maturity: resolvePluginMaturity(name, manifest, entry),
       href: `/docs/plugins/${name}`,

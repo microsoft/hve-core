@@ -1,9 +1,4 @@
----
-title: Engagement Reporting Contract
-description: Synthesis, traceability, review, Council validation, output, talk-track, and retention requirements for engagement reports.
-ms.date: 2026-12-13
-ms.topic: reference
----
+# Engagement Reporting Contract
 
 ## Working structure
 

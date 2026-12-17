@@ -1,22 +1,4 @@
----
-title: Phase Reference
-description: Complete specification of the RAI Planner's six assessment phases including NIST AI RMF mapping, artifacts, and state transitions
-sidebar_position: 5
-sidebar_label: Phase Reference
-keywords:
-  - RAI phases
-  - NIST AI RMF
-  - RAI security model
-  - RAI review summary
-tags:
-  - rai-planning
-  - reference
-  - phases
-author: Microsoft
-ms.date: 2026-09-10
-ms.topic: reference
-estimated_reading_time: 8
----
+# Phase Reference
 
 ## Phase Summary
 
@@ -85,7 +67,7 @@ In `from-security-plan` mode, AI components from the security plan are pre-popul
 
 ### Purpose
 
-Screen the AI system for risk using NIST AI RMF 1.0 trustworthiness characteristics to determine the suggested assessment depth tier for subsequent phases. The prohibited uses gate executes first, then three risk indicators derived from NIST subcategories determine the suggested depth tier.
+Screen the AI system for risk using NIST AI RMF 1.0 trustworthiness characteristics to determine the suggested assessment depth tier for subsequent phases. The prohibited uses gate executes first, then risk indicators derived from NIST subcategories determine the suggested depth tier.
 
 ### Inputs
 
@@ -93,7 +75,7 @@ Screen the AI system for risk using NIST AI RMF 1.0 trustworthiness characterist
 
 ### Process
 
-The agent evaluates three risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics:
+The agent evaluates risk indicators derived from NIST AI RMF 1.0 trustworthiness characteristics:
 
 | Indicator                 | NIST source                                                                   | Method      | Domain                                                                              |
 |---------------------------|-------------------------------------------------------------------------------|-------------|-------------------------------------------------------------------------------------|
@@ -136,7 +118,7 @@ Map each AI component against NIST AI RMF 1.0 trustworthiness characteristics an
 
 ### Process
 
-The agent maps components against seven NIST AI RMF 1.0 trustworthiness characteristics:
+The agent maps components against NIST AI RMF 1.0 trustworthiness characteristics:
 
 | Characteristic                 | Focus area                                                   |
 |--------------------------------|--------------------------------------------------------------|
@@ -183,7 +165,7 @@ Identify AI-specific threats across all components using a structured threat tax
 
 ### Process
 
-The agent applies threat analysis across seven AI-specific categories:
+The agent applies threat analysis across AI-specific threat categories:
 
 | Category            | Threat focus                                                |
 |---------------------|-------------------------------------------------------------|
@@ -272,7 +254,7 @@ The Control Surface Catalog and Evidence Register sections are agentic content t
 
 ### Purpose
 
-Generate a review summary covering observations across six dimensions and produce backlog items for identified gaps. Hand off to ADO or GitHub.
+Generate a review summary covering observations across the review dimensions and produce backlog items for identified gaps. Hand off to ADO or GitHub.
 
 ### Inputs
 
@@ -281,7 +263,7 @@ Generate a review summary covering observations across six dimensions and produc
 
 ### Process
 
-The agent generates a review summary covering observations across six dimensions:
+The agent generates a review summary covering observations across these dimensions:
 
 | Dimension             | What it covers                                                                            |
 |-----------------------|-------------------------------------------------------------------------------------------|
@@ -304,7 +286,7 @@ Gaps identified across Phases 3-5 are converted to work items using the same dua
 
 ### Outputs
 
-* `rai-plan.md` `## Review Summary` section: Observations across six dimensions and maturity indicators
+* `rai-plan.md` `## Review Summary` section: Observations across the review dimensions and maturity indicators
 * Backlog items in the user's preferred format
 
 All Phase 6 artifacts are human-facing and include the AI-content transparency note and human review checkbox. The handoff summary and compact handoff summary also include the full RAI Planner disclaimer. See [Handoff Pipeline](handoff-pipeline#artifact-attribution-and-review) for the complete footer classification.

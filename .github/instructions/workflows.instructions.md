@@ -83,7 +83,7 @@ jobs:
 
 A workflow with no workflow-level block is a file-level violation whatever its jobs declare, because a job added later without its own block would still inherit the repository or organization default.
 
-Two breadth rules apply in addition to that matrix:
+Additional breadth rules apply alongside that matrix:
 
 * A workflow-level block that grants anything beyond `contents: read` (entries set to `none` are allowed) is an `ExcessiveWorkflowPermissions` violation.
 * A `read-all` or `write-all` value at the workflow level or on any job is a `BroadPermissionsScalar` violation, regardless of the workflow-level state.

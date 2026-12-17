@@ -3,8 +3,6 @@ id: "0011"
 title: "Define the Vally baseline-equivalence evaluation policy"
 description: "Define launch-based agent invocation, authoritative evidence, report-only comparison calibration, model scope, and trial posture for the baseline-equivalence suite."
 author: "HVE Core Maintainers"
-ms.date: "2026-12-13"
-ms.topic: "reference"
 status: "proposed"
 proposed_date: "2026-08-01"
 accepted_date: null

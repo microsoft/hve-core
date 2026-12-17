@@ -1,25 +1,6 @@
----
-title: Accessibility Planner
-description: Phase-based conversational agent that guides teams through WCAG 2.2, ARIA APG, Cognitive Accessibility, Section 508, and EN 301 549 planning, producing framework selections, control mappings, evidence-register entries, and dual-format backlog handoff
-sidebar_position: 1
-sidebar_label: Accessibility Planner
-keywords:
-  - accessibility planner
-  - WCAG 2.2
-  - Section 508
-  - EN 301 549
-  - ARIA APG
-  - cognitive accessibility
-tags:
-  - agents
-  - accessibility
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-estimated_reading_time: 7
----
+# Accessibility Planner
 
-The Accessibility Planner is a phase-based conversational agent that guides your team through a structured accessibility assessment across five frameworks: WCAG 2.2, ARIA APG, Cognitive Accessibility (COGA), Section 508 (Revised), and EN 301 549. It produces framework selections, success-criterion mappings, evidence-register entries, plan-risk classifications, tradeoff logs, and a dual-format ADO + GitHub backlog handoff.
+The Accessibility Planner is a phase-based conversational agent that guides your team through a structured accessibility assessment across supported frameworks: WCAG 2.2, ARIA APG, Cognitive Accessibility (COGA), Section 508 (Revised), and EN 301 549. It produces framework selections, success-criterion mappings, evidence-register entries, plan-risk classifications, tradeoff logs, and a dual-format ADO + GitHub backlog handoff.
 
 > The goal is not to replace accessibility expertise. It is to make sure the right frameworks get selected, the right success criteria get mapped, and the resulting work items land in your backlog with enough evidence to act on.
 
@@ -42,7 +23,7 @@ The Accessibility Planner is a phase-based conversational agent that guides your
 
 ## Entry Modes
 
-Five entry modes determine how Phase 1 (Discovery) begins. All modes converge at Phase 2 once discovery completes.
+Entry modes determine how Phase 1 (Discovery) begins. All modes converge at Phase 2 once discovery completes.
 
 | Mode                 | Trigger              | Input source                        | Behavior                                                                                             |
 |----------------------|----------------------|-------------------------------------|------------------------------------------------------------------------------------------------------|
@@ -52,11 +33,11 @@ Five entry modes determine how Phase 1 (Discovery) begins. All modes converge at
 | `from-security-plan` | Security plan exists | `.copilot-tracking/security-plans/` | Reuses surface inventory, AI/ML flags, and external-input touchpoints; sets `securityPlanRef`        |
 | `from-rai-plan`      | RAI plan exists      | `.copilot-tracking/rai-plans/`      | Reuses AI-generated UI flags and audience-impact signals; sets `raiPlanRef`                          |
 
-## The Six Phases
+## Planning Workflow
 
 ```mermaid
 flowchart LR
-  accTitle: Accessibility Planning Six-Phase Workflow
+  accTitle: Accessibility Planning Workflow
   accDescr: Planning moves from discovery through framework selection, standards mapping, plan risk assessment, impact and evidence analysis, and backlog handoff.
   A["Phase 1<br/>Discovery"] --> B["Phase 2<br/>Framework Selection"]
   B --> C["Phase 3<br/>Standards Mapping"]
@@ -71,7 +52,7 @@ Captures project context, audience scope, surface inventory, regulatory drivers,
 
 ### Phase 2: Framework Selection
 
-Presents the five supported frameworks (`wcag-22`, `aria-apg`, `coga`, `section-508`, `en-301-549`) using a host-aware multi-select, with `wcag-22@AA` and `section-508` pre-checked as defaults. Captures conformance levels, atomic disabled bundles, and license posture acknowledgements.
+Presents the supported frameworks (`wcag-22`, `aria-apg`, `coga`, `section-508`, `en-301-549`) using a host-aware multi-select, with `wcag-22@AA` and `section-508` pre-checked as defaults. Captures conformance levels, atomic disabled bundles, and license posture acknowledgements.
 
 ### Phase 3: Standards Mapping
 

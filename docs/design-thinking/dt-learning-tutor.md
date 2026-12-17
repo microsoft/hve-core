@@ -1,19 +1,6 @@
----
-title: Using the DT Learning Tutor
-description: Guide to using the dt-learning-tutor agent for self-paced Design Thinking education
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-10-31
-ms.topic: tutorial
-keywords:
-  - dt-learning-tutor
-  - design thinking
-  - learning
-  - curriculum
-estimated_reading_time: 6
----
+# Using the DT Learning Tutor
 
-The DT Learning Tutor is an adaptive instructor that teaches Design Thinking through a structured, nine-module curriculum. It provides comprehension checks, practice exercises, and pacing tailored to your experience level so you can build DT fluency before coaching a real project.
+The DT Learning Tutor is an adaptive instructor that teaches Design Thinking through a structured curriculum. It provides comprehension checks, practice exercises, and pacing tailored to your experience level so you can build DT fluency before coaching a real project.
 
 ## When to Use DT Learning Tutor
 
@@ -63,14 +50,14 @@ The tutor begins by assessing your experience level and learning goals. Answer i
 
 ### Step 3: Choose Your Path
 
-You have two options:
+You can choose either path:
 
-* Full curriculum: Work through all nine modules sequentially from Method 1 to Method 9
+* Full curriculum: Work through the curriculum in order from Method 1 to Method 9
 * Targeted modules: Jump to specific methods you want to learn or review
 
 ### Step 4: Learn and Practice
 
-Each module delivers five components:
+Each module delivers these components:
 
 1. Module overview covering what the method does and why it matters
 2. Core principles and vocabulary
@@ -104,7 +91,7 @@ The tutor responds by classifying you as beginner-to-intermediate, then launches
 | 8      | User Testing             | Implementation | Test protocols, evidence-based evaluation, severity classification       |
 | 9      | Iteration at Scale       | Implementation | Change management, scaling patterns, telemetry-driven optimization       |
 
-The three spaces represent the natural progression of Design Thinking:
+The Problem, Solution, and Implementation spaces represent the natural progression of Design Thinking:
 
 * Problem Space (Methods 1-3): Understand the problem deeply before generating solutions
 * Solution Space (Methods 4-6): Generate and shape ideas into testable concepts

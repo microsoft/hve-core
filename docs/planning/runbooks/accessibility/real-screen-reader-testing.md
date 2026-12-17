@@ -1,15 +1,4 @@
----
-title: Real screen reader testing
-description: Shared guidance for human-led real assistive technology testing, evidence capture, and release gating.
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - accessibility
-  - screen reader
-  - assistive technology
-  - runbook
----
+# Real screen reader testing
 
 ## Purpose
 

@@ -1,19 +1,4 @@
----
-title: User Journey Map
-description: Structured template for Jobs-to-be-Done analysis and user journey mapping
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-02
-ms.topic: reference
-keywords:
-  - ux
-  - user journey
-  - jobs-to-be-done
-  - jtbd
-  - user research
-  - design
-estimated_reading_time: 3
----
+# User Journey Map
 
 This template provides a structured format for documenting user journey maps grounded in Jobs-to-be-Done (JTBD) analysis. The JTBD section establishes the foundational user need, and the journey map traces how users move through stages of awareness, action, and outcome.
 

@@ -1,17 +1,4 @@
----
-title: Forking and Extending HVE Core
-description: Fork HVE Core to create a fully customized prompt engineering framework with upstream sync and Copilot-assisted adaptation
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: tutorial
-keywords:
-  - forking
-  - extending
-  - upstream sync
-  - customization
-  - plugin marketplace
-estimated_reading_time: 11
----
+# Forking and Extending HVE Core
 
 ## When to Fork
 
@@ -89,7 +76,7 @@ npm run plugin:sync
 npm run plugin:validate
 ```
 
-## Seven Customization Areas
+## Customization Areas
 
 After forking, these areas provide the highest-value customization opportunities.
 
@@ -150,7 +137,7 @@ systems.
 Your fork keeps root `plugin.json` and `.github/plugin/marketplace.json`, so
 Copilot installs it the same way it installs HVE Core. Give each person or
 repository one route, because Copilot lists each agent more than once when the
-same content arrives by two routes.
+same content arrives through multiple routes.
 
 | Route              | How teams use it                                                                                                                                                                         |
 |--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

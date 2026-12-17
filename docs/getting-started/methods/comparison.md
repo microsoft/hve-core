@@ -1,24 +1,10 @@
----
-title: Comparing Setup Methods
-description: Decision matrix, decision tree, and side-by-side comparison for choosing how to install HVE Core for the Copilot agent harness
-sidebar_position: 9
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - installation
-  - comparison
-  - decision matrix
-  - setup methods
-  - copilot plugin
-estimated_reading_time: 4
----
+# Comparing Setup Methods
 
 Use this page to compare every setup method side by side. For a quick recommendation, see [Installing HVE Core](../install).
 
 ## Help You Choose
 
-Three questions narrow down the method:
+These questions narrow down the method:
 
 1. Do you need to pin or change HVE Core files?
    * No: install the plugin, or offer it to your team through repository settings

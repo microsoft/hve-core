@@ -1,5 +1,5 @@
 ---
-description: 'Two-stage assigned-work retrieval and enrichment into an implementation-ready handoff, with a per-platform binding table'
+description: 'Assigned-work retrieval and enrichment into an implementation-ready handoff, with a per-platform binding table'
 ---
 
 <!-- markdownlint-disable-file -->
@@ -7,7 +7,7 @@ description: 'Two-stage assigned-work retrieval and enrichment into an implement
 
 Platform-agnostic protocol for turning a set of assigned work items into an implementation-ready handoff. Read this alongside the [core conventions](../SKILL.md), the [workflow protocols](workflows.md), and the active platform reference. Every command and field named below is a platform binding; resolve it through the platform reference before use.
 
-This workflow is distinct from Discovery. Discovery turns requests and artifacts into candidate work items; task planning takes items that already exist and are already assigned, enriches them with repository context, and produces a handoff another workflow can research and implement from. It runs in two stages that can be invoked separately: retrieve, then enrich.
+This workflow is distinct from Discovery. Discovery turns requests and artifacts into candidate work items, while task planning takes items that already exist and are already assigned, enriches them with repository context, and produces a handoff another workflow can research and implement from. It runs in separate stages that can be invoked independently: retrieve, then enrich.
 
 ## Stage 1: Retrieve Assigned Work
 

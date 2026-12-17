@@ -1,23 +1,6 @@
----
-title: Entry Modes
-description: Detailed guide to the Security Planner's From-PRD and capture entry modes, including how to start each mode and how the workflows differ
-sidebar_position: 4
-sidebar_label: Entry Modes
-keywords:
-  - security planner
-  - entry modes
-  - from-prd
-  - capture
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-11-10
-ms.topic: how-to
-estimated_reading_time: 5
----
+# Entry Modes
 
-The Security Planner supports two entry modes that control how Phase 1 scoping begins. The agent selects the mode from your opening request and any artifacts you supply, which sets the initial state and determines how much context it gathers before starting the analysis.
+The Security Planner supports From-PRD and Capture entry modes that control how Phase 1 scoping begins. The agent selects the mode from your opening request and any artifacts you supply, which sets the initial state and determines how much context it gathers before starting the analysis.
 
 ## From-PRD Mode
 
@@ -78,7 +61,7 @@ If the user provides existing security notes or context in the initial message, 
 | Existing informal notes to incorporate           | ✅  |
 | Well-documented project with formal artifacts    | ❌  |
 
-## Comparing the Two Modes
+## Comparing Entry Modes
 
 Both modes converge at the same Phase 1 output. The difference is how much context the agent starts with.
 

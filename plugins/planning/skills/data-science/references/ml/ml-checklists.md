@@ -12,7 +12,7 @@ Section headings are preserved as structural identifiers. Item content is not re
 
 ## ML Fundamentals Checklist
 
-Six sections covering engagement fundamentals. Each summary below states what the section is for and when it applies. Read the upstream page for the item wording: <https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/ml-fundamentals-checklist/>
+These sections cover engagement fundamentals. Each summary below states what the section is for and when it applies. Read the upstream page for the item wording: <https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/ml-fundamentals-checklist/>
 
 ### Data Quality and Governance
 
@@ -50,7 +50,7 @@ Treat it as a structured readiness review with a lifecycle precondition, **not**
 
 ### Readiness domains
 
-The upstream checklist works through the question of whether a model will behave in production as it did in training. Its items group into five domains. Read the upstream page for the item wording: <https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/ml-model-checklist/>
+The upstream checklist works through the question of whether a model will behave in production as it did in training. Its items group into these readiness domains. Read the upstream page for the item wording: <https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/ml-model-checklist/>
 
 **Baseline and metric definition.** Whether a specified baseline exists, whether the model beats it, whether performance metrics are settled for training and scoring, and whether the model has been measured against a benchmark.
 

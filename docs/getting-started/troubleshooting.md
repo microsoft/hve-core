@@ -1,13 +1,4 @@
----
-title: Troubleshooting
-description: Solutions for common HVE Core plugin, extension, and repository copy installation problems
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: troubleshooting
-keywords: [troubleshooting, FAQ, installation, hve-core, copilot plugin, repository copy, registry, proxy]
-estimated_reading_time: 7
----
+# Troubleshooting
 
 This page covers common installation problems and answers frequently asked questions about the HVE Core plugin, the VS Code extension, and repository adoption.
 
@@ -56,8 +47,8 @@ Some skills or guard-isolated subagents are missing from the `/` command list or
 4. For a clone listed in `.github/copilot/settings.json`, check that each path is a literal folder inside the checkout and that the workspace folder is trusted. Copilot rejects absolute paths, `~`, environment variables, globs, and paths that leave the checkout.
 5. If you copied HVE Core into your repository, inspect `.hve-tracking.json` schema version 2 and confirm that the recorded agents, instructions, and complete skills were copied.
 6. Ensure your `.gitignore` does not exclude `.github/agents/` or `.github/skills/` directories.
-7. Five distributable skills set `disable-model-invocation: true` (`investigation` plus the four opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`), blocking `skill()` for parent sessions and `general-purpose` subagents. Invoke them directly via `/slash`, or resolve exact paths from `<skill-context>` `Base directory` so a subagent reads references via `view`. The other 21 skills are model-invocable.
-8. Remember that HVE Core's seven `.agent.md` files are guard-isolated specialist subagents dispatched by skills rather than top-level chat picker agents. Invoke workflows through their consolidated slash commands such as `/rpi`, `/code-review`, `/security`, `/privacy`, `/responsible-ai`, `/supply-chain`, and `/accessibility`.
+7. Copilot can select skills automatically unless `disable-model-invocation: true` is set. Manual skills (`investigation` plus the opt-in `hve-experimentation` skills `caveman`, `copilot-otel-metrics`, `demo-setup`, and `mural`) block `skill()` for parent sessions and `general-purpose` subagents. Invoke manual skills by name via `/slash`, or resolve exact paths from `<skill-context>` `Base directory` so a subagent reads references via `view`.
+8. Remember that HVE Core's `.agent.md` files are guard-isolated specialist subagents dispatched by skills rather than top-level chat picker agents. Invoke workflows through their consolidated slash commands such as `/rpi`, `/code-review`, `/security`, `/privacy`, `/responsible-ai`, `/supply-chain`, and `/accessibility`.
 
 ### Instructions Not Applied
 

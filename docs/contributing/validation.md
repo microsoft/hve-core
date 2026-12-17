@@ -1,21 +1,4 @@
----
-title: Validation Commands and CI-Owned Lanes
-description: Choose local-safe validation defaults and reproduce CI-owned documentation and runtime lanes when their prerequisites are available
-sidebar_position: 12
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - validation
-  - ci
-  - npm
-  - docusaurus
-  - playwright
-  - vally
-  - evaluations
-  - package feeds
-estimated_reading_time: 10
----
+# Validation Commands and CI-Owned Lanes
 
 <!-- cspell:ignore setpriv SETUID SETGID tmpfs syscall -->
 
@@ -49,8 +32,8 @@ plan, a log, or an error message is not an agent execution request.
 
 For example, use `npm run lint:md -- docs/contributing/validation.md` for a
 targeted Markdown check, or invoke `npm run lint:frontmatter` after changing
-frontmatter. Use explicit fixers only when you intend to modify files, then
-review the resulting diff.
+typed AI artifact frontmatter or Markdown footers. Use explicit fixers only when
+you intend to modify files, then review the resulting diff.
 
 ## Install dependencies at the package root
 
@@ -69,7 +52,7 @@ dependencies available.
 
 ## Dependency audit coverage
 
-`npm run audit:npm` audits all 11 locked npm roots: the repository root,
+`npm run audit:npm` audits every locked npm root: the repository root,
 `docs/docusaurus`, `scripts/linting/workflow-validator`,
 `scripts/extension/marketplace-publisher`,
 `plugins/planning/skills/presentation-media-production/templates/deck`,

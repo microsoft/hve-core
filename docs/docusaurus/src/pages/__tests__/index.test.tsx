@@ -23,9 +23,8 @@ function card(name: string, overrides: Partial<PackageCardData> = {}): PackageCa
     name,
     title: `HVE Core - ${name}`,
     description: `${name} description`,
-    artifacts: 3,
     contents: [
-      { kind: 'agents', label: 'Agents', count: 3, href: '/docs/reference/agents' },
+      { kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
     ],
     maturity: 'Stable',
     href: `/docs/plugins/${name}`,
@@ -117,15 +116,14 @@ describe('Home page package cards from customFields', () => {
     ]);
   });
 
-  it('renders card title, maturity, count, and documentation link', () => {
+  it('renders card title, maturity, and documentation link', () => {
     __setPackageCards([card('preview-one', {
-      title: 'Preview Package', artifacts: 12, maturity: 'Preview',
+      title: 'Preview Package', maturity: 'Preview',
     })]);
     const { container } = render(<Home />);
     const [node] = renderedCards(container);
     expect(node).toHaveTextContent('Preview Package');
     expect(node).toHaveTextContent('Preview');
-    expect(node).toHaveTextContent('12');
     expect(node.querySelector('a')).toHaveAttribute('href', '/docs/plugins/preview-one');
   });
 

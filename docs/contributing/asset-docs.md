@@ -1,20 +1,4 @@
----
-title: Asset reference documentation
-description: How contributors generate, author, and validate reference pages for agents, instructions, and skills
-sidebar_position: 12
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - asset documentation
-  - generated documentation
-  - agents
-  - prompts
-  - instructions
-  - skills
-  - documentation drift
-estimated_reading_time: 7
----
+# Asset reference documentation
 
 Every documentable agent, instruction, and skill has a paired page in the
 [Asset Catalog](../reference/). Treat that page as part of the artifact,
@@ -48,7 +32,7 @@ deliberate so metadata can refresh without erasing usage guidance.
 
 | Region                                                               | Owner       | How to update it                             |
 |----------------------------------------------------------------------|-------------|----------------------------------------------|
-| YAML frontmatter                                                     | Generator   | Update the source asset and regenerate       |
+| Page H1 heading                                                      | Generator   | Update the source asset and regenerate       |
 | Metadata table between the `metadata` markers                        | Generator   | Update the source asset and regenerate       |
 | `What it does` heading and content through the `overview` end marker | Generator   | Update the source description and regenerate |
 | `When to use it`                                                     | Contributor | Edit the reference page                      |
@@ -62,7 +46,7 @@ The authored tail starts after this marker:
 ```
 
 `npm run docs:generate` preserves everything after that marker byte-for-byte.
-Do not edit generated frontmatter, marker blocks, the `What it does` heading, or
+Do not edit the generated H1 heading, marker blocks, the `What it does` heading, or
 catalog index pages by hand. A later generation run will replace those edits.
 
 > [!CAUTION]
@@ -96,7 +80,7 @@ the preserved authored tail for behavioral drift.
 ## Write useful authored sections
 
 Use the authored tail to explain decisions that cannot be derived safely from
-frontmatter alone:
+source AI asset frontmatter alone:
 
 * `When to use it` identifies the right scenarios, prerequisites, and nearby
   alternatives.
@@ -161,7 +145,7 @@ artifact rather than removing the marker alone.
 
 ## Apply the completed completeness rollout
 
-The four increments established the current Required, Optional, and NotApplicable
+Completed rollout increments established the current Required, Optional, and NotApplicable
 section rules. Every documentable kind now enforces Required authored content:
 
 1. [Instructions (#2361)](https://github.com/microsoft/hve-core/issues/2361),

@@ -1,22 +1,10 @@
----
-title: Customizing with Instructions
-description: Configure Copilot behavior using copilot-instructions.md and instruction files with applyTo targeting and stacking patterns
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - instructions
-  - copilot-instructions
-  - applyTo
-  - customization
-estimated_reading_time: 8
----
+# Customizing with Instructions
 
 ## The Foundation: copilot-instructions.md
 
 The single most impactful customization point is `.github/copilot-instructions.md`. Copilot loads this file for every interaction in your repository, making it the global baseline for AI behavior. Every agent, prompt, and instruction file builds on top of whatever you define here.
 
-The file sits at the top of the artifact hierarchy. When Copilot processes a request, it merges guidance from four tiers:
+The file sits at the top of the artifact hierarchy. When Copilot processes a request, it merges guidance across these tiers:
 
 1. **User settings** (VS Code profile)
 2. **Prompt or agent** invoked for the current task
