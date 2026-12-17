@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="HVE Core: Hypervelocity Engineering for GitHub Copilot banner">
+  <title>HVE Core: Hypervelocity Engineering for GitHub Copilot</title>
+  <defs>
+    <linearGradient id="bg-grad-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#f4f8fd"/>
+      <stop offset="100%" stop-color="#e7f2ff"/>
+    </linearGradient>
+    <radialGradient id="accent-glow-light" cx="82%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#065ec0" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#065ec0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-light" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#cbd5e1"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#bg-grad-light)"/>
+  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#grid-light)" opacity="0.6"/>
+  <rect x="0" y="0" width="1280" height="320" rx="18" fill="url(#accent-glow-light)"/>
+  <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="#d5dde7" stroke-width="1.5"/>
+
+  <!-- Top accent bar -->
+  <rect x="64" y="34" width="44" height="44" rx="11" fill="#065ec0"/>
+  <path d="M76 46h8.5v20H76V46zm11.8 0h8.5v8.2h-8.5V46zm0 11.8h8.5V66h-8.5v-8.2z" fill="#ffffff"/>
+  <rect x="122" y="43" width="164" height="26" rx="13" fill="#e7f2ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="204" y="60" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#065ec0" text-anchor="middle">MICROSOFT / HVE-CORE</text>
+
+  <!-- Title and copy -->
+  <text x="64" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.2" fill="#182331">HVE Core</text>
+  <text x="64" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="19.5" font-weight="600" fill="#065ec0">Hypervelocity Engineering for GitHub Copilot</text>
+  <text x="64" y="210" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="400" fill="#516173">Consolidated skills, scoped instructions, guard-isolated subagents,</text>
+  <text x="64" y="230" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14.5" font-weight="400" fill="#516173">and interactive canvases for Copilot CLI, Copilot App, and VS Code.</text>
+
+  <!-- Plugin pills -->
+  <rect x="64" y="250" width="76" height="26" rx="13" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="102.0" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#2563eb" text-anchor="middle">hve-base</text>
+  <rect x="148" y="250" width="103" height="26" rx="13" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.1"/>
+  <text x="199.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#047857" text-anchor="middle">hve-delivery</text>
+  <rect x="259" y="250" width="103" height="26" rx="13" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.1"/>
+  <text x="310.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#4338ca" text-anchor="middle">hve-planning</text>
+  <rect x="370" y="250" width="158" height="26" rx="13" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.1"/>
+  <text x="449.0" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#b91c1c" text-anchor="middle">hve-trust-and-safety</text>
+  <rect x="536" y="250" width="151" height="26" rx="13" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.1" stroke-dasharray="4 2"/>
+  <text x="611.5" y="266.8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#b45309" text-anchor="middle">hve-experimentation</text>
+
+  <!-- Right architectural stack preview -->
+  <rect x="748" y="32" width="472" height="256" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="748" y="32" width="472" height="44" rx="13" fill="#f6f8fb"/>
+  <rect x="748" y="64" width="472" height="12" fill="#f6f8fb"/>
+  <line x1="748" y1="76" x2="1220" y2="76" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="768" cy="54" r="5" fill="#2563eb"/>
+  <circle cx="784" cy="54" r="5" fill="#059669"/>
+  <circle cx="800" cy="54" r="5" fill="#d97706"/>
+  <text x="818" y="58" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#182331">Copilot CLI · Copilot App · VS Code</text>
+
+  <rect x="766" y="92" width="436" height="46" rx="9" fill="#f6f8fb" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="766" y="92" width="5" height="46" rx="2.5" fill="#4f46e5"/>
+  <text x="782" y="111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#182331">Plan &amp; Design</text>
+  <text x="782" y="128" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#516173">/requirements · /design-thinking · /architecture · /ux-design</text>
+  <rect x="766" y="148" width="436" height="46" rx="9" fill="#f6f8fb" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="766" y="148" width="5" height="46" rx="2.5" fill="#dc2626"/>
+  <text x="782" y="167" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#182331">Trust &amp; Safety</text>
+  <text x="782" y="184" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#516173">/security · /privacy · /supply-chain · /responsible-ai · /accessibility</text>
+  <rect x="766" y="204" width="436" height="46" rx="9" fill="#f6f8fb" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="766" y="204" width="5" height="46" rx="2.5" fill="#059669"/>
+  <text x="782" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.5" font-weight="700" fill="#182331">Build, Review &amp; Deliver</text>
+  <text x="782" y="240" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" font-weight="600" fill="#516173">/rpi · /code-review · /backlog · /git-workflow · Canvases</text>
+
+  <!-- Bottom install command strip -->
+  <rect x="766" y="258" width="436" height="22" rx="6" fill="#0f172a"/>
+  <text x="778" y="272.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#7dd3fc">$</text>
+  <text x="792" y="272.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="600" fill="#e2e8f0">copilot plugin install hve-core@hve-core</text>
+</svg>

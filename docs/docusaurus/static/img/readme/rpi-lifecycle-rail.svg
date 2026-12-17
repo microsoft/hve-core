@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 506" width="1440" height="506" role="img" aria-label="Plan-First RPI Lifecycle Rail and Optional Levers">
+  <title>Plan-First RPI Lifecycle Rail and Optional Levers</title>
+  <defs>
+    <marker id="rpi-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="rpi-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64748b"/>
+    </marker>
+    <marker id="rpi-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Outer background -->
+  <rect x="0" y="0" width="1440" height="506" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Main Core Lifecycle Rail Container -->
+  <rect x="20" y="34" width="1062" height="332" rx="16" fill="#f8fbff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="42" y="20" width="286" height="28" rx="14" fill="#1d4ed8"/>
+  <text x="185" y="38.2" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.6" font-weight="800" fill="#ffffff" text-anchor="middle">CORE PLAN-FIRST LIFECYCLE RAIL</text>
+
+  <!-- ===== PHASE 1: PLAN ===== -->
+  <rect x="40" y="72" width="236" height="148" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+  <circle cx="64" cy="100" r="14" fill="#2563eb"/>
+  <text x="64" y="104.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="86" y="105.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Plan</text>
+  <text x="262" y="104" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" fill="#2563eb" text-anchor="end">Pxx · Pxx-Txx</text>
+  <text x="54" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">Evidence-based change map,</text>
+  <text x="54" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">phased tasks &amp; FR/NFR trace.</text>
+  <text x="54" y="198" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#64748b">plans/YYYY-MM-DD/slug-plan.md</text>
+
+  <!-- Dashed arrows down to Challenge & Critique -->
+  <line x1="98" y1="220" x2="98" y2="254" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#rpi-slate)"/>
+  <line x1="218" y1="220" x2="218" y2="254" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#rpi-slate)"/>
+
+  <!-- Challenge card -->
+  <rect x="40" y="262" width="114" height="86" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="97" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="800" fill="#0f172a" text-anchor="middle">Challenge</text>
+  <text x="97" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" fill="#475569" text-anchor="middle">Skeptical Q&amp;A</text>
+  <text x="97" y="328" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#64748b" text-anchor="middle">challenges/</text>
+
+  <!-- Critique card -->
+  <rect x="162" y="262" width="114" height="86" rx="11" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="219" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="800" fill="#4338ca" text-anchor="middle">Critique</text>
+  <text x="219" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" fill="#475569" text-anchor="middle">Fresh subagent</text>
+  <text x="219" y="328" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700" fill="#4f46e5" text-anchor="middle">PC-xxx</text>
+
+  <!-- Arrow 1 -> 2 with USER APPROVES pill -->
+  <rect x="282" y="84" width="60" height="36" rx="7" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.3"/>
+  <text x="312" y="99" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="800" fill="#92400e" text-anchor="middle">USER</text>
+  <text x="312" y="112" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="800" fill="#92400e" text-anchor="middle">APPROVES</text>
+  <line x1="276" y1="146" x2="342" y2="146" stroke="#2563eb" stroke-width="2.4" marker-end="url(#rpi-blue)"/>
+
+  <!-- ===== PHASE 2: IMPLEMENT ===== -->
+  <rect x="350" y="72" width="222" height="148" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2.2"/>
+  <circle cx="374" cy="100" r="14" fill="#059669"/>
+  <text x="374" y="104.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="396" y="105.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Implement</text>
+  <text x="364" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">Executes approved scope,</text>
+  <text x="364" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">updates checkboxes &amp; checks.</text>
+  <text x="364" y="198" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#64748b">changes/YYYY-MM-DD/...md</text>
+
+  <!-- Task Board in Canvas box -->
+  <rect x="350" y="262" width="222" height="86" rx="11" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.4"/>
+  <text x="461" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="800" fill="#047857" text-anchor="middle">Task Board in Canvas</text>
+  <text x="461" y="307" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" font-weight="600" fill="#334155" text-anchor="middle">Backlog · In Progress · Done</text>
+  <text x="461" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" fill="#475569" text-anchor="middle">File-disjoint tasks may parallelize</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="572" y1="146" x2="616" y2="146" stroke="#2563eb" stroke-width="2.4" marker-end="url(#rpi-blue)"/>
+
+  <!-- ===== PHASE 3: REVIEW ===== -->
+  <rect x="624" y="72" width="218" height="148" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="2.2"/>
+  <circle cx="648" cy="100" r="14" fill="#4f46e5"/>
+  <text x="648" y="104.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff" text-anchor="middle">3</text>
+  <text x="670" y="105.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Review</text>
+  <text x="828" y="104" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" fill="#4f46e5" text-anchor="end">RV / RD</text>
+  <text x="638" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">Independent fresh-context</text>
+  <text x="638" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.6" fill="#334155">acceptance vs. plan &amp; diff.</text>
+  <text x="638" y="198" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#64748b">reviews/logs/...-review.md</text>
+
+  <!-- Dashed arrow down to Refine -->
+  <line x1="733" y1="220" x2="733" y2="254" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#rpi-slate)"/>
+
+  <!-- Refine (Optional) box -->
+  <rect x="624" y="262" width="218" height="86" rx="11" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="733" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="800" fill="#4338ca" text-anchor="middle">Refine (Optional)</text>
+  <text x="733" y="307" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.4" fill="#475569" text-anchor="middle">Subtractive lenses · fresh subagent</text>
+  <text x="733" y="328" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#4f46e5" text-anchor="middle">RF-xxx · FD-xxx</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="842" y1="146" x2="886" y2="146" stroke="#2563eb" stroke-width="2.4" marker-end="url(#rpi-blue)"/>
+
+  <!-- ===== PHASE 4: FOLLOW-UP ===== -->
+  <rect x="894" y="72" width="168" height="148" rx="14" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+  <circle cx="918" cy="100" r="14" fill="#1e293b"/>
+  <text x="918" y="104.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
+  <text x="940" y="105.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="17.5" font-weight="800" fill="#0f172a">Follow-up</text>
+  <text x="908" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">Ranked next loops,</text>
+  <text x="908" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">select or skip items,</text>
+  <text x="908" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">loop tree tracking.</text>
+
+  <!-- Durable State box -->
+  <rect x="894" y="262" width="168" height="86" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="978" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="800" fill="#0f172a" text-anchor="middle">Durable State</text>
+  <text x="978" y="308" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#475569" text-anchor="middle">rpi-sessions/</text>
+  <text x="978" y="325" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#475569" text-anchor="middle">*-state.json</text>
+
+  <!-- ===== RIGHT SIDEBAR: RESEARCH & WALKTHROUGH ===== -->
+  <!-- Dashed green arrow from Research into rail -->
+  <line x1="1122" y1="114" x2="1088" y2="114" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#rpi-green)"/>
+
+  <rect x="1122" y="34" width="298" height="160" rx="14" fill="#f0fdf4" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="1140" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="15.5" font-weight="800" fill="#047857">Research (On-Demand)</text>
+  <text x="1404" y="63" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" fill="#059669" text-anchor="end">C# · W# · Q#</text>
+  <text x="1140" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#1e293b">Sits beside the rail. Invoke any time</text>
+  <text x="1140" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#1e293b">unknowns or external specs arise.</text>
+  <text x="1140" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#1e293b">Read-only waves + evidence citations.</text>
+  <text x="1140" y="172" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#475569">research/YYYY-MM-DD/slug-research.md</text>
+
+  <rect x="1122" y="210" width="298" height="156" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="1140" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="15.5" font-weight="800" fill="#0f172a">Walkthrough (Standalone)</text>
+  <text x="1140" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">Section-by-section explainer for code,</text>
+  <text x="1140" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">UI flows, or tracking artifacts. Writes</text>
+  <text x="1140" y="304" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#334155">a record only on decisions or edits.</text>
+  <text x="1140" y="344" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" fill="#64748b">/rpi phase=walkthrough · standalone</text>
+
+  <!-- ===== BOTTOM BANNER: LIVE SYNC WITH RPI WORKFLOW CANVAS ===== -->
+  <rect x="20" y="384" width="1400" height="104" rx="14" fill="#f8fbff" stroke="#93c5fd" stroke-width="1.6"/>
+  <text x="40" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="15.5" font-weight="800" fill="#1d4ed8">Live Sync with RPI Workflow Canvas (hve-core-rpi-workflow)</text>
+  <text x="1400" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#2563eb" text-anchor="end">Multi-Session Coordinator Aware</text>
+  <text x="40" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#1e293b">• Workflow Preferences Drawer: Toggle optional phases (Request / Enable / Skip / Disable) and per-phase execution (This session / New session / Coordinator · Subagents · Model).</text>
+  <text x="40" y="454" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#1e293b">• Approval Modes: Choose "Plan with me" (or mode=manual) to stop before edits, or "Handle it end to end" to run through review. Direct user chat or canvas items approve Plan -&gt; Implement.</text>
+  <text x="40" y="474" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="12.4" fill="#475569">• Save to AGENTS.md / Save to RPI skill: Persists session workflow preferences into repository defaults without manual editing.</text>
+</svg>

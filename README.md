@@ -1,28 +1,48 @@
+<!-- markdownlint-disable MD033 MD041 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/readme/hve-core-banner-dark.svg">
+  <img src="docs/docusaurus/static/img/readme/hve-core-banner-light.svg" alt="HVE Core: Hypervelocity Engineering for GitHub Copilot with consolidated skills, scoped instructions, guard-isolated subagents, and interactive canvases." width="100%">
+</picture>
+<!-- markdownlint-enable MD033 MD041 -->
+
+<!-- markdownlint-disable MD013 -->
+[![Stable Release](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml/badge.svg)](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml)
+[![Deploy Docs](https://github.com/microsoft/hve-core/actions/workflows/deploy-docs.yml/badge.svg?branch=main)](https://github.com/microsoft/hve-core/actions/workflows/deploy-docs.yml?query=branch%3Amain)
+[![Main SBOM](https://github.com/microsoft/hve-core/actions/workflows/dependency-review.yml/badge.svg?branch=main)](https://github.com/microsoft/hve-core/actions/workflows/dependency-review.yml?query=branch%3Amain)
+[![Security Scan](https://github.com/microsoft/hve-core/actions/workflows/security-scan.yml/badge.svg?branch=main)](https://github.com/microsoft/hve-core/actions/workflows/security-scan.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/microsoft/hve-core/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/microsoft/hve-core/actions/workflows/codeql-analysis.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/microsoft/hve-core/badge)](https://scorecard.dev/viewer/?uri=github.com/microsoft/hve-core)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/11795/badge)](https://www.bestpractices.dev/projects/11795)
+[![License](https://img.shields.io/github/license/microsoft/hve-core)](./LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-microsoft.github.io%2Fhve--core-065ec0)](https://microsoft.github.io/hve-core/)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-hve--core-065ec0)](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)
+<!-- markdownlint-enable MD013 -->
+
 # HVE Core
 
-Use HVE Core to plan a change in GitHub Copilot and check the result against your team's standards.
+HVE Core brings structured skills, path-scoped instructions, guard-isolated subagents, and interactive canvases to GitHub Copilot across Copilot CLI, Copilot App, and VS Code. Use it to draft requirements and ADRs, run Design Thinking workshops, review security and accessibility, manage backlogs across trackers, and take code changes from planning through fresh-context review.
 
-[Install HVE Core](#install-hve-core) · [Try a plan](#try-a-plan) · [Set up your team](docs/customization/team-adoption.md) · [Documentation](https://microsoft.github.io/hve-core/)
+[How it fits together](#how-hve-core-fits-together) · [Install](#install-hve-core) · [Example prompts](#example-prompts-across-hve-core) · [Plan-first RPI](#highlighting-plan-first-rpi) · [Posters](#architecture-and-skill-migration-posters) · [Documentation](https://microsoft.github.io/hve-core/)
 
-## Should a missing README block a pull request?
+| What you want to do                                  | Start here                                                                                                                           |
+|------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| Install HVE Core in Copilot CLI, App, or VS Code     | [Install HVE Core](#install-hve-core)                                                                                                |
+| Share plugin defaults with a team                    | [Team Adoption Guide](docs/customization/team-adoption.md)                                                                           |
+| Map retired agents or prompts to consolidated skills | [Skill Migration Poster](#architecture-and-skill-migration-posters) and [Migration Guide](docs/getting-started/package-migration.md) |
+| Browse workflows by engineering task                 | [Workflows](docs/agents/README.md) and [Skills Reference](docs/reference/skills/README.md)                                           |
+| Contribute skills, instructions, or canvases         | [Contributing Guide](CONTRIBUTING.md)                                                                                                |
 
-Suppose you want the build to catch missing READMEs in top-level documentation folders. Some folders already lack a README. Choose which gaps should fail the build:
+## How HVE Core fits together
 
-| Your choice                 | What changes in the plan                                                                |
-|-----------------------------|-----------------------------------------------------------------------------------------|
-| Flag new gaps only          | Record the existing exceptions and remove each exception when its folder gets a README. |
-| Require a README everywhere | Fill the existing gaps before turning on the check.                                     |
+HVE Core organizes capabilities into focused plugins under `plugins/` so teams can install the full `hve-core` bundle or pick only the domains they need.
 
-<!-- markdownlint-disable MD033 -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp">
-  <img src="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp" alt="The Plan view shows folders missing a README beside the question about existing gaps." width="800">
-</picture>
-<!-- markdownlint-enable MD033 -->
+![End-to-end map of HVE Core plugins and consolidated skills across requirements, discovery and UX, architecture and data, trust and safety assurance, backlog and delivery, and engineering sprints.](docs/docusaurus/static/img/readme/hve-core-workflow-map.svg)
 
-Full Plan view: [Light](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp) · [Dark](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
-
-[Answer a decision in the RPI Workflow canvas](docs/rpi/rpi-workflow-canvas.md#answer-a-decision). In a full session, you can send your choice to Copilot and check how it understood you before approving the plan.
+* Install `hve-core` for All core skills, or combine [focused plugins](docs/plugins/hve-core.md#choose-a-plugin) (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Avoid installing both All and core focused plugins, which duplicates skills.
+* Add opt-in [`hve-experimentation`](docs/plugins/hve-experimentation.md) alongside either setup for explicit `/slash`-only experimental skills (`/caveman`, `/copilot-otel-metrics`, `/demo-setup`, and `/mural`).
+* [Instructions](docs/reference/instructions/README.md) apply automatically when you read or edit matching files.
+* Specialist [subagents](docs/reference/agents/README.md) stay out of the agent picker (`user-invocable: false`) and run with restricted tool allowlists when dispatched by their owning skills, such as `evidence-collector` for `/investigation` or read-only assessors for `/security`, `/privacy`, `/supply-chain`, and `/responsible-ai`.
+* In Copilot App and VS Code, the plugin includes the **RPI Workflow**, **Code Review**, and **Session Log** [canvases](docs/plugins/hve-core.md#canvases). Every skill works in plain chat without opening a canvas.
 
 ## Install HVE Core
 
@@ -33,7 +53,7 @@ Use `main` to follow the examples here. The Stable and Prerelease branches curre
 
 ### Copilot CLI
 
-Choose the source you want and run **only its marketplace command**. The branch sources pick up changes when you update. A tag keeps the catalog at that version.
+Choose the source you want and run **only its marketplace command**. Branch sources pick up changes when you update. A tag keeps the catalog at that version.
 
 **Main** · Current development
 
@@ -67,6 +87,14 @@ copilot plugin install hve-core@hve-core
 copilot plugin list
 ```
 
+To install focused plugins on `main` instead of All (for example Base and Delivery, plus optional Experimentation):
+
+```bash
+copilot plugin install hve-base@hve-core
+copilot plugin install hve-delivery@hve-core
+copilot plugin install hve-experimentation@hve-core
+```
+
 <details>
 <summary>Switch an existing installation to another branch or tag</summary>
 
@@ -85,6 +113,28 @@ Register the new source, then run `copilot plugin marketplace browse hve-core`. 
 For routine updates on the same branch, keep the registration and update each plugin by its actual installed name (`copilot plugin marketplace update hve-core`, then `copilot plugin update <installed-plugin>@hve-core`). See [Copilot Plugin](docs/getting-started/methods/cli-plugins.md).
 
 </details>
+
+### Offer plugins to a team in `.github/copilot/settings.json`
+
+Commit `.github/copilot/settings.json` in a repository so Copilot offers the same plugins to everyone who opens it:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "hve-core": {
+      "source": {
+        "source": "github",
+        "repo": "microsoft/hve-core"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hve-core@hve-core": true
+  }
+}
+```
+
+Replace `"hve-core@hve-core": true` with focused plugin keys (such as `"hve-base@hve-core": true` and `"hve-delivery@hve-core": true`) when your team wants a smaller catalog. See [Team Adoption Guide](docs/customization/team-adoption.md).
 
 ### GitHub Copilot App
 
@@ -148,63 +198,91 @@ Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visual
 
 The extension omits canvases and experimental skills. Its instructions may not reach Copilot sessions. Use a single installation route to avoid duplicate skills. [Compare setup options](docs/getting-started/install.md) or [verify a published build](docs/security/sbom-verification.md).
 
-## Try a plan
+## Example prompts across HVE Core
 
-Open a project with documentation. Add `.copilot-tracking/` to the project's `.gitignore` to keep local work notes out of commits.
+Core skills can trigger from natural-language requests or direct slash commands. In VS Code with a plugin installed, add the plugin prefix (such as `/hve-core:requirements` or `/hve-planning:requirements`).
 
-In an interactive Copilot CLI session, enter:
+| Example request                                                                                 | Skill triggered                                                | Plugin                 |
+|-------------------------------------------------------------------------------------------------|----------------------------------------------------------------|------------------------|
+| "Draft a PRD from docs/brd-payments.md with FR/NFR IDs and acceptance criteria."                | [`/requirements`](docs/reference/skills/requirements.md)       | `hve-planning`         |
+| "Write an ADR comparing Redis and Postgres caching with tradeoffs and consequences."            | [`/architecture`](docs/reference/skills/architecture.md)       | `hve-planning`         |
+| "Coach our team through brainstorming for night-shift technicians and prep an RPI handoff."     | [`/design-thinking`](docs/reference/skills/design-thinking.md) | `hve-planning`         |
+| "Run a defensive STRIDE threat model and OWASP review on src/auth/."                            | [`/security`](docs/reference/skills/security.md)               | `hve-trust-and-safety` |
+| "Map user data flows in src/profiles/ and check DPIA triggers and retention gaps."              | [`/privacy`](docs/reference/skills/privacy.md)                 | `hve-trust-and-safety` |
+| "Audit our modal dialog against WCAG 2.2 and ARIA APG and build a coverage matrix."             | [`/accessibility`](docs/reference/skills/accessibility.md)     | `hve-trust-and-safety` |
+| "Decompose docs/prd-auth.md into GitHub issues with a dry-run preview before writing."          | [`/backlog`](docs/reference/skills/backlog.md)                 | `hve-delivery`         |
+| "Open a pull request for this branch and inspect the failing pipeline build."                   | [`/git-workflow`](docs/reference/skills/git-workflow.md)       | `hve-delivery`         |
+| "Check docs/ for drift against recent code changes and validate Markdown links."                | [`/documentation`](docs/reference/skills/documentation.md)     | `hve-delivery`         |
+| "Review my current branch diff with functional checks and opt into the security vector."        | [`/code-review`](docs/reference/skills/code-review.md)         | `hve-base`             |
+| "Plan a change to check top-level docs folders for missing READMEs. Stop before editing files." | [`/rpi`](docs/reference/skills/rpi.md) (`phase=plan`)          | `hve-base`             |
+
+### Explicit `/slash`-only skills
+
+These skills set `disable-model-invocation: true`, so Copilot never starts them automatically. Invoke them by name when you want them:
+
+| Explicit command                                                                  | What it does                                                                  | Plugin                |
+|-----------------------------------------------------------------------------------|-------------------------------------------------------------------------------|-----------------------|
+| [`/investigation`](docs/reference/skills/investigation.md) `mode=rca scope=logs/` | Incident triage, falsifiable RCA, and postmortems using `evidence-collector`  | `hve-delivery`        |
+| [`/caveman`](docs/reference/skills/caveman.md) `full`                             | Ultra-compressed response prose with automatic clarity pauses on code/safety  | `hve-experimentation` |
+| [`/copilot-otel-metrics`](docs/reference/skills/copilot-otel-metrics.md)          | Configure Copilot OpenTelemetry export, local Grafana stack, or Azure capture | `hve-experimentation` |
+| [`/demo-setup`](docs/reference/skills/demo-setup.md)                              | Build repeatable Design Thinking persona workshop demos and hi-fi prototypes  | `hve-experimentation` |
+| [`/mural`](docs/reference/skills/mural.md)                                        | Automate Mural workspaces, boards, and sticky notes via the Python REST CLI   | `hve-experimentation` |
+
+## Highlighting Plan-first RPI
+
+For multi-step engineering changes, [`/rpi`](docs/reference/skills/rpi.md) runs a Plan-first lifecycle (`Plan -> Implement -> Review -> Follow-up`) with optional levers you can pull on demand: **Research** when facts are missing, **Challenge** to test assumptions, **Critique** for a fresh-context plan check, **Refine** for subtractive simplification after review, and standalone **Walkthrough** (`/rpi phase=walkthrough`) to explain code or diffs without starting a full loop.
+
+![Plan-first RPI lifecycle rail showing Plan, Implement, Review, and Follow-up with User Approves gate, optional Challenge, Critique, Refine, and Research levers, standalone Walkthrough, and RPI Workflow Canvas live sync.](docs/docusaurus/static/img/readme/rpi-lifecycle-rail.svg)
+
+### Example: settling a policy decision during planning
+
+Suppose you want the build to catch missing READMEs in top-level documentation folders. Some folders already lack a README. Add `.copilot-tracking/` to `.gitignore` and run:
 
 ```text
 /rpi phase=plan Check how this project documents its folders. Propose a README policy that fits the existing layout. Show me an example from the repo and flag any exceptions. Stop before editing source files.
 ```
 
-In Copilot App, choose the `rpi` skill and enter the request starting at `phase=plan`. With the VS Code plugin, use `/hve-core:rpi` or `/hve-base:rpi` for the focused Base plugin.
+In Copilot App, select the `rpi` skill and enter the request starting at `phase=plan`. In VS Code, use `/hve-core:rpi` (or `/hve-base:rpi`).
 
-Open the plan under `.copilot-tracking/plans/`. Check the cited folder against the proposed rule. If the rule would reject a valid layout, tell Copilot which folders to exclude and why. The plan phase stops before implementation.
+| Your choice                 | What changes in the plan                                                                |
+|-----------------------------|-----------------------------------------------------------------------------------------|
+| Flag new gaps only          | Record the existing exceptions and remove each exception when its folder gets a README. |
+| Require a README everywhere | Fill the existing gaps before turning on the check.                                     |
 
-### Take a change through review
+<!-- markdownlint-disable MD033 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp">
+  <img src="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp" alt="The Plan view shows folders missing a README beside the question about existing gaps." width="800">
+</picture>
+<!-- markdownlint-enable MD033 -->
 
-Run `/rpi phase=full` for a resumable workflow and choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt.
+Full Plan view: [Light](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp) · [Dark](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp) · [Answer a decision in the RPI Workflow canvas](docs/rpi/rpi-workflow-canvas.md#answer-a-decision)
 
-| Phase     | What to expect                                                                                                            |
-|-----------|---------------------------------------------------------------------------------------------------------------------------|
-| Plan      | Copilot proposes the work and asks about decisions that affect it. Choose **Plan with me** to approve scope before edits. |
-| Implement | Copilot makes the approved changes and records what it checked.                                                           |
-| Review    | By default, a reviewer with fresh context compares the changes with the plan.                                             |
-| Follow-up | Decide which findings to address now and which to leave for later.                                                        |
+For a resumable workflow across every phase, run `/rpi phase=full` and choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt. To resume later, give Copilot the saved plan and change log (plus the critique if one ran). See [Your First Full Workflow](docs/getting-started/first-workflow.md) and [RPI Workflow](docs/rpi/README.md).
 
-For a plan only, run `/rpi phase=plan`. To resume, give Copilot the saved plan and change log. Include the critique if one ran.
+## Architecture and skill migration posters
 
-When information is missing, planning can pull in research. Ask for a challenge to an assumption or a critique of the plan before implementation. After review, ask for refinement to simplify the change.
+Open either full-resolution SVG poster to zoom in on the plugin catalog, tool allowlists, canvases, and legacy-to-skill replacements:
 
-You can also request a [single phase](docs/reference/skills/rpi.md). For example, `/rpi phase=walkthrough` explains a change you want to understand. For an independent review of an existing diff, use [`/code-review`](docs/reference/skills/code-review.md).
+### Consolidated architecture block diagram
 
-## Choose skills for your project
+[![HVE Core Consolidated Architecture, Hardening, and Vally 0.23.0 Block Diagram Poster](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg)](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg)
 
-On `main`, install `hve-core` for all core skills or choose [focused plugins](docs/plugins/hve-core.md#choose-a-plugin). Installing both duplicates skills. For example, install Base and Delivery together to plan a change with `/rpi` and work with issues through `/backlog`:
+[Open full-size Architecture Poster SVG](docs/docusaurus/static/img/posters/hve-core-architecture-poster.svg) · [Architecture documentation](docs/architecture/README.md)
 
-```bash
-copilot plugin install hve-base@hve-core
-copilot plugin install hve-delivery@hve-core
-```
+### Skill migration and planning blowout poster
 
-Add `hve-planning` to a focused setup for `/requirements` and `/architecture`, or `hve-trust-and-safety` for work such as `/accessibility`. You can add optional [experimental skills](docs/plugins/hve-experimentation.md) to either setup:
+Migrating from earlier standalone agents, prompt commands, or platform-specific backlog workflows? This poster maps retired HVE Core artifacts to the consolidated plugin catalog with a full `hve-planning` blowout and example prompts for every skill:
 
-```bash
-copilot plugin install hve-experimentation@hve-core
-```
+[![HVE Core Skill Migration Poster showing how consolidated skills replace legacy agents and prompts](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg)](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg)
 
-Run experimental skills by name. Copilot won't start them automatically.
-
-Skills can delegate limited work to a subagent. Start `/investigation` to have an evidence collector read logs. The collector doesn't appear in the agent picker.
-
-In Copilot App, the plugin's **RPI Workflow** canvas shows decisions and progress. **Code Review** puts findings beside the captured changes. **Session Log** shows what happened during the session. You can use the skills in chat without opening a canvas.
+[Open full-size Skill Migration Poster SVG](docs/docusaurus/static/img/posters/hve-core-skill-migration-poster.svg) · [Package and Command Migration Guide](docs/getting-started/package-migration.md)
 
 ## Team setup and contributions
 
-Use [`/hve-setup`](docs/reference/skills/hve-setup.md) to check an installation or [offer the plugin to your team](docs/customization/team-adoption.md). [Instructions](docs/reference/instructions/README.md) apply to matching files. To adapt a skill to your own conventions, start with [`/hve-builder`](docs/reference/skills/hve-builder.md).
+Use [`/hve-setup`](docs/reference/skills/hve-setup.md) to check an installation or [offer the plugin to your team](docs/customization/team-adoption.md). To adapt a skill to your own conventions or scaffold a new one, start with [`/hve-builder`](docs/reference/skills/hve-builder.md).
 
-[Contributing guide](CONTRIBUTING.md) · [Report an issue](https://github.com/microsoft/hve-core/issues) · [Discussions](https://github.com/microsoft/hve-core/discussions)
+[Contributing guide](CONTRIBUTING.md) · [Getting Started](docs/getting-started/README.md) · [Report an issue](https://github.com/microsoft/hve-core/issues) · [Discussions](https://github.com/microsoft/hve-core/discussions)
 
 ## Responsible AI
 
