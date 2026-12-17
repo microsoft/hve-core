@@ -1,0 +1,109 @@
+<!-- markdownlint-disable-file -->
+# RPI Plan: report-export
+
+## Task Metadata
+
+* Task ID: report-export
+* Task slug: report-export
+* Plan date: 2026-10-20
+
+## Executive Summary
+
+Adds a CSV export to the reporting page.
+
+## Phase Checklist
+
+<!-- rpi:phase id=P01 -->
+### [x] P01: Build the export
+
+Goals:
+
+* Deliver the CSV export.
+
+Dependencies:
+
+* none
+
+Changes in the map: adds the export handler.
+
+<!-- rpi:task id=P01-T01 -->
+#### [x] P01-T01: Add the export handler
+
+Goals:
+
+* Serve the report as CSV.
+
+Requirements:
+
+* FR-001
+
+Details:
+
+* Add the handler and its route.
+
+References:
+
+* src/reports/export.py
+
+Dependencies:
+
+* none
+
+<!-- rpi:task id=P01-T02 -->
+#### [x] P01-T02: Add the export button
+
+Goals:
+
+* Let a user start the export from the reporting page.
+
+Requirements:
+
+* FR-001
+
+Details:
+
+* Add the button and wire it to the handler.
+
+References:
+
+* src/reports/page.py
+
+Dependencies:
+
+* P01-T01
+
+## User Decisions and Requirements
+
+| ID | Decision      | Status    |
+|----|---------------|-----------|
+| D1 | Export format | confirmed |
+
+## Planning Readiness and Next Step
+
+| Field                            | Record              |
+|----------------------------------|---------------------|
+| Planning execution and readiness | Complete and Ready  |
+| Blockers                         | none                |
+| Latest critique                  | skipped by the user |
+| Next action                      | Implement the plan  |
+
+## Functional Requirements
+
+* FR-001: A user can export the report as CSV.
+
+## Critique Disposition
+
+* Critique setting and provenance: skip; explicit user request
+* Critique status: skipped
+
+## Artifact Self-Check
+
+* Checked boundary: the plan sections above.
+
+## Follow-Up Items
+
+* none
+
+## Handoff
+
+* Next action: implement the plan.

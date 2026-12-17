@@ -92,6 +92,7 @@ Invoke `/rpi` in Copilot CLI (or `/hve-core:rpi` for All and `/hve-base:rpi` for
 | `/rpi phase=refine`      | Optional phase     | Remove unnecessary code or revise the design as part of Review (`RF-xxx`)                 |
 | `/rpi phase=walkthrough` | Standalone mode    | Understand existing code, UI, or tracking artifacts step by step                          |
 | `/code-review`           | Separate skill     | Review any PR, branch comparison, commit, or local diff with optional Code Review canvas  |
+| `/rpi-tracking-audit`    | Separate skill     | Check where each task stands and whether its tracking artifacts still agree, read-only    |
 
 Run `/rpi phase=full` and choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt. Pass `mode=manual` to stop for approval at every phase transition. For a plan only, run `/rpi phase=plan`.
 

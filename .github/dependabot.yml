@@ -169,6 +169,16 @@ updates:
     multi-ecosystem-group: plugins
     patterns:
       - "*"
+    directory: /plugins/base/skills/rpi-tracking-audit
+    labels:
+      - python
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: uv
+    multi-ecosystem-group: plugins
+    patterns:
+      - "*"
     directory: /plugins/delivery/skills/backlog/scripts/jira
     labels:
       - python

@@ -32,7 +32,7 @@
     {
       "name": "hve-base",
       "source": "./plugins/base",
-      "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
+      "description": "Research, plan, implement, and review with RPI, and audit its tracking artifacts; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
       "version": "3.2.2",
       "author": {
         "name": "Microsoft",
@@ -45,6 +45,7 @@
         "hve",
         "hve-base",
         "rpi",
+        "rpi-tracking-audit",
         "hve-builder",
         "hve-setup",
         "code-review",

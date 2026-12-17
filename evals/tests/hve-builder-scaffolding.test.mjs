@@ -167,9 +167,9 @@ async function assertCompleteSuite(suiteEvals, before) {
   }
   const contract = await validateContractInvariants(suiteEvals, REPO_ROOT);
   assert.equal(contract.valid, true, contract.errors.join("\n"));
-  assert.equal(contract.summary.catalogContracts, 66);
+  assert.equal(contract.summary.catalogContracts, 68);
   assert.equal(contract.summary.investigationContracts, 18);
-  assert.equal(contract.summary.baselineContracts, 84);
+  assert.equal(contract.summary.baselineContracts, 86);
   assert.equal(
     contract.summary.authoredContracts,
     before.summary.authoredContracts + 1,

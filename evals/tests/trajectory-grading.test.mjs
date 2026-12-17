@@ -678,7 +678,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
     });
 
     await t.test(
-      "prompt-echo and missing-artifact controls fail for all 52 skill catalog cases",
+      "prompt-echo and missing-artifact controls fail for all 54 skill catalog cases",
       async () => {
         const specs = await loadAllSpecs(evalsDir);
         const skillSpecs = specs.filter((spec) =>
@@ -811,7 +811,7 @@ test("static grading contracts reject empty and wrong trajectories", async (t) =
           );
         }
 
-        assert.equal(scoredCount, 52);
+        assert.equal(scoredCount, 54);
       },
     );
 

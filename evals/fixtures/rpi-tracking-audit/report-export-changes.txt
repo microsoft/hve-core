@@ -1,0 +1,43 @@
+<!-- markdownlint-disable-file -->
+# RPI Changes: report-export
+
+## Metadata
+
+* Task ID: report-export
+* Related plan: [.copilot-tracking/plans/2026-10-20/report-export-plan.md](../../plans/2026-10-20/report-export-plan.md)
+
+## Execution Status
+
+* Status: Partial
+* Declared invocation scope: P01-T01
+* Completed scope markers: P01-T01
+* All remaining active-plan markers: none
+
+## Completed Work
+
+### Export handler
+
+* Related phase or task: P01-T01
+* Validation: passed, unit tests for the handler
+
+## Validation Record
+
+| Command | Scope          | Status |
+|---------|----------------|--------|
+| pytest  | export handler | Passed |
+
+## Pre-Review Reconciliation
+
+* Review readiness: ready
+
+## Blockers
+
+* None
+
+## Remaining Work
+
+* None
+
+## Return-to-Caller State
+
+* Continuation owner: user

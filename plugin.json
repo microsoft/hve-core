@@ -42,6 +42,7 @@
     "plugins/base/skills/hve-builder",
     "plugins/base/skills/hve-setup",
     "plugins/base/skills/rpi",
+    "plugins/base/skills/rpi-tracking-audit",
     "plugins/delivery/skills/backlog",
     "plugins/delivery/skills/documentation",
     "plugins/delivery/skills/git-workflow",
