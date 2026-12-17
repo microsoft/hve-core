@@ -4,17 +4,17 @@ Forking HVE Core lets your enterprise customize agents, instructions, and skills
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* Your enterprise maintains a fork of HVE Core with org-specific customizations
+* Your enterprise maintains a fork of HVE Core with organization-specific customizations
 * You want the fork open beside your project while you work
-* Teams share a common set of customized agents, skills, and instructions
+* Teams share a common set of customized skills, subagents, and instructions
 * You want to pull upstream improvements on your own schedule
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* Your team needs version-pinned dependencies without a fork → [Submodule](submodule)
-* You are contributing back to HVE Core itself → [Peer Clone](peer-clone)
+* Your team needs version-pinned dependencies without a fork: [Git Submodule](submodule)
+* You contribute directly to upstream HVE Core: [Peer Clone](peer-clone)
 
 ## How It Works
 
@@ -69,7 +69,7 @@ In Codespaces or a devcontainer, Step 3 clones the fork for you.
 
 ### Step 2: Create the Workspace File
 
-Create `.devcontainer/hve-core.code-workspace` in your project to list the two folders to open.
+Create `.devcontainer/hve-core.code-workspace` in your project to list the workspace folders to open.
 
 > [!NOTE]
 > If an earlier setup added `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations` entries for HVE Core to your workspace file or `.vscode/settings.json`, remove them. Copilot does not need them. Switch to the Copilot harness and confirm HVE Core loads there before you remove them, as [Use One Route at a Time](../install#use-one-route-at-a-time) describes.

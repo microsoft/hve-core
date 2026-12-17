@@ -37,14 +37,17 @@ Follow this sequence whenever you upgrade plugins from the `microsoft/hve-core` 
 > [!WARNING]
 > Never run `copilot plugin marketplace remove --force` as a normal upgrade. It uninstalls every plugin selection installed from that marketplace across your setup without creating a restoration plan.
 
-### Replacing a Pinned Branch or Tag Registration
+### Switching Branches or Tags
 
-There are no PreRelease or Stable plugin channels. The `release/prerelease` and `release/stable` branches hold release history for the VS Code extension and are not supported plugin sources, and a tag ref such as `microsoft/hve-core#hve-core-v<version>` stays fixed at that tag. Some Copilot CLI versions (such as `0.0.407`) reject a `#ref` suffix on the marketplace source, so registrations on those client versions always follow `main`.
+Copilot CLI supports `owner/repo#ref` on `copilot plugin marketplace add` (`main` by default, `#release/stable`, `#release/prerelease`, or a published tag such as `#v4.0.0` or `#prerelease-v<version>`). Use `main` for the current flat plugin catalog. The Stable and Prerelease branches currently carry older plugin catalogs until promotion, so inspect the catalog at a chosen ref before naming focused plugins. A plugin installed from source carries no release attestation at any ref.
 
-Only when replacing an earlier pinned branch or tag registration so you track `main`:
+Every source registers under the `hve-core` marketplace alias. Removing that alias with `--force` uninstalls every plugin installed from it. Do not run `--force` during routine updates on the same branch.
 
-1. Inventory every marketplace alias and plugin selection across user scope (`copilot plugin marketplace list`, `copilot plugin list`, `~/.copilot/settings.json`) and repo scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`), and write down the exact replacement plugins you will restore.
-2. Remove the obsolete registration, add `microsoft/hve-core`, and reinstall each recorded replacement plugin from your restoration plan:
+<details>
+<summary>Switch an existing registration to another branch or tag</summary>
+
+1. Inventory every marketplace alias and plugin selection across user scope (`copilot plugin marketplace list`, `copilot plugin list`, `~/.copilot/settings.json`) and repository scopes (`.github/copilot/settings.json`, `.github/copilot/settings.local.json`), and write down the exact plugins to restore.
+2. Only when you are ready to remove the existing installation, remove the old registration, register your new source ref, and reinstall each recorded plugin from its catalog:
 
    ```bash
    copilot plugin marketplace remove hve-core --force
@@ -52,7 +55,11 @@ Only when replacing an earlier pinned branch or tag registration so you track `m
    copilot plugin install hve-core@hve-core
    ```
 
-To update the plugin afterward, use the normal upgrade steps above or see [Update the Plugin](install#update-the-plugin).
+   Replace `microsoft/hve-core` with `microsoft/hve-core#release/stable`, `microsoft/hve-core#release/prerelease`, or `microsoft/hve-core#<tag>` when targeting a release ref.
+
+</details>
+
+To update plugins on the same branch afterward, use the normal upgrade steps above or see [Update the Plugin](install#update-the-plugin).
 
 ## VS Code Extension Selection
 
@@ -209,7 +216,7 @@ Runtime tracker resolution removed restrictions the platform-specific commands c
 
 * `/github-suggest` resumed GitHub sessions only. `/backlog mode=plan resume` resumes on any supported tracker.
 * `/ado-get-my-work-items` and the task-planning pair were Azure DevOps only. Both now work on any supported tracker through `/backlog mode=plan`.
-* Single-item creation used a fixed list of five Azure DevOps work item types. `/backlog mode=execute add` now discovers the types your tracker actually offers.
+* Single-item creation used a fixed list of Azure DevOps work item types. `/backlog mode=execute add` now discovers the types your tracker actually offers.
 
 Autonomy tiers, content sanitization, dry-run preview, planning file locations and formats, and MCP server configuration are unchanged.
 

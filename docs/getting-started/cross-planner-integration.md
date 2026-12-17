@@ -36,8 +36,11 @@ This order is a recommendation, not a requirement. Each skill detects available 
 
 ## Next Steps
 
-* [Accessibility Planner](../agents/accessibility/accessibility-planner) for the full accessibility planning reference.
-* [Accessibility Planner Quickstart](accessibility-planner) for a five-minute walkthrough.
+* Read the full reference in [Accessibility Planner](../agents/accessibility/accessibility-planner).
+* Follow the guided walkthrough in [Accessibility Planner Quickstart](accessibility-planner).
+* Explore upstream requirements and architecture handoffs via [`/requirements`](../reference/skills/requirements) and [`/architecture`](../reference/skills/architecture).
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

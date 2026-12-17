@@ -4,19 +4,19 @@ Peer Directory Clone keeps HVE Core in a sibling folder next to your project, an
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* You are using local VS Code (no devcontainer)
-* You are working solo on a project
+* You use local VS Code without devcontainers
+* You work solo on a project
 * You want a copy of HVE Core on disk that you update or pin with Git
-* You are developing or testing HVE Core itself
+* You develop or test HVE Core itself
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You use devcontainers → [Git-Ignored Folder](git-ignored) or [Mounted Directory](mounted)
-* You use Codespaces → [GitHub Codespaces](codespaces)
-* Your team needs version control → [Submodule](submodule)
-* You maintain your organization's fork of HVE Core → [Multi-Root Workspace](multi-root)
+* You use devcontainers: [Git-Ignored Folder](git-ignored) or [Mounted Directory](mounted)
+* You use Codespaces: [GitHub Codespaces](codespaces)
+* Your team needs version control: [Git Submodule](submodule)
+* You maintain an organization fork of HVE Core: [Multi-Root Workspace](multi-root)
 
 ## How It Works
 
@@ -74,7 +74,7 @@ Choose one connection route:
 
 A live directory marketplace loads All (`hve-core`) or individual focused plugins directly from your clone without copying files into `~/.copilot/installed-plugins/`:
 
-* **If no published `hve-core` marketplace is registered**, run:
+* When no published `hve-core` marketplace is registered, run:
 
   ```bash
   copilot plugin marketplace add /path/to/projects/hve-core
@@ -82,7 +82,7 @@ A live directory marketplace loads All (`hve-core`) or individual focused plugin
   # Or install a focused plugin instead, such as hve-base@hve-core
   ```
 
-* **If the published `hve-core` marketplace is already registered**, or when contributing to `hve-core`, run `/setup-local-dev` inside `../hve-core` or use `npm run plugin:local:install -- hve-base --scope repo --target /path/to/projects/my-project` to register under a collision-free `hve-core-local` alias. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for all options and host caveats.
+* When the published `hve-core` marketplace is already registered, or when contributing to `hve-core`, run `/setup-local-dev` inside `../hve-core` or use `npm run plugin:local:install -- hve-base --scope repo --target /path/to/projects/my-project` to register under a collision-free `hve-core-local` alias. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for options and host caveats.
 
 #### Option B: Install as a Plugin from Source in VS Code
 

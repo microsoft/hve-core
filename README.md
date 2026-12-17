@@ -1,108 +1,203 @@
 # HVE Core
 
-## Hypervelocity Engineering (HVE) Core
+Hypervelocity Engineering (HVE) Core gives GitHub Copilot a way to apply your team's engineering standards to a change. You can ask for a plan, settle open questions before editing files and check the finished work against what you approved.
 
-<!-- markdownlint-disable MD013 -->
-[![CI Status](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml/badge.svg)](https://github.com/microsoft/hve-core/actions/workflows/release-stable.yml)
-[![Main SBOM](https://github.com/microsoft/hve-core/actions/workflows/dependency-review.yml/badge.svg?branch=main)](https://github.com/microsoft/hve-core/actions/workflows/dependency-review.yml?query=branch%3Amain)
-[![CodeQL](https://github.com/microsoft/hve-core/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/microsoft/hve-core/actions/workflows/codeql-analysis.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/microsoft/hve-core/badge)](https://scorecard.dev/viewer/?uri=github.com/microsoft/hve-core)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/11795/badge)](https://www.bestpractices.dev/projects/11795)
-[![License](https://img.shields.io/github/license/microsoft/hve-core)](./LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-microsoft.github.io%2Fhve--core-blue)](https://microsoft.github.io/hve-core/)
-<!-- markdownlint-enable MD013 -->
+[Install HVE Core](#install-hve-core) · [Try a plan](#try-a-plan) · [Set up your team](docs/customization/team-adoption.md) · [Documentation](https://microsoft.github.io/hve-core/)
 
-HVE Core is a highly opinionated agentic software development lifecycle (SDLC) framework. Its core value lies in context management, governance, reusable organizational knowledge, and consistent engineering practices across teams
+## A decision you might make during planning
 
-HVE Core encodes engineering patterns into the workflow itself so they become part of the development process. Skills and workflows make expertise reusable by systematically bringing security requirements, engineering standards, compliance processes, architecture reviews, and organizational practices into engineering work.
+Suppose you want the build to catch missing READMEs in top-level documentation folders. Some folders already lack a README. Should that block the next pull request?
 
-The central principle driving HVE Core is **"AI carries the rules, humans keep the judgment."** AI carries relevant context, standards, and process guidance through the workflow. People remain responsible for judgment, tradeoffs, review, and decision-making.
+| Your choice                 | What changes in the plan                                                                |
+|-----------------------------|-----------------------------------------------------------------------------------------|
+| Flag new gaps only          | Record the existing exceptions and remove each exception when its folder gets a README. |
+| Require a README everywhere | Fill the existing gaps before turning on the check.                                     |
 
-HVE Core provides structured workflow building blocks:
+<!-- markdownlint-disable MD033 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp">
+  <img src="docs/docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp" alt="The Plan view shows folders missing a README beside the question about existing gaps." width="800">
+</picture>
+<!-- markdownlint-enable MD033 -->
 
-* Consolidated domain skills that add reusable workflows, slash commands, and tool capabilities (`/rpi`, `/code-review`, `/hve-setup`, `/hve-builder`, and domain skills across delivery, planning, and trust and safety)
-* Guard-isolated specialist subagents invoked by owning skills for read-only security, privacy, Responsible AI, supply-chain, and evidence workflows
-* Instructions apply automatically to matching files across workflow, documentation, and governance topics (see [Instructions Reference](docs/reference/instructions/README.md))
-* Interactive canvases (`hve-core-rpi-workflow`, `hve-core-code-review`, and `hve-core-session-log`) bundled in the plugin
+Full-size capture: [Open the full Plan view](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp) · [Dark view](docs/docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
 
-> [!CAUTION]
-> HVE Core is a highly opinionated, rapidly evolving agentic SDLC framework. It is best treated as a source of patterns and learning rather than a stable platform, foundation, or production dependency.
-> Workflows, interfaces, architecture, and recommended practices may change substantially, including in ways that are not backward compatible, as the technology landscape evolves. Evaluate all materials for your own requirements and risk tolerance.
-> The HVE Builder skill (use with `/hve-builder`) and GitHub Copilot can help you adapt or copy relevant patterns into an agentic SDLC that you own and maintain independently.
-> To build an independent implementation, start with [Forking and Extending HVE Core](docs/customization/forking.md) and review the [HVE Core documentation](docs/README.md) before adopting any component.
+[Answer a decision in the RPI Workflow canvas](docs/rpi/rpi-workflow-canvas.md#answer-a-decision). In a full session, you can send your choice to Copilot and check how it understood you before approving the plan.
 
-## Where to Start
+## Install HVE Core
 
-1. Choose [All (`hve-core`) or core focused plugins](docs/plugins/hve-core.md#choose-a-plugin). All (`hve-core`) includes the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`), and can be paired with opt-in `hve-experimentation`. Do not combine All with core focused plugins.
-   In VS Code, open **Chat: Open Customizations**, select **Browse**, add `microsoft/hve-core` through **Configure Marketplaces**, and install your choice. In Copilot CLI, install All with:
+Use `main` to follow the examples here. The Stable and Prerelease branches currently have older plugin catalogs. If your team uses a release branch or tag, check which skills it includes before you start.
 
-   ```bash
-   copilot plugin marketplace add microsoft/hve-core
-   copilot plugin install hve-core@hve-core
-   ```
+> [!IMPORTANT]
+> HVE Core changes quickly. Review the workflows before relying on them in production. A plugin installed from source has no release attestation. For a verified release build, use the [VS Code extension](#vs-code-extension).
 
-2. Open any project and launch GitHub Copilot Chat (`Ctrl+Alt+I`) or Copilot CLI.
-3. Run your first command:
-   * Research a topic: `/rpi phase=research <topic>` in Copilot CLI, or `/hve-core:rpi phase=research <topic>` in VS Code (replace `hve-core` with your focused plugin prefix such as `hve-base` if you installed focused plugins).
-   * Start a full RPI session with the RPI Workflow canvas: `/rpi phase=full <task>` (or `/hve-core:rpi phase=full <task>` in VS Code).
-   * Review local changes or a pull request: `/code-review` (or `/hve-core:code-review` in VS Code).
-   * Install, upgrade, or validate HVE Core in a repository: `/hve-setup` (or `/hve-core:hve-setup` in VS Code).
+### Copilot CLI
 
-> [!TIP]
-> Prefer the VS Code Marketplace? Install the
-> [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core).
-> It delivers the agents and skills, but its instructions may not reach Copilot
-> sessions and it has no canvases. [Installing HVE Core](docs/getting-started/install.md)
-> compares every route. Use one route at a time so agents don't appear twice.
+Choose the source you want and run **only its marketplace command**. The branch sources pick up changes when you update. A tag keeps the catalog at that version.
 
-<!-- markdownlint-disable MD013 -->
-[![Install HVE Core](https://img.shields.io/badge/VS%20Code-Install%20HVE%20Core-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core)
-<!-- markdownlint-enable MD013 -->
+**Main** · Current development
 
-## Choose Your Path
+```bash
+copilot plugin marketplace add microsoft/hve-core
+```
 
-* New to HVE-Core: Start with [Start Here](docs/getting-started/README.md) to complete your first workflow quickly.
-* Leading a team: Use the [Team Adoption Guide](docs/customization/team-adoption.md) to roll out standards and onboarding.
-* Contributing to this repo: Follow the [Contributing Guide](CONTRIBUTING.md) to add or improve agents, instructions, and skills, and use `/setup-local-dev` or `npm run plugin:local:*` ([Live Directory Marketplace](docs/getting-started/methods/cli-plugins.md#live-directory-marketplace)) to test local plugin changes live across hosts.
+**Stable** · Follow the Stable release branch
 
-## Navigate This Repository
+```bash
+copilot plugin marketplace add microsoft/hve-core#release/stable
+```
 
-| Goal                         | Go here                                                                        |
-|------------------------------|--------------------------------------------------------------------------------|
-| Getting Started              | [docs/getting-started/README.md](docs/getting-started/README.md)               |
-| Understand all setup options | [docs/getting-started/install.md](docs/getting-started/install.md)             |
-| Learn the core methodology   | [docs/rpi/README.md](docs/rpi/README.md)                                       |
-| Browse docs by topic         | [docs/README.md](docs/README.md)                                               |
-| Explore focused plugins      | [docs/plugins/hve-core.md](docs/plugins/hve-core.md)                           |
-| Explore agents               | [docs/reference/agents/README.md](docs/reference/agents/README.md)             |
-| Explore instructions         | [docs/reference/instructions/README.md](docs/reference/instructions/README.md) |
-| Explore skills               | [docs/reference/skills/README.md](docs/reference/skills/README.md)             |
+**Prerelease** · Follow the Prerelease branch
 
-## Documentation
+```bash
+copilot plugin marketplace add microsoft/hve-core#release/prerelease
+```
 
-Full documentation is available at **<https://microsoft.github.io/hve-core/>**.
+**Specific tag** · Replace `v4.0.0` with the exact [release tag](https://github.com/microsoft/hve-core/releases) you want. Stable tags use `v<version>` and prerelease tags use `prerelease-v<version>`.
 
-| Guide                                                            | Description                                      |
-|------------------------------------------------------------------|--------------------------------------------------|
-| [Getting Started](docs/getting-started/README.md)                | Setup and first workflow tutorial                |
-| [HVE Core Identity](docs/getting-started/packages.md)            | Distribution channels and lifecycle disclosure   |
-| [Plugin Inventory](docs/plugins/hve-core.md)                     | Install names and capabilities by topic          |
-| [Package Migration](docs/getting-started/package-migration.md)   | Move from retired distribution identities        |
-| [RPI Workflow](docs/rpi/README.md)                               | Deep dive into Research, Plan, Implement, Review |
-| [RPI Workflow Canvas](docs/rpi/rpi-workflow-canvas.md)           | Follow and steer an RPI session beside the chat  |
-| [Contributing](docs/contributing/README.md)                      | Create custom agents, instructions, and skills   |
-| [Agents Reference](docs/reference/agents/README.md)              | All available agents                             |
-| [Instructions Reference](docs/reference/instructions/README.md)  | All coding instructions                          |
-| [AI Artifacts Architecture](docs/architecture/ai-artifacts.md)   | Prompt engineering framework and artifact types  |
-| [Validation Standards](docs/contributing/ai-artifacts-common.md) | CI/CD validation pipeline and quality gates      |
+```bash
+copilot plugin marketplace add microsoft/hve-core#v4.0.0
+```
 
-## Contributing
+Then install the `hve-core` plugin from your chosen marketplace:
 
-We appreciate contributions! Whether you're fixing typos or adding new components:
+```bash
+copilot plugin install hve-core@hve-core
+copilot plugin list
+```
 
-1. Read our [Contributing Guide](CONTRIBUTING.md) and [Local Development Setup](CONTRIBUTING.md#local-development-setup) to test focused plugins live from your clone with `/setup-local-dev` or `npm run plugin:local:*`.
-2. Check out [open issues](https://github.com/microsoft/hve-core/issues).
-3. Join the [discussion](https://github.com/microsoft/hve-core/discussions).
+<details>
+<summary>Switch an existing installation to another branch or tag</summary>
+
+Every source above registers as `hve-core`. Removing that marketplace with `--force` **uninstalls all plugins you installed from it**. Run `copilot plugin list` and record the plugins you want to restore. Check your user and repository settings for shared defaults before you proceed.
+
+Only when you're ready to remove that installation, run:
+
+```bash
+copilot plugin marketplace remove hve-core --force
+```
+
+Register the new source and reinstall your selections from its catalog. For updates on the same branch, keep the registration and [update the plugin](docs/getting-started/methods/cli-plugins.md).
+
+</details>
+
+### GitHub Copilot App
+
+Open **Customize** in the sidebar. Select the marketplace settings control next to the marketplace dropdown and add `microsoft/hve-core`.
+
+<!-- Capture pending.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/copilot-app-add-dark.webp">
+  <img src="docs/docusaurus/static/img/install/copilot-app-add-light.webp" alt="Copilot App marketplace settings with microsoft/hve-core entered as the source." width="720">
+</picture>
+-->
+
+Search the marketplace for `hve-core` and select **Install**.
+
+<!-- Capture pending.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/copilot-app-install-dark.webp">
+  <img src="docs/docusaurus/static/img/install/copilot-app-install-light.webp" alt="The hve-core plugin result in Customize with its Install button." width="720">
+</picture>
+-->
+
+Open **Installed** to manage the plugin. Start a new session in your project.
+
+### VS Code
+
+Use **Copilot** as the chat session target. Run **Chat: Open Customizations** and select **Browse**. In the source menu, choose **Configure Marketplaces** and then **Add Marketplace**.
+
+<!-- Capture pending.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/vscode-add-dark.webp">
+  <img src="docs/docusaurus/static/img/install/vscode-add-light.webp" alt="VS Code Add Marketplace input with microsoft/hve-core as the source." width="720">
+</picture>
+-->
+
+Enter `microsoft/hve-core`. Return to **Browse**, choose that marketplace and install `hve-core`.
+
+<!-- Capture pending.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/docusaurus/static/img/install/vscode-install-dark.webp">
+  <img src="docs/docusaurus/static/img/install/vscode-install-light.webp" alt="The hve-core entry in the VS Code plugin browser with Install selected." width="720">
+</picture>
+-->
+
+The plugin name appears in the command prefix. Look for `/hve-core:rpi` in a new Copilot chat.
+
+<details>
+<summary>Install from VS Code chat instead</summary>
+
+Send each line separately:
+
+```text
+/plugin marketplace add microsoft/hve-core
+/plugin install hve-core@hve-core
+```
+
+</details>
+
+### VS Code extension
+
+Install [HVE Core from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) for Stable. On the extension page, choose **Switch to Pre-Release Version** for prerelease builds. Both use the same extension ID.
+
+The extension omits canvases and experimental skills. Its instructions may not reach Copilot sessions. Use a single installation route to avoid duplicate skills. [Compare setup options](docs/getting-started/install.md) or [verify a published build](docs/security/sbom-verification.md).
+
+## Try a plan
+
+Open a project with documentation. Add `.copilot-tracking/` to the project's `.gitignore` to keep local work notes out of commits.
+
+In an interactive Copilot CLI session, enter:
+
+```text
+/rpi phase=plan Check how this project documents its folders. Propose a README policy that fits the existing layout. Show me an example from the repo and flag any exceptions. Stop before editing source files.
+```
+
+In Copilot App, choose the `rpi` skill and enter the request starting at `phase=plan`. With the VS Code plugin, use `/hve-core:rpi` or `/hve-base:rpi` for the focused Base plugin.
+
+Open the plan under `.copilot-tracking/plans/`. Check the cited folder against the proposed rule. If the rule would reject a valid layout, tell Copilot which folders to exclude and why. The plan phase stops before implementation.
+
+### Take a change through review
+
+Start `/rpi phase=full` with your task for a resumable workflow.
+
+| Phase     | What to expect                                                                                                       |
+|-----------|----------------------------------------------------------------------------------------------------------------------|
+| Plan      | Copilot proposes the work and asks about decisions that affect it. Review the scope before approving implementation. |
+| Implement | Copilot makes the approved changes and records what it checked.                                                      |
+| Review    | By default, a reviewer with fresh context compares the changes with the plan.                                        |
+| Follow-up | Decide which findings to address now and which to leave for later.                                                   |
+
+When information is missing, planning can pull in research. Ask for a challenge to an assumption or a critique of the plan before implementation. After review, ask for refinement to simplify the change.
+
+You can also request a [single phase](docs/reference/skills/rpi.md). For example, `/rpi phase=walkthrough` explains a change you want to understand. For an independent review of an existing diff, use [`/code-review`](docs/reference/skills/code-review.md).
+
+## Choose skills for your project
+
+On `main`, `hve-core` includes the core workflows. If you already installed it, skip the focused plugins to avoid duplicates.
+
+For a smaller installation, choose [focused plugins](docs/plugins/hve-core.md#choose-a-plugin) instead of `hve-core`. For example, install Base and Delivery together to plan a change with `/rpi` and work with issues through `/backlog`:
+
+```bash
+copilot plugin install hve-base@hve-core
+copilot plugin install hve-delivery@hve-core
+```
+
+Add `hve-planning` to a focused setup for `/requirements` and `/architecture`, or `hve-trust-and-safety` for work such as `/accessibility`. You can add optional [experimental skills](docs/plugins/hve-experimentation.md) to either setup:
+
+```bash
+copilot plugin install hve-experimentation@hve-core
+```
+
+Skills can delegate limited work to a subagent. For example, `/investigation` can ask an evidence collector to read logs. You start the skill directly. The collector stays out of the agent picker.
+
+In Copilot App, the plugin's **RPI Workflow** canvas shows decisions and progress. **Code Review** puts findings beside the captured changes. **Session Log** shows what happened during the session. You can use the skills in chat without opening a canvas.
+
+## Team setup and contributions
+
+Use [`/hve-setup`](docs/reference/skills/hve-setup.md) to check an installation or [offer the plugin to your team](docs/customization/team-adoption.md). [Instructions](docs/reference/instructions/README.md) apply to matching files. To adapt a skill to your own conventions, start with [`/hve-builder`](docs/reference/skills/hve-builder.md).
+
+[Contributing guide](CONTRIBUTING.md) · [Report an issue](https://github.com/microsoft/hve-core/issues) · [Discussions](https://github.com/microsoft/hve-core/discussions)
 
 ## Responsible AI
 

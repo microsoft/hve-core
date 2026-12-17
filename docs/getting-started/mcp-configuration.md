@@ -154,7 +154,7 @@ If you have servers in `.vscode/mcp.json` that use `${input:...}`, VS Code does 
 
 ## Troubleshooting
 
-### Agent Reports MCP Tool Unavailable
+### Skill Reports MCP Tool Unavailable
 
 1. Check that `.mcp.json` sits at the workspace root and uses a top-level `mcpServers` object. A `servers` object belongs in `.vscode/mcp.json`.
 2. Run **Chat: Open Customizations**, select **MCP Servers**, and confirm the server is listed and turned on. Start or restart it from its ellipsis (**...**) menu.
