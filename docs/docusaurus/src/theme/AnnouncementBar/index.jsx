@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import clsx from 'clsx';
 import {ThemeClassNames, useThemeConfig} from '@docusaurus/theme-common';
 import {useAnnouncementBar} from '@docusaurus/theme-common/internal';
@@ -13,12 +13,49 @@ import AnnouncementBarContent from '@theme/AnnouncementBar/Content';
 export default function AnnouncementBar() {
   const {announcementBar} = useThemeConfig();
   const {isActive, close} = useAnnouncementBar();
+  const barRef = useRef(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isActive || !announcementBar) {
+      root.style.setProperty('--docusaurus-announcement-bar-height', '0px');
+      return undefined;
+    }
+
+    const syncHeight = () => {
+      const node = barRef.current;
+      if (!node) {
+        return;
+      }
+      const height = Math.ceil(node.getBoundingClientRect().height);
+      if (height > 0) {
+        root.style.setProperty('--docusaurus-announcement-bar-height', `${height}px`);
+      }
+    };
+
+    syncHeight();
+
+    if (typeof ResizeObserver === 'function' && barRef.current) {
+      const observer = new ResizeObserver(syncHeight);
+      observer.observe(barRef.current);
+      return () => {
+        observer.disconnect();
+      };
+    }
+
+    window.addEventListener('resize', syncHeight);
+    return () => {
+      window.removeEventListener('resize', syncHeight);
+    };
+  }, [isActive, announcementBar]);
+
   if (!isActive || !announcementBar) {
     return null;
   }
   const {isCloseable} = announcementBar;
   return (
     <div
+      ref={barRef}
       className={clsx(ThemeClassNames.announcementBar.container, 'hve-announcement-bar')}
       role="region"
       aria-label="Release announcement">

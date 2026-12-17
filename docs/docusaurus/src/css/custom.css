@@ -48,7 +48,10 @@
   --ifm-footer-background-color: var(--wash);
   --ifm-card-background-color: var(--bg);
   --ifm-navbar-background-color: var(--bg);
+  --ifm-navbar-height: 56px;
   --ifm-navbar-shadow: none;
+  --docusaurus-collapse-button-bg: var(--bg);
+  --docusaurus-collapse-button-bg-hover: var(--wash);
   --ifm-toc-border-color: var(--line);
   --ifm-hr-border-color: var(--line);
   --ifm-table-border-color: var(--line);
@@ -283,9 +286,12 @@ summary:focus-visible,
   opacity: 1;
 }
 
-/* Release announcement bar */
+/* Release announcement bar. Default --docusaurus-announcement-bar-height
+   matches the single-line bar height so Docusaurus's .menuWithAnnouncementBar
+   reserves space strictly above the sticky Collapse sidebar button on initial
+   paint. AnnouncementBar updates this token dynamically when the bar wraps. */
 :root {
-  --docusaurus-announcement-bar-height: auto;
+  --docusaurus-announcement-bar-height: 49px;
 }
 
 .hve-announcement-bar {
