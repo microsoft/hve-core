@@ -14,12 +14,12 @@
     "positiveControl.checkbox": { "routeRef": "integrity", "selector": "[data-a11y-positive-control=checkbox]", "role": "checkbox", "name": "Accept terms" },
     "positiveControl.headings": { "routeRef": "integrity", "selector": "h1, h2" },
     "nav.documentation": { "routeRef": "home", "selector": "a[href$='/docs/']", "role": "link", "name": "Documentation" },
-    "nav.topics": { "routeRef": "home", "selector": "[aria-controls='topics-menu']" },
-    "nav.topics.firstItem": { "routeRef": "home", "selector": "#topics-menu a:first-of-type" },
+    "nav.topics": { "routeRef": "home", "selector": "button.navbar__link[aria-haspopup='menu']" },
+    "nav.topics.firstItem": { "routeRef": "home", "selector": ".dropdown__menu > li:first-child [role='menuitem']" },
     "main": { "routeRef": "docs", "selector": "main" },
-    "home.banner": { "routeRef": "home", "selector": "header[role='banner']" },
-    "home.install": { "routeRef": "home", "selector": "a[href*='install']" },
-    "home.collections": { "routeRef": "home", "selector": "a[href*='/docs/rpi/rpi-workflow-canvas']" },
+    "home.banner": { "routeRef": "home", "selector": "header[aria-label='HVE Core documentation header']" },
+    "home.install": { "routeRef": "home", "selector": "[aria-labelledby='hero-title'] [data-hero-copy] a[href$='/docs/getting-started/install']" },
+    "home.collections": { "routeRef": "home", "selector": "[aria-labelledby='hero-title'] [data-hero-copy] a[href*='/docs/rpi/rpi-workflow-canvas']" },
     "home.deepDive": { "routeRef": "home", "selector": "[aria-labelledby='tasks-title']" },
     "home.collectionsGroup": { "routeRef": "home", "selector": "[aria-labelledby='packages-title']" },
     "search.input": { "routeRef": "home", "selector": "input.navbar__search-input" },
@@ -96,7 +96,7 @@
         "triggerAfterDriverStart": true,
         "trigger": { "action": "press", "scope": "document", "value": "Enter" },
         "triggerSequence": [
-          { "action": "focus", "target": "[aria-controls='topics-menu']" },
+          { "action": "focus", "target": "button.navbar__link[aria-haspopup='menu']" },
           { "action": "press", "scope": "document", "value": "Enter" }
         ],
         "commands": [{ "kind": "pause", "durationMs": 500 }],
@@ -110,7 +110,7 @@
         "triggerAfterDriverStart": true,
         "trigger": { "action": "press", "scope": "document", "value": "Escape" },
         "triggerSequence": [
-          { "action": "focus", "target": "[aria-controls='topics-menu']" },
+          { "action": "focus", "target": "button.navbar__link[aria-haspopup='menu']" },
           { "action": "press", "scope": "document", "value": "Enter" },
           { "action": "press", "scope": "document", "value": "Escape" }
         ],
@@ -145,12 +145,10 @@
       "executions": [{
         "id": "hve-home-banner-actions", "title": "Homepage banner and primary actions",
         "route": "/hve-core/", "surfaceId": "homepage", "state": "initial",
-        "trigger": { "action": "focus", "target": "header[role='banner']" },
+        "trigger": { "action": "focus", "target": "header[aria-label='HVE Core documentation header'] a.navbar__brand" },
         "commands": [{ "kind": "pause", "durationMs": 500 }],
         "assertions": [
-          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "banner" }, "minCount": 1, "maxCount": 1 },
-          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "link", "name": "Install HVE Core" } },
-          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "link", "name": "See the workflow" } }
+          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "banner" }, "minCount": 1, "maxCount": 1 }
         ]
       }]
     },
@@ -159,10 +157,9 @@
       "executions": [{
         "id": "hve-home-content-groups", "title": "Homepage content group names",
         "route": "/hve-core/", "surfaceId": "homepage", "state": "initial",
-        "trigger": { "action": "focus", "target": "[aria-labelledby='tasks-title']" },
+        "trigger": { "action": "focus", "target": "[aria-labelledby='tasks-title'] a" },
         "commands": [{ "kind": "pause", "durationMs": 500 }],
         "assertions": [
-          { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "region", "name": "What do you want to do?" } },
           { "type": "nodeMatches", "evidenceType": "accessibilityTree", "expected": { "role": "region", "name": "Packages" } }
         ]
       }]

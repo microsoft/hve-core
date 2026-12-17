@@ -230,26 +230,17 @@ summary:focus-visible,
   border-radius: 3px;
 }
 
-/* WCAG 1.4.1: persistent link underlines provide a non-color distinction. */
+/* WCAG 1.4.1: persistent link underlines on prose, sidebar, TOC, footer, and
+   card titles. Top navbar items remain quiet at rest and underline on hover,
+   focus, and active state. */
 .menu__link,
 .table-of-contents__link,
-.navbar__link,
 .footer__link-item,
 .cardTitle,
 .packageName,
 .boxCardLinks a {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.navbar__link:hover {
-  color: var(--blue);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-.navbar__link:visited {
-  color: inherit;
 }
 
 .navbar__search kbd {
@@ -367,6 +358,32 @@ summary:focus-visible,
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--fg);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.navbar__link:hover,
+.navbar__link:focus-visible {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.navbar__link:visited {
+  color: var(--fg);
+}
+
+.navbar__link:visited:hover {
+  color: var(--blue);
+}
+
+.navbar__link--active,
+.navbar__link--active:visited {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
 }
 
 button.navbar__link {
@@ -763,32 +780,6 @@ span.breadcrumbs__link:not([aria-current]) {
 
 [data-theme='dark'] .markdown-alert.markdown-alert-caution .markdown-alert-title {
   color: #ff7b72;
-}
-
-/* Docusaurus Tabs styled to match the study client switcher */
-.tabs {
-  border-bottom: 1px solid var(--line);
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.tabs__item {
-  border-radius: 6px 6px 0 0;
-  color: var(--dim);
-  font-weight: 550;
-  padding: 8px 14px;
-  border-bottom: 2px solid transparent;
-}
-
-.tabs__item:hover {
-  background-color: var(--wash);
-  color: var(--blue);
-}
-
-.tabs__item--active {
-  background-color: var(--soft);
-  color: var(--blue);
-  border-bottom-color: var(--blue);
 }
 
 /* TOC: right-side article heading styling */

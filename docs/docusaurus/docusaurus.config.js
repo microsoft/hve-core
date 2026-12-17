@@ -493,7 +493,7 @@ const config = {
           },
           {
             to: '/docs/rpi/',
-            label: labelRegistry.workflows,
+            label: labelRegistry.rpiWorkflow,
             position: 'left',
           },
           {
@@ -501,6 +501,7 @@ const config = {
             label: labelRegistry.topics,
             position: 'left',
             items: [
+              { label: labelRegistry.workflows, to: '/docs/agents/' },
               { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
               { label: 'Skills', to: '/docs/reference/skills/' },
               { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
@@ -523,6 +524,7 @@ const config = {
             items: [
               { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
               { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
+              { label: labelRegistry.workflows, to: '/docs/agents/' },
               { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
               { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
               { label: 'Skills', to: '/docs/reference/skills/' },
@@ -535,6 +537,7 @@ const config = {
               { label: 'Report an accessibility issue', href: 'https://github.com/microsoft/hve-core/issues/new?labels=accessibility' },
               { label: 'Contributing', to: '/docs/contributing/' },
               { label: labelRegistry.security, to: '/docs/security/' },
+              { label: 'Governance', href: 'https://github.com/microsoft/hve-core/blob/main/GOVERNANCE.md' },
               { label: labelRegistry.templates, to: '/docs/templates/' },
               { label: 'Third-party notices', href: 'https://github.com/microsoft/hve-core/blob/main/THIRD-PARTY-NOTICES' },
             ],

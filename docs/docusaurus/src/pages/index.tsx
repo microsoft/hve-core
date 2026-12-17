@@ -90,8 +90,8 @@ export default function Home(): React.ReactElement {
             {labelRegistry.packages}
           </h2>
           <p className={styles.sectionDescription}>
-            Install All for the core catalog, or combine focused packages for
-            your team. Opt-in experimental skills live in their own package.
+            Install HVE Core for the full catalog, or choose focused packages.
+            Opt-in experimental skills live in their own package.
           </p>
           <CardGrid>
             {packageCards.map((card) => (
