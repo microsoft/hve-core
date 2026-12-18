@@ -21,9 +21,8 @@
     ref transform, records no release candidate, and generates nothing.
 
 .PARAMETER Version
-    The version string to write, for example '3.3.0'. Main carries a
-    '<next-release>-dev' version such as '4.1.0-dev'; release branches carry
-    MAJOR.MINOR.PATCH only.
+    The version string to write: MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-dev for
+    main's development version. Release workflows pass numeric versions only.
 
 .PARAMETER RepoRoot
     Root directory of the repository. Defaults to the git working tree root.

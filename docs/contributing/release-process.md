@@ -16,19 +16,19 @@ Copilot CLI plugin registration `microsoft/hve-core` tracks `main`, while
 Copilot CLI (`1.0.124-3` and later) can also register
 `microsoft/hve-core#<ref>` (`#release/stable`, `#release/prerelease`, or a
 published tag such as `#v4.0.0`). Pin to a published release tag for a fixed,
-reviewed plugin set; branch refs move. `main` carries a development version,
-`<next PreRelease version>-dev` (for example `4.1.0-dev`), in `package.json`,
-`package-lock.json`, `extension/templates/package.template.json`, and every
-plugin manifest and marketplace entry. Content pull requests never change it;
-after each Stable `vX.Y.0` publishes, one pull request on `main` runs
+reviewed plugin set; branch refs move. Plugin clients install content changes
+by commit, so `copilot plugin marketplace update` and `copilot plugin update`
+pick up new `main` content without a version change. Check
+`.github/plugin/marketplace.json` on a release branch or tag before switching,
+because older release refs predate the flat plugin layout until promoted.
+
+`main` carries a development version, `<next PreRelease version>-dev` (for
+example `4.1.0-dev`), in every file `Set-RepositoryVersion.ps1` writes, and
+receives no changelog updates. Content pull requests never change the version.
+After each Stable `vX.Y.0` publishes, one pull request on `main` runs
 `pwsh -File scripts/release/Set-RepositoryVersion.ps1 -Version X.<Y+1>.0-dev`
-and `npm run plugin:sync`. Promotion normalizes the `-dev` version to the exact
-channel version. `main` receives no changelog updates. Plugin clients install
-content changes by commit, so `copilot plugin marketplace update` and
-`copilot plugin update` pick up new `main` content without a version change.
-Check `.github/plugin/marketplace.json` on a release branch or tag before
-switching, because older release refs predate the flat plugin layout until
-promoted.
+and confirms consistency with `npm run plugin:validate`. Promotion normalizes
+the `-dev` version to the exact channel version.
 
 A dependency snapshot from `main` cannot establish provenance for an installed
 plugin, and a plugin installed from `main`, a release branch, or a tag carries
