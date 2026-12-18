@@ -6,10 +6,11 @@ Use `/git-workflow mode=pr-ado` to prepare or create a pull request in Azure Rep
 
 When external write intent is ambiguous, `/git-workflow` defaults to local preparation (`action=prepare`):
 
-| Action    | Remote calls | Behavior                                                                                                                                    |
-|-----------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `prepare` | None         | Uses local Git evidence only, applies content sanitization, and writes `.copilot-tracking/pr/new/<normalized-branch>/pr.md` (or `pr/pr.md`) |
-| `create`  | Gated writes | Runs mandatory preflight, confirms project and repository, checks push consent separately, and asks for final PR-write approval             |
+| Action    | Platforms                                    | Remote calls | Behavior                                                                                                                                                                                                                     |
+|-----------|----------------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `prepare` | GitHub (`pr-github`), Azure Repos (`pr-ado`) | None         | Uses local Git evidence only, applies content sanitization, and writes `.copilot-tracking/pr/new/<normalized-branch>/pr.md` (or `.copilot-tracking/pr/pr.md`)                                                                |
+| `create`  | GitHub (`pr-github`), Azure Repos (`pr-ado`) | Gated writes | Runs mandatory preflight, confirms project and repository, checks push consent separately, and asks for final PR-write approval (on GitHub, offers an in-place update preview if an open PR already exists)                  |
+| `update`  | GitHub (`pr-github`) only                    | Gated writes | Reads the live open PR, applies the repository template while preserving human edits, returns `Unchanged` when identical, or shows the delta for approval before updating (Azure Repos supports `prepare` and `create` only) |
 
 For Azure Repos (`mode=pr-ado action=create`), the workflow confirms `adoProject` and `repository`, checks tool readiness, applies the content sanitization guards, discovers candidate work items and reviewers, and pauses for confirmation before writing. Its final summary distinguishes work items and reviewers that were actually linked or added from proposals or failures.
 

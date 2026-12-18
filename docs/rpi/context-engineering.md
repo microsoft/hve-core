@@ -39,6 +39,22 @@ Navigate plans by stable `Pxx` and `Pxx-Txx` IDs, headings, and `<!-- rpi:... --
 
 Note that Critique (`phase=critique`), Review (`phase=review`), and Review-phase Refine (`phase=refine`) already run in fresh isolated subagents by default so they never inherit implementation reasoning even within an active session.
 
+## Bounding Delegated Research and Recovering Older Sessions
+
+When delegating a research-only assignment to another session, state the phase ceiling, write boundary, and stop rule explicitly so the child repeats Research waves only and never escalates into Plan or source edits:
+
+```text
+/rpi phase=research posture=focused task=<topic>
+Investigate <topic> deeply. Repeat research waves as needed. Return the research
+artifact and evidence gaps, then stop. No Plan, source edits, or external delivery.
+```
+
+When recovering an older or long-running session, avoid bulk resets and recover each task as it next needs attention:
+
+1. Run `/skills reload` if the loaded skill catalog is stale, and verify the resolved skill name and source before resuming (reloading the catalog does not erase older instructions already in chat history).
+2. Name the exact task slug and `.copilot-tracking/` artifact paths, and compare the saved plan, changes log, critique, and latest review decisions against the actual branch state before following a saved `next_action`.
+3. Verify the original progression boundary before advancing into Implementation. Use `/compact` only for space when context is still aligned, and move only the verified evidence to a clean session if the conversation keeps drifting.
+
 ## Recognizing Context Degradation
 
 Reset or compact context when you notice these symptoms:
