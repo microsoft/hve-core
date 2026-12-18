@@ -3,8 +3,6 @@ brd_id: "BRD-2026-Q2-PRIVACY-PLANNER"
 title: "Privacy Planner BRD"
 description: "Business requirements for adding a first-class Privacy Planner, privacy-standards skill, and Privacy Reviewer to the hve-core planner family."
 author: "HVE Core Maintainers"
-ms.date: 2026-12-03
-ms.topic: reference
 keywords:
   - privacy planner
   - privacy

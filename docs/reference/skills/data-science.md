@@ -1,14 +1,4 @@
----
-title: data-science
-description: "Coach data-science workstreams and author validated data/ML feasibility studies with PRD handoffs, EDA notebooks and analytical dashboards, ML experimentation setups and readiness checklists, problem-class framing, and Minimum Viable Experiment (MVE) design."
-sidebar_position: 9
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - data-science
----
+# data-science
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                          |

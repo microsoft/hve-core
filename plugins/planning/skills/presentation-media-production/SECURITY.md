@@ -1,24 +1,7 @@
----
-title: Presentation Media Production Skill Security Model
-description: Unified STRIDE threat model for presentation-media-production covering standalone HTML slide rendering and builds, demo-material orchestration and GitHub API recovery, Playwright capture and offline browser verification, Azure AI Speech TTS synthesis, local FFmpeg video/GIF processing, and CLI caller filesystem boundaries.
-author: microsoft/hve-core
-ms.topic: reference
-ms.date: 2026-12-13
-estimated_reading_time: 18
-keywords:
-  - security
-  - STRIDE
-  - presentation-media-production
-  - html slides
-  - playwright
-  - azure speech
-  - ffmpeg
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Presentation Media Production Skill Security Model
 
-This document records the unified STRIDE threat model for the `presentation-media-production` skill across all shipped runtime files: Node.js slide tooling (`scripts/slides/{render-deck,create-deck,build-decks}.mjs` and `templates/deck/{build,bundle}.mjs`), demo-material orchestration (`scripts/demo-material/scripts/{artifact_lookup.py,html_deck.py,render_checks.py,check_html_deck.py,render-level.sh,finalize-accessible-video.sh}`), Playwright capture and animation recording (`scripts/capture/scripts/{capture_vscode.py,record_browser_video.py}`), Azure AI Speech voice-over synthesis (`scripts/voiceover/scripts/{generate_voiceover.py,generate-voiceover.sh,Invoke-GenerateVoiceover.ps1}`), FFmpeg video assembly (`scripts/video/scripts/{assemble_video.py,assemble-video.sh,Invoke-AssembleVideo.ps1}`), and FFmpeg GIF conversion (`scripts/gif/{convert.sh,convert.ps1}`). The model is organized into six trust buckets: HTML slide rendering, authoring, and workspace builds (B1), demo-material generation and GitHub API/site recovery (B2), Playwright capture, offline browser checks, and VS Code `serve-web` (B3), Azure AI Speech synthesis and credentials (B4), local FFmpeg video assembly, accessible finalization, and GIF conversion (B5), and CLI caller process, environment, and filesystem boundaries (B6). Each bucket enumerates all six STRIDE categories with actual in-code mitigations and residual risks.
+This document records the unified STRIDE threat model for the `presentation-media-production` skill across all shipped runtime files: Node.js slide tooling (`scripts/slides/{render-deck,create-deck,build-decks}.mjs` and `templates/deck/{build,bundle}.mjs`), demo-material orchestration (`scripts/demo-material/scripts/{artifact_lookup.py,html_deck.py,render_checks.py,check_html_deck.py,render-level.sh,finalize-accessible-video.sh}`), Playwright capture and animation recording (`scripts/capture/scripts/{capture_vscode.py,record_browser_video.py}`), Azure AI Speech voice-over synthesis (`scripts/voiceover/scripts/{generate_voiceover.py,generate-voiceover.sh,Invoke-GenerateVoiceover.ps1}`), FFmpeg video assembly (`scripts/video/scripts/{assemble_video.py,assemble-video.sh,Invoke-AssembleVideo.ps1}`), and FFmpeg GIF conversion (`scripts/gif/{convert.sh,convert.ps1}`). The model is organized by trust bucket: HTML slide rendering, authoring, and workspace builds (B1), demo-material generation and GitHub API/site recovery (B2), Playwright capture, offline browser checks, and VS Code `serve-web` (B3), Azure AI Speech synthesis and credentials (B4), local FFmpeg video assembly, accessible finalization, and GIF conversion (B5), and CLI caller process, environment, and filesystem boundaries (B6). Each bucket covers every STRIDE category with actual in-code mitigations and residual risks.
 
 > **See also: repo-wide STRIDE model.** This skill participates in the repository-wide threat model at [`docs/security/security-model.md`](../../../../docs/security/security-model.md) and is registered in its [Skill Security Models](../../../../docs/security/security-model.md#skill-security-models) section.
 
@@ -28,14 +11,14 @@ This document records the unified STRIDE threat model for the `presentation-medi
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                                                                                             |
-|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| Runtime surface    | Node.js 24+ CLI, Python 3.11+ CLIs, Bash/PowerShell wrappers, Playwright Chromium, VS Code `serve-web`, Azure Speech SDK, GitHub REST API, FFmpeg |
-| Trust buckets      | B1 Slides, B2 Demo Material & GitHub API, B3 Playwright & VS Code Capture, B4 Azure Speech TTS, B5 FFmpeg Video & GIF, B6 Caller & Filesystem     |
-| Credentials        | `GITHUB_TOKEN` (env bearer), `SPEECH_KEY` or `SPEECH_RESOURCE_ID` (`DefaultAzureCredential`) + `SPEECH_REGION`; never persisted to disk           |
-| Network egress     | Azure Speech endpoint (`SPEECH_REGION`), `api.github.com` / `GITHUB_API_URL`, GitHub Pages, npm/PyPI registries during authorized dependency sync |
-| Local listeners    | Ephemeral loopback VS Code `serve-web` (`127.0.0.1` / `localhost`) during `capture_vscode.py` only; no persistent listener                        |
-| Open residual gaps | 12 tracked gaps across `InfoDisc-Med`, `EoP-High`, `EoP-Med`, `SupplyChain-Med`, `Tampering-Med`, `DoS-Med`                                       |
+| Dimension          | Value                                                                                                                                                                                                                                                        |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Node.js 24+ CLI, Python 3.11+ CLIs, Bash/PowerShell wrappers, Playwright Chromium, VS Code `serve-web`, Azure Speech SDK, GitHub REST API, FFmpeg                                                                                                            |
+| Trust buckets      | B1 Slides, B2 Demo Material & GitHub API, B3 Playwright & VS Code Capture, B4 Azure Speech TTS, B5 FFmpeg Video & GIF, B6 Caller & Filesystem                                                                                                                |
+| Credentials        | `GITHUB_TOKEN` (env bearer), `SPEECH_KEY` or `SPEECH_RESOURCE_ID` (`DefaultAzureCredential`) + `SPEECH_REGION`, never persisted to disk                                                                                                                      |
+| Network egress     | Azure Speech endpoint (`SPEECH_REGION`), `api.github.com` / `GITHUB_API_URL`, GitHub Pages, npm/PyPI registries during authorized dependency sync                                                                                                            |
+| Local listeners    | Ephemeral loopback VS Code `serve-web` (`127.0.0.1` / `localhost`) during `capture_vscode.py` only, with no persistent listener                                                                                                                              |
+| Open residual gaps | Highest residual severity: `EoP-High` (unsandboxed dynamic import of workspace-authored bundlers in `build-decks.mjs`), plus Medium gaps across InfoDisc, EoP, SupplyChain, Tampering, and DoS. See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ## Contents
 

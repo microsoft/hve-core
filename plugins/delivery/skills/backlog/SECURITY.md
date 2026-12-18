@@ -1,22 +1,7 @@
----
-title: Backlog Skill Security Model
-description: STRIDE threat model for the Backlog skill covering its bundled Jira REST CLI (API egress, Cloud and Data Center credentials, structured output, audit logging, and caller-process boundaries)
-author: microsoft/hve-core
-ms.date: 2026-12-13
-ms.topic: reference
-estimated_reading_time: 10
-keywords:
-  - security
-  - STRIDE
-  - backlog
-  - jira
-  - rest cli
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Backlog Skill Security Model
 
-This document records the STRIDE threat model for the `backlog` skill's bundled executable runtime (`scripts/jira/scripts/jira.py`). Azure DevOps and GitHub operations in this skill use host-provided MCP tools or bounded host CLI invocations rather than bundled executable scripts; the Jira REST CLI is the sole shipped script surface. The model is organized by trust bucket: CLI → Jira API (B1), environment and local-file credentials (B2), and CLI caller process (B3). Each bucket enumerates all six STRIDE categories with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
+This document records the STRIDE threat model for the `backlog` skill's bundled executable runtime (`scripts/jira/scripts/jira.py`). Azure DevOps and GitHub operations in this skill use host-provided MCP tools or bounded host CLI invocations rather than bundled executable scripts, so the Jira REST CLI is the sole shipped script surface. The model is organized by trust bucket: CLI → Jira API (B1), environment and local-file credentials (B2), and CLI caller process (B3). Each bucket covers every STRIDE category with the in-code mitigations that address them. Assets and adversaries are enumerated first. Acknowledged enterprise readiness gaps are listed at the end.
 
 The Jira CLI is a single-file, standard-library-only CLI. It performs no OAuth browser flow, runs no local listener, and spawns no subprocesses. Credentials are read from the process environment and may be loaded from an operator-managed local environment file without shell evaluation.
 
@@ -28,13 +13,13 @@ The `backlog` skill ships a single-file, standard-library-only Jira REST CLI (`s
 
 ### Security Posture Overview
 
-| Dimension          | Value                                                                     |
-|--------------------|---------------------------------------------------------------------------|
-| Runtime surface    | Jira REST CLI (stdlib only); env/file credentials; no listener/subprocess |
-| Trust buckets      | B1 CLI→Jira API, B2 environment/local-file credentials, B3 caller process |
-| Credentials        | Expiring Cloud token or Data Center PAT from env or protected local file  |
-| Network egress     | HTTPS to validated `JIRA_BASE_URL` or fixed `https://api.atlassian.com`   |
-| Open residual gaps | 7 (includes Windows credential-file ACL reliance)                         |
+| Dimension          | Value                                                                                                                                                                                                      |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runtime surface    | Jira REST CLI (stdlib only), env/file credentials, no listener or subprocess                                                                                                                               |
+| Trust buckets      | B1 CLI→Jira API, B2 environment/local-file credentials, B3 caller process                                                                                                                                  |
+| Credentials        | Expiring Cloud token or Data Center PAT from env or protected local file                                                                                                                                   |
+| Network egress     | HTTPS to validated `JIRA_BASE_URL` or fixed `https://api.atlassian.com`                                                                                                                                    |
+| Open residual gaps | Highest residual severity: Medium (EoP-Med, Repudiation-Med, SupplyChain-Med, Tampering-Med, including Windows credential-file ACL reliance). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps). |
 
 ## Contents
 
@@ -245,7 +230,7 @@ The caller controls argv, environment, stdin, stdout, and stderr; the CLI treats
 ### Information Disclosure
 
 * Command output is JSON-encoded Jira payloads; tokens never appear in normal output.
-* Every process-stream write is funneled through `_emit` (stderr plus the `jira` logger), `_emit_stdout` (stdout), or `_emit_debug_traceback`, and each applies `_redact` before writing. A source-contract test asserts no `print` call exists outside those three helpers, so stdout cannot bypass the barrier that stderr passes.
+* Every process-stream write is funneled through `_emit` (stderr plus the `jira` logger), `_emit_stdout` (stdout), or `_emit_debug_traceback`, and each applies `_redact` before writing. A source-contract test asserts no `print` call exists outside those helpers, so stdout cannot bypass the barrier that stderr passes.
 * `JIRA_DEBUG=1` enables a traceback on the failure path; the formatted traceback is redacted before it is written. `LOGGER.exception` is banned by a source-contract test because it would emit an unredacted traceback.
 * Jira-authored text returned in output must be treated as untrusted by downstream automation; the CLI never interpolates it into model instructions.
 

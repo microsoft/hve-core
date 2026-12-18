@@ -11,7 +11,7 @@ A clone is a way to store and pin a copy of HVE-Core. Clone HVE-Core with the me
 * Clone route: connect the clone to Copilot as described in [Connect the Clone to Copilot](#connect-the-clone-to-copilot).
 * Native adoption: stop after cloning. The clone is only the source that Phase 7 copies from. Leave it unconnected, because connecting it as well would deliver the same content through two routes.
 
-For detailed documentation, see the [installation methods documentation](https://github.com/microsoft/hve-core/blob/main/docs/getting-started/methods/).
+For detailed documentation, see the [installation methods documentation](https://github.com/microsoft/hve-core/tree/main/docs/getting-started/methods/).
 
 ### Method Configuration
 

@@ -1,10 +1,3 @@
----
-title: Security Plan Drift Report Contract
-description: Canonical full report, conversational adaptation, bounded Code Review output, and durable artifact sequencing.
-ms.date: 2026-12-03
-ms.topic: reference
----
-
 # Security Plan Drift Report Contract
 
 This contract defines the canonical body, caller adaptations, durable report sequencing, and completion statement.

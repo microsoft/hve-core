@@ -1,17 +1,4 @@
----
-title: Azure Capture Templates
-description: Collector configuration, Bicep, Terraform, and Azure CLI templates for collecting GitHub Copilot fleet telemetry into Azure
-author: Microsoft
-ms.date: 2026-11-26
-ms.topic: reference
-keywords:
-  - opentelemetry
-  - copilot
-  - azure
-  - bicep
-  - terraform
-estimated_reading_time: 4
----
+# Azure Capture Templates
 
 ## What is here
 
@@ -26,11 +13,11 @@ Templates to copy, adapt, and deploy yourself. Nothing here runs automatically, 
 | `main.tf` and friends                         | The same resources through Terraform                                    |
 | `deploy.sh`                                   | The same resources through the Azure CLI                                |
 
-Pick one deployment path for the Azure resources. They are three routes to the same result, not three stages. The relay is not one of those routes: it is deployed to every workstation regardless of which one you pick.
+Pick one deployment path for the Azure resources. Bicep, Terraform, and `deploy.sh` are alternative routes to the same result, not sequential stages. The relay is not one of those routes: it is deployed to every workstation regardless of which one you pick.
 
 ## Before you deploy
 
-Read `references/azure-capture.md` in the skill root first. Three things there change how you should approach this:
+Read `references/azure-capture.md` in the skill root first. These constraints change how you should approach this:
 
 * A collector is mandatory. Copilot cannot export to Azure Monitor directly, because it sends static headers and Azure Monitor requires rotating Entra credentials.
 * The connection string is a fleet-wide write credential. Every workstation gets the same value, and there is no documented in-place rotation.
@@ -45,7 +32,7 @@ Decide each of these deliberately. The templates take the subscription and tenan
 * Resource naming, which usually follows an existing organizational convention.
 * The environment this deployment serves. Resource names carry it.
 * The principal that will hold `Monitoring Reader` on the workspace. Only `main.bicep` (`readerPrincipalId`) and Terraform (`reader_principal_id`) can assign it. `deploy.sh` takes no reader principal and creates no role assignment, so on that route grant workspace-scoped `Monitoring Reader` separately.
-* Retention and the daily ingestion cap, which are cost decisions. All three routes apply retention to the Log Analytics workspace only. The workspace-based Application Insights component's `App*` tables keep their own retention (90 days by default) unless you configure those tables separately, so lowering workspace retention to 30 or 60 days does not shorten it.
+* Retention and the daily ingestion cap, which are cost decisions. Every deployment route applies retention to the Log Analytics workspace only. The workspace-based Application Insights component's `App*` tables keep their own retention (90 days by default) unless you configure those tables separately, so lowering workspace retention to 30 or 60 days does not shorten it.
 
 ## Prerequisites
 
@@ -126,7 +113,7 @@ Managed settings apply one endpoint to both emitters, so both go to the relay. N
 
 ### What the operator supplies
 
-The relay ships no credential and no certificate authority. Put three values in a file outside this repository, readable only by the account that runs the relay:
+The relay ships no credential and no certificate authority. Put these values in a file outside this repository, readable only by the account that runs the relay:
 
 ```bash
 # /etc/copilot-otel/relay.env, mode 600, owned by the relay account
@@ -198,7 +185,7 @@ The relay listens on OTLP/HTTP port 4318 only. gRPC is unsupported: managed sett
 | Agent-host span categories missing, extension present | Managed settings still point at the fleet endpoint directly |
 | Relay healthy, nothing arrives upstream               | Certificate, hostname, or bearer rejection in the relay log |
 
-The relay's own log names which of the three it hit. Check it before changing anything else.
+The relay's own log names which failure it hit. Check it before changing anything else.
 
 ### What the relay does not do
 

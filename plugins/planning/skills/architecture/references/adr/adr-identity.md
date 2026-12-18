@@ -1,5 +1,5 @@
 ---
-description: 'ADR Creator identity, three-phase state machine, six-step per-turn protocol, autonomy tiers, and canonical state.json schema for Architecture Decision Record authoring sessions'
+description: 'ADR Creator identity, phase state machine, per-turn protocol, autonomy tiers, and canonical state.json schema for Architecture Decision Record authoring sessions'
 ---
 
 # ADR Creator Identity
@@ -46,9 +46,9 @@ Entry mode controls session initialization and `inputs[]`; `outputTemplate` cont
 * `from-planner-handoff`: Start from an upstream planner payload, add it to `inputs[]` as `kind: "planner-handoff"`, and treat suggested title, deciders, and drivers as user-confirmable defaults. Follow Frame, Decide, and Govern.
 * `adopt-template`: One-time setup for existing ADR conventions. Run Ingest, Normalize, Derive Questions, Fill, and Govern. Delegate template normalization to `scripts/adr/scripts/normalize_template.py` (invoked with `uv run --directory <skill-root>/scripts/adr python -m scripts.normalize_template`); omit ASR triggers for the adoption ADR. Output the first ADR plus `.adr-config.yml`.
 
-## Three-Phase State Machine
+## Phase State Machine
 
-Three sequential phases structure each ADR session in `capture` and `from-planner-handoff` modes. Each phase has entry criteria, core activities, an exit gate, artifacts produced, and a defined transition. The `adopt-template` lifecycle replaces Frame and Decide with Ingest → Normalize → Derive Questions → Fill, then converges at Govern.
+Sequential phases (Frame, Decide, and Govern) structure each ADR session in `capture` and `from-planner-handoff` modes. Each phase has entry criteria, core activities, an exit gate, artifacts produced, and a defined transition. The `adopt-template` lifecycle replaces Frame and Decide with Ingest → Normalize → Derive Questions → Fill, then converges at Govern.
 
 ### Phase 1: Frame
 
@@ -85,10 +85,10 @@ When `state.repoVisibility` is `public`, pass `--public` to include internal-onl
 * A non-zero exit blocks the write. Surface category, source, and line to the user, require redaction confirmation, then re-run the scanner.
 * Proceed only when the scanner exits zero. This gate runs regardless of autonomy tier.
 
-## Six-Step Per-Turn Protocol
+## Per-Turn Protocol
 
-Steps 1-6 below are internal reasoning. Never surface step labels (READ, VALIDATE, DETERMINE, EXECUTE, UPDATE, WRITE) in user replies; they govern what the agent does between turns, not what it says.
-Phase names (`Frame`, `Decide`, `Govern`) remain user-facing and may appear in replies; the six step labels above are the only internal-only vocabulary. Every conversation turn follows this protocol, regardless of phase or entry mode:
+The steps below are internal reasoning. Never surface step labels (READ, VALIDATE, DETERMINE, EXECUTE, UPDATE, WRITE) in user replies, because they govern what the agent does between turns, not what it says.
+Phase names (`Frame`, `Decide`, `Govern`) remain user-facing and may appear in replies, while those step labels are the only internal-only vocabulary. Every conversation turn follows this protocol, regardless of phase or entry mode:
 
 1. **READ**: Load `state.json` from the active project slug directory.
 2. **VALIDATE**: Confirm state integrity. Check required fields exist and contain valid values. Confirm the current phase's [workflow.md](workflow.md) section has been read in this live context before executing phase work. A recorded `phaseSkillsLoaded` anchor is load history and does not satisfy this check.

@@ -1,16 +1,4 @@
----
-title: Test Scripts
-description: Pester test runner, changed-file detection, and test directory organization
-author: HVE Core Team
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - powershell
-  - pester
-  - testing
-  - automation
-estimated_reading_time: 5
----
+# Test Scripts
 
 This directory contains the Pester test runner, changed-file detection
 utilities, test configuration, and test suites organized to mirror the

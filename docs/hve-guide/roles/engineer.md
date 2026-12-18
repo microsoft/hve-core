@@ -1,17 +1,4 @@
----
-title: Engineer Guide
-description: HVE Core support for engineers building features, fixing bugs, and shipping code with AI-assisted workflows
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - engineer
-  - development
-  - RPI
-  - coding standards
-estimated_reading_time: 10
----
+# Engineer Guide
 
 This guide is for you if you write code, implement features, fix bugs, review pull requests, or maintain production systems. Engineers use consolidated HVE Core skills spanning research, planning, implementation, code review, and Git delivery, paired with your repository's own instructions and HVE Core's workflow rules.
 
@@ -43,10 +30,10 @@ This guide is for you if you write code, implement features, fix bugs, review pu
 
 ## Stage Walkthrough
 
-1. Stage 2: Discovery. Use `/rpi phase=research` to investigate requirements, explore codebase patterns, and gather evidence for your approach.
-2. Stage 3: Product Definition. Use `/rpi phase=plan` to transform adequate evidence into a structured implementation plan with phases, tasks, and success criteria.
-3. Stage 6: Implementation. Execute the approved plan with `/rpi phase=implement`, or run `/rpi phase=full` when you want full lifecycle coordination and the RPI Workflow canvas (`hve-core-rpi-workflow`).
-4. Stage 7: Review. Run `/rpi phase=review` (and optional `/rpi phase=refine`) to validate implementation against the plan, and use `/code-review` (with the optional Code Review canvas `hve-core-code-review`) for standalone PR, branch, or local diff reviews.
+1. Stage 2: Discovery. Use `/rpi phase=research` to investigate questions the local files cannot answer before planning.
+2. Stage 3: Product Definition. Plan the change with `/rpi phase=plan` (and optional `/rpi phase=critique`).
+3. Stage 6: Implementation. Implement the approved tasks with `/rpi phase=implement`, or run `/rpi phase=full` for coordinated multi-phase work and the optional RPI Workflow canvas (`hve-core-rpi-workflow`).
+4. Stage 7: Review. Review the diff against the plan with `/rpi phase=review` (and optional `/rpi phase=refine`). Use `/code-review` (with the optional Code Review canvas `hve-core-code-review`) for a standalone PR, branch, or local diff review.
 5. Stage 8: Delivery. Use `/git-workflow mode=commit` for conventional commit messages, `/git-workflow mode=pr-github` (or `mode=pr-ado` / `mode=gitlab`) for PR/MR creation, and `/git-workflow mode=merge` for merge workflows.
 
 ## Starter Prompts

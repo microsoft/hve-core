@@ -1,7 +1,4 @@
----
-title: HVE Setup Examples
-description: Common usage examples for the hve-setup skill scripts
----
+# HVE Setup Examples
 
 ## Script Usage Examples
 

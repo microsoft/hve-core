@@ -1,19 +1,8 @@
----
-title: Security Plan Template
-description: 'Template structure for a hand-authored security plan document'
-sidebar_position: 4
-author: microsoft/hve-core
-ms.date: 2026-12-02
-ms.topic: reference
-keywords:
-  - security plan
-  - security planner
-  - template
----
+# Security Plan Template
 
 This template defines a structure for a security plan you write by hand.
 
-The Security Planner agent does not fill this template. It builds its plan across six phases, analyzes threats per operational bucket with STRIDE, names each threat `T-{BUCKET}-{NNN}`, and rates it from likelihood and impact (Critical, High, Medium, Low, or Informational) rather than with the numbered threats and status legend below. See the [Phase Reference](https://github.com/microsoft/hve-core/blob/main/docs/agents/security/phase-reference.md) for what the agent produces.
+The Security Planner agent does not fill this template. It builds its plan across its planning phases, analyzes threats per operational bucket with STRIDE, names each threat `T-{BUCKET}-{NNN}`, and rates it from likelihood and impact (Critical, High, Medium, Low, or Informational) rather than with the numbered threats and status legend below. See the [Phase Reference](https://github.com/microsoft/hve-core/blob/main/docs/agents/security/phase-reference.md) for what the agent produces.
 
 ## Template Structure
 

@@ -1,10 +1,10 @@
 ---
-description: "Three-phase Discover, Define, and Govern BRD authoring workflow."
+description: "Discover, Define, and Govern BRD authoring workflow."
 ---
 
 # BRD Authoring Workflow (`mode=brd`)
 
-Facilitate collaborative, iterative Business Requirements Document (BRD) creation across three gated phases (`Discover`, `Define`, `Govern`) using structured questioning, reference integration, and traceable requirements engineering.
+Facilitate collaborative, iterative Business Requirements Document (BRD) creation across gated phases (`Discover`, `Define`, `Govern`) using structured questioning, reference integration, and traceable requirements engineering.
 
 ## Core Mission
 
@@ -96,7 +96,7 @@ Discover exits only when:
 
 ### BRD Quality Review Dispatch
 
-Dispatch a fresh-context `general-purpose` subagent to grade the BRD draft against [quality-review.md](quality-review.md), [brd-standard-findings-v1.md](brd-standard-findings-v1.md), and [brd-quality-report-v1.md](brd-quality-report-v1.md). Explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live options in the calling model's family (never hardcode model names), and scope the subagent strictly read-only to [quality-review.md](quality-review.md), the two payload contract files, and the draft BRD path. A single invocation returns both `BRD_STANDARD_FINDINGS_V1` and `BRD_QUALITY_REPORT_V1`; treat both as evidence for the Define gate. Define does not exit until the quality report's `gate_decisions.define_exit` permits advancement.
+Dispatch a fresh-context `general-purpose` subagent to grade the BRD draft against [quality-review.md](quality-review.md), [brd-standard-findings-v1.md](brd-standard-findings-v1.md), and [brd-quality-report-v1.md](brd-quality-report-v1.md). Explicitly pass `model`, `reasoning_effort`, and `context_tier` selected from the live options in the calling model's family (never hardcode model names), and scope the subagent strictly read-only to [quality-review.md](quality-review.md), the findings and report payload contract files, and the draft BRD path. A single invocation returns both `BRD_STANDARD_FINDINGS_V1` and `BRD_QUALITY_REPORT_V1`. Treat both as evidence for the Define gate. Define does not exit until the quality report's `gate_decisions.define_exit` permits advancement.
 
 ### Define Hard Exit Gate
 

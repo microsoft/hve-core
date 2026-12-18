@@ -1,32 +1,33 @@
----
-title: "Pull Request Creation Workflow"
-description: "Where Azure DevOps pull request creation moved after the backlog consolidation"
-author: Microsoft
-ms.date: 2026-11-18
-ms.topic: tutorial
-keywords:
-  - ado
-  - pull request
-  - migration
-estimated_reading_time: 3
-sidebar_position: 10
----
+# Pull Request Creation Workflow
 
-Use `/ado-pull-request` to prepare or create a pull request in Azure Repos. Use `/pull-request` for GitHub.
+Use `/git-workflow mode=pr-ado` to prepare or create a pull request in Azure Repos, `/git-workflow mode=pr-github` for GitHub pull requests, and `/git-workflow mode=gitlab` for GitLab merge requests. In VS Code with a plugin installed, include the plugin prefix such as `/hve-core:git-workflow` or `/hve-delivery:git-workflow`.
 
-## Where This Went
+## Local Preparation Versus Remote Creation
 
-`/ado-pull-request prepare` drafts the title and description from local Git evidence without contacting Azure DevOps. Use `create` when you want to open the PR. The workflow confirms the project and repository, discovers work items and reviewers, and asks for the necessary approvals before writing. Its result distinguishes actual links and reviewer assignments from proposals.
+When external write intent is ambiguous, `/git-workflow` defaults to local preparation (`action=prepare`):
 
-## What Changed
+| Action    | Remote calls | Behavior                                                                                                                                    |
+|-----------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `prepare` | None         | Uses local Git evidence only, applies content sanitization, and writes `.copilot-tracking/pr/new/<normalized-branch>/pr.md` (or `pr/pr.md`) |
+| `create`  | Gated writes | Runs mandatory preflight, confirms project and repository, checks push consent separately, and asks for final PR-write approval             |
 
-The consolidated Backlog Manager agent covers backlog work: discovery, triage, sprint planning, task planning, execution, and single-item creation. Pull request creation is a repository operation rather than a backlog operation, so the agent no longer classifies it, dispatches it, or holds the tools to perform it.
+For Azure Repos (`mode=pr-ado action=create`), the workflow confirms `adoProject` and `repository`, checks tool readiness, applies the content sanitization guards, discovers candidate work items and reviewers, and pauses for confirmation before writing. Its final summary distinguishes work items and reviewers that were actually linked or added from proposals or failures.
 
-This keeps the agent's authority matched to its documented backlog command surface. Repository mutations run through the dedicated skill that owns them.
+## Safety and Separation from Backlog Management
+
+Pull request and merge request operations belong to `/git-workflow`, separate from `/backlog`. A local Git remote URL alone never confirms external hosting authority for remote creation, and the workflow never checks human-review, security-attestation, manual-test, or hosted-CI checkboxes on your behalf.
+
+Earlier releases used standalone commands such as `/ado-pull-request` and `/pull-request` or legacy backlog agents. Those flows now run through `/git-workflow` with unified push-consent and write-approval gates.
 
 ## Where to Go Next
 
-* [Backlog Management overview](../backlog/README.md) explains the consolidated agent and its workflows.
-* [Why backlog management](../backlog/why-backlog-management.md) explains the read-only and mutating split.
+* [Git Workflow reference](../../reference/skills/git-workflow) covers setup, Conventional Commits, merges, PRs, MRs, Azure Pipelines, and PR XML references.
+* [Build Monitoring](build-monitoring) covers read-only Azure Pipelines inspection via `/git-workflow mode=build-ado`.
+* [Backlog Management overview](../backlog/) explains read-only backlog planning and guarded tracker execution.
 
-*🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+---
+
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

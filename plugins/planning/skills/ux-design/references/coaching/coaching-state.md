@@ -15,7 +15,7 @@ Store state at `.copilot-tracking/ux-coaching/{project-slug}/state.yaml`.
 
 The slug names a project, not a person. Do not record practitioner names, email addresses, employer, team membership, or any other personal identifier.
 
-## Two scopes
+## State scopes
 
 State separates what belongs to the practitioner from what belongs to a single piece of work.
 

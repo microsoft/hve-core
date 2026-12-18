@@ -78,7 +78,7 @@ instruction files.
 Skill frontmatter does not declare `tools`, `model`, `skills`, or `applyTo`. Put reusable
 scripts, references, templates, and assets beneath the skill root and reference them with relative
 paths. Reserve `disable-model-invocation: true` with `user-invocable: true` for strictly
-human-triggered skills (`investigation` and the 4 opt-in `hve-experimentation` skills), or pair
+human-triggered skills (`investigation` and the opt-in `hve-experimentation` skills), or pair
 `disable-model-invocation: true` with `user-invocable: false` to keep internal instructions and
 templates out of the ambient catalog while allowing a dedicated `.agent.md` agent to preload them
 through `skills:`. Leave `disable-model-invocation` omitted (or `false`) on all other core skills

@@ -10,7 +10,7 @@ Read only the section matching the user's selected route.
 
 ## Option 1: Plugin Route
 
-The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) and opt-in `hve-experimentation`. Choose **All or one or more core focused plugins**, never both, because combining All with a core focused plugin duplicates shared skills and makes bare slash-command names ambiguous. Opt-in `hve-experimentation` is excluded from All and can be installed alongside either All or core focused plugins.
+The `microsoft/hve-core` marketplace offers **All** (`hve-core`) plus the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`) and opt-in `hve-experimentation`. Choose **All or one or more core focused plugins**, never both, because combining All with a core focused plugin duplicates shared skills and makes bare slash-command names ambiguous. Opt-in `hve-experimentation` is excluded from All and can be installed alongside either All or core focused plugins.
 
 Slash commands and editor controls require the user, so present these steps and wait for confirmation:
 
@@ -49,7 +49,7 @@ Run Copilot CLI commands only when the user explicitly asks you to. After confir
 
 Commit `.github/copilot/settings.json` so the Copilot harness offers HVE-Core to everyone who opens the repository. Individual developers can disable optional plugins on the **Plugins** page, and enterprise-managed settings take precedence.
 
-Obtain Checkpoint 3 authorization, then create `.github/copilot/settings.json` (or merge the two keys into an existing file without dropping other settings). Teams needing only focused topics can replace `"hve-core@hve-core": true` with one or more core focused plugins such as `"hve-base@hve-core": true` or `"hve-delivery@hve-core": true` without combining All and core focused plugins. Teams can add `"hve-experimentation@hve-core": true` alongside either All or core focused plugins when experimental skills are desired:
+Obtain Checkpoint 3 authorization, then create `.github/copilot/settings.json` (or merge the `extraKnownMarketplaces` and `enabledPlugins` keys into an existing file without dropping other settings). Teams needing only focused topics can replace `"hve-core@hve-core": true` with one or more core focused plugins such as `"hve-base@hve-core": true` or `"hve-delivery@hve-core": true` without combining All and core focused plugins. Teams can add `"hve-experimentation@hve-core": true` alongside either All or core focused plugins when experimental skills are desired:
 
 <!-- <team-default-settings> -->
 ```json

@@ -7,7 +7,8 @@ description: 'Create new decks safely and adapt reusable fragments without repla
 ## Create a New Deck
 
 The [deck starter](../../templates/deck/README.md) is a runnable, neutral reveal.js presentation
-with four example slides and a four-step scripted walkthrough. It includes local
+with example slides ("Welcome", "A point beside its evidence", "An ordered workflow", and
+"Walk through one example") and a scripted walkthrough. It includes local
 navigation, source/notes dialogs, keyboard and focus handling, unscaled reading view,
 reduced motion, build/bundle
 scripts, a pinned lockfile and Node tests. It also carries the shared
@@ -105,7 +106,7 @@ Read the incumbent architecture and adapt only the required fragment, data and s
 | Fragment                                                                       | Use                                                           |
 |--------------------------------------------------------------------------------|---------------------------------------------------------------|
 | [split-evidence.html](../../templates/fragments/split-evidence.html)           | Explanation beside a code or evidence surface                 |
-| [workflow.html](../../templates/fragments/workflow.html)                       | Four connected ordered steps                                  |
+| [workflow.html](../../templates/fragments/workflow.html)                       | Connected ordered steps                                       |
 | [copilot-request.html](../../templates/fragments/copilot-request.html)         | Passive reconstructed request composer                        |
 | [question-answer.html](../../templates/fragments/question-answer.html)         | Scripted question and recorded answer side by side            |
 | [implementation-diff.html](../../templates/fragments/implementation-diff.html) | Checked tasks, changes excerpt and derived diff counts        |

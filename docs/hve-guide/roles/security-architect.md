@@ -1,17 +1,4 @@
----
-title: Security Architect Guide
-description: HVE Core support for security architects building security models, security plans, and compliance verification
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - security
-  - security model analysis
-  - risk assessment
-  - compliance
-estimated_reading_time: 10
----
+# Security Architect Guide
 
 This guide is for you if you perform security model analysis, build security plans, assess risks, define compliance requirements, or review system security posture. Security architects use consolidated Trust and Safety skills backed by read-only guard-isolated assessor and verifier subagents.
 
@@ -25,7 +12,7 @@ This guide is for you if you perform security model analysis, build security pla
 ## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-trust-and-safety`, `hve-base`, and `hve-delivery`) in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-trust-and-safety`, `hve-planning`, `hve-base`, and `hve-delivery`) in VS Code or Copilot CLI. Focused installs need `hve-trust-and-safety` for `/security`, `/supply-chain`, `/responsible-ai`, and `/privacy`, `hve-planning` for `/requirements mode=risk-register` and `telemetry-overlay`, `hve-delivery` for `/investigation`, and `hve-base` for `/rpi` and `/code-review`.
 >
 > To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 

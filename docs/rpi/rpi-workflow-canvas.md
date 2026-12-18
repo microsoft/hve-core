@@ -1,31 +1,12 @@
----
-title: RPI Workflow Canvas
-description: Follow an RPI session phase by phase in a canvas beside the chat, steer optional phases and skills, answer decisions, send input, and show other local sessions' RPI work from the session picker
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - rpi workflow canvas
-  - rpi skill
-  - canvas
-  - copilot canvases
-  - decisions
-  - feedback
-  - review and send
-  - github copilot
-  - session picker
-  - copilot project
-estimated_reading_time: 15
----
+# RPI Workflow Canvas
 
-The RPI Workflow canvas (`hve-core-rpi-workflow`) shows the session that `/rpi phase=full` is working on, one phase at a time, in a panel beside the chat. You read research and plans as they are written, answer decisions, watch tasks move during implementation, and work through review findings and follow-ups. Anything you add waits in the canvas until you send it, and the session reads each item back so you can see how it understood you.
+The RPI Workflow canvas (`hve-core-rpi-workflow`) shows the session that `/rpi phase=full` is working on, one phase at a time, in a panel beside the chat. You read plans and optional research as they are written, answer decisions, watch tasks move during implementation, and work through review findings and follow-ups. Anything you add waits in the canvas until you send it, and the session reads each item back so you can see how it understood you.
 
 The session's files in `.copilot-tracking/` stay the record. The canvas never changes them directly. Instead, it displays them, collects your input, and passes that input to the chat session, which updates the files.
 
 For standalone code reviews of a PR, branch comparison, commit, or local diff outside an RPI plan, use `/code-review`, which opens the separate Code Review canvas (`hve-core-code-review`).
 
-The screenshots below follow one session running `/rpi phase=full` to build the docs README check from [Your First Full Workflow](../getting-started/first-workflow). The session moved through the phases automatically, asking about research, planning, and follow-up decisions while handling review decisions on its own.
+The Plan screenshots below follow the documentation README policy decision from [Your First Full Workflow](../getting-started/first-workflow), where `/rpi phase=full` starts in Plan and asks how to handle existing folders missing a README before implementation starts. The remaining phase captures come from a full run of the same check, showing optional Research, the change map, the task board, review findings, and follow-up ranking.
 
 ## Before You Start
 
@@ -56,28 +37,37 @@ Choose **Ask the agent**, which sends a one-line request naming this canvas to t
 
 ## Find Your Way Around
 
-The **View** selector in the document's context bar starts on **Focused**. It keeps summaries, pending decisions, risks, validation, and required work expanded. Supporting rows show their titles and status badges. Select a heading to read its detail.
+Focused view keeps open decisions visible alongside summaries, risks, validation, and required work. Supporting rows show their titles and status badges until you select a heading. Select **Full detail** in the **View** selector to expand supporting rows for close reading or comparison. No information is removed. Following an ID opens its containing row, and an open editor or pending decision form stays visible.
 
-Choose **Full detail** to expand the supporting rows for close reading or comparison. No information is removed. Task details, evidence chips, and record sections still have their own controls. Following an ID opens its containing row, and an open editor or pending decision form stays visible.
+Your view choice follows you across phases and loops while the page remains open. Reloading restores Focused view. In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy or editor actions.
 
-Your choice follows you across phases and loops while the page remains open. Reloading starts Focused again. In either view, **Source file** opens an anchored popover with the artifact path, timestamp, and copy or editor actions, and narrow headers in Focused keep the primary action labels visible.
+Plan is waiting for your README policy choice:
 
-The screenshots below show expanded content. Use Full detail or expand individual headings to compare those views.
+![Plan is active with research available and a pending decision beside the proposed work.](../docusaurus/static/img/rpi-workflow-canvas/plan-full-light.webp)
 
-The canvas has four regions, numbered here on the example's Research phase:
+<details>
+<summary>Dark view</summary>
 
-![Screenshot of the canvas in Research, with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
+![Plan is active in dark theme with research available and a pending decision beside the proposed work.](../docusaurus/static/img/rpi-workflow-canvas/plan-full-dark.webp)
 
-1. The header holds the task and its session, then the canvas badge with its handle (`XWK0` here), which also starts every message this canvas sends to the chat.
-   The phase rail follows the core Plan-first flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it (using status icons: dotted circle = optional, solid circle = scheduled, green check = completed, green refresh-arc with checkmark = updating with new information, slash circle = disabled), **Challenge** and **Critique** as interactive subtext beneath **Plan**, and **Refine** beneath **Review**.
+</details>
+
+The numbered Research example identifies the main controls:
+
+![Screenshot of a Research phase capture with numbered markers on the header, navigator, document, and steering panel.](../docusaurus/static/img/rpi-workflow-canvas/overview.webp)
+
+1. The header holds the task and its session, then the canvas badge with its handle (`R4P2` in the Plan view above), which also starts every message this canvas sends to the chat.
+   The phase rail follows the Plan-first core flow (**Plan -> Implement -> Review -> Follow-up**) with **Research** beside it, **Challenge** and **Critique** beneath **Plan**, and **Refine** beneath **Review**.
    **Review and send** opens everything you have not sent. The **Live** / **Follow agent** button doubles as the **Needs you** indicator (clicking when items wait pauses following and jumps to them, and clicking again resumes following). **Appearance & settings** holds theme, contrast, and keyboard shortcuts.
 2. The navigator outlines the phase you are reading and filters it. It starts minimized by default to keep the document wide. Select the top-left panel toggle (or press `b` or `/`) to open it.
 3. The document shows the phase's file as rows.
    Its single-line context bar shows Back and Forward, the phase title and status icon (whose tooltip carries the status and active next action), clickable jump-to-edit execution preference badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents` with preferred model in its tooltip, and `Custom instruction`), the **View** selector, and the **Source file** popover (with **Copy path** and **Open in VS Code**).
-   The margin beside each row holds decision cards, research lanes, and your comments.
+   The margin beside each row holds decision cards, optional phase controls, research lanes, and your comments.
 4. The steering panel starts with a collapsible **Workflow preferences** drawer above **Steer**, then lists **Needs your input**, **Recorded decisions**, **Your feedback**, and **Add input**.
 
-IDs such as `F2`, `D1`, or `P02-T01` are links. Hover over one to preview the whole item, or select it to go there. **Back** and **Forward** retrace your steps.
+Phase status icons on the rail show each phase's state: dotted circle for optional, solid circle for scheduled, green check for completed, green refresh-arc with checkmark for updating with new information, and slash circle for disabled.
+
+IDs such as `F2`, `D1`, or `P01-T02` are links. Hover over one to preview the whole item, or select it to go there. **Back** and **Forward** retrace your steps.
 
 While **Live** shows, the canvas moves to the loop and phase the agent works in, backward as well as forward. Choosing another phase, going back, or starting to type input stops following so the page stays where you are. Press **Follow agent**, or `f`, to catch up.
 
@@ -87,11 +77,24 @@ On a narrow panel, the steering panel becomes a drawer below 1360 pixels wide an
 
 ### Answer a Decision
 
-In the example, research found that two top-level docs folders have no README, so the session asked what the check should do about them (D1). It also chose a name for the npm script itself (D2):
+In this example from the [README policy tutorial](../getting-started/first-workflow), `D1` sits beside task `P01-T02`. Your project may have no missing READMEs:
 
-![Screenshot of two research decisions: D1 waits for your answer with three options, and D2 shows the agent's choice with Override.](../docusaurus/static/img/rpi-workflow-canvas/research-decisions.webp)
+![The Plan view shows folders missing a README beside the question about existing gaps.](../docusaurus/static/img/rpi-workflow-canvas/readme-decision-light.webp)
 
-To answer, choose an option, add a note if you like, and select **Answer**. **Your own answer** lets you write something else. A decision the agent made offers **Override**, where you pick an alternative or say what to do instead.
+<details>
+<summary>Dark view</summary>
+
+![The Plan view in dark theme shows folders missing a README beside the question about existing gaps.](../docusaurus/static/img/rpi-workflow-canvas/readme-decision-dark.webp)
+
+</details>
+
+To answer, choose an option (such as **Flag new gaps only** or **Require a README everywhere**), add an optional note, and select **Answer**. **Your own answer** lets you write a different policy in your own words.
+
+When optional Research runs, decisions recorded in the research file appear with the same card controls, alongside any choices the agent made on its own (such as choosing an npm script name in `D2`) with an **Override** button:
+
+![Screenshot of Research decisions: D1 waits for your answer with selectable options, and D2 shows the agent's Research choice with Override.](../docusaurus/static/img/rpi-workflow-canvas/research-decisions.webp)
+
+Select **Override** on an agent-decided card to pick an alternative or specify what to do instead.
 
 ### Comment or Suggest an Edit
 
@@ -106,21 +109,21 @@ Expand **Workflow preferences** above **Steer** in the right steering panel (or 
 | Optional phase | Role                     | Typical canvas action                                                                             |
 |----------------|--------------------------|---------------------------------------------------------------------------------------------------|
 | **Challenge**  | Grill assumptions        | Select **Request** before or during planning, or **Skip** if a Challenge started from `AGENTS.md` |
-| **Research**   | Deep investigation       | Use **Request research** / **Request more research** in the Research tab from any active phase    |
+| **Research**   | Deep investigation       | Use **Request** in Plan or **Request research** in the Research tab from any active phase         |
 | **Critique**   | Fresh-context plan check | Select **Request** on smaller plans or **Disable** when the session included it                   |
 | **Refine**     | Subtractive review pass  | Select **Request** (even after `/rpi phase=review`) or **Disable** when the session included it   |
 
-Status icons on the phase rail reflect each phase's state at a glance (dotted circle = optional, solid circle = scheduled/will run, green check = completed, green refresh-arc with checkmark = completed earlier and updating with new information, slash circle = disabled).
+Status icons on the phase rail reflect each phase's state at a glance (dotted circle for optional, solid circle for scheduled, green check for completed, green refresh-arc with checkmark for updating with new information, slash circle for disabled).
 Selecting **Request**, **Enable**, **Skip**, or **Disable** queues a pending change (`Pending: Request`, `Pending: Disable`, or `Pending: Skip`) with an **Undo** button and increments **Review and send**.
-Contextual shortcuts also appear directly in **Plan** (for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
+Contextual shortcuts also appear directly in **Plan** (the **Optional planning phases** card for **Research** and **Critique**), **Research** (the **Request research** action bar), and **Review** (for **Refine**).
 
 * Choose any core or optional phase in **Workflow preferences**, select where it runs (**This session**, **New session**, or **Coordinator**), set subagent posture (**Auto subagents**, **Always subagents**, or **No subagents**), and optionally choose or type a model ID or phase instruction.
 * Active and queued preferences appear as structured phase cards under **Active & pending** and as clickable jump-to-edit badges (`New session`, `Coordinator`, `Auto subagents` / `Always subagents` / `No subagents`, and `Custom instruction`) beside the phase status icon and anchored **Source file** popover in the single-line context bar.
-* Changes stay scoped to the active session or coordinator unless you select **Save to AGENTS.md** or **Save to RPI skill**, which queues a directive asking the session or coordinator (optionally via a parallel subagent) to write those plain-language preferences into `AGENTS.md` or a repository-level skill loaded automatically with RPI.
+* Changes stay scoped to the active session or coordinator unless you select **Save to AGENTS.md** or **Save to RPI skill**, which queues a directive asking the session or coordinator (optionally via a parallel subagent) to write those plain-language preferences into `AGENTS.md` or a repository skill loaded automatically with RPI.
 
 ### Send It to the Agent
 
-Answers, overrides, comments, and suggestions wait under **Your feedback** until you send them. **Review and send** lists them all. Here it holds the example's answer to D1 and a comment on finding F2:
+Answers, overrides, comments, and suggestions wait under **Your feedback** until you send them. **Review and send** lists them all. Here it holds an answer to D1 and a comment on finding F2:
 
 ![Screenshot of Review and send listing an answer and a comment, with a message box and the Send now and Queue buttons.](../docusaurus/static/img/rpi-workflow-canvas/review-and-send.webp)
 
@@ -157,16 +160,10 @@ Each item shows its stage and since when. A host that does not report pickups le
 
 Each phase shows what its file holds, wherever the agent is, so you can read a finished phase while the agent works on a later one.
 
-### Research (Optional)
-
-Research is optional in the Plan-first workflow: planning pulls in Research (`phase=research`) on demand when genuine unknowns arise, or you can request it directly from the **Research** tab (using **Request research** / **Request more research**) or from **Workflow preferences**.
-Once Research runs, the view shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence.
-Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place.
-When the session runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.
-
 ### Plan
 
-The Plan view shows a summary with the critique's verdict, fresh-context execution badges (`Fresh subagent`, `Fresh session`, or `Inline`, plus model and reasoning effort when recorded), contextual **Optional planning phases** controls for **Research** and **Critique**, the change map, the phases and tasks, the requirements, and the critique's findings. The change map shows what the plan adds and changes and how those parts connect:
+The Plan view shows a summary with readiness status (or critique verdict once Critique runs), fresh-context execution badges (`Fresh subagent`, `Fresh session`, or `Inline`, plus model and reasoning effort when recorded), and contextual **Optional planning phases** controls for **Research** and **Critique**.
+It also places pending decision cards beside the tasks they shape, followed by the change map, the phases and tasks, the requirements, and critique findings. The change map shows what the plan adds and changes and how those parts connect:
 
 ![Screenshot of the Plan view's change map, with new parts in dashed borders, changed parts in thick borders, and phase tags.](../docusaurus/static/img/rpi-workflow-canvas/plan-change-map.webp)
 
@@ -193,9 +190,16 @@ The card beside each finding gives the decision (`RD-xxx` or `FD-xxx`) and where
 
 Follow-up ranks the work that remains. Required items keep the session open, and optional ones never block it:
 
-![Screenshot of ranked follow-ups: two required review fixes and one optional item, each with Select as next loop and Skip.](../docusaurus/static/img/rpi-workflow-canvas/follow-up.webp)
+![Screenshot of ranked follow-ups showing required review fixes and an optional item, each with Select as next loop and Skip.](../docusaurus/static/img/rpi-workflow-canvas/follow-up.webp)
 
 **Select as next loop** and **Skip** each add a request for the agent, which waits in **Review and send** with your other input. Below the list, **Loops in this session** shows each loop the conversation worked on, parent first.
+
+### Research (Optional)
+
+Request Research when the plan needs information you can't find locally. Planning can pull in Research (`phase=research`) on demand, or you can request it directly from **Optional planning phases** in Plan, from the **Research** tab (using **Request research** / **Request more research**), or from **Workflow preferences**.
+Once Research runs, the view shows a summary with its readiness, what you may not know, the questions, and each finding with its evidence state and confidence.
+Evidence chips such as `C5` and `W2` open their claim and source in place, and a code source opens the cited file at the cited place.
+When the session runs research helpers, **Research lanes** shows each one as queued, running, done, or cancelled. **Ask for more research** opens a comment where you say what else to look into.
 
 ### Earlier Documents
 
@@ -205,7 +209,7 @@ When one session takes on a new request, the new work gets its own research, pla
 
 Any chat can show another local session's RPI work and send input to that session's agent. A GitHub Copilot app Project is the usual case: the Project coordinates its sessions, each session runs RPI on its own when its work needs it, and you follow them all from the Project without switching chats.
 
-Only your own words approve a session's plan or start its Implementation: what you type in that session's chat, or a canvas item you send to its task, which that session's canvas confirms. The Project's messages to its sessions, even ones that quote you, guide their work. A session the Project started stops before Implementation until you approve in one of those two ways.
+Only your own words approve a session's plan or start its Implementation: what you type in that session's chat, or a canvas item you send to its task, which that session's canvas confirms. The Project's messages to its sessions, even ones that quote you, guide their work. A session the Project started stops before Implementation until you approve in one of those ways.
 
 ### Find a Session
 
@@ -255,7 +259,7 @@ The [canvas README](https://github.com/microsoft/hve-core/blob/main/plugins/base
 
 ## Themes, Accessibility, and Keyboard
 
-The **Appearance & settings** menu in the header offers **System**, **Light**, and **Dark**, **More contrast**, the **Single-key shortcuts** switch, and **View keyboard shortcuts (?)**. System follows your editor or operating system:
+The **Appearance & settings** menu in the header offers **System**, **Light**, and **Dark**, **More contrast**, the **Single-key shortcuts** switch, and **View keyboard shortcuts (?)**. System follows your editor or operating system (the capture below shows the dark theme and contrast controls):
 
 ![Screenshot of the canvas in the dark theme with the Appearance menu open, showing System, Light, Dark, and More contrast.](../docusaurus/static/img/rpi-workflow-canvas/appearance-dark.webp)
 
@@ -307,7 +311,7 @@ The [canvas README](https://github.com/microsoft/hve-core/blob/main/plugins/base
 ## Related Guides
 
 * [Using RPI Together](using-together) walks through a complete RPI lifecycle.
-* [Your First Full Workflow](../getting-started/first-workflow) builds the same docs README check step by step.
+* [Your First Full Workflow](../getting-started/first-workflow) builds the same docs README policy decision step by step.
 * [RPI skill](../reference/skills/rpi) describes the skill's phases, modes, and state.
 * [HVE Core plugin](../plugins/hve-core) lists what the plugin installs, including this canvas.
 

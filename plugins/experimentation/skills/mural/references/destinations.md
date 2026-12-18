@@ -67,7 +67,7 @@ Reserved-tag protection rules in [writeback-hygiene.md](writeback-hygiene.md) ap
 
 ## v1 retro coverage
 
-The retro v1 wedge ships with the first three adapters (`backlog-item`, `instructions-file`, `adr`) plus the `unactioned` sink. Other adapters in the registry (`living-document`, `next-workshop-seed`) are reserved for subsequent workshop families.
+The retro v1 wedge ships with `backlog-item`, `instructions-file`, `adr`, and the `unactioned` sink. Other adapters in the registry (`living-document`, `next-workshop-seed`) are reserved for subsequent workshop families.
 
 ## Override file
 

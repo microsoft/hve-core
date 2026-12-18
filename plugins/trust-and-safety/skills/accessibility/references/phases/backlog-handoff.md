@@ -9,7 +9,7 @@ This phase consumes state produced by `impact-assessment.md` and writes handoff 
 
 ## Handoff Protocol
 
-Phase 6 executes a fixed six-step sequence. Steps run in order; each step gates the next.
+Phase 6 executes a fixed sequence. Steps run in order, and each step gates the next.
 
 1. **Read state** — Load `state.json` for the project slug. Validate that `gates.impact-evidence.confirmed = true` and that `workItemSeeds`, `evidenceRegister`, and (when populated) `tradeoffLog` are present.
 2. **Resolve target system** — Read `userPreferences.targetSystem` if set. When unset, ask the user whether to render `ado`, `github`, or `both`. Persist the response under `userPreferences.targetSystem`.
@@ -22,7 +22,7 @@ The phase is non-destructive. Re-running Phase 6 regenerates output files in pla
 
 ## Review Rubric
 
-The rubric has two parts: binary checkpoints that gate the phase, and a six-dimension quality checklist that informs the suggested review status.
+The rubric consists of binary checkpoints that gate the phase and a quality checklist that informs the suggested review status.
 
 ### Review Checkpoints
 
@@ -39,7 +39,7 @@ Every checkpoint must read Met before work items render. A Not Met checkpoint bl
 
 ### Review Quality Checklist
 
-Six dimensions inform the suggested review status (Ready for stakeholder review, Additional attention suggested, Significant areas need further consideration). Each dimension scores Strong / Adequate / Limited based on the criteria below.
+The dimensions below inform the suggested review status (Ready for stakeholder review, Additional attention suggested, Significant areas need further consideration). Each dimension scores Strong / Adequate / Limited based on these criteria.
 
 | Dimension               | Strong                                                                      | Adequate                                               | Limited                                              |
 |-------------------------|-----------------------------------------------------------------------------|--------------------------------------------------------|------------------------------------------------------|
@@ -50,7 +50,7 @@ Six dimensions inform the suggested review status (Ready for stakeholder review,
 | Tradeoff Resolution     | All tradeoffs accepted with mitigations and owners                          | Tradeoffs accepted but mitigations underspecified      | Tradeoffs open or missing owner                      |
 | Risk Tier Justification | `riskClassification.tier` matches screening signals with explicit rationale | Tier recorded but rationale brief                      | Tier set without rationale or contradicts signals    |
 
-Score mapping for the summary: Strong across all six = Ready for stakeholder review; one or two Limited = Additional attention suggested; three or more Limited = Significant areas need further consideration.
+Score mapping for the summary: Strong across every dimension = Ready for stakeholder review. One or two Limited scores = Additional attention suggested. Three or more Limited scores = Significant areas need further consideration.
 
 ## Accessibility Review Summary
 
@@ -100,7 +100,7 @@ This summary was drafted with AI assistance. Review and validate every seed, evi
 
 ## Work Item Categories
 
-Five categories classify accessibility work items by purpose and urgency.
+These categories classify accessibility work items by purpose and urgency.
 
 | Category                   | Description                                                              | Suggested Horizon  | Priority Range      | Source                                                              |
 |----------------------------|--------------------------------------------------------------------------|--------------------|---------------------|---------------------------------------------------------------------|
@@ -217,7 +217,7 @@ When the seed framework is `coga` and `riskClassification.tier = comprehensive`,
 
 ## Autonomy-Tier Routing
 
-Three autonomy tiers control how rendered work items reach the target backlog system (matching the seed-schema `autonomyTier` enum):
+Autonomy tiers control how rendered work items reach the target backlog system (matching the seed-schema `autonomyTier` enum):
 
 * `manual` — Emit backlog handoff files under `.copilot-tracking/` only. The user creates work items independently; no MCP creation tools are invoked.
 * `supervised` (default) — Draft rendered work items in `.copilot-tracking/`, present each batch of 5 to 10 items for user review, and invoke MCP creation tools only after explicit user approval.
@@ -287,7 +287,7 @@ The SSSC Planner pulls these work items into its supply chain evidence inventory
 
 ## Content Sanitization Protocol
 
-Apply these five rules to every work item after rendering and before any MCP-driven creation:
+Apply every rule below to each work item after rendering and before any MCP-driven creation:
 
 1. Replace any occurrence of `.copilot-tracking/` with a descriptive phrase (`accessibility plan artifacts`).
 2. Replace absolute file system paths with workspace-relative references.

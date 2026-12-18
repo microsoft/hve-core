@@ -1,16 +1,4 @@
----
-title: RPI Workflow Canvas Style Guide
-description: Visual language, interaction grammar, and accessibility requirements for the hve-core RPI Workflow canvas
-author: Microsoft
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - canvas
-  - rpi
-  - style guide
-  - design system
-  - accessibility
----
+# RPI Workflow Canvas Style Guide
 
 ## Purpose and Principles
 
@@ -176,7 +164,7 @@ One family carries the interface; monospace is reserved for IDs, paths, code, an
 
 ## Phase Rail
 
-* The rail is an ARIA tab list of the five phases in order. The selected tab chooses which phase the document shows; it has a 2px accent underline and a 600 weight label, matching the Session Log tab treatment.
+* The rail is an ARIA tab list of the phases in order. The selected tab chooses which phase the document shows. It has a 2px accent underline and a 600 weight label, matching the Session Log tab treatment.
 * A phase other than the agent's shows the status its document records: Done, In progress, or Blocked. Research or a plan the user or another session provided shows Provided, and so does Research that arrived only with a provided plan. The agent's phase shows In progress while the session runs in it, and Provided once the session stops there.
   Its tab's tooltip and description say "Provided by the user or another session", and its Source section names where the work came from. A phase the agent moved back from keeps that status and its content; only a later phase with no document is Upcoming and shows "has not started".
 * Each tab shows its phase status icon and label. Done segments of the connecting line use `--rw-success`; others use `--rw-border-muted`.

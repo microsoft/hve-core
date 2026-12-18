@@ -124,7 +124,7 @@ We will test this by [method].
 We will know we are right/wrong when [measurable outcome].
 ```
 
-Each hypothesis has three components:
+Each hypothesis includes these required components:
 
 * Assumption: the specific belief or claim being tested, stated clearly enough to be confirmed or refuted.
 * Method: the concrete approach for testing the assumption, defining what you will build, measure, or observe.
@@ -134,7 +134,7 @@ Rank hypotheses by priority. Address the highest-risk assumptions first, since i
 
 ### Expanded hypothesis model
 
-For richer hypothesis construction, consider all five components:
+For richer hypothesis construction, consider these additional prompts:
 
 * What: the specific outcome or behavior expected.
 * Who: the target user, segment, or system.
@@ -144,7 +144,7 @@ For richer hypothesis construction, consider all five components:
 
 ### Qualities of good hypotheses
 
-Effective hypotheses share four properties:
+Effective hypotheses share these properties:
 
 * Testable: the hypothesis can be confirmed or refuted through observation or measurement.
 * Specific: the scope is narrow enough to produce a clear answer.

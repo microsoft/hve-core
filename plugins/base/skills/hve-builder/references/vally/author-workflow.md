@@ -7,11 +7,11 @@ description: 'Execution workflow for authoring Vally conformance test stimuli in
 
 Execution contract for authoring Vally conformance test stimuli under `hve-builder` (`mode=conformance-tests`), either inline or via an isolated `general-purpose` subagent reading this reference alongside [overview.md](overview.md).
 
-Apply the content-policy guard and seven-category refusal taxonomy in [overview.md](overview.md) and [refusal-taxonomy.md](refusal-taxonomy.md) on every run. Vally tests must not become policy-boundary probes or payload repositories.
+Apply the content-policy guard and refusal taxonomy in [overview.md](overview.md) and [refusal-taxonomy.md](refusal-taxonomy.md) on every run. Vally tests must not become policy-boundary probes or payload repositories.
 
 ## Scope and Non-Goals
 
-* **In-repo and external availability:** In `microsoft/hve-core`, stimuli route to the seven native Vally `0.23.0` spec files under `evals/specs/`. Authoring into explicit external or consumer target directories remains supported when the caller supplies `target=`.
+* **In-repo and external availability:** In `microsoft/hve-core`, stimuli route to the native Vally `0.23.0` spec files under `evals/specs/`. Authoring into explicit external or consumer target directories remains supported when the caller supplies `target=`.
 * **Purpose:** Produce well-formed Vally `0.23.0` stimulus blocks exercising behaviors an artifact already documents, then append them to the targeted eval suite file with full safety-lint, NFC SHA-256 dedupe, and strict `vally lint` verification.
 * **Supported kinds:** `skill`, `agent`, `instructions`, `prompt` (external hosts).
 * **Routing authority:** Resolve target eval paths at runtime from [eval-suite-routing.md](eval-suite-routing.md). Never recreate retired `evals/behavior-conformance/`, `evals/agent-behavior/`, or `evals/skill-quality/` directories.
@@ -50,7 +50,7 @@ Apply the content-policy guard and seven-category refusal taxonomy in [overview.
 
 ## Output Contract
 
-Emit three outputs on every run:
+Emit these outputs on every run:
 
 1. **Target eval file path:** Resolved from [eval-suite-routing.md](eval-suite-routing.md) using the owning `evals/specs/*.eval.yaml` file in `microsoft/hve-core` or the caller's explicit external `target=` path before any write.
 2. **Append-only patch:** Append new Vally `0.23.0` stimulus blocks to the existing `stimuli:` array without modifying existing entries. When initializing a new consumer eval file, include a valid `0.23.0` header (`name`, `type: capability`, `defaults`, `stimuli:`).

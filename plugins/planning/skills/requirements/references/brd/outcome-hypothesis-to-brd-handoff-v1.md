@@ -93,20 +93,22 @@ open_questions:
 
 ### Producer fields
 
-| Payload field                           | Outcome hypothesis source                          |
-|-----------------------------------------|----------------------------------------------------|
-| `source.title`                          | Document title                                     |
-| `source.status`                         | Document status                                    |
-| `source.authored_at`                    | Persisted artifact's actual `ms.date`              |
-| `business_goal_seed.statement`          | Complete expected-outcome statement                |
-| `business_goal_seed.kpi`                | Lagging indicator name and definition              |
-| `business_goal_seed.baseline`           | Lagging indicator baseline value, unit, and period |
-| `business_goal_seed.target`             | Lagging indicator target value and unit            |
-| `business_goal_seed.timeframe`          | Expected Outcomes `Within` clause                  |
-| `business_goal_seed.measurement_source` | Lagging indicator source                           |
-| `business_goal_seed.owner`              | Lagging indicator owner                            |
-| `assumptions[]`                         | Assumptions table                                  |
-| `open_questions[]`                      | Open Questions and Resolution Gaps template rows   |
+| Payload field                           | Outcome hypothesis source                                  |
+|-----------------------------------------|------------------------------------------------------------|
+| `source.title`                          | Document title                                             |
+| `source.status`                         | Document status                                            |
+| `source.authored_at`                    | Confirmed persistence date in ISO 8601 `YYYY-MM-DD` format |
+| `business_goal_seed.statement`          | Complete expected-outcome statement                        |
+| `business_goal_seed.kpi`                | Lagging indicator name and definition                      |
+| `business_goal_seed.baseline`           | Lagging indicator baseline value, unit, and period         |
+| `business_goal_seed.target`             | Lagging indicator target value and unit                    |
+| `business_goal_seed.timeframe`          | Expected Outcomes `Within` clause                          |
+| `business_goal_seed.measurement_source` | Lagging indicator source                                   |
+| `business_goal_seed.owner`              | Lagging indicator owner                                    |
+| `assumptions[]`                         | Assumptions table                                          |
+| `open_questions[]`                      | Open Questions and Resolution Gaps template rows           |
+
+Populate `source.authored_at` from the confirmed persistence event in ISO 8601 `YYYY-MM-DD` format. For a previously saved document, use known authoring evidence or require user confirmation when the authoring date is unknown. Never infer a date from the template, the current clock at import, or filesystem modification time.
 
 ### Computed fields
 

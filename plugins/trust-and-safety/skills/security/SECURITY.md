@@ -1,27 +1,13 @@
----
-title: Security Skill Security Model
-description: Unified STRIDE threat model for the security skill covering the TM7 generation and native feedback runtime (B1–B3) and GitHub code-scanning alert CLI scripts (B4–B6), with in-code mitigations and acknowledged enterprise readiness gaps
-author: microsoft/hve-core
-ms.topic: reference
-ms.date: 2026-12-13
-estimated_reading_time: 12
-keywords:
-  - security
-  - STRIDE
-  - threat model
-  - tm7
-  - gh-code-scanning
----
 <!-- markdownlint-disable-file -->
 # Security Skill Security Model
 
-This document records the unified STRIDE threat model for the `security` skill's shipped executables: the TM7 threat-model generation and native Windows feedback runtime (`scripts/generate_tm7.py`, `scripts/generate_markdown.py`, `scripts/generate_tb7.py`, `scripts/populate_tm7_threats.py`, `scripts/validate_gap_citations.py`, `scripts/validate_tm7_with_tmt.py`, `scripts/tm7_visual_feedback.py`, `scripts/Deserialize-Tm7.ps1`) and the GitHub code-scanning alert CLI twins (`scripts/code-scanning/Get-CodeScanningAlerts.ps1`, `scripts/code-scanning/get-code-scanning-alerts.sh`). The model is organized into six trust buckets: TMT process automation and UI Automation (B1), local screenshots and evidence capture (B2), overlay manifest and output path handling (B3), CLI to gh/GitHub API subprocess (B4), untrusted alert-data rendering (B5), and CLI caller process and credentials (B6). Each bucket enumerates all six STRIDE categories with in-code mitigations and risk ratings. Assets and adversaries are enumerated first, and all acknowledged enterprise readiness gaps appear in the gap register at the end.
+This document records the unified STRIDE threat model for the `security` skill's shipped executables: the TM7 threat-model generation and native Windows feedback runtime (`scripts/generate_tm7.py`, `scripts/generate_markdown.py`, `scripts/generate_tb7.py`, `scripts/populate_tm7_threats.py`, `scripts/validate_gap_citations.py`, `scripts/validate_tm7_with_tmt.py`, `scripts/tm7_visual_feedback.py`, `scripts/Deserialize-Tm7.ps1`) and the GitHub code-scanning alert CLI twins (`scripts/code-scanning/Get-CodeScanningAlerts.ps1`, `scripts/code-scanning/get-code-scanning-alerts.sh`). The model is organized by trust bucket: TMT process automation and UI Automation (B1), local screenshots and evidence capture (B2), overlay manifest and output path handling (B3), CLI to gh/GitHub API subprocess (B4), untrusted alert-data rendering (B5), and CLI caller process and credentials (B6). Each bucket covers every STRIDE category with in-code mitigations and risk ratings. Assets and adversaries are enumerated first, and all acknowledged enterprise readiness gaps appear in the gap register at the end.
 
 > **See also: repo-wide STRIDE model.** The [HVE Core skill security model registry](https://github.com/microsoft/hve-core/blob/main/docs/security/security-model.md#skill-security-models) places this runtime in the repository-wide threat model.
 
 ## Executive Summary
 
-The `security` skill ships two distinct local CLI runtimes with no local network listeners:
+The `security` skill ships local CLI runtimes for TM7 generation and GitHub code-scanning alerts with no local network listeners:
 
 1. **TM7 generation and native feedback runtime (B1–B3):** Parses YAML/JSON threat-model specs, optional overlay inputs, template profiles, and local `.tm7` models, and optionally drives Microsoft Threat Modeling Tool `7.3.51110.1` via Windows UI Automation with pinned versions, deterministic manifests, text redaction, bounded timeouts, window-handle-isolated capture, and pending-approval overlays.
 2. **GitHub code-scanning alert CLI twins (B4–B6):** Read-only PowerShell and bash wrappers over `gh api` that validate caller inputs against strict allowlists, delegate credentials and TLS entirely to `gh`, group returned alerts by tool and rule, and render output as data to stdout only.
@@ -34,7 +20,7 @@ The `security` skill ships two distinct local CLI runtimes with no local network
 | Trust buckets      | B1 TMT process/UIA; B2 local screenshots/evidence; B3 overlay/path handling; B4 CLI→gh/GitHub API; B5 untrusted alert-data rendering; B6 CLI caller process/credentials |
 | Credentials        | None handled or persisted in-script; `gh` owns the GitHub token (keyring or `GH_TOKEN`, `security_events` scope) for B4–B6                                              |
 | Network egress     | None for TM7 runtime (B1–B3); read-only HTTPS GET to GitHub REST API via `gh` for code-scanning scripts (B4–B6)                                                         |
-| Open residual gaps | 13 (10 TM7 runtime gaps + 3 code-scanning CLI gaps; see Enterprise Readiness Gaps)                                                                                      |
+| Open residual gaps | Highest residual severity: High (Spoofing-High, Repudiation-High). See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)                                          |
 
 ## Contents
 

@@ -322,6 +322,38 @@ jobs:
             exit 1
           fi
 
+      # Packaging tools and checks come from the trusted event checkout. A normal tag
+      # push packages that same commit. A recovery dispatch packages an older release
+      # tag that may predate these tools, so they are staged before the source switch.
+      - name: Stage trusted packaging checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRUSTED_SCRIPTS="$RUNNER_TEMP/trusted-scripts"
+          rm -rf -- "$TRUSTED_SCRIPTS"
+          cp -R -- scripts "$TRUSTED_SCRIPTS"
+          echo "TRUSTED_SCRIPTS=$TRUSTED_SCRIPTS" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # Packaging needs one npm package, pinned to the same version as the root devDependency.
+      # The publisher toolchain already pins that version, so packaging reuses it. Lifecycle
+      # scripts stay off, and npm reads only the committed lockfile.
+      - name: Install packaging toolchain
+        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
+
+      - name: Verify packaging toolchain digest
+        shell: bash
+        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256
+
+      - name: Setup PowerShell modules
+        uses: $/.github/actions/setup-ps-modules
+        with:
+          enable-cache: 'false'
+
       - name: Checkout authorized release source
         shell: bash
         env:
@@ -366,26 +398,6 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-
-      # Packaging needs one npm package, pinned to the same version as the root devDependency.
-      # The publisher toolchain already pins that version, so packaging reuses it. Lifecycle
-      # scripts stay off, and npm reads only the committed lockfile.
-      - name: Install packaging toolchain
-        run: npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts
-
-      - name: Verify packaging toolchain digest
-        shell: bash
-        run: bash scripts/extension/publisher-toolchain-digest.sh scripts/extension/marketplace-publisher --expected scripts/extension/marketplace-publisher/toolchain.sha256
-
-      - name: Setup PowerShell modules
-        uses: $/.github/actions/setup-ps-modules
-        with:
-          enable-cache: 'false'
-
       - name: Prepare extension resources
         shell: pwsh
         run: ./scripts/extension/Prepare-Extension.ps1
@@ -396,9 +408,14 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          $Arguments = @{
-            Version  = $env:INPUT_VERSION
-            VscePath = Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin/vsce'
+          $VscePath = Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin/vsce'
+          $Arguments = @{ Version = $env:INPUT_VERSION }
+          # Older release sources resolve vsce from PATH instead of accepting -VscePath.
+          if ((Get-Command ./scripts/extension/Package-Extension.ps1).Parameters.ContainsKey('VscePath')) {
+            $Arguments['VscePath'] = $VscePath
+          }
+          else {
+            $env:PATH = (Split-Path -Parent $VscePath) + [IO.Path]::PathSeparator + $env:PATH
           }
           if ($env:INPUT_CHANNEL -eq 'PreRelease') {
             $Arguments['PreRelease'] = $true
@@ -431,7 +448,7 @@ jobs:
           VSIX_FILE: ${{ steps.vsix.outputs.file }}
         run: |
           $VscePath = Join-Path $env:GITHUB_WORKSPACE 'scripts/extension/marketplace-publisher/node_modules/.bin/vsce'
-          ./scripts/extension/Test-ExtensionArchiveMembership.ps1 `
+          & (Join-Path $env:TRUSTED_SCRIPTS 'extension/Test-ExtensionArchiveMembership.ps1') `
             -VsixPath $env:VSIX_FILE `
             -RepoRoot $env:GITHUB_WORKSPACE `
             -ExpectedCommitSha $env:SOURCE_SHA `
@@ -674,6 +691,8 @@ jobs:
             echo '::error::Recovery signer ref does not match its immutable job workflow SHA'
             exit 1
           fi
+          # GitHub requires the first resolved dependency to match the certificate source
+          # (main at the caller commit); the release tag commit is bound as the second.
           jq -n \
             --arg repo "$REPOSITORY" --arg server "$SERVER_URL" \
             --arg eventName "$EVENT_NAME" --arg eventRef "$EVENT_REF" \
@@ -699,18 +718,23 @@ jobs:
                       runner_environment: "github-hosted"
                     }
                   },
-                  resolvedDependencies: [{
-                    uri: "git+\($server)/\($repo)@refs/tags/\($releaseTag)",
-                    digest: {gitCommit: $sourceSha}
-                  }]
+                  resolvedDependencies: [
+                    {
+                      uri: "git+\($server)/\($repo)@\($eventRef)",
+                      digest: {gitCommit: $eventSha}
+                    },
+                    {
+                      uri: "git+\($server)/\($repo)@refs/tags/\($releaseTag)",
+                      digest: {gitCommit: $sourceSha}
+                    }
+                  ]
                 },
                 runDetails: {
                   builder: {
                     id: "\($server)/\($repo)/.github/workflows/extension-provenance-signer.yml@\($signerSha)"
                   },
                   metadata: {
-                    invocationId: "\($server)/\($repo)/actions/runs/\($runId)/attempts/\($runAttempt)",
-                    callerSha: $eventSha
+                    invocationId: "\($server)/\($repo)/actions/runs/\($runId)/attempts/\($runAttempt)"
                   }
                 }
               }
