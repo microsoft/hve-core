@@ -68,7 +68,7 @@ check trust boundaries and credential handling in configuration files.
 ```
 
 ```text
-/git-workflow mode=pr-github branch=origin/main
+/git-workflow mode=pr-github base=origin/main
 ```
 
 ```text

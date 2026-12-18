@@ -22,12 +22,15 @@ const LENS_STATUS = {
     complete: { icon: 'check', label: 'Done', tone: 'success' },
     partial: { icon: 'alert', label: 'Partial', tone: 'attention' },
     blocked: { icon: 'x-circle', label: 'Blocked', tone: 'danger' },
+    'not produced': { icon: 'x-circle', label: 'Not produced', tone: 'danger' },
+    'needs clarification': { icon: 'hand', label: 'Needs clarification', tone: 'attention' },
+    unknown: { icon: 'alert', label: 'Unknown', tone: 'attention' },
 };
 
 /** Finished lenses, the lens in progress, and the total. */
 export function lensProgress(critique) {
     const lenses = critique?.lenses ?? [];
-    const done = lenses.filter((lens) => lens.status !== 'queued' && lens.status !== 'in progress').length;
+    const done = lenses.filter((lens) => lens.status === 'complete').length;
     return { done, total: lenses.length, current: lenses.find((lens) => lens.status === 'in progress') ?? null };
 }
 
@@ -220,7 +223,7 @@ export function renderView(ctx) {
             ...freshContextBadges(ctx, 'critique'),
         ],
         body: critique ? [
-            critique.lenses?.length ? h('ol', { class: 'lens-list', 'aria-label': 'Critique lenses' }, critique.lenses.map((lens) => h('li', { class: ['lens-item', `is-${lens.status.replace(' ', '-')}`] }, badge(LENS_STATUS[lens.status] ?? LENS_STATUS.complete), h('span', { class: 'lens-name', text: lens.lens })))) : null,
+            critique.lenses?.length ? h('ol', { class: 'lens-list', 'aria-label': 'Critique lenses' }, critique.lenses.map((lens) => h('li', { class: ['lens-item', `is-${lens.status.replace(/\s+/g, '-')}`] }, badge(LENS_STATUS[lens.status] ?? LENS_STATUS.unknown), h('span', { class: 'lens-name', text: lens.lens })))) : null,
             ...critiqueProgress(critique),
             critique.findings.length ? null : h('p', { class: 'empty', text: critique.run === 'running' ? 'No findings yet. Each lens adds its findings when it finishes.' : 'The critique recorded no findings.' }),
             h('ul', { class: 'finding-list' }, critique.findings.map((finding) => h('li', { class: 'mini-finding', dataset: { item: finding.id }, tabindex: '-1' },

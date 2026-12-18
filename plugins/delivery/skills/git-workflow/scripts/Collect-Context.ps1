@@ -47,14 +47,21 @@ function Invoke-GitText {
         [switch]$AllowFailure
     )
 
-    $Output = (& git @ArgumentList 2>$null) -join [Environment]::NewLine
-    if ($LASTEXITCODE -ne 0) {
-        if ($AllowFailure) {
-            return ''
+    $PrevLazyFetch = $env:GIT_NO_LAZY_FETCH
+    $env:GIT_NO_LAZY_FETCH = '1'
+    try {
+        $Output = (& git @ArgumentList 2>$null) -join [Environment]::NewLine
+        if ($LASTEXITCODE -ne 0) {
+            if ($AllowFailure) {
+                return ''
+            }
+            throw "Git command failed: git $($ArgumentList -join ' ')"
         }
-        throw "Git command failed: git $($ArgumentList -join ' ')"
+        return $Output.TrimEnd()
     }
-    return $Output.TrimEnd()
+    finally {
+        $env:GIT_NO_LAZY_FETCH = $PrevLazyFetch
+    }
 }
 
 function Test-GitRef {
@@ -153,6 +160,139 @@ function Get-PullRequestBaseName {
     return $BaseRef -replace '^refs/remotes/', '' -replace '^origin/', ''
 }
 
+function Test-IsReparsePoint {
+    <#
+    .SYNOPSIS
+        Tests whether a filesystem entry is a symbolic link or reparse point.
+    .PARAMETER Item
+        Filesystem entry to inspect.
+    .OUTPUTS
+        System.Boolean
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [System.IO.FileSystemInfo]$Item
+    )
+
+    if ($null -ne $Item.LinkTarget) {
+        return $true
+    }
+    if ([int]$Item.Attributes -eq -1) {
+        return $true
+    }
+    return $Item.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint)
+}
+
+function Resolve-CanonicalPath {
+    <#
+    .SYNOPSIS
+        Resolves symbolic links along a path to a canonical filesystem path.
+    .PARAMETER Path
+        Filesystem path to canonicalize.
+    .PARAMETER Depth
+        Internal recursion guard for chained link targets.
+    .OUTPUTS
+        System.String
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path,
+
+        [Parameter(Mandatory = $false)]
+        [int]$Depth = 0
+    )
+
+    $FullPath = [System.IO.Path]::GetFullPath($Path)
+    $Root = [System.IO.Path]::GetPathRoot($FullPath)
+    $Remainder = $FullPath.Substring($Root.Length)
+    $Segments = $Remainder.Split(
+        [char[]]@('/', '\'),
+        [System.StringSplitOptions]::RemoveEmptyEntries
+    )
+    $Current = $Root
+
+    foreach ($Segment in $Segments) {
+        $Candidate = [System.IO.Path]::Combine($Current, $Segment)
+        $Target = $null
+        try {
+            if ([System.IO.Directory]::Exists($Candidate)) {
+                $Target = [System.IO.Directory]::ResolveLinkTarget($Candidate, $true)
+            }
+            elseif ([System.IO.File]::Exists($Candidate)) {
+                $Target = [System.IO.File]::ResolveLinkTarget($Candidate, $true)
+            }
+        }
+        catch {
+            $Target = $null
+        }
+        if ($null -ne $Target) {
+            $Resolved = [System.IO.Path]::GetFullPath($Target.FullName)
+            if (-not $IsWindows -and $Resolved.StartsWith('//')) {
+                $Resolved = '/' + $Resolved.TrimStart('/')
+            }
+            if ($Depth -lt 8) {
+                $Current = Resolve-CanonicalPath -Path $Resolved -Depth ($Depth + 1)
+            }
+            else {
+                $Current = $Resolved
+            }
+        }
+        else {
+            $Current = $Candidate
+        }
+    }
+
+    if ($Current.Length -gt $Root.Length) {
+        $Current = $Current.TrimEnd('/', '\')
+    }
+    return $Current
+}
+
+function Test-IsContainedPath {
+    <#
+    .SYNOPSIS
+        Tests whether a canonical path stays within a canonical repository root.
+    .PARAMETER CanonicalRoot
+        Canonical repository root path.
+    .PARAMETER CanonicalPath
+        Canonical candidate path.
+    .OUTPUTS
+        System.Boolean
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$CanonicalRoot,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$CanonicalPath
+    )
+
+    $Comparison = if ($IsWindows) {
+        [System.StringComparison]::OrdinalIgnoreCase
+    }
+    else {
+        [System.StringComparison]::Ordinal
+    }
+    $Separator = [System.IO.Path]::DirectorySeparatorChar
+    $Prefix = if ($CanonicalRoot.EndsWith($Separator)) {
+        $CanonicalRoot
+    }
+    else {
+        "$CanonicalRoot$Separator"
+    }
+    return $CanonicalPath.Equals($CanonicalRoot, $Comparison) -or
+        $CanonicalPath.StartsWith($Prefix, $Comparison)
+}
+
 function Get-PullRequestTemplate {
     <#
     .SYNOPSIS
@@ -170,34 +310,72 @@ function Get-PullRequestTemplate {
         [string]$RepoRoot
     )
 
-    $Candidates = @(
-        '.github/PULL_REQUEST_TEMPLATE.md',
-        '.github/pull_request_template.md',
-        'docs/PULL_REQUEST_TEMPLATE.md',
-        'docs/pull_request_template.md'
-    )
-    $Results = [System.Collections.Generic.List[string]]::new()
-    foreach ($Candidate in $Candidates) {
-        if (Test-Path (Join-Path $RepoRoot $Candidate) -PathType Leaf) {
-            $null = $Results.Add($Candidate)
+    $CanonicalRoot = Resolve-CanonicalPath -Path $RepoRoot
+    $Results = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+    $RootInfo = [System.IO.DirectoryInfo]::new($RepoRoot)
+    $ScanTargets = [System.Collections.Generic.List[hashtable]]::new()
+    $null = $ScanTargets.Add(@{ Info = $RootInfo; RelPrefix = '' })
+
+    foreach ($RootEntry in $RootInfo.EnumerateDirectories()) {
+        if (Test-IsReparsePoint -Item $RootEntry) {
+            continue
+        }
+        if ($RootEntry.Name.Equals('.github', [System.StringComparison]::OrdinalIgnoreCase) -or
+            $RootEntry.Name.Equals('docs', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $CanonicalSubdir = Resolve-CanonicalPath -Path $RootEntry.FullName
+            if (Test-IsContainedPath -CanonicalRoot $CanonicalRoot -CanonicalPath $CanonicalSubdir) {
+                $null = $ScanTargets.Add(@{ Info = $RootEntry; RelPrefix = "$($RootEntry.Name)/" })
+            }
         }
     }
-    foreach ($Directory in @(
-        '.github/PULL_REQUEST_TEMPLATE',
-        '.github/pull_request_template'
-    )) {
-        $FullDirectory = Join-Path $RepoRoot $Directory
-        if (Test-Path $FullDirectory -PathType Container) {
-            Get-ChildItem -Path $FullDirectory -Filter '*.md' -File |
-                Sort-Object FullName |
-                ForEach-Object {
-                    $null = $Results.Add(
-                        [System.IO.Path]::GetRelativePath($RepoRoot, $_.FullName) -replace '\\', '/'
-                    )
+
+    foreach ($Target in $ScanTargets) {
+        $ScanInfo = $Target.Info
+        $RelPrefix = $Target.RelPrefix
+
+        foreach ($Entry in $ScanInfo.EnumerateFileSystemInfos()) {
+            if (Test-IsReparsePoint -Item $Entry) {
+                continue
+            }
+            if ($Entry -is [System.IO.FileInfo] -and
+                $Entry.Exists -and
+                $Entry.Name.Equals('pull_request_template.md', [System.StringComparison]::OrdinalIgnoreCase)) {
+                $CanonicalEntry = Resolve-CanonicalPath -Path $Entry.FullName
+                if (Test-IsContainedPath -CanonicalRoot $CanonicalRoot -CanonicalPath $CanonicalEntry) {
+                    $null = $Results.Add("$RelPrefix$($Entry.Name)")
                 }
+                continue
+            }
+            if ($Entry -is [System.IO.DirectoryInfo] -and
+                $Entry.Exists -and
+                $Entry.Name.Equals('pull_request_template', [System.StringComparison]::OrdinalIgnoreCase)) {
+                $CanonicalTemplateDir = Resolve-CanonicalPath -Path $Entry.FullName
+                if (-not (Test-IsContainedPath -CanonicalRoot $CanonicalRoot -CanonicalPath $CanonicalTemplateDir)) {
+                    continue
+                }
+                foreach ($Child in $Entry.EnumerateFileSystemInfos()) {
+                    if (Test-IsReparsePoint -Item $Child) {
+                        continue
+                    }
+                    if ($Child -isnot [System.IO.FileInfo] -or -not $Child.Exists) {
+                        continue
+                    }
+                    if ($Child.Name.StartsWith('.')) {
+                        continue
+                    }
+                    if (-not $Child.Name.EndsWith('.md', [System.StringComparison]::OrdinalIgnoreCase)) {
+                        continue
+                    }
+                    $CanonicalChild = Resolve-CanonicalPath -Path $Child.FullName
+                    if (Test-IsContainedPath -CanonicalRoot $CanonicalRoot -CanonicalPath $CanonicalChild) {
+                        $null = $Results.Add("$RelPrefix$($Entry.Name)/$($Child.Name)")
+                    }
+                }
+            }
         }
     }
-    return $Results.ToArray()
+
+    return [string[]]$Results
 }
 
 function Get-PullRequestContext {
@@ -236,6 +414,8 @@ function Get-PullRequestContext {
     $Divergence = (Invoke-GitText -ArgumentList @(
         'rev-list', '--left-right', '--count', "$BaseRef...HEAD"
     )) -split '\s+'
+    $BehindCount = [int]$Divergence[0]
+    $AheadCount = [int]$Divergence[1]
     $UpstreamRef = Invoke-GitText -ArgumentList @(
         'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'
     ) -AllowFailure
@@ -261,7 +441,9 @@ function Get-PullRequestContext {
             'current'
         }
     }
-    $BranchNeedsPush = ($PushState -in @('ahead', 'missing')).ToString().ToLowerInvariant()
+    $BranchNeedsPush = (
+        $PushState -eq 'ahead' -or ($PushState -eq 'missing' -and $AheadCount -gt 0)
+    ).ToString().ToLowerInvariant()
 
     @(
         'PR_CONTEXT_V1'
@@ -270,8 +452,8 @@ function Get-PullRequestContext {
         "base_ref: $BaseRef"
         "base_branch: $(Get-PullRequestBaseName -BaseRef $BaseRef)"
         "merge_base: $MergeBase"
-        "ahead_count: $($Divergence[1])"
-        "behind_count: $($Divergence[0])"
+        "ahead_count: $AheadCount"
+        "behind_count: $BehindCount"
         "upstream_ref: $(if ($UpstreamRef) { $UpstreamRef } else { 'none' })"
         "upstream_ahead_count: $UpstreamAheadCount"
         "upstream_behind_count: $UpstreamBehindCount"
@@ -288,7 +470,7 @@ function Get-PullRequestContext {
         Invoke-GitText -ArgumentList @('diff', '--stat', "$MergeBase..HEAD")
         ''
         '[worktree]'
-        Invoke-GitText -ArgumentList @('status', '--short')
+        Invoke-GitText -ArgumentList @('--no-optional-locks', 'status', '--short')
         ''
         '[templates]'
         Get-PullRequestTemplate -RepoRoot $RepoRoot

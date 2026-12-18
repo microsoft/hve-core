@@ -109,14 +109,17 @@ export function findingDecisionOf(text) {
     return null;
 }
 
-/** A critique lens's status; `direct`, from records written before lens progress, means finished. */
+/** A critique lens's status. `direct`, from records written before lens progress, means finished. */
 export function lensStatusOf(text) {
     const value = labelKey(text);
-    if (/^(?:queued|pending|not started)/.test(value)) return 'queued';
-    if (/^(?:in[ -]progress|running)/.test(value)) return 'in progress';
+    if (/^(?:queued|pending|not started)$/.test(value)) return 'queued';
+    if (/^(?:in[ -]progress|running)$/.test(value)) return 'in progress';
     if (value.startsWith('partial')) return 'partial';
     if (value.startsWith('blocked')) return 'blocked';
-    return 'complete';
+    if (/^(?:not produced|missing|empty|failed)/.test(value)) return 'not produced';
+    if (/^(?:needs clarification|clarification)/.test(value)) return 'needs clarification';
+    if (/^(?:complete|completed|done|finished|direct)$/.test(value)) return 'complete';
+    return 'unknown';
 }
 
 export function critiqueDispositionOf(text) {
@@ -545,12 +548,15 @@ export function assembleSession(input) {
         related: finding.related,
     });
     const combinedReviewExecution = () => {
-        const values = [review?.execution, refinement?.execution].filter(Boolean);
-        if (!values.length) return null;
-        if (values.some((val) => /^started$/i.test(val))) return 'started';
+        const passes = [review, refinement].filter(Boolean);
+        if (!passes.length) return null;
+        const values = passes.map((pass) => plainText(pass.execution ?? ''));
         if (values.some((val) => /^blocked/i.test(val))) return 'Blocked';
+        if (values.some((val) => /^not produced/i.test(val))) return 'Not produced';
+        if (values.some((val) => /^started$/i.test(val))) return 'started';
         if (values.some((val) => /^partial/i.test(val))) return 'Partial';
-        return values[0];
+        if (values.every((val) => /^complete/i.test(val))) return 'Complete';
+        return 'Partial';
     };
     const combinedReviewValidation = () => {
         const seen = new Set();
@@ -613,8 +619,9 @@ export function assembleSession(input) {
         optionalSkills.challenger = { status: 'completed', decidedBy: 'agent', reason: null };
     }
     if (research) {
-        const researchRunning = active === 'research' && running && (!research.readiness || readinessOf(research.readiness) !== 'ready');
-        optionalSkills.research = { status: researchRunning ? 'running' : 'completed', decidedBy: 'agent', reason: null };
+        const researchReady = !research.readiness || readinessOf(research.readiness) === 'ready';
+        const researchRunning = active === 'research' && running && !researchReady;
+        optionalSkills.research = { status: researchRunning ? 'running' : researchReady ? 'completed' : 'included', decidedBy: 'agent', reason: researchReady ? null : 'Research not ready' };
     } else if (active === 'research') {
         optionalSkills.research = { status: running ? 'running' : 'included', decidedBy: 'agent', reason: null };
     } else if (researchReused) {
@@ -625,19 +632,30 @@ export function assembleSession(input) {
         optionalSkills.research = { status: 'completed', decidedBy: 'agent', reason: null };
     }
     const critiqueDecision = lower(stateDecision(state, 'Planning critique')?.status);
+    const critiqueExec = lower(critique?.execution || plan?.critique.status);
+    const critiqueComplete = Boolean(critique) && (/^complete/i.test(critiqueExec) || (!critiqueExec && Boolean(critique.verdict) && !/^unavailable$/i.test(critique.verdict)));
     if (critiqueStarted) {
-        optionalSkills.plan_critique = { status: 'running', decidedBy: 'agent', reason: null };
-    } else if (critique) {
+        optionalSkills.plan_critique = { status: running ? 'running' : 'included', decidedBy: 'agent', reason: running ? null : 'Critique interrupted before completion' };
+    } else if (critiqueComplete) {
         optionalSkills.plan_critique = { status: 'completed', decidedBy: 'agent', reason: null };
+    } else if (critique) {
+        optionalSkills.plan_critique = { status: 'included', decidedBy: 'agent', reason: critique.execution || 'Critique incomplete' };
     } else if (critiqueSkipped || (critiqueDecision && /^skip/.test(critiqueDecision))) {
         optionalSkills.plan_critique = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Planning critique')?.evidence || null };
     } else if (critiqueDecision && /^(standard|deep)$/.test(critiqueDecision)) {
         optionalSkills.plan_critique = { status: 'included', decidedBy: 'agent', reason: `Setting: ${critiqueDecision}` };
     }
     const reviewDecision = lower(stateDecision(state, 'Review step')?.status);
+    const refinementExec = lower(refinement?.execution);
     if (refinement) {
-        optionalSkills.refine = { status: /^started$/i.test(refinement.execution ?? '') ? 'running' : 'completed', decidedBy: 'agent', reason: null };
-    } else if (reviewDecision && /(?:^|\+)(?:rpi-)?refine(?:\+|$)/.test(reviewDecision)) {
+        if (/^started$/i.test(refinementExec)) {
+            optionalSkills.refine = { status: running ? 'running' : 'included', decidedBy: 'agent', reason: running ? null : 'Refinement interrupted before completion' };
+        } else if (/^complete/i.test(refinementExec)) {
+            optionalSkills.refine = { status: 'completed', decidedBy: 'agent', reason: null };
+        } else {
+            optionalSkills.refine = { status: 'included', decidedBy: 'agent', reason: refinement.execution || 'Refinement incomplete' };
+        }
+    } else if (reviewDecision && (/^run$/i.test(reviewDecision) || /(?:^|\+)(?:rpi-)?refine(?:\+|$)/.test(reviewDecision))) {
         optionalSkills.refine = { status: 'included', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || `Review step: ${reviewDecision}` };
     } else if (reviewDecision && /^(?:(?:rpi-)?review|skip)$/.test(reviewDecision)) {
         optionalSkills.refine = { status: 'skipped', decidedBy: 'agent', reason: stateDecision(state, 'Review step')?.evidence || null };
@@ -659,11 +677,16 @@ export function assembleSession(input) {
     // Phases
     const activeIndex = PHASES.indexOf(active);
     const completed = lower(state.status) === 'completed';
+    const reviewDelegated = lower(stateDecision(state, 'Review disposition')?.status) === 'delegated';
     const reviewSkipped = !review && !refinement && /skip/i.test(stateDecision(state, 'Review step')?.status ?? '');
+    const explicitRefineSelected = Boolean(
+        (reviewDecision && /(?:^|\+)(?:rpi-)?refine(?:\+|$)/.test(reviewDecision))
+        || (state.optionalSkills?.refine && ['included', 'requested', 'running'].includes(state.optionalSkills.refine.status)),
+    );
+    const acceptanceSelected = Boolean(reviewDecision && /^(?:rpi-)?review(?:\+(?:rpi-)?refine)?$/.test(reviewDecision));
     const changesComplete = /^complete/i.test(changes?.status?.status ?? '');
     // A phase other than the agent's shows the status its document records, so a phase the agent
-    // left keeps its content when the agent moves back. Without a recorded status, a phase before
-    // the agent's is done and one after it is in progress.
+    // left keeps its content when the agent moves back. Review never falls back to done from position alone.
     const recorded = (text, index) => (text ? (readinessOf(text) === 'ready' ? 'done' : 'active') : index < activeIndex ? 'done' : 'active');
     const documentStatus = (phase, index) => {
         switch (phase) {
@@ -676,10 +699,22 @@ export function assembleSession(input) {
                 return changesComplete ? 'done' : /^blocked/i.test(status) ? 'blocked' : 'active';
             }
             case 'review': {
-                if (!review && !refinement) return null;
+                if (!review && !refinement) {
+                    if (reviewDelegated) return running ? 'active' : 'paused';
+                    return null;
+                }
                 const execution = combinedReviewExecution() ?? '';
-                if (!execution) return index < activeIndex ? 'done' : 'active';
-                return /^started$/i.test(execution) ? 'active' : /^blocked/i.test(execution) ? 'blocked' : 'done';
+                if (/^(?:blocked|not produced)/i.test(execution)) return 'blocked';
+                if (/^(?:started|partial)/i.test(execution) || !/^complete/i.test(execution)) {
+                    return running ? 'active' : 'paused';
+                }
+                if (!review && acceptanceSelected) {
+                    return running ? 'active' : 'paused';
+                }
+                if (!refinement && (optionalSkills.refine.status === 'requested' || optionalSkills.refine.status === 'running' || (explicitRefineSelected && optionalSkills.refine.status === 'included'))) {
+                    return running ? 'active' : 'paused';
+                }
+                return 'done';
             }
             case 'followup': return completed || ((review || refinement || (reviewSkipped && changesComplete)) && state.followUps.length > 0) ? 'done' : null;
             default: return null;
@@ -690,6 +725,7 @@ export function assembleSession(input) {
     const phaseStatus = (phase, index) => {
         if (index === activeIndex) {
             if (lower(state.status) === 'blocked') return 'blocked';
+            if (phase === 'review' && documentStatus(phase, index) === 'blocked') return 'blocked';
             if (providedPhase(phase) && !running) return 'provided';
             if (completed && (phase !== 'followup' || !running)) return 'done';
             return 'active';
@@ -703,7 +739,10 @@ export function assembleSession(input) {
                 if (opt === 'skipped' || opt === 'disabled' || !state.artifacts.research) return 'skipped';
             }
         }
-        if (phase === 'review' && reviewSkipped) return 'skipped';
+        if (phase === 'review') {
+            if (reviewSkipped) return 'skipped';
+            return documentStatus(phase, index) ?? 'upcoming';
+        }
         return documentStatus(phase, index) ?? (index < activeIndex ? 'done' : 'upcoming');
     };
     const reviewUpdated = () => {
@@ -775,7 +814,13 @@ export function assembleSession(input) {
                         status: critique?.execution || plan.critique.status || 'Not recorded',
                         run: critiqueStarted ? (running ? 'running' : 'stopped') : null,
                         verdict: critiqueStarted ? null : critiqueSkipped && !critique ? 'Skipped' : critique?.verdict || verdictOf(plan.critique.latest) || 'Not recorded',
-                        lenses: (critique?.lenses ?? []).map((row) => ({ lens: row.lens, status: lensStatusOf(row.status) })),
+                        lenses: (critique?.lenses ?? []).map((row) => {
+                            const status = lensStatusOf(row.status);
+                            if (status === 'unknown') {
+                                warnings.push(`Critique: lens "${truncate(row.lens, 60)}" has an unrecognized status "${row.status}".`);
+                            }
+                            return { lens: row.lens, status };
+                        }),
                         setting: (plan.critique.setting || critique?.depth || 'not recorded').split(';')[0].trim(),
                         findings: (critique?.findings ?? []).map((finding) => ({
                             id: finding.id,
