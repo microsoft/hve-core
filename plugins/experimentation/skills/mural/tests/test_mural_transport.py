@@ -1187,9 +1187,7 @@ def test_loopback_opener_disables_proxy_and_keeps_redirect_guard(
         ("https://app.mural.co/api/public/v1/workspaces", False),
     ],
 )
-def test_is_loopback_url(
-    mural_module: Any, url: str, expected: bool
-) -> None:
+def test_is_loopback_url(mural_module: Any, url: str, expected: bool) -> None:
     assert mural_module._transport._is_loopback_url(url) is expected
 
 
