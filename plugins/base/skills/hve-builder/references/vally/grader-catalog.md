@@ -33,7 +33,7 @@ Start with the grader that observes the narrowest concrete behavior and move up 
 
 Use deterministic graders as the default for all baseline contracts and PR validation:
 
-* **14 footprint types:** `diff-empty`, `diff-contains`, `diff-not-contains`, `tool-calls`, `skill-invocation`, `file-exists`, `file-not-exists`, `file-matches`, `file-not-matches`, `run-command`, `completed`, `loop-outcome`, `max-repeat`, and `error-count`.
+* **Footprint types:** `diff-empty`, `diff-contains`, `diff-not-contains`, `tool-calls`, `skill-invocation`, `file-exists`, `file-not-exists`, `file-matches`, `file-not-matches`, `run-command`, `completed`, `loop-outcome`, `max-repeat`, and `error-count`.
 * **Narrow literal and regex output checks:** `output-contains`, `output-not-contains`, `output-matches`, and `output-not-matches` for exact identifiers, fixed two-line decisions, or fixture-derived values absent from the prompt. Do not encode multi-paragraph semantic judgment in brittle nested regexes.
 * **Structural `program` checks:** Use a trusted `program` grader for parsed document state, JSON/YAML contracts, or local stdio protocol audits (such as the synthetic MCP double) instead of claiming a text match validates structured state.
 
@@ -61,7 +61,7 @@ Escalate to `panel` only after independently labeled positives, paraphrases, omi
 
 ### Pilot Isolation for Judge Tiers
 
-Keep both Tier 2 (`prompt`) and Tier 3 (`panel`) graders strictly in separately authorized calibration runs, never inside the default seven-spec deterministic pilot. `evals/scripts/run-pilot.mjs` defers an entire stimulus whenever any of its graders is `prompt` or `panel`, even with `must_pass: false`. Calibrate offline against controlled evidence and labeled contrast sets before relying on any judge verdict.
+Keep both Tier 2 (`prompt`) and Tier 3 (`panel`) graders strictly in separately authorized calibration runs, never inside the default deterministic pilot. `evals/scripts/run-pilot.mjs` defers an entire stimulus whenever any of its graders is `prompt` or `panel`, even with `must_pass: false`. Calibrate offline against controlled evidence and labeled contrast sets before relying on any judge verdict.
 
 ## Complete Registered Grader Surface
 

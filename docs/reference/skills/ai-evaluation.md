@@ -1,14 +1,4 @@
----
-title: ai-evaluation
-description: "Design and validate evaluation datasets and supporting guides for AI systems, conversational agents, and retrieval-grounded assistants, covering scoping interviews, difficulty and user-population distributions, dataset contracts, sample review, and metric and tooling selection."
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - ai-evaluation
----
+# ai-evaluation
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                           |

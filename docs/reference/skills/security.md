@@ -1,14 +1,4 @@
----
-title: security
-description: "Application security planning, STRIDE threat modeling, TM7 generation, plan-drift correlation, defensive framework reviews, and GitHub code-scanning alert triage. Invoke only when the user clearly requests a security plan, threat model, defensive security review, or alert triage; do not load during routine coding or debugging."
-sidebar_position: 24
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - security
----
+# security
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                      |

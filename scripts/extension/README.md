@@ -1,17 +1,4 @@
----
-title: Extension Scripts
-description: PowerShell scripts for manifest-driven VS Code extension preparation and packaging
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - powershell
-  - vscode
-  - extension
-  - packaging
-  - vsix
-estimated_reading_time: 5
----
+# Extension Scripts
 
 This directory contains PowerShell scripts for preparing, packaging, verifying,
 and publishing the HVE Core VS Code extension.
@@ -32,7 +19,7 @@ The extension packaging pipeline follows the one plugin manifest:
    support files, rejecting experimentation, test, canvas, or unexpected extra
    entries and comparing Stable and PreRelease archives for parity
 4. `extension-provenance-signer.yml` separates authorization, packaging, and
-   attestation into three jobs (`authorize`, `package`, and `attest`) with
+   attestation into dedicated jobs (`authorize`, `package`, and `attest`) with
    fixed-name, digest-checked artifact transfers
 5. `Resolve-VsixFile.ps1` requires exactly one VSIX for provenance workflows
 6. `Export-AttestationBundle.ps1` writes Sigstore and in-toto sidecars from an
@@ -226,11 +213,11 @@ exact `v<version>` or `prerelease-v<version>` tag invokes a pinned snapshot of
 source commit, channel branch, committed versions, and exact draft release.
 
 The `extension-provenance-signer.yml` signer path separates authorization,
-packaging, and attestation across three jobs:
+packaging, and attestation across dedicated jobs:
 
 1. `authorize` runs in the `release-governance` environment, authenticates the
    Release App principal, validates the exact draft release and channel branch
-   containment, and verifies both active tag rulesets
+   containment, and verifies the active tag rulesets
    (`release-tags-creation-by-release-app` and `release-tags-immutable`).
 2. `package` depends on `authorize` and holds only `contents: read`. It checks
    out the immutable tag commit, installs dependencies with `npm ci`, runs

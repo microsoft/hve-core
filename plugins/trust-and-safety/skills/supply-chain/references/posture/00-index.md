@@ -8,22 +8,22 @@ This index catalogs every reference file in the supply chain security skill. Eac
 
 ## Standards catalogs
 
-| Reference                                          | Topic                                                         |
-|----------------------------------------------------|---------------------------------------------------------------|
-| [openssf-scorecard.md](openssf-scorecard.md)       | OpenSSF Scorecard 20 checks with risk levels and score ranges |
-| [slsa-levels.md](slsa-levels.md)                   | SLSA v1.2 Build track levels L0 through L3                    |
-| [best-practices-badge.md](best-practices-badge.md) | OpenSSF Best Practices Badge Passing, Silver, and Gold tiers  |
-| [sigstore-maturity.md](sigstore-maturity.md)       | Sigstore (cosign) adoption maturity levels                    |
-| [sbom-elements.md](sbom-elements.md)               | NTIA SBOM minimum elements and format guidance                |
+| Reference                                          | Topic                                                        |
+|----------------------------------------------------|--------------------------------------------------------------|
+| [openssf-scorecard.md](openssf-scorecard.md)       | OpenSSF Scorecard checks with risk levels and score ranges   |
+| [slsa-levels.md](slsa-levels.md)                   | SLSA v1.2 Build track levels L0 through L3                   |
+| [best-practices-badge.md](best-practices-badge.md) | OpenSSF Best Practices Badge Passing, Silver, and Gold tiers |
+| [sigstore-maturity.md](sigstore-maturity.md)       | Sigstore (cosign) adoption maturity levels                   |
+| [sbom-elements.md](sbom-elements.md)               | NTIA SBOM minimum elements and format guidance               |
 
 ## Capabilities and taxonomies
 
-| Reference                                                    | Topic                                                       |
-|--------------------------------------------------------------|-------------------------------------------------------------|
-| [capabilities-inventory.md](capabilities-inventory.md)       | 27 combined capabilities across hve-core, PAT, and shared   |
-| [adoption-categories.md](../planning/adoption-categories.md) | Six adoption categories, effort sizing, and concern levels  |
-| [scorecard-check-mapping.md](scorecard-check-mapping.md)     | Full 20-check implementation and adoption reference mapping |
-| [priority-derivation.md](../planning/priority-derivation.md) | Risk level to priority and execution order derivation       |
+| Reference                                                    | Topic                                                  |
+|--------------------------------------------------------------|--------------------------------------------------------|
+| [capabilities-inventory.md](capabilities-inventory.md)       | Combined capabilities across hve-core, PAT, and shared |
+| [adoption-categories.md](../planning/adoption-categories.md) | Adoption categories, effort sizing, and concern levels |
+| [scorecard-check-mapping.md](scorecard-check-mapping.md)     | Scorecard check implementation and adoption mapping    |
+| [priority-derivation.md](../planning/priority-derivation.md) | Risk level to priority and execution order derivation  |
 
 ## Consolidated attribution
 

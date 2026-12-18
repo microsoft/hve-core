@@ -10,7 +10,7 @@ Read this before writing or advising on any `github.copilot.chat.otel.*` setting
 
 ## The settings
 
-Seven settings exist in the build verified for this revision. Three of them turn export on; the remaining four tune it. Enumerate the live set before quoting this table, because it describes one build.
+The build verified for this revision declares the settings below: enablement keys (`enabled`, `exporterType`, `otlpEndpoint`) and tuning keys. Enumerate the live set before quoting this table, because it describes one build.
 
 Verified against the GitHub Copilot Chat extension manifest, version 0.52.0, reading `contributes.configuration[].properties`.
 
@@ -30,7 +30,7 @@ An earlier revision of this reference listed eleven settings, adding `protocol`,
 
 None of these settings declares a `scope` in the verified manifest, which means they take VS Code's default `window` scope rather than `application`. Do not assert application scope without checking; see the profile section below for what that changes.
 
-A minimal local setup writes three keys and leaves the rest at their defaults:
+A minimal local setup writes these keys and leaves the rest at their defaults:
 
 ```json
 {
@@ -115,7 +115,7 @@ The steps below remain the contract, whether the tool performs them or a hand ed
 
 Every write gets its own diff and its own approval. An approval earlier in the session does not carry forward to the next key or the next value.
 
-### Two caveats worth stating out loud
+### Caveats worth stating out loud
 
 **Settings Sync.** If the user has Settings Sync on, a change to the global settings file propagates to their other machines. Whether a write made outside the running VS Code instance produces a sync conflict has not been confirmed, so say that it may and let the user decide whether to close VS Code first.
 
@@ -125,7 +125,7 @@ Every write gets its own diff and its own approval. An approval earlier in the s
 
 A user who declines the assisted write should lose nothing but keystrokes. Give them this, complete, without asking again:
 
-> Run **Preferences: Open Application Settings (JSON)** from the command palette. Add these three keys inside the outermost `{ }`, keeping your existing keys and comments as they are. If a key is already there, change its value rather than adding a second copy.
+> Run **Preferences: Open Application Settings (JSON)** from the command palette. Add these keys inside the outermost `{ }`, keeping your existing keys and comments as they are. If a key is already there, change its value rather than adding a second copy.
 >
 > ```json
 > "github.copilot.chat.otel.enabled": true,

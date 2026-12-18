@@ -1,10 +1,4 @@
----
-title: Synthetic Data Operation Contract
-description: Versioned preflight, lineage, subgroup-evidence, result, and guarded local replacement contract for synthetic-data generation
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
----
+# Synthetic Data Operation Contract
 
 ## Contract Boundary
 

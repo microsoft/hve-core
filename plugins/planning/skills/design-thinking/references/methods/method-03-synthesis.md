@@ -74,7 +74,7 @@ Two specialized hats activate based on conversation context. See method-03-deep.
 
 ## Synthesis Validation
 
-Before transitioning to brainstorming, evaluate synthesis quality across five dimensions.
+Before transitioning to brainstorming, evaluate synthesis quality across each synthesis dimension.
 
 * Research fidelity: synthesis accurately reflects collected evidence rather than assumptions
 * Stakeholder completeness: themes include the full range of relevant stakeholder groups
@@ -158,7 +158,7 @@ Method 3 sits at the boundary between Problem Space and Solution Space. This is 
 
 Transition readiness signals:
 
-* Synthesis validation shows strength across all five dimensions with remaining gaps explicitly acknowledged
+* Synthesis validation shows strength across each synthesis dimension with remaining gaps explicitly acknowledged
 * The team can articulate the discovered problem in terms that differ meaningfully from the original request
 * Multiple stakeholder perspectives are represented in the synthesis themes
 * Environmental and workflow constraints are documented, not just functional requirements

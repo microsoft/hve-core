@@ -7,7 +7,7 @@ description: 'Uniform work item quality conventions spanning epic, feature, user
 
 Platform-agnostic quality conventions for authoring and evaluating work items at every level of a backlog hierarchy. Read this alongside the [core conventions](../SKILL.md) and the active platform reference. This file owns what makes a work item good; the platform reference owns which fields carry each part and how they render.
 
-Quality is assessed at four levels — epic, feature, user story, and task. The dimensions below apply to all four, but what satisfies a dimension changes with the level. A discovery, triage, or execution workflow applies this reference whenever it authors item content or judges whether an existing item is ready.
+Quality is assessed across epic, feature, user story, and task levels. The dimensions below apply at every level, though what satisfies a dimension changes with the level. A discovery, triage, or execution workflow applies this reference whenever it authors item content or judges whether an existing item is ready.
 
 ## Level Vocabulary
 
@@ -20,7 +20,7 @@ Platforms name hierarchy levels differently. Resolve the level through the activ
 | User story | A single beneficiary-facing change with verifiable behavior | Days to about a week        |
 | Task       | An implementation step inside a story                       | Hours to days               |
 
-A platform without a native four-level hierarchy expresses the missing levels through its own grouping mechanism. The platform reference names the mapping; never invent a level a platform does not have.
+A platform without a native multi-level hierarchy expresses the missing levels through its own grouping mechanism. The platform reference names the mapping. Never invent a level a platform does not have.
 
 ## Title Conventions
 
@@ -32,7 +32,7 @@ Applies at every level.
 
 ## Description Format
 
-Use the clearest format for the context. Three patterns are acceptable at any level:
+Use the clearest format for the context. Any of these patterns is acceptable at any level:
 
 | Pattern            | When to use                 | Example                                                                                            |
 |--------------------|-----------------------------|----------------------------------------------------------------------------------------------------|

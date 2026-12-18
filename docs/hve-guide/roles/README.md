@@ -1,34 +1,21 @@
----
-title: Role Guides
-description: Find your role-specific guide for AI-assisted engineering with HVE Core tooling
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - roles
-  - guides
-  - AI-assisted engineering
-  - capabilities
-estimated_reading_time: 5
----
+# Role Guides
 
 HVE Core provides role-specific workflows through consolidated skills, scoped instructions, and guard-isolated subagents in `hve-core` (All) and its focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, and `hve-trust-and-safety`). Each role guide covers recommended plugins and skills, stage walkthroughs, starter prompts, and collaboration patterns tailored to how you work.
 
 ## Role Overview
 
-| Role                     | Primary Plugins                                    | Primary Stages                              | Guide                                                |
-|--------------------------|----------------------------------------------------|---------------------------------------------|------------------------------------------------------|
-| Engineer                 | `hve-base`, `hve-delivery`                         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Engineer](engineer)                                 |
-| TPM                      | `hve-planning`, `hve-delivery`, `hve-base`         | Stage 2, Stage 3, Stage 4, Stage 5, Stage 8 | [TPM](tpm)                                           |
-| Tech Lead / Architect    | `hve-base`, `hve-planning`, `hve-delivery`         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [Tech Lead](tech-lead)                               |
-| Security Architect       | `hve-trust-and-safety`, `hve-base`, `hve-delivery` | Stage 2, Stage 3, Stage 7, Stage 9          | [Security Architect](security-architect)             |
-| Data Scientist           | `hve-planning`, `hve-base`, `hve-delivery`         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Data Scientist](data-scientist)                     |
-| UX Designer              | `hve-planning`, `hve-base`                         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [UX Designer](ux-designer)                           |
-| SRE / Operations         | `hve-delivery`, `hve-trust-and-safety`, `hve-base` | Stage 1, Stage 3, Stage 6, Stage 8, Stage 9 | [SRE / Operations](sre-operations)                   |
-| Business Program Manager | `hve-planning`, `hve-delivery`, `hve-base`         | Stage 2, Stage 3, Stage 4, Stage 5          | [Business Program Manager](business-program-manager) |
-| New Contributor          | `hve-base`, `hve-delivery`                         | Stage 1, Stage 2, Stage 6, Stage 7          | [New Contributor](new-contributor)                   |
-| Utility                  | `hve-base`, `hve-delivery`, `hve-planning`         | All                                         | [Utility](utility)                                   |
+| Role                     | Primary Plugins                                                    | Primary Stages                              | Guide                                                |
+|--------------------------|--------------------------------------------------------------------|---------------------------------------------|------------------------------------------------------|
+| Engineer                 | `hve-base`, `hve-delivery`                                         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Engineer](engineer)                                 |
+| TPM                      | `hve-planning`, `hve-delivery`, `hve-base`                         | Stage 2, Stage 3, Stage 4, Stage 5, Stage 8 | [TPM](tpm)                                           |
+| Tech Lead / Architect    | `hve-base`, `hve-planning`, `hve-delivery`                         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [Tech Lead](tech-lead)                               |
+| Security Architect       | `hve-trust-and-safety`, `hve-planning`, `hve-base`, `hve-delivery` | Stage 2, Stage 3, Stage 7, Stage 9          | [Security Architect](security-architect)             |
+| Data Scientist           | `hve-planning`, `hve-base`, `hve-delivery`                         | Stage 2, Stage 3, Stage 6, Stage 7, Stage 8 | [Data Scientist](data-scientist)                     |
+| UX Designer              | `hve-planning`, `hve-trust-and-safety`, `hve-base`                 | Stage 2, Stage 3, Stage 6, Stage 7, Stage 9 | [UX Designer](ux-designer)                           |
+| SRE / Operations         | `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, `hve-base` | Stage 1, Stage 3, Stage 6, Stage 8, Stage 9 | [SRE / Operations](sre-operations)                   |
+| Business Program Manager | `hve-planning`, `hve-delivery`, `hve-base`                         | Stage 2, Stage 3, Stage 4, Stage 5          | [Business Program Manager](business-program-manager) |
+| New Contributor          | `hve-base`, `hve-delivery`                                         | Stage 1, Stage 2, Stage 6, Stage 7          | [New Contributor](new-contributor)                   |
+| Utility                  | `hve-base`, `hve-delivery`, `hve-planning`                         | All                                         | [Utility](utility)                                   |
 
 > Install `hve-core` (All) for every core workflow, or install only the focused plugins your role needs (do not combine All with core focused plugins). Opt-in `hve-experimentation` can coexist with either All or focused plugins.
 
@@ -59,14 +46,7 @@ Roles frequently collaborate across workflows. These scenarios illustrate common
 
 ## Coverage Notes
 
-Each role intersects with 9 lifecycle stages, producing 81 role-stage pairs. Coverage levels across those pairs:
-
-| Level    | Role-Stage Pairs | Percent |
-|----------|-----------------:|--------:|
-| Strong   |               13 |     16% |
-| Moderate |               18 |     22% |
-| Thin     |               18 |     22% |
-| None     |               32 |     40% |
+Each role intersects with every lifecycle stage at different coverage depths (Strong, Moderate, Thin, or None):
 
 Strongest coverage: Engineer at Stages 6-7 (implementation and review), TPM at Stages 2-5 (requirements through sprint planning), SRE at Stage 9 (operations), UX Designer at Stages 2-3 (discovery and design via Design Thinking).
 

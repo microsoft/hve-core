@@ -6,7 +6,7 @@ description: 'Payload schemas and data contracts for the BRD Builder orchestrato
 
 This `SKILL.md` is the entrypoint for the BRD quality format specifications skill. It is the single source of truth for the JSON/YAML payload contracts that the `BRD Quality Reviewer` emits and the orchestrator consumes.
 
-The skill provides three versioned schemas used during BRD assessment, rollup reporting, and downstream handoff. Each reference file covers one schema and includes an explicit `schema_version` identifier, field-level types, validation rules, and a complete example payload.
+The skill provides versioned schemas used during BRD assessment, rollup reporting, and downstream handoff. Each reference file covers one schema and includes an explicit `schema_version` identifier, field-level types, validation rules, and a complete example payload.
 
 ## When to apply
 

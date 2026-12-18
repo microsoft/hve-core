@@ -1,10 +1,3 @@
----
-title: Threat Model Completeness Review
-description: Public checklist and verdict format for reviewing whether a threat-model spec satisfies the schema-backed completeness requirements.
-ms.date: 2026-11-11
-ms.topic: reference
----
-
 # Threat Model Completeness Review
 
 This reference defines a public, schema-backed checklist for reviewing threat-model completeness. It is intended for the planner or reviewer flow that evaluates whether a threat-model spec includes the evidence needed to be considered review-ready.

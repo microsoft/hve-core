@@ -1,20 +1,6 @@
----
-title: Agentic Workflows
-description: End-to-end process flow for AI-driven issue triage, implementation, and review workflows in hve-core
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: concept
-sidebar_position: 4
-keywords:
-  - agentic workflows
-  - issue triage
-  - automated implementation
-  - pr review
-  - github copilot
-  - process flow
----
+# Agentic Workflows
 
-hve-core uses GitHub Agentic Workflows to support the journey from issue creation and backlog grooming through implementation, code review, dependency review, documentation drift detection, demo material authoring, and VEX drafting. Eight workflows connect repository agents and consolidated skills through labels, pull requests, comments, GitHub events, schedules, and manual slash commands.
+hve-core uses GitHub Agentic Workflows to support the journey from issue creation and backlog grooming through implementation, code review, dependency review, documentation drift detection, demo material authoring, and VEX drafting. These workflows connect repository agents and consolidated skills through labels, pull requests, comments, GitHub events, schedules, and manual slash commands.
 
 > [!NOTE]
 > GitHub Agentic Workflows is an experimental/beta feature. The workflows described here represent hve-core's early experiments with the technology and may evolve as the platform matures.
@@ -123,7 +109,7 @@ flowchart TD
 
 ## Workflow Configuration
 
-These eight workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
+These workflows are defined as GitHub Agentic Workflow markdown files under `.github/workflows/` and compiled to lock files using `gh aw compile`:
 
 | Workflow File             | Lock File                       | Trigger                                                                      | Execution Owner                      |
 |---------------------------|---------------------------------|------------------------------------------------------------------------------|--------------------------------------|
@@ -211,15 +197,15 @@ The [`rpi` skill](https://github.com/microsoft/hve-core/blob/main/plugins/base/s
 
 The phases coordinate through durable artifacts stored in `.copilot-tracking/`.
 
-### Prompt Engineering
+### Artifact Authoring with HVE Builder
 
-The `hve-builder` skill uses one lifecycle for agents, prompts, instructions, subagents, and skills:
+The `hve-builder` skill uses one lifecycle for instructions, agents, subagents, skills, and Vally conformance tests:
 
 1. Resolve mode, targets, write boundary, architecture, and applicable conventions
 2. Author or perform read-only review according to the selected mode
 3. Complete known edits and local validation, then run a review pass against the requirements catalog and review rubric
-4. In a mutating mode, batch required in-scope corrections in the main agent, rerun affected checks, and close the corrected findings with a targeted re-review; stop on advisory-only polish or unsupported repetition
-5. Keep known target files and caller-supplied canonical references as bounded lifecycle reads; activate `/rpi` research for open-ended exploration and decision-critical research
+4. In a mutating mode, batch required in-scope corrections in the main agent, rerun affected checks, and close the corrected findings with a targeted re-review, stopping on advisory-only polish or unsupported repetition
+5. Keep known target files and caller-supplied canonical references as bounded lifecycle reads, activating `/rpi` research only for open-ended exploration and decision-critical research
 6. Resolve one overall outcome from the delivered candidate's validation and review evidence
 
 By default, the main agent dispatches a standard read-only fresh-context subagent against the canonical files and `git diff`, returning severity-graded findings as suggestions for the main agent to verify before recording. The lifecycle lead keeps bounded authoring and local validation in the current context rather than creating a worker turn for each stage.
@@ -237,16 +223,16 @@ The PR Review workflow activates the same skill in host-managed, non-interactive
 
 ### Documentation Operations
 
-The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) coordinates documentation audit, drift, authoring, and validation work through its four modes, covering style compliance, accuracy against implementation, and coverage gaps.
+The [`documentation` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/documentation/SKILL.md) coordinates documentation audit, drift, authoring, validation, and spell-check work across dedicated modes, covering style compliance, accuracy against implementation, and coverage gaps.
 
 ### Backlog Management
 
 The [`backlog` skill](https://github.com/microsoft/hve-core/blob/main/plugins/delivery/skills/backlog/SKILL.md) resolves the backing tracker at runtime and coordinates work discovery, triage, sprint planning, assigned-work retrieval, PRD-to-hierarchy functional planning, task planning, and execution across Azure DevOps, GitHub, and Jira.
-Its planning modes are read-only and produce reviewed handoffs, and a separate execution pass applies those handoffs under a three-tier autonomy model with dry-run preview.
+Its planning modes are read-only and produce reviewed handoffs, and a separate execution pass applies those handoffs under an autonomy model with dry-run preview.
 
 ### Project Planning
 
-Three consolidated skills cover upstream planning activities:
+Consolidated skills cover upstream planning activities:
 
 | Skill                                                                                                           | Purpose                                                                          |
 |-----------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
@@ -270,11 +256,11 @@ flowchart LR
         VEX_DETECT["VEX Detection<br/><i>scheduled scan</i>"]
         VEX_DRAFT["VEX Draft<br/><i>dispatched</i>"]
         TRIAGE -- "agent-ready label" --> IMPL
-        IMPL -- "opens PR; user with required access invokes /review" --> REVIEW
+        IMPL -- "opens PR and reviewer invokes /review" --> REVIEW
         VEX_DETECT -- "untriaged CVEs" --> VEX_DRAFT
     end
 
-    subgraph INTERACTIVE["Interactive Agents"]
+    subgraph INTERACTIVE["Interactive Skills"]
         direction TB
         RPI["RPI Orchestration"]
         HB["HVE Builder"]
@@ -287,7 +273,7 @@ flowchart LR
 
     subgraph ARTIFACTS["Shared Artifacts"]
         direction TB
-        INST["Instructions<br/>.github/instructions/"]
+        INST["Instructions<br/>plugins/&lt;pkg&gt;/instructions/ &amp; .github/instructions/"]
         TRACK[".copilot-tracking/<br/>plans, research, changes"]
         LABELS["GitHub Labels<br/>and Milestones"]
     end

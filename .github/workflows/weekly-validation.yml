@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: stale-docs-issues
+  group: weekly-validation
   cancel-in-progress: false
 
 permissions:
@@ -83,16 +83,6 @@ jobs:
       matrix:
         directory: ${{ fromJson(needs.discover-python-projects.outputs.directories) }}
 
-  msdate-freshness:
-    name: ms.date Freshness Check
-    uses: $/.github/workflows/msdate-freshness-check.yml
-    with:
-      staleness-threshold-days: 90
-      changed-files-only: false
-      soft-fail: false
-    permissions:
-      contents: read
-
   markdown-link-check:
     name: Markdown Link Check (Full Repository)
     uses: $/.github/workflows/markdown-link-check.yml
@@ -101,16 +91,4 @@ jobs:
     with:
       soft-fail: true
       changed-files-only: false
-
-  create-stale-docs-issues:
-    name: Create or Update Issues for Stale Documentation
-    needs: [msdate-freshness]
-    if: failure() && needs.msdate-freshness.result == 'failure'
-    uses: $/.github/workflows/create-stale-docs-issues.yml
-    with:
-      threshold-days: 90
-      artifact-name: msdate-freshness-results
-    permissions:
-      contents: read
-      issues: write # create or update stale documentation issues
 

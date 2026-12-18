@@ -1,14 +1,4 @@
----
-title: supply-chain
-description: "Software supply chain security (SSSC) posture assessment, OpenSSF Scorecard/SLSA/Sigstore/SBOM planning, and OpenVEX v0.2.0 vulnerability triage. Invoke only when the user clearly requests an SSSC posture audit, supply-chain hardening plan, or VEX triage; do not load for routine dependency installs or ordinary code edits."
-sidebar_position: 25
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - supply-chain
----
+# supply-chain
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                          |

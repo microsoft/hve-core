@@ -1,17 +1,4 @@
----
-title: HVE Core docs accessibility manual validation
-description: Per-behavior manual validation steps for the HVE Core documentation site accessibility fixes, paired with the shared real screen reader testing procedure.
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: how-to
-sidebar_position: 2
-keywords:
-  - accessibility
-  - manual validation
-  - screen reader
-  - WCAG 2.2
-  - runbook
----
+# HVE Core docs accessibility manual validation
 
 ## Purpose
 
@@ -43,23 +30,23 @@ Use the register below to connect each validated behavior to its WCAG success cr
 | Focus order                        | 2.4.3         | W4            | Automated: focus-order lock                                                                                                               | Record per run                     |
 | Sidebar category disclosure        | 4.1.2         | W4            | Automated: one native button per category header, no header link, `aria-expanded` tracks state, Enter and Space toggle without navigating | Record per run                     |
 | Sidebar category landing reachable | 2.4.3         | W4            | Automated: every linked category exposes its own landing route as its first child link                                                    | Record per run                     |
-| Search placeholder at zoom         | 1.4.4         | W3            | Automated: zoom matrix at 100-250 percent; Edge remains manual-authoritative                                                              | Record per run                     |
+| Search placeholder at zoom         | 1.4.4         | W3            | Automated: zoom matrix at 100-250 percent (Edge remains manual-authoritative)                                                             | Record per run                     |
 | Narrow-viewport brand overlap      | 1.4.10        | W3            | Automated: reflow lock plus narrow-viewport brand overlap lock                                                                            | Record per run                     |
 | Narrow-viewport brand name         | 4.1.2         | W3            | Automated: brand link resolves by accessible name at 320 and 420 CSS px where the wordmark is visually clipped                            | Record per run                     |
 | Table and structure semantics      | 1.3.1         | W5, W7        | Automated: table and structure lock                                                                                                       | Record per run for each workstream |
-| Search clear button name           | 4.1.2         | W1, W5        | Automated: clear-button accessible name lock; spoken output remains manual                                                                | Record per run for each workstream |
-| Search result count announced      | 4.1.3         | W2            | Automated: status region presence and text; spoken announcement is a manual boundary                                                      | Record per run                     |
+| Search clear button name           | 4.1.2         | W1, W5        | Automated: clear-button accessible name lock (spoken output remains manual)                                                               | Record per run for each workstream |
+| Search result count announced      | 4.1.3         | W2            | Automated: status region presence and text (spoken announcement is a manual boundary)                                                     | Record per run                     |
 | Heading outline                    | 1.3.1         | W6            | Automated: heading-outline lock                                                                                                           | Record per run                     |
-| Header-cell association            | 1.3.1         | W5            | Automated: structure boundary; spoken association remains manual                                                                          | Record per run                     |
-| Group label association            | 1.3.1         | W5            | Automated: structure boundary; spoken group label remains manual                                                                          | Record per run                     |
+| Header-cell association            | 1.3.1         | W5            | Automated: structure boundary (spoken association remains manual)                                                                         | Record per run                     |
+| Group label association            | 1.3.1         | W5            | Automated: structure boundary (spoken group label remains manual)                                                                         | Record per run                     |
 | Non-color link cue                 | 1.4.1         | W6            | Automated: every prose link carries a non-color cue                                                                                       | Record per run                     |
 | Focus indicator thickness          | 2.4.7         | W6            | Automated: focus indicator at least 2 CSS px on every focusable                                                                           | Record per run                     |
-| Category toggle focus indicator    | 2.4.7, 1.4.11 | W4, W6        | Automated: category toggle keeps a focus outline in normal and forced-colors modes; perceived contrast across themes remains manual       | Record per run                     |
+| Category toggle focus indicator    | 2.4.7, 1.4.11 | W4, W6        | Automated: category toggle keeps a focus outline in normal and forced-colors modes (perceived contrast across themes remains manual)      | Record per run                     |
 
 > [!NOTE]
 > An automated lock proves the deterministic part of a behavior, such as an accessible name being present or a control being reachable. It does not prove what a screen reader speaks. Every entry above still needs one human pass before closure.
 >
-> Two boundaries are worth stating explicitly, because an automated result can look broader than it is:
+> These boundaries are worth stating explicitly, because an automated result can look broader than it is:
 >
 > * The automated zoom coverage runs in Chromium and decides reflow behavior under SC 1.4.10. It does not decide SC 1.4.4 Resize Text. Real Microsoft Edge at 150, 200, and 250 percent remains the authority for that criterion.
 > * The automated focus and forced-colors checks decide whether an indicator is present and how thick it is. Whether it is perceivable against a given theme or high-contrast palette remains a human judgment.
@@ -133,7 +120,7 @@ Run the site locally and browse the served URL. Record every result using the ev
   1. Open search and type a query so the popup is open.
   2. Press `Tab` and confirm focus lands on a control outside the search widget, that the focus indicator is visible on it, and that the URL is unchanged.
   3. Confirm focus is not left on the search input and has not been dropped to the page body. A focus indicator that disappears entirely is the trap symptom.
-  4. Reopen the popup and press `Shift+Tab`; confirm focus moves backward out of the widget under the same conditions.
+  4. Reopen the popup and press `Shift+Tab`, confirming focus moves backward out of the widget under the same conditions.
   5. With NVDA running, repeat both directions and confirm it announces the destination control rather than falling silent.
 * Pass condition: both `Tab` and `Shift+Tab` always leave the widget for a real control, focus is never stranded on the input or lost to the body, and the page never navigates.
 * Why this matters: a keyboard-only or screen-reader user who cannot leave the search field has no pointer fallback. This is a hard WCAG 2.1.2 failure, not a degraded experience.
@@ -154,7 +141,7 @@ Run the site locally and browse the served URL. Record every result using the ev
 * Automation covers: header scope, accessible names, structural associations, and that scrollable table wrappers are groups rather than landmarks.
 * Manual gap: what is spoken when navigating cells and footer groups.
 * Steps:
-  1. With NVDA, navigate to a documentation table and confirm the scrollable wrapper announces its name as a grouping. Tables are deliberately not landmarks, so do not expect them in the landmark list; a page with several tables would otherwise fill that list with identical entries.
+  1. With NVDA, navigate to a documentation table and confirm the scrollable wrapper announces its name as a grouping. Tables are deliberately not landmarks, so do not expect them in the landmark list, because a page with several tables would otherwise fill that list with identical entries.
   2. Move between cells and confirm the correct row and column headers are spoken with each cell.
   3. Navigate the footer and confirm each column announces its group title before its list.
 * Pass condition: table names, header associations, and footer group labels are all spoken correctly, and no table appears as a landmark.
@@ -186,7 +173,7 @@ Result: verified pass | verified fail | not verified | unsupported
 Notes:
 ```
 
-Use the four-value vocabulary exactly as shown above. Do not write manual results back to any automation matrix.
+Use the result vocabulary values exactly as shown above. Do not write manual results back to any automation matrix.
 
 ## Result vocabulary
 
@@ -204,7 +191,7 @@ Do not write manual results back to any automated matrix. A downstream human rev
 ### W1: Keyboard access to search results (WCAG 2.1.1, 4.1.2)
 
 * Surface and state: landing page, search suggestions open.
-* Expected behavior: keyboard focus stays on the search input while `aria-activedescendant` moves the highlight through options; the highlight reaches the "See all results" footer only after the last option; the announced position count matches the visible list; `Enter` navigates; `Esc` and `Shift+Tab` return sanely; `Tab` does not navigate the page away.
+* Expected behavior: keyboard focus stays on the search input while `aria-activedescendant` moves the highlight through options. The highlight reaches the "See all results" footer only after the last option, the announced position count matches the visible list, `Enter` navigates, `Esc` and `Shift+Tab` return predictably, and `Tab` does not navigate the page away.
 * Steps:
   1. Open search, type a query that returns several results.
   2. Press `ArrowDown` repeatedly and confirm the highlight moves one option at a time and reaches "See all results".
@@ -226,16 +213,16 @@ Do not write manual results back to any automated matrix. A downstream human rev
 ### W3: Reflow at 320px and text resize to 200% (WCAG 1.4.10, 1.4.4)
 
 * Surface and state: landing page, navbar search expanded.
-* Expected behavior: at a 320 pixel width the expanded search re-lays out and does not overlap the site brand, with no horizontal scrolling; at 200 percent text zoom the search placeholder and controls are not clipped and images remain intact.
+* Expected behavior: at a 320 pixel width the expanded search re-lays out and does not overlap the site brand, with no horizontal scrolling. At 200 percent text zoom the search placeholder and controls are not clipped and images remain intact.
 * Steps:
   1. Set a 320 pixel wide viewport, open search, and confirm no overlap with the brand and no horizontal scroll.
   2. In real Edge at a standard desktop width, apply 200 percent text zoom and confirm the placeholder is not truncated and controls do not overlap.
-* Pass criteria: no overlap or horizontal scroll at 320 pixels; no truncation or overlap at 200 percent.
+* Pass criteria: no overlap or horizontal scroll at 320 pixels, and no truncation or overlap at 200 percent.
 
 ### W4: Focus order for navbar dropdown and docs sidebar (WCAG 2.4.3)
 
 * Surface and state: navbar topics menu and documentation left sidebar.
-* Expected behavior: activating a top navigation link moves focus to page content rather than back to the skip link; the topics control behaves as a menu button with focus entering the first item and arrow, home, and end cycling within it, and `Esc` returning to the toggle; each collapsible sidebar category header is a single native button that only expands or collapses, and category children are ordinary links in normal Tab order.
+* Expected behavior: activating a top navigation link moves focus to page content rather than back to the skip link. The topics control behaves as a menu button with focus entering the first item, arrow, home, and end cycling within it, and `Esc` returning to the toggle. Each collapsible sidebar category header is a single native button that only expands or collapses, and category children are ordinary links in normal Tab order.
 * Steps:
   1. Keyboard only, activate a top navigation link and confirm focus lands on page content.
   2. Open the topics menu, confirm focus enters the first item, arrow and home and end cycle, and `Esc` returns to the toggle.
@@ -248,7 +235,7 @@ Do not write manual results back to any automated matrix. A downstream human rev
 ### W5: Screen reader announcements (WCAG 1.3.1, 4.1.2)
 
 * Surface and state: search field clear button, footer column groups, and the search field heading and shortcut association.
-* Expected behavior: the clear button announces an accessible name; each footer column announces its title before its list; the search field announces its associated heading and keyboard shortcut, and the association persists across open, close, and refocus.
+* Expected behavior: the clear button announces an accessible name, each footer column announces its title before its list, and the search field announces its associated heading and keyboard shortcut across open, close, and refocus cycles.
 * Steps:
   1. With NVDA, move to the clear button and confirm it announces a clear accessible name.
   2. Navigate the footer and confirm each column announces its title before "list with N items".
@@ -258,7 +245,7 @@ Do not write manual results back to any automated matrix. A downstream human rev
 ### W6: Merged fixes to re-verify (WCAG 1.4.1, 2.4.7, 1.3.1)
 
 * Surface and state: links, focusable controls including cards, and heading structure across pages.
-* Expected behavior: links remain distinguishable without relying on color alone; the keyboard focus indicator is visible on all four sides for every focusable control including cards; the heading outline has no gaps and includes in-page and footer headings.
+* Expected behavior: links remain distinguishable without relying on color alone, the keyboard focus indicator is visible on all four sides for every focusable control including cards, and the heading outline has no gaps and includes in-page and footer headings.
 * Steps:
   1. In gray scale, confirm links are distinguishable from body text.
   2. Keyboard only, confirm a four-sided focus ring on every control including cards.
@@ -276,12 +263,12 @@ Do not write manual results back to any automated matrix. A downstream human rev
 
 ## Regression coverage
 
-Manual validation confirms behavior once; permanent regression coverage prevents recurrence. As each workstream passes, confirm a corresponding end-to-end specification exists under the site's end-to-end test suite and that it fails before the fix and passes after. Keyboard operability, live-region announcements, reflow and resize, focus order, and table structure each need explicit assertions because static rule engines do not cover them.
+Manual validation confirms behavior once, whereas permanent regression coverage prevents recurrence. As each workstream passes, confirm a corresponding end-to-end specification exists under the site's end-to-end test suite and that it fails before the fix and passes after. Keyboard operability, live-region announcements, reflow and resize, focus order, and table structure each need explicit assertions because static rule engines do not cover them.
 
 ## Evidence and closure
 
 * Capture the observed output, focus location, viewport or zoom level, and any unexpected behavior for each item.
-* Record one of the four result classifications per item and store the evidence reference.
+* Record one of the result classifications (`verified pass`, `verified fail`, `not verified`, or `unsupported`) per item and store the evidence reference.
 * A qualified human reviewer confirms the recorded results before any closure or public attestation.
 
 ---

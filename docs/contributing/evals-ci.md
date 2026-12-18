@@ -1,52 +1,34 @@
----
-title: Evals in CI
-description: Offline Vally 0.23.0 behavioral contracts, weekly scheduled live model evals on main, credential boundary, and maintainer-only funded pilot rules for hve-core CI
-sidebar_position: 11
-author: Microsoft
-ms.date: 2026-12-15
-ms.topic: how-to
-keywords:
-  - evals
-  - vally
-  - ci
-  - copilot
-  - github actions
-estimated_reading_time: 5
----
+# Evals in CI
+
 <!-- cspell:ignore OPTOUT -->
 
 This guide covers the offline Vally `0.23.0` evaluation contract suite in `evals/`, the `.github/workflows/evals.yml` workflow, weekly scheduled live model evals on `main`, and the credential and privacy boundaries for funded runs.
 
 ## Offline PR Gate, Weekly Live Evals, and Funded Pilot
 
-Ordinary pull requests and merge groups never execute paid model trials and never receive model credentials. The isolated `evals/` Node package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json` and owns 84 baseline behavioral contracts (66 core catalog obligations plus 18 skill-native `investigation` contracts) across seven specs under `evals/specs/`:
+Ordinary pull requests and merge groups never execute paid model trials and never receive model credentials. The isolated `evals/` Node package pins `@microsoft/vally-cli@0.23.0` separately from the root `package.json` and owns baseline behavioral contracts for the core catalog and skill-native `investigation` workflows under `evals/specs/`:
 
-| Spec File                                    | Coverage                                                                | Contracts |
-|----------------------------------------------|-------------------------------------------------------------------------|-----------|
-| `evals/specs/hve-base.eval.yaml`             | 4 model-invocable `hve-base` skills (positive and near-miss negative)   | 8         |
-| `evals/specs/hve-delivery.eval.yaml`         | 3 model-invocable skills plus manual-only `investigation`               | 8         |
-| `evals/specs/hve-planning.eval.yaml`         | 9 model-invocable `hve-planning` skills                                 | 18        |
-| `evals/specs/hve-trust-and-safety.eval.yaml` | 5 model-invocable `hve-trust-and-safety` skills                         | 10        |
-| `evals/specs/hve-experimentation.eval.yaml`  | 4 opt-in manual-only `hve-experimentation` skills                       | 8         |
-| `evals/specs/isolated-subagents.eval.yaml`   | 7 guard-isolated `.agent.md` subagents (dispatch and stop boundaries)   | 14        |
-| `evals/specs/investigation.eval.yaml`        | Skill-native `investigation` decision, handoff, and local MCP contracts | 18        |
+| Spec File                                    | Coverage                                                                |
+|----------------------------------------------|-------------------------------------------------------------------------|
+| `evals/specs/hve-base.eval.yaml`             | Model-invocable `hve-base` skills (positive and near-miss negative)     |
+| `evals/specs/hve-delivery.eval.yaml`         | Model-invocable `hve-delivery` skills plus manual-only `investigation`  |
+| `evals/specs/hve-planning.eval.yaml`         | Model-invocable `hve-planning` skills                                   |
+| `evals/specs/hve-trust-and-safety.eval.yaml` | Model-invocable `hve-trust-and-safety` skills                           |
+| `evals/specs/hve-experimentation.eval.yaml`  | Opt-in manual-only `hve-experimentation` skills                         |
+| `evals/specs/isolated-subagents.eval.yaml`   | Guard-isolated `.agent.md` subagents (dispatch and stop boundaries)     |
+| `evals/specs/investigation.eval.yaml`        | Skill-native `investigation` decision, handoff, and local MCP contracts |
 
-`evals/tests/investigation-contracts.test.mjs` validates the 8 structured decision and A/B evidence-flip contracts, synthetic approval versus human sign-off boundaries, postmortem missing-evidence completion-gate checks, and asymmetric Barnard 2x2 column-experiment orientation offline in Node. `evals/fixtures/investigation-mcp-double/` provides a local stdio JSON-RPC double and offline audit suite covering workspace isolation, stale approvals, redaction, boundary enforcement, and post-decline checkpoints.
+`evals/tests/investigation-contracts.test.mjs` validates the structured decision and A/B evidence-flip contracts, synthetic approval versus human sign-off boundaries, postmortem missing-evidence completion-gate checks, and asymmetric Barnard 2x2 column-experiment orientation offline in Node. `evals/fixtures/investigation-mcp-double/` provides a local stdio JSON-RPC double and offline audit suite covering workspace isolation, stale approvals, redaction, boundary enforcement, and post-decline checkpoints.
 
-The four `investigation-mcp-*` scenarios are tagged `requires: local-mcp` and `cost: local-mcp` so default offline PR validation stays fast and zero-cost, and `run-pilot.mjs` defers them alongside judge-backed cases. The retired paid paired RCAEval benchmark (`evals/rca-real-world/`) is not part of this CI suite and remains opt-in for a separate follow-up.
+The `investigation-mcp-*` scenarios are tagged `requires: local-mcp` and `cost: local-mcp` so default offline PR validation stays fast and zero-cost, and `run-pilot.mjs` defers them alongside judge-backed cases. The retired paid paired RCAEval benchmark (`evals/rca-real-world/`) is not part of this CI suite and remains opt-in for a separate follow-up.
 
-`.github/workflows/evals.yml` defines three separate lanes:
+`.github/workflows/evals.yml` defines separate execution lanes:
 
-* **Unprivileged offline lane (`workflow_call`):** Runs on PRs with `contents: read`, zero secrets, and `VALLY_TELEMETRY_OPTOUT=1`. It runs `npm ci`, `npm run lint:eval-specs` (`vally lint --strict`), and `npm run test:eval-contracts` (`node --test`) inside `evals/` to validate schema strictness, full 84-obligation coverage, `investigation` structured and MCP-double contracts, and synthetic trajectory grading via `vally grade --require-pass`.
-* **Weekly scheduled live evals (`schedule` on `main`):** Runs automatically on Mondays at `10:00 UTC`
-  (`cron: '0 10 * * 1'`, offset one hour after `weekly-validation.yml`) only after `offline-eval-contracts`
-  passes. The `weekly-live-evals` job runs a matrix across the six active specs (`hve-base`, `hve-delivery`,
-  `hve-planning`, `hve-trust-and-safety`, `isolated-subagents`, and `investigation`) with `fail-fast: false`,
-  `max-parallel: 2`, `timeout-minutes: 15`, `contents: read`, and up to 8 deterministic-grader cases per spec.
-  Opt-in `hve-experimentation` is excluded from automatic weekly spend and remains available via manual
-  `workflow_dispatch`. Each matrix job appends a redacted aggregate summary row to `$GITHUB_STEP_SUMMARY`
-  and uploads only `pilot-summary-<spec>.json` with 30-day retention.
-* **Maintainer-only funded pilot (`workflow_dispatch` on `main`):** Off by default on PRs and merge groups. Requires a verified distinct ancestor `baseline_sha` on `main`, enforces a hard cap of at most 8 deterministic-grader cases (deferring LLM judges and `local-mcp` cases), 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, a 10-minute job timeout, `--require-pass`, private `COPILOT_HOME`, and zero PR comment writes.
+| Lane                         | Trigger and Boundary                                                                                                                        | Execution Scope                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Unprivileged offline lane    | `workflow_call` on PRs and merge groups (`contents: read`, zero secrets, `VALLY_TELEMETRY_OPTOUT=1`)                                        | Runs `npm ci`, `npm run lint:eval-specs` (`vally lint --strict`), and `npm run test:eval-contracts` (`node --test`) inside `evals/` to validate schema strictness, full catalog coverage, `investigation` structured and MCP-double contracts, and synthetic trajectory grading via `vally grade --require-pass`                                                                                                                                          |
+| Weekly scheduled live evals  | `schedule` on `main` Mondays at `10:00 UTC` (`cron: '0 10 * * 1'`, 1 hour after `weekly-validation.yml`), gated on `offline-eval-contracts` | Runs a matrix across `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, `isolated-subagents`, and `investigation` (`fail-fast: false`, `max-parallel: 2`, `timeout-minutes: 15`, `contents: read`, up to 8 deterministic-grader cases per spec). Excludes opt-in `hve-experimentation` from automatic weekly spend, appends a redacted summary row to `$GITHUB_STEP_SUMMARY`, and uploads `pilot-summary-<spec>.json` (30-day retention) |
+| Maintainer-only funded pilot | `workflow_dispatch` on `main` only (never PRs or merge groups)                                                                              | Requires a verified distinct ancestor `baseline_sha` on `main`, caps at 8 deterministic-grader cases (deferring LLM judges and `local-mcp` cases), 2 workers, 1 trial, `--max-retries 0`, `--timeout 90s`, 10-minute job timeout, `--require-pass`, isolated `COPILOT_HOME`, and zero PR comment writes                                                                                                                                                   |
 
 ### Pausing Weekly Live Evals
 

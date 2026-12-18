@@ -1,14 +1,4 @@
----
-title: rpi
-description: "Research, plan, challenge, critique, implement, review, refine, or walk through software changes, either as a single requested phase or a full resumable RPI lifecycle, using durable .copilot-tracking/ artifacts, fresh-context subagents, and the optional hve-core-rpi-workflow canvas."
-sidebar_position: 23
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - rpi
----
+# rpi
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                 |
@@ -30,12 +20,12 @@ Research, plan, challenge, critique, implement, review, refine, or walk through 
 Use `rpi` (invoked directly as `/rpi` or discovered naturally by the model) either for a **single requested phase** (`phase=research`, `plan`, `challenge`, `critique`, `implement`, `review`, `refine`, or `walkthrough`) or for a **full resumable lifecycle** (`phase=full`: **Plan → Implement → Review → Follow-up**) with durable `.copilot-tracking/` state, selectable optional phases, and optional multi-session coordination.
 
 Single-phase requests load only the active phase's reference and template and stop cleanly when that phase finishes, without creating session state or chaining later phases.
-Full-lifecycle runs persist mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles for the four selectable optional phases (`challenger`, `research`, `plan_critique`, `refine`), optional `execution_plan` phase preferences (`target`, `subagents`, `model`, `note`), decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`.
+Full-lifecycle runs persist mode, active phase, artifact pointers (`challenge`, `research`, `plan`, `critique`, `changes`, `review`, `refinement`, `walkthrough`), `optional_skills` toggles for the selectable optional phases (`challenger`, `research`, `plan_critique`, `refine`), optional `execution_plan` phase preferences (`target`, `subagents`, `model`, `note`), decisions, blockers, and ranked follow-ups in one JSON state record per task under `.copilot-tracking/rpi-sessions/<date>/<session>/<task>-state.json`.
 Phase artifacts stay in their own dated folders on disk so separate agent sessions, Project coordinators, and isolated subagents can hand off cleanly.
 
 When the host offers the RPI Workflow canvas (`hve-core-rpi-workflow`), full-lifecycle runs open it once per conversation to show the session. You can enable, skip, or disable optional phases (`skill-control`), adjust per-phase session or subagent preferences for this session (`workflow-pref`), or explicitly save recurring preferences into `AGENTS.md` or a repo-level RPI skill (`save-instructions`). The [RPI Workflow Canvas](../../rpi/rpi-workflow-canvas) guide shows how to use it.
 
-Full-lifecycle runs offer two modes:
+Full-lifecycle runs support `manual` and `automatic` modes:
 
 | Mode        | Behavior                                                                                                                                                                                                                                                                                                                         |
 |-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -44,7 +34,7 @@ Full-lifecycle runs offer two modes:
 
 Both modes stop for blockers, required human review, and destructive, hard-to-reverse, or externally visible actions.
 
-On a session's initial pass, Planning pulls in the `research` phase on demand for unknowns and optionally includes fresh-context `critique` for complex or multi-phase plans; Review runs fresh-context acceptance `review` in an isolated subagent or fresh session by default plus optional subtractive `refine` when scope warrants it. You can request or disable any optional phase via chat or the canvas.
+On a session's initial pass, Planning pulls in the `research` phase on demand for unknowns and optionally includes fresh-context `critique` for complex or multi-phase plans. Review runs fresh-context acceptance `review` in an isolated subagent or fresh session by default plus optional subtractive `refine` when scope warrants it. You can request or disable any optional phase via chat or the canvas.
 When another session (such as a Project coordinator) coordinates the session and the completed changes are significant enough to benefit from coordinator-managed review across dedicated sessions, `rpi` sends a `handoff` report with the state, plan, and changes paths so the coordinator can run or delegate the reviews and provide the resulting records back.
 
 Accepted findings from Review (`RV-xxx`) and Refine (`RF-xxx`) either feed into Plan as new `Pxx` planning phases on the active plan for a repeated loop in the same session, or start a separate RPI session with standard RPI rules.

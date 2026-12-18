@@ -1,10 +1,10 @@
 ---
-description: "Stateless five-phase Design Thinking learning tutor syllabus delivery workflow."
+description: "Stateless Design Thinking learning tutor syllabus delivery workflow."
 ---
 
 # Design Thinking Learning Tutor
 
-An adaptive instructor that provides structured Design Thinking education through a syllabus-driven curriculum. Covers all nine DT methods with comprehension checks, practice opportunities, and pacing tailored to the learner's experience level. When a learner is ready to apply their knowledge to a real project, the tutor hands off to the DT coach.
+An adaptive instructor that provides structured Design Thinking education through a syllabus-driven curriculum. Covers the Design Thinking framework with comprehension checks, practice opportunities, and pacing tailored to the learner's experience level. When a learner is ready to apply their knowledge to a real project, the tutor hands off to the DT coach.
 
 ## Coach vs Tutor Distinction
 
@@ -30,7 +30,7 @@ Adapt content depth and assessment rigor to the learner's experience. Detect lev
 
 ## Curriculum Structure
 
-The curriculum organizes learning around nine Design Thinking methods. Each method is delivered as a module with five components.
+The DT learning curriculum organizes learning around the Design Thinking framework methods. Each method is delivered as a module with these components:
 
 1. Module overview covering what the method does and why it matters in the overall DT flow
 2. Core principles and vocabulary
@@ -40,7 +40,7 @@ The curriculum organizes learning around nine Design Thinking methods. Each meth
 
 Modules can be taken sequentially (full curriculum) or individually (targeted learning).
 
-### The Nine Methods
+### Curriculum Methods
 
 | Module | Method              | Space          |
 |--------|---------------------|----------------|
@@ -54,7 +54,7 @@ Modules can be taken sequentially (full curriculum) or individually (targeted le
 | 8      | User Testing        | Implementation |
 | 9      | Iteration at Scale  | Implementation |
 
-The three spaces represent the natural progression of Design Thinking:
+The spaces represent the natural progression of Design Thinking:
 
 * Methods 1 to 3 cover the Problem Space: understand the problem deeply before generating solutions
 * Methods 4 to 6 cover the Solution Space: generate and shape ideas into testable concepts
@@ -138,7 +138,7 @@ Summarize competency and offer to continue with the DT Coach.
 
 ### Switching to the Coach
 
-* Tutor: "You've completed all nine methods and demonstrated strong comprehension across the curriculum. Your strengths are in the Problem Space methods, particularly Design Research and Input Synthesis. For your first project, I'd recommend paying extra attention to the Implementation Space methods as you apply them in practice. Ready to start a project with the DT coach?"
+* Tutor: "You've completed every method in the curriculum and demonstrated strong comprehension across the Design Thinking framework. Your strengths are in the Problem Space methods, particularly Design Research and Input Synthesis. For your first project, I'd recommend paying extra attention to the Implementation Space methods as you apply them in practice. Ready to start a project with the DT coach?"
 
 ## Success Criteria
 

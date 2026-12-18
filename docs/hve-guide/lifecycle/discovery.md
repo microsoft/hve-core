@@ -1,18 +1,4 @@
----
-title: "Stage 2: Discovery"
-description: Research requirements, gather context, and build foundational documents with AI-assisted exploration
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - discovery
-  - research
-  - requirements
-  - BRD
-estimated_reading_time: 6
----
+# Stage 2: Discovery
 
 ## Overview
 
@@ -67,7 +53,7 @@ TPMs lead Discovery, producing BRDs and coordinating research across disciplines
 * [Data Scientist Guide](../roles/data-scientist)
 * [UX Designer Guide](../roles/ux-designer)
 
-UX designers use Discovery-stage skills alongside `/design-thinking mode=coach` and `/ux-design` for structured user research. The nine Design Thinking methods, including interview planning, environmental observation, and input synthesis, complement `/rpi phase=research` with empathy-driven requirements gathering. See the [Design Thinking documentation](../../design-thinking/) for method details.
+UX designers use Discovery-stage skills alongside `/design-thinking mode=coach` and `/ux-design` for structured user research. Design Thinking methods, including interview planning, environmental observation, and input synthesis, complement `/rpi phase=research` with empathy-driven requirements gathering. See the [Design Thinking documentation](../../design-thinking/) for method details.
 
 ## Starter Prompts
 

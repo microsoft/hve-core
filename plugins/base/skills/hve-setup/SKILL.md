@@ -12,7 +12,7 @@ metadata:
 
 # HVE Setup
 
-Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the four core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, plus opt-in `hve-experimentation` which can coexist with either), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
+Decision-driven installer and validator for HVE-Core in the Copilot agent harness. Recommends the HVE-Core plugin first (**All** `hve-core` or the core focused plugins `hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, plus opt-in `hve-experimentation` which can coexist with either), then a team default in `.github/copilot/settings.json`, then native repository adoption (copying components into `.github/`), with the VS Code extension and clone-based storage as alternatives.
 
 ## Strict Reference Non-Preload Rule
 
@@ -60,9 +60,9 @@ I'll help you install HVE-Core agents, instructions, and skills.
 Available content:
 • Consolidated domain skills (/rpi, /code-review, /hve-builder, /git-workflow, /backlog, /documentation, /architecture, /security, and more)
 • Guard-isolated specialist subagents (evidence-collector, security-assessor, privacy-control-assessor, rai-governance-assessor, and more)
-• Workflow, documentation, and governance instructions (8 distributable rules: markdown, writing style, backlog guardrails, tracking, builder, telemetry, and VEX)
+• Workflow, documentation, and governance instructions (markdown, writing style, backlog guardrails, tracking, builder, telemetry, and VEX)
 
-I'll recommend an install route. If your route needs a clone, I'll ask 2-3 questions about your setup first.
+I'll recommend an install route. If your route needs a clone, I'll ask about your environment, team model, and update preference first.
 
 Would you like to proceed?
 ```
@@ -91,7 +91,7 @@ Present Checkpoint 2 before any shell selection or environment detection (Option
 🚀 Choose How to Install HVE-Core
 
 **Option 1: Plugin (Recommended)**
-Install the HVE-Core plugin with two commands in Copilot Chat.
+Install the HVE-Core plugin from Copilot Chat.
 • 📦 All agents, skills, and instructions (or focused plugins)
 • 🔄 Updates from the Plugins page
 

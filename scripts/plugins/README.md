@@ -1,7 +1,4 @@
----
-title: Plugin Manifest Scripts
-description: PowerShell tooling for synchronizing and validating the HVE Core plugin manifest
----
+# Plugin Manifest Scripts
 
 PowerShell tooling for synchronizing root `plugin.json` and focused `plugins/<pkg>/plugin.json` manifests with the tracked distributable HVE Core component set and validating each marketplace locator against its own manifest. Discovery remains limited to tracked package-scoped artifacts under `plugins/`.
 
@@ -20,7 +17,7 @@ PowerShell tooling for synchronizing root `plugin.json` and focused `plugins/<pk
 
 ## Source to Manifest Pipeline
 
-1. Author artifacts in `plugins/<pkg>/` (agents, instructions, skills, canvas extensions). Repository-maintainer-only artifacts live directly under `.github/{agents,instructions,skills}/`. HVE Core no longer accepts prompt files; see [Contributing Slash Commands](../../docs/contributing/prompts.md).
+1. Author artifacts in `plugins/<pkg>/` (agents, instructions, skills, canvas extensions). Repository-maintainer-only artifacts live directly under `.github/{agents,instructions,skills}/`. HVE Core no longer accepts prompt files. See [Contributing Slash Commands](../../docs/contributing/skills.md#reusable-slash-commands).
 2. Stage new files with `git add`, then run `npm run plugin:sync` to derive root `plugin.json` and every focused `plugins/<pkg>/plugin.json`
 3. Run `npm run plugin:validate` for non-mutating manifest validation
 4. Prepare or package the single extension separately when VSIX output is in scope
@@ -63,11 +60,11 @@ Check mode writes nothing and exits nonzero on manifest or locator drift.
 
 ## Locator Validation
 
-The catalog at `.github/plugin/marketplace.json` includes the root All plugin (`hve-core`), the four core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), and opt-in `hve-experimentation`. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
+The catalog at `.github/plugin/marketplace.json` includes the root All plugin (`hve-core`), the core focused plugins (`hve-base`, `hve-delivery`, `hve-planning`, `hve-trust-and-safety`), and opt-in `hve-experimentation`. Each locator has a unique name and source and matches the metadata in its source's tracked `plugin.json`. Locators must not declare recipe fields such as `agents`, `commands`, `rules`, `skills`, `extensions`, `hooks`, or `x-hve`.
 
 `Sync-PluginManifest.ps1` auto-syncs both root `plugin.json` and every focused `plugins/<pkg>/plugin.json` manifest from git-tracked files, deriving focused plugin metadata from `.github/plugin/marketplace.json`. Adding a locator does not add a VSIX.
 
-The Copilot CLI registration `microsoft/hve-core` tracks `main`; there are no release-channel plugin registrations. The catalog always locates the plugin root relative to the registered repository ref.
+The Copilot CLI registration `microsoft/hve-core` tracks `main` by default, and callers can also register `microsoft/hve-core#<ref>` for `release/stable`, `release/prerelease`, or a published tag. The catalog always locates the plugin root relative to the registered repository ref.
 
 ## Local Plugin Development
 

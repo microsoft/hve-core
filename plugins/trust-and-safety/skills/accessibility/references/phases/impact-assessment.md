@@ -16,7 +16,7 @@ Phase 5 consumes:
 * `controlMappings` from Phase 3 (Standards Mapping), with every in-scope control carrying a `status` of `pending`, `covered`, `partial`, `gap`, or `not-applicable`
 * `riskClassification.tier`, `planRiskAssessment.tradeoffs` seeds, and any `escalations` raised in Phase 4 (Plan Risk Assessment)
 
-Phase 5 produces three artifacts written into `.copilot-tracking/accessibility/{project-slug}/`:
+Phase 5 produces these artifacts written into `.copilot-tracking/accessibility/{project-slug}/`:
 
 * `evidenceRegister` — the catalog of every artifact that demonstrates a control is met, partially met, or absent
 * `tradeoffLog` — a record of accessibility decisions that traded against performance, cost, schedule, or other non-accessibility concerns
@@ -26,7 +26,7 @@ The planner does not perform criterion-level adjudication during Phase 5; framew
 
 ## Control Surface Taxonomy
 
-Every evidence register entry, tradeoff record, and work-item seed is anchored to one of six control surfaces. The surface enumerates the delivery channel through which the user encounters the product; assistive technology coverage, conformance level applicability, and remediation strategy all vary by surface.
+Every evidence register entry, tradeoff record, and work-item seed is anchored to a declared control surface. The surface enumerates the delivery channel through which the user encounters the product, and assistive technology coverage, conformance level applicability, and remediation strategy all vary by surface.
 
 ### `web`
 
@@ -141,7 +141,7 @@ acceptedBy: 'product-owner: jane.doe@example.com'
 ### Required Fields
 
 * `tradeoffId` — stable identifier, never renumbered
-* `surface` — the affected control surface from the six-surface taxonomy
+* `surface`: the affected control surface from the control surface taxonomy
 * `decision` — the chosen course of action in plain prose
 * `accessibilityImpact` — the harm or reduced experience that results, expressed in user-impact terms
 * `mitigations` — list of compensating actions, runbook references, or roadmap commitments that reduce residual impact
@@ -200,7 +200,7 @@ The `autonomyTier` value controls how the Phase 6 handoff treats the seed:
 
 ## Cross-Planner Evidence Cross-Links
 
-Evidence entries can be cross-referenced to entries owned by the Security Planner, the RAI Planner, or the SSSC Planner. Cross-links keep the four planners auditable as a single accessibility-and-trust posture without duplicating evidence content.
+Evidence entries can be cross-referenced to entries owned by the Security Planner, the RAI Planner, or the SSSC Planner. Cross-links keep paired planners auditable as a single accessibility-and-trust posture without duplicating evidence content.
 
 Schema fragment (YAML), appended to any evidence entry that is cross-linked:
 
@@ -233,7 +233,7 @@ crossPlannerRefs:
 Phase 5 advances to Phase 6 only when all of the following are true:
 
 * Every `controlMappings` entry with `status` of `gap` or `partial` has at least one matching `evidenceRegister` entry, or a `planRiskAssessment.deferredMitigations` record explaining the absence with a `deferredReason`
-* Every `evidenceRegister` entry has the nine cross-planner shared fields populated; the accessibility extensions are populated when the framework requires them
+* Every `evidenceRegister` entry has every cross-planner shared field populated, and the accessibility extensions are populated when the framework requires them
 * Every `evidenceRegister` entry carrying `status: covered` for an interaction, announcement, adaptive-rendering, or faux-semantics criterion records `methodAdequacy: decides` with a `winningMethod` that is an interaction-state probe or an assistive-technology pass; no such entry is `covered` on static evidence alone
 * Every tradeoff in the tradeoff log carries an `acceptedBy` value
 * Every `seedId` references at least one `evidenceId` in `evidenceRefs`

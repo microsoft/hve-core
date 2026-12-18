@@ -5,13 +5,13 @@ description: CSE model-experimentation practice areas covering virtual environme
 
 ## Source
 
-Microsoft CSE Code-with-Engineering-Playbook, [Model Experimentation](https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/model-experimentation/), documentation licensed CC BY 4.0. Content below is derived from that page and has been changed: it follows the five practice areas in upstream order, paraphrases the goals, the guidance, and the expected outcomes, and condenses the challenges narrative and the abstraction discussion. The notice recorded in `THIRD-PARTY-NOTICES` carries the attribution CC BY 4.0 requires. Tool and file names are preserved as identifiers.
+Microsoft CSE Code-with-Engineering-Playbook, [Model Experimentation](https://microsoft.github.io/code-with-engineering-playbook/ml-and-ai-projects/model-experimentation/), documentation licensed CC BY 4.0. Content below is derived from that page and has been changed: it follows the practice areas in upstream order, paraphrases the goals, the guidance, and the expected outcomes, and condenses the challenges narrative and the abstraction discussion. The notice recorded in `THIRD-PARTY-NOTICES` carries the attribution CC BY 4.0 requires. Tool and file names are preserved as identifiers.
 
 ## Why a semi-structured process
 
 Model experimentation carries uncertainty about both expected results and future operationalization. The upstream response is a semi-structured process that balances engineering and research practice against rapid model and data exploration.
 
-Five stated goals:
+Stated goals:
 
 | Goal               | What it means                                                             |
 |--------------------|---------------------------------------------------------------------------|
@@ -23,13 +23,13 @@ Five stated goals:
 
 The corresponding challenges are worth naming, because they explain the conventions: trial-and-error work resists planning and estimation; teams want to move fast and keep early attempts rough; brainstorming together needs an agreed process; research code that never ships still has to be maintainable; and changing approach can reshape operationalization considerably, for example GPU versus CPU, batch versus online, parallel versus sequential, and the runtime environment.
 
-## The five practice areas
+## Practice areas
 
 ### Virtual environments
 
 In languages like Python and R, always work inside a virtual environment. Doing so keeps results repeatable, keeps team members aligned, eases the path to a product, and keeps local development behaving like the compute the code will run on. Committed configuration files let anyone rebuild the same environment from source.
 
-Which framework fits depends on how complicated the development environment is and how much friction the tool adds. Upstream names three options: `venv`, which ships with Python and is the simplest to pick up but does nothing about dependencies; `Conda`, a widely used manager for packages, dependencies, and environments that spans several stacks, holds several versions of one environment side by side, and draws on its own package repository; and `Poetry`, which resolves dependencies through `pyproject.toml` and lock files and pays off in robust, reproducible environments where dependency conflicts are frequent.
+Which framework fits depends on how complicated the development environment is and how much friction the tool adds. Upstream names `venv`, which ships with Python and is the simplest to pick up but does nothing about dependencies, `Conda`, a widely used manager for packages, dependencies, and environments that spans several stacks, holds several versions of one environment side by side, and draws on its own package repository, and `Poetry`, which resolves dependencies through `pyproject.toml` and lock files and pays off in robust, reproducible environments where dependency conflicts are frequent.
 
 **HVE Core substitution.** This repository uses `uv`. That is a repository convention, not an upstream recommendation. When advising a team that is still choosing, preserve upstream's selection rationale rather than presenting `uv` as the playbook answer.
 

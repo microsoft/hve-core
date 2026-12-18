@@ -1,40 +1,35 @@
----
-title: Git workflows, multi-platform backlogs, documentation, and investigation
-description: Manage local Git, pull and merge requests, Azure DevOps/GitHub/Jira backlogs, repository documentation, and operational investigation with hve-delivery.
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - Copilot plugin
-  - hve-delivery
-  - git-workflow
-  - backlog
-  - documentation
-  - investigation
-  - root-cause-analysis
-  - incident-triage
-  - postmortem
----
+# Git Workflows, Multi-Platform Backlogs, Documentation, and Investigation
 
-Use `/git-workflow` for workstation Git setup, Conventional Commits, branch merges and rebases, GitHub and Azure DevOps pull requests, Azure Pipelines build inspection, GitLab merge requests and pipelines, and PR reference XML generation.
+The `hve-delivery` plugin covers repository operations, tracker backlogs, documentation quality, and incident investigation.
 
-Use `/backlog` to plan, decompose PRDs, groom GitHub issues, and apply reviewed handoffs across Azure DevOps, GitHub, and Jira.
-Use `/documentation` to audit, detect drift in, validate, author, and configure spell-checking for repository documentation.
-Use `/investigation` for operational incident triage, falsifiable root cause analysis, statistical cohort testing, and postmortem reporting.
-The plugin also ships three workflow instructions (`backlog-guardrails`, `markdown`, and `writing-style`).
+Use `/git-workflow` for Git setup, Conventional Commits, merges and rebases, GitHub and Azure DevOps pull requests, Azure Pipelines inspection, GitLab merge requests and pipelines, and PR XML references. Use `/backlog` across Azure DevOps, GitHub, and Jira, `/documentation` for documentation audits and authoring, and `/investigation` for incident triage and falsifiable root cause analysis.
 
 ## Install
 
-Register the `microsoft/hve-core` marketplace once, then run:
+Register `microsoft/hve-core` (on `main` for the current flat catalog, or inspect a `#ref` catalog before installing focused plugins by name), then install `hve-delivery`:
 
 ```bash
+copilot plugin marketplace add microsoft/hve-core
 copilot plugin install hve-delivery@hve-core
 ```
 
-In VS Code, choose `hve-delivery` in the same marketplace. Pair with [`hve-base`](hve-base) for RPI workflows, HVE Builder, and code review if useful (no companion install is required). If you already use [All](hve-core), it contains this topic.
+In GitHub Copilot App (**Customize**) or VS Code (**Chat: Open Customizations**), add `microsoft/hve-core` and choose `hve-delivery`. See [Copilot Plugin](../getting-started/methods/cli-plugins) for branch and tag refs in Copilot CLI and source switching.
 
-See [Git Workflow](../reference/skills/git-workflow), [Backlog](../reference/skills/backlog), [Documentation](../reference/skills/documentation), or [Investigation](../reference/skills/investigation) for an entry point.
+Do not combine `hve-delivery` with [All (`hve-core`)](hve-core), because All already includes every component in `hve-delivery`.
+
+## Compose with Other Focused Plugins
+
+Pair `hve-delivery` with [`hve-base`](hve-base) when you want `/rpi` planning and `/code-review` alongside `/git-workflow` and `/backlog`. Add [`hve-planning`](hve-planning) for upstream requirements and architecture or [`hve-trust-and-safety`](hve-trust-and-safety) for security and accessibility gates. You can add opt-in [`hve-experimentation`](hve-experimentation) to either focused setups or All. No companion install is required.
+
+## Included Components
+
+| Kind               | Entries                                                                                                                                                                                              |
+|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skills             | [Git Workflow](../reference/skills/git-workflow), [Backlog](../reference/skills/backlog), [Documentation](../reference/skills/documentation), and [Investigation](../reference/skills/investigation) |
+| Instructions       | `backlog-guardrails`, `markdown`, and `writing-style`                                                                                                                                                |
+| Delegated subagent | `evidence-collector` (read-only log and telemetry collector dispatched by `/investigation`)                                                                                                          |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

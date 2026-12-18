@@ -1,8 +1,4 @@
----
-title: RAI Planner with HVE Core deck
-description: Use RAI Planner on a support chatbot, then use hve-builder to add your team's policy and plan conventions.
-ms.date: 2026-10-01
----
+# RAI Planner with HVE Core deck
 
 ## Build and present
 
@@ -35,20 +31,20 @@ the skip link moves focus to them.
 
 ## Story and audience
 
-The 9-slide talk is for engineers, technical leads and Responsible AI champions who use
+The talk is for engineers, technical leads and Responsible AI champions who use
 or customize HVE Core. Allow roughly 15 to 20 minutes, depending on time spent in the examples.
 
-* Start with what the planner provides, how to select it and the three decisions that
-  need your confirmation.
-* A six-step walkthrough follows a support chatbot's linked-page risk through the plan,
+* Start with what the planner provides, how to select it and the confirmation
+  decisions that need your input.
+* The chatbot walkthrough follows a support chatbot's linked-page risk through the plan,
   an unverified control and a draft GitHub issue.
 * A resume request shows how to continue from the saved state and plan in a new chat.
 * A policy example shows what Phase 1 already accepts before you create an extension.
-* A seven-step hve-builder walkthrough creates a skill and instruction for the fictional
+* The hve-builder walkthrough creates a skill and instruction for the fictional
   Contoso. It adds SR 26-2, real model risk guidance that RAI Planner doesn't include,
   corrects a draft that replaces NIST, and shows the guidance in the plan.
 
-The first walkthrough is the fifth slide. Detailed phase rules and client-version caveats
+The chatbot walkthrough follows the planner introduction. Detailed phase rules and client-version caveats
 are in the notes and Sources dialogs. The talk leaves out the file inventory, the interactive
 depth-tier calculator and the broader artifact-type comparison to make room for the examples.
 

@@ -1,14 +1,4 @@
----
-title: Privacy Control Assessor
-description: "Explicit-dispatch only (invoked by the privacy or code-review skill; do not invoke autonomously): read-only architecture, configuration, and code review for data-minimization, retention, consent, and privacy-by-design technical controls. Complexity: medium to high (use medium reasoning for diff/single-principle checks; high reasoning with long_context for full-repo or multi-document data-flow reviews)."
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - privacy-control-assessor
----
+# Privacy Control Assessor
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |
@@ -31,7 +21,7 @@ You do not invoke this subagent directly. The [`privacy`](../skills/privacy) ski
 
 ## Example usage
 
-Invoke `/privacy` in review mode on a service or pull request diff; the skill dispatches `Privacy Control Assessor` automatically:
+Invoke `/privacy` in review mode on a service or pull request diff, and the skill dispatches `Privacy Control Assessor` automatically:
 
 ```text
 /privacy mode=review scope=src/telemetry evaluate PII collection and retention controls

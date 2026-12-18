@@ -44,43 +44,6 @@ $script:AssetDocStubSentinel = '<!-- asset-docs:stub -->'
 # Text Formatting
 # ---------------------------------------------------------------------------
 
-function Format-YamlScalar {
-    <#
-    .SYNOPSIS
-        Renders a string as a safe YAML scalar for frontmatter.
-
-    .DESCRIPTION
-        Returns the value unquoted when it is safe to do so, otherwise wraps it in
-        double quotes with backslash and double-quote escaping so colons and other
-        YAML-significant characters do not break the frontmatter block.
-
-    .PARAMETER Value
-        The scalar value to render.
-
-    .OUTPUTS
-        [string] A YAML-safe scalar.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyString()]
-        [string]$Value
-    )
-
-    $needsQuote = [string]::IsNullOrEmpty($Value) -or
-        $Value -match '[:#\[\]{}",''|>&*!?@`]' -or
-        $Value -match '^\s' -or
-        $Value -match '\s$'
-
-    if ($needsQuote) {
-        $escaped = $Value -replace '\\', '\\' -replace '"', '\"'
-        return '"' + $escaped + '"'
-    }
-
-    return $Value
-}
-
 function ConvertTo-TableCell {
     <#
     .SYNOPSIS
@@ -1093,7 +1056,6 @@ Export-ModuleMember -Function @(
     'ConvertTo-TableCell',
     'Format-AssetInvocation',
     'Format-MarkdownTable',
-    'Format-YamlScalar',
     'Get-AssetDocMarker',
     'Get-AssetDocSectionContract',
     'Get-AssetDocsPath',

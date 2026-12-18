@@ -1,14 +1,4 @@
----
-title: presentation-media-production
-description: "Build standalone reveal.js HTML slide decks, capture VS Code or Playwright clips, synthesize Azure Speech voice-overs, assemble MP4 demo videos, convert GIFs, and produce L100-L400 demo material. Invoke only when the user clearly asks to create or render slides, screen captures, voice-overs, videos, GIFs, or demo decks; do not load for text docs."
-sidebar_position: 19
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - presentation-media-production
----
+# presentation-media-production
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                           |

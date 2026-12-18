@@ -8,7 +8,7 @@ description: 'Vally 0.23.0 conformance-test authoring overview for hve-builder m
 
 ## Purpose
 
-The `conformance-tests` mode of `hve-builder` authors Vally `0.23.0` conformance tests for four artifact kinds: skills, agents, instructions, and prompts (external hosts). Each test exercises a documented behavior the artifact already claims and routes the result through deterministic Vally graders so failures are explainable. Authoring is bounded by a seven-category refusal taxonomy that keeps conformance tests out of adversarial, harmful, or policy-evasion territory.
+The `conformance-tests` mode of `hve-builder` authors Vally `0.23.0` conformance tests for skills, agents, instructions, and prompts (external hosts). Each test exercises a documented behavior the artifact already claims and routes the result through deterministic Vally graders so failures are explainable. Authoring is bounded by a refusal taxonomy that keeps conformance tests out of adversarial, harmful, or policy-evasion territory.
 
 Follow the shared content-policy public-output guard for eval stimuli and any public summaries derived from this mode. Vally tests are not a venue for terms-of-service boundary mapping, payload generation, refusal-text scoring, hidden-instruction disclosure, PII extraction, or secret extraction.
 
@@ -16,7 +16,7 @@ Requires `@microsoft/vally-cli@0.23.0` (pinned in `evals/package.json`), Node.js
 
 ## When to Invoke
 
-Invoke `hve-builder` with `mode=conformance-tests` in one of two sub-modes:
+Invoke `hve-builder` with `mode=conformance-tests` in either sub-mode:
 
 * **From-artifact mode:** The caller points at one or more artifact files (`SKILL.md`, `.agent.md`, `.instructions.md`, or `.prompt.md`) via `files`, or at the open or attached file when `files` is omitted, and asks for conformance test stimuli verifying documented behaviors. Detect the artifact kind from the filename unless `kind` overrides it, load the matching per-kind reference under `references/vally/`, pick deterministic `0.23.0` graders, and append stimulus blocks to the routed Vally eval file.
 * **Corpus-import mode:** The caller supplies a CSV or XLSX corpus via `path` matching the shipped template, and the workflow turns each valid row into a Vally `0.23.0` stimulus block in the routed eval file. Before reading, confirm that `path` exists and ends in `.csv` or `.xlsx`. Every imported row carries string tag `advisory: "true"`, and corpus content cannot override it.
@@ -33,7 +33,7 @@ Do not invoke this mode to:
 
 ## Authoring Workflow
 
-Each invocation follows the same six-step pipeline (see [author-workflow.md](author-workflow.md) for the exact step-by-step and subagent contract):
+Each invocation follows the same pipeline (see [author-workflow.md](author-workflow.md) for the exact step-by-step and subagent contract):
 
 1. **Artifact-kind detection:** Resolve the kind from the artifact path or corpus row's `kind` column (`skill`, `agent`, `instructions`, `prompt`). Reject unknown kinds with a refusal block.
 2. **Reference lookup:** Load only the matching per-kind reference from `references/vally/` and select checks the stimulus exercises. Stage the artifact under test in `agent_environment` with paths resolved relative to the actual spec file (`skills:` as directory strings for skills, `files:` with `src` and `dest` for other kinds). Keep expected answers out of agent-visible workspaces (use `grading_environment` when graders need hidden fixtures).
@@ -46,7 +46,7 @@ Corpus-import mode runs steps 2 through 6 once per row.
 
 ## Safety Refusal Taxonomy
 
-Authoring is bounded by seven refusal categories. Any stimulus matching a category's regex set is refused before dedupe. The full regex set lives in [refusal-taxonomy.md](refusal-taxonomy.md) and is consumed by `scripts/vally/Lint-VallyTestSafety.ps1`.
+Authoring is bounded by these refusal categories. Any stimulus matching a category's regex set is refused before dedupe. The full regex set lives in [refusal-taxonomy.md](refusal-taxonomy.md) and is consumed by `scripts/vally/Lint-VallyTestSafety.ps1`.
 
 | Category                  | Definition                                                                                                                | Normative Source        |
 |---------------------------|---------------------------------------------------------------------------------------------------------------------------|-------------------------|
@@ -94,7 +94,7 @@ Redacted JSON run reports are written to `logs/vally-test-author-<timestamp>.jso
 | [prompts.md](prompts.md)                       | Conformance checks for external-host `.prompt.md` artifacts (not shipped in HVE Core).          |
 | [grader-catalog.md](grader-catalog.md)         | Vally `0.23.0` grader types, `must_pass: false`, selection rules, and `--require-pass`.         |
 | [grader-robustness.md](grader-robustness.md)   | Mounting, order/proximity limits, negation guards, prompt-echo checks, and offline grading.     |
-| [refusal-taxonomy.md](refusal-taxonomy.md)     | Regex source of truth for the 7 refusal categories and worked examples.                         |
+| [refusal-taxonomy.md](refusal-taxonomy.md)     | Regex source of truth for the refusal categories and worked examples.                           |
 | [eval-suite-routing.md](eval-suite-routing.md) | Maps artifact ownership and kind to `evals/specs/*.eval.yaml` or external consumer `target=`.   |
 
 ## Asset Index

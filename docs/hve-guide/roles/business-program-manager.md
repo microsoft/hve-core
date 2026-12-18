@@ -1,17 +1,4 @@
----
-title: Business Program Manager Guide
-description: HVE Core support for business program managers driving stakeholder alignment, business outcomes, and program coordination
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - BPM
-  - program management
-  - business requirements
-  - stakeholder alignment
-estimated_reading_time: 10
----
+# Business Program Manager Guide
 
 > [!IMPORTANT]
 > The BPM role guide is in beta. BPM workflows build on shared planning, requirements, and reporting skills. As dedicated BPM workflows mature, this guide will be updated with additional starter prompts.

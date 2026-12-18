@@ -5,7 +5,7 @@ description: 'Jira issue hierarchy rules, type validation, and field conventions
 <!-- markdownlint-disable-file -->
 # Jira Hierarchy Reference
 
-Jira hierarchy delta for [PRD decomposition](../prd-decomposition.md). Read this with the five-phase model and selected framework lens. Command surface, field vocabulary, `JI` reference prefix, and action verbs come from [platform.md](platform.md).
+Jira hierarchy delta for [PRD decomposition](../prd-decomposition.md). Read this with the PRD decomposition model and selected framework lens. Command surface, field vocabulary, `JI` reference prefix, and action verbs come from [platform.md](platform.md).
 
 ## Tracking Path
 

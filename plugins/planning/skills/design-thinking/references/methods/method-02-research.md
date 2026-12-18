@@ -54,7 +54,7 @@ Two specialized hats activate based on conversation context. See method-02-deep.
 
 ## Research Planning
 
-Structure research targets into three tiers:
+Organize research targets by tier:
 
 * Tier 1: direct end users who experience the problem daily
 * Tier 2: adjacent stakeholders who influence or are affected by the problem
