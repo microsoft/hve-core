@@ -534,7 +534,7 @@ test.describe('Mobile drawer persistence', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const { path, linked } of [
-    { path: ['Reference', 'Workflows', 'RAI Planning'], linked: true },
+    { path: ['Reference', 'Domain Workflows', 'RAI Planning'], linked: true },
     { path: ['Workflows'], linked: false },
   ]) {
     const label = path[path.length - 1];

@@ -6,9 +6,8 @@ import { waitForHydration } from './_helpers/a11yInvariants';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-// Homepage hero: white text sits over the dark gradient + pattern, and the
-// navbar search input sits over the navbar surface. Both are contrast-sensitive
-// regions that the static axe scan must keep >= AA in light and dark themes.
+// Homepage hero and navbar search contrast: both regions must stay >= AA in
+// light and dark themes.
 test.describe('Homepage hero accessibility', () => {
   test('hero and search contrast pass an axe scan', async ({ page }) => {
     await page.goto('/hve-core/', { waitUntil: 'commit' });
@@ -20,7 +19,7 @@ test.describe('Homepage hero accessibility', () => {
     const results = await new AxeBuilder({ page })
       .withTags(WCAG_TAGS)
       .include('.navbar')
-      .include('header')
+      .include('[aria-labelledby="hero-title"]')
       .analyze();
     expect(results.violations).toEqual([]);
   });
@@ -37,7 +36,7 @@ test.describe('Homepage hero accessibility', () => {
     const results = await new AxeBuilder({ page })
       .withTags(WCAG_TAGS)
       .include('.navbar')
-      .include('header')
+      .include('[aria-labelledby="hero-title"]')
       .analyze();
     expect(results.violations).toEqual([]);
   });

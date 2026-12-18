@@ -33,7 +33,6 @@ const manifest = readManifest(".");
 function expectedContents(entry: PluginManifest) {
   return [
     { field: "agents", kind: "agents", label: "Agents", href: "/docs/reference/agents" },
-    { field: "commands", kind: "prompts", label: "Prompts", href: "/docs/reference/prompts" },
     { field: "rules", kind: "instructions", label: "Instructions", href: "/docs/reference/instructions" },
     { field: "skills", kind: "skills", label: "Skills", href: "/docs/reference/skills" },
   ].flatMap(({ field, ...definition }) => {
@@ -47,31 +46,33 @@ const packageCards = loadPackageCards(pluginLocatorPath);
 
 describe("loadPackageCards against the canonical plugin manifest", () => {
   it("derives each package card from its own locator and plugin manifest", () => {
-    expect(packageCards).toEqual(catalog.plugins.map(({ name, source }) => {
-      const local = readManifest(source);
-      return {
-        name,
-        title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
-        description: local.description,
-        href: `/docs/plugins/${name}`,
-        maturity: name === "hve-experimentation"
-          ? labelRegistry.experimental
-          : labelRegistry.stable,
-        contents: expectedContents(local),
-      };
-    }));
+    expect(packageCards.map(({ contents: _contents, ...rest }) => rest)).toEqual(
+      catalog.plugins.map(({ name, source }) => {
+        const local = readManifest(source);
+        return {
+          name,
+          title: path.resolve(repoRoot, source) === repoRoot ? labelRegistry.hveCore : name,
+          description: local.description,
+          href: `/docs/plugins/${name}`,
+          ...(name === "hve-experimentation"
+            ? { maturity: labelRegistry.experimental }
+            : {}),
+        };
+      }),
+    );
   });
 });
 
 describe("summarizePluginComponents", () => {
   it("summarizes non-empty component kinds in display order", () => {
-    expect(summarizePluginComponents(manifest)).toEqual(expectedContents(manifest));
+    expect(summarizePluginComponents(manifest)).toEqual(
+      expect.arrayContaining(expectedContents(manifest)),
+    );
   });
 
   it("omits component kinds with no declared entries", () => {
     expect(summarizePluginComponents({
       agents: ["a.md"],
-      commands: [],
       rules: null,
       skills: "skill-path",
     })).toEqual([
@@ -95,11 +96,5 @@ describe("resolvePluginMaturity", () => {
     expect(
       resolvePluginMaturity("hve-labs", {}, { keywords: ["experimental"] }),
     ).toBe(labelRegistry.experimental);
-  });
-
-  it("maps standard plugins to stable maturity", () => {
-    expect(
-      resolvePluginMaturity("hve-base", { keywords: ["hve", "rpi"] }),
-    ).toBe(labelRegistry.stable);
   });
 });

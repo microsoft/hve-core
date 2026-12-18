@@ -8,7 +8,10 @@ import * as path from 'path';
 import { labelRegistry } from './src/data/labelRegistry';
 import { loadPackageCards } from './src/data/pluginManifestCards';
 import remarkTableCaption from './plugins/remark-table-caption.mjs';
+import remarkReadingTime from './plugins/remark-reading-time.mjs';
 import rehypeTableScope from './plugins/rehype-table-scope.mjs';
+import rehypeReadingTime from './plugins/rehype-reading-time.mjs';
+import { deriveDocDescription, deriveDocTags } from './plugins/doc-metadata.mjs';
 import { loadSlideBundles } from './scripts/slide-bundles.cjs';
 
 const DOCS_ROOT = path.resolve(__dirname, '..');
@@ -299,7 +302,7 @@ const packageCards = loadPackageCards(
   path.resolve(__dirname, '../../.github/plugin/marketplace.json'),
 );
 
-// Light-theme token colors raised to at least 4.5:1 against the #f6f8fa code block background.
+// Light-theme token colors raised to at least 4.5:1 against the #f6f8fb code block background.
 const accessibleTokenColors = [
   ['comment', '#505050'],
   ['url', '#00756f'],
@@ -308,16 +311,30 @@ const accessibleTokenColors = [
 
 const accessibleGithubPrismTheme = {
   ...prismThemes.github,
+  plain: {
+    ...prismThemes.github.plain,
+    color: '#182331',
+    backgroundColor: '#f6f8fb',
+  },
   styles: prismThemes.github.styles.map((entry) => {
     const match = accessibleTokenColors.find(([type]) => entry.types.includes(type));
     return match ? { ...entry, style: { ...entry.style, color: match[1] } } : entry;
   }),
 };
 
+const accessibleDarkPrismTheme = {
+  ...prismThemes.dracula,
+  plain: {
+    ...prismThemes.dracula.plain,
+    color: '#e8eef5',
+    backgroundColor: '#161e2a',
+  },
+};
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: labelRegistry.hveCore,
-  tagline: 'AI-Driven Software Development Across the Full Lifecycle',
+  tagline: "Plan a change in GitHub Copilot and review the result against your team's standards.",
   favicon: 'img/microsoft-logo.svg',
 
   future: {
@@ -349,18 +366,26 @@ const config = {
         return result;
       }
       const docId = relPath.replace(/\.(mdx?)$/i, '');
-      const tags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
+      const overrideTags = DOC_TAG_OVERRIDES[docId] ?? DIRECTORY_TAG_OVERRIDES[path.posix.dirname(docId)];
+      const existingTags = result.frontMatter.tags ?? overrideTags;
+      const derivedTags = deriveDocTags(docId, params.fileContent, existingTags);
+      const derivedDescription = !result.frontMatter.description
+        ? deriveDocDescription(params.fileContent)
+        : undefined;
       const explicitPaginationLabel = DOC_PAGINATION_OVERRIDES[docId];
       const isTopLevelOverview = OVERVIEW_DOC_IDS.has(docId) && docId.split('/').length === 2;
       const needsPaginationLabel =
         (Boolean(explicitPaginationLabel) || isTopLevelOverview) &&
         !result.frontMatter.pagination_label;
-      if (!tags && !needsPaginationLabel) {
+      if (!derivedTags?.length && !derivedDescription && !needsPaginationLabel) {
         return result;
       }
       const frontMatter = { ...result.frontMatter };
-      if (tags && !frontMatter.tags) {
-        frontMatter.tags = tags;
+      if (derivedTags?.length && !frontMatter.tags) {
+        frontMatter.tags = derivedTags;
+      }
+      if (derivedDescription && !frontMatter.description) {
+        frontMatter.description = derivedDescription;
       }
       if (needsPaginationLabel) {
         if (explicitPaginationLabel) {
@@ -410,8 +435,8 @@ const config = {
           showLastUpdateAuthor: true,
           editUrl: ({ docPath }) =>
             `https://github.com/microsoft/hve-core/tree/main/docs/${docPath}`,
-          remarkPlugins: [remarkGithubAlert, remarkDirective, remarkTableCaption],
-          rehypePlugins: [rehypeTableScope],
+          remarkPlugins: [remarkGithubAlert, remarkDirective, remarkTableCaption, remarkReadingTime],
+          rehypePlugins: [rehypeTableScope, rehypeReadingTime],
         },
         blog: false,
         theme: {
@@ -437,6 +462,7 @@ const config = {
         // keyboard affordance to dismiss it.
         highlightSearchTermsOnTargetPage: false,
         explicitSearchResultPath: true,
+        ignoreCssSelectors: ['.hve-reading-time', '.hve-doc-meta'],
       }),
     ],
   ],
@@ -445,6 +471,12 @@ const config = {
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       image: 'img/microsoft-logo.svg',
+      announcementBar: {
+        id: 'release-v4-0-0',
+        isCloseable: true,
+        content:
+          'HVE Core v4.0.0 is available. Read the <a href="https://github.com/microsoft/hve-core/releases/tag/v4.0.0">v4.0.0 release notes</a> or check the <a href="/hve-core/docs/getting-started/package-migration">migration guide</a>.',
+      },
       colorMode: {
         respectPrefersColorScheme: true,
       },
@@ -473,13 +505,24 @@ const config = {
             label: labelRegistry.documentation,
           },
           {
+            to: '/docs/getting-started/',
+            label: labelRegistry.gettingStarted,
+            position: 'left',
+          },
+          {
+            to: '/docs/rpi/',
+            label: labelRegistry.rpiWorkflow,
+            position: 'left',
+          },
+          {
             type: 'dropdown',
             label: labelRegistry.topics,
             position: 'left',
             items: [
-              { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
-              { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
-              { label: labelRegistry.customizeAndExtend, to: '/docs/customization/' },
+              { label: labelRegistry.domainWorkflows, to: '/docs/agents/' },
+              { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
+              { label: 'Skills', to: '/docs/reference/skills/' },
+              { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
               { label: labelRegistry.architecture, to: '/docs/architecture/' },
               { label: labelRegistry.slides, to: '/slides/' },
             ],
@@ -498,10 +541,11 @@ const config = {
             title: labelRegistry.documentation,
             items: [
               { label: labelRegistry.gettingStarted, to: '/docs/getting-started/' },
-              { label: labelRegistry.hveGuide, to: '/docs/hve-guide/' },
               { label: labelRegistry.rpiWorkflow, to: '/docs/rpi/' },
-              { label: 'Workflows', to: '/docs/agents/' },
-              { label: labelRegistry.architecture, to: '/docs/architecture/' },
+              { label: labelRegistry.domainWorkflows, to: '/docs/agents/' },
+              { label: labelRegistry.teamAdoption, to: '/docs/customization/team-adoption' },
+              { label: labelRegistry.plugins, to: '/docs/plugins/hve-core' },
+              { label: 'Skills', to: '/docs/reference/skills/' },
             ],
           },
           {
@@ -511,6 +555,7 @@ const config = {
               { label: 'Report an accessibility issue', href: 'https://github.com/microsoft/hve-core/issues/new?labels=accessibility' },
               { label: 'Contributing', to: '/docs/contributing/' },
               { label: labelRegistry.security, to: '/docs/security/' },
+              { label: 'Governance', href: 'https://github.com/microsoft/hve-core/blob/main/GOVERNANCE.md' },
               { label: labelRegistry.templates, to: '/docs/templates/' },
               { label: 'Third-party notices', href: 'https://github.com/microsoft/hve-core/blob/main/THIRD-PARTY-NOTICES' },
             ],
@@ -525,11 +570,11 @@ const config = {
             ],
           },
         ],
-        copyright: `© Microsoft ${new Date().getFullYear()}. Built with ${labelRegistry.hveCoreExpanded}. Need help? Start with the documentation and the accessibility resources when available.`,
+        copyright: `© Microsoft ${new Date().getFullYear()}. ${labelRegistry.hveCore}.`,
       },
       prism: {
         theme: accessibleGithubPrismTheme,
-        darkTheme: prismThemes.dracula,
+        darkTheme: accessibleDarkPrismTheme,
       },
     }),
 };
