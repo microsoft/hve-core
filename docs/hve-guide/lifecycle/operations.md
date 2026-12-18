@@ -1,18 +1,4 @@
----
-title: "Stage 9: Operations"
-description: Monitor production systems, respond to incidents, and maintain documentation post-delivery
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - operations
-  - monitoring
-  - incidents
-  - maintenance
-estimated_reading_time: 6
----
+# Stage 9: Operations
 
 ## Overview
 

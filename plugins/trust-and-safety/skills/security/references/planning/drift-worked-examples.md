@@ -1,10 +1,3 @@
----
-title: Security Plan Drift Worked Examples
-description: Minimal baseline and finding fixtures with deterministic expected outcomes for correlation and caller regressions.
-ms.date: 2026-12-15
-ms.topic: reference
----
-
 # Security Plan Drift Worked Examples
 
 These synthetic examples make category, degradation, exclusion, sequence, and caller-regression behavior gradeable.

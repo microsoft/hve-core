@@ -51,7 +51,7 @@ Read `references/github/platform.md`, `references/github/operations.md`, and (fo
    * **Comment-before-closure:** For any community-visible close, the explanatory comment MUST succeed before calling close; a failed comment stops the close.
    * **`gh` label updates:** Compute the full target label set and pass differences via `--add-label` / `--remove-label`.
    * **Checkpointing:** Write dry runs to `handoff-dryrun.md` only; for live runs, append each operation's reference ID, action, surface (`mcp` or `gh`), and returned issue/PR number to `handoff-logs.md` before starting the next.
-5. **Re-sanitize executor-authored text:** Re-run all six Content Sanitization Guards from `SKILL.md` on any text composed during execution. Neutralize ingested markup that could auto-close unrelated issues or notify uninvolved users. Never write `.copilot-tracking/` paths into GitHub fields or comments.
+5. **Re-sanitize executor-authored text:** Re-run every Content Sanitization Guard from `SKILL.md` on any text composed during execution. Neutralize ingested markup that could auto-close unrelated issues or notify uninvolved users. Never write `.copilot-tracking/` paths into GitHub fields or comments.
 
 ## Structured Result Format
 

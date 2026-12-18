@@ -9,7 +9,7 @@ Phase 2 of the Accessibility Planner captures which accessibility frameworks app
 
 ## Default Framework Inventory
 
-The five default frameworks correspond to files under this skill's `references/frameworks/` directory:
+The default frameworks correspond to files under this skill's `references/frameworks/` directory:
 
 | Framework id  | Framework reference path               | Default state       | Conformance level field                   |
 |---------------|----------------------------------------|---------------------|-------------------------------------------|
@@ -25,7 +25,7 @@ User-imported skills (custom frameworks delivered as additional accessibility sk
 
 ## Host-Aware Multi-Select Pattern
 
-This protocol applies a host-aware enumeration pattern. The rule is to prefer a chat-native multi-select tool when the host supports it and to fall back to a single batched question otherwise. Never serialize the five framework decisions as five separate questions.
+This protocol applies a host-aware enumeration pattern. The rule is to prefer a chat-native multi-select tool when the host supports it and to fall back to a single batched question otherwise. Never serialize framework decisions as separate per-framework questions.
 
 ### Preferred path — multi-select tool
 
@@ -62,11 +62,11 @@ Each entry under `frameworkSelections` in `state.json` conforms to the `framewor
 | `level`           | when applicable       | `A`, `AA`, or `AAA` for `wcag-22`; `null` otherwise                 |
 | `disabled`        | required for excluded | `true` only on excluded frameworks                                  |
 | `disabledReason`  | when `disabled=true`  | Non-empty rationale                                                 |
-| `disabledAtPhase` | when `disabled=true`  | One of the six phase ids                                            |
+| `disabledAtPhase` | when `disabled=true`  | One of the declared phase ids                                       |
 
 ### Atomic Disabled Bundle
 
-The schema enforces an `allOf if/then` rule: when `disabled` is `true`, both `disabledReason` and `disabledAtPhase` are required and `disabledReason` must be non-empty. The planner therefore treats these three fields as a single atomic bundle. Three rules follow:
+The schema enforces an `allOf if/then` rule: when `disabled` is `true`, both `disabledReason` and `disabledAtPhase` are required and `disabledReason` must be non-empty. The planner therefore treats these fields as a single atomic bundle. These rules follow:
 
 1. Setting `disabled: true` in the same write that adds `disabledReason` and `disabledAtPhase` — never one at a time
 2. Re-enabling a framework removes all three fields together by replacing the entry with `{ "enabled": true, ... }`
@@ -76,7 +76,7 @@ This atomic rule applies equally to default frameworks and to user-imported fram
 
 ### WCAG Conformance Level Field
 
-The `level` field is required on `wcag-22` and is preserved across session recovery and re-imports. Three rules govern the level field:
+The `level` field is required on `wcag-22` and is preserved across session recovery and re-imports. These rules govern the level field:
 
 * On scaffold, `wcag-22` is created with `level: "AA"`
 * On user change, the planner records the prior level in `planRiskAssessment.tradeoffs` with `decision: "accept"` and a rationale citing the user's intent
@@ -84,7 +84,7 @@ The `level` field is required on `wcag-22` and is preserved across session recov
 
 ## Selection Defaults at Scaffold
 
-When the state file is first written in Phase 1 the planner initialises `frameworkSelections` with all five default keys present and `enabled: false`. The planner does **not** auto-enable the defaults at scaffold time; defaults are applied during Phase 2 once the user has been shown the selection prompt. This keeps the audit trail unambiguous: the state always reflects an explicit user-confirmed decision per framework.
+When the state file is first written in Phase 1 the planner initialises `frameworkSelections` with every default framework key present and `enabled: false`. The planner does **not** auto-enable the defaults at scaffold time. Defaults are applied during Phase 2 once the user has been shown the selection prompt. This keeps the audit trail unambiguous: the state always reflects an explicit user-confirmed decision per framework.
 
 When Phase 2 begins:
 

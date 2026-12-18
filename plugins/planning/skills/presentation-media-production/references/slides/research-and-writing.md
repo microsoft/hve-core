@@ -78,7 +78,7 @@ Review every visible string, walkthrough step, caption, source note and speaker 
 These are editing heuristics, not reliable tests of AI authorship. Do not promise that
 rewriting makes text undetectable or infer who wrote it from a style pattern.
 Use the repository `writing-style.instructions.md` and `markdown.instructions.md` as the
-canonical conventions, including punctuation and current `ms.date` handling.
+canonical conventions, including punctuation.
 
 ## Citations and Reuse
 

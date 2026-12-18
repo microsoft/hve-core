@@ -78,7 +78,7 @@ Coaching approach for frozen requests:
 
 Map the full ecosystem of people who influence or are impacted by potential solutions.
 
-### Three Tiers of Stakeholders
+### Stakeholder Tiers
 
 * Primary: decision makers, budget holders, daily users
 * Secondary: influencers, supporters, potential resistors

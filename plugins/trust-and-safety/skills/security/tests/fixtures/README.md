@@ -1,10 +1,3 @@
----
-title: TM7 test fixtures
-description: Provenance, licensing, and maintenance rules for the TM7 test fixtures.
-ms.date: 2026-11-11
-ms.topic: reference
----
-
 # TM7 test fixtures
 
 Read-only inputs for the TM7 test suite. Nothing here is generated output, and

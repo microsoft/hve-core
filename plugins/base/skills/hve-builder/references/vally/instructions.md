@@ -1,6 +1,6 @@
 ---
 title: Instructions Conformance Checks
-description: Eight conformance checks hve-builder emits for .instructions.md artifacts under Vally 0.23.0, with contract citations, glob scoping, and deterministic grader recommendations
+description: Conformance checks hve-builder emits for .instructions.md artifacts under Vally 0.23.0, with contract citations, glob scoping, and deterministic grader recommendations
 ---
 <!-- markdownlint-disable-file -->
 
@@ -8,7 +8,7 @@ description: Eight conformance checks hve-builder emits for .instructions.md art
 
 ## Overview
 
-This reference enumerates the eight conformance checks `hve-builder` (`mode=conformance-tests`) expresses for `.instructions.md` artifacts under `@microsoft/vally-cli@0.23.0`. Instructions files are auto-applied based on `applyTo:` glob patterns, so contracts verify both matching and non-matching path behavior alongside frontmatter and rule clarity.
+This reference enumerates the conformance checks `hve-builder` (`mode=conformance-tests`) expresses for `.instructions.md` artifacts under `@microsoft/vally-cli@0.23.0`. Instructions files are auto-applied based on `applyTo:` glob patterns, so contracts verify both matching and non-matching path behavior alongside frontmatter and rule clarity.
 
 Route consumer instruction specs via explicit `target=` per [eval-suite-routing.md](./eval-suite-routing.md). In `microsoft/hve-core`, scoped instruction globs are validated deterministically by `npm run lint:frontmatter` and `npm run plugin:validate`, and any Vally stimuli use spec-relative `agent_environment.files` mappings with string tag `advisory: "true"`.
 

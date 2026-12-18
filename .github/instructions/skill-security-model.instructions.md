@@ -1,5 +1,5 @@
 ---
-description: 'When a skill needs a per-skill STRIDE security model (SECURITY.md) and when a change makes one stale, plus its canonical structure and conformance rules: required sections, data-flow and trust-boundary diagrams, all-six-STRIDE buckets, risk-rating tables, G-prefixed gap IDs, and no internal-path leakage; also which security references to read before changing a skill''s scripts'
+description: 'When a skill needs a per-skill STRIDE security model (SECURITY.md) and when a change makes one stale, plus its canonical structure and conformance rules: required sections, data-flow and trust-boundary diagrams, full STRIDE category buckets, risk-rating tables, G-prefixed gap IDs, no internal-path leakage, and which security references to read before changing a skill''s scripts'
 applyTo: '**/skills/**/SECURITY.md, **/skills/**/*.ps1, **/skills/**/*.psm1, **/skills/**/*.sh, **/skills/**/*.py, **/skills/**/*.js, **/skills/**/*.mjs, **/skills/**/*.cjs, **/skills/**/*.ts, **/scripts/linting/skill-security-classification.json'
 ---
 
@@ -47,15 +47,15 @@ Before changing a skill's shipped scripts, read that skill's `SECURITY.md` when 
 
 A conformant skill `SECURITY.md` contains, in order:
 
-1. Frontmatter: `title` ("<Skill> Skill Security Model"), `description`, `author: microsoft/hve-core`, `ms.topic: reference`, `ms.date`, `keywords`, and an `estimated_reading_time`; followed by `<!-- markdownlint-disable-file -->` and the H1.
-2. An intro paragraph naming the runtime files and trust-bucket decomposition, stating that each bucket enumerates all six STRIDE categories.
+1. `<!-- markdownlint-disable-file -->` followed by the H1 (`# <Skill> Skill Security Model`).
+2. An intro paragraph naming the runtime files and trust-bucket decomposition, stating that each bucket covers every STRIDE category.
 3. A "See also: repo-wide STRIDE model" callout linking `docs/security/security-model.md`.
 4. `## Executive Summary` with a `### Security Posture Overview` table.
 5. `## Contents` (anchored table of contents).
 6. `## System Description` with a `### Components` list and a `### Data Flow` ```mermaid``` `flowchart TD` whose subgraphs are trust zones and whose edges are labeled with protocols.
 7. `## Trust Boundaries` with a `### Boundary Diagram` (ASCII box diagram) and a `### Boundary Descriptions` table.
 8. `## Assets` (`A1…`) and `## Adversaries` (`ADV-a…`) tables.
-9. One `## Bucket B1…Bn` section per trust bucket (there is no umbrella `## Trust Buckets` heading). Each bucket enumerates all six STRIDE categories as `###` headings in canonical order (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege), using an explicit "Not applicable. <reason>." where a category does not apply, and ends with a `### Risk Rating` table (Threat / Likelihood / Impact / Residual Risk / Status).
+9. One `## Bucket B1…Bn` section per trust bucket (there is no umbrella `## Trust Buckets` heading). Each bucket enumerates every STRIDE category as `###` headings in canonical order (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege), using an explicit "Not applicable. <reason>." where a category does not apply, and ends with a `### Risk Rating` table (Threat / Likelihood / Impact / Residual Risk / Status).
 10. `## Enterprise Readiness Gaps` register.
 11. `## References`.
 

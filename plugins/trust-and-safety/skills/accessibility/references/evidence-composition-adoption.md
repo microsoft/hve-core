@@ -1,8 +1,3 @@
----
-description: 'Adopter recipe for accessibility evidence composition: inputs, workflow variables, completeness exits, retention, trust anchor, and recomposition'
-ms.date: 2026-12-15
----
-
 # Evidence composition adoption
 
 This recipe takes an adopter from an inactive workflow template to a first retained evidence bundle, then to deterministic recomposition. It covers what you author, what the harness produces, and what each workflow variable points at.
@@ -67,7 +62,7 @@ Every artifact a result depends on needs `path`, `sizeBytes`, and `sha256`. Comp
 
 ## Inactive behavior
 
-The template's composition step exits successfully and does nothing until all six required inputs exist. It emits a notice naming the first missing path. This is intentional: a partially configured adopter gets no bundle rather than a misleading one. Add the inputs in any order; composition activates once the last one lands.
+The template's composition step exits successfully and does nothing until every required input exists. It emits a notice naming the first missing path. This is intentional: a partially configured adopter gets no bundle rather than a misleading one. Add the inputs in any order, and composition activates once the last one lands.
 
 ## Completeness exits
 
@@ -130,7 +125,7 @@ Re-supplying an unchanged supplement that the prior bundle already holds is a no
 
 ## First run checklist
 
-1. Copy the five authored examples into your repository and replace their contents.
+1. Copy the authored examples into your repository and replace their contents.
 2. Point the `TARGET_*` variables at those paths, relative to `TARGET_WORKDIR`.
 3. Run the workflow. Confirm composition activates and the artifact appears.
 4. Read `composition-summary.json` to see whether the run classified as complete or incomplete, and why.

@@ -1,14 +1,4 @@
----
-title: Engagement Report Outlook Drafter
-description: "Explicit-dispatch only (invoked by the engagement-reporting skill; do not invoke autonomously): create one approved HTML Outlook draft through a constrained draft-only boundary. Complexity: low (use fast family model and low reasoning)."
-sidebar_position: 3
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - outlook-drafter
----
+# Engagement Report Outlook Drafter
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |
@@ -31,7 +21,7 @@ You do not invoke this subagent directly. The [`engagement-reporting`](../skills
 
 ## Example usage
 
-Invoke `/engagement-reporting` in distribution mode on an approved report; the skill dispatches `Engagement Report Outlook Drafter` to create the HTML Outlook draft:
+Invoke `/engagement-reporting` in distribution mode on an approved report, and the skill dispatches `Engagement Report Outlook Drafter` to create the HTML Outlook draft:
 
 ```text
 /engagement-reporting mode=distribute external weekly status 2026-12-07..2026-12-13

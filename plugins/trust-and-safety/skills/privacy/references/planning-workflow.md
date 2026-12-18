@@ -1,11 +1,11 @@
 ---
 title: Privacy Planning Workflow
-description: Six-phase conversational privacy planning protocol, DPIA threshold hard gate, state management, coaching rules, and backlog handoff conventions.
+description: Phase-gated conversational privacy planning protocol, DPIA threshold hard gate, state management, coaching rules, and backlog handoff conventions.
 ---
 
 # Privacy Planning Workflow
 
-This reference governs conversational six-phase privacy planning in the `privacy` skill.
+This reference governs conversational phase-gated privacy planning in the `privacy` skill.
 
 ## Identity, Posture & Disclaimer Protocol
 
@@ -13,7 +13,7 @@ This reference governs conversational six-phase privacy planning in the `privacy
 * **Session start:** On the first turn or when `state.disclaimerShownAt` is `null`, display the verbatim `## Privacy Planning` CAUTION block from [disclaimers.md](disclaimers.md), record `disclaimerShownAt` (ISO-8601 UTC), append a `noticeLog` entry (`noticeType: "session-start-disclaimer"`), and persist state before phase work.
 * **Exit reminders:** At Phase 6 completion, compact handoff, error exit, or user-initiated exit, display a one-line professional-review reminder stating that outputs are AI-assisted and require qualified privacy review, and log it in `state.noticeLog`.
 
-## Six-Phase Definitions
+## Phase Definitions
 
 1. **Phase 1: Capture (`hard` gate)** — Entry via `capture` (fresh discovery interview) or `from-prd` (scan `.copilot-tracking/prd-sessions/` and `.copilot-tracking/brd-sessions/`, fallback to `prd-*.md`/`*-prd.md`/`brd-*.md`; fall back cleanly to `capture` if none found). Confirm processing purpose, data categories, systems, third parties, and scope (`phaseGates.phase1.confirmedAt`).
 2. **Phase 2: Data Mapping (`summary-and-advance`)** — Map personal data elements across collection, transfer, storage, use, sharing, retention, and disposal; load [nist-privacy-framework.md](standards/nist-privacy-framework.md) and [nistir-8062.md](standards/nistir-8062.md).
@@ -26,7 +26,7 @@ This reference governs conversational six-phase privacy planning in the `privacy
 
 ## State Management, Recovery & Backlog Handoff
 
-* Persist state at `.copilot-tracking/privacy-plans/{project-slug}/state.json` before every user-facing reply (6-step turn protocol: READ → VALIDATE → DETERMINE → EXECUTE → UPDATE without renumbering stable IDs → WRITE).
+* Persist state at `.copilot-tracking/privacy-plans/{project-slug}/state.json` before every user-facing reply (turn protocol: READ → VALIDATE → DETERMINE → EXECUTE → UPDATE without renumbering stable IDs → WRITE).
 * Canonical starting state includes `projectSlug`, `privacyPlanFile`, `currentPhase`, `entryMode`, `disclaimerShownAt`, `noticeLog`, `phaseGates` (Phases 1, 4, 6 `hard`; Phases 2, 3, 5 `summary-and-advance`), `gateResults.dpiaThresholdGate`, `context`, `referencesProcessed`, `nextActions`, and `userPreferences` (`autonomyTier`: `Manual` | `Partial` default | `Full`).
 * Ask 3–5 grouped questions per turn (✅ answered, ❓ pending, ❌ blocked/skipped); allow deferrals in `nextActions`.
 * On resume or compaction recovery, reconstruct from `state.json` and on-disk plan files rather than chat history; never infer hard-gate approvals if state is corrupted.

@@ -1,14 +1,4 @@
----
-title: data-engineering
-description: "Create and validate DS_CATALOG_V1 data catalogs, apply DataOps Bronze/Silver/Gold tier and pipeline invariants, write DS/MLOps tests and drift observability, and run user-gated synthetic dataset generation with SYNTHETIC_DATA_OPERATION_V1 preflight validation."
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - data-engineering
----
+# data-engineering
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                              |

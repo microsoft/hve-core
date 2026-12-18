@@ -6,7 +6,7 @@ description: 'Payload schemas and data contracts for the PRD Builder orchestrato
 
 This document is the entrypoint for the PRD quality format specifications. It is the single source of truth for the YAML payload contracts that the `PRD Quality Reviewer` emits and the PRD Builder orchestrator consumes. The PRD contracts mirror the BRD-side [BRD Quality Formats](../brd/brd-quality-formats.md), diverging only where the PRD lifecycle gates, NFR taxonomy, and identifier set differ.
 
-The skill provides two versioned schemas used during PRD assessment and rollup reporting. Each reference file covers one schema and includes an explicit `schema_version` identifier, field-level types, validation rules, and a complete example payload.
+The skill provides versioned schemas used during PRD assessment and rollup reporting. Each reference file covers one schema and includes an explicit `schema_version` identifier, field-level types, validation rules, and a complete example payload.
 
 ## When to apply
 

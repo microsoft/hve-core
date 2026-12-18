@@ -1,6 +1,6 @@
 ---
 name: backlog
-description: 'Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with three-tier autonomy and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues; do not load for general coding or local TODO lists.'
+description: 'Plan, decompose PRDs, groom issues, and execute guarded backlog work across Azure DevOps, GitHub, and Jira with autonomy tiers and sanitization. Invoke only when the user clearly asks to manage, triage, plan, decompose, groom, or update work items or issues. Do not load for general coding or local TODO lists.'
 argument-hint: '[mode=plan|execute|decompose|groom|jira] [platform=ado|github|jira] [action or scope]'
 license: MIT
 user-invocable: true
@@ -65,7 +65,7 @@ Persist state under the platform tracking root:
 * **Similarity Assessment Framework:** Weigh summary overlap, item-type compatibility, status, label/field overlap, acceptance-criteria coverage, and hierarchy fit qualitatively into exactly one category: `Match`, `Similar`, `Distinct`, or `Uncertain`. Never resolve duplicates automatically; a one-to-many `Similar` fan-out or `Uncertain` result is a Human Review Trigger.
 * **Mode disambiguation:** `needs-triage` indicates `plan` (`triage`), and an explicit item key or single-entity phrasing scopes the request to a single-item workflow unless the request explicitly reviews a grooming digest. Apply `references/github/grooming.md` directly for interactive GitHub grooming; do not dispatch the repository-only Backlog Grooming AW worker.
 
-## Three-Tier Autonomy Model
+## Autonomy model
 
 | Mode                | Behavior                                                                                                                             |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------|
@@ -73,7 +73,7 @@ Persist state under the platform tracking root:
 | `partial` (default) | Auto-execute validated low-risk non-state field updates; gate creates, transitions/closes, links, comments, and ambiguous duplicates |
 | `manual`            | Require confirmation for every platform-bound mutation                                                                               |
 
-Autonomy controls per-operation gates only. It NEVER waives Inferred-Platform Confirmation, destination binding, upstream human-review checkbox verification, the six Content Sanitization Guards, or Human Review Triggers.
+Autonomy controls per-operation gates only. It NEVER waives Inferred-Platform Confirmation, destination binding, upstream human-review checkbox verification, the Content Sanitization Guards, or Human Review Triggers.
 
 ## Mandatory Dry-Run & Confirmation Before Mutation
 
@@ -86,7 +86,7 @@ Every mutating workflow (`execute`, approved `groom` writeback, or mutating `jir
 
 ## Content Sanitization Guards
 
-Apply all six pre-mutation guards while composing every tracker-bound title, description, comment, or field value (and before confirmation prompts):
+Apply every pre-mutation guard below while composing every tracker-bound title, description, comment, or field value (and before confirmation prompts):
 
 1. **Guard 1 — Local-Only Path Guard:** Strip `.copilot-tracking/` paths and local planning filenames (`planning-log.md`, `handoff.md`, `handoff-logs.md`, analysis/plan files). Keep committed repository paths only when safe and useful.
 2. **Guard 2 — Planning Reference ID Guard:** Remove internal planning IDs (`WI001`, `IS002`, `JI003`, `WI-SEC-001`, `WI-RAI-001`, `WI-SSSC-001`, or any `<PREFIX>-<DOMAIN>-<NNN>` token) unless the user explicitly asks to keep them.

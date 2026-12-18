@@ -1,14 +1,4 @@
----
-title: caveman
-description: "Ultra-compressed response style that reduces output token count while preserving technical accuracy, with intensity levels and auto-clarity safety rules"
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - caveman
----
+# caveman
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                  |
@@ -48,6 +38,6 @@ preserved. Switch with `/caveman ultra` if fragments remain clear, or use
 
 Success is less prose without lost technical meaning. Generated code, commit
 messages, PR bodies, and release notes stay in normal style. The latest visible
-activation or exit directive governs the mode; it has no state file and resets
+activation or exit directive governs the mode. It has no state file and resets
 when the relevant conversation context is gone. If you ask for clarification,
 clarity takes precedence over compression.

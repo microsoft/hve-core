@@ -43,7 +43,7 @@ The recurring failure in this skill's history is a claim about running behavior 
 
 `tests/test_collector_carriers.py` is where the difference is settled. It starts the pinned Collector with the shipped configuration, sends payloads placing a distinct marker in each of 28 OTLP carriers, and records for each whether it is dropped, replaced, or passed through unchanged.
 
-Two properties make its output usable as evidence:
+These properties make its output usable as evidence:
 
 * **A paired control run.** The same payloads run against a derivation with the content processors removed, and every marker must appear. Absence under policy only means something if the instrument would have shown the value had it survived; otherwise "dropped by policy" and "never rendered by the exporter" are indistinguishable.
 * **The map is asserted.** A configuration or image change that opens a carrier fails the suite rather than passing quietly.
@@ -66,7 +66,7 @@ missing runtime into a failure, and it is on by default whenever `CI` is set.
 `COPILOT_OTEL_STRICT_RUNTIME` overrides that in either direction, so a lane with
 no usable runtime opts out deliberately rather than by silence.
 
-## Four things that look like failure and are not
+## Signals that look like failure and are not
 
 **HTTP 200 does not mean stored.** A dropped payload returns `200 {"partialSuccess":{}}`, byte-identical to an accepted one. This is the single most misleading signal in the entire pipeline. Never report success from an export response.
 

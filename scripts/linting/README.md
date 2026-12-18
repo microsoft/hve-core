@@ -1,17 +1,4 @@
----
-title: Linting Scripts
-description: PowerShell scripts for code quality validation and documentation checks
-author: HVE Core Team
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - powershell
-  - linting
-  - validation
-  - code quality
-  - markdown
-estimated_reading_time: 10
----
+# Linting Scripts
 
 This directory contains PowerShell scripts for validating code quality and documentation standards in the `hve-core` repository.
 
@@ -185,14 +172,17 @@ version. Tests run with `npm test` in the validator directory and in the PR
 
 #### `Validate-MarkdownFrontmatter.ps1`
 
-Validates YAML frontmatter and footer format in markdown files.
+Validates YAML frontmatter in typed AI artifacts and structured records, and checks footer format across Markdown files.
 
-Purpose: Ensure consistent metadata across documentation.
+Purpose: Ensure valid metadata on typed artifacts and consistent footer formatting across Markdown files.
 
 ##### Features
 
-* Validates required frontmatter fields
-* Checks footer format and copyright notice
+* Parses YAML syntax on typed AI artifacts, skill context files, agentic workflows, GitHub issue metadata, and structured records (numbered ADRs plus BRDs and PRDs declaring `brd_id` or `prd_id`)
+* Reports missing-frontmatter warnings on `SKILL.md`, agentic workflows, GitHub issue templates, `.github/copilot-instructions.md`, and numbered ADRs
+* Checks selected AI fields (`description` required on instructions and recommended on agents and chatmodes)
+* Runs optional advisory JSON Schema warnings with `-EnableSchemaValidation` for mapped AI artifacts and numbered ADRs in `schema-mapping.json`
+* Checks Copilot attribution footer presence (and prohibits footers on agentic GHCP assets) across `.md` and `.mdx` files
 * Includes focused plugin Markdown under `plugins/*/`
 * Supports changed files only mode
 * Configurable warnings-as-errors
@@ -453,53 +443,6 @@ Purpose: Ensure all PowerShell, shell, and Python scripts include the required M
 * Artifacts: `copyright-header-results` (JSON)
 * Exit Code: Non-zero if validation fails (with `-FailOnMissing`)
 
-### ms.date Freshness Check
-
-#### `Invoke-MsDateFreshnessCheck.ps1`
-
-Checks `ms.date` frontmatter freshness across markdown files.
-
-Purpose: Flag documentation files whose `ms.date` exceeds a configurable staleness threshold, helping teams identify content that may need review or updates.
-
-##### Features
-
-* Scans all markdown files or only changed files via Git
-* Configurable staleness threshold in days
-* Generates JSON report and markdown step summary
-* Creates CI annotations for each stale file
-* Excludes `CHANGELOG.md` and `.copilot-tracking/` by default
-
-##### Parameters
-
-* `-ThresholdDays` (int) - Days before ms.date is considered stale (default: `90`)
-* `-Paths` (string[]) - Directories to scan (default: repository root)
-* `-ChangedFilesOnly` (switch) - Only check files changed relative to BaseBranch
-* `-BaseBranch` (string) - Base branch for changed-file detection (default: `origin/main`)
-
-##### Artifacts Generated
-
-* `logs/msdate-freshness-results.json` - Structured results with stale file details
-* `logs/msdate-summary.md` - Markdown step summary with stale files table
-
-##### Usage
-
-```powershell
-# Check all markdown files with default 90-day threshold
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1
-
-# Use a stricter 60-day threshold
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1 -ThresholdDays 60
-
-# Check only changed files
-./scripts/linting/Invoke-MsDateFreshnessCheck.ps1 -ChangedFilesOnly
-```
-
-##### GitHub Actions Integration
-
-* Workflow: `.github/workflows/msdate-freshness-check.yml`
-* Artifacts: `msdate-freshness-results` (JSON + markdown)
-* npm script: `npm run lint:frontmatter` (frontmatter check also includes freshness)
-
 ### Python Tooling
 
 #### `Invoke-PythonLint.ps1`
@@ -599,7 +542,7 @@ The linting directory also contains these scripts that are not covered in the ea
 
 Enforces the documentation-as-a-required-artifact contract for every documentable
 GenAI asset (agent, prompt, instruction, skill) against the `docs/reference` tree.
-It runs five checks and writes a JSON summary, exiting non-zero when any
+It runs these checks and writes a JSON summary, exiting non-zero when any
 error-level finding is present:
 
 | Check     | Behavior                                                                                                |
@@ -613,8 +556,8 @@ error-level finding is present:
 Reference index pages (`README.md`) are excluded from the coverage, sync,
 structure, and authored checks and are never treated as orphans. The
 `How to use it` section is required only for interactive agents and prompts.
-Skills require `When to use it` and `Example usage`; `How to use it` is not
-applicable. All four kinds enforce Required authored stubs without an opt-in
+Skills require `When to use it` and `Example usage`. `How to use it` is not
+applicable. Every documentable kind enforces Required authored stubs without an opt-in
 selector. Optional instruction examples remain advisory. Authored detection uses
 the stub sentinel only, not blank-body or prose-quality analysis.
 
@@ -708,7 +651,7 @@ fires once.
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `design-intent:schema:sync`      | Run `pwsh -NoProfile -File scripts/linting/Sync-DesignIntentSchema.ps1` to copy the canonical Design Intent schema into the accessibility skill runtime package                                                      |
 | `lint:artifact-portability`      | Run `pwsh -NoProfile -File scripts/linting/Test-ArtifactPathPortability.ps1` to reject operational source-tree paths in distributed runtime artifacts                                                                |
-| `lint:asset-docs`                | Run `pwsh -NoProfile -File scripts/linting/Validate-AssetDocs.ps1 -FailOnMissing -CheckSync` to enforce asset docs and Required authored guidance for all four kinds                                                 |
+| `lint:asset-docs`                | Run `pwsh -NoProfile -File scripts/linting/Validate-AssetDocs.ps1 -FailOnMissing -CheckSync` to enforce asset docs and Required authored guidance for every documentable kind                                        |
 | `lint:design-intent`             | Run `pwsh -NoProfile -File scripts/linting/Validate-DesignIntent.ps1 -OutputPath logs/design-intent-validation-results.json` to validate Design Intent Records                                                       |
 | `lint:extension-artifact-naming` | Run `pwsh -NoProfile -File scripts/linting/Test-ExtensionArtifactNaming.ps1` to validate extension VSIX artifact names                                                                                               |
 | `lint:hooks`                     | Run `pwsh -File scripts/linting/Validate-HookManifests.ps1` to validate collection-scoped hook manifests                                                                                                             |
@@ -725,18 +668,18 @@ Imported via `using module` syntax in test files.
 
 #### Exported Classes
 
-| Class                  | Purpose                                                                     |
-|------------------------|-----------------------------------------------------------------------------|
-| `ValidationIssue`      | Represents a single validation finding with type, field, message, and file  |
-| `FileTypeInfo`         | Classifies a markdown file by type (docs, prompt, instruction, agent, etc.) |
-| `FileValidationResult` | Aggregates all validation issues and frontmatter for a single file          |
+| Class                  | Purpose                                                                                     |
+|------------------------|---------------------------------------------------------------------------------------------|
+| `ValidationIssue`      | Represents a single validation finding with type, field, message, and file                  |
+| `FileTypeInfo`         | Classifies a markdown file by type (agent, instruction, prompt, skill, workflow, or record) |
+| `FileValidationResult` | Aggregates all validation issues and frontmatter for a single file                          |
 
 #### Usage
 
 ```powershell
 using module ./scripts/linting/Modules/FrontmatterValidation.psm1
 
-$issue = [ValidationIssue]::new('Error', 'ms.date', 'Missing required field', 'README.md')
+$issue = [ValidationIssue]::new('Error', 'description', 'Missing required field', 'plugins/base/instructions/example.instructions.md')
 ```
 
 ### `Modules/LintingHelpers.psm1`
@@ -890,20 +833,17 @@ The `schemas/` directory contains JSON schema files used for frontmatter validat
 
 ### Schema Files
 
-The directory includes the following 13 JSON schema files (plus `schema-mapping.json`):
+The directory includes these JSON schema files (plus `schema-mapping.json`):
 
 * `accessibility-state.schema.json`
 * `adr-consistency-rules.schema.json`
 * `agent-frontmatter.schema.json`
-* `base-frontmatter.schema.json`
 * `chatmode-frontmatter.schema.json`
 * `design-intent-verification.schema.json`
 * `design-intent.schema.json`
-* `docs-frontmatter.schema.json`
 * `hook-manifest.schema.json`
 * `instruction-frontmatter.schema.json`
 * `prompt-frontmatter.schema.json`
-* `root-community-frontmatter.schema.json`
 * `skill-frontmatter.schema.json`
 
 Skill-owned domain schemas live with their owning skills under `plugins/`:
@@ -950,7 +890,6 @@ All linting scripts are integrated into GitHub Actions workflows:
 | Frontmatter Validation | `.github/workflows/frontmatter-validation.yml`     |
 | Link Language Check    | `.github/workflows/link-lang-check.yml`            |
 | Markdown Link Check    | `.github/workflows/markdown-link-check.yml`        |
-| ms.date Freshness      | `.github/workflows/msdate-freshness-check.yml`     |
 | Python Lint            | `.github/workflows/python-lint.yml`                |
 | Python Tests           | `.github/workflows/pytest-tests.yml`               |
 | Copyright Headers      | `.github/workflows/copyright-headers.yml`          |

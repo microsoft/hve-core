@@ -87,7 +87,7 @@ Activities: ideation technique application with AI assistance, lo-fi quality enf
 
 Exit criteria: divergent targets are met (minimum 15 ideas generated), ideas span 4-6 different solution categories, multiple stakeholder perspectives are represented, and lo-fi quality is maintained throughout.
 
-AI pattern: all three patterns available based on team preference and session dynamics.
+AI pattern: choose from the available patterns based on team preference and session dynamics.
 
 Coaching hat: primarily Ideation Facilitator.
 

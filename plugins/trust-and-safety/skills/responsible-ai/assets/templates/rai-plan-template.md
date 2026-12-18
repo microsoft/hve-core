@@ -1,15 +1,4 @@
----
-title: RAI Assessment Template
-description: 'Template structure for Responsible AI assessment documents aligned to NIST AI RMF 1.0 (7 Trustworthy AI Characteristics and MN-* Manage identifiers) and dual AI threat IDs'
-sidebar_position: 6
-author: microsoft/hve-core
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - responsible ai
-  - nist ai rmf
-  - template
----
+# RAI Assessment Template
 
 This template defines the standard structure for Responsible AI assessment documents produced by the `responsible-ai` skill.
 

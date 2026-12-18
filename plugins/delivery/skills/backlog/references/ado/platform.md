@@ -50,7 +50,7 @@ Prefer the batch read and update tools when operating on several items, and pass
 
 Azure DevOps has no Close or Transition verb in this workflow: a state change is an Update to `System.State`. Follow the [execution order](operations.md#execution-and-checkpoints).
 
-Map the core three-tier autonomy model onto ADO operations. A change to `System.State` is a transition for autonomy purposes even though the MCP verb is Update, because operation risk and user-visible state change define the tier, not the transport verb. Under Partial and Manual autonomy, request confirmation before any `System.State` change, including resolution and closure. Creates, child additions, links, comments, and ambiguous duplicate handling gate the same way. Other validated field updates remain low risk and auto-execute under Full and Partial.
+Map the core autonomy model onto ADO operations. A change to `System.State` is a transition for autonomy purposes even though the MCP verb is Update, because operation risk and user-visible state change define the tier, not the transport verb. Under Partial and Manual autonomy, request confirmation before any `System.State` change, including resolution and closure. Creates, child additions, links, comments, and ambiguous duplicate handling gate the same way. Other validated field updates remain low risk and auto-execute under Full and Partial.
 
 ## Field Vocabulary
 

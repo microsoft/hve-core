@@ -1,5 +1,5 @@
 ---
-description: 'Detailed six-step walkthrough, prototype input mapping, static scaffold template, validation checklist, and troubleshooting for demo-setup.'
+description: 'Detailed workflow walkthrough, prototype input mapping, static scaffold template, validation checklist, and troubleshooting for demo-setup.'
 ---
 
 # Demo Setup Workflow and Prototype Scaffold
@@ -102,7 +102,7 @@ Generate `demo-video-script.md` in the prototype directory following [demo-video
 4. Write Section 3 (The Experiment Card) narrating hypothesis, success criteria, and failure criteria.
 5. Write Sections 4 and 5 (Prototype Demo) with screen-by-screen narration and bracketed visual cues.
 6. Write Section 6 (Capabilities Demonstrated) recapping the HVE Core tools shown.
-7. Write Section 7 (Where to Start) introducing the three consolidated skill entry points (`/rpi phase=research`, `/rpi phase=full`, and `/design-thinking mode=coach`) with a short live prompt for each.
+7. Write Section 7 (Where to Start) introducing the consolidated skill entry points (`/rpi phase=research`, `/rpi phase=full`, and `/design-thinking mode=coach`) with a short live prompt for each.
 8. Write the Closing section and Production Notes table.
 9. Target 14 to 16 minutes total, allocating the largest share to prototype demo screens.
 

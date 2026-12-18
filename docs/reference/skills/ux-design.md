@@ -1,14 +1,4 @@
----
-title: ux-design
-description: "Coach UX practitioners through focused moments (problem framing, design critique, stakeholder advocacy) and produce evidence-labelled UX assets (user needs, journeys, surface structure/wireframes, concept-stage inclusion, engineering handoff) with optional Figma or Mural destination mapping. Operates independently of the Design Thinking 9-method progression."
-sidebar_position: 26
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - ux-design
----
+# ux-design
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                       |
@@ -22,12 +12,12 @@ keywords:
 ## What it does
 
 <!-- BEGIN AUTO-GENERATED: overview -->
-Coach UX practitioners through focused moments (problem framing, design critique, stakeholder advocacy) and produce evidence-labelled UX assets (user needs, journeys, surface structure/wireframes, concept-stage inclusion, engineering handoff) with optional Figma or Mural destination mapping. Operates independently of the Design Thinking 9-method progression.
+Coach UX practitioners through focused moments (problem framing, design critique, stakeholder advocacy) and produce evidence-labelled UX assets (user needs, journeys, surface structure/wireframes, concept-stage inclusion, engineering handoff) with optional Figma or Mural destination mapping. Operates independently of the Design Thinking framework progression.
 <!-- END AUTO-GENERATED: overview -->
 
 ## When to use it
 
-Use `/ux-design` (or let an agent load it on demand) for focused UX coaching moments (`mode=coach` with `moment=problem-framing`, `critique`, or `stakeholder-advocacy`) or to produce evidence-labelled UX artifacts (`mode=artifact` with `op=frame-needs`, `map-journey`, `sketch-structure`, `decide-inclusion`, or `prepare-handoff`). It operates independently of the 9-method [`design-thinking`](./design-thinking) progression.
+Use `/ux-design` (or let an agent load it on demand) for focused UX coaching moments (`mode=coach` with `moment=problem-framing`, `critique`, or `stakeholder-advocacy`) or to produce evidence-labelled UX artifacts (`mode=artifact` with `op=frame-needs`, `map-journey`, `sketch-structure`, `decide-inclusion`, or `prepare-handoff`). It operates independently of the [`design-thinking`](./design-thinking) progression.
 
 ## Example usage
 

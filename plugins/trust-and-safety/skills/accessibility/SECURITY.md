@@ -1,28 +1,13 @@
----
-title: Accessibility Skill Security Model
-description: STRIDE threat model for the accessibility skill scanners, runtime browser harness, generated evidence, and design-intent verification boundary
-author: microsoft/hve-core
-ms.date: 2026-12-14
-ms.topic: reference
-estimated_reading_time: 18
-keywords:
-  - security
-  - STRIDE
-  - accessibility
-  - SSRF
-  - browser automation
-  - threat model
----
 <!-- markdownlint-disable-file -->
 # Accessibility Skill Security Model
 
-This model covers the Path A axe CLI wrapper (`scripts/scan.py`), the Path B Playwright and Guidepup/NVDA runtime (`scripts/runtime_a11y/` and its Node runner), generated evidence, and offline design-intent verification. The trust buckets are Path A targets (B1), Path A toolchain supply chain (B2), target-derived output (B3), caller and filesystem authority (B4), design-intent verification (B5), Path B configuration and navigation (B6), Playwright, endpoint-managed Chrome, and NVDA desktop control (B7), and Path B evidence and child environment (B8). Each bucket enumerates all six STRIDE categories with the implemented mitigations and residual risks.
+This model covers the Path A axe CLI wrapper (`scripts/scan.py`), the Path B Playwright and Guidepup/NVDA runtime (`scripts/runtime_a11y/` and its Node runner), generated evidence, and offline design-intent verification. The trust buckets are Path A targets (B1), Path A toolchain supply chain (B2), target-derived output (B3), caller and filesystem authority (B4), design-intent verification (B5), Path B configuration and navigation (B6), Playwright, endpoint-managed Chrome, and NVDA desktop control (B7), and Path B evidence and child environment (B8). Each bucket covers every STRIDE category with the implemented mitigations and residual risks.
 
 > **See also: repo-wide STRIDE model.** The [HVE Core skill security model registry](https://github.com/microsoft/hve-core/blob/main/docs/security/security-model.md#skill-security-models) places this skill in the repository-wide threat model.
 
 ## Executive Summary
 
-The accessibility skill has two browser-backed scanning paths. Path A accepts explicitly authorized HTTP(S) targets or operator-selected local files and invokes the locked axe CLI without a shell. Path B validates project configuration, authorizes its HTTP(S) base target, runs same-origin probes through Playwright's system Chrome channel, and writes bounded evidence beneath controlled run roots.
+The accessibility skill provides browser-backed scanning through Path A and Path B. Path A accepts explicitly authorized HTTP(S) targets or operator-selected local files and invokes the locked axe CLI without a shell. Path B validates project configuration, authorizes its HTTP(S) base target, runs same-origin probes through Playwright's system Chrome channel, and writes bounded evidence beneath controlled run roots.
 
 The skill controls initial destinations, configured routes and triggers, one direct-request redirect chain, machine identifiers, launch arguments, and evidence paths. It does not claim complete Chromium egress control or DNS-rebinding resistance. Endpoint application control owns system Chrome identity and patch posture, while browser-derived requests, inherited child environments, upstream parsers, and Path A remote redirects remain explicit residual risks.
 
@@ -34,7 +19,7 @@ The skill controls initial destinations, configured routes and triggers, one dir
 | Trust buckets      | B1 Path A targets, B2 Path A supply chain, B3 output, B4 caller/filesystem, B5 design intent, B6 Path B navigation, B7 browser, B8 evidence/environment                          |
 | Credentials        | No first-party credential store; child processes inherit the caller environment (G-INF-3)                                                                                        |
 | Network egress     | Authorized Path A HTTP(S), npm only during the explicit scanner install (`npm ci --ignore-scripts`), Path B HTTP(S) browser/direct requests, and target-derived browser requests |
-| Open residual gaps | 8; highest per-skill residuals are Medium                                                                                                                                        |
+| Open residual gaps | Highest residual severity: Medium. See [Enterprise Readiness Gaps](#enterprise-readiness-gaps)                                                                                   |
 
 ## Contents
 

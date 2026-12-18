@@ -966,7 +966,7 @@ function Compare-PackageContent {
 function Test-RecoveryTagBinding {
     <#
     .SYNOPSIS
-        Confirms a verified recovery statement is a main dispatch whose only resolved dependency is the release tag.
+        Confirms a verified recovery statement is a main dispatch that binds its caller commit first and the release tag second.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -994,12 +994,16 @@ function Test-RecoveryTagBinding {
     }
     $definition = $results[0].verificationResult.statement.predicate.buildDefinition
     $dependencies = @($definition.resolvedDependencies)
+    $callerSha = [string]$results[0].verificationResult.signature.certificate.sourceRepositoryDigest
     return (
         [string]$definition.internalParameters.github.event_name -ceq 'workflow_dispatch' -and
         [string]$definition.externalParameters.workflow.ref -ceq 'refs/heads/main' -and
-        $dependencies.Count -eq 1 -and
-        [string]$dependencies[0].uri -ceq "git+https://github.com/$Repository@$SourceRef" -and
-        [string]$dependencies[0].digest.gitCommit -cmatch $script:CommitPattern
+        $callerSha -cmatch $script:CommitPattern -and
+        $dependencies.Count -eq 2 -and
+        [string]$dependencies[0].uri -ceq "git+https://github.com/$Repository@refs/heads/main" -and
+        [string]$dependencies[0].digest.gitCommit -ceq $callerSha -and
+        [string]$dependencies[1].uri -ceq "git+https://github.com/$Repository@$SourceRef" -and
+        [string]$dependencies[1].digest.gitCommit -cmatch $script:CommitPattern
     )
 }
 

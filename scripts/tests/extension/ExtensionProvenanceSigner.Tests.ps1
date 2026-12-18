@@ -244,7 +244,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
     It 'Has one caller pinned to the merged signer revision' {
         $Callers = @(Get-ChildItem -LiteralPath (Join-Path $script:RepositoryRoot '.github/workflows') -Filter '*.yml' |
                 Where-Object { $_.FullName -ne $script:SignerPath } |
-                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@041f28a0af66d86ff76556c16b1698de967b6b87\s+# snapshot-20261216\s*$')
+                Select-String -Pattern 'uses:\s+microsoft/hve-core/\.github/workflows/extension-provenance-signer\.yml@c9690686c886f925e614c781f5b8d1d937fb934b\s+# snapshot-20261216-4\s*$')
         $Callers | Should -HaveCount 1
         Split-Path -Path $Callers[0].Path -Leaf | Should -BeExactly 'release-vsix-publish.yml'
         $Caller = Get-Content -LiteralPath $Callers[0].Path -Raw -Encoding utf8 | ConvertFrom-Yaml
@@ -366,6 +366,13 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         [string]$Steps[$Verify]['run'] |
             Should -Match 'Test-ExtensionArchiveMembership\.ps1'
         [string]$Steps[$Verify]['run'] |
+            Should -Match "Join-Path \`$env:TRUSTED_SCRIPTS 'extension/Test-ExtensionArchiveMembership\.ps1'"
+        $Stage = @($Steps | Where-Object { [string]$_['name'] -eq 'Stage trusted packaging checks' })[0]
+        [string]$Stage['run'] | Should -Match 'cp -R -- scripts "\$TRUSTED_SCRIPTS"'
+        [string]$Stage['run'] | Should -Match 'TRUSTED_SCRIPTS=\$TRUSTED_SCRIPTS" >> "\$GITHUB_ENV"'
+        $Package = @($Steps | Where-Object { [string]$_['name'] -eq 'Package extension' })[0]
+        [string]$Package['run'] | Should -Match "Parameters\.ContainsKey\('VscePath'\)"
+        [string]$Steps[$Verify]['run'] |
             Should -Match '-ExpectedCommitSha \$env:SOURCE_SHA'
         [string]$Steps[$Verify]['run'] |
             Should -Match '-ReleaseMode'
@@ -431,7 +438,7 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $AttestText | Should -Match '\.intoto\.jsonl'
     }
 
-    It 'Generates a recovery predicate that separates the caller SHA from the tag dependency' {
+    It 'Generates a schema-valid recovery predicate that binds the caller commit and then the tag' {
         if (Test-SkipWorkflowShellFixture -ShellEnvironment $script:ShellEnv) { return }
         $Predicate = @($script:Signer['jobs']['attest']['steps'] |
             Where-Object { [string]$_['name'] -eq 'Generate recovery build provenance predicate' })[0]
@@ -460,14 +467,36 @@ Describe 'Immutable extension provenance signer' -Tag 'Unit' {
         $PredicateJson = $Result.Output | ConvertFrom-Json
         $PredicateJson.buildDefinition.externalParameters.workflow.ref | Should -BeExactly 'refs/heads/main'
         $PredicateJson.buildDefinition.internalParameters.github.event_name | Should -BeExactly 'workflow_dispatch'
-        $PredicateJson.buildDefinition.resolvedDependencies[0].uri |
-            Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/tags/v4.0.0'
-        $PredicateJson.buildDefinition.resolvedDependencies[0].digest.gitCommit |
-            Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
+        $Dependencies = @($PredicateJson.buildDefinition.resolvedDependencies)
+        $Dependencies.Count | Should -Be 2
+        # GitHub requires the first dependency to match the certificate source (main at the caller).
+        $Dependencies[0].uri | Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/heads/main'
+        $Dependencies[0].digest.gitCommit | Should -BeExactly 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        $Dependencies[1].uri | Should -BeExactly 'git+https://github.com/microsoft/hve-core@refs/tags/v4.0.0'
+        $Dependencies[1].digest.gitCommit | Should -BeExactly 'cccccccccccccccccccccccccccccccccccccccc'
         $PredicateJson.runDetails.builder.id |
             Should -BeExactly 'https://github.com/microsoft/hve-core/.github/workflows/extension-provenance-signer.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
-        $PredicateJson.runDetails.metadata.callerSha |
-            Should -BeExactly 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+        # GitHub rejects a provenance/v1 predicate with any field outside the SLSA v1 schema.
+        $Slsa = @{
+            '.'                  = @('buildDefinition', 'runDetails')
+            'buildDefinition'    = @('buildType', 'externalParameters', 'internalParameters', 'resolvedDependencies')
+            'runDetails'         = @('builder', 'metadata', 'byproducts')
+            'runDetails.builder' = @('id', 'version', 'builderDependencies')
+            'runDetails.metadata' = @('invocationId', 'startedOn', 'finishedOn')
+        }
+        foreach ($Path in $Slsa.Keys) {
+            $Node = $PredicateJson
+            if ($Path -ne '.') { foreach ($Part in $Path.Split('.')) { $Node = $Node.$Part } }
+            foreach ($Field in $Node.PSObject.Properties.Name) {
+                $Field | Should -BeIn $Slsa[$Path] -Because "$Path must use SLSA v1 fields"
+            }
+        }
+        foreach ($Dependency in @($PredicateJson.buildDefinition.resolvedDependencies)) {
+            foreach ($Field in $Dependency.PSObject.Properties.Name) {
+                $Field | Should -BeIn @('name', 'uri', 'digest', 'content', 'downloadLocation', 'mediaType', 'annotations')
+            }
+        }
     }
 
     Context 'when authorization executes against API fixtures' {

@@ -1,19 +1,4 @@
----
-title: Support
-description: Community support commitments, response times, and escalation paths for the HVE Core project
-author: HVE Core Team
-ms.date: 2026-10-12
-ms.topic: reference
-keywords:
-  - support
-  - community support
-  - response times
-  - escalation
-  - security vulnerabilities
-  - contributing
-  - microsoft support
-estimated_reading_time: 5
----
+# Support
 
 Thank you for using the HVE Core project! This document explains how to get help with issues, questions, and contributions.
 

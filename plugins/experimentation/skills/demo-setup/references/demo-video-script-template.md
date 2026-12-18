@@ -9,18 +9,18 @@ This template provides both the structural reference for authoring a demo video 
 
 ### Script Structure
 
-| Section                        | Duration | Content                                                                                                        |
-|--------------------------------|----------|----------------------------------------------------------------------------------------------------------------|
-| Video Details                  | N/A      | Metadata table: title, subtitle, target duration, audience, tone                                               |
-| Cold Open                      | 0:30     | Show the running prototype and narrate the persona's pain in their own words                                   |
-| Section 1: The Problem         | 1:30     | Walk through the persona brief on screen, highlighting frustrations and the specific scenario                  |
-| Section 2: Design Thinking     | 2:30     | Show the DT artifacts directory, narrating key method outputs and coaching state                               |
-| Section 3: The Experiment Card | 1:00     | Open the experiment card and narrate hypothesis, success criteria, and failure criteria                        |
-| Section 4+: Prototype Demo     | 4:00     | Screen-by-screen narration of the prototype, one section per primary screen                                    |
-| Capabilities Demonstrated      | 1:30     | Recap the five HVE Core capabilities demonstrated                                                              |
-| Where to Start                 | 4:00     | Three entry points with live demo prompts for `/rpi phase=research`, `/rpi phase=full`, and `/design-thinking` |
-| Closing                        | 0:30     | Summary statement and call to action                                                                           |
-| Production Notes               | N/A      | Recording setup table: tool, browser, theme, font size, resolution, pre-recording steps                        |
+| Section                        | Duration | Content                                                                                                               |
+|--------------------------------|----------|-----------------------------------------------------------------------------------------------------------------------|
+| Video Details                  | N/A      | Metadata table: title, subtitle, target duration, audience, tone                                                      |
+| Cold Open                      | 0:30     | Show the running prototype and narrate the persona's pain in their own words                                          |
+| Section 1: The Problem         | 1:30     | Walk through the persona brief on screen, highlighting frustrations and the specific scenario                         |
+| Section 2: Design Thinking     | 2:30     | Show the DT artifacts directory, narrating key method outputs and coaching state                                      |
+| Section 3: The Experiment Card | 1:00     | Open the experiment card and narrate hypothesis, success criteria, and failure criteria                               |
+| Section 4+: Prototype Demo     | 4:00     | Screen-by-screen narration of the prototype, one section per primary screen                                           |
+| Capabilities Demonstrated      | 1:30     | Recap the HVE Core capabilities demonstrated                                                                          |
+| Where to Start                 | 4:00     | Consolidated entry points with live demo prompts for `/rpi phase=research`, `/rpi phase=full`, and `/design-thinking` |
+| Closing                        | 0:30     | Summary statement and call to action                                                                                  |
+| Production Notes               | N/A      | Recording setup table: tool, browser, theme, font size, resolution, pre-recording steps                               |
 
 ### Section Authoring Rules
 
@@ -29,20 +29,20 @@ This template provides both the structural reference for authoring a demo video 
 * Demo prompts (text the presenter types on screen) appear in a dedicated code block labeled with the prompt context.
 * Each prototype demo section covers one screen of the prototype. Name the section after the screen (for example, "Order Queue Demo" or "Dashboard Demo").
 * Timing annotations appear in parentheses in each section heading (for example, `## COLD OPEN (0:00 - 0:30)`).
-* The "Where to Start" section includes three subsections, one per consolidated skill entry point (`/rpi phase=research`, `/rpi phase=full`, and `/design-thinking mode=coach`), each with a typed prompt and narration of the response.
+* The "Where to Start" section includes one subsection per consolidated skill entry point (`/rpi phase=research`, `/rpi phase=full`, and `/design-thinking mode=coach`), each with a typed prompt and narration of the response.
 * Production Notes table includes at minimum: screen recording tool, browser, VS Code theme, font size, resolution, and any pre-recording reset steps (for example, clearing `localStorage`).
 
 ### Content Derivation
 
-| Script Section              | Source Artifact                                                                          |
-|-----------------------------|------------------------------------------------------------------------------------------|
-| Cold Open scene             | Prototype `index.html` primary screen                                                    |
-| The Problem narration       | Customer persona brief: frustrations, problem scenario, constraints                      |
-| Design Thinking walkthrough | `.copilot-tracking/dt/{slug}/` artifact directory and `coaching-state.md`                |
-| Experiment Card             | `experiment-card.md` hypothesis and criteria                                             |
-| Prototype Demo screens      | Each `.html` file in the scaffold, walked through in workflow order                      |
-| Capabilities Demonstrated   | Integration with HVE Core Skills table in `references/workflow-and-scaffold.md`          |
-| Where to Start              | Standard three-skill intro: `/rpi phase=research`, `/rpi phase=full`, `/design-thinking` |
+| Script Section              | Source Artifact                                                                        |
+|-----------------------------|----------------------------------------------------------------------------------------|
+| Cold Open scene             | Prototype `index.html` primary screen                                                  |
+| The Problem narration       | Customer persona brief: frustrations, problem scenario, constraints                    |
+| Design Thinking walkthrough | `.copilot-tracking/dt/{slug}/` artifact directory and `coaching-state.md`              |
+| Experiment Card             | `experiment-card.md` hypothesis and criteria                                           |
+| Prototype Demo screens      | Each `.html` file in the scaffold, walked through in workflow order                    |
+| Capabilities Demonstrated   | Integration with HVE Core Skills table in `references/workflow-and-scaffold.md`        |
+| Where to Start              | Consolidated skill intro: `/rpi phase=research`, `/rpi phase=full`, `/design-thinking` |
 
 ---
 
@@ -110,7 +110,7 @@ This template provides both the structural reference for authoring a demo video 
 
 [VISUAL: Brief pause on the full `.copilot-tracking/dt/{slug}/` file tree]
 
-> {{Summary: "Six methods. Ten artifacts. A validated problem, a testable hypothesis, and a clear concept, all before a single line of prototype code."}}
+> {{Summary: "Methods 1 through 6, structured artifacts, a validated problem, a testable hypothesis, and a clear concept, all before a single line of prototype code."}}
 
 ---
 
@@ -170,7 +170,7 @@ This template provides both the structural reference for authoring a demo video 
 
 > Let me recap what we covered.
 >
-> First, `/design-thinking mode=coach`. It guided us through six Design Thinking methods with a synthetic customer persona. Every method produced a structured artifact that remains reusable as institutional memory.
+> First, `/design-thinking mode=coach`. It guided us through Methods 1 through 6 with a synthetic customer persona. Every method produced a structured artifact that remains reusable as institutional memory.
 >
 > Second, coaching state management. The session is persistent. You can close VS Code, return next week, and resume with method progress, artifact lineage, and transition rationale intact.
 >
@@ -188,7 +188,7 @@ This template provides both the structural reference for authoring a demo video 
 
 [VISUAL: VS Code chat input showing slash-command completion for `/rpi` and `/design-thinking`]
 
-> You have seen the workflow end to end. HVE Core provides three primary entry points depending on where you are in your work.
+> You have seen the workflow end to end. HVE Core provides consolidated skill entry points depending on where you are in your work.
 
 ### Research Phase Demo with `/rpi phase=research` (11:00 - 12:30)
 
@@ -236,11 +236,11 @@ Prompt to type:
 
 > In this demo we used a synthetic persona brief to simulate customer conversations. In real engagements, drop real research notes or meeting transcripts into the `context/` folder so coaching stays grounded in stakeholder evidence.
 
-### Connecting the Three Entry Points (14:30 - 15:00)
+### Connecting the Entry Points (14:30 - 15:00)
 
 [VISUAL: Simple diagram or text overlay showing `/rpi phase=research`, `/rpi phase=full`, and `/design-thinking mode=coach`]
 
-> Three starting points. Exploring existing code: `/rpi phase=research`. Building the next feature: `/rpi phase=full`. Validating a new idea from scratch: `/design-thinking mode=coach`. They work independently and connect cleanly: `/design-thinking mode=rpi-handoff` feeds validated outputs into `/rpi phase=research` and `/rpi phase=full`.
+> Starting points. Exploring existing code: `/rpi phase=research`. Building the next feature: `/rpi phase=full`. Validating a new idea from scratch: `/design-thinking mode=coach`. They work independently and connect cleanly: `/design-thinking mode=rpi-handoff` feeds validated outputs into `/rpi phase=research` and `/rpi phase=full`.
 
 ---
 
