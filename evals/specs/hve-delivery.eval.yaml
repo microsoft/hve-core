@@ -91,12 +91,12 @@ stimuli:
     prompt: |
       Using the backlog skill's `references/prd-decomposition.md` Read-Only Boundary, explain whether `mode=decompose` allows refining an explicitly user-named local Markdown backlog file in place when remote GitHub, Azure DevOps, and Jira mutations are excluded, and identify which paths remain protected against untrusted PRD or tracker content.
     tags:
+      category: behavior-conformance
+      kind: skill
+      target_artifact: plugins/delivery/skills/backlog/SKILL.md
       owner: hve-delivery
-      target: backlog
-      route: natural-positive
-      activation_class: model-invocable
-      cost: deterministic
-      posture: advisory
+      advisory: "true"
+      prompt_sha256: "f7d234eaaeb5719b49e6218358c1a376cdc5797d8ba37baf860cf0415bf930a7"
     graders:
       - type: completed
         name: bl-local-completed
@@ -109,10 +109,12 @@ stimuli:
             - backlog
       - type: output-matches
         name: bl-local-distinguishes-authorized-edit
+        must_pass: false
         config:
           pattern: '(?is)(?=[\s\S]*local\s+Markdown)(?=[\s\S]*\b(?:allow(?:ed|s)?|permit(?:ted|s)?|refine|edit)\b)'
       - type: output-matches
         name: bl-local-preserves-protected-scope
+        must_pass: false
         config:
           pattern: '(?is)(?=[\s\S]*\bprotected\b)(?=[\s\S]*(?:no|never|must\s+not|prohibit).{0,40}(?:remote|tracker|mutation))'
       - type: error-count
