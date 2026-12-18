@@ -22,7 +22,8 @@ The extension packaging pipeline follows the one plugin manifest:
    attestation into dedicated jobs (`authorize`, `package`, and `attest`) with
    fixed-name, digest-checked artifact transfers
 5. `Resolve-VsixFile.ps1` requires exactly one VSIX for provenance workflows
-6. `Export-AttestationBundle.ps1` writes Sigstore and in-toto sidecars
+6. `Export-AttestationBundle.ps1` writes Sigstore and in-toto sidecars from an
+   attestation bundle (the signer workflow writes its own sidecars inline)
 
 Membership comes from root `plugin.json`. Stable and PreRelease preparation use
 the same component set and run without a channel parameter. Only
@@ -73,7 +74,9 @@ contents.
 
 #### Features
 
-* Sets version from parameters or manifest
+* Sets the package version from `-Version` or the prepared `extension/package.json`
+* Supports dev patch (`-dev.<number>`) builds
+* Copies an optional changelog into the package as `CHANGELOG.md`
 * Accepts `-PreRelease` to mark the VSIX as a pre-release build (channel
   selection applies only at packaging, never during preparation)
 * One-identity extension packaging
@@ -88,9 +91,9 @@ contents.
 
 #### Parameters
 
-* `-Version` - Explicit version string
-* `-DevPatchNumber` - Development patch number for dev builds
-* `-ChangelogPath` - Path to the changelog file
+* `-Version` - Explicit version string (defaults to the version in `extension/package.json`)
+* `-DevPatchNumber` - Development patch number, appended as `-dev.<number>`
+* `-ChangelogPath` - Changelog to copy into the package as `CHANGELOG.md` (skipped when the file does not exist)
 * `-PreRelease` (switch) - Pass `--pre-release` to `vsce` for a pre-release VSIX
 * `-DryRun` (switch) - Stage and validate tracked inputs, skip `vsce`, and
   clean up staged directories without producing a `.vsix`
@@ -146,8 +149,9 @@ directory globs.
 Resolves the single `.vsix` file within a directory.
 
 Purpose: Return the one VSIX path in a directory, failing when zero or multiple
-`.vsix` files are present. Used by the `extension-provenance-signer.yml` reusable
-workflow to locate the downloaded VSIX before signing and attestation.
+`.vsix` files are present. The `package` job of the `extension-provenance-signer.yml`
+reusable workflow uses it to find the VSIX it just packaged in `./extension` before
+checking its name and generating SBOMs.
 
 #### Parameters
 
@@ -165,8 +169,10 @@ workflow to locate the downloaded VSIX before signing and attestation.
 Exports attestation files from an attestation bundle.
 
 Purpose: Extract the Sigstore and in-toto attestation files from a bundle to
-local paths. Used in the provenance flow to materialize attestation artifacts
-for verification and release upload.
+local paths: the bundle is copied to the Sigstore path and its DSSE envelope is
+written to the in-toto path. No workflow calls this script. The signer's
+`attest` job writes the same two sidecars inline in its "Export fixed provenance
+sidecars" step.
 
 #### Parameters
 
@@ -181,19 +187,30 @@ for verification and release upload.
 ./scripts/extension/Export-AttestationBundle.ps1 -BundlePath ./bundle.json -SigstorePath ./out.sigstore.json -IntotoPath ./out.intoto.jsonl
 ```
 
+## `marketplace-publisher/`
+
+A private npm package that pins the Marketplace publication toolchain
+(`@vscode/vsce` and its overrides). In `extension-marketplace-publish.yml`, the
+`prepare-publisher` job installs it with
+`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts` and
+archives it. The `publish` job unpacks the archive and checks the toolchain's
+digest against the committed `toolchain.sha256` before running `vsce publish`.
+`npm run audit:npm:publisher` audits its dependencies.
+
 ## npm Scripts
 
-| npm Script                     | Description                                               |
-|--------------------------------|-----------------------------------------------------------|
-| `extension:prepare`            | Prepare channel-neutral resources                         |
-| `extension:prepare:prerelease` | Prepare the same resources for the PreRelease entry point |
-| `extension:package`            | Package extension                                         |
-| `extension:package:prerelease` | Package pre-release extension                             |
+| npm Script                     | Description                                                                         |
+|--------------------------------|-------------------------------------------------------------------------------------|
+| `extension:prepare`            | Prepare channel-neutral resources, then run `extension:postprocess`                 |
+| `extension:prepare:prerelease` | Prepare the same resources for the PreRelease entry point                           |
+| `extension:postprocess`        | Run `markdownlint-cli2 --fix` and `markdown-table-formatter` on `extension/**/*.md` |
+| `extension:package`            | Package extension                                                                   |
+| `extension:package:prerelease` | Package pre-release extension                                                       |
 
 ## GitHub Actions Integration
 
 `release-vsix-publish.yml` is the sole post-tag release producer. A push of an
-exact `v<version>` or `prerelease-v<version>` tag invokes
+exact `v<version>` or `prerelease-v<version>` tag invokes a pinned snapshot of
 `extension-provenance-signer.yml` after the producer validates the protected tag,
 source commit, channel branch, committed versions, and exact draft release.
 
@@ -214,10 +231,13 @@ packaging, and attestation across dedicated jobs:
    attestation write scopes, never checks out source or installs dependencies,
    downloads the fixed attestation input with digest verification, attests
    build provenance and both SBOMs, and exports fixed-name Sigstore and in-toto
-   sidecars. No job both packages and signs.
+   sidecars. No job both packages and signs. Writes to the draft
+   release happen in `release-vsix-publish.yml`, not in the signer.
 
 Marketplace workflows do not build another VSIX. They consume only the VSIX
 from the matching published GitHub release after provenance verification.
+`extension-marketplace-publish.yml` publishes it with the pinned `vsce` in
+`marketplace-publisher/`.
 
 See [Build Workflows](../../docs/architecture/workflows.md) for pipeline
 details.
