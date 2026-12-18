@@ -196,7 +196,7 @@ When the team requests customer cards, accepts a generation offer, or accepts th
 - Do not run `pip install` or install dependencies manually. Rely on the documented prerequisites in [../export/customer-cards.md](../export/customer-cards.md).
 - Keep generated output under `.copilot-tracking/dt/{project-slug}/render/`.
 - When generation fails, do not retry or troubleshoot on your own. Report the cause in plain language and offer to re-run generation from the same canonical artifacts.
-- When the bundled `scripts/generate_cards.py` runner or Python 3.11+ / `uv` runtime is unavailable, say so and stop rather than reimplementing its mapping here.
+- When the bundled `scripts/generate_cards.py` runner or Python 3.12+ / `uv` runtime is unavailable, say so and stop rather than reimplementing its mapping here.
 
 ## Method 5 Auto-Generate
 

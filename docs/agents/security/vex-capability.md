@@ -12,7 +12,7 @@ The workflow scans dependencies or ingests an existing vulnerability report, enr
 | Requirement                        | Notes                                                                                                                                                                    |
 |------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Trivy CLI v0.63.0+                 | Required for Mode 1 (full scan). Mode 2 runs from an existing scan report instead.                                                                                       |
-| Python 3.11+ and `uv`              | Required for `scripts/vex_gate.py` deterministic pre-activation gating and tests.                                                                                        |
+| Python 3.12+ and `uv`              | Required for `scripts/vex_gate.py` deterministic pre-activation gating and tests.                                                                                        |
 | Network access to advisory sources | OSV.dev, NVD API 2.0, and the GitHub Advisory Database. Sandboxed workflows must allowlist these hosts in `network:` (GitHub Advisory Database is reachable by default). |
 | An OpenVEX document                | `security/vex/hve-core.openvex.json`. A foundation document with an empty `statements` array is a valid starting point.                                                  |
 

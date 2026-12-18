@@ -4,7 +4,7 @@ description: 'Build standalone reveal.js HTML slide decks, capture VS Code or Pl
 argument-hint: '[mode=slides|capture|voiceover|video|gif|demo-material] [options...]'
 license: MIT AND CC-BY-4.0
 user-invocable: true
-compatibility: 'Node.js 24+ for HTML slide bundling; Python 3.11+ with uv for capture, voiceover, video, and demo-material scripts; optional FFmpeg/ffprobe, Playwright Chromium, VS Code CLI, and Azure AI Speech credentials depending on mode'
+compatibility: 'Node.js 24+ for HTML slide bundling; Python 3.12+ with uv for capture, voiceover, video, and demo-material scripts; optional FFmpeg/ffprobe, Playwright Chromium, VS Code CLI, and Azure AI Speech credentials depending on mode'
 metadata:
   authors: "microsoft/hve-core"
   spec_version: "1.0"

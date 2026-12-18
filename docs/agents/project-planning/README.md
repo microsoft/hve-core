@@ -61,7 +61,7 @@ See [Security Planning](../security/) and [Security Plan Entry](security-plan-cr
 * HVE Core installed through the `hve-core` plugin (or focused plugins such as `hve-planning`, `hve-delivery`, and `hve-trust-and-safety`), the VS Code extension (`ise-hve-essentials.hve-core`), or a repository copy. See [Installing HVE Core](../../getting-started/install#install-the-plugin) and [Copy HVE Core Into Your Repository](../../getting-started/install#copy-hve-core-into-your-repository).
 * A writable `.copilot-tracking/` directory for persisted BRD, PRD, ADR, backlog, and security session state.
 * Infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) when generating infrastructure diagrams via `/architecture mode=diagrams`.
-* Python 3.11+ and `uv` when running bundled `/architecture` ADR validation scripts or catalog ERD rendering.
+* Python 3.12+ and `uv` when running bundled `/architecture` ADR validation scripts or catalog ERD rendering.
 
 ## Recommended Sequencing
 

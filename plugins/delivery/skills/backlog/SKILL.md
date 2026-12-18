@@ -4,7 +4,7 @@ description: 'Plan, decompose PRDs, groom issues, and execute guarded backlog wo
 argument-hint: '[mode=plan|execute|decompose|groom|jira] [platform=ado|github|jira] [action or scope]'
 license: MIT
 user-invocable: true
-compatibility: 'Requires read/write access to the resolved tracker (Azure DevOps, GitHub, or Jira); Jira CLI requires Python 3.11+ and JIRA_BASE_URL plus JIRA_API_TOKEN or JIRA_PAT.'
+compatibility: 'Requires read/write access to the resolved tracker (Azure DevOps, GitHub, or Jira); Jira CLI requires Python 3.12+ and JIRA_BASE_URL plus JIRA_API_TOKEN or JIRA_PAT.'
 ---
 
 # Backlog
@@ -113,5 +113,5 @@ For `mode=execute` (or approved `groom` writeback), delegate mutations to a `gen
 
 ## Bundled Scripts & Security Posture
 
-* `scripts/jira/scripts/jira.py` — standard-library-only Python 3.11+ Jira REST CLI (`search`, `get`, `create`, `update`, `transition`, `comment`, `comments`, `fields`) covered by the STRIDE threat model in `SECURITY.md`. Read `SECURITY.md` before modifying any shipped script.
+* `scripts/jira/scripts/jira.py` — standard-library-only Python 3.12+ Jira REST CLI (`search`, `get`, `create`, `update`, `transition`, `comment`, `comments`, `fields`) covered by the STRIDE threat model in `SECURITY.md`. Read `SECURITY.md` before modifying any shipped script.
 * Attribution: `references/frameworks/scrum.md` and `references/frameworks/kanban.md` paraphrase third-party guides under CC BY-SA 4.0 (see file headers); `references/{ado,github,jira}/hierarchy.md` and `references/prd-decomposition.md` retain CC-BY-4.0 attribution; all other skill files are MIT.

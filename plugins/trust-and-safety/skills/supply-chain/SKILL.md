@@ -3,7 +3,7 @@ name: supply-chain
 description: "Software supply chain security (SSSC) posture assessment, OpenSSF Scorecard/SLSA/Sigstore/SBOM planning, and OpenVEX v0.2.0 vulnerability triage. Invoke only when the user clearly requests an SSSC posture audit, supply-chain hardening plan, or VEX triage; do not load for routine dependency installs or ordinary code edits."
 argument-hint: "[mode=posture|planning|vex] [scope=...]"
 license: Apache-2.0 AND CC-BY-4.0 AND MIT
-compatibility: "VEX gate script and tests require Python 3.11+ and uv."
+compatibility: "VEX gate script and tests require Python 3.12+ and uv."
 user-invocable: true
 metadata:
   authors: "OpenVEX Community; microsoft/hve-core"

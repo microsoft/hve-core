@@ -5,7 +5,7 @@ argument-hint: '[mode=coach|feasibility|analysis|ml|problem-framing|experiment] 
 license: CC-BY-4.0 AND MIT
 user-invocable: true
 disable-model-invocation: false
-compatibility: 'Python 3.11+ with uv for feasibility study and PRD-handoff validator'
+compatibility: 'Python 3.12+ with uv for feasibility study and PRD-handoff validator'
 metadata:
   authors: "Microsoft (Code With Engineering Playbook, MVE coaching, and planning synthesis); Google LLC (ML problem framing)"
   spec_version: "1.0"

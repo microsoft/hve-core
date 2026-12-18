@@ -10,7 +10,7 @@ Read this reference before configuring OAuth credentials, switching profiles, se
 
 | Platform       | Runtime      | Tooling                                  |
 |----------------|--------------|------------------------------------------|
-| Cross-platform | Python 3.11+ | A registered Mural OAuth app (client ID) |
+| Cross-platform | Python 3.12+ | A registered Mural OAuth app (client ID) |
 
 ## Authentication Variables
 
