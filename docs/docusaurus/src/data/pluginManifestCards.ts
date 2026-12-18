@@ -8,6 +8,7 @@ import type {
   PackageCardData,
   PackageContentKind,
   PackageContentSummary,
+  PackageMaturity,
 } from './packageCards';
 import { labelRegistry } from './labelRegistry';
 
@@ -20,40 +21,26 @@ interface ComponentDefinition {
 
 const componentDefinitions: ComponentDefinition[] = [
   { field: 'agents', kind: 'agents', label: 'Agents', href: '/docs/reference/agents' },
-  { field: 'commands', kind: 'prompts', label: 'Prompts', href: '/docs/reference/prompts' },
   { field: 'rules', kind: 'instructions', label: 'Instructions', href: '/docs/reference/instructions' },
   { field: 'skills', kind: 'skills', label: 'Skills', href: '/docs/reference/skills' },
+  { field: 'extensions', kind: 'canvases', label: 'Canvases', href: '/docs/plugins/hve-core#canvases' },
 ];
 const errorPrefix = '[pluginManifestCards]';
 
-function countComponents(value: unknown): number {
+function hasDeclaredComponents(value: unknown): boolean {
   if (typeof value === 'string') {
-    return 1;
+    return true;
   }
-  if (Array.isArray(value)) {
-    return value.length;
-  }
-  return 0;
-}
-
-export function countPluginComponents(
-  entry: Record<string, unknown>,
-): number {
-  return componentDefinitions.reduce(
-    (count, definition) => count + countComponents(entry[definition.field]),
-    0,
-  );
+  return Array.isArray(value) && value.length > 0;
 }
 
 export function summarizePluginComponents(
   entry: Record<string, unknown>,
 ): PackageContentSummary[] {
   return componentDefinitions.flatMap((definition) => {
-    const count = countComponents(entry[definition.field]);
-    return count === 0 ? [] : [{
+    return !hasDeclaredComponents(entry[definition.field]) ? [] : [{
       kind: definition.kind,
       label: definition.label,
-      count,
       href: definition.href,
     }];
   });
@@ -102,6 +89,30 @@ function resolvePluginManifestPath(
   return manifestPath;
 }
 
+export function resolvePluginMaturity(
+  name: string,
+  manifest: Record<string, unknown>,
+  entry?: Record<string, unknown>,
+): PackageMaturity | undefined {
+  if (name === 'hve-experimentation') {
+    return labelRegistry.experimental;
+  }
+
+  for (const source of [manifest, entry]) {
+    const keywords = source?.keywords;
+    if (
+      Array.isArray(keywords)
+      && keywords.some(
+        (keyword) => typeof keyword === 'string' && keyword.toLowerCase() === 'experimental',
+      )
+    ) {
+      return labelRegistry.experimental;
+    }
+  }
+
+  return undefined;
+}
+
 /** Reads one card per local manifest, preserving catalog order. Invalid or repeated locators fail the build. */
 export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
   const catalog = readObject(pluginLocatorPath, 'catalog');
@@ -144,13 +155,14 @@ export function loadPackageCards(pluginLocatorPath: string): PackageCardData[] {
       throw new Error(`${errorPrefix} ${name}: catalog and manifest versions must match`);
     }
 
+    const maturity = resolvePluginMaturity(name, manifest, entry);
+
     return {
       name,
       title: manifestPath === rootManifest ? labelRegistry.hveCore : name,
       description: requireText(manifest.description, 'manifest.description', name),
-      artifacts: countPluginComponents(manifest),
       contents: summarizePluginComponents(manifest),
-      maturity: labelRegistry.stable,
+      ...(maturity ? { maturity } : {}),
       href: `/docs/plugins/${name}`,
     };
   });

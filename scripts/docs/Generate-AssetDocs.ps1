@@ -15,10 +15,9 @@
     template and refreshes only the AUTO-GENERATED regions (metadata and
     "What it does"), preserving human-authored sections verbatim. It also
     generates the reference index pages (docs/reference/README.md and
-    docs/reference/<kind>/README.md), assigns a stable sidebar_position to
-    every page based on its position among sibling pages, and removes an
-    orphaned per-asset page only when its generated markers are intact and its
-    human-section tail still matches a canonical scaffold exactly.
+    docs/reference/<kind>/README.md), and removes an orphaned per-asset page
+    only when its generated markers are intact and its human-section tail still
+    matches a canonical scaffold exactly.
 
     The generator never calls a model. The "Example usage" and other
     human-authored sections are authored separately (human-in-the-loop).
@@ -28,8 +27,9 @@
     ambiguous content are preserved and reported as needing attention.
 
 .PARAMETER RepoRoot
-    Repository root directory. Assets are discovered under <RepoRoot>/.github
-    and pages are written under <RepoRoot>/docs/reference.
+    Repository root directory. Assets are discovered under <RepoRoot>/plugins
+    and package-scoped legacy <RepoRoot>/.github directories, and pages are
+    written under <RepoRoot>/docs/reference.
 
 .PARAMETER TemplatePath
     Path to the asset documentation template. Defaults to the template shipped
@@ -39,9 +39,32 @@
     Path for the JSON run summary. Defaults to
     logs/asset-docs-generation-results.json.
 
+.PARAMETER PruneOrphans
+    Remove unmodified orphaned generated scaffold pages under docs/reference/
+    and clean up any emptied parent directories beneath docs/reference/.
+    Authored or marker-damaged orphaned pages are preserved and reported in
+    NeedsAttention unless listed explicitly via -PruneOrphanPaths. Case-only
+    path collisions are still preserved for manual disposition.
+
+.PARAMETER PruneOrphanPaths
+    Explicit list of repository-relative orphaned documentation page paths
+    (under docs/reference/) approved for removal even when they contain
+    human-authored or marker-damaged content. Emptied parent directories
+    beneath docs/reference/ are cleaned up after removal. Case-only path
+    collisions remain preserved for manual disposition.
+
 .EXAMPLE
     ./Generate-AssetDocs.ps1
     Scaffolds or refreshes every asset documentation page.
+
+.EXAMPLE
+    ./Generate-AssetDocs.ps1 -PruneOrphans
+    Refreshes current asset pages, removes unmodified orphaned scaffolds, and
+    cleans up emptied parent directories while preserving authored orphans.
+
+.EXAMPLE
+    ./Generate-AssetDocs.ps1 -PruneOrphanPaths 'docs/reference/agents/retired/old-agent.md'
+    Removes only the explicitly reviewed orphaned page(s).
 
 .EXAMPLE
     ./Generate-AssetDocs.ps1 -WhatIf
@@ -61,7 +84,13 @@ param(
     [string]$TemplatePath = (Join-Path $PSScriptRoot 'templates/asset-doc.template.md'),
 
     [Parameter(Mandatory = $false)]
-    [string]$OutputPath = 'logs/asset-docs-generation-results.json'
+    [string]$OutputPath = 'logs/asset-docs-generation-results.json',
+
+    [Parameter(Mandatory = $false)]
+    [switch]$PruneOrphans,
+
+    [Parameter(Mandatory = $false)]
+    [string[]]$PruneOrphanPaths = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -77,9 +106,9 @@ function Test-DocContentEqual {
     .DESCRIPTION
         Generated content always uses LF, but a Windows checkout with
         core.autocrlf=true stores CRLF on disk. A raw ordinal comparison would
-        therefore report every page as changed, advancing ms.date and rewriting
-        files that have no real content difference. Normalizing CRLF to LF on
-        both sides keeps the generator idempotent across platforms.
+        therefore report every page as changed, rewriting files that have no
+        real content difference. Normalizing CRLF to LF on both sides keeps the
+        generator idempotent across platforms.
     .PARAMETER Left
         First content string.
     .PARAMETER Right
@@ -95,116 +124,6 @@ function Test-DocContentEqual {
     )
 
     return [string]::Equals(($Left -replace "`r`n", "`n"), ($Right -replace "`r`n", "`n"), [System.StringComparison]::Ordinal)
-}
-
-function New-DocFrontmatter {
-    <#
-    .SYNOPSIS
-        Builds a Docusaurus frontmatter block.
-    .PARAMETER Title
-        Page title.
-    .PARAMETER Description
-        Page description.
-    .PARAMETER SidebarPosition
-        Stable sidebar position.
-    .PARAMETER MsDate
-        ISO 8601 last-modified date.
-    .PARAMETER Topic
-        Documentation topic type from the docs frontmatter schema enum.
-    .PARAMETER Keywords
-        Content categorization keywords emitted as a YAML block sequence.
-    .PARAMETER Author
-        Author or team responsible for the content.
-    .PARAMETER SidebarLabel
-        Optional sidebar label that replaces the title in the sidebar.
-    .PARAMETER PaginationLabel
-        Optional label for previous and next pagination links.
-    .PARAMETER SidebarAccessibleName
-        Optional accessible name for the sidebar link, emitted as the
-        accessibleName sidebar custom prop.
-    .OUTPUTS
-        [string] The frontmatter block including the delimiting fences.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Title,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Description,
-        [Parameter(Mandatory = $true)][int]$SidebarPosition,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$MsDate,
-        [Parameter(Mandatory = $true)][ValidateSet('overview', 'concept', 'tutorial', 'reference', 'how-to', 'troubleshooting', 'architecture')][string]$Topic,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string[]]$Keywords,
-        [Parameter(Mandatory = $false)][ValidateNotNullOrEmpty()][string]$Author = 'Microsoft',
-        [Parameter(Mandatory = $false)][string]$SidebarLabel,
-        [Parameter(Mandatory = $false)][string]$PaginationLabel,
-        [Parameter(Mandatory = $false)][string]$SidebarAccessibleName
-    )
-
-    $keywordLines = foreach ($keyword in $Keywords) {
-        "  - $(Format-YamlScalar -Value $keyword)"
-    }
-    $labelLines = @(
-        if ($SidebarLabel) { "sidebar_label: $(Format-YamlScalar -Value $SidebarLabel)" }
-        if ($SidebarAccessibleName) {
-            'sidebar_custom_props:'
-            "  accessibleName: $(Format-YamlScalar -Value $SidebarAccessibleName)"
-        }
-        if ($PaginationLabel) { "pagination_label: $(Format-YamlScalar -Value $PaginationLabel)" }
-    )
-
-    return (@(
-            '---'
-            "title: $(Format-YamlScalar -Value $Title)"
-            "description: $(Format-YamlScalar -Value $Description)"
-            "sidebar_position: $SidebarPosition"
-            $labelLines
-            "author: $(Format-YamlScalar -Value $Author)"
-            "ms.date: $MsDate"
-            "ms.topic: $Topic"
-            'keywords:'
-            $keywordLines
-            '---'
-        ) -join "`n")
-}
-
-function Get-AssetDocKeyword {
-    <#
-    .SYNOPSIS
-        Derives the frontmatter keywords for an asset reference page.
-    .DESCRIPTION
-        Combines the asset kind, its owning collection segment, and its artifact
-        key into a deduplicated, order-stable keyword list. The collection segment
-        is the directory immediately under docs/reference/<kindDir>/ and is omitted
-        for assets that sit directly in the kind directory.
-    .PARAMETER Model
-        Page model from New-AssetPageModel.
-    .OUTPUTS
-        [string[]] Deduplicated keyword list.
-    #>
-    [CmdletBinding()]
-    [OutputType([string[]])]
-    param(
-        [Parameter(Mandatory = $true)][PSCustomObject]$Model
-    )
-
-    $candidates = [System.Collections.Generic.List[string]]::new()
-    $candidates.Add($Model.Kind)
-
-    $segments = @(($Model.DocRel -replace '^docs/reference/', '').Split('/'))
-    if ($segments.Count -gt 2) {
-        $candidates.Add($segments[1])
-    }
-
-    $candidates.Add($Model.Key)
-
-    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    $keywords = foreach ($candidate in $candidates) {
-        if (-not [string]::IsNullOrWhiteSpace($candidate) -and $seen.Add($candidate)) {
-            $candidate
-        }
-    }
-
-    return @($keywords)
 }
 
 function Get-AssetDocTemplateSectionBody {
@@ -456,19 +375,12 @@ function New-AssetDocContent {
     .SYNOPSIS
         Builds the full documentation page content for an asset.
     .DESCRIPTION
-        Assembles frontmatter, the refreshed metadata and overview regions, and
-        the human-authored tail. For an existing page the human-authored tail is
-        preserved; for a new page the tail comes from the template. Throws
-        when an existing page is missing its overview markers, so human-authored
-        sections are never discarded (the orchestrator pre-checks and skips such
-        pages before calling this function).
-
-        The ms.date field reflects the last time the generated content changed:
-        it is preserved from the existing page when regeneration produces
-        identical output, and advanced to today whenever the regenerated
-        frontmatter or auto-generated regions differ. New pages are stamped with
-        today's date. Human-only edits do not advance ms.date because the tail is
-        preserved verbatim, so the regenerated output matches the existing page.
+        Assembles the H1 heading, the refreshed metadata and overview regions,
+        and the human-authored tail. Existing pages keep their human-authored
+        sections. New pages use the template. Throws when an existing page is
+        missing its overview markers, so human-authored sections are never
+        discarded (the orchestrator pre-checks and skips such pages before
+        calling this function).
     .PARAMETER Model
         Page model from New-AssetPageModel.
     .PARAMETER RepoRoot
@@ -478,8 +390,6 @@ function New-AssetDocContent {
         function reads an existing page from disk for direct-call compatibility.
     .PARAMETER TemplatePath
         Path to the asset documentation template.
-    .PARAMETER SidebarPosition
-        Stable sidebar position for the page.
     .OUTPUTS
         [string] The complete page content ending with a single newline.
     #>
@@ -489,12 +399,11 @@ function New-AssetDocContent {
         [Parameter(Mandatory = $true)][PSCustomObject]$Model,
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$RepoRoot,
         [Parameter(Mandatory = $false)][AllowNull()][string]$ExistingContent = $null,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath,
-        [Parameter(Mandatory = $true)][int]$SidebarPosition
+        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath
     )
 
     $docFull = Join-Path $RepoRoot $Model.DocRel
-    $today = Get-Date -Format 'yyyy-MM-dd'
+    $existing = $null
 
     if (Test-Path -LiteralPath $docFull) {
         $existing = if ($PSBoundParameters.ContainsKey('ExistingContent')) {
@@ -503,11 +412,6 @@ function New-AssetDocContent {
         else {
             Get-Content -LiteralPath $docFull -Raw
         }
-        $existingFm = Get-AssetFrontmatter -FilePath $docFull
-        $msDate = if ($existingFm.ContainsKey('ms.date') -and $existingFm['ms.date']) {
-            [string]$existingFm['ms.date']
-        }
-        else { $today }
 
         $split = Split-AssetDocByMarkers -Content $existing -Region 'overview'
         if (-not $split.HasMarkers) {
@@ -526,16 +430,7 @@ function New-AssetDocContent {
             }
         }
     }
-    else {
-        $msDate = $today
-    }
 
-    $descriptionMeta = if ([string]::IsNullOrWhiteSpace($Model.Description)) {
-        "Reference documentation for the $($Model.Key) $($Model.Kind)."
-    }
-    else {
-        ($Model.Description -replace '\r?\n', ' ').Trim()
-    }
     $overviewBody = New-AssetOverviewBody -Model $Model
 
     $metadataRegion = New-AssetGeneratedRegion -Region 'metadata' -Body (New-AssetMetadataBlock -Kind $Model.Kind -SourcePath $Model.SourceRel -Invocation $Model.Invocation -Interactive $Model.Interactive)
@@ -552,29 +447,7 @@ function New-AssetDocContent {
         $generatedTail = "`n`n$metadataRegion`n`n$scaffoldSections"
     }
 
-    $frontmatterArgs = @{
-        Title           = $Model.Title
-        Description     = $descriptionMeta
-        SidebarPosition = $SidebarPosition
-        Topic           = 'reference'
-        Keywords        = (Get-AssetDocKeyword -Model $Model)
-    }
-
-    # Assemble with the preserved ms.date first, then advance it to today only
-    # when the regenerated output differs from the existing page. This makes
-    # ms.date track the last time the generated frontmatter or regions changed
-    # rather than the first-scaffold date, while staying idempotent: rebuilding
-    # with an unchanged date reproduces the file byte-for-byte, and preserved
-    # human sections keep the output identical so human-only edits never advance
-    # the date. The comparison ignores line endings so a CRLF checkout does not
-    # register as drift.
-    $content = ((New-DocFrontmatter @frontmatterArgs -MsDate $msDate) + $generatedTail).TrimEnd() + "`n"
-
-    if ($null -ne $existing -and -not (Test-DocContentEqual -Left $content -Right $existing)) {
-        $content = ((New-DocFrontmatter @frontmatterArgs -MsDate $today) + $generatedTail).TrimEnd() + "`n"
-    }
-
-    return $content
+    return ("# $($Model.Title)" + $generatedTail).TrimEnd() + "`n"
 }
 
 function New-KindIndexContent {
@@ -613,8 +486,7 @@ function New-KindIndexContent {
 
     $table = Format-MarkdownTable -Header @('Asset', 'Description') -Rows $rows.ToArray()
     $body = "This page lists the generated reference documentation for HVE Core $KindDir.`n`n" + $table
-    $description = "Reference documentation for HVE Core $KindDir."
-    return (New-IndexContent -Title $title -Description $description -SidebarPosition 0 -RegionBody $body -Keywords @('reference', $KindDir) -ExistingPath (Join-Path $RepoRoot $indexRel))
+    return (New-IndexContent -Title $title -RegionBody $body)
 }
 
 function New-RootIndexContent {
@@ -635,15 +507,14 @@ function New-RootIndexContent {
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$RepoRoot
     )
 
-    $rows = [System.Collections.Generic.List[object]]::new()
+    $bullets = [System.Collections.Generic.List[string]]::new()
     foreach ($group in ($Pages | Group-Object KindDir | Sort-Object Name)) {
         $categoryTitle = (Get-Culture).TextInfo.ToTitleCase($group.Name)
-        $rows.Add(@("[$categoryTitle]($($group.Name)/README.md)", [string]$group.Count))
+        $bullets.Add("* [$categoryTitle]($($group.Name)/README.md)")
     }
 
-    $table = Format-MarkdownTable -Header @('Category', 'Assets') -Rows $rows.ToArray()
-    $body = "This page lists the generated reference documentation, grouped by asset kind.`n`n" + $table
-    return (New-IndexContent -Title 'Reference' -Description 'Generated reference documentation for HVE Core GenAI assets.' -SidebarPosition 0 -RegionBody $body -Keywords @('reference', 'assets') -ExistingPath (Join-Path $RepoRoot 'docs/reference/README.md') -SidebarLabel 'Overview' -PaginationLabel 'Reference' -SidebarAccessibleName 'Overview: Reference')
+    $body = "This page lists the generated reference documentation, grouped by asset kind.`n`n" + ($bullets -join "`n")
+    return (New-IndexContent -Title 'Reference' -RegionBody $body)
 }
 
 function New-IndexContent {
@@ -651,25 +522,9 @@ function New-IndexContent {
     .SYNOPSIS
         Assembles an index page from a generated region body.
     .PARAMETER Title
-        Page title.
-    .PARAMETER Description
-        Page description.
-    .PARAMETER SidebarPosition
-        Stable sidebar position.
+        Page title emitted as H1.
     .PARAMETER RegionBody
         The generated index body placed inside the index region.
-    .PARAMETER Keywords
-        Content categorization keywords for the index page.
-    .PARAMETER ExistingPath
-        Path to an existing index page. Its ms.date is preserved when the
-        regenerated content is identical, and advanced to today when the
-        generated index region or frontmatter changes.
-    .PARAMETER SidebarLabel
-        Optional sidebar label that replaces the title in the sidebar.
-    .PARAMETER PaginationLabel
-        Optional label for previous and next pagination links.
-    .PARAMETER SidebarAccessibleName
-        Optional accessible name for the sidebar link.
     .OUTPUTS
         [string] The index page content ending with a single newline.
     #>
@@ -677,48 +532,11 @@ function New-IndexContent {
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Title,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Description,
-        [Parameter(Mandatory = $true)][int]$SidebarPosition,
-        [Parameter(Mandatory = $true)][string]$RegionBody,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string[]]$Keywords,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$ExistingPath,
-        [Parameter(Mandatory = $false)][string]$SidebarLabel,
-        [Parameter(Mandatory = $false)][string]$PaginationLabel,
-        [Parameter(Mandatory = $false)][string]$SidebarAccessibleName
+        [Parameter(Mandatory = $true)][string]$RegionBody
     )
 
-    $today = Get-Date -Format 'yyyy-MM-dd'
-    $msDate = $today
-    $existing = $null
-    if (Test-Path -LiteralPath $ExistingPath) {
-        $existing = Get-Content -LiteralPath $ExistingPath -Raw
-        $existingFm = Get-AssetFrontmatter -FilePath $ExistingPath
-        if ($existingFm.ContainsKey('ms.date') -and $existingFm['ms.date']) {
-            $msDate = [string]$existingFm['ms.date']
-        }
-    }
-
     $region = New-AssetGeneratedRegion -Region 'index' -Body $RegionBody
-
-    $frontmatterArgs = @{
-        Title                 = $Title
-        Description           = $Description
-        SidebarPosition       = $SidebarPosition
-        Topic                 = 'overview'
-        Keywords              = $Keywords
-        SidebarLabel          = $SidebarLabel
-        PaginationLabel       = $PaginationLabel
-        SidebarAccessibleName = $SidebarAccessibleName
-    }
-
-    # Advance ms.date to today only when the regenerated index differs, so the
-    # date reflects the last content change rather than the first-scaffold date.
-    $content = "$(New-DocFrontmatter @frontmatterArgs -MsDate $msDate)`n`n$region`n"
-    if ($null -ne $existing -and -not (Test-DocContentEqual -Left $content -Right $existing)) {
-        $content = "$(New-DocFrontmatter @frontmatterArgs -MsDate $today)`n`n$region`n"
-    }
-
-    return $content
+    return "# $Title`n`n$region`n"
 }
 
 #endregion Content Builders
@@ -777,13 +595,21 @@ function Invoke-AssetDocsGeneration {
     .SYNOPSIS
         Generates or refreshes all asset documentation and index pages.
     .DESCRIPTION
-        Enumerates documentable assets, assigns stable sidebar positions per
-        sibling folder, and writes each asset page plus the reference index
-        pages via Write-DocIfChanged. Honors -WhatIf for drift reporting.
+        Enumerates documentable assets and writes each asset page plus the
+        reference index pages via Write-DocIfChanged. Honors -WhatIf for drift
+        reporting.
     .PARAMETER RepoRoot
         Repository root directory.
     .PARAMETER TemplatePath
         Path to the asset documentation template.
+    .PARAMETER PruneOrphans
+        Remove unmodified source-orphaned scaffold pages and clean up emptied
+        parent directories beneath docs/reference/. Authored or marker-damaged
+        orphans are preserved in NeedsAttention unless explicitly enumerated in
+        -PruneOrphanPaths.
+    .PARAMETER PruneOrphanPaths
+        Explicit repository-relative paths of orphaned documentation pages
+        approved for removal even when authored or marker-damaged.
     .OUTPUTS
         [PSCustomObject] Summary with Created, Updated, Removed, Unchanged, and
         NeedsAttention path lists.
@@ -792,7 +618,9 @@ function Invoke-AssetDocsGeneration {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$RepoRoot,
-        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath
+        [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TemplatePath,
+        [Parameter(Mandatory = $false)][switch]$PruneOrphans,
+        [Parameter(Mandatory = $false)][string[]]$PruneOrphanPaths = @()
     )
 
     if (-not (Test-Path -LiteralPath $TemplatePath)) {
@@ -818,16 +646,6 @@ function Invoke-AssetDocsGeneration {
     $assets = Get-DocumentableAssets -RepoRoot $RepoRoot
     $pages = @($assets | ForEach-Object { New-AssetPageModel -Asset $_ -RepoRoot $RepoRoot })
 
-    # Assign stable sidebar positions among sibling pages within each folder.
-    $positions = @{}
-    foreach ($group in ($pages | Group-Object Folder)) {
-        $index = 1
-        foreach ($page in ($group.Group | Sort-Object DocRel)) {
-            $positions[$page.DocRel] = $index
-            $index++
-        }
-    }
-
     foreach ($page in $pages) {
         $docFull = Join-Path $RepoRoot $page.DocRel
         $existingContent = if (Test-Path -LiteralPath $docFull) {
@@ -845,7 +663,7 @@ function Invoke-AssetDocsGeneration {
             $needsAttention.Add($page.DocRel)
             continue
         }
-        $content = New-AssetDocContent -Model $page -RepoRoot $RepoRoot -ExistingContent $existingContent -TemplatePath $TemplatePath -SidebarPosition $positions[$page.DocRel]
+        $content = New-AssetDocContent -Model $page -RepoRoot $RepoRoot -ExistingContent $existingContent -TemplatePath $TemplatePath
         $status = Write-DocIfChanged -Path (Join-Path $RepoRoot $page.DocRel) -Content $content
         & $record $status $page.DocRel
     }
@@ -864,6 +682,13 @@ function Invoke-AssetDocsGeneration {
                 Get-TemplateHumanTail -TemplatePath $TemplatePath -Kind $kind -Interactive $interactive
             }
         }) | Sort-Object -Unique
+    $docsRootFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot 'docs/reference'))
+    $explicitPruneSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($candidate in @($PruneOrphanPaths | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+        $normalizedCandidate = (($candidate.Trim()) -replace '\\', '/') -replace '^\./', ''
+        [void]$explicitPruneSet.Add($normalizedCandidate)
+    }
+
     foreach ($orphanRel in (Get-AssetDocPageRelPath -RepoRoot $RepoRoot)) {
         if ($expectedPages.Contains($orphanRel)) {
             continue
@@ -876,15 +701,43 @@ function Invoke-AssetDocsGeneration {
         }
 
         $orphanFull = Join-Path $RepoRoot $orphanRel
-        $orphanContent = Get-Content -LiteralPath $orphanFull -Raw
-        if (-not (Test-AssetDocScaffoldOrphan -Content $orphanContent -CanonicalTails $canonicalTails)) {
-            Write-Warning "Orphaned page $orphanRel contains authored or ambiguous content; preserving it for manual disposition."
-            $needsAttention.Add($orphanRel)
-            continue
+        $isExplicitlyListed = $explicitPruneSet.Contains($orphanRel)
+        if (-not $isExplicitlyListed) {
+            $orphanContent = Get-Content -LiteralPath $orphanFull -Raw
+            if (-not (Test-AssetDocScaffoldOrphan -Content $orphanContent -CanonicalTails $canonicalTails)) {
+                $preservationHint = if ($PruneOrphans) {
+                    ' Pass -PruneOrphanPaths with the exact path to remove it explicitly.'
+                }
+                else {
+                    ''
+                }
+                Write-Warning "Orphaned page $orphanRel contains authored or ambiguous content; preserving it for manual disposition.$preservationHint"
+                $needsAttention.Add($orphanRel)
+                continue
+            }
         }
 
-        if ($PSCmdlet.ShouldProcess($orphanFull, 'Remove orphaned generated asset documentation scaffold')) {
+        $removeAction = if ($isExplicitlyListed) {
+            'Remove explicitly listed orphaned asset documentation page (-PruneOrphanPaths)'
+        }
+        elseif ($PruneOrphans) {
+            'Remove orphaned generated asset documentation scaffold (-PruneOrphans)'
+        }
+        else {
+            'Remove orphaned generated asset documentation scaffold'
+        }
+        if ($PSCmdlet.ShouldProcess($orphanFull, $removeAction)) {
             Remove-Item -LiteralPath $orphanFull -Force
+            if ($PruneOrphans -or $isExplicitlyListed) {
+                $parentDir = Split-Path -Path $orphanFull -Parent
+                while ($parentDir -and ([System.IO.Path]::GetFullPath($parentDir) -ne $docsRootFull) -and (Test-Path -LiteralPath $parentDir -PathType Container)) {
+                    if (@(Get-ChildItem -LiteralPath $parentDir -Force).Count -gt 0) {
+                        break
+                    }
+                    Remove-Item -LiteralPath $parentDir -Force
+                    $parentDir = Split-Path -Path $parentDir -Parent
+                }
+            }
         }
         & $record 'Removed' $orphanRel
     }
@@ -920,7 +773,7 @@ function Invoke-AssetDocsGeneration {
 
 if ($MyInvocation.InvocationName -ne '.') {
     try {
-        $summary = Invoke-AssetDocsGeneration -RepoRoot $RepoRoot -TemplatePath $TemplatePath
+        $summary = Invoke-AssetDocsGeneration -RepoRoot $RepoRoot -TemplatePath $TemplatePath -PruneOrphans:$PruneOrphans -PruneOrphanPaths $PruneOrphanPaths
 
         # The run summary is a report, not a documentation change, so it is always
         # persisted even under -WhatIf (with -WhatIf:$false) so CI can read drift.

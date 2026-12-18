@@ -12,6 +12,9 @@ on:
       - main
     paths:
       - 'docs/**'
+      - '.github/plugin/marketplace.json'
+      - 'plugin.json'
+      - 'plugins/*/plugin.json'
       - '.github/workflows/deploy-docs.yml'
   # Backlog Grooming Publisher and Demo Material Render dispatch this with their
   # run ID after they produce new content; a manual run leaves it empty.
@@ -209,7 +212,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 .github/skills/experimental/hve-demo-material/scripts/artifact_lookup.py find \
+          python3 plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py find \
             --workflow demo-material-render.yml --artifact-prefix demo-material-site-v2 \
             --github-output "${GITHUB_OUTPUT}"
 
@@ -230,14 +233,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 .github/skills/experimental/hve-demo-material/scripts/artifact_lookup.py recover \
+          python3 plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py recover \
             --target demo-material-bundle --github-output "${GITHUB_OUTPUT}"
 
       - name: Stage demo material
         if: ${{ steps.demo.outputs.artifact-id != '' || steps.recovered.outputs.status == 'recovered' }}
         run: |
           set -euo pipefail
-          python3 .github/skills/experimental/hve-demo-material/scripts/artifact_lookup.py validate-site \
+          python3 plugins/planning/skills/presentation-media-production/scripts/demo-material/scripts/artifact_lookup.py validate-site \
             --target demo-material-bundle
           python3 - <<'PY'
           import shutil

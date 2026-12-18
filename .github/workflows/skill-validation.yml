@@ -58,6 +58,11 @@ jobs:
             exit 1
           }
 
+      - name: Setup PowerShell modules
+        uses: $/.github/actions/setup-ps-modules
+        with:
+          modules: PowerShell-Yaml
+
       - name: Run skill validation
         shell: pwsh
         env:

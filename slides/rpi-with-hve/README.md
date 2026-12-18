@@ -1,8 +1,4 @@
----
-title: RPI with HVE Core deck
-description: An interactive presentation on managing context and carrying evidence through the HVE Core RPI workflow.
-ms.date: 2026-09-30
----
+# RPI with HVE Core deck
 
 ## Build and present
 
@@ -33,14 +29,14 @@ content on compact or zoomed viewports and can be toggled at any size.
 
 ## Story and audience
 
-The 18-slide talk is for engineers and takes about 15 to 20 minutes:
+The talk is for engineers and takes about 15 to 20 minutes:
 
 * The context section covers what an agent receives, incomplete tool results,
-  distracting history and an eight-step repo investigation that produces a wrong answer.
+  distracting history and a repo investigation walkthrough that produces a wrong answer.
   GPT-6 Astra and Claude Opus 5.5 provide the current model examples.
 * The RPI section explains what each phase does and records, how to start it,
   when a fresh chat helps and how much input you can retain.
-* A six-step log-retention example follows a partial search through a naming decision,
+* A log-retention walkthrough follows a partial search through a naming decision,
   plan critique, reported completion and a review finding. The closing slides explain
   when RPI is useful and when a direct edit is enough.
 

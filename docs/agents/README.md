@@ -1,107 +1,108 @@
----
-title: Agent Systems Catalog
-description: Overview of all hve-core agent systems with workflow documentation and quick links
-sidebar_position: 1
-sidebar_label: Overview
-sidebar_custom_props:
-  accessibleName: "Overview: Agent Systems Catalog"
-pagination_label: Agent Systems Catalog
-author: Microsoft
-ms.date: 2026-11-06
-ms.topic: overview
-keywords:
-  - github copilot
-  - agents
-  - agent catalog
-estimated_reading_time: 5
----
+# Workflows
 
-hve-core organizes specialized agents into functional groups. Each group combines agents, skills, and instruction files into cohesive workflows for specific engineering tasks.
+Choose a skill for your task and invoke it directly in GitHub Copilot Chat. In VS Code with a plugin installed, skill commands include the plugin prefix, such as `/hve-core:security` or `/hve-trust-and-safety:security`. See the [Skills Reference](../reference/skills/) for flags and modes.
 
-| Group                                     | Agents   | Complexity  | Documentation                                                                                                                  |
-|-------------------------------------------|----------|-------------|--------------------------------------------------------------------------------------------------------------------------------|
-| RPI Orchestration                         | 1        | High        | [RPI Documentation](../rpi/README.md)                                                                                          |
-| [Code Review](#code-review)               | 3        | Medium      | [Code Review](code-review/README.md)                                                                                           |
-| [Backlog Management](#backlog-management) | 2 active | Very High   | [Backlog Management](backlog/README.md)                                                                                        |
-| [Project Planning](#project-planning)     | 9        | Medium-High | [Project Planning](project-planning/README.md)                                                                                 |
-| [Security Planning](#security-planning)   | 3 active | Very High   | [Security Planner](security/README.md), [SSSC Planner](sssc-planning/README.md)                                                |
-| [RAI Planning](#rai-planning)             | 1 active | Very High   | [RAI Planner](rai-planning/README.md)                                                                                          |
-| [Data Science](#data-science)             | 5        | Medium      | Data Science                                                                                                                   |
-| Experimental                              | 2        | Medium      | Experiment Designer                                                                                                            |
-| DevOps Quality                            | 1        | High        | Planned                                                                                                                        |
-| Meta/Engineering                          | 1        | High        | `hve-builder`, [Documentation](https://github.com/microsoft/hve-core/blob/main/.github/agents/hve-core/documentation.agent.md) |
-| Infrastructure                            | 1        | Very High   | Planned                                                                                                                        |
-| [Design Thinking](#design-thinking)       | 2        | High        | Active                                                                                                                         |
+## Route by Task
 
-## RPI Orchestration
+| Task                                | Skill                                                     | Workflow Guides                                                                                                                                                                |
+|-------------------------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Research, plan, implement, review   | [`/rpi`](../reference/skills/rpi)                         | [RPI Workflow](../rpi/)                                                                                                                                                        |
+| Planning and requirements           | [`/requirements`](../reference/skills/requirements)       | [Project Planning](project-planning/), [BRD and PRD Authoring](project-planning/brd-prd-builders)                                                                              |
+| Architecture and diagrams           | [`/architecture`](../reference/skills/architecture)       | [ADR Authoring](project-planning/adr-creation), [Architecture Diagrams](project-planning/arch-diagram-builder)                                                                 |
+| Backlog management and PRD planning | [`/backlog`](../reference/skills/backlog)                 | [Backlog Management](backlog/), [PRD Planning](ado-backlog/prd-planning)                                                                                                       |
+| Git, pull requests, and pipelines   | [`/git-workflow`](../reference/skills/git-workflow)       | [Pull Request Creation](ado-backlog/pr-creation), [Build Monitoring](ado-backlog/build-monitoring)                                                                             |
+| Code review                         | [`/code-review`](../reference/skills/code-review)         | [Code Review](code-review/), [Code Review Canvas](code-review/canvas), [Language Skills](code-review/language-skills)                                                          |
+| Accessibility planning and review   | [`/accessibility`](../reference/skills/accessibility)     | [Accessibility Planner](accessibility/accessibility-planner), [Accessibility Reviewer](accessibility/accessibility-reviewer), [Coverage Matrix](accessibility/coverage-matrix) |
+| Application security                | [`/security`](../reference/skills/security)               | [Security Planning](security/), [Security Plan Entry](project-planning/security-plan-creator)                                                                                  |
+| Supply chain security and VEX       | [`/supply-chain`](../reference/skills/supply-chain)       | [SSSC Planning](sssc-planning/), [Supply Chain Review](security/sssc-reviewer), [VEX Capability](security/vex-capability)                                                      |
+| Responsible AI governance           | [`/responsible-ai`](../reference/skills/responsible-ai)   | [RAI Planning](rai-planning/)                                                                                                                                                  |
+| Privacy engineering                 | [`/privacy`](../reference/skills/privacy)                 | [Privacy Reference](../reference/skills/privacy), [Privacy Control Assessor](../reference/agents/privacy-control-assessor)                                                     |
+| Design Thinking                     | [`/design-thinking`](../reference/skills/design-thinking) | [Design Thinking](../design-thinking/)                                                                                                                                         |
+| Mural collaboration (opt-in)        | [`/mural`](../reference/skills/mural)                     | [Mural Credentials](mural/credentials)                                                                                                                                         |
 
-The Research, Plan, Implement, Review methodology separates complex tasks into specialized phases. RPI Agent coordinates `rpi-research`, `rpi-plan`, `rpi-implement`, and `rpi-review` through durable artifacts. The self-contained `rpi-challenger` skill complements the lifecycle by challenging a confirmed subject through adaptive skeptical questions. See the [RPI Documentation](../rpi/) for the full guide.
+## Planning and Requirements
+
+Invoke `/requirements` (`hve-planning` or `hve-core`) to frame outcome hypotheses, extract requirements from meeting transcripts, author BRDs and PRDs with persisted session state, prepare traceable proposal responses, and build qualitative risk registers.
+
+* [Project Planning](project-planning/): Workflow overview and greenfield sequencing across requirements, architecture, reliability, and security.
+* [BRD and PRD Authoring](project-planning/brd-prd-builders): Lifecycles, session persistence, quality reviews, and the proposal-response workflow.
+
+## Architecture
+
+Invoke `/architecture` (`hve-planning` or `hve-core`) to author ADRs, conduct Well-Architected system reviews, model C4 diagrams, render infrastructure and data-catalog diagrams, define performance SLOs, design ISA-95 networks, and apply OpenTelemetry semantic conventions.
+
+* [ADR Authoring](project-planning/adr-creation): Frame, Decide, and Govern ADR lifecycle with validation and sensitive-content scanning.
+* [Architecture Diagrams](project-planning/arch-diagram-builder): ASCII and Mermaid diagram generation from IaC sources, C4 modeling, and catalog ERDs.
+
+## Backlog and Git Delivery
+
+Invoke `/backlog` (`hve-delivery` or `hve-core`) for read-only work discovery, triage, sprint planning, task planning, PRD hierarchy decomposition, GitHub grooming, and guarded execution across Azure DevOps, GitHub, and Jira. Invoke `/git-workflow` for Git configuration, Conventional Commits, merges and rebases, GitHub and Azure Repos pull requests, Azure Pipelines build inspection, GitLab merge requests and pipelines, and PR XML references.
+
+* [Backlog Management](backlog/): Multi-platform backlog workflows, platform differences, autonomy tiers, dry-run gates, and content sanitization.
+* [PRD Planning](ado-backlog/prd-planning): Read-only PRD hierarchy decomposition with `/backlog mode=decompose` followed by guarded `/backlog mode=execute`.
+* [Pull Request Creation](ado-backlog/pr-creation): Local preparation and gated PR creation via `/git-workflow mode=pr-ado`, `mode=pr-github`, and `mode=gitlab`.
+* [Build Monitoring](ado-backlog/build-monitoring): Read-only Azure Pipelines status, log, and change inspection via `/git-workflow mode=build-ado`.
 
 ## Code Review
 
-Code Review runs through the `code-review` skill, from the `/code-review` command or the Code Review agent. It reviews a pull request, branch comparison, commit, local changes, or selected code against one captured snapshot with the functional, standards, accessibility, security, and readiness perspectives.
-Small reviews run inline, and larger independent work runs as parallel subagents. Depth (basic, standard, or comprehensive) sets how far each perspective traces the change. You get a report you can edit, and posting to a pull request needs your consent. See the [Code Review Documentation](code-review/) for usage guides and skill authoring.
+Invoke `/code-review` (`hve-base` or `hve-core`) to review a pull request, branch comparison, commit, local working tree, or selected code against a single immutable snapshot. Functional review (`functional`, `standards`, `readiness`) runs by default, while non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`) stay unloaded unless explicitly requested. Keep `/code-review` distinct from RPI acceptance review (`/rpi phase=review`).
 
-## Backlog Management
+* [Code Review](code-review/): Targets, modes, depth settings, parallel tasks, verification, and gated PR publishing.
+* [Code Review Canvas](code-review/canvas): Interactive `hve-core-code-review` panel beside chat for navigating areas, diffs, findings, and feedback.
+* [Language Skills](code-review/language-skills): How the standards perspective resolves repository instructions and Workspace-origin skills.
 
-Automates work discovery, triage, sprint planning, task planning, and execution across Azure DevOps, GitHub, and Jira. One set of workflows serves all three: the commands resolve which tracker backs the workspace at runtime, so there is no per-platform variant to choose.
+## Accessibility
 
-`backlog-plan` covers the read-only half and `backlog-execute` covers every tracker mutation, gated by three-tier autonomy, dry-run preview, and content sanitization. The Backlog Manager agent orchestrates both across a longer session, and the Functional Planner agent converts a PRD into a planned hierarchy. See the [Backlog Management Documentation](backlog/README.md) for workflow guides and per-platform differences.
+Invoke `/accessibility` (`hve-trust-and-safety` or `hve-core`) to plan accessibility conformance, run framework reviews across WCAG 2.2, ARIA APG, COGA, Section 508, and EN 301 549, maintain a criterion-surface-method coverage matrix, execute confirmed runtime probes, and verify design-intent records.
 
-### Azure DevOps Delivery Workflows
+* [Accessibility Planner](accessibility/accessibility-planner): Phase-gated planning from discovery through dual-platform backlog handoff.
+* [Accessibility Reviewer](accessibility/accessibility-reviewer): Scoped review pipeline, method adequacy rules, and tier graduation.
+* [Coverage Matrix](accessibility/coverage-matrix): Criterion-by-surface-by-method grid model, runtime harness, and evidence persistence.
 
-Three workflows have no cross-platform equivalent and remain Azure DevOps only:
+## Security
 
-| Workflow              | Documentation                                       |
-|-----------------------|-----------------------------------------------------|
-| Build monitoring      | [Build Monitoring](ado-backlog/build-monitoring.md) |
-| Pull request creation | [Pull Request Creation](ado-backlog/pr-creation.md) |
-| PRD planning          | [PRD Planning](ado-backlog/prd-planning.md)         |
+Invoke `/security` (`hve-trust-and-safety` or `hve-core`) for conversational STRIDE security planning, TM7 threat-model generation, security-plan drift correlation, guard-isolated framework reviews, and GitHub code-scanning alert retrieval.
 
-## Project Planning
+* [Security Planning](security/): Operational buckets, standards mapping, STRIDE threat modeling, backlog generation, and Responsible AI handoff.
+* [Security Plan Entry](project-planning/security-plan-creator): Routing guide from project planning into `/security`.
 
-Specialized agents for project planning activities. Includes builders for Business Requirements Documents, Product Requirements Documents, and Architecture Decision Records, plus meeting analysis, network ISA-95 planning, system architecture review, and UX/UI design.
+## Supply Chain and VEX
 
-Agile story coaching now runs inside the backlog skill's work-item quality reference rather than as a separate agent, and architecture diagrams are delivered through the portable architecture-diagrams skill. See the [Project Planning Agents](project-planning/README.md).
+Invoke `/supply-chain` (`hve-trust-and-safety` or `hve-core`) for phase-gated SSSC planning, OpenSSF Scorecard/SLSA/Sigstore/SBOM posture reviews, and OpenVEX v0.2.0 vulnerability triage.
 
-## Data Science
+* [SSSC Planning](sssc-planning/): Capability inventory, standards mapping, gap analysis, backlog generation, and improvement projections.
+* [Supply Chain Review](security/sssc-reviewer): Evidence-backed posture assessment across audit, diff, and plan modes.
+* [VEX Capability](security/vex-capability): Per-CVE reachability analysis via `CVE Reachability Assessor`, fail-closed status rules, and OpenVEX drafting.
 
-Five agents handle evaluation dataset creation, data specification generation, Jupyter notebook generation, and Streamlit dashboard generation and testing.
+## Responsible AI
 
-## Experimental
+Invoke `/responsible-ai` (`hve-trust-and-safety` or `hve-core`) for NIST AI RMF 1.0 aligned Responsible AI planning, AI STRIDE threat overlays, EU AI Act technical screening, codebase or design reviews, and optional Mural board bootstrapping.
 
-Exploratory agents for emerging workflows. Includes the Experiment Designer for minimum viable experiment (MVE) coaching.
+* [RAI Planning](rai-planning/): Entry modes, phase specifications, guard-isolated risk and threat reviews, and Security-to-RAI handoff.
 
-## DevOps Quality
+## Opt-in Mural Collaboration
 
-Agents focused on deployment reliability and build pipeline analysis.
+Install the opt-in `hve-experimentation` plugin alongside `hve-core` or focused plugins to access `/mural`. Because `/mural` sets `disable-model-invocation: true`, you invoke it explicitly (for example, `/mural` or `/hve-experimentation:mural`) and approve writes before any board mutation runs.
 
-## Meta/Engineering
+* [Mural Credentials](mural/credentials): Backend selection (`auto`, `keyring`, `file`, `env-only`), bootstrap walkthrough, devcontainer recipes, migration, and threat model notes.
 
-The `hve-builder` skill creates, improves, refactors, reviews, and validates prompt-engineering artifacts through independent quality gates. The Documentation agent coordinates documentation audit, drift, authoring, and validation across the repository through its four modes.
+## Additional Skills and Delegated Subagents
 
-## Infrastructure
+Additional consolidated skills live in the [Skills Reference](../reference/skills/), including `/rpi` for end-to-end development lifecycles, `/documentation` for doc audits and drift checks, `/investigation` for incident root-cause analysis, `/data-engineering`, `/data-science`, `/ai-evaluation`, `/ux-design`, `/engagement-reporting`, `/presentation-media-production`, `/hve-builder`, and `/hve-setup`.
 
-Manages cloud infrastructure provisioning and configuration. Handles Bicep and Terraform deployments with validation and drift detection.
+Published agent definitions under `plugins/*/agents/` declare `user-invocable: false` and cannot be invoked directly by users. Owning skills dispatch them for bounded tasks:
 
-## Security Planning
+| Delegated Subagent                                                         | Owning Skills                                                   | Tool Boundary                                                                            |
+|----------------------------------------------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [Security Framework Assessor](../reference/agents/security-assessor)       | `/security`, `/code-review`                                     | Read-only evaluation of one assigned defensive security framework                        |
+| [Security Finding Verifier](../reference/agents/security-verifier)         | `/security`, `/responsible-ai`, `/supply-chain`, `/code-review` | Read-only fresh-context verification of `FAIL` and `PARTIAL` findings                    |
+| [CVE Reachability Assessor](../reference/agents/cve-reachability-assessor) | `/supply-chain`, `/code-review`                                 | Read-only OpenVEX component-presence and call-path reachability analysis (no `web` tool) |
+| [RAI Governance Assessor](../reference/agents/rai-governance-assessor)     | `/responsible-ai`, `/code-review`                               | Read-only technical governance evaluation against one Responsible AI framework           |
+| [Privacy Control Assessor](../reference/agents/privacy-control-assessor)   | `/privacy`, `/code-review`                                      | Read-only data-minimization, retention, consent, and PbD technical control review        |
+| [Investigation Evidence Collector](../reference/agents/evidence-collector) | `/investigation`                                                | Read-only bounded log, telemetry, and diagnostic evidence extraction                     |
+| [Engagement Report Outlook Drafter](../reference/agents/outlook-drafter)   | `/engagement-reporting`                                         | Constrained draft-only boundary creating one approved HTML Outlook draft (never sends)   |
 
-Guides teams through a six-phase security assessment covering system scoping, operational bucketing, standards mapping, security model analysis, impact assessment, and backlog handoff. The security planner agent conducts interactive sessions with structured state tracking and produces dual-platform work items for ADO and GitHub. The security reviewer agent performs automated security analysis of code changes. See the [Security Planner Documentation](security/) for phase details and entry modes.
-
-The **SSSC Planner** guides teams through a structured six-phase supply chain security assessment. It inventories 27 supply chain capabilities, maps against OpenSSF Scorecard, SLSA, Sigstore, and SBOM standards, performs gap analysis with adoption categories, and generates priority-sorted backlog items. Supports four entry modes: capture, from-PRD, from-BRD, and from-security-plan. See [SSSC Planning](sssc-planning/README.md) for details.
-
-## RAI Planning
-
-Guides teams through a six-phase responsible AI assessment planning workflow covering AI system scoping, risk classification, RAI standards mapping, security model analysis, impact assessment, and review with backlog handoff. The RAI planner agent builds on security plan outputs when available and produces dual-platform work items for identified gaps. See the [RAI Planner Documentation](rai-planning/) for phase details and entry modes.
-
-## Design Thinking
-
-The Design Thinking agents provide AI-assisted coaching through a nine-method, three-space framework for human-centered design.
-
-| Agent               | Purpose                                                      |
-|---------------------|--------------------------------------------------------------|
-| `dt-coach`          | Coaches teams through all 9 DT methods with session tracking |
-| `dt-learning-tutor` | Teaches DT curriculum with exercises and assessments         |
+See the [Agents Reference](../reference/agents/) for full subagent metadata and plugin membership.
 
 ---
 

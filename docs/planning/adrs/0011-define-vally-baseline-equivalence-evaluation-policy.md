@@ -3,8 +3,6 @@ id: "0011"
 title: "Define the Vally baseline-equivalence evaluation policy"
 description: "Define launch-based agent invocation, authoritative evidence, report-only comparison calibration, model scope, and trial posture for the baseline-equivalence suite."
 author: "HVE Core Maintainers"
-ms.date: "2026-10-10"
-ms.topic: "reference"
 status: "proposed"
 proposed_date: "2026-08-01"
 accepted_date: null
@@ -55,11 +53,11 @@ success_criteria:
   - metric: "structural-fail-closed"
     target: "zero-trial and data-quality failures report fail at every tier, including the advisory tier"
     measurement_window: "every baseline-equivalence run"
-    source: "scripts/tests/evals/EquivalenceParsing.Tests.ps1"
+    source: "historical EquivalenceParsing Pester suite (retired during repository consolidation)"
   - metric: "contract-version-rejection"
     target: "a consumer reading an unsupported summary major version fails loudly rather than reading absent fields as zeros"
     measurement_window: "every equivalence dispatch"
-    source: "scripts/tests/evals/Invoke-VallyEvals.Tests.ps1"
+    source: "historical Invoke-VallyEvals Pester suite (retired during repository consolidation)"
 decisionMetadata:
   driverToTriggerMap:
     "Auditable verdict": "A single blended verdict could not distinguish an undocumented behavior change from a failed customization guard, so the two gates are reported and evaluated separately."
@@ -202,12 +200,12 @@ The authoritative/report-only separation, fail-closed rules, population reconcil
 ## More Information
 
 * [package.json](../../../package.json) pins the Vally CLI version whose executor timeout and cleanup semantics the suite relies on.
-* [evals/baseline-equivalence/](https://github.com/microsoft/hve-core/tree/main/evals/baseline-equivalence/) holds the stimulus corpus and the paired baseline and customized specs this policy governs; its [README.md](https://github.com/microsoft/hve-core/blob/main/evals/baseline-equivalence/README.md) documents the runtime behavior, the summary field contract, and the pass and fail interpretation rules.
-* [.github/workflows/eval-validation.yml](../../../.github/workflows/eval-validation.yml) owns the outer eval-shard timeout and credentialed calibration dispatch.
-* [scripts/evals/Invoke-BaselineEquivalence.ps1](../../../scripts/evals/Invoke-BaselineEquivalence.ps1) is the single entry point that owns tier validation, model resolution, the pinned judge invocation, and the exit policy in parts 1, 3, and 4.
-* [scripts/evals/lib/EquivalenceParsing.psm1](../../../scripts/evals/lib/EquivalenceParsing.psm1) computes both gates and the verdict described in parts 2 and 4, and reads comparison and guard results.
-* [scripts/evals/lib/EquivalenceEnvironment.psm1](../../../scripts/evals/lib/EquivalenceEnvironment.psm1) materializes the per-agent customized environment and its referenced artifacts.
-* [scripts/evals/Invoke-VallyEvals.ps1](../../../scripts/evals/Invoke-VallyEvals.ps1) dispatches the suite in CI and is the consumer that rejects an unsupported reporting-contract major version.
+* `evals/baseline-equivalence/` (retired during consolidation) held the stimulus corpus and the paired baseline and customized specs this policy governed; its `README.md` documented the runtime behavior, the summary field contract, and the pass and fail interpretation rules.
+* `.github/workflows/eval-validation.yml` (retired during consolidation) owned the outer eval-shard timeout and credentialed calibration dispatch.
+* `scripts/evals/Invoke-BaselineEquivalence.ps1` (retired during consolidation) was the single entry point that owned tier validation, model resolution, the pinned judge invocation, and the exit policy in parts 1, 3, and 4.
+* `scripts/evals/lib/EquivalenceParsing.psm1` (retired during consolidation) computed both gates and the verdict described in parts 2 and 4, and read comparison and guard results.
+* `scripts/evals/lib/EquivalenceEnvironment.psm1` (retired during consolidation) materialized the per-agent customized environment and its referenced artifacts.
+* `scripts/evals/Invoke-VallyEvals.ps1` (retired during consolidation) dispatched the suite in CI and was the consumer that rejected an unsupported reporting-contract major version.
 * ADR 0002 adopted Vally and identified the baseline-equivalence guarantee this policy governs.
 * ADR 0010 corrected PR-time execution semantics; its typed-record parsing rule is extended here to the equivalence results reader, and the tier vocabulary it described as PR and nightly is renamed by part 4 of this decision.
 

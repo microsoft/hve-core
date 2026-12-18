@@ -1,138 +1,116 @@
----
-title: "Stage 6: Implementation"
-description: Build features, write code, and create content with the full suite of AI-assisted development tools
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-10-29
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - implementation
-  - coding
-  - RPI
-  - development
-estimated_reading_time: 8
----
+# Stage 6: Implementation
 
 ## Overview
 
-Implementation has the broadest tooling surface in the project lifecycle. This stage covers coding, content creation, prompt engineering, data analysis, and infrastructure work. The RPI lifecycle keeps Research, Plan, Implement, Review, and Follow-up distinct while providing structured execution guidance for complex tasks.
+Plan the change, research questions the local files cannot answer, implement the approved tasks, and review the diff against the plan with `/rpi`. Use `/code-review` for a standalone review.
 
 ## When You Enter This Stage
 
 You enter Implementation after completing [Stage 5: Sprint Planning](sprint-planning) with assigned work items. You also re-enter this stage from [Stage 7: Review](review) when rework is needed, from [Stage 8: Delivery](delivery) at the start of each new sprint, or from [Stage 9: Operations](operations) for hotfixes.
 
 > [!NOTE]
-> Prerequisites: Sprint planned with assigned work items. Development environment configured from [Stage 1: Setup](setup).
+> Prerequisites: Sprint planned with assigned work items. Development environment configured from [Stage 1: Setup](setup). In VS Code with a plugin installed, add the plugin prefix (such as `/hve-core:rpi` or `/hve-base:rpi`).
 
 ## Available Tools
 
-### Primary Agents
-
-| Tool                               | Type  | How to Invoke                                 | Purpose                                          |
-|------------------------------------|-------|-----------------------------------------------|--------------------------------------------------|
-| RPI Agent                          | Agent | Select **RPI Agent**                          | Coordinate the applicable RPI phase skills       |
-| Data Science and Engineering Coach | Agent | Select **Data Science and Engineering Coach** | Produce notebooks, dashboards, and pipeline code |
-
 ### Auto-Activated Instructions
 
-All coding standard instructions activate automatically based on file type:
+HVE Core includes workflow and governance instructions that activate automatically based on file path. Add your team's language rules in the repository under `.github/instructions/` with `/hve-builder`:
 
-| Instruction   | Activates On              | Purpose                                |
-|---------------|---------------------------|----------------------------------------|
-| csharp        | `**/*.cs`                 | C# coding standards                    |
-| python-script | `**/*.py`                 | Python scripting standards             |
-| bash          | `**/*.sh`                 | Bash script standards                  |
-| bicep         | `**/bicep/**`             | Bicep infrastructure standards         |
-| terraform     | `**/*.tf`                 | Terraform infrastructure standards     |
-| workflows     | `.github/workflows/*.yml` | GitHub Actions workflow standards      |
-| markdown      | `**/*.md`                 | Markdown formatting rules              |
-| writing-style | `**/*.md`                 | Voice and tone conventions             |
-| hve-builder   | AI artifacts              | Prompt engineering authoring standards |
+| Instruction                 | Plugin                 | Activates On                                                             | Purpose                                            |
+|-----------------------------|------------------------|--------------------------------------------------------------------------|----------------------------------------------------|
+| `copilot-tracking`          | `hve-base`             | `.copilot-tracking/{research,plans,changes,reviews,...}/**`              | Tracking workspace file organization               |
+| `copilot-tracking-location` | `hve-base`             | `**/.copilot-tracking/**`                                                | Tracking workspace discovery and location rules    |
+| `hve-builder`               | `hve-base`             | `**/*.prompt.md`, `**/*.agent.md`, `**/*.instructions.md`, `**/SKILL.md` | Customization authoring conventions                |
+| `backlog-guardrails`        | `hve-delivery`         | `**/.copilot-tracking/{workitems,github-issues,jira-issues}/**`          | Guarded mutation and sanitization rules            |
+| `markdown`                  | `hve-delivery`         | `**/*.md`                                                                | Markdown formatting rules                          |
+| `writing-style`             | `hve-delivery`         | `**/*.md`                                                                | Voice and tone conventions                         |
+| `telemetry-overlay`         | `hve-planning`         | Planning, ADR, PRD, DT, review, and changes tracking paths               | OpenTelemetry semantic conventions and foundations |
+| `vex-standards`             | `hve-trust-and-safety` | `**/security/vex/**`, `**/.copilot-tracking/security/vex/**`             | OpenVEX v0.2.0 mutation and status logic           |
 
 ### Skills
 
-| Tool          | How to Invoke                   | Purpose                                                    |
-|---------------|---------------------------------|------------------------------------------------------------|
-| rpi-research  | `/rpi-research`                 | Close a demonstrated evidence gap                          |
-| rpi-plan      | `/rpi-plan`                     | Create a task-centered plan and independent critique       |
-| rpi-implement | `/rpi-implement`                | Execute approved work and record change evidence           |
-| rpi-review    | `/rpi-review`                   | Reconcile implementation evidence and route follow-up      |
-| hve-builder   | Use `hve-builder`               | Author or review prompts, instructions, agents, and skills |
-| video-to-gif  | Use `video-to-gif`              | Convert video to optimized GIFs                            |
-| git-commit    | `/git-commit`                   | Stage and commit changes                                   |
-| git-commit    | `/git-commit mode=message-only` | Generate a commit message for staged changes               |
+| Skill                           | How to Invoke                                 | Purpose                                                                 |
+|---------------------------------|-----------------------------------------------|-------------------------------------------------------------------------|
+| `rpi`                           | `/rpi phase=full`                             | Coordinate the complete resumable RPI lifecycle with optional canvas    |
+| `rpi`                           | `/rpi phase=plan` (optional `phase=critique`) | Plan the change and optionally critique the plan                        |
+| `rpi`                           | `/rpi phase=research`                         | Research questions the local files cannot answer                        |
+| `rpi`                           | `/rpi phase=implement`                        | Implement the approved tasks and record change evidence                 |
+| `rpi`                           | `/rpi phase=review` (optional `phase=refine`) | Review the diff against the plan, with optional refinement              |
+| `data-science`                  | `/data-science mode=analysis` (or `mode=ml`)  | Produce EDA notebooks, dashboards, and ML experiments                   |
+| `data-engineering`              | `/data-engineering mode=dataops`              | Implement Bronze/Silver/Gold pipeline code and DataOps invariants       |
+| `hve-builder`                   | `/hve-builder mode=create` (or `improve`)     | Author or refine instructions, subagents, skills, and conformance tests |
+| `presentation-media-production` | `/presentation-media-production mode=gif`     | Convert video captures to optimized GIFs and demo media                 |
+| `git-workflow`                  | `/git-workflow mode=commit`                   | Stage selected paths and commit with conventional messages              |
 
 ## Role-Specific Guidance
 
-Engineers are the primary users of Implementation, spending the majority of their engagement time here. Tech Leads contribute architecture-sensitive implementations. Data Scientists use notebook and dashboard generators. SREs handle infrastructure code. New Contributors start with guided tasks.
+Engineers write code, tech leads handle architecture, data scientists build notebooks, SREs manage infrastructure, and new contributors start with guided tasks.
 
 * [Engineer Guide](../roles/engineer)
 * [Tech Lead Guide](../roles/tech-lead)
 * [Data Scientist Guide](../roles/data-scientist)
-* [SRE/Operations Guide](../roles/sre-operations)
+* [SRE / Operations Guide](../roles/sre-operations)
 * [New Contributor Guide](../roles/new-contributor)
 
 ## Starter Prompts
 
 ### Full RPI Workflow
 
-Select **RPI Agent**, then enter:
+Invoke `/rpi phase=full` (`/hve-core:rpi phase=full` or `/hve-base:rpi phase=full` in VS Code):
 
 ```text
-Implement the pagination logic for the /api/v2/search endpoint.
-Add cursor-based pagination with a default page size of 50 and a maximum
-of 200 results per request. Follow the existing pagination pattern in
+/rpi phase=full Implement the pagination logic for the /api/v2/search endpoint.
+Add cursor-based pagination with a default page size of 50 and a maximum of 200
+results per request. Follow the existing pagination pattern in
 src/api/handlers/list-resources.py.
 ```
 
-### Step-by-Step RPI Skills
+### Single-Phase RPI Runs
 
-Use the matching phase skills when you want more control over each phase.
+Use single-phase runs when you want Copilot to stop after that step. Plan the change first, and run Research for questions the local files cannot answer:
 
 ```text
-/rpi-research Investigate how the existing list-resources handler in
-src/api/handlers/list-resources.py implements pagination. Identify the
-cursor encoding strategy, default and maximum page sizes, and response
-envelope structure.
+/rpi phase=plan Create an implementation plan for adding cursor-based
+pagination to the /api/v2/search endpoint following the existing pattern in
+src/api/handlers/list-resources.py.
 ```
 
-After research completes, plan the implementation:
+If an external library or unfamiliar subsystem needs deeper investigation first, invoke optional Research:
 
 ```text
-/rpi-plan Create an implementation plan for adding cursor-based pagination
-to the /api/v2/search endpoint following the patterns documented in the
-research output.
+/rpi phase=research Investigate cursor encoding options and pagination envelope
+constraints across src/api/handlers/.
 ```
 
-Execute the plan:
+Execute an approved plan:
 
 ```text
-/rpi-implement Build the webhook delivery system following the task goals,
+/rpi phase=implement Build the webhook delivery system following the task goals,
 targets, dependencies, and acceptance criteria in
 .copilot-tracking/plans/2026-07-13/webhook-delivery-plan.md. Start with P01.
 ```
 
-Select the **Data Science and Engineering Coach** agent and confirm the analysis job:
+Produce data analysis notebooks and dashboards with `/data-science`:
 
 ```text
-Create a data analysis notebook for the Q4 sales transactions dataset in
-data/sales-q4-2025.parquet. Include data quality assessment, revenue trend
-analysis by product category and region, and customer cohort segmentation
-using RFM scoring.
+/data-science mode=analysis Create a data analysis notebook for the Q4 sales
+transactions dataset in data/sales-q4-2025.parquet. Include data quality
+assessment, revenue trend analysis by product category and region, and customer
+cohort segmentation using RFM scoring.
 ```
 
-After implementation, validate the changes:
+After implementation, validate the changes in fresh context:
 
 ```text
-/rpi-review Validate the pagination implementation against the plan.
+/rpi phase=review Validate the pagination implementation against the plan.
 Check cursor encoding, page size limits, response envelope consistency,
 and error handling for invalid cursor values.
 ```
 
 ## Stage Outputs and Next Stage
 
-Implementation produces source code, documentation, notebooks, dashboards, prompt artifacts, and infrastructure definitions. Transition to [Stage 7: Review](review) when implementation is complete. Use `/clear` to reset context before starting the review cycle.
+Implementation produces source code, documentation, notebooks, dashboards, customization artifacts, and infrastructure definitions. Move to [Stage 7: Review](review) when implementation is complete, or run `/code-review` for a standalone review. Use `/clear` before review when earlier chat history no longer helps.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

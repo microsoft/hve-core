@@ -44,43 +44,6 @@ $script:AssetDocStubSentinel = '<!-- asset-docs:stub -->'
 # Text Formatting
 # ---------------------------------------------------------------------------
 
-function Format-YamlScalar {
-    <#
-    .SYNOPSIS
-        Renders a string as a safe YAML scalar for frontmatter.
-
-    .DESCRIPTION
-        Returns the value unquoted when it is safe to do so, otherwise wraps it in
-        double quotes with backslash and double-quote escaping so colons and other
-        YAML-significant characters do not break the frontmatter block.
-
-    .PARAMETER Value
-        The scalar value to render.
-
-    .OUTPUTS
-        [string] A YAML-safe scalar.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyString()]
-        [string]$Value
-    )
-
-    $needsQuote = [string]::IsNullOrEmpty($Value) -or
-        $Value -match '[:#\[\]{}",''|>&*!?@`]' -or
-        $Value -match '^\s' -or
-        $Value -match '\s$'
-
-    if ($needsQuote) {
-        $escaped = $Value -replace '\\', '\\' -replace '"', '\"'
-        return '"' + $escaped + '"'
-    }
-
-    return $Value
-}
-
 function ConvertTo-TableCell {
     <#
     .SYNOPSIS
@@ -259,13 +222,10 @@ function Get-AssetDocsPath {
         Derives the documentation page path for an asset.
 
     .DESCRIPTION
-        Maps a repo-relative .github/<kind>/... asset path to its deterministic
-        docs/reference/<kind>/... documentation page path. The intermediate
-        directory structure is preserved so nested assets such as agent subagents
-        (.github/agents/<package>/subagents/<name>.agent.md) and nested
-        instructions retain their hierarchy under docs/reference/. File-based kinds
-        (agent, prompt, instruction) have their suffix replaced with .md; skills are
-        directory-based, so .md is appended to the skill directory name.
+        Maps a package-scoped asset path to its deterministic
+        docs/reference/<kind>/<name>.md page path. The plugin package segment is
+        removed, leaving a flat reference layout. Legacy .github package paths
+        retain their intermediate hierarchy for synthetic compatibility fixtures.
 
     .PARAMETER Path
         Repo-relative asset path with forward slashes (as produced by
@@ -291,8 +251,8 @@ function Get-AssetDocsPath {
 
     $normalized = $Path -replace '\\', '/'
 
-    if ($normalized -notmatch '^\.github/(?:plugins/[^/]+/)?(agents|prompts|instructions|skills)/(.+)$') {
-        throw "Path is not a documentable .github asset: $Path"
+    if ($normalized -notmatch '^(?:plugins/[^/]+/|\.github/(?:plugins/[^/]+/)?)(agents|prompts|instructions|skills)/(.+)$') {
+        throw "Path is not a documentable asset: $Path"
     }
 
     $kindDir = $Matches[1]
@@ -397,10 +357,10 @@ function Get-AssetInvocation {
         instructions and to prefer an agent's declared display name.
 
     .PARAMETER Path
-        Optional repo-relative source path. When an agent's path lies under a
-        subagents directory the invocation is classified as a delegated subagent.
-        An agent that explicitly sets user-invocable to false elsewhere is
-        classified as a background agent rather than a chat-picker agent.
+        Optional repo-relative source path. Agents under a subagents directory,
+        and non-user-invocable agents in focused plugins, are classified as
+        delegated subagents. A non-user-invocable agent outside a focused plugin
+        is classified as a background agent.
 
     .OUTPUTS
         [hashtable] With Mechanism and Token keys.
@@ -431,7 +391,11 @@ function Get-AssetInvocation {
             else {
                 $Name
             }
-            if ($Path -match '(?:^|[\\/])subagents[\\/]') {
+            $isNonInvocablePluginAgent =
+                $Path -match '^plugins/[^/]+/agents/[^/]+\.agent\.md$' -and
+                $Frontmatter.ContainsKey('user-invocable') -and
+                [string]$Frontmatter['user-invocable'] -ieq 'false'
+            if ($Path -match '(?:^|[\\/])subagents[\\/]' -or $isNonInvocablePluginAgent) {
                 return @{ Mechanism = 'subagent-delegated'; Token = $displayName }
             }
             if ($Frontmatter.ContainsKey('user-invocable') -and
@@ -491,8 +455,8 @@ function Test-AssetInteractive {
         agent binding.
 
     .PARAMETER Path
-        Optional repo-relative source path. Agents under a subagents directory are
-        delegated (non-interactive) and return false.
+        Optional repo-relative source path. Agents under a subagents directory or
+        with user-invocable set to false are non-interactive.
 
     .OUTPUTS
         [bool] True when the asset has an interactive usage flow.
@@ -1092,7 +1056,6 @@ Export-ModuleMember -Function @(
     'ConvertTo-TableCell',
     'Format-AssetInvocation',
     'Format-MarkdownTable',
-    'Format-YamlScalar',
     'Get-AssetDocMarker',
     'Get-AssetDocSectionContract',
     'Get-AssetDocsPath',

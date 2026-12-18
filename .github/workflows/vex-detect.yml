@@ -2,8 +2,8 @@ name: VEX Detection
 
 # Scans project dependencies for vulnerabilities and files a triage issue when
 # untriaged CVEs (or status drift) are found relative to the canonical VEX
-# document at security/vex/hve-core.openvex.json. No AI drafting happens here;
-# this workflow only detects and reports.
+# document at security/vex/hve-core.openvex.json. No AI drafting happens here.
+# This workflow only detects and reports.
 
 on:
   # Re-check the dependency set of a stable release once it is public. The
@@ -74,50 +74,151 @@ jobs:
           osv-scanner scan source --recursive --format json --output /tmp/osv-results.json .
           rc=$?
           set -e
-          # osv-scanner exits 0 when clean and 1 when vulnerabilities are found;
-          # both are expected. A higher exit code is a real scanner error and
-          # must fail the job rather than be masked as "no vulnerabilities".
-          if [[ "${rc}" -gt 1 ]]; then
-            echo "ERROR: osv-scanner failed (exit ${rc})" >&2
+          # osv-scanner exits 0 when clean and 1 when vulnerabilities are found.
+          # A different exit code is a real scanner error and must fail the job.
+          if [[ "${rc}" -ne 0 && "${rc}" -ne 1 ]]; then
+            echo "::error::osv-scanner failed (exit ${rc})" >&2
             exit "${rc}"
           fi
-          if [[ ! -s /tmp/osv-results.json ]]; then
-            echo '{"results":[]}' > /tmp/osv-results.json
+          if [[ ! -f /tmp/osv-results.json || ! -s /tmp/osv-results.json ]]; then
+            echo "::error::osv-scanner exited ${rc} without writing non-empty output to /tmp/osv-results.json" >&2
+            exit 1
           fi
+          echo "exit_code=${rc}" >> "${GITHUB_OUTPUT}"
 
       - name: Diff findings against VEX document
         id: diff
+        env:
+          SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit_code }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json
+          import os
+          import pathlib
+          import sys
 
-          # Statuses that represent a completed triage decision. Any other
-          # status (e.g. affected, under_investigation) is drift that must
-          # resurface, and a missing statement means the vuln is untriaged.
+          # A missing statement is untriaged. A non-terminal status must resurface.
           TERMINAL = {'not_affected', 'fixed'}
 
-          with open('/tmp/osv-results.json', encoding='utf-8') as fh:
-              try:
-                  scan = json.load(fh)
-              except json.JSONDecodeError:
-                  scan = {"results": []}
+          def fail(message):
+              print(f'::error::{message}', file=sys.stderr)
+              sys.exit(1)
 
-          vex_path = 'security/vex/hve-core.openvex.json'
+          def load_json(path, label):
+              if not path.exists():
+                  fail(f'{label} is missing: {path}')
+              if not path.is_file():
+                  fail(f'{label} is not a regular file: {path}')
+              try:
+                  content = path.read_text(encoding='utf-8')
+              except (OSError, UnicodeError) as exc:
+                  fail(f'{label} is not readable: {path}: {exc}')
+              if not content:
+                  fail(f'{label} is empty: {path}')
+              try:
+                  return json.loads(content)
+              except ValueError as exc:
+                  fail(f'{label} is not valid JSON: {path}: {exc}')
+
+          scan_exit_code = os.environ.get('SCAN_EXIT_CODE', '')
+          if scan_exit_code not in {'0', '1'}:
+              fail(f'SCAN_EXIT_CODE must be 0 or 1, got {scan_exit_code!r}')
+
+          scan_path = pathlib.Path(os.environ.get('SCAN_RESULTS_PATH', '/tmp/osv-results.json'))
+          vex_path = pathlib.Path(os.environ.get('VEX_PATH', 'security/vex/hve-core.openvex.json'))
+          issue_body_path = pathlib.Path(os.environ.get('ISSUE_BODY_PATH', '/tmp/vex-issue-body.md'))
+
+          scan = load_json(scan_path, 'osv-scanner output')
+          if not isinstance(scan, dict):
+              fail('osv-scanner output root must be a JSON object')
+          if 'results' not in scan:
+              fail('osv-scanner output must contain a results key')
+          if not isinstance(scan['results'], list):
+              fail('osv-scanner results must be a list')
+
+          raw_vuln_count = 0
+          for result_index, result in enumerate(scan['results']):
+              if not isinstance(result, dict):
+                  fail(f'osv-scanner result {result_index} must be an object')
+              packages = result.get('packages')
+              if not isinstance(packages, list):
+                  fail(f'osv-scanner result {result_index} packages must be a list')
+              for package_index, pkg in enumerate(packages):
+                  if not isinstance(pkg, dict):
+                      fail(
+                          f'osv-scanner result {result_index} package {package_index} '
+                          'must be an object'
+                      )
+                  if 'vulnerabilities' in pkg:
+                      vulns = pkg['vulnerabilities']
+                      if not isinstance(vulns, list):
+                          fail(
+                              f'osv-scanner result {result_index} package {package_index} '
+                              'vulnerabilities must be a list'
+                          )
+                  else:
+                      vulns = []
+                  for vuln_index, vuln in enumerate(vulns):
+                      if not isinstance(vuln, dict):
+                          fail(
+                              f'osv-scanner result {result_index} package {package_index} '
+                              f'vulnerability {vuln_index} must be an object'
+                          )
+                      vuln_id = vuln.get('id')
+                      if not isinstance(vuln_id, str) or not vuln_id.strip():
+                          fail(
+                              f'osv-scanner result {result_index} package {package_index} '
+                              f'vulnerability {vuln_index} id must be a non-empty string'
+                          )
+                      if 'aliases' in vuln and vuln['aliases'] is not None:
+                          aliases = vuln['aliases']
+                          if not isinstance(aliases, list) or any(
+                              not isinstance(alias, str) for alias in aliases
+                          ):
+                              fail(
+                                  f'osv-scanner result {result_index} package {package_index} '
+                                  f'vulnerability {vuln_index} aliases must be a list of strings'
+                              )
+                      raw_vuln_count += 1
+
+          if scan_exit_code == '1' and raw_vuln_count == 0:
+              fail(
+                  'osv-scanner exited 1 indicating vulnerabilities, but parsed output '
+                  'contained zero vulnerability entries'
+              )
+          if scan_exit_code == '0' and raw_vuln_count > 0:
+              fail(
+                  'osv-scanner exited 0 indicating a clean scan, but parsed output '
+                  'contained vulnerability entries'
+              )
+
+          vex = load_json(vex_path, 'VEX document')
+          if not isinstance(vex, dict):
+              fail('VEX document root must be a JSON object')
+          if 'statements' not in vex:
+              fail('VEX document must contain a statements key')
+          if not isinstance(vex['statements'], list):
+              fail('VEX statements must be a list')
+          if any(not isinstance(stmt, dict) for stmt in vex['statements']):
+              fail('every VEX statement must be an object')
+
           known = {}
-          try:
-              with open(vex_path, encoding='utf-8') as fh:
-                  vex = json.load(fh)
-              for stmt in vex.get('statements', []):
-                  vuln = stmt.get('vulnerability', {}) or {}
-                  if isinstance(vuln, str):
-                      vuln = {'name': vuln}
-                  status = stmt.get('status', 'unknown')
-                  ids = [vuln.get('name')] + (vuln.get('aliases') or [])
-                  for vid in ids:
-                      if vid:
-                          known[vid] = status
-          except (FileNotFoundError, json.JSONDecodeError):
-              pass
+          for statement_index, stmt in enumerate(vex['statements']):
+              vuln = stmt.get('vulnerability', {}) or {}
+              if isinstance(vuln, str):
+                  vuln = {'name': vuln}
+              elif not isinstance(vuln, dict):
+                  fail(f'VEX statement {statement_index} vulnerability must be an object or string')
+              aliases = vuln.get('aliases') or []
+              if not isinstance(aliases, list) or any(
+                  not isinstance(alias, str) for alias in aliases
+              ):
+                  fail(f'VEX statement {statement_index} vulnerability aliases must be a list of strings')
+              status = stmt.get('status', 'unknown')
+              ids = [vuln.get('name')] + aliases
+              for vid in ids:
+                  if vid:
+                      known[vid] = status
 
           findings = {}
           for result in scan.get('results', []):
@@ -133,8 +234,8 @@ jobs:
                       aliases = vuln.get('aliases') or []
                       all_ids = [vid] + aliases
                       vex_status = next((known[i] for i in all_ids if i in known), None)
-                      # Suppress only vulns with a terminal VEX status; untriaged
-                      # (no statement) and non-terminal statuses are reported.
+                      # Suppress only vulns with a terminal VEX status. Untriaged
+                      # and non-terminal statuses are reported.
                       if vex_status in TERMINAL:
                           continue
                       sev = max_sev
@@ -145,7 +246,7 @@ jobs:
                                   break
                       pkg_ref = f'{name}@{version}'
                       if vid in findings:
-                          # Same CVE can affect multiple packages; accumulate
+                          # Same CVE can affect multiple packages. Accumulate
                           # the full blast radius instead of overwriting.
                           if pkg_ref not in findings[vid]['packages']:
                               findings[vid]['packages'].append(pkg_ref)
@@ -177,19 +278,19 @@ jobs:
               body_lines.append(
                   f"| {f['id']} | {f['aliases']} | {', '.join(sorted(f['packages']))} | {f['source']} | {f['severity']} | {f['status']} |"
               )
-          body_lines += ['', '_Generated by the VEX Detection workflow (OSV-Scanner). This is detection only; no status has been drafted._']
+          body_lines += ['', '_Generated by the VEX Detection workflow (OSV-Scanner). This is detection only. No status has been drafted._']
 
-          with open('/tmp/vex-issue-body.md', 'w', encoding='utf-8') as fh:
+          with issue_body_path.open('w', encoding='utf-8') as fh:
               fh.write('\n'.join(body_lines) + '\n')
 
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
-              fh.write(f'count={count}\n')
+              fh.write(f'verified=true\ncount={count}\n')
 
           print(f'Untriaged findings: {count}')
           PY
 
       - name: File or update detection issue
-        if: ${{ steps.diff.outputs.count != '' && steps.diff.outputs.count != '0' }}
+        if: ${{ steps.diff.outputs.verified == 'true' && steps.diff.outputs.count != '' && steps.diff.outputs.count != '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_SLUG: ${{ github.repository }}
@@ -221,7 +322,7 @@ jobs:
           fi
 
       - name: Close detection issue when all vulnerabilities are triaged
-        if: ${{ steps.diff.outputs.count == '0' }}
+        if: ${{ steps.diff.outputs.verified == 'true' && steps.diff.outputs.count == '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_SLUG: ${{ github.repository }}
@@ -245,7 +346,7 @@ jobs:
           fi
 
   # Hands a successful default-branch scan to VEX Draft in a separate run.
-  # Release-tag scans only report; drafting follows the default branch.
+  # Release-tag scans only report. Drafting follows the default branch.
   dispatch-draft:
     name: Start VEX drafting
     needs: vex-detect

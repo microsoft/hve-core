@@ -14,7 +14,7 @@ test.describe('Table accessibility regression locks', () => {
     },
     {
       route: '/hve-core/docs/agents/accessibility/accessibility-reviewer/',
-      caption: 'Review modes and the inputs each mode accepts',
+      caption: 'Review scopes and the inputs each scope accepts',
     },
   ] as const;
 
