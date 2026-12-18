@@ -105,14 +105,14 @@ test("live catalog satisfies every offline contract", async () => {
   const result = await validateContractInvariants(evalsDir, repoRoot);
 
   assert.equal(result.valid, true, result.errors.join("\n"));
-  assert.equal(result.summary.modelInvocableSkills, 21);
+  assert.equal(result.summary.modelInvocableSkills, 22);
   assert.equal(result.summary.manualOnlySkills, 5);
   assert.equal(result.summary.isolatedSubagents, 7);
   assert.equal(result.summary.specs, 7);
-  assert.equal(result.summary.catalogContracts, 66);
+  assert.equal(result.summary.catalogContracts, 68);
   assert.equal(result.summary.investigationContracts, 18);
   assert.ok(result.summary.authoredContracts >= 0);
-  assert.equal(result.summary.baselineContracts, 84);
+  assert.equal(result.summary.baselineContracts, 86);
   assert.equal(
     result.summary.totalContracts,
     result.summary.baselineContracts + result.summary.authoredContracts,

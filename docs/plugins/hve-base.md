@@ -1,6 +1,6 @@
 # Base Workflow, Builder, Setup, Code Review, and Canvases
 
-The `hve-base` plugin delivers core planning, review, authoring, and setup workflows along with interactive canvases. Use `/rpi` for a single phase (research, plan, challenge, critique, implement, review, refine, or walkthrough) or a full resumable RPI lifecycle, `/code-review` to review a captured change, `/hve-builder` to author, review, or test an artifact, and `/hve-setup` to install or configure HVE Core.
+The `hve-base` plugin delivers core planning, review, authoring, and setup workflows along with interactive canvases. Use `/rpi` for a single phase (research, plan, challenge, critique, implement, review, refine, or walkthrough) or a full resumable RPI lifecycle, `/code-review` to review a captured change, `/hve-builder` to author, review, or test an artifact, `/hve-setup` to install or configure HVE Core, and `/rpi-tracking-audit` to check where RPI work stands without changing a tracking file.
 
 ## Install
 
@@ -28,7 +28,7 @@ No companion plugin is required to use `hve-base`.
 
 ## Included Components
 
-* Skills: [RPI](../reference/skills/rpi), [Code Review](../reference/skills/code-review), [HVE Builder](../reference/skills/hve-builder), and [HVE Setup](../reference/skills/hve-setup)
+* Skills: [RPI](../reference/skills/rpi), [Code Review](../reference/skills/code-review), [HVE Builder](../reference/skills/hve-builder), [HVE Setup](../reference/skills/hve-setup), and [RPI Tracking Audit](../reference/skills/rpi-tracking-audit)
 * Instructions: `copilot-tracking`, `copilot-tracking-location`, and `hve-builder`
 * Canvases: RPI Workflow (`hve-core-rpi-workflow`), Code Review (`hve-core-code-review`), and Session Log (`hve-core-session-log`)
 

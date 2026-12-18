@@ -37,7 +37,7 @@ const REQUIRED_STIMULUS_TAGS = [
 ];
 const AUTHORED_CONFORMANCE_CATEGORY = "behavior-conformance";
 const AUTHORED_KINDS = new Set(["agent", "instructions", "prompt", "skill"]);
-const EXPECTED_CATALOG_CONTRACTS = 66;
+const EXPECTED_CATALOG_CONTRACTS = 68;
 const EXPECTED_INVESTIGATION_CONTRACTS = 18;
 
 const POSITIVE_OUTCOME_GRADERS = new Set([
@@ -841,16 +841,16 @@ export async function validateContractInvariants(evalsDir, repoRoot) {
     }
   }
 
-  if (inventory.modelInvocableSkills.length !== 21) {
+  if (inventory.modelInvocableSkills.length !== 22) {
     errors.push(
-      `Expected 21 model-invocable skills but found ${inventory.modelInvocableSkills.length}`,
+      `Expected 22 model-invocable skills but found ${inventory.modelInvocableSkills.length}`,
     );
   }
   if (inventory.manualOnlySkills.length !== 5) {
     errors.push(`Expected 5 manual-only skills but found ${inventory.manualOnlySkills.length}`);
   }
-  if (inventory.allSkills.length !== 26) {
-    errors.push(`Expected 26 total skills but found ${inventory.allSkills.length}`);
+  if (inventory.allSkills.length !== 27) {
+    errors.push(`Expected 27 total skills but found ${inventory.allSkills.length}`);
   }
   if (inventory.isolatedSubagents.length !== 7) {
     errors.push(

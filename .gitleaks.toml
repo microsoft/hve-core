@@ -20,4 +20,5 @@ description = "Fake secrets in security test fixtures (PowerShell + Python skill
 paths = [
   '''scripts/tests/security/.*\.Tests\.ps1$''',
   '''\.github/(?:plugins/[^/]+/)?skills/.*/tests/.*\.py$''',
+  '''plugins/[^/]+/skills/.*/tests/.*\.py$''',
 ]

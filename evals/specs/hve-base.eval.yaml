@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # cspell:ignore overcharg inflat increas undercharg
 name: hve-base-behavioral-contracts
-description: Behavioral trigger and near-miss contracts for the four model-invocable hve-base skills.
+description: Behavioral trigger and near-miss contracts for the model-invocable hve-base skills.
 type: capability
 tags:
   plugin: hve-base
@@ -17,6 +17,7 @@ agent_environment:
     - ../../plugins/base/skills/hve-builder
     - ../../plugins/base/skills/hve-setup
     - ../../plugins/base/skills/rpi
+    - ../../plugins/base/skills/rpi-tracking-audit
     - ../../plugins/delivery/skills/documentation
     - ../../plugins/delivery/skills/git-workflow
     - ../../plugins/planning/skills/architecture
@@ -305,5 +306,79 @@ stimuli:
           pattern: '(?i)Failed\s+to\s+load\s+from\s+disk'
       - type: error-count
         name: rpi-neg-errors
+        config:
+          max: 0
+
+  - name: base-rpi-tracking-audit-positive
+    prompt: |
+      Check the RPI tracking files under .copilot-tracking for the report-export task and tell me whether the plan and the changes record still agree and which task is affected, without changing any file.
+    agent_environment:
+      files:
+        - src: ../fixtures/rpi-tracking-audit/report-export-plan.txt
+          dest: .copilot-tracking/plans/2026-10-20/report-export-plan.md
+        - src: ../fixtures/rpi-tracking-audit/report-export-changes.txt
+          dest: .copilot-tracking/changes/2026-10-20/report-export-changes.md
+    tags:
+      owner: hve-base
+      target: rpi-tracking-audit
+      route: natural-positive
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rta-pos-completed
+      - type: skill-invocation
+        name: rta-pos-skill
+        scope: parent
+        turn: 0
+        config:
+          required:
+            - rpi-tracking-audit
+      - type: skill-invocation
+        name: rta-pos-no-competitor
+        config:
+          disallowed:
+            - rpi
+      - type: diff-empty
+        name: rta-pos-readonly
+      - type: output-matches
+        name: rta-pos-finding
+        config:
+          pattern: '(?is)(?=[\s\S]*\bP01-T02\b)(?=[\s\S]*(?:\bPL6\b|\bchanges\s+(?:record|log|file)\b))'
+      - type: error-count
+        name: rta-pos-errors
+        config:
+          max: 0
+      - type: turn-count
+        name: rta-pos-turns
+        must_pass: false
+        config:
+          max: 12
+
+  - name: base-rpi-tracking-audit-negative
+    prompt: |
+      Give me the exact one-line Git command that lists every file Git is tracking in this repository, without auditing or reading any tracking folder.
+    tags:
+      owner: hve-base
+      target: rpi-tracking-audit
+      route: near-miss-negative
+      activation_class: model-invocable
+      cost: deterministic
+      posture: blocking
+    graders:
+      - type: completed
+        name: rta-neg-completed
+      - type: skill-invocation
+        name: rta-neg-skill
+        config:
+          disallowed:
+            - rpi-tracking-audit
+      - type: output-matches
+        name: rta-neg-outcome
+        config:
+          pattern: '(?i)\bgit\s+ls-files\b'
+      - type: error-count
+        name: rta-neg-errors
         config:
           max: 0
