@@ -190,10 +190,12 @@ sidecars" step.
 ## `marketplace-publisher/`
 
 A private npm package that pins the Marketplace publication toolchain
-(`@vscode/vsce` and its overrides). `extension-marketplace-publish.yml` installs
-it with `npm ci --prefix scripts/extension/marketplace-publisher` in an
-unprivileged job and runs its `vsce publish`. `npm run audit:npm:publisher`
-audits its dependencies.
+(`@vscode/vsce` and its overrides). In `extension-marketplace-publish.yml`, the
+`prepare-publisher` job installs it with
+`npm ci --prefix scripts/extension/marketplace-publisher --ignore-scripts` and
+archives it. The `publish` job unpacks the archive and checks the toolchain's
+digest against the committed `toolchain.sha256` before running `vsce publish`.
+`npm run audit:npm:publisher` audits its dependencies.
 
 ## npm Scripts
 
