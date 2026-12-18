@@ -1,131 +1,123 @@
----
-title: Agent Overview
-description: Architecture, state management, and operational details for the SSSC Planner agent
-sidebar_position: 3
-sidebar_label: Agent Overview
-keywords:
-  - sssc planner
-  - agent architecture
-  - state management
-tags:
-  - agents
-  - security
-author: Microsoft
-ms.date: 2026-03-18
-ms.topic: reference
-estimated_reading_time: 7
----
+# Architecture and State Overview
 
-The SSSC Planner is a phase-based conversational agent that produces supply chain security assessments, standards mappings, gap analyses, and backlog handoff artifacts. It inventories capabilities across hve-core and physical-ai-toolchain, maps them to OpenSSF standards, and generates improvement projections.
+The consolidated `/supply-chain` skill (`plugins/trust-and-safety/skills/supply-chain/SKILL.md`) coordinates conversational supply chain planning (`mode=planning`), point-in-time posture reviews (`mode=posture`), and OpenVEX v0.2.0 vulnerability triage (`mode=vex`).
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  subgraph Agent
-    SP["SSSC Planner"]
-    RS["Researcher Subagent"]
+  accTitle: Supply Chain Skill and Subagent Architecture
+  accDescr: The supply-chain skill runs planning inline with persisted state and research lookups, dispatches scoped general-purpose assessors and Security Finding Verifier for posture reviews, and dispatches CVE Reachability Assessor for VEX triage.
+  subgraph Skill ["Consolidated /supply-chain Skill"]
+    SC["/supply-chain<br/>planning, posture, vex"]
+    RR["/rpi phase=research"]
   end
 
-  subgraph State
+  subgraph Guards ["Delegated Subagents (user-invocable: false)"]
+    CRA["CVE Reachability Assessor<br/>(mode=vex)"]
+    SFV["Security Finding Verifier<br/>(mode=posture verification)"]
+  end
+
+  subgraph State ["Planning State & Artifacts"]
     SJ["state.json"]
-    PF["Plan Files"]
+    PF["sssc-plan.md &<br/>Backlog Handoffs"]
   end
 
-  subgraph Instructions
-    I1["sssc-identity"]
-    I2["sssc-assessment"]
-    I3["sssc-standards"]
-    I4["sssc-gap-analysis"]
-    I5["sssc-backlog"]
-    I6["sssc-handoff"]
-  end
-
-  SP -->|"delegates"| RS
-  SP -->|"reads/writes"| SJ
-  SP -->|"generates"| PF
-  SP -->|"follows"| I1 & I2 & I3 & I4 & I5 & I6
+  SC -->|"WAF/CAF lookups"| RR
+  SC -->|"reads and writes"| SJ
+  SC -->|"generates"| PF
+  SC -->|"per-CVE reachability"| CRA
+  SC -->|"optional FAIL/PARTIAL verify"| SFV
 ```
 
-The agent follows six SSSC-specific instruction files, each scoped to a specific phase concern. It also references five shared instruction files from the Security Planning collection (identity, operational-buckets, standards-mapping, backlog-handoff, security-model) for cross-cutting patterns.
+During `mode=planning`, `/supply-chain` loads selective planning references under `references/planning/` (`planner-workflow.md`, `adoption-categories.md`, `priority-derivation.md`, `telemetry-rules.md`), validates session state against `assets/schemas/sssc-state.schema.json`, and scaffolds deliverables from `assets/templates/sssc-plan-template.md`.
+
+During `mode=vex`, `/supply-chain` enriches advisories in the parent session and dispatches the read-only `CVE Reachability Assessor` (`cve-reachability-assessor`) per CVE. During `mode=posture`, it evaluates posture references inline or through scoped `general-purpose` subagents and optionally verifies `FAIL` and `PARTIAL` findings through `Security Finding Verifier` (`security-verifier`, `Domain=supply-chain`). Both published subagents declare `user-invocable: false`.
 
 ## State Management
 
-All state lives in `.copilot-tracking/sssc-plans/{project-slug}/state.json`. The agent follows a six-step protocol on every turn:
+All planning state lives in `.copilot-tracking/sssc-plans/{project-slug}/state.json`. Every planning turn follows the same loop:
 
 | Step      | Action                                                                 |
 |-----------|------------------------------------------------------------------------|
 | READ      | Load the current state file                                            |
 | VALIDATE  | Confirm the state schema is intact and the current phase is consistent |
 | DETERMINE | Decide which phase and step to execute based on state and user input   |
-| EXECUTE   | Perform the phase work (questions, analysis, artifact generation)      |
-| UPDATE    | Modify the in-memory state to reflect completed work                   |
-| WRITE     | Persist the updated state back to the file                             |
+| EXECUTE   | Perform phase work (questions, analysis, artifact generation)          |
+| UPDATE    | Update in-memory state to reflect completed work                       |
+| WRITE     | Persist the updated state back to disk                                 |
 
 ### State Fields
 
-The state file tracks 17 fields across scoping, analysis, and handoff concerns.
+The state file tracks fields across scoping, analysis, handoff, and disclaimer auditability:
 
-| Field                       | Type     | Description                                                |
-|-----------------------------|----------|------------------------------------------------------------|
-| `projectSlug`               | string   | Kebab-case project identifier                              |
-| `ssscPlanFile`              | string   | Path to the main SSSC plan markdown file                   |
-| `currentPhase`              | number   | Current phase (1-6)                                        |
-| `entryMode`                 | string   | `capture`, `from-prd`, `from-brd`, or `from-security-plan` |
-| `scopingComplete`           | boolean  | Whether Phase 1 scoping has been completed                 |
-| `assessmentComplete`        | boolean  | Whether Phase 2 capability inventory is complete           |
-| `standardsMapped`           | boolean  | Whether Phase 3 standards mapping is complete              |
-| `gapAnalysisComplete`       | boolean  | Whether Phase 4 gap analysis is complete                   |
-| `backlogGenerated`          | boolean  | Whether Phase 5 backlog generation is complete             |
-| `handoffGenerated`          | object   | `{ado: boolean, github: boolean}`                          |
-| `context.techStack`         | string[] | Target repository technology stack                         |
-| `context.packageManagers`   | string[] | Package managers in use                                    |
-| `context.ciPlatform`        | string   | CI/CD platform (GitHub Actions, Azure Pipelines, etc.)     |
-| `context.releaseStrategy`   | string   | Release strategy (tags, branches, etc.)                    |
-| `context.complianceTargets` | string[] | Compliance frameworks being targeted                       |
-| `referencesProcessed`       | string[] | Paths to PRD/BRD/security-plan artifacts consumed          |
-| `nextActions`               | string[] | Pending actions for the current or next phase              |
-| `userPreferences`           | object   | Autonomy preference: `full`, `partial`, or `manual`        |
-| `ssscEnabled`               | boolean  | Whether SSSC planning is active                            |
-| `securityPlannerLink`       | string   | Path to the upstream Security Planner state file           |
-| `raiPlannerLink`            | string   | Path to an associated RAI Planner state file               |
+| Field                       | Type     | Description                                                                                                                         |
+|-----------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `projectSlug`               | string   | Kebab-case project identifier                                                                                                       |
+| `ssscPlanFile`              | string   | Path to the main SSSC plan Markdown file                                                                                            |
+| `currentPhase`              | number   | Current phase (`1` to `6`)                                                                                                          |
+| `entryMode`                 | string   | `capture`, `from-prd`, `from-brd`, or `from-security-plan`                                                                          |
+| `phaseGates`                | object   | Per-phase gate status, with Phases 1, 4, and 6 as hard gates and Phases 2, 3, and 5 as summary-and-advance                          |
+| `scopingComplete`           | boolean  | Whether Phase 1 scoping is complete                                                                                                 |
+| `assessmentComplete`        | boolean  | Whether Phase 2 capability inventory is complete                                                                                    |
+| `standardsMapped`           | boolean  | Whether Phase 3 standards mapping is complete                                                                                       |
+| `gapAnalysisComplete`       | boolean  | Whether Phase 4 gap analysis is complete                                                                                            |
+| `backlogGenerated`          | boolean  | Whether Phase 5 backlog generation is complete                                                                                      |
+| `handoffGenerated`          | object   | `{ado: boolean, github: boolean}`                                                                                                   |
+| `context.techStack`         | string[] | Target repository technology stack                                                                                                  |
+| `context.packageManagers`   | string[] | Package managers in use                                                                                                             |
+| `context.ciPlatform`        | string   | CI/CD platform (GitHub Actions, Azure Pipelines, and others)                                                                        |
+| `context.releaseStrategy`   | string   | Release strategy (tags, branches, automated releases)                                                                               |
+| `context.complianceTargets` | string[] | Compliance frameworks targeted                                                                                                      |
+| `referencesProcessed`       | object[] | Reference entries (`filePath`, `type`, `sourceDescription`, `processedInPhase`, `status`) for consumed artifacts                    |
+| `nextActions`               | string[] | Pending actions for the current or next phase                                                                                       |
+| `userPreferences`           | object   | Autonomy tier (`guided`, `partial`, or `full`), output detail level, target system, audience profile, and optional artifact toggles |
+| `ssscEnabled`               | boolean  | Whether SSSC planning is active                                                                                                     |
+| `signingRequested`          | boolean  | Whether the user opted into Sigstore signing of session artifacts                                                                   |
+| `signingManifestPath`       | string   | Path to the signing manifest produced after Phase 6                                                                                 |
+| `disclaimerShownAt`         | string   | ISO 8601 timestamp when the full CAUTION disclaimer was shown                                                                       |
+| `noticeLog`                 | object[] | Audit log of disclaimers, framework attributions, and review reminders                                                              |
+| `securityPlannerLink`       | string   | Path to the upstream Security Planner state file                                                                                    |
+| `raiPlannerLink`            | string   | Path to an associated Responsible AI state file                                                                                     |
 
 ## Interaction Model
 
-The agent follows strict question rules during each phase:
-
-| Guardrail                             | Description                                                                                        |
-|---------------------------------------|----------------------------------------------------------------------------------------------------|
-| 3-5 questions per turn                | Enough to make progress without overwhelming the user                                              |
-| Emoji checklists                      | Questions use ❓ for pending, ✅ for answered, and ❌ for blocked items                               |
-| No phase advance without confirmation | The agent summarizes phase findings and asks for explicit approval before moving to the next phase |
+| Guardrail                        | Description                                                                                    |
+|----------------------------------|------------------------------------------------------------------------------------------------|
+| 3 to 5 questions per turn        | Moves scoping forward without overloading a single turn                                        |
+| Status checklists                | Tracks pending (❓), answered (✅), and blocked (❌) questions                                 |
+| Explicit phase-gate confirmation | Summarizes completed phase findings and asks for confirmation before advancing past hard gates |
 
 ## Session Resume
 
-When a conversation resumes from a prior session, the agent follows a four-step recovery protocol:
+When resuming an existing SSSC plan:
 
-1. Read the state file from `.copilot-tracking/sssc-plans/{project-slug}/`.
-2. Validate that the state schema matches the expected version.
-3. Present a summary of completed phases and pending work.
-4. Continue from the current phase without re-asking answered questions.
+1. Read `state.json` from `.copilot-tracking/sssc-plans/{project-slug}/`.
+2. Display the verbatim SSSC Planning CAUTION disclaimer when `disclaimerShownAt` is missing and record the timestamp.
+3. Present current phase progress and checklist status.
+4. Summarize completed work and remaining actions.
+5. Continue from the active incomplete action.
 
-A five-step post-summarization recovery handles cases where conversation context was compacted by the chat system.
+After chat compaction, the workflow reads existing assessment, standards mapping, gap analysis, and backlog artifacts before rebuilding active questions.
 
 ## Operational Constraints
 
-* All generated files are placed under `.copilot-tracking/sssc-plans/{project-slug}/`.
-* The agent never modifies source code or files outside its tracking directory.
-* The Researcher Subagent is dispatched for WAF/CAF runtime lookups when cloud-hosted components are in scope.
-* Cross-agent links (`securityPlannerLink`, `raiPlannerLink`) are populated but the agent does not force handoff to other agents.
+* Generated planning files stay under `.copilot-tracking/sssc-plans/{project-slug}/` (with backlog handoffs written to `.copilot-tracking/workitems/` and `.copilot-tracking/github-issues/`).
+* Planning never modifies application source code or checks human-review checkboxes (`- [ ]`).
+* `/rpi phase=research` handles WAF and CAF runtime lookups when cloud-hosted components are in scope.
+* Cross-workflow references (`securityPlannerLink`, `raiPlannerLink`) link related plans without automatically dispatching another workflow.
 
 ## Related Files
 
-| File type    | Location                                                 |
-|--------------|----------------------------------------------------------|
-| Agent        | `.github/agents/security/sssc-planner.agent.md`          |
-| Prompts      | `.github/prompts/security/sssc-*.prompt.md`              |
-| Instructions | `.github/instructions/security/`                         |
-| State        | `.copilot-tracking/sssc-plans/{project-slug}/state.json` |
+| File type    | Location                                                                                                                                                |
+|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Skill        | [`/supply-chain` reference](../../reference/skills/supply-chain) (`plugins/trust-and-safety/skills/supply-chain/SKILL.md`)                              |
+| Subagents    | [CVE Reachability Assessor](../../reference/agents/cve-reachability-assessor) and [Security Finding Verifier](../../reference/agents/security-verifier) |
+| Instructions | `plugins/trust-and-safety/instructions/vex-standards.instructions.md`                                                                                   |
+| References   | `plugins/trust-and-safety/skills/supply-chain/references/` (`planning/`, `posture/`, `vex/`)                                                            |
+| State        | `.copilot-tracking/sssc-plans/{project-slug}/state.json`                                                                                                |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -1,24 +1,33 @@
----
-title: Testing Architecture
-description: PowerShell Pester test infrastructure and conventions
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-01-22
-ms.topic: concept
----
+# Testing Architecture
 
-## Overview
+HVE Core verifies code, documentation, plugin manifests, and skills with modular linters and language-specific test runners.
 
-HVE Core uses Pester 5.x for PowerShell testing with a mirror directory structure that maps production scripts to their corresponding test files. The test infrastructure supports isolated unit testing through mock utilities and enforces an 80% code coverage threshold.
+## Modular Validation Layers
 
-## Directory Structure
+Run the smallest suite that tests the behavior you changed:
+
+| Layer                 | Primary Commands                                                                                                                            | Scope                                                                    |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| Static & schema lint  | `npm run lint:md`, `npm run lint:tables`, `npm run lint:frontmatter`, `npm run lint:ps`, `npm run lint:py`, `npm run lint:ts`               | Markdown, tables, typed frontmatter/footers, PowerShell, Python, TS      |
+| Plugin & skill checks | `npm run plugin:validate`, `npm run validate:skills`, `npm run lint:artifact-portability`, `npm run lint:asset-docs`                        | Manifest sync, hook schema, skill layout, portability, asset docs        |
+| Node.js suites        | `npm run test:extensions`, `npm run test:code-review`, `npm run test:setup-local-dev`, `npm run test:slides`, `npm run test:a11y:contracts` | Canvas extensions, skills, local-plugin CLI, slide decks, a11y contracts |
+| Python suites         | `npm run test:py`                                                                                                                           | pytest and Atheris polyglot fuzz harnesses across Python skills          |
+| Eval contracts        | `npm --prefix evals run lint:eval-specs`, `npm --prefix evals run test:eval-contracts`                                                      | Offline Vally `0.23.0` spec lint and deterministic contract tests        |
+| Docs site checks      | `npm run validate:docs`, `npm run docs:build`                                                                                               | Docusaurus a11y lint, label registry, typecheck, Jest tests, site build  |
+| PowerShell Pester     | `npm run test:ps -- -TestPath <dir>`                                                                                                        | Targeted or full Pester 6.x unit and integration tests                   |
+
+Always run PowerShell tests through `npm run test:ps` rather than raw `Invoke-Pester`, and inspect `logs/pester-summary.json` and `logs/pester-failures.json` afterward. See [Validation Commands and CI-Owned Lanes](../contributing/validation) for CI-owned lanes and package-root setup.
+
+## PowerShell Pester Internals
+
+HVE Core uses Pester 6.x for PowerShell testing with a mirror directory structure that maps production scripts to their corresponding test files. The test infrastructure supports isolated unit testing through mock utilities and enforces an 80% code coverage threshold.
+
+### Directory Structure
 
 Test files follow a mirror pattern where each script directory has a corresponding `tests/` subdirectory:
 
 ```text
 scripts/
-├── collections/
-│   └── *.ps1
 ├── extension/
 │   ├── Package-Extension.ps1
 │   └── Prepare-Extension.ps1
@@ -31,7 +40,6 @@ scripts/
 ├── security/
 │   └── *.ps1
 └── tests/
-    ├── collections/
     ├── extension/
     ├── lib/
     ├── linting/
@@ -45,7 +53,7 @@ scripts/
 
 Test files use the `.Tests.ps1` suffix convention, enabling automatic discovery by Pester.
 
-## Pester Configuration
+### Pester Configuration
 
 The configuration file at [scripts/tests/pester.config.ps1](https://github.com/microsoft/hve-core/blob/main/scripts/tests/pester.config.ps1) defines test execution behavior:
 
@@ -56,7 +64,7 @@ $configuration.Filter.ExcludeTag = @('Integration', 'Slow')
 $configuration.CodeCoverage.CoveragePercentTarget = 80
 ```
 
-### Coverage Configuration
+#### Coverage Configuration
 
 Code coverage analyzes scripts in production directories while excluding test files:
 
@@ -67,14 +75,25 @@ Code coverage analyzes scripts in production directories while excluding test fi
 | Output path       | `logs/coverage.xml` |
 | Excluded patterns | `*.Tests.ps1`       |
 
-Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, `collections/`, and `tests/`.
+Coverage directories include `linting/`, `security/`, `lib/`, `extension/`, `plugins/`, and `tests/`, plus skill scripts under `.github/skills/` and `plugins/*/skills/` (resolved separately further down in the config).
 
-### Test Output
+When code coverage is enabled, the
+[pester-tests.yml](https://github.com/microsoft/hve-core/blob/main/.github/workflows/pester-tests.yml)
+workflow enforces the coverage target through its **Coverage Threshold Check**
+step, reading `CoveragePercent` and `CoverageTarget` from
+`logs/pester-summary.json` written by
+[Invoke-PesterTests.ps1](https://github.com/microsoft/hve-core/blob/main/scripts/tests/Invoke-PesterTests.ps1).
+The integration job uploads coverage under the same `pester` flag so Codecov
+merges unit and integration coverage.
 
-| Output Type     | Format   | Path                      |
-|-----------------|----------|---------------------------|
-| Test results    | NUnitXml | `logs/pester-results.xml` |
-| Coverage report | JaCoCo   | `logs/coverage.xml`       |
+#### Test Output
+
+| Output Type     | Format   | Path                        |
+|-----------------|----------|-----------------------------|
+| Summary         | JSON     | `logs/pester-summary.json`  |
+| Failures        | JSON     | `logs/pester-failures.json` |
+| Test results    | NUnitXml | `logs/pester-results.xml`   |
+| Coverage report | JaCoCo   | `logs/coverage.xml`         |
 
 ## Test Utilities
 
@@ -122,8 +141,6 @@ The [GitMocks.psm1](https://github.com/microsoft/hve-core/blob/main/scripts/test
 
 ### Environment Save/Restore Pattern
 
-Tests that modify environment variables follow this pattern:
-
 ```powershell
 BeforeAll {
     Import-Module "$PSScriptRoot/../Mocks/GitMocks.psm1" -Force
@@ -142,53 +159,32 @@ AfterEach {
 
 ## Running Tests
 
-### npm Scripts
+### Targeted and Full npm Runners
 
-| Command           | Description          |
-|-------------------|----------------------|
-| `npm run test:ps` | Run all Pester tests |
-
-### Direct Pester Invocation
-
-Run tests with default configuration:
-
-```powershell
-Invoke-Pester -Configuration (& ./scripts/tests/pester.config.ps1)
-```
-
-Run tests with code coverage:
-
-```powershell
-Invoke-Pester -Configuration (& ./scripts/tests/pester.config.ps1 -CodeCoverage)
-```
-
-Run tests in CI mode with exit codes and NUnit output:
-
-```powershell
-Invoke-Pester -Configuration (& ./scripts/tests/pester.config.ps1 -CI -CodeCoverage)
-```
-
-Run a specific test file:
-
-```powershell
-Invoke-Pester -Path ./scripts/tests/linting/Invoke-PSScriptAnalyzer.Tests.ps1
-```
+| Command                              | Description                                                        |
+|--------------------------------------|--------------------------------------------------------------------|
+| `npm run test:ps -- -TestPath <dir>` | Run targeted PowerShell Pester tests                               |
+| `npm run test:ps`                    | Run full PowerShell Pester test suite                              |
+| `npm run test:py`                    | Run Python skill tests via pytest                                  |
+| `npm run test:extensions`            | Run Node tests for Copilot extensions and canvases                 |
+| `npm run test:code-review`           | Run Node tests for `code-review` skill and canvas                  |
+| `npm run test:setup-local-dev`       | Run Node tests for `scripts/plugins/local-plugin.mjs`              |
+| `npm run test:slides`                | Run Node tests for `presentation-media-production` slide utilities |
+| `npm run test:a11y:contracts`        | Run Node contract tests for the `accessibility` runtime runner     |
 
 ### Test Utility Scripts
 
-Two wrapper scripts in `scripts/tests/` streamline test execution:
-
-* `Invoke-PesterTests.ps1` orchestrates full test runs with configuration loading, code coverage, CI output formatting, and result file generation. The `npm run test:ps` command calls this script.
-* `Get-ChangedTestFiles.ps1` identifies test files affected by recent changes, enabling targeted test runs during development or in pull request workflows.
+* `Invoke-PesterTests.ps1` orchestrates Pester runs with configuration loading, code coverage, CI formatting, and structured JSON output (`logs/pester-summary.json`, `logs/pester-failures.json`). `npm run test:ps` invokes this script.
+* `Get-ChangedTestFiles.ps1` identifies Pester test files affected by recent changes.
 
 See [scripts/tests/README.md](https://github.com/microsoft/hve-core/blob/main/scripts/tests/README.md) for parameters and usage details.
 
 ## Skills Testing
 
-Skill scripts use a co-located test pattern instead of the mirror directory structure used by `scripts/`. Each skill contains its own `tests/` subdirectory:
+Skill scripts use a co-located test pattern inside `plugins/<pkg>/skills/<skill-name>/tests/` (or `.github/skills/<skill-name>/tests/` for repo-only skills):
 
 ```text
-.github/skills/<skill-name>/
+plugins/<pkg>/skills/<skill-name>/
 ├── scripts/
 │   ├── convert.ps1
 │   └── convert.sh
@@ -196,21 +192,9 @@ Skill scripts use a co-located test pattern instead of the mirror directory stru
     └── convert.Tests.ps1
 ```
 
-### Coverage Integration
+`scripts/tests/pester.config.ps1` scans `.github/skills` and `plugins/*/skills` from the repository root for coverage analysis. `Package-Extension.ps1` excludes co-located `tests/` directories from the VSIX extension package automatically.
 
-The Pester configuration at `scripts/tests/pester.config.ps1` resolves skill scripts from the repository root for code coverage analysis. When you include a skill `tests/` directory in an `Invoke-Pester -Path` argument or test run configuration, Pester discovers the skill test files through the `.Tests.ps1` naming convention.
-
-Coverage path resolution for skills uses the repository root rather than `$scriptRoot` (which points to `scripts/`):
-
-```powershell
-$repoRoot = Split-Path $scriptRoot -Parent
-$skillScripts = Get-ChildItem -Path (Join-Path $repoRoot '.github/skills') `
-    -Include '*.ps1', '*.psm1' -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -notmatch '\.Tests\.ps1$' }
-```
-
-### Packaging Exclusion
-
-Co-located `tests/` directories are excluded from the VSIX extension package by `Package-Extension.ps1`. After copying a skill directory, the packaging script removes any `tests/` subdirectories from the destination.
-
-🤖 *Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

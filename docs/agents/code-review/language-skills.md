@@ -1,156 +1,102 @@
----
-title: Language Skills
-description: Built-in language skills for the Code Review Standards agent and how to author enterprise-specific standards overlays
-sidebar_position: 2
-sidebar_label: Language Skills
-keywords:
-  - skills
-  - language skills
-  - python
-  - coding standards
-  - enterprise
-  - custom skills
-tags:
-  - agents
-  - code-review
-  - skills
-  - coding-standards
-author: Microsoft
-ms.date: 2026-04-06
-ms.topic: how-to
-estimated_reading_time: 8
----
+# Language Skills
 
-The Code Review Standards agent enforces coding conventions through skills, not hardcoded rules. Each skill is a self-contained `SKILL.md` file with a checklist that the agent loads at review time based on the languages present in the diff. This design means you can add, replace, or overlay standards for any language without modifying the agent.
+The standards perspective of [Code Review](./) checks a change against your project's own conventions. Its criteria come from the repository instructions that apply to changed files and from skills matching the changed languages, frameworks, or file types. Each finding cites the instruction or skill behind it so you can trace every remark back to its rule. To extend coverage, add an instruction file or a Workspace-origin skill while keeping the `/code-review` workflow unchanged.
 
-## How Skill Loading Works
-
-The skill loading path depends on whether the Standards agent is running standalone or under the Code Review Full orchestrator.
-
-### Orchestrated Mode (via Code Review Full)
-
-When the orchestrator dispatches the Standards agent, it provides a `diff-state.json` containing the file extensions from the diff. The Standards agent uses those extensions to discover and load skills itself.
+## How the Standards Perspective Selects Criteria
 
 ```mermaid
 flowchart LR
-  A["Orchestrator:<br/>write diff-state.json"] --> B["Standards agent:<br/>read extensions"]
-  B --> C["Search skills/<br/>coding-standards/"]
-  C --> D["Load matched skills"]
-  D --> E["Apply checklists"]
-  E --> F["Write JSON findings"]
+  accTitle: Standards criteria selection
+  accDescr: The standards perspective reads its assigned changes, gathers applicable repository instructions and matching skills with their origins, resolves duplicate skill names and conflicts, applies the criteria, and writes a result that records each criterion's source.
+  A["Assigned files<br/>and hunks"] --> B["Applicable repository<br/>instructions"]
+  A --> C["Skills matching language,<br/>framework, or file type"]
+  C --> D["Resolve duplicate<br/>names by origin"]
+  B --> E["Apply criteria with<br/>instruction precedence"]
+  D --> E
+  E --> F["Result with findings<br/>and provenance"]
 ```
 
-1. The orchestrator extracts file extensions from the diff during Step 1 and writes them to the `extensions` array in `diff-state.json`.
-2. The Standards agent reads `diff-state.json`, extracts the extensions, and searches `skills/coding-standards/` for matching `SKILL.md` files.
-3. It loads up to 8 matching skills and applies each skill's checklist to the diff.
-4. It writes structured JSON findings for the orchestrator to merge.
+1. Code Review assigns the standards perspective a set of areas, files, and hunks from the captured snapshot.
+2. The perspective reads repository instructions whose scope covers the changed files.
+3. It selects available skills by changed language, framework, or literal file type using each skill's `name` and `description`.
+4. It keeps each source's name, location or origin label, applicable scope, and criterion together rather than inferring provenance from prose.
+5. It resolves same-named skills by origin, applies instruction precedence, and records any unresolved conflict with both sources.
+6. It reviews assigned changes against selected criteria and local patterns, writing findings that cite exact instruction or skill names and listing every criteria source used under observations.
 
-Skill discovery is owned entirely by the Standards agent. The orchestrator supplies the extensions; the Standards agent decides which skills to load.
+There is no fixed cap on loaded skills. A multi-language change can load matching skills for each language in scope.
 
-### Standalone Mode
+### Skill Origins
 
-When invoked directly (without an orchestrator), the agent uses a two-layer approach: a built-in catalog for known skills and a scoped search for consumer-authored skills.
+The perspective tracks each skill's origin through selection:
 
-```mermaid
-flowchart LR
-  A["Compute diff"] --> B["Extract file\nextensions"]
-  B --> C["Look up built-in\nskills from catalog"]
-  C --> D["Search .github/skills/\nfor consumer skills"]
-  D --> E["Load up to 8\nmatched skills"]
-  E --> F["Apply checklist\nto diff"]
-  F --> G["Produce findings\nciting skill by name"]
-```
+| Origin    | What it represents                                          |
+|-----------|-------------------------------------------------------------|
+| Workspace | Skills authored in the repository or workspace under review |
+| User      | Skills from the user's profile when exposed by the host     |
+| Bundled   | Skills packaged with an installed plugin or extension       |
+| Unknown   | A skill with no identifiable source label                   |
 
-In standalone mode:
+Origin comes from each skill's source label or location. Author repository skills so they present as Workspace origin, which takes precedence over User and Bundled copies with the same name.
 
-1. The agent extracts unique file extensions from the diff's changed-file list.
-2. It normalizes each extension to language tokens (for example, `.py` to `python`, `.cs` to `csharp`, `.sh` to `bash`) and searches `skills/coding-standards/` for `SKILL.md` files whose `name` or `description` matches those tokens. Literal extension matches also count.
-3. It selects up to 8 matching skills, preferring those whose domain appears most frequently in the changed files.
-4. It loads the full `SKILL.md` body for each selected skill and applies its checklist to the diff.
-5. Every finding traces back to the skill that surfaced it, cited by the skill's exact `name` from frontmatter.
+### Duplicates and Conflicts
 
-> [!NOTE]
-> Both orchestrated and standalone modes use the same skill discovery logic inside the Standards agent. The only difference is the input source: in orchestrated mode, extensions come from `diff-state.json`; in standalone mode, the agent extracts them from the diff itself. Discovery normalizes file extensions to language tokens before matching against skill metadata.
+| Case                 | Behavior                                                                                                                                                                  |
+|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Distinct skill names | Every matching skill loads, and findings cite the exact skill name                                                                                                        |
+| Same skill name      | Workspace shadows User, which shadows Bundled. When origin is unknown, one copy loads and discloses ambiguity. Same-named bodies are never combined                       |
+| Conflicting criteria | Instruction precedence decides. An unresolved conflict is recorded with both sources, and a material conflict stops the perspective as blocked for Code Review to resolve |
 
-## Built-in Skills
+### Boundaries
 
-The `coding-standards` collection ships with one language skill. Additional language skills follow the same pattern and can be contributed to the repository or authored independently.
+| Situation                                 | How the standards perspective handles it                                                         |
+|-------------------------------------------|--------------------------------------------------------------------------------------------------|
+| A functional defect                       | Left to the functional perspective                                                               |
+| Acceptance-criteria coverage              | Left to the perspective Code Review assigns as owner                                             |
+| A departure that reflects preference only | Not reported because findings must explain concrete consequences                                 |
+| No applicable instructions or skills      | Recorded as unavailable standards evidence rather than a standards pass                          |
+| Production telemetry emitters             | Reviewed against `/architecture` (`mode=telemetry`) semantic conventions without inventing names |
 
-### python-foundational
+## Built-In Workflow Instructions and Repository Standards
 
-| Field        | Value                                                  |
-|--------------|--------------------------------------------------------|
-| Skill path   | `.github/skills/coding-standards/python-foundational/` |
-| Activates on | `.py` files in the diff                                |
-| Sections     | 9 checklist sections, 30+ individual checks            |
-| Maturity     | Experimental                                           |
+HVE Core retired generic language coding-standard instructions (Bash, Bicep, C#, PowerShell, Python, Rust, Terraform, and TypeScript) because current models handle general idioms directly.
 
-The python-foundational skill covers:
+HVE Core ships focused workflow and governance instructions (`copilot-tracking`, `copilot-tracking-location`, `hve-builder`, `backlog-guardrails`, `markdown`, `writing-style`, `telemetry-overlay`, and `vex-standards`), while each repository supplies project-specific conventions through `.github/instructions/` or Workspace-origin skills under `.github/skills/coding-standards/`.
 
-| Section                   | What It Checks                                                    |
-|---------------------------|-------------------------------------------------------------------|
-| Readability and Style     | Naming conventions, import grouping, whitespace                   |
-| Pythonic Idioms           | Comprehensions, context managers, dataclasses, pathlib usage      |
-| Function and Class Design | Single responsibility, docstrings, side-effect documentation      |
-| Type Safety Foundations   | Public API type hints, generics, `Any` avoidance                  |
-| Error Handling            | Exception specificity, resource cleanup, error context            |
-| Testing Foundations       | Arrange/Act/Assert structure, fixture usage, parametrize patterns |
-| Security Baseline         | Input validation, secret exposure, safe deserialization           |
-| Performance Awareness     | Collection choice, generator usage, I/O batching                  |
-| Dependency and Packaging  | Pinned versions, minimal dependencies, PEP 723 inline metadata    |
-
-Each section contains concrete checks that the agent applies line by line against the diff. Findings reference the section name as their Category in the review output.
-
-## Built-in Instructions (Complementary)
-
-The coding-standards collection also includes language-specific instruction files that auto-apply when Copilot generates or edits code. These instruct Copilot how to write code; skills instruct the review agent how to evaluate it.
-
-| Language   | Instruction files                                               | Activation pattern     |
-|------------|-----------------------------------------------------------------|------------------------|
-| Bash       | `bash.instructions.md`                                          | `**/*.sh`              |
-| Bicep      | `bicep.instructions.md`                                         | `**/bicep/**`          |
-| C#         | `csharp.instructions.md`, `csharp-tests.instructions.md`        | `**/*.cs`              |
-| PowerShell | `powershell.instructions.md`, `pester.instructions.md`          | `**/*.ps1, **/*.psm1`  |
-| Python     | `python-script.instructions.md`, `python-tests.instructions.md` | `**/*.py`              |
-| Rust       | `rust.instructions.md`, `rust-tests.instructions.md`            | `**/*.rs`              |
-| Terraform  | `terraform.instructions.md`                                     | `**/*.tf, **/*.tfvars` |
-
-Instructions and skills serve different activation contexts. Instructions guide code generation passively (always on for matching files). Skills guide code review actively (loaded on demand by the standards agent). Keeping both aligned ensures that code Copilot generates passes the review skill's checks.
+Instructions apply passively to matching files, whereas skills load on demand when the standards perspective selects them. When both cover the same language or framework in your repository, keep their rules aligned.
 
 > [!TIP]
-> When you author a new language skill, review the corresponding instruction files to ensure they do not contradict each other. A mismatch creates a generate-then-flag loop where Copilot writes code that the review agent immediately flags.
+> When authoring a repository language skill, check matching `.github/instructions/` files for contradictions so Copilot does not generate code that the standards perspective immediately flags.
 
 ## Authoring a Custom Skill
 
-You extend the standards agent by creating a `SKILL.md` file under `.github/skills/` in your repository. The agent discovers it through a scoped search of that directory at review time.
+Extend the standards perspective by creating a `SKILL.md` file under `.github/skills/coding-standards/` in your repository. The perspective treats it as Workspace origin and selects it when its `name` or `description` matches changed languages, frameworks, or file types.
 
 ### Skill Stacking
 
-Skills stack additively. When a Python diff is reviewed, the agent might load both `python-foundational` (from hve-core) and `python-enterprise` (from your repository). Findings from all loaded skills appear in the same report, each tagged with the skill that surfaced them.
+Skills stack. Reviewing a Python change can combine your repository's language skill (`python-enterprise`) with a framework skill (`api-standards`). Findings from every loaded skill appear together in `review.md`, each citing the skill and criterion behind it.
 
 ```mermaid
 flowchart TD
-  subgraph "hve-core (installed)"
-    A["python-foundational<br/>SKILL.md"]
-  end
-
-  subgraph "Your Repository"
+  accTitle: Skill stacking
+  accDescr: The standards perspective combines applicable repository instructions with workspace-specific language and framework skills and reports findings that cite the source behind each one.
+  subgraph "Your repository"
+    A["Repository instructions<br/>.github/instructions/"]
     B["python-enterprise<br/>SKILL.md"]
     C["react-standards<br/>SKILL.md"]
   end
 
-  D["Standards Agent"]
+  D["Standards perspective"]
   D -->|".py files"| A & B
   D -->|".tsx files"| C
-  D -->|"merged findings"| E["Review Report"]
+  D -->|"findings with skill provenance"| E["Review report"]
 ```
 
 ### Directory Structure
 
-Place custom skills under `.github/skills/{your-collection}/{skill-name}/`:
+Place custom skills under `.github/skills/coding-standards/{your-package}/{skill-name}/`:
 
 ```text
-.github/skills/
+.github/skills/coding-standards/
 └── contoso/
     └── python-enterprise/
         ├── SKILL.md
@@ -169,22 +115,22 @@ description: >-
 ---
 ```
 
-The `name` and `description` are required. The description drives the agent's activation decision during consumer skill discovery, so include the language names, framework names, or file extensions your skill targets.
+The `name` and `description` fields are required. Because `description` drives selection, name the languages, frameworks, or file extensions your skill targets.
 
 ### Checklist Structure
 
-Organize checks into numbered sections with bullet points. Each bullet should be a concrete, verifiable check:
+Organize checks into numbered sections with concrete, verifiable bullet items. The following fenced block shows literal Markdown source:
 
 ```markdown
 ## Core Checklist
 
-#### 1. API Conventions
+### 1. API Conventions
 
 * Use `@api_version("v2")` decorator on all public endpoint functions.
 * Return `ApiResponse` wrapper for all HTTP handlers.
 * Include `correlation_id` in every log statement within request handlers.
 
-#### 2. Approved Libraries
+### 2. Approved Libraries
 
 * Use `httpx` for HTTP clients (not `requests`).
 * Use `pydantic` for data validation (not manual dict parsing).
@@ -193,47 +139,52 @@ Organize checks into numbered sections with bullet points. Each bullet should be
 
 ### What Makes a Good Skill
 
-| Quality         | Guidance                                                                              |
-|-----------------|---------------------------------------------------------------------------------------|
-| Specificity     | Each check should be verifiable from a diff without running the code                  |
-| Traceability    | Group checks into named sections so findings carry a meaningful Category              |
-| Scope alignment | Write the description to match only the languages and frameworks you intend to cover  |
-| Reasonable size | Aim for 5-15 sections with 2-5 checks each; larger skills dilute focus                |
-| No duplication  | Do not repeat checks already covered by the foundational skill your skill stacks with |
+| Quality         | Guidance                                                                            |
+|-----------------|-------------------------------------------------------------------------------------|
+| Specificity     | Make each check verifiable from changed code without running the application        |
+| Traceability    | Group checks into named, numbered sections so findings cite a specific criterion    |
+| Scope alignment | Write `description` to match only the languages and frameworks you intend to cover  |
+| Consequence     | Explain what can go wrong if a check fails                                          |
+| Concise scope   | Include only checks that apply to the changed files                                 |
+| No duplication  | Avoid repeating checks already covered by repository instructions or stacked skills |
 
 ### Testing Your Skill
 
-1. Place the `SKILL.md` file in your repository.
-2. Make a change to a file that matches the skill's target language.
-3. Run `/code-review-full` or invoke the Code Review Standards agent directly.
-4. Verify that findings cite your skill's `name` in their Skill field.
-5. If the skill does not activate, verify that the `description` mentions the language, framework, or file extension present in the diff and that the `SKILL.md` is under `.github/skills/`.
+1. Place `SKILL.md` under `.github/skills/coding-standards/` in your repository.
+2. Modify a file matching the skill's target language or framework.
+3. Run `/code-review` on that change (the default functional suite runs the standards perspective).
+4. Open `review.md` and inspect Context and limitations to verify your skill appears among loaded criteria sources and that findings cite it in `criterion` inside `review-state.json`.
+5. If the skill was not selected, confirm its path gives it Workspace origin and its `description` names the language, framework, or file extension in the diff.
 
 ## Enterprise Scenarios
 
-### Overlay Company Standards on Built-in Skills
+### Overlay Company Standards Across Repositories
 
-A financial services team installs the `coding-standards` collection and adds `.github/skills/woodgrove/python-finserv/SKILL.md` with checks for audit logging, PII handling, and approved cryptographic libraries. The standards agent loads both `python-foundational` and `python-finserv` for every Python diff, producing a unified report.
+A financial services team adds `.github/skills/coding-standards/woodgrove/python-finserv/SKILL.md` covering audit logging, PII handling, and approved cryptographic libraries alongside shared `.github/instructions/` files. The standards perspective loads both for every Python change and cites exact provenance on each finding.
 
-### Add Coverage for an Unsupported Language
+### Add Coverage for an Additional Language
 
-A team working in Go creates `.github/skills/tailspin/go-standards/SKILL.md` with checks for error wrapping conventions, context propagation, and struct tag formatting. The standards agent discovers and loads it for any `.go` files in the diff, even though hve-core ships no built-in Go skill.
+A team working in Go creates `.github/skills/coding-standards/tailspin/go-standards/SKILL.md` covering error wrapping, context propagation, and struct tag formatting. The standards perspective selects it whenever `.go` files appear in a change.
 
 ### Scope a Skill to a Specific Framework
 
-A frontend team authors `.github/skills/northwind/react-standards/SKILL.md` with its description mentioning "React components, hooks, and JSX patterns." The agent loads it only when `.tsx` or `.jsx` files appear in the diff, leaving unrelated reviews unaffected.
+A frontend team authors `.github/skills/coding-standards/northwind/react-standards/SKILL.md` whose description mentions React components, hooks, and JSX patterns. It activates only when `.tsx` or `.jsx` files appear in a diff, leaving backend changes unaffected.
 
 ## Reference
 
-| Resource                    | Path                                                           |
-|-----------------------------|----------------------------------------------------------------|
-| python-foundational skill   | `.github/skills/coding-standards/python-foundational/SKILL.md` |
-| Standards output format     | `docs/templates/standards-review-output-format.md`             |
-| Full review output format   | `docs/templates/full-review-output-format.md`                  |
-| Engineering fundamentals    | `docs/templates/engineering-fundamentals.md`                   |
-| Skill authoring guide       | [Authoring Custom Skills](../../customization/skills.md)       |
-| Contributing skills         | [Contributing: Skills](../../contributing/skills.md)           |
-| coding-standards collection | `collections/coding-standards.collection.yml`                  |
+| Resource                        | Path                                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------|
+| Standards perspective reference | `plugins/base/skills/code-review/references/standards.md`                                           |
+| Review contract                 | `plugins/base/skills/code-review/references/review-contract.md`                                     |
+| Code Review skill reference     | [Code Review skill reference](../../reference/skills/code-review)                                   |
+| Standards output guidance       | [Code Review Standards Output Format](../../templates/full-review-output-format#standards-findings) |
+| Code Review output guidance     | [Code Review Output Format](../../templates/full-review-output-format)                              |
+| Engineering fundamentals        | [Engineering Fundamentals](../../templates/engineering-fundamentals)                                |
+| Skill authoring guide           | [Authoring Custom Skills](../../customization/skills)                                               |
+| Contributing skills             | [Contributing: Skills](../../contributing/skills)                                                   |
+| HVE Core plugin manifest        | `plugin.json`                                                                                       |
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

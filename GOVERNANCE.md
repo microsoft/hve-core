@@ -1,17 +1,4 @@
----
-title: Governance
-description: Project governance model, roles, decision-making processes, and contribution authority for HVE Core
-author: HVE Core Team
-ms.date: 2026-02-07
-ms.topic: reference
-keywords:
-  - governance
-  - decision-making
-  - roles
-  - maintainers
-  - contributors
-estimated_reading_time: 5
----
+# Governance
 
 HVE Core uses a liberal contribution model where active contributors are recognized for current work. Microsoft maintains stewardship of the project while welcoming community contributions and leadership.
 
@@ -30,12 +17,12 @@ The following matrix summarizes capabilities by role:
 
 | Capability             | Maintainer | Triage | Contributor |
 |:-----------------------|:----------:|:------:|:-----------:|
-| Code review            |     ✅      |   ✅    |      ✅      |
-| Merge pull requests    |     ✅      |   ❌    |      ❌      |
-| Release management     |     ✅      |   ❌    |      ❌      |
-| Architecture decisions |     ✅      | Advise |   Propose   |
-| Issue triage           |     ✅      |   ✅    |      ❌      |
-| Label management       |     ✅      |   ✅    |      ❌      |
+| Code review            |     ✅     |   ✅   |     ✅      |
+| Merge pull requests    |     ✅     |   ❌   |     ❌      |
+| Release management     |     ✅     |   ❌   |     ❌      |
+| Architecture decisions |     ✅     | Advise |   Propose   |
+| Issue triage           |     ✅     |   ✅   |     ❌      |
+| Label management       |     ✅     |   ✅   |     ❌      |
 
 ### Maintainers
 
@@ -182,7 +169,7 @@ Reopening rules:
 
 ### Discussions
 
-The same 60-day warning and 14-day closure thresholds apply to GitHub Discussions in principle. The same exemptions that prevent automatic closure for issues (pinned, security, do-not-close, or assigned to a milestone) and the same reopening behavior (reopening clears any stale status and resets the inactivity clock) apply to Discussions. Because current automation tooling (actions/stale) does not support Discussions, enforcement is manual through periodic triage until dedicated tooling is implemented.
+The same 60-day warning and 14-day closure thresholds apply to GitHub Discussions in principle. The same exemptions that prevent automatic closure for issues (pinned, security, do-not-close, or assigned to a milestone) and the same reopening behavior (reopening clears any stale status and resets the inactivity clock) apply to Discussions. No automated tooling currently enforces these thresholds for issues or Discussions; enforcement is manual through periodic triage until dedicated tooling is implemented.
 
 ## Access Continuity
 

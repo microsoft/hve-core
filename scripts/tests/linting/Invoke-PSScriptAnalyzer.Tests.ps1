@@ -1,5 +1,5 @@
 #Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 <#
 .SYNOPSIS
@@ -22,9 +22,21 @@ BeforeAll {
     Import-Module $script:CIHelpersPath -Force
 
     . $script:ScriptPath
+
+    # The installed module stub matches the version imported by the wrapper.
+    $script:MockInstalledModule = { [PSCustomObject]@{ Name = 'PSScriptAnalyzer'; Version = [version]'1.25.0' } }
+
+    # The script resolves each discovered file to an absolute path before handing
+    # it to the isolated analyzer, so file-discovery mocks must return a real,
+    # resolvable path. Create one sample script for the mocks to return.
+    $script:SampleScriptDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
+    New-Item -ItemType Directory -Path $script:SampleScriptDir -Force | Out-Null
+    $script:SampleScript = Join-Path $script:SampleScriptDir 'sample.ps1'
+    Set-Content -LiteralPath $script:SampleScript -Value '# sample'
 }
 
 AfterAll {
+    Remove-Item -Path $script:SampleScriptDir -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Module LintingHelpers -Force -ErrorAction SilentlyContinue
     Remove-Module CIHelpers -Force -ErrorAction SilentlyContinue
 }
@@ -34,9 +46,9 @@ AfterAll {
 Describe 'Invoke-PSScriptAnalyzer Parameter Validation' -Tag 'Unit' {
     Context 'ChangedFilesOnly parameter' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
-            Mock Get-ChangedFilesFromGit { @('script.ps1') }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
+            Mock Get-ChangedFilesFromGit { @($script:SampleScript) }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
@@ -56,8 +68,8 @@ Describe 'Invoke-PSScriptAnalyzer Parameter Validation' -Tag 'Unit' {
 
     Context 'ConfigPath parameter' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
@@ -79,8 +91,8 @@ Describe 'Invoke-PSScriptAnalyzer Parameter Validation' -Tag 'Unit' {
 
     Context 'OutputPath parameter' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
@@ -103,6 +115,9 @@ Describe 'Invoke-PSScriptAnalyzer Parameter Validation' -Tag 'Unit' {
 Describe 'PSScriptAnalyzer Module Availability' -Tag 'Unit' {
     Context 'Module not installed' {
         BeforeEach {
+            # Unfiltered Get-Module calls, including PowerShellGet autoload for the Install-Module mock, use the real cmdlet
+            $realGetModule = Get-Command -Name Get-Module -CommandType Cmdlet
+            Mock Get-Module { & $realGetModule @PesterBoundParameters }
             Mock Get-Module { $null } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
             Mock Install-Module {} -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
             Mock Import-Module { throw 'Module not found' } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
@@ -117,8 +132,8 @@ Describe 'PSScriptAnalyzer Module Availability' -Tag 'Unit' {
 
     Context 'Module installed' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
@@ -140,8 +155,8 @@ Describe 'PSScriptAnalyzer Module Availability' -Tag 'Unit' {
 Describe 'File Discovery' -Tag 'Unit' {
     Context 'All files mode' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
             Mock Write-CIStepSummary {}
@@ -151,7 +166,7 @@ Describe 'File Discovery' -Tag 'Unit' {
 
         It 'Uses Get-FilesRecursive for all files' {
             Mock Get-FilesRecursive {
-                return @('script1.ps1', 'script2.ps1')
+                return @($script:SampleScript)
             }
 
             Invoke-PSScriptAnalyzerCore
@@ -161,8 +176,8 @@ Describe 'File Discovery' -Tag 'Unit' {
 
     Context 'Changed files only mode' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
@@ -173,7 +188,7 @@ Describe 'File Discovery' -Tag 'Unit' {
 
         It 'Uses Get-ChangedFilesFromGit when ChangedFilesOnly specified' {
             Mock Get-ChangedFilesFromGit {
-                return @('changed.ps1')
+                return @($script:SampleScript)
             }
 
             Invoke-PSScriptAnalyzerCore -ChangedFilesOnly
@@ -182,7 +197,7 @@ Describe 'File Discovery' -Tag 'Unit' {
 
         It 'Passes BaseBranch to Get-ChangedFilesFromGit' {
             Mock Get-ChangedFilesFromGit {
-                return @('changed.ps1')
+                return @($script:SampleScript)
             }
 
             Invoke-PSScriptAnalyzerCore -ChangedFilesOnly -BaseBranch 'develop'
@@ -200,8 +215,8 @@ Describe 'File Discovery' -Tag 'Unit' {
 Describe 'CI Integration' -Tag 'Unit' {
     Context 'Write-CIAnnotation calls' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Get-FilesRecursive { @('test.ps1') }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Get-FilesRecursive { @($script:SampleScript) }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
             Mock Write-CIStepSummary {}
@@ -210,10 +225,9 @@ Describe 'CI Integration' -Tag 'Unit' {
         }
 
         It 'Calls Write-CIAnnotation for each issue' {
-            Mock Invoke-ScriptAnalyzer {
+            Mock Invoke-ScriptAnalyzerIsolated {
                 return @(
                     [PSCustomObject]@{
-                        ScriptPath  = 'test.ps1'
                         Line        = 10
                         Column      = 5
                         RuleName    = 'PSAvoidUsingInvokeExpression'
@@ -228,7 +242,7 @@ Describe 'CI Integration' -Tag 'Unit' {
         }
 
         It 'Sets CI output for file count' {
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
 
             Invoke-PSScriptAnalyzerCore
             Should -Invoke Set-CIOutput -Times 1 -ParameterFilter {
@@ -254,17 +268,16 @@ Describe 'Output Generation' -Tag 'Unit' {
 
     Context 'JSON output file' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Get-FilesRecursive { @('test.ps1') }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Get-FilesRecursive { @($script:SampleScript) }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
             Mock Write-CIStepSummary {}
             Mock Write-CIAnnotation {}
 
-            Mock Invoke-ScriptAnalyzer {
+            Mock Invoke-ScriptAnalyzerIsolated {
                 return @(
                     [PSCustomObject]@{
-                        ScriptPath  = 'test.ps1'
                         Line        = 10
                         Column      = 5
                         RuleName    = 'TestRule'
@@ -307,13 +320,13 @@ Describe 'Output Generation' -Tag 'Unit' {
 Describe 'Exit Code Handling' -Tag 'Unit' {
     Context 'No issues found' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
             Mock Get-FilesRecursive { @() }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
             Mock Write-CIStepSummary {}
             Mock Write-CIAnnotation {}
-            Mock Invoke-ScriptAnalyzer { @() }
+            Mock Invoke-ScriptAnalyzerIsolated { @() }
             Mock Out-File {}
         }
 
@@ -324,18 +337,17 @@ Describe 'Exit Code Handling' -Tag 'Unit' {
 
     Context 'Issues found' {
         BeforeEach {
-            Mock Get-Module { $true } -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-            Mock Get-FilesRecursive { @('test.ps1') }
+            Mock Get-Module $script:MockInstalledModule -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
+            Mock Get-FilesRecursive { @($script:SampleScript) }
             Mock Set-CIOutput {}
             Mock Set-CIEnv {}
             Mock Write-CIStepSummary {}
             Mock Write-CIAnnotation {}
             Mock Out-File {}
 
-            Mock Invoke-ScriptAnalyzer {
+            Mock Invoke-ScriptAnalyzerIsolated {
                 return @(
                     [PSCustomObject]@{
-                        ScriptPath = 'test.ps1'
                         Severity   = 'Error'
                         RuleName   = 'TestRule'
                         Message    = 'Error found'
@@ -349,6 +361,67 @@ Describe 'Exit Code Handling' -Tag 'Unit' {
         It 'Throws when issues found' {
             { Invoke-PSScriptAnalyzerCore } | Should -Throw '*issue*'
         }
+    }
+}
+
+#endregion
+
+#region Installer Failure Tests
+
+Describe 'PSScriptAnalyzer installer failure' -Tag 'Unit' {
+    It 'Exits nonzero without running analysis when an installed module fails hash verification' {
+        $moduleVersionRoot = Join-Path $TestDrive 'modules/PSScriptAnalyzer/1.25.0'
+        New-Item -ItemType Directory -Path $moduleVersionRoot -Force | Out-Null
+        $analysisMarker = Join-Path $TestDrive 'analysis-ran.txt'
+        @'
+function Invoke-ScriptAnalyzer {
+    [IO.File]::WriteAllText($env:PSSA_ANALYSIS_MARKER, 'ran')
+}
+Export-ModuleMember -Function Invoke-ScriptAnalyzer
+'@ | Set-Content -LiteralPath (Join-Path $moduleVersionRoot 'PSScriptAnalyzer.psm1') -Encoding utf8NoBOM
+        @'
+@{
+    RootModule = 'PSScriptAnalyzer.psm1'
+    ModuleVersion = '1.25.0'
+    GUID = '00000000-0000-4000-8000-000000000001'
+    FunctionsToExport = @('Invoke-ScriptAnalyzer')
+}
+'@ | Set-Content -LiteralPath (Join-Path $moduleVersionRoot 'PSScriptAnalyzer.psd1') -Encoding utf8NoBOM
+
+        $configPath = Join-Path $TestDrive 'bad-module-manifest.json'
+        @{
+            modules = @{
+                PSScriptAnalyzer = @{
+                    version = '1.25.0'
+                    sha256  = '0' * 64
+                    purpose = 'installer regression test'
+                    enforcedBy = @()
+                }
+            }
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
+
+        $previousConfigPath = $env:PS_MODULE_CONFIG_PATH
+        $previousModulePath = $env:PSModulePath
+        $previousMarker = $env:PSSA_ANALYSIS_MARKER
+        try {
+            $env:PS_MODULE_CONFIG_PATH = $configPath
+            $env:PSModulePath = (Join-Path $TestDrive 'modules') +
+                [System.IO.Path]::PathSeparator + $previousModulePath
+            $env:PSSA_ANALYSIS_MARKER = $analysisMarker
+            $output = @(& pwsh -NoProfile -File $script:ScriptPath `
+                    -ConfigPath (Join-Path $PSScriptRoot '../../linting/PSScriptAnalyzer.psd1') `
+                    -OutputPath (Join-Path $TestDrive 'results.json') 2>&1)
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            $env:PS_MODULE_CONFIG_PATH = $previousConfigPath
+            $env:PSModulePath = $previousModulePath
+            $env:PSSA_ANALYSIS_MARKER = $previousMarker
+        }
+
+        $exitCode | Should -Not -Be 0
+        Test-Path -LiteralPath $analysisMarker | Should -BeFalse
+        ($output -join "`n") | Should -Match 'Content hash mismatch'
     }
 }
 

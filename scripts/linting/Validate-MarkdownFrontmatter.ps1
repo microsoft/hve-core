@@ -1,18 +1,16 @@
-﻿# Copyright (c) Microsoft Corporation.
+﻿# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 # Validate-MarkdownFrontmatter.ps1
 #
-# Purpose: Validates frontmatter consistency and footer presence across markdown files
+# Purpose: Validates typed-artifact frontmatter and Markdown footer presence
 # Author: HVE Core Team
 #
 # This script validates:
-# - Required frontmatter fields (title, description, author, ms.date)
-# - Date format (ISO 8601: YYYY-MM-DD)
-# - Standard Copilot attribution footer (excludes Microsoft template files)
-# - Content structure by file type (GitHub configs, DevContainer docs, etc.)
+# - Frontmatter syntax and fields for typed AI artifacts, agentic workflows, and structured records
+# - Standard Copilot attribution footer presence and agentic footer prohibition across markdown files
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 using namespace System.Collections.Generic
 # Import FrontmatterValidation module with 'using' to make PowerShell class types
@@ -29,14 +27,21 @@ param(
 
     [Parameter(Mandatory = $false)]
     [string[]]$ExcludePaths = @(
-        'scripts/tests/Fixtures/**',
+        # Test fixtures are inputs to a check, not documentation. Adding
+        # repository frontmatter to them changes the content under test. Each
+        # entry names one fixture directory rather than a broad pattern.
+        'scripts/tests/fixtures/**',
+        'scripts/tests/linting/fixtures/**',
         'extension/README.md',
         'extension/README.*.md',
         'extension/templates/README.template.md',
-        'collections/*.collection.md',
+        'scripts/docs/templates/**',
+        'docs/docusaurus/playwright-report/**',
+        'docs/docusaurus/test-results/**',
         'pr.md',
         '.github/PULL_REQUEST_TEMPLATE.md',
-        'plugins/**'
+        '.github/PULL_REQUEST_TEMPLATE/**',
+        '.copilot-tracking/**'
     ),
 
     [Parameter(Mandatory = $false)]
@@ -53,8 +58,11 @@ param(
 
     [Parameter(Mandatory = $false)]
     [string[]]$FooterExcludePaths = @(
+        'AGENTS.md',
         'CHANGELOG.md',
-        'dependency-pinning-artifacts/**'
+        'dependency-pinning-artifacts/**',
+        '.github/ISSUE_TEMPLATE/**',
+        'docs/reference/**'
     ),
 
     [Parameter(Mandatory = $false)]
@@ -140,15 +148,13 @@ function Get-SchemaForFile {
     Determines the appropriate JSON Schema for a given file path.
 
     .DESCRIPTION
-    Resolves the correct JSON Schema to use for validating a file's frontmatter
-    based on the schema-mapping.json configuration. Matches file paths against
-    glob patterns defined in the mapping rules.
+    Resolves the correct JSON Schema to use for validating a typed artifact or
+    structured record's frontmatter based on schema-mapping.json. Unmapped files
+    return $null.
 
     Pattern matching priority:
-    1. Directory-based patterns (e.g., 'docs/**/*.md')
-    2. Pipe-separated root file patterns (e.g., 'README.md|CONTRIBUTING.md')
-    3. Simple file patterns
-    4. Default schema fallback
+    1. Directory-based recursive glob patterns (e.g., '.github/**/*.instructions.md')
+    2. Simple file and path glob patterns
 
     .PARAMETER FilePath
     Absolute or relative path to the file needing schema resolution.
@@ -169,8 +175,8 @@ function Get-SchemaForFile {
     Returns $null if no schema applies or configuration is missing.
 
     .EXAMPLE
-    $schema = Get-SchemaForFile -FilePath 'docs/getting-started/README.md'
-    # Returns path to docs-frontmatter.schema.json
+    $schema = Get-SchemaForFile -FilePath 'docs/planning/adrs/0001-example.md'
+    # Returns path to adr-frontmatter.schema.json
 
     .EXAMPLE
     $schema = Get-SchemaForFile -FilePath '.github/instructions/shell.instructions.md' -RepoRoot '/repo'
@@ -218,37 +224,26 @@ function Get-SchemaForFile {
         $fileName = [System.IO.Path]::GetFileName($FilePath)
 
         foreach ($rule in $mapping.mappings) {
-            # Handle recursive glob patterns (e.g., docs/**/*.md)
+            # Handle recursive glob patterns (e.g., .github/**/*.instructions.md)
             if ($rule.pattern -like "*/**/*") {
                 $regexPattern = $rule.pattern -replace '\.', '\.'
-                $regexPattern = $regexPattern -replace '\*\*/', '(.*/)?'
+                $regexPattern = $regexPattern -replace '\*\*/', '(?:.+/)?'
                 $regexPattern = $regexPattern -replace '\*', '[^/]*'
                 $regexPattern = '^' + $regexPattern + '$'
                 if ($relativePath -match $regexPattern) {
-                    return Join-Path -Path $schemaDir -ChildPath $rule.schema
-                }
-            }
-            # Handle pipe-separated filename alternatives (e.g., README.md|CONTRIBUTING.md)
-            elseif ($rule.pattern -match '\|') {
-                $patterns = $rule.pattern -split '\|'
-                if ($relativePath -eq $fileName -and $fileName -in $patterns) {
                     return Join-Path -Path $schemaDir -ChildPath $rule.schema
                 }
             }
             # Handle simple glob patterns with wildcard pre-filter
             elseif ($relativePath -like $rule.pattern -or $fileName -like $rule.pattern) {
                 $regexPattern = $rule.pattern -replace '\.', '\.'
-                $regexPattern = $regexPattern -replace '\*\*/', '(.*/)?'
+                $regexPattern = $regexPattern -replace '\*\*/', '(?:.+/)?'
                 $regexPattern = $regexPattern -replace '\*', '[^/]*'
                 $regexPattern = '^' + $regexPattern + '$'
                 if ($relativePath -match $regexPattern) {
                     return Join-Path -Path $schemaDir -ChildPath $rule.schema
                 }
             }
-        }
-
-        if ($mapping.defaultSchema) {
-            return Join-Path -Path $schemaDir -ChildPath $mapping.defaultSchema
         }
     }
     catch {
@@ -337,13 +332,14 @@ function Test-ValueAgainstSchema {
     .SYNOPSIS
         Validates a value against a (subset of) JSON schema.
     .DESCRIPTION
-        Supports: type (string/array/boolean/object), required, properties, items, enum, pattern, minLength, oneOf.
+        Supports: type (string/array/boolean/object), required, properties, items, enum, pattern, minLength, oneOf, not.
         Designed for "soft" schema validation; does not implement full JSON Schema.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
         [Parameter(Mandatory = $true)]
+        [AllowNull()]
         [object]$Value,
 
         [Parameter(Mandatory = $true)]
@@ -354,6 +350,30 @@ function Test-ValueAgainstSchema {
     )
 
     $localErrors = [List[string]]::new()
+
+    # 'not' rejects any value that matches its subschema, so '{ "not": {} }' rejects every value.
+    if ($null -ne $Schema.not) {
+        $notErrors = @(Test-ValueAgainstSchema -Value $Value -Schema $Schema.not -Path $Path)
+        if ($notErrors.Count -eq 0) {
+            $reason = if ($Schema.description) { ": $($Schema.description)" } else { '' }
+            $localErrors.Add("Field '$Path' is not allowed$reason")
+            return $localErrors.ToArray()
+        }
+    }
+
+    # Null handling: a null value is valid when the schema permits the 'null' type
+    # (e.g. nullable fields declared as type ['string', 'null']). With no type
+    # constraint, null is treated as acceptable for this soft validation.
+    if ($null -eq $Value) {
+        if ($Schema.type) {
+            $allowsNull = if ($Schema.type -is [array]) { $Schema.type -contains 'null' } else { $Schema.type -eq 'null' }
+            if (-not $allowsNull) {
+                $localErrors.Add("Field '$Path' must not be null")
+            }
+        }
+
+        return $localErrors.ToArray()
+    }
 
     # Handle oneOf by validating against each subschema.
     if ($Schema.oneOf) {
@@ -505,6 +525,7 @@ function Test-JsonSchemaValidation {
     - properties: Nested object property validation
     - items: Array item validation
     - oneOf: Composition keyword support (exactly one subschema must match)
+    - not: Rejects values that match the subschema; '{ "not": {} }' marks a retired field
     - pattern: Regex pattern matching for strings
     - enum: Allowed value constraints
     - minLength: Minimum string length validation
@@ -536,8 +557,8 @@ function Test-JsonSchemaValidation {
       - Note: Additional validation context
 
     .EXAMPLE
-    $frontmatter = @{ title = 'My Doc'; description = 'A description' }
-    $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaPath 'schemas/docs.schema.json'
+    $frontmatter = @{ description = 'PowerShell coding guidelines'; applyTo = '**/*.ps1' }
+    $result = Test-JsonSchemaValidation -Frontmatter $frontmatter -SchemaPath 'schemas/instruction-frontmatter.schema.json'
     if (-not $result.IsValid) {
         $result.Errors | ForEach-Object { Write-Error $_ }
     }
@@ -709,7 +730,7 @@ function Test-FrontmatterValidation {
     # Handle ChangedFilesOnly mode
     if ($ChangedFilesOnly) {
         Write-Host "🔍 Detecting changed markdown files from git diff..." -ForegroundColor Cyan
-        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md'))
+        $Files = @(Get-ChangedFilesFromGit -BaseBranch $BaseBranch -FileExtensions @('*.md', '*.mdx'))
         if (@($Files).Count -eq 0) {
             Write-Host "No changed markdown files found - validation complete" -ForegroundColor Green
             # Return empty summary with TotalFiles=0 to accurately represent no files validated
@@ -727,7 +748,7 @@ function Test-FrontmatterValidation {
         Write-Host "Validating specific files..." -ForegroundColor Cyan
         $resolvedFiles = $Files | Where-Object { -not [string]::IsNullOrEmpty($_) } |
             ForEach-Object { $_.Trim() } |
-            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md") } |
+            Where-Object { (Test-Path $_ -PathType Leaf) -and ($_ -like "*.md" -or $_ -like "*.mdx") } |
             ForEach-Object { (Get-Item $_).FullName }
     }
     elseif ($Paths.Count -gt 0) {
@@ -735,7 +756,8 @@ function Test-FrontmatterValidation {
         $gitignorePatterns = Get-GitIgnorePatterns -GitIgnorePath (Join-Path $repoRoot ".gitignore")
         foreach ($path in ($Paths | Where-Object { -not [string]::IsNullOrEmpty($_) })) {
             if (Test-Path $path) {
-                $rawFiles = Get-ChildItem -Path $path -Filter '*.md' -Recurse -File -Force -ErrorAction SilentlyContinue
+                $rawFiles = Get-ChildItem -Path $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Extension -in @('.md', '.mdx') }
                 foreach ($f in $rawFiles) {
                     if ($null -eq $f -or [string]::IsNullOrEmpty($f.FullName)) { continue }
                     $excluded = $false

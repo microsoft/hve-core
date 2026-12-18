@@ -1,5 +1,5 @@
 ﻿#Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 <#
 .SYNOPSIS
@@ -20,6 +20,9 @@ BeforeAll {
     # Import modules for mocking
     Import-Module $script:ModulePath -Force
     Import-Module $script:CIHelpersPath -Force
+
+    # Captured before mocking so default mocks can call the real cmdlet
+    $script:RealJoinPath = Get-Command -Name Join-Path -CommandType Cmdlet
 
     . $script:ScriptPath
 }
@@ -90,6 +93,8 @@ Write-Output $json
                 return $script:RepoRoot
             } -ParameterFilter { $args -contains 'rev-parse' }
 
+            # Unfiltered Join-Path calls use the real cmdlet
+            Mock Join-Path { & $script:RealJoinPath @PesterBoundParameters }
             Mock Join-Path {
                 return $script:MockLinkLang
             } -ParameterFilter { $ChildPath -eq 'Link-Lang-Check.ps1' }
@@ -153,6 +158,8 @@ Write-Output $json
                 return $script:RepoRoot
             } -ParameterFilter { $args -contains 'rev-parse' }
 
+            # Unfiltered Join-Path calls use the real cmdlet
+            Mock Join-Path { & $script:RealJoinPath @PesterBoundParameters }
             Mock Join-Path {
                 return $script:MockLinkLang
             } -ParameterFilter { $ChildPath -eq 'Link-Lang-Check.ps1' }
@@ -446,6 +453,8 @@ Write-Output "[]"
                 return $script:RepoRoot
             } -ParameterFilter { $args -contains 'rev-parse' }
 
+            # Unfiltered Join-Path calls use the real cmdlet
+            Mock Join-Path { & $script:RealJoinPath @PesterBoundParameters }
             Mock Join-Path {
                 return $script:MockLinkLang
             } -ParameterFilter { $ChildPath -eq 'Link-Lang-Check.ps1' }
@@ -454,6 +463,7 @@ Write-Output "[]"
             function Set-CIEnv { param($Name, $Value) }
             function Write-CIAnnotation { param($Message, $Level, $File, $Line) }
             function Write-CIStepSummary { param($Content) }
+            function Get-StandardTimestamp { 'MOCK-TIMESTAMP' }
         }
 
         It 'writes to default path when OutputPath not specified' {
@@ -486,6 +496,8 @@ Write-Output "[]"
                 return $script:RepoRoot
             } -ParameterFilter { $args -contains 'rev-parse' }
 
+            # Unfiltered Join-Path calls use the real cmdlet
+            Mock Join-Path { & $script:RealJoinPath @PesterBoundParameters }
             Mock Join-Path {
                 return $script:MockLinkLang
             } -ParameterFilter { $ChildPath -eq 'Link-Lang-Check.ps1' }
@@ -494,6 +506,7 @@ Write-Output "[]"
             function Set-CIEnv { param($Name, $Value) }
             function Write-CIAnnotation { param($Message, $Level, $File, $Line) }
             function Write-CIStepSummary { param($Content) }
+            function Get-StandardTimestamp { 'MOCK-TIMESTAMP' }
         }
 
         It 'writes to custom path when OutputPath is specified' {
@@ -542,6 +555,8 @@ Write-Output $json
                 return $script:RepoRoot
             } -ParameterFilter { $args -contains 'rev-parse' }
 
+            # Unfiltered Join-Path calls use the real cmdlet
+            Mock Join-Path { & $script:RealJoinPath @PesterBoundParameters }
             Mock Join-Path {
                 return $script:MockLinkLang
             } -ParameterFilter { $ChildPath -eq 'Link-Lang-Check.ps1' }
@@ -550,6 +565,7 @@ Write-Output $json
             function Set-CIEnv { param($Name, $Value) }
             function Write-CIAnnotation { param($Message, $Level, $File, $Line) }
             function Write-CIStepSummary { param($Content) }
+            function Get-StandardTimestamp { 'MOCK-TIMESTAMP' }
             function Get-CIPlatform { return 'github' }
             function ConvertTo-AzureDevOpsEscaped { param($Value) return $Value }
         }

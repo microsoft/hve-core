@@ -1,97 +1,83 @@
----
-title: Project Planning Agents
-description: Agents for requirements gathering, architecture decisions, and security planning
-sidebar_position: 1
-author: Microsoft
-ms.date: 2026-03-07
-ms.topic: concept
----
+# Project Planning Workflows
 
-Five agents support structured project planning across requirements, architecture, and security. Each agent follows a guided workflow to produce specific deliverables, from business requirements documents to security assessment plans.
+HVE Core supports structured project planning through consolidated skills covering requirements engineering, software architecture, reliability planning, UX design, backlog decomposition, and security planning. Invoke each skill directly in GitHub Copilot Chat, such as `/requirements`, `/architecture`, `/ux-design`, `/backlog`, and `/security`. In VS Code with a plugin installed, include the plugin prefix such as `/hve-core:requirements`, `/hve-planning:architecture`, or `/hve-trust-and-safety:security`.
 
-## Why Use Project Planning Agents
+## Why Use Guided Planning Workflows
 
-These agents bring structure and consistency to activities that teams often handle ad-hoc:
+Guided workflows give cross-functional teams repeatable structure across planning stages:
 
-* Guided workflows walk users through each planning activity step by step, reducing ramp-up time and removing guesswork from unfamiliar processes.
-* Every output follows a repeatable template, making documents easier to review, compare, and maintain across projects.
-* Architecture decision records and security plans are generated alongside the reasoning that produced them, preserving institutional knowledge.
-* Requirements agents persist session state, so multi-day planning efforts pick up where they left off.
-* Business analysts, architects, and security engineers share a common toolchain, reducing handoff friction between planning stages.
+* Step-by-step discovery and review gates reduce ramp-up time and catch scope gaps early.
+* Consistent templates make requirements, decision records, and security plans easier to review and compare across projects.
+* Architecture decisions and security models are captured alongside the trade-offs and evidence that produced them.
+* Session state persists under `.copilot-tracking/` so multi-day planning picks up where you left off.
+* Business analysts, product managers, architects, and security engineers share traceable artifacts from discovery through backlog handoff.
 
 > [!TIP]
-> Project planning agents work best when invoked early in a project lifecycle. Start with requirements gathering, then move to architecture decisions and security planning as the design matures.
+> Start planning workflows early in a project lifecycle. Define business and product requirements first, then stabilize architecture decisions and SLO targets before running security threat modeling.
 
-## Agent Overview
+## Workflow Overview
 
-| Agent                                           | Sub-Category | Workflow         | Persistence    | Key Output                     |
-|-------------------------------------------------|--------------|------------------|----------------|--------------------------------|
-| [BRD Builder](brd-prd-builders.md)              | Requirements | 7-phase Q&A      | JSON state     | Business requirements document |
-| [PRD Builder](brd-prd-builders.md)              | Requirements | 7-phase Q&A      | JSON state     | Product requirements document  |
-| [ADR Creation Coach](adr-creation.md)           | Architecture | 4-phase Socratic | Markdown draft | Architecture decision record   |
-| [Arch Diagram Builder](arch-diagram-builder.md) | Architecture | 4-stage analysis | None           | ASCII architecture diagram     |
-| [Security Planner](../security/README.md)       | Security     | 6-phase STRIDE   | JSON state     | Security model and backlog     |
+| Workflow                                                          | Skill and Mode                                                            | Persistence    | Primary Output                                                |
+|-------------------------------------------------------------------|---------------------------------------------------------------------------|----------------|---------------------------------------------------------------|
+| [BRD and PRD Authoring](brd-prd-builders)                         | [`/requirements`](../../reference/skills/requirements) (`brd`/`prd`)      | JSON state     | Business and product requirements documents                   |
+| [Proposal Responses](brd-prd-builders#proposal-response-workflow) | [`/requirements`](../../reference/skills/requirements) (`proposal`)       | YAML evidence  | Traceable internal-review RFI, RFP, and bid responses         |
+| Outcome Hypotheses, Meeting Intake, and Risk Registers            | [`/requirements`](../../reference/skills/requirements)                    | Markdown       | Hypothesis briefs, transcript extractions, risk registers     |
+| [ADR Authoring](adr-creation)                                     | [`/architecture`](../../reference/skills/architecture) (`adr`)            | JSON state     | Architecture Decision Records with validation and lineage     |
+| [Architecture Diagrams and C4](arch-diagram-builder)              | [`/architecture`](../../reference/skills/architecture) (`diagrams`/`c4`)  | Markdown       | ASCII, Mermaid, C4, and `DS_CATALOG_V1` ERD diagrams          |
+| WAF Reviews, SLO Planning, ISA-95 Networks, and Telemetry         | [`/architecture`](../../reference/skills/architecture)                    | Markdown       | Review records, SLI/SLO plans, ISA-95 assessments, telemetry  |
+| UX Design Coaching and Artifacts                                  | [`/ux-design`](../../reference/skills/ux-design)                          | Markdown       | User needs, journeys, surface structure, handoff briefs       |
+| [Backlog Planning and PRD Decomposition](../backlog/)             | [`/backlog`](../../reference/skills/backlog) (`decompose`/`plan`)         | Tracking files | Validated hierarchies and operations across ADO, GitHub, Jira |
+| [Security Planning](../security/)                                 | [`/security`](../../reference/skills/security) (`planning`/`tm7`/`drift`) | JSON state     | STRIDE threat models, TM7 files, and backlog handoffs         |
 
 ## Requirements
 
-The BRD Builder and PRD Builder share a 7-phase workflow that guides users through structured question-and-answer sessions to produce comprehensive requirements documents. Both agents persist session state as JSON files, supporting pause-and-resume workflows across conversations. Their twin architecture means 80% of concepts transfer between them. Learn one, and the other follows naturally.
+The [`/requirements`](../../reference/skills/requirements) skill unifies outcome hypotheses (`mode=hypothesis`), meeting transcript extraction (`mode=meeting-intake`), BRD authoring (`mode=brd`, Discover, Define, and Govern), PRD authoring (`mode=prd`, Assess through Finalize), traceable proposal responses (`mode=proposal`), and qualitative risk registers (`mode=risk-register`).
 
-> [!NOTE]
-> BRD and PRD builders share the same underlying workflow engine. Switching between them mid-project requires only a scope adjustment, not a restart.
+BRD and PRD sessions persist JSON state under `.copilot-tracking/brd-sessions/` and `.copilot-tracking/prd-sessions/` for multi-session work and run read-only quality reviews through fresh-context `general-purpose` subagents. See [Requirements, BRD, and PRD Workflows](brd-prd-builders) for lifecycles, session resume, and the [Proposal Response Workflow](brd-prd-builders#proposal-response-workflow).
 
-See the [BRD & PRD Builders](brd-prd-builders.md) guide for the shared workflow, feature comparison, and invocation details.
+## Architecture and Reliability
 
-## Architecture
-
-Two agents address architecture documentation from different angles. The ADR Creation Coach uses Socratic questioning to guide users through structured reasoning about technical decisions, producing architecture decision records. The Arch Diagram Builder analyzes infrastructure-as-code files and project structure to generate ASCII architecture diagrams directly in conversation.
+The [`/architecture`](../../reference/skills/architecture) skill covers Architecture Decision Records (`mode=adr`), Well-Architected system reviews (`mode=review`), C4 software modeling (`mode=c4`), infrastructure and data-catalog diagrams (`mode=diagrams`), performance SLO and load-test planning (`mode=slo`), ISA-95 edge-to-Azure network design (`mode=isa95`), and OpenTelemetry-aligned telemetry foundations (`mode=telemetry`).
 
 > [!TIP]
-> Pair the ADR Creation Coach with the Arch Diagram Builder: create an ADR for a design decision, then generate a diagram showing how the chosen approach fits the broader architecture.
+> Pair `mode=adr` with `mode=diagrams` or `mode=c4`: record the decision context and alternatives first, then generate a diagram showing how the chosen design fits the surrounding system.
 
-* [ADR Creation Coach](adr-creation.md): Guided decision reasoning and documentation
-* [Arch Diagram Builder](arch-diagram-builder.md): Code-to-diagram generation from IaC analysis
+Run `/architecture mode=slo` after requirements are captured and before security planning so measurable SLIs, SLOs, load models, and reliability targets shape both architecture and threat modeling. SLO planning produces a test matrix and reliability backlog rather than executing load tests directly.
 
-## Security
+* [ADR Authoring Workflow](adr-creation): Decision lifecycle, MADR template support, and bundled validation scripts.
+* [Architecture Diagrams and Modeling](arch-diagram-builder): Code-to-diagram generation from IaC, C4 modeling, and catalog ERDs.
 
-The Security Planner applies STRIDE-based security model analysis across seven operational buckets to produce standards mappings and dual-format backlog handoff. It detects AI/ML components and recommends RAI Planner dispatch when AI elements are present. The agent uses a six-phase conversational workflow with JSON state persistence for tracking plan progress.
+## Security Planning
+
+The [`/security`](../../reference/skills/security) skill (`mode=planning`) runs STRIDE threat modeling across operational buckets, maps controls to industry standards, generates TM7 threat models (`mode=tm7`), correlates plan drift (`mode=drift`), and produces dual-platform backlog handoffs. When AI or ML components are detected, Phase 6 recommends continuing with `/responsible-ai mode=planning`.
 
 > [!IMPORTANT]
-> Run security planning after architecture decisions stabilize. Changes to infrastructure or service boundaries may invalidate earlier security models.
+> Run security planning after architecture decisions stabilize. Changes to service boundaries or data flows can invalidate earlier threat assumptions.
 
-See the [Security Planning](../security/README.md) guide for the workflow, operational buckets, and invocation details.
+See [Security Planning](../security/) and [Security Plan Entry](security-plan-creator) for the full planning flow.
 
 ## Prerequisites
 
-* VS Code with the GitHub Copilot Chat extension installed
-* Agent definition files from the `project-planning` collection deployed to `.github/agents/`
-* For Security Planner: agent definition files from the `security` collection
-* For BRD/PRD builders: a writable `.copilot-tracking/` directory for session state persistence
-* For Arch Diagram Builder: infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) in the repository
+* HVE Core installed through the `hve-core` plugin (or focused plugins such as `hve-planning`, `hve-delivery`, and `hve-trust-and-safety`), the VS Code extension (`ise-hve-essentials.hve-core`), or a repository copy. See [Installing HVE Core](../../getting-started/install#install-the-plugin) and [Copy HVE Core Into Your Repository](../../getting-started/install#copy-hve-core-into-your-repository).
+* A writable `.copilot-tracking/` directory for persisted BRD, PRD, ADR, backlog, and security session state.
+* Infrastructure-as-code files (Terraform, Bicep, ARM, Kubernetes YAML, or Docker Compose) when generating infrastructure diagrams via `/architecture mode=diagrams`.
+* Python 3.12+ and `uv` when running bundled `/architecture` ADR validation scripts or catalog ERD rendering.
 
-## Getting Started
+## Recommended Sequencing
 
-Select any agent using the agent picker in the Copilot Chat pane. Each agent starts its guided workflow automatically.
+For greenfield projects, sequence planning skills so each artifact feeds the next stage:
 
-| Scenario               | Agent                      | Purpose                                                                    |
-|------------------------|----------------------------|----------------------------------------------------------------------------|
-| New project kickoff    | BRD Builder or PRD Builder | Capture requirements before making architecture decisions                  |
-| Architecture decisions | ADR Creation Coach         | Evaluate technology choices, design patterns, or infrastructure approaches |
-| Visual documentation   | Arch Diagram Builder       | Generate architecture diagrams for onboarding or reviews                   |
-| Security review        | Security Planner           | Assess threats and plan mitigations after architecture decisions stabilize |
-
-### Recommended Sequencing
-
-For greenfield projects, follow this order to build artifacts that feed into each subsequent step:
-
-1. Start with the BRD Builder to capture business context, then the PRD Builder for product-level details.
-2. Use the ADR Creation Coach to document key design decisions, then the Arch Diagram Builder to visualize the resulting architecture.
-3. Run the Security Planner once the architecture is stable to identify threats and plan mitigations.
+1. Invoke `/requirements mode=hypothesis` or `/requirements mode=brd` to establish business context, then `/requirements mode=prd` for measurable product requirements.
+2. Invoke `/architecture mode=adr` for key design choices, followed by `/architecture mode=diagrams` or `/architecture mode=c4` to visualize system boundaries.
+3. Invoke `/architecture mode=slo` to establish measurable SLIs, SLOs, load models, and reliability backlogs.
+4. Invoke `/security mode=planning` (and `/responsible-ai mode=planning` or `/supply-chain mode=planning` when applicable) once architecture and reliability targets stabilize.
+5. Invoke `/backlog mode=decompose` to convert approved requirements into a validated work-item hierarchy before applying changes with `/backlog mode=execute`.
 
 ## Related Documentation
 
-* [RPI Documentation](../../rpi/README.md): Task research, planning, and implementation workflows
-* [GitHub Backlog Manager](../github-backlog/README.md): Issue lifecycle management for GitHub repositories
-* [ADO Backlog Manager](../ado-backlog/README.md): Work item management for Azure DevOps projects
+* [RPI Documentation](../../rpi/): Research, planning, implementation, and acceptance review workflows.
+* [Backlog Management](../backlog/): Multi-platform work discovery, triage, sprint planning, and gated execution.
+* [Skills Reference](../../reference/skills/): Complete index of consolidated skills and modes.
 
 ---
 

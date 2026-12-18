@@ -1,64 +1,52 @@
----
-title: Mounted Directory Installation
-description: Advanced devcontainer setup mounting HVE Core from host filesystem
-sidebar_position: 5
-author: Microsoft
-ms.date: 2026-03-10
-ms.topic: how-to
-keywords:
-  - mounted directory
-  - installation
-  - github copilot
-  - devcontainer
-  - advanced
-estimated_reading_time: 8
----
+# Mounted Directory Installation
 
-Mounted Directory installation shares a single HVE Core clone across multiple devcontainer projects by mounting a peer directory from the host filesystem. This is an **advanced method** requiring container rebuilds.
+Mounted Directory installation shares one HVE Core clone on your host across several devcontainer projects. Each project mounts the clone into a git-ignored folder inside its workspace folder and declares the mounted folders in `.github/copilot/settings.json`. This is an **advanced method** requiring container rebuilds.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* You have multiple devcontainer projects needing HVE Core
-* You want a single shared installation (one update applies everywhere)
-* You're comfortable with devcontainer configuration
-* You're using local devcontainers only (not Codespaces)
+* You have multiple local devcontainer projects using HVE Core
+* You want one shared host clone so one update applies across containers
+* You are comfortable managing devcontainer bind mounts
+* You work in local devcontainers only (not Codespaces)
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You use Codespaces → [GitHub Codespaces](codespaces.md) (mounts don't work)
-* You want simpler setup → [Git-Ignored Folder](git-ignored.md)
-* Your team needs version control → [Submodule](submodule.md)
-* You need paths that work everywhere → [Multi-Root Workspace](multi-root.md)
+* You do not need a shared clone: the `hve-core` plugin ([Quick Start](#quick-start))
+* You use Codespaces: [GitHub Codespaces](codespaces) (host bind mounts do not work there)
+* You want a self-contained container setup: [Git-Ignored Folder](git-ignored)
+* Your team needs version control: [Git Submodule](submodule)
+* You want an organization fork beside your project: [Multi-Root Workspace](multi-root)
 
-## ⚠️ Important Limitations
+## Important Limitations
 
-**This method does NOT work in GitHub Codespaces.** Codespaces doesn't support `${localWorkspaceFolder}` or bind mounts to host filesystem.
-
-**Requires container rebuild.** After adding the mount, you must rebuild the devcontainer before HVE Core becomes accessible.
+* GitHub Codespaces does not support `${localWorkspaceFolder}` or host filesystem bind mounts.
+* Applying a new mount requires a devcontainer rebuild before HVE Core becomes accessible.
+* Mount inside the workspace folder. `.github/copilot/settings.json` only accepts folders inside your project checkout, so a mount target outside the workspace folder such as `/workspaces/hve-core` is rejected.
 
 ## How It Works
 
-HVE Core is cloned on your **host machine** as a sibling to your project. The devcontainer mounts this directory into the container at `/workspaces/hve-core`.
+HVE Core is cloned on your **host machine** as a sibling to your project. The devcontainer mounts that clone at `.hve-core/` inside the project's workspace folder, and the project's `.github/copilot/settings.json` declares the mounted `agents`, `skills`, and `instructions` folders.
 
 ```text
 Host File System:
 projects/
 ├── my-project/                    # Your project (workspace)
-│   └── .devcontainer/
-│       └── devcontainer.json      # Contains mount configuration
+│   ├── .devcontainer/
+│   │   └── devcontainer.json      # Contains mount configuration
+│   ├── .github/
+│   │   └── copilot/
+│   │       └── settings.json      # Declares the mounted folders
+│   └── .gitignore                 # Lists .hve-core/
 │
 └── hve-core/                      # Peer directory on HOST
-    └── .github/
-        ├── agents/
-        ├── prompts/
-        └── instructions/
+    └── plugins/                   # Focused plugin roots (base, delivery, planning, trust-and-safety, experimentation)
 
 Inside Container (after rebuild):
 /workspaces/
-├── my-project/                    # Mounted workspace
-└── hve-core/                      # Mounted peer directory
+└── my-project/                    # Mounted workspace
+    └── .hve-core/                 # Mounted peer directory (git-ignored)
 ```
 
 ## Installation Workflow
@@ -73,7 +61,7 @@ This method requires a multi-phase workflow:
 │          ↓                                                  │
 │ Phase 3: Rebuild container (1-3 minutes)                    │
 │          ↓                                                  │
-│ Phase 4: Configure VS Code settings                         │
+│ Phase 4: Declare folders in .github/copilot/settings.json   │
 │          ↓                                                  │
 │ Phase 5: Validate installation                              │
 └─────────────────────────────────────────────────────────────┘
@@ -81,13 +69,22 @@ This method requires a multi-phase workflow:
 
 ## Quick Start
 
-Install the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core) for the fastest setup. For guided setup with installation method selection and MCP configuration, install the [HVE Core Installer](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-installer) extension and ask any agent "help me customize hve-core installation". Use the manual steps below for direct configuration.
+If you do not need one clone shared across projects, install the `hve-core` plugin instead, as described in [Install the Plugin](../install#install-the-plugin). To offer the plugin to everyone who opens your repository, commit the defaults described in [Offer the Plugin to Your Team](../install#offer-the-plugin-to-your-team).
+
+To copy HVE Core into your repository's own `.github` folders, invoke `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code). Use the manual steps below for the mounted setup.
 
 ## Manual Setup
 
+Use one install route at a time: when HVE Core arrives by more than one route, for example the plugin and the VS Code extension, or the plugin and a declared clone, Copilot lists its agents more than once in the subagent list.
+
+> [!NOTE]
+> If you added `chat.*Locations` settings for HVE Core, such as `chat.agentFilesLocations`, `chat.instructionsFilesLocations`, or `chat.agentSkillsLocations`, remove them from `.vscode/settings.json` and from `customizations.vscode.settings` in `devcontainer.json`. Copilot does not need them, and VS Code still forwards files from those locations, which adds a second route.
+> Switch to the Copilot harness and confirm HVE Core loads there before you remove them, as [Use One Route at a Time](../install#use-one-route-at-a-time) describes.
+
 ### Phase 1: Clone HVE Core on Host
 
-**Important:** Clone on your **host machine**, not inside the container.
+> [!IMPORTANT]
+> Clone on your host machine rather than inside the container.
 
 Open a terminal on your host (not in VS Code's container terminal):
 
@@ -109,14 +106,14 @@ projects/
 
 ### Phase 2: Add Mount to devcontainer.json
 
-Update `.devcontainer/devcontainer.json`:
+Mount the host clone at `.hve-core` inside the container's workspace folder. Update `.devcontainer/devcontainer.json`:
 
 ```jsonc
 {
   // ... existing configuration ...
-  
+
   "mounts": [
-    "source=${localWorkspaceFolder}/../hve-core,target=/workspaces/hve-core,type=bind,readonly=true,consistency=cached"
+    "source=${localWorkspaceFolder}/../hve-core,target=${containerWorkspaceFolder}/.hve-core,type=bind,readonly=true,consistency=cached"
   ]
 }
 ```
@@ -129,19 +126,28 @@ Update `.devcontainer/devcontainer.json`:
     {
       "type": "bind",
       "source": "${localWorkspaceFolder}/../hve-core",
-      "target": "/workspaces/hve-core"
+      "target": "${containerWorkspaceFolder}/.hve-core"
     }
   ]
 }
 ```
 
+#### Ignore the mount folder
+
+Add the mount folder to your project's `.gitignore` so Git does not pick up the mounted copy:
+
+```text
+# Shared HVE Core mount (local only)
+.hve-core/
+```
+
 ### Phase 3: Rebuild Container
 
-⚠️ **Container rebuild is required** to apply the mount.
+A container rebuild is required to apply the mount.
 
 1. Press `Ctrl+Shift+P` (or `Cmd+Shift+P` on macOS)
-2. Type "Dev Containers: Rebuild Container"
-3. Press Enter and wait for rebuild (1-3 minutes)
+2. Run **Dev Containers: Rebuild Container**
+3. Wait for the rebuild to complete (1-3 minutes)
 
 #### What happens during rebuild
 
@@ -150,98 +156,44 @@ Update `.devcontainer/devcontainer.json`:
 * Extensions reinstall
 * Lifecycle scripts re-run
 
-### Phase 4: Configure VS Code Settings
+### Phase 4: Declare the Mounted Folders
 
-After rebuild, update `.vscode/settings.json`:
+After the rebuild, create `.github/copilot/settings.json` in your project, or add these keys to the existing file:
 
 ```json
 {
-  "chat.agentFilesLocations": {
-    "/workspaces/hve-core/.github/agents/ado": true,
-    "/workspaces/hve-core/.github/agents/data-science": true,
-    "/workspaces/hve-core/.github/agents/design-thinking": true,
-    "/workspaces/hve-core/.github/agents/github": true,
-    "/workspaces/hve-core/.github/agents/project-planning": true,
-    "/workspaces/hve-core/.github/agents/hve-core": true,
-    "/workspaces/hve-core/.github/agents/hve-core/subagents": true,
-    "/workspaces/hve-core/.github/agents/security": true
-  },
-  "chat.promptFilesLocations": {
-    "/workspaces/hve-core/.github/prompts/ado": true,
-    "/workspaces/hve-core/.github/prompts/design-thinking": true,
-    "/workspaces/hve-core/.github/prompts/github": true,
-    "/workspaces/hve-core/.github/prompts/hve-core": true,
-    "/workspaces/hve-core/.github/prompts/security": true
-  },
-  "chat.instructionsFilesLocations": {
-    "/workspaces/hve-core/.github/instructions/ado": true,
-    "/workspaces/hve-core/.github/instructions/coding-standards": true,
-    "/workspaces/hve-core/.github/instructions/design-thinking": true,
-    "/workspaces/hve-core/.github/instructions/github": true,
-    "/workspaces/hve-core/.github/instructions/hve-core": true,
-    "/workspaces/hve-core/.github/instructions/shared": true
-  },
-  "chat.agentSkillsLocations": {
-    "/workspaces/hve-core/.github/skills": true,
-    "/workspaces/hve-core/.github/skills/shared": true,
-    "/workspaces/hve-core/.github/skills/coding-standards": true
-  }
+  "skillDirectories": [".hve-core/plugins/base/skills"],
+  "instructionDirectories": [".hve-core/plugins/base/instructions"]
 }
 ```
 
-**Or add to devcontainer.json** (recommended for team sharing):
+This example selects the `base` topic (`/rpi`, `/code-review`, `/hve-builder`, and `/hve-setup`). Topics that ship guard-isolated subagents (`delivery`, `planning`, and `trust-and-safety`) also include `"agentDirectories": [".hve-core/plugins/<topic>/agents"]`.
 
-```jsonc
-{
-  "customizations": {
-    "vscode": {
-      "settings": {
-        "chat.agentFilesLocations": {
-          "/workspaces/hve-core/.github/agents/ado": true,
-          "/workspaces/hve-core/.github/agents/data-science": true,
-          "/workspaces/hve-core/.github/agents/design-thinking": true,
-          "/workspaces/hve-core/.github/agents/github": true,
-          "/workspaces/hve-core/.github/agents/project-planning": true,
-          "/workspaces/hve-core/.github/agents/hve-core": true,
-          "/workspaces/hve-core/.github/agents/hve-core/subagents": true,
-          "/workspaces/hve-core/.github/agents/security": true
-        },
-        "chat.promptFilesLocations": {
-          "/workspaces/hve-core/.github/prompts/ado": true,
-          "/workspaces/hve-core/.github/prompts/design-thinking": true,
-          "/workspaces/hve-core/.github/prompts/github": true,
-          "/workspaces/hve-core/.github/prompts/hve-core": true,
-          "/workspaces/hve-core/.github/prompts/security": true
-        },
-        "chat.instructionsFilesLocations": {
-          "/workspaces/hve-core/.github/instructions/ado": true,
-          "/workspaces/hve-core/.github/instructions/coding-standards": true,
-          "/workspaces/hve-core/.github/instructions/design-thinking": true,
-          "/workspaces/hve-core/.github/instructions/github": true,
-          "/workspaces/hve-core/.github/instructions/hve-core": true,
-          "/workspaces/hve-core/.github/instructions/shared": true
-        },
-        "chat.agentSkillsLocations": {
-          "/workspaces/hve-core/.github/skills": true,
-          "/workspaces/hve-core/.github/skills/shared": true,
-          "/workspaces/hve-core/.github/skills/coding-standards": true
-        }
-      }
-    }
-  }
-}
-```
+For all topics, load the root plugin instead of listing the conventional directories, because those directories alone no longer contain every workflow. A declared instruction folder does not prove that the client automatically applies its scoped rules.
+
+The settings file has these limits:
+
+* Paths must be literal folders inside the checkout. Absolute paths, `~`, environment variables, globs, and paths that leave the checkout are rejected.
+* The folders load only when the workspace folder is trusted.
+* Copilot finds agents and skills nested by package under each folder, and inlines instructions that have no `applyTo`.
+* Whether path-specific instructions (those with `applyTo`) load from these folders is not confirmed yet. Use the plugin when you need them.
+
+#### Install the mount as a plugin instead
+
+HVE Core keeps `plugin.json` at its repository root, so the mounted folder is also a plugin folder. Instead of declaring its folders, you can install it as a plugin from source. Run **Chat: Open Customizations** to open the Agent Customizations editor, select **Plugins**, select the add (`+`) button next to **User** or **Workspace**, and enter the mount path, such as `/workspaces/my-project/.hve-core`. **Chat: Install Plugin from Source** in the Command Palette does the same.
+
+How this route behaves inside a container is not confirmed, so check that `hve-core` appears on the **Plugins** page before you rely on it. If you use this route, skip the settings file.
 
 ### Phase 5: Validate Installation
 
-1. Open GitHub Copilot Chat (`Ctrl+Alt+I`)
-2. Click the agent picker dropdown
-3. Verify HVE Core agents appear (task-planner, task-researcher, prompt-builder)
+1. Open GitHub Copilot Chat (`Ctrl+Alt+I`) with the Copilot agent harness, which is the default.
+2. Type `/` and confirm skills such as `/rpi` or `/hve-core:rpi` and `/code-review` appear. If you installed the mount as a plugin, skills carry the plugin prefix, as in `/hve-core:rpi`.
 
 #### Verify mount from container terminal
 
 ```bash
-ls /workspaces/hve-core/.github/agents
+# From the project folder
+ls .hve-core/plugins/base/skills
 ```
 
 ## Complete Devcontainer Example
@@ -250,49 +202,14 @@ ls /workspaces/hve-core/.github/agents
 {
   "name": "My Project with Mounted HVE Core",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
-  
+
   "mounts": [
-    "source=${localWorkspaceFolder}/../hve-core,target=/workspaces/hve-core,type=bind,readonly=true,consistency=cached"
-  ],
-  
-  "customizations": {
-    "vscode": {
-      "settings": {
-        "chat.agentFilesLocations": {
-          "/workspaces/hve-core/.github/agents/ado": true,
-          "/workspaces/hve-core/.github/agents/data-science": true,
-          "/workspaces/hve-core/.github/agents/design-thinking": true,
-          "/workspaces/hve-core/.github/agents/github": true,
-          "/workspaces/hve-core/.github/agents/project-planning": true,
-          "/workspaces/hve-core/.github/agents/hve-core": true,
-          "/workspaces/hve-core/.github/agents/hve-core/subagents": true,
-          "/workspaces/hve-core/.github/agents/security": true
-        },
-        "chat.promptFilesLocations": {
-          "/workspaces/hve-core/.github/prompts/ado": true,
-          "/workspaces/hve-core/.github/prompts/design-thinking": true,
-          "/workspaces/hve-core/.github/prompts/github": true,
-          "/workspaces/hve-core/.github/prompts/hve-core": true,
-          "/workspaces/hve-core/.github/prompts/security": true
-        },
-        "chat.instructionsFilesLocations": {
-          "/workspaces/hve-core/.github/instructions/ado": true,
-          "/workspaces/hve-core/.github/instructions/coding-standards": true,
-          "/workspaces/hve-core/.github/instructions/design-thinking": true,
-          "/workspaces/hve-core/.github/instructions/github": true,
-          "/workspaces/hve-core/.github/instructions/hve-core": true,
-          "/workspaces/hve-core/.github/instructions/shared": true
-        },
-        "chat.agentSkillsLocations": {
-          "/workspaces/hve-core/.github/skills": true,
-          "/workspaces/hve-core/.github/skills/shared": true,
-          "/workspaces/hve-core/.github/skills/coding-standards": true
-        }
-      }
-    }
-  }
+    "source=${localWorkspaceFolder}/../hve-core,target=${containerWorkspaceFolder}/.hve-core,type=bind,readonly=true,consistency=cached"
+  ]
 }
 ```
+
+Pair it with the `.hve-core/` entry in `.gitignore` and the `.github/copilot/settings.json` file from Phase 4.
 
 ## Updating HVE Core
 
@@ -303,13 +220,13 @@ cd /path/to/projects/hve-core
 git pull
 ```
 
-Changes are immediately available in all containers using the mount. No rebuild required for content updates.
+Every container that uses the mount sees the new files without a rebuild. Run **Developer: Reload Window** in each open VS Code window so new chat sessions pick up the change.
 
 ## Troubleshooting
 
 ### Mount Point Empty After Rebuild
 
-**Cause:** HVE Core wasn't cloned on the host, or was cloned in the wrong location.
+This occurs when HVE Core was not cloned on the host or sits at a different path than the mount source.
 
 #### Fix
 
@@ -322,12 +239,12 @@ Changes are immediately available in all containers using the mount. No rebuild 
 
 ```bash
 # On host, not in container
-ls /path/to/projects/hve-core/.github
+ls /path/to/projects/hve-core/plugins
 ```
 
 ### Container Fails to Start
 
-**Cause:** Mount source path doesn't exist.
+This occurs when the mount source path does not exist on the host.
 
 #### Fix
 
@@ -341,38 +258,45 @@ ls /path/to/projects/hve-core/.github
 #### Check mount is working
 
 ```bash
-# Inside container
-ls /workspaces/hve-core/.github/agents
+# Inside container, from the project folder
+ls .hve-core/plugins/base/skills
 ```
 
-#### Check settings paths match
+#### Check the settings file
 
-Settings must use absolute container paths (`/workspaces/hve-core/...`), not relative paths.
+Declared paths must be relative folders inside the checkout, such as `.hve-core/plugins/base/skills`. Absolute container paths such as `/workspaces/hve-core/plugins/base/skills` are rejected. The workspace folder must also be trusted.
+
+### Path-Specific Instructions Not Applied
+
+Copilot inlines instructions without `applyTo` from declared folders, but whether it loads path-specific instructions from them is not confirmed. If you need them, use the `hve-core` plugin from the [Quick Start](#quick-start).
+
+### Agents Appear More Than Once
+
+HVE Core is arriving by more than one route. Look for the VS Code extension, for a plugin install alongside the declared folders, and for the old editor settings described in the note under [Manual Setup](#manual-setup), then remove all but one.
 
 ### Doesn't Work in Codespaces
 
-This is expected. Codespaces doesn't support `${localWorkspaceFolder}` or host bind mounts.
-
-**Solution:** Use [postCreateCommand](codespaces.md) for Codespaces, or [Multi-Root Workspace](multi-root.md) for dual-environment support.
+Codespaces does not support `${localWorkspaceFolder}` or host bind mounts. For Codespaces, follow [GitHub Codespaces](codespaces), which commits plugin defaults to the repository. For dual-environment support, see [Multi-Root Workspace](multi-root).
 
 ## Limitations
 
-| Aspect              | Status                                   |
-|---------------------|------------------------------------------|
-| Devcontainers       | ✅  Full support                          |
-| Codespaces          | ❌  Not supported (no host access)        |
-| Team sharing        | ⚠️  Each developer clones on their host  |
-| Portable paths      | ⚠️  Absolute container paths             |
-| Version pinning     | ⚠️  Manual (use git checkout on host)    |
-| Shared installation | ✅  One clone serves all projects         |
-| Setup complexity    | ⚠️  High (multi-phase, requires rebuild) |
-| Update process      | ✅  Just git pull on host                 |
+| Aspect                     | Status                                                  |
+|----------------------------|---------------------------------------------------------|
+| Devcontainers              | ✅  Full support                                        |
+| Codespaces                 | ❌  Not supported (no host access)                      |
+| Team sharing               | ⚠️  Each developer clones on their host                 |
+| Portable paths             | ✅  Relative paths inside the checkout                  |
+| Path-specific instructions | ⚠️  Not confirmed from declared folders. Use the plugin |
+| Version pinning            | ⚠️  Manual (use git checkout on host)                   |
+| Shared installation        | ✅  One clone serves all projects                       |
+| Setup complexity           | ⚠️  High (multi-phase, requires rebuild)                |
+| Update process             | ✅  git pull on host, then reload the window            |
 
 ## Next Steps
 
-* [Your First Workflow](../first-workflow.md) - Try HVE Core with a real task
-* [Multi-Root Workspace](multi-root.md) - Simpler portable solution
-* [postCreateCommand](codespaces.md) - If you also need Codespaces support
+* [Your First Workflow](../first-workflow): Try HVE Core with a real task
+* [Multi-Root Workspace](multi-root): Simpler portable solution
+* [GitHub Codespaces](codespaces): If you also need Codespaces support
 
 ---
 

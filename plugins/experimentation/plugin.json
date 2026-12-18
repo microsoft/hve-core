@@ -1,0 +1,28 @@
+{
+  "name": "hve-experimentation",
+  "description": "Opt-in experimental skills including Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration. Excluded from the default hve-core bundle.",
+  "version": "3.3.101",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "experimentation",
+    "experimental",
+    "opt-in",
+    "mural",
+    "otel",
+    "caveman",
+    "demo-setup"
+  ],
+  "skills": [
+    "skills/caveman",
+    "skills/copilot-otel-metrics",
+    "skills/demo-setup",
+    "skills/mural"
+  ]
+}

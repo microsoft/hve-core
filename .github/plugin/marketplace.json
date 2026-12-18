@@ -2,90 +2,150 @@
   "name": "hve-core",
   "metadata": {
     "description": "HVE Core",
-    "version": "3.3.101",
-    "pluginRoot": "./plugins"
+    "version": "3.3.101"
   },
   "owner": {
     "name": "Microsoft"
   },
   "plugins": [
     {
-      "name": "ado",
-      "source": "ado",
-      "description": "Azure DevOps work item management, build monitoring, and pull request creation",
-      "version": "3.3.101"
-    },
-    {
-      "name": "coding-standards",
-      "source": "coding-standards",
-      "description": "Language-specific coding instructions and pre-PR code review agents for bash, Bicep, C#, PowerShell, Python, Rust, and Terraform projects",
-      "version": "3.3.101"
-    },
-    {
-      "name": "data-science",
-      "source": "data-science",
-      "description": "Evaluation dataset creation, data specification generation, Jupyter notebooks, and Streamlit dashboards",
-      "version": "3.3.101"
-    },
-    {
-      "name": "design-thinking",
-      "source": "design-thinking",
-      "description": "Design Thinking coaching identity, quality constraints, and methodology instructions for AI-enhanced design thinking across nine methods",
-      "version": "3.3.101"
-    },
-    {
-      "name": "experimental",
-      "source": "experimental",
-      "description": "Experimental and preview artifacts not yet promoted to stable collections",
-      "version": "3.3.101"
-    },
-    {
-      "name": "github",
-      "source": "github",
-      "description": "GitHub issue discovery, triage, sprint planning, and backlog execution agents and prompts",
-      "version": "3.3.101"
-    },
-    {
-      "name": "gitlab",
-      "source": "gitlab",
-      "description": "GitLab merge request and pipeline workflows through a Python skill",
-      "version": "3.3.101"
-    },
-    {
       "name": "hve-core",
-      "source": "hve-core",
-      "description": "HVE Core RPI (Research, Plan, Implement, Review) workflow with Git commit, merge, setup, and pull request prompts",
-      "version": "3.3.101"
+      "source": ".",
+      "description": "Core HVE Core workflows, guard-isolated subagents, skills, rules, and canvases (excludes opt-in hve-experimentation, which can be installed alongside it). Do not combine with core focused plugins.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "hve-core",
+        "agents",
+        "prompts",
+        "instructions",
+        "skills"
+      ]
     },
     {
-      "name": "hve-core-all",
-      "source": "hve-core-all",
-      "description": "Full bundle of all stable HVE Core agents, prompts, instructions, and skills",
-      "version": "3.3.101"
+      "name": "hve-base",
+      "source": "./plugins/base",
+      "description": "Research, plan, implement, and review with RPI; build Copilot customizations with HVE Builder; set up HVE Core with HVE Setup; review code with the RPI Workflow, Session Log, and Code Review canvases.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "hve-base",
+        "rpi",
+        "hve-builder",
+        "hve-setup",
+        "code-review",
+        "canvases"
+      ]
     },
     {
-      "name": "installer",
-      "source": "installer",
-      "description": "Decision-driven installer skill for deploying HVE Core artifacts across workspace configurations",
-      "version": "3.3.101"
+      "name": "hve-delivery",
+      "source": "./plugins/delivery",
+      "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and incident investigation and RCA.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "delivery",
+        "git",
+        "backlog",
+        "documentation",
+        "investigation",
+        "root-cause-analysis"
+      ]
     },
     {
-      "name": "jira",
-      "source": "jira",
-      "description": "Jira backlog management, PRD issue planning, and issue operations through agents, prompts, instructions, and a Python skill",
-      "version": "3.3.101"
+      "name": "hve-planning",
+      "source": "./plugins/planning",
+      "description": "Author requirements (BRD/PRD/hypothesis/proposals/risk), architecture (ADRs, WAF reviews, C4, diagrams, SLOs, ISA-95, telemetry), Design Thinking, UX, data engineering, data science, AI evaluation, engagement reporting, and presentation media.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "planning",
+        "requirements",
+        "architecture",
+        "design-thinking",
+        "ux",
+        "data-engineering",
+        "data-science",
+        "ai-evaluation",
+        "engagement-reporting",
+        "media"
+      ]
     },
     {
-      "name": "project-planning",
-      "source": "project-planning",
-      "description": "PRDs, BRDs, ADRs, and architecture diagrams",
-      "version": "3.3.101"
+      "name": "hve-trust-and-safety",
+      "source": "./plugins/trust-and-safety",
+      "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "trust-and-safety",
+        "security",
+        "security-review",
+        "sssc",
+        "supply-chain",
+        "vex",
+        "privacy",
+        "responsible-ai",
+        "accessibility"
+      ]
     },
     {
-      "name": "security",
-      "source": "security",
-      "description": "Security review, planning, incident response, risk assessment, and vulnerability analysis",
-      "version": "3.3.101"
+      "name": "hve-experimentation",
+      "source": "./plugins/experimentation",
+      "description": "Opt-in experimental skills including Caveman prose mode, Copilot OpenTelemetry metrics, synthetic Design Thinking demo setup, and Mural board integration. Excluded from the default hve-core bundle.",
+      "version": "3.3.101",
+      "author": {
+        "name": "Microsoft",
+        "url": "https://www.microsoft.com"
+      },
+      "homepage": "https://github.com/microsoft/hve-core",
+      "repository": "https://github.com/microsoft/hve-core",
+      "license": "MIT",
+      "keywords": [
+        "hve",
+        "experimentation",
+        "experimental",
+        "opt-in",
+        "mural",
+        "otel",
+        "caveman",
+        "demo-setup"
+      ]
     }
   ]
 }

@@ -1,192 +1,184 @@
----
-title: Using DT Methods Together
-description: End-to-end walkthrough of a Design Thinking session across all nine methods
-sidebar_position: 16
-author: Microsoft
-ms.date: 2026-02-25
-ms.topic: tutorial
-keywords:
-  - design thinking
-  - walkthrough
-  - end-to-end
-  - methods
-estimated_reading_time: 8
----
+# Using DT Methods Together
 
-This guide walks through a complete Design Thinking journey, showing how the nine methods work together to transform a vague request into a validated, scalable solution. The walkthrough uses a manufacturing scenario where a plant manager asks to "build a quality dashboard" and the team discovers the real problem is knowledge loss across shifts.
+A plant manager asks for a quality dashboard. This walkthrough follows the project through Design Thinking and shows how the team discovers that the real problem is knowledge loss across shifts.
 
 > [!NOTE]
-> All prompts in this walkthrough use the **dt-coach** agent. Select it from the agent picker dropdown in Copilot Chat before entering each prompt. See [Using DT Coach](dt-coach.md) for setup details.
+> All prompts in this walkthrough run inside `/design-thinking mode=coach` (`/hve-core:design-thinking mode=coach` or `/hve-planning:design-thinking mode=coach` in VS Code). See [Design Thinking Coaching](dt-coach) for setup and session state details.
 
 ## The Complete Journey
 
 ```mermaid
 flowchart LR
+    accTitle: Complete Design Thinking Journey
+    accDescr: Design Thinking methods move through problem, solution, and implementation spaces, with explicit space transitions and exits into RPI research.
     subgraph problem["Problem Space"]
         M1["Method 1<br/>Scope"] --> M2["Method 2<br/>Research"] --> M3["Method 3<br/>Synthesis"]
     end
 
     subgraph solution["Solution Space"]
-        M4["Method 4<br/>Brainstorm"] --> M5["Method 5<br/>Concepts"] --> M6["Method 6<br/>Lo-Fi Proto"]
+        M4["Method 4<br/>Brainstorm"] --> M5["Method 5<br/>Concepts"] --> M6["Method 6<br/>Low-Fidelity Prototypes"]
     end
 
-    subgraph validation["Validation Space"]
-        M7["Method 7<br/>Hi-Fi Proto"] --> M8["Method 8<br/>Testing"] --> M9["Method 9<br/>Scale"]
+    subgraph implementation["Implementation Space"]
+        M7["Method 7<br/>High-Fidelity Prototypes"] --> M8["Method 8<br/>Testing"] --> M9["Method 9<br/>Scale"]
     end
 
     M3 -->|"space transition"| M4
     M6 -->|"space transition"| M7
 
-    M3 -.->|"Exit 1"| TR["Task<br/>Researcher"]
-    M6 -.->|"Exit 2"| TR
-    M9 -.->|"Exit 3"| TR
+    M3 -.->|"Exit 1"| RR["/rpi<br/>phase=research"]
+    M6 -.->|"Exit 2"| RR
+    M9 -.->|"Exit 3"| RR
 ```
 
 ## Problem Space: Methods 1-3
 
-The Problem Space ensures your team understands the actual problem before generating solutions. Resist the urge to jump to ideas here.
+Observe how people work before choosing a solution.
 
 ### Method 1: Scope Conversations
 
-Start by entering the initial request:
+Start with the original request:
 
 ```text
+/design-thinking mode=coach project-slug=factory-floor-maintenance
 We received a request from a plant manager: "Build us a real-time
 quality dashboard for the production floor." Help us scope this properly.
 ```
 
-The coach guides you through frozen-vs-fluid classification, stakeholder mapping, and constraint discovery. By the end of Method 1, you have a validated problem statement that differs from the original request and a stakeholder map that includes hidden stakeholders like union representatives and temporary workers.
+Coaching helps you classify frozen and fluid constraints, map stakeholders, and define scope. Include union representatives and temporary workers when defining scope alongside managers and operators.
 
 ### Method 2: Design Research
 
-With the scoped problem in hand, the coach shifts to firsthand evidence gathering:
+With scope defined, gather firsthand evidence:
 
 ```text
-We've completed scoping. Ready to plan research with operators
+We completed scoping. Ready to plan research with operators
 and supervisors across day and night shifts.
 ```
 
-Method 2 produces interview evidence, environmental observations (noise levels, lighting, hand conditions), and a constraint inventory built from direct observation rather than assumptions.
+Method 2 produces interview notes, workplace observations (noise levels, lighting, hand conditions), and constraints from direct observation.
 
 ### Method 3: Input Synthesis
 
-Bring research data together into actionable themes:
+Bring research observations together into themes:
 
 ```text
 We have interview transcripts and observation notes from 8
 operators, 3 supervisors, and 2 quality engineers. Ready to synthesize.
 ```
 
-The coach facilitates affinity clustering, theme extraction, and "How Might We" question creation. At this point, the team has validated that the core problem is not missing dashboards but knowledge accessibility, specifically that night-shift operators lack the informal expert network day shifts rely on.
+Coaching guides affinity clustering, theme extraction, and "How Might We" questions. Interviews reveal that night-shift operators cannot reach the experts available during the day.
 
-### Transition: Problem Space → Solution Space
+### Transition: Problem Space to Solution Space
 
-When Method 3 outputs are validated across sources and the team has alignment, the coach surfaces the space transition:
+When Method 3 themes hold up across sources and the team agrees on the problem, ask to check the space transition:
 
 ```text
-/dt-method-next
+Our themes hold up across every source and the team agrees on them.
+Assess where we are and recommend the next method.
 ```
 
-The coach summarizes Problem Space findings, confirms readiness signals, and presents options: move forward to brainstorming, drop back for more research, or hand off to RPI for implementation of the problem statement. Choose to proceed into the Solution Space.
+Coaching summarizes Problem Space findings, checks readiness signals, and offers options: move to brainstorming, run more research, or run `/design-thinking mode=rpi-handoff` for `/rpi phase=research`. Choose to move into the Solution Space.
 
 ## Solution Space: Methods 4-6
 
-The Solution Space generates and shapes ideas into testable concepts. Constraints discovered in Methods 1-3 anchor creative work.
+Generate ideas and test rough prototypes bounded by the constraints discovered in Methods 1-3.
 
 ### Method 4: Brainstorming
 
-Generate diverse solution ideas bounded by validated constraints:
+Generate ideas within validated constraints:
 
 ```text
-We're ready to brainstorm. Our key constraints are: 85-90 dB
+We are ready to brainstorm. Our key constraints are: 85-90 dB
 noise, greasy hands preventing touchscreen use, and limited floor space.
 ```
 
-The coach leads divergent ideation (quantity over quality, no judgment) followed by convergent clustering into solution themes. Four themes emerge: hands-free interaction, visual guidance, collaborative knowledge sharing, and proactive assistance.
+Group ideas after brainstorming into distinct directions: hands-free interaction, visual guidance, shift knowledge sharing, and proactive alerts.
 
 ### Method 5: User Concepts
 
-Shape solution themes into visual concepts stakeholders can evaluate:
+Turn themes into concepts stakeholders can evaluate:
 
 ```text
-We've clustered our brainstorm into four themes. Ready to
+We clustered our brainstorm into solution themes. Ready to
 develop these into user concepts for stakeholder feedback.
 ```
 
-The coach guides concept articulation using desirability, feasibility, and viability analysis. Each concept becomes a 30-second comprehensible visual. Stakeholder feedback narrows focus to a voice-guided repair system with glove-friendly fallback controls.
+Coaching guides concept articulation and desirability, feasibility, and viability checks so someone outside the team can understand each concept in 30 seconds. Stakeholders choose voice guidance with controls operators can use in gloves.
 
 ### Method 6: Low-Fidelity Prototypes
 
-Test concepts with real users in real environments using scrappy prototypes:
+Test rough prototypes where operators work:
 
 ```text
 The voice-guided repair concept scored highest. Ready to
-build lo-fi prototypes and test on the factory floor.
+build low-fidelity prototypes and test on the factory floor.
 ```
 
-Lo-fi prototyping reveals constraints invisible from a desk: touchscreen contamination, QR code lighting failures, and production-timing conflicts. These discoveries refine the concept before any significant engineering investment.
+Dirty touchscreens, poor lighting, and shift schedules narrow the options before engineering work begins.
 
-### Transition: Solution Space → Validation Space
+### Transition: Solution Space to Implementation Space
 
-When lo-fi prototypes have been tested with real users and core assumptions are validated, the coach surfaces the next transition:
+When floor testing validates core assumptions, ask to check the next transition:
 
 ```text
-/dt-method-next
+Floor testing validated our core assumptions for the voice-guided concept.
+Assess where we are and recommend the next method.
 ```
 
-The coach reviews prototype findings, confirms that concepts have been narrowed to one or two directions, and presents options: proceed to hi-fi prototyping, return to brainstorming with new constraints, or hand off to RPI. Choose to continue into the Validation Space.
+Coaching checks prototype findings and offers options: build high-fidelity prototypes, return to brainstorming with new constraints, or run `/design-thinking mode=rpi-handoff`. Choose to move into the Implementation Space.
 
-## Validation Space: Methods 7-9
+## Implementation Space: Methods 7-9
 
-The Validation Space builds functional prototypes, tests them systematically, and scales validated solutions.
+Build working prototypes, test them under normal conditions, and plan rollout.
 
 ### Method 7: High-Fidelity Prototypes
 
-Build functional systems with real data for systematic comparison:
+Build working prototypes with real data:
 
 ```text
-Ready to build hi-fi prototypes. We're comparing three
+Ready to build high-fidelity prototypes. We are comparing
 microphone options for voice interaction in 85-90 dB environments.
 ```
 
-The coach guides technical translation from lo-fi findings into functional specifications. Hi-fi prototypes compare industrial-grade array, bone-conduction headset, and directional lapel mic options with glove-friendly interface variants.
+Compare the microphone array, bone-conduction headset, and directional lapel microphone on the factory floor alongside glove-friendly fallback controls.
 
 ### Method 8: User Testing
 
-Validate prototypes with real users in real environments:
+Test the working prototype with operators under normal conditions:
 
 ```text
-Hi-fi prototypes are built. Ready to plan structured user
-testing across four operator types and both shifts.
+High-fidelity prototypes are built. Ready to plan structured user
+testing across operator groups and both shifts.
 ```
 
-Testing reveals that glove-friendly design drives 40% higher adoption, shift-change periods generate five times normal query volume, and emergency stop procedures are the highest-value use case (300% above forecast).
+Testing shows that glove-friendly controls drive 40% higher adoption, shift-change periods generate five times normal query volume, and emergency stop procedures are the highest-value use case (300% above forecast).
 
 ### Method 9: Iteration at Scale
 
-Optimize the deployed solution using telemetry and usage patterns:
+Plan rollout and telemetry-driven updates:
 
 ```text
 Testing is complete. Ready to plan rollout and define
 iteration priorities based on our telemetry data.
 ```
 
-The coach guides scaling patterns, change management planning, and telemetry-driven optimization. Handoff documentation packages the validated solution with metrics showing new hires use the system three times more frequently than experienced operators.
+Coaching guides rollout planning, training, and telemetry. New hires use the system three times as often as experienced operators. Include that finding and the evidence from earlier exits in the handoff.
 
-## DT → RPI Handoff
+## DT to RPI Handoff
 
-Design Thinking produces validated understanding; RPI delivers implementation. The handoff can occur at three exit points, each seeding Task Researcher with progressively richer context. Every exit enters the full RPI pipeline at Task Researcher.
+At a space boundary, run `/design-thinking mode=rpi-handoff` to prepare findings for `/rpi phase=research` (`handoff_target: "rpi:research"`):
 
-| Exit Point                 | Methods | Artifacts Seeded to Researcher                                                                       | Researcher Scope                                                   |
-|----------------------------|---------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| Problem Statement Complete | 1-3     | Problem statement, stakeholder map, research themes, affinity clusters, constraints, assumptions log | Broad: solution approaches, technology options, feasibility        |
-| Concept Validated          | 4-6     | Exit 1 plus tested concepts with D/F/V scores, lo-fi prototype feedback, constraint discoveries      | Moderate: concept feasibility, integration paths, risk areas       |
-| Implementation Spec Ready  | 7-9     | Exits 1-2 plus hi-fi specs, architecture decisions, benchmarks, test protocols, scaling plan         | Narrow: implementation refinement, deployment strategy, edge cases |
+| Exit Point                 | Methods | Summary File (under `.copilot-tracking/dt/{project-slug}/`) | RPI Entry Document                                                 | Research Scope                                                     |
+|----------------------------|---------|-------------------------------------------------------------|--------------------------------------------------------------------|--------------------------------------------------------------------|
+| Problem Statement Complete | 1-3     | `handoff-summary.md`                                        | `.copilot-tracking/dt/{project-slug}/rpi-handoff-problem-space.md` | Broad: solution approaches, technology options, feasibility        |
+| Concept Validated          | 4-6     | `handoff-solution-space.md`                                 | `.copilot-tracking/research/{project-slug}-research-topic.md`      | Moderate: concept feasibility, integration paths, risk areas       |
+| Implementation Spec Ready  | 7-9     | `handoff-summary-implementation-space.md`                   | `.copilot-tracking/research/{project-slug}-research-topic.md`      | Narrow: implementation refinement, deployment strategy, edge cases |
 
 ### Exit 1 Assets: Problem Space (Methods 1-3)
 
 * Stakeholder map with roles, perspectives, and influence levels
-* Scope boundaries with frozen/fluid classification
+* Scope boundaries with frozen and fluid classification
 * Interview notes and environmental observation data
 * Affinity clusters and insight statements from synthesis
 * Validated problem statement reframed from the original request
@@ -196,43 +188,43 @@ Design Thinking produces validated understanding; RPI delivers implementation. T
 
 ### Exit 2 Assets: Solution Space (Methods 4-6)
 
-Cumulative with Exit 1.
+Include Exit 1 assets plus:
 
 * Brainstorming theme clusters with selected directions
-* `concepts.yml` with desirability/feasibility/viability evaluations per concept
-* Lo-fi prototype test observations with behavioral evidence
+* `concepts.yml` with desirability, feasibility, and viability evaluations per concept
+* Low-fidelity prototype test observations with behavioral evidence
 * Constraint discoveries categorized by type (physical, environmental, workflow) and severity (blocker, friction, minor)
 * Validated and invalidated assumptions from user testing
 * User behavior patterns observed during prototype interactions
-* 1-2 narrowed concept directions advanced from initial ideation
+* Narrowed concept directions (1-2 approaches) advanced from ideation
 
-### Exit 3 Assets: Validation Space (Methods 7-9)
+### Exit 3 Assets: Implementation Space (Methods 7-9)
 
-Cumulative with Exits 1-2.
+Include evidence from Exits 1 and 2 plus:
 
 * Architecture decisions and technical trade-offs
 * Implementation comparison results across 2-3 approaches
 * Fidelity mapping matrix and performance benchmarks
 * Integration validation results and specification drafts
-* Test protocols with participant profiles and behavioral data (tier 2+)
-* Severity-frequency matrix and assumption validation results (tier 2+)
-* Refinement log, scaling assessment, and deployment plan (tier 3)
-* Adoption metrics with leading and lagging indicators (tier 3)
+* Test protocols with participant profiles and behavioral data
+* Severity-frequency matrix and assumption validation results
+* Refinement log, scaling assessment, and deployment plan
+* Adoption metrics with leading and lagging indicators
 
-Each exit point generates two files in `.copilot-tracking/dt/{project-slug}/`: a handoff summary with structured metadata and confidence markers for every artifact, and a self-contained RPI document that Task Researcher consumes directly with all evidence inlined. Earlier exit points transfer leaner artifacts, requiring the Researcher to cast a wider investigation net. Later exit points carry cumulative evidence, narrowing the Researcher's scope to specific verification and refinement targets.
+Record decisions in `.copilot-tracking/dt/{project-slug}/coaching-state.md`. Earlier exits transfer leaner artifacts so `/rpi phase=research` investigates more broadly, while later exits carry earlier evidence and narrow Research to remaining technical and rollout questions.
 
-For a step-by-step walkthrough of each handoff, see [Tutorial: Handing Off from DT to RPI](tutorial-handoff-to-rpi.md). For the handoff contract and per-agent mappings, see [DT-RPI Integration](dt-rpi-integration.md).
+For a step-by-step walkthrough, see [Tutorial: Handing Off from DT to RPI](tutorial-handoff-to-rpi). For the full contract and per-phase mappings, see [DT to RPI Integration](dt-rpi-integration).
 
 ## Non-Linear Iteration
 
-Methods do not always flow in a straight line. The DT Coach supports backtracking when new evidence warrants it:
+Return to earlier methods in `/design-thinking mode=coach` whenever new evidence changes an assumption:
 
 * Prototype reveals unknown constraint: Return to Method 2 for targeted research, then re-synthesize in Method 3
 * User testing contradicts a theme: Return to Method 3 or Method 2 to investigate
 * Brainstorming produces no viable ideas: Return to Method 3 to check theme breadth
 * Concept alignment fails: Return to Method 1 to re-engage stakeholders
 
-Each loop produces deeper understanding. The coach tracks iteration history in the coaching state so no context is lost when revisiting earlier methods.
+Record decisions and iteration history in `coaching-state.md` so context stays intact when revisiting earlier methods:
 
 ```text
 Testing revealed that operators use emergency procedures far
@@ -240,12 +232,8 @@ more than routine features. We need to revisit our Method 3 themes to
 reframe around safety-critical use cases.
 ```
 
-The coach re-enters Method 3 with the new evidence, updates synthesis themes, and carries forward everything learned from later methods.
-
 > [!TIP]
-> Iteration is progress, not failure. Discovering that your assumptions were wrong in Method 8 is far cheaper than discovering it after full deployment.
-
-Brought to you by microsoft/hve-core
+> Catching a wrong assumption in Method 8 costs less than discovering it after rollout.
 
 ---
 

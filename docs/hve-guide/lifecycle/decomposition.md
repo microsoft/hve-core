@@ -1,94 +1,90 @@
----
-title: "Stage 4: Decomposition"
-description: Break product requirements into actionable work items and task hierarchies
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-02-19
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - decomposition
-  - work items
-  - task breakdown
-  - ADO
-estimated_reading_time: 6
----
+# Stage 4: Decomposition
 
 ## Overview
 
-Decomposition converts finalized product specifications into trackable work items. This stage bridges the gap between planning artifacts and execution by creating structured task hierarchies in Azure DevOps or GitHub Issues.
+Use `/backlog` to turn PRD requirements into work items across Azure DevOps, GitHub Issues, or Jira.
 
 ## When You Enter This Stage
 
-You enter Decomposition after completing [Stage 3: Product Definition](product-definition.md) with finalized PRDs and ADRs. TPMs who skipped Product Definition enter directly from [Stage 2: Discovery](discovery.md) with a sufficient BRD.
+You enter Decomposition after completing [Stage 3: Product Definition](product-definition) with finalized PRDs and ADRs. TPMs who skipped Product Definition enter directly from [Stage 2: Discovery](discovery) with a sufficient BRD.
 
 > [!NOTE]
-> Prerequisites: PRD or BRD finalized with clear acceptance criteria. Azure DevOps project configured (for ADO work items).
+> Prerequisites: PRD or BRD finalized with clear acceptance criteria. Azure DevOps, GitHub, or Jira project configured.
 
 ## Available Tools
 
-| Tool                      | Type        | How to Invoke                           | Purpose                                                |
-|---------------------------|-------------|-----------------------------------------|--------------------------------------------------------|
-| ado-prd-to-wit            | Agent       | Select **ado-prd-to-wit** agent         | Convert PRDs into ADO work items automatically         |
-| github-backlog-manager    | Agent       | Select **github-backlog-manager** agent | GitHub issue discovery, triage, and backlog management |
-| ado-get-my-work-items     | Prompt      | `/ado-get-my-work-items`                | Retrieve your assigned work items                      |
-| ado-process-my-work-items | Prompt      | `/ado-process-my-work-items`            | Process and prioritize existing work items             |
-| ado-wit-planning          | Instruction | Auto-activated on workitems             | Enforces work item planning conventions                |
+| Skill     | How to Invoke                  | Purpose                                                                    |
+|-----------|--------------------------------|----------------------------------------------------------------------------|
+| `backlog` | `/backlog mode=decompose`      | Plan a work item hierarchy from a PRD across Azure DevOps, GitHub, or Jira |
+| `backlog` | `/backlog mode=plan my-work`   | Review your assigned work items before sprint planning                     |
+| `backlog` | `/backlog mode=plan task-plan` | Enrich assigned work into an implementation handoff                        |
+| `backlog` | `/backlog mode=execute run`    | Apply a reviewed handoff to Azure DevOps, GitHub, or Jira                  |
+| `backlog` | `/backlog mode=groom`          | Assess GitHub issue health and prepare bounded writeback after review      |
 
 ## Role-Specific Guidance
 
-TPMs own Decomposition, creating work item hierarchies that engineers pick up during Sprint Planning. The quality of decomposition directly affects implementation velocity.
+TPMs own Decomposition, defining acceptance criteria and estimating effort. Engineers review their assignments before sprint planning.
 
-* [TPM Guide](../roles/tpm.md)
+* [TPM Guide](../roles/tpm)
 
 ## Starter Prompts
 
-### ADO Work Items
-
-Select **ado-prd-to-wit** agent:
+### Azure DevOps Work Items
 
 ```text
-Convert the PRD at docs/prds/customer-onboarding-v2.md to Azure DevOps
-work items. Create epics for each major feature area, user stories for
-individual capabilities, and tasks for implementation steps. Tag all
-items with "onboarding-v2".
+/backlog mode=decompose platform=ado Convert the PRD at
+docs/project-planning/customer-onboarding-v2.md into an Azure DevOps work item
+hierarchy plan. Create epics for each major feature area, user stories for
+individual capabilities, and tasks for implementation steps. Tag all items with
+"onboarding-v2".
+```
+
+Decomposition is read-only. Review the generated handoff, then apply it with `/backlog mode=execute run`:
+
+```text
+/backlog mode=execute run
+```
+
+Retrieve the work already assigned to you and enrich it into an ordered handoff:
+
+```text
+/backlog mode=plan my-work
 ```
 
 ```text
-/ado-get-my-work-items Show my assigned work items
+/backlog mode=plan task-plan
 ```
+
+### GitHub Issues
 
 ```text
-/ado-process-my-work-items Process and prioritize my work items
+/backlog mode=decompose platform=github Convert the PRD at
+docs/project-planning/customer-onboarding-v2.md into a GitHub issue hierarchy.
+Create tracking issues for each major feature area, task issues for
+implementation steps, and apply the "onboarding-v2" label to all items.
 ```
 
-### GitHub Issues via RPI Workflow
+Review the handoff, then apply it with `/backlog mode=execute run`.
 
-Select **github-backlog-manager** agent:
+### Jira Issues
 
 ```text
-Convert the PRD at docs/prds/customer-onboarding-v2.md into GitHub
-issues. Create tracking issues for each major feature area, task issues
-for implementation steps, and apply the "onboarding-v2" label to all
-items.
+/backlog mode=decompose platform=jira Convert the PRD at
+docs/project-planning/customer-onboarding-v2.md into a Jira epic and story
+hierarchy plan. Map functional requirements to stories with testable acceptance
+criteria and label all items "onboarding-v2".
 ```
 
-After creating issues, add them to a GitHub Project for tracking:
-
-```text
-Add all issues labeled "onboarding-v2" to the "Onboarding v2" GitHub
-Project. Use the gh CLI to list matching issues and add each one to
-the project board.
-```
+Review the handoff, then apply it with `/backlog mode=execute run`. On GitHub, use `/backlog mode=groom` for issue staleness and backlog health checks.
 
 ## Stage Outputs and Next Stage
 
-Decomposition produces work item hierarchies in ADO or GitHub Issues, with acceptance criteria traced to PRD requirements. Transition to [Stage 5: Sprint Planning](sprint-planning.md) when work items are created and prioritized.
+Decomposition produces work item hierarchies in Azure DevOps, GitHub Issues, or Jira, with acceptance criteria traced to PRD requirements. Transition to [Stage 5: Sprint Planning](sprint-planning) when work items are created and prioritized.
 
 ## Coverage Notes
 
 > [!NOTE]
-> Teams that use GitHub Issues instead of ADO can use the RPI workflow with the **github-backlog-manager** agent for decomposition. Decomposition currently has no skills or templates.
+> Teams on Azure DevOps, GitHub Issues, and Jira all use `/backlog` (`/hve-core:backlog` or `/hve-delivery:backlog` in VS Code) for decomposition, grooming, and guarded execution. The skill resolves the backing tracker at runtime or from `platform=ado|github|jira`.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

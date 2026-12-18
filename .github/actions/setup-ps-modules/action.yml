@@ -1,0 +1,127 @@
+name: Setup PowerShell Modules
+description: Installs pinned PowerShell modules with gated caching, content-hash verification, and retry on PSGallery failures
+
+inputs:
+  import:
+    description: 'Import modules into the session after install'
+    required: false
+    default: 'false'
+  force:
+    description: 'Force reinstall even when modules are already present'
+    required: false
+    default: 'false'
+  modules:
+    description: 'Comma-separated pinned module names to install; empty installs every pinned module'
+    required: false
+    default: ''
+  cache-key-suffix:
+    description: 'Optional suffix appended to the cache key for isolation'
+    required: false
+    default: ''
+  enable-cache:
+    description: "Cache the PowerShell module directory. 'auto' caches on GitHub-hosted runners except for release, tag push, pull_request_target, and workflow_run events; merge_group runs restore but never save."
+    required: false
+    default: 'auto'
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve PowerShell module selection
+      id: ps-selection
+      if: inputs.modules != ''
+      shell: pwsh
+      env:
+        INPUT_MODULES: ${{ inputs.modules }}
+      run: |
+        $names = @($env:INPUT_MODULES -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Sort-Object -Unique)
+        $selection = $names -join '+'
+        if ($selection -cnotmatch '^[a-z0-9._+-]+$') { throw "Unsupported module selection: $env:INPUT_MODULES" }
+        "key=$selection" >> $env:GITHUB_OUTPUT
+
+    - name: Resolve PowerShell module cache gate
+      id: ps-gate
+      shell: bash
+      env:
+        INPUT_ENABLE_CACHE: ${{ inputs.enable-cache }}
+      run: |
+        set -euo pipefail
+
+        case "${INPUT_ENABLE_CACHE}" in
+          auto | true | false) ;;
+          *)
+            echo "::error::enable-cache must be auto, true, or false, not '${INPUT_ENABLE_CACHE}'."
+            exit 1
+            ;;
+        esac
+
+        # Mirrors setup-uv enable-cache: auto, which skips caching for events where a
+        # poisoned cache could reach a privileged context.
+        cache='false'
+        case "${INPUT_ENABLE_CACHE}" in
+          true) cache='true' ;;
+          auto)
+            if [[ "${RUNNER_ENVIRONMENT:-}" == 'github-hosted' ]]; then
+              cache='true'
+              case "${GITHUB_EVENT_NAME}" in
+                release | pull_request_target | workflow_run) cache='false' ;;
+                push)
+                  if [[ "${GITHUB_REF}" == refs/tags/* ]]; then cache='false'; fi
+                  ;;
+              esac
+            fi
+            ;;
+        esac
+        save='false'
+        if [[ "${cache}" == 'true' && "${GITHUB_EVENT_NAME}" != 'merge_group' ]]; then save='true'; fi
+
+        {
+          echo "cache=${cache}"
+          echo "save=${save}"
+        } >> "${GITHUB_OUTPUT}"
+        echo "PowerShell module cache: cache=${cache}, save=${save} (event ${GITHUB_EVENT_NAME})"
+
+    - name: Restore and save PowerShell modules
+      id: ps-cache
+      if: steps.ps-gate.outputs.cache == 'true' && steps.ps-gate.outputs.save == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.local/share/powershell/Modules
+        key: ps-modules-${{ runner.os }}-${{ hashFiles('scripts/security/ps-module-versions.json') }}${{ steps.ps-selection.outputs.key && format('-{0}', steps.ps-selection.outputs.key) || '' }}${{ inputs.cache-key-suffix && format('-{0}', inputs.cache-key-suffix) || '' }}
+
+    - name: Restore PowerShell modules
+      id: ps-cache-restore
+      if: steps.ps-gate.outputs.cache == 'true' && steps.ps-gate.outputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.local/share/powershell/Modules
+        key: ps-modules-${{ runner.os }}-${{ hashFiles('scripts/security/ps-module-versions.json') }}${{ steps.ps-selection.outputs.key && format('-{0}', steps.ps-selection.outputs.key) || '' }}${{ inputs.cache-key-suffix && format('-{0}', inputs.cache-key-suffix) || '' }}
+
+    - name: Install PowerShell modules
+      shell: pwsh
+      env:
+        INPUT_FORCE: ${{ inputs.force }}
+        INPUT_MODULES: ${{ inputs.modules }}
+      run: |
+        $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/security/Install-PSModules.ps1'
+        $installArgs = @{
+          Scope = 'CurrentUser'
+        }
+        if ($env:INPUT_FORCE -eq 'true') { $installArgs['Force'] = $true }
+        $moduleNames = @($env:INPUT_MODULES -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if ($moduleNames.Count -gt 0) { $installArgs['Module'] = $moduleNames }
+        & $scriptPath @installArgs
+
+    - name: Import PowerShell modules
+      if: inputs.import == 'true'
+      shell: pwsh
+      env:
+        INPUT_MODULES: ${{ inputs.modules }}
+      run: |
+        $configPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/security/ps-module-versions.json'
+        $config = Get-Content -Raw $configPath | ConvertFrom-Json
+        $selected = @($env:INPUT_MODULES -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        foreach ($prop in $config.modules.PSObject.Properties) {
+          if ($selected.Count -gt 0 -and $prop.Name -notin $selected) { continue }
+          Import-Module -Name $prop.Name -RequiredVersion $prop.Value.version -Force -ErrorAction Stop
+          Write-Host "Imported $($prop.Name) $($prop.Value.version)"
+        }

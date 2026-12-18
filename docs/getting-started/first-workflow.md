@@ -1,264 +1,116 @@
----
-title: Your First Full Workflow
-description: Hands-on tutorial using Research, Plan, Implement phases to create a validation script
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-02-18
-ms.topic: tutorial
-keywords:
-  - getting started
-  - rpi workflow
-  - github copilot
-  - tutorial
-  - powershell script
-estimated_reading_time: 10
----
+# Your First Full Workflow
 
 > [!NOTE]
-> Step 3 of 4 in the [Getting Started Journey](./).
+> Part of the [Getting Started Journey](./), following [First Interaction](./#first-interaction) and continuing in [New Contributor Milestones](../hve-guide/roles/new-contributor#milestone-3-independent-workflow).
 
-Build a real validation script using the Research → Plan → Implement workflow. You'll create a PowerShell script that checks that every docs subfolder has a `README.md` file.
-
-> [!TIP]
-> This tutorial uses a PowerShell script as the example task. The RPI
-> methodology works identically with any language. If PowerShell isn't
-> relevant to you, substitute your own small task: a utility function,
-> a configuration validator, a documentation checker. The prompts
-> adapt to whatever you describe.
+Decide whether a missing README should block a pull request. Try the rule against a folder in your project before you approve it, then apply the approved changes and review the result in fresh context using `/rpi`.
 
 ## Prerequisites
 
-* VS Code with GitHub Copilot Chat extension
-* This repository cloned locally
-* Basic familiarity with GitHub Copilot
-* ~15 minutes to complete
+* HVE Core installed from `main` in Copilot CLI, GitHub Copilot App, or VS Code (see [Installing HVE Core](install)). Stable and Prerelease branches currently carry older plugin catalogs until promotion.
+* A repository with documentation folders you want to check.
+* `.copilot-tracking/` added to the repository's `.gitignore` so local plans and review notes stay out of commits.
+* About 15 to 20 minutes of hands-on time for the full workflow (about 5 minutes if you stop after Part 1).
 
-## The Task
+## Invoke `/rpi` in Your Client
 
-You'll create:
+| Client                                 | Command form                                                                           |
+|----------------------------------------|----------------------------------------------------------------------------------------|
+| Copilot CLI                            | `/rpi phase=plan ...` or `/rpi phase=full ...`                                         |
+| GitHub Copilot App                     | Choose the `rpi` skill and enter your request starting at `phase=plan` or `phase=full` |
+| VS Code with All (`hve-core`) plugin   | `/hve-core:rpi phase=plan ...` or `/hve-core:rpi phase=full ...`                       |
+| VS Code with focused `hve-base` plugin | `/hve-base:rpi phase=plan ...` or `/hve-base:rpi phase=full ...`                       |
+| Repository copy in VS Code             | `/rpi phase=plan ...` or `/rpi phase=full ...`                                         |
 
-* `scripts/linting/Test-DocsReadme.ps1` - validation script
-* npm script entry in `package.json`
+## Part 1: Propose a Plan and Stop Before Edits
 
-Multiple unknowns make RPI a good fit for this task: existing script patterns, PowerShell conventions, npm integration, output format. Research first reduces guesswork.
+Start with `phase=plan` when you want to inspect the repository and review a proposed scope without modifying source files.
 
-> [!IMPORTANT]
-> AI can't tell the difference between investigating and implementing. When you ask for code, it writes code. Patterns that look plausible but break your conventions. RPI's constraint system changes the goal: when AI knows it cannot implement, it stops optimizing for "plausible code" and starts optimizing for "verified truth." [Learn more about why RPI works](../rpi/why-rpi.md).
-
-## Before You Start
-
-> [!TIP]
-> Steps 1 and 2 ([Your First Interaction](first-interaction.md) and
-> [Your First Research](first-research.md)) cover the basics. If you've
-> already completed them or have experience with HVE Core agents, continue
-> below.
-
-The `/clear` command resets Copilot's context between phases. Each RPI phase
-should start fresh. The artifacts (research doc, plan) carry the context
-forward, not the chat history.
-
-> [!NOTE]
-> Understanding why `/clear` matters (not just that you should use it) helps you recognize when context degradation affects your results. See [Context Engineering](../rpi/context-engineering.md) for the full explanation.
-
-## Phase 1: Research
-
-### Switch to Task Researcher
-
-1. Open Copilot Chat (`Ctrl+Alt+I`)
-1. Click the agent picker dropdown at the top
-1. Select **Task Researcher**
-
-### Your Research Prompt
-
-Copy and paste this prompt:
+In Copilot CLI, enter:
 
 ```text
-Research what's needed to create a PowerShell script for this repository that
-validates every subfolder under docs/ contains a README.md file.
-
-Consider:
-* Existing PowerShell script patterns in scripts/linting/
-* PSScriptAnalyzer conventions and settings
-* How npm scripts are structured in package.json
-* Expected output format (exit codes, messages)
+/rpi phase=plan Check how this project documents its folders. Propose a README policy that fits the existing layout. Show me an example from the repo and flag any exceptions. Stop before editing source files.
 ```
 
-### What You'll Get
+In Copilot App or VS Code, use the invocation form from the table above with the same request.
 
-Task Researcher analyzes the codebase and returns findings about:
+### Verify the Plan Output
 
-* Existing PowerShell scripts and their patterns
-* PSScriptAnalyzer settings and conventions
-* Current npm scripts structure
-* Recommended output format
+1. Open the generated plan file under `.copilot-tracking/plans/`.
+2. Check the folder Copilot cited against the proposed README rule.
+3. Confirm Copilot flagged any top-level documentation folders that currently lack a README, or stated clearly that no gaps exist.
+4. Confirm no repository source files were modified. `phase=plan` stops before implementation.
+5. If the proposed rule would reject a valid folder layout, reply with which folders to exclude and why so Copilot updates the plan before any edits begin.
 
-### Key Findings to Note
+## Part 2: Settle the Policy Decision in a Full Workflow
 
-From the research output, identify:
+Some folders already lack a README. Choose which gaps should fail the build:
 
-| Finding                 | Example                                       |
-|-------------------------|-----------------------------------------------|
-| Script location pattern | `scripts/linting/*.ps1`                       |
-| Naming convention       | `Verb-Noun.ps1` (e.g., `Test-DocsReadme.ps1`) |
-| npm script pattern      | `"name": "pwsh scripts/path.ps1"`             |
-| Exit codes              | `exit 0` = success, `exit 1` = failure        |
+| Your choice                 | What changes in the plan                                                                |
+|-----------------------------|-----------------------------------------------------------------------------------------|
+| Flag new gaps only          | Record the existing exceptions and remove each exception when its folder gets a README. |
+| Require a README everywhere | Fill the existing gaps before turning on the check.                                     |
 
-## Phase 2: Plan
+If your project has no existing gaps, Copilot reports that directly and lets you review the proposed scope instead of asking about exceptions.
 
-### Clear and Switch
-
-1. Type `/clear` in the chat to reset context
-1. Click the agent picker dropdown
-1. Select **Task Planner**
-
-### Your Planning Prompt
-
-Copy and paste this prompt (include findings from Phase 1):
+Run `/rpi phase=full mode=manual` for a resumable workflow that stops for your approval at every phase transition:
 
 ```text
-Create an implementation plan to add a README validation script.
-
-Requirements from research:
-* Script location: scripts/linting/Test-DocsReadme.ps1
-* Follow PowerShell conventions (Verb-Noun naming, comment-based help)
-* Add npm script "check:docs-readme" to package.json
-* Exit 0 on success, exit 1 on failure
-* Output list of folders missing README.md
+/rpi phase=full mode=manual Enforce a README policy for top-level documentation folders that matches this repository's layout. Flag any folders currently missing a README, confirm how to handle existing gaps before editing source files, apply the approved changes, and review the result against the plan.
 ```
 
-### Plan Output
+If you run `/rpi phase=full` without `mode=manual`, choose **Plan with me** to stop before implementation. Check the proposed folders and exclusions, then tell Copilot when to begin. If you choose **Handle it end to end**, Copilot can continue through review without a separate plan approval prompt. For a plan only, run `/rpi phase=plan`.
 
-Task Planner creates a structured plan with:
+### What Happens in Each Phase
 
-* File creation steps
-* Implementation details for each file
-* Validation criteria
+| Phase     | Responsibility                                                                                                                                 | Durable artifact                                              |
+|-----------|------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| Plan      | Inspects the repository, surfaces folder evidence beside the open question, and stops for your approval with `mode=manual` or **Plan with me** | `.copilot-tracking/plans/<date>/<task-slug>-plan.md`          |
+| Implement | Applies only the approved changes and records the checks it ran                                                                                | `.copilot-tracking/changes/<date>/<task-slug>-changes.md`     |
+| Review    | Dispatches a reviewer with fresh context by default to compare the implementation and check evidence against every plan requirement            | `.copilot-tracking/reviews/logs/<date>/<task-slug>-review.md` |
+| Follow-up | Presents findings so you decide which items to address now and which to leave for later                                                        | Recorded in the session state and follow-up summary           |
 
-### Your Plan Should Include
+Ask for research if facts are missing, a challenge to an assumption (`phase=challenge`), or a critique of the plan (`phase=critique`). After review, use `phase=refine` to simplify the change.
 
-1. Create `scripts/linting/Test-DocsReadme.ps1` with:
-   * Find all immediate subdirectories of `docs/`
-   * Check each has `README.md`
-   * Print missing folders
-   * Exit with appropriate code
+### Answer Decisions in Chat or the Canvas
 
-1. Update `package.json`:
-   * Add `"check:docs-readme"` script
+In Copilot App (and hosts with canvases enabled), `/rpi phase=full` opens the **RPI Workflow** canvas (`hve-core-rpi-workflow`) beside the chat. When stopped for your review (with `mode=manual` or **Plan with me**), you can read the folder evidence, pick your answer to the existing-gaps question, review the exact message before sending, and inspect how Copilot understood your choice before approving implementation. See [Answer a Decision in the RPI Workflow Canvas](../rpi/rpi-workflow-canvas#answer-a-decision).
 
-## Phase 3: Implement
+The same workflow runs in plain chat without opening a canvas. You can answer open questions directly in your reply and confirm when the plan is ready for implementation.
 
-### Clear and Switch to Implementor
+## Run Single Phases or Standalone Reviews
 
-1. Type `/clear` in the chat to reset context
-1. Click the agent picker dropdown
-1. Select **Task Implementor**
+You do not need the `phase=full` resumable workflow for every task. Use single phases when you want manual control or a narrow check:
 
-### Your Implementation Prompt
+| Command                            | When to use it                                                                                 |
+|------------------------------------|------------------------------------------------------------------------------------------------|
+| `/rpi phase=research <question>`   | Investigate an unknown area before planning ([Optional Research](first-research))              |
+| `/rpi phase=plan <task>`           | Produce a reviewable plan and stop before edits                                                |
+| `/rpi phase=implement <plan-path>` | Execute an already approved plan and record evidence                                           |
+| `/rpi phase=review <plan-path>`    | Run a fresh-context acceptance review against an approved plan and change log                  |
+| `/rpi phase=walkthrough <target>`  | Explain a change or subsystem you want to understand                                           |
+| `/code-review`                     | Run an independent functional review of any existing PR, branch diff, commit, or local changes |
 
-Copy and paste this prompt:
-
-```text
-Implement this plan to add README validation.
-
-Plan:
-1. Create scripts/linting/Test-DocsReadme.ps1
-   - Include comment-based help
-   - Find all immediate subdirectories of docs/
-   - Check each has README.md
-   - Print missing folders with clear messaging
-   - Exit 0 if all pass, exit 1 if any missing
-
-2. Update package.json
-   - Add "check:docs-readme": "pwsh scripts/linting/Test-DocsReadme.ps1"
-```
-
-### Watch It Work
-
-Task Implementor will:
-
-1. Create the PowerShell script with proper structure
-1. Update `package.json` with the npm script
-1. Show you each file change for approval
-
-Confirm each tool call when prompted.
-
-## Verify Your Work
-
-### Run the Script
-
-```powershell
-npm run check:docs-readme
-```
-
-### Expected Output (Success)
-
-```text
-Checking docs subfolders for README.md...
-✓ docs/contributing/README.md
-✓ docs/getting-started/README.md
-✓ docs/rpi/README.md
-
-All docs subfolders have README.md
-```
-
-### Test Failure Detection
-
-Temporarily rename a README to see the failure case:
-
-```powershell
-Rename-Item docs/rpi/README.md README.md.bak
-npm run check:docs-readme
-Rename-Item docs/rpi/README.md.bak README.md
-```
-
-## Alternative: Single-Session with rpi-agent
-
-The three-agent workflow above separates research, planning, and implementation
-into distinct phases with `/clear` between each. This is the best way to learn
-RPI because you see each phase produce its own artifact.
-
-For day-to-day work, the [rpi-agent](https://github.com/microsoft/hve-core/blob/main/.github/CUSTOM-AGENTS.md#rpi-agent)
-runs all three phases in a single session. It follows the same methodology but
-handles the phase transitions automatically.
-
-To compare the experience, select **rpi-agent** from the agent picker and try
-this prompt:
-
-> Create a PowerShell script that validates every subfolder under docs/ contains
-> a README.md file. Place it at scripts/linting/Test-DocsReadme.ps1 and add an
-> npm script entry.
-
-The rpi-agent researches, plans, and implements without `/clear` commands
-between phases.
-
-## What You Learned
-
-* Use `/clear` between phases to prevent context pollution through phase separation.
-* Research reduces unknowns by discovering patterns before coding.
-* The plan gives Implementor clear requirements, acting as a specification.
-* Findings and plans bridge phases by carrying context, not chat history.
+When running single phases manually, use `/clear` whenever accumulated chat context stops serving the next phase. To resume, give Copilot the saved plan and change log under `.copilot-tracking/`. Include the critique if one ran. Walkthrough saves a record only when you record a decision or request a change. See [Context Engineering](../rpi/context-engineering) and the [RPI Skill Reference](../reference/skills/rpi).
 
 ## Troubleshooting
 
-| Issue                 | Solution                                                                                          |
-|-----------------------|---------------------------------------------------------------------------------------------------|
-| PowerShell not found  | Ensure `pwsh` is installed and in PATH                                                            |
-| npm script not found  | Check `package.json` was saved                                                                    |
-| Wrong folders checked | Verify script targets `docs/*` pattern                                                            |
-| Agent skips phases    | Use `/clear` before each `/rpi` request; see [Context Engineering](../rpi/context-engineering.md) |
+| Issue                                      | Resolution                                                                                                                                                                              |
+|--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Copilot starts editing during `phase=plan` | Remind Copilot that `phase=plan` stops before implementation and point to the saved plan under `.copilot-tracking/plans/`                                                               |
+| A later phase misses earlier decisions     | Name the exact `.copilot-tracking/plans/` or `.copilot-tracking/changes/` artifact path in your prompt                                                                                  |
+| Canvas does not open                       | Confirm the `hve-core` or `hve-base` plugin is installed (not the VSIX) and canvases are enabled in your host. See [Troubleshooting](troubleshooting#rpi-workflow-canvas-not-available) |
+| Wrong prefix in VS Code                    | Use `/hve-core:rpi` for All or `/hve-base:rpi` for the focused Base plugin                                                                                                              |
 
-## Next Step
+## Next Steps
 
-You've completed your first full RPI cycle. The methodology works the same
-way for any task: research the unknowns, plan the approach, implement from
-the plan.
-
-Continue your journey through the
-[New Contributor Milestones](../hve-guide/roles/new-contributor.md#milestone-3-independent-workflow),
-where Milestone 3 guides you through your first independent workflow on a
-task you choose yourself.
+* Investigate an unknown codebase question before planning in [Optional Research](first-research)
+* Learn canvas controls in [RPI Workflow Canvas](../rpi/rpi-workflow-canvas)
+* Continue toward independent workflows in [New Contributor Milestones](../hve-guide/roles/new-contributor#milestone-3-independent-workflow)
 
 ---
 
+<!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
 then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

@@ -1,0 +1,67 @@
+{
+  "name": "hve-core",
+  "description": "Core HVE Core workflows, guard-isolated subagents, skills, rules, and canvases (excludes opt-in hve-experimentation, which can be installed alongside it). Do not combine with core focused plugins.",
+  "version": "3.3.101",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "hve-core",
+    "agents",
+    "prompts",
+    "instructions",
+    "skills"
+  ],
+  "agents": [
+    "plugins/delivery/agents/evidence-collector.agent.md",
+    "plugins/planning/agents/outlook-drafter.agent.md",
+    "plugins/trust-and-safety/agents/cve-reachability-assessor.agent.md",
+    "plugins/trust-and-safety/agents/privacy-control-assessor.agent.md",
+    "plugins/trust-and-safety/agents/rai-governance-assessor.agent.md",
+    "plugins/trust-and-safety/agents/security-assessor.agent.md",
+    "plugins/trust-and-safety/agents/security-verifier.agent.md"
+  ],
+  "commands": [],
+  "rules": [
+    "plugins/base/instructions/copilot-tracking-location.instructions.md",
+    "plugins/base/instructions/copilot-tracking.instructions.md",
+    "plugins/base/instructions/hve-builder.instructions.md",
+    "plugins/delivery/instructions/backlog-guardrails.instructions.md",
+    "plugins/delivery/instructions/markdown.instructions.md",
+    "plugins/delivery/instructions/writing-style.instructions.md",
+    "plugins/planning/instructions/telemetry-overlay.instructions.md",
+    "plugins/trust-and-safety/instructions/vex-standards.instructions.md"
+  ],
+  "skills": [
+    "plugins/base/skills/code-review",
+    "plugins/base/skills/hve-builder",
+    "plugins/base/skills/hve-setup",
+    "plugins/base/skills/rpi",
+    "plugins/delivery/skills/backlog",
+    "plugins/delivery/skills/documentation",
+    "plugins/delivery/skills/git-workflow",
+    "plugins/delivery/skills/investigation",
+    "plugins/planning/skills/ai-evaluation",
+    "plugins/planning/skills/architecture",
+    "plugins/planning/skills/data-engineering",
+    "plugins/planning/skills/data-science",
+    "plugins/planning/skills/design-thinking",
+    "plugins/planning/skills/engagement-reporting",
+    "plugins/planning/skills/presentation-media-production",
+    "plugins/planning/skills/requirements",
+    "plugins/planning/skills/ux-design",
+    "plugins/trust-and-safety/skills/accessibility",
+    "plugins/trust-and-safety/skills/privacy",
+    "plugins/trust-and-safety/skills/responsible-ai",
+    "plugins/trust-and-safety/skills/security",
+    "plugins/trust-and-safety/skills/supply-chain"
+  ],
+  "extensions": [
+    "plugins/base/extensions"
+  ]
+}

@@ -1,0 +1,104 @@
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+name: VEX Attestation
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version or tag to attach the VEX attestation to
+        required: true
+        type: string
+      source-ref:
+        description: "Immutable source commit containing the VEX document (full commit SHA)"
+        required: true
+        type: string
+      sbom-artifact:
+        description: Name of the shared dependency SBOM artifact to download
+        required: false
+        default: sbom-dependencies
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    name: Attest and Upload VEX
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # upload the attested VEX document to the release
+      id-token: write # Sigstore OIDC identity for the VEX attestation
+      attestations: write # store the VEX attestation
+      artifact-metadata: write # record attestation artifact metadata
+    steps:
+      - name: Checkout VEX document
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: security/vex/hve-core.openvex.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Verify trusted VEX event source
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$EVENT_SHA" ]; then
+            echo "::error::Checked-out VEX source $CHECKED_OUT_SOURCE does not match trusted event commit $EVENT_SHA"
+            exit 1
+          fi
+
+      - name: Checkout authorized VEX source
+        shell: bash
+        env:
+          EVENT_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$SOURCE_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo '::error::source-ref must be a full lowercase commit SHA'
+            exit 1
+          fi
+          if [ "$SOURCE_REF" != "$EVENT_SHA" ]; then
+            git fetch --no-tags --depth 1 origin "$SOURCE_REF"
+            git checkout --detach "$SOURCE_REF"
+          fi
+          CHECKED_OUT_SOURCE=$(git rev-parse HEAD)
+          if [ "$CHECKED_OUT_SOURCE" != "$SOURCE_REF" ]; then
+            echo "::error::Authorized VEX source $CHECKED_OUT_SOURCE does not match $SOURCE_REF"
+            exit 1
+          fi
+
+      - name: Attest VEX document provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: security/vex/hve-core.openvex.json
+
+      - name: Download dependency SBOM
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.sbom-artifact }}
+          path: ./sbom
+
+      - name: Attest VEX over dependency SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: sbom/dependencies.spdx.json
+          predicate-type: https://openvex.dev/ns/v0.2.0
+          predicate-path: security/vex/hve-core.openvex.json
+
+      - name: Upload VEX document to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          REPOSITORY: ${{ github.repository }}
+          VEX_PATH: security/vex/hve-core.openvex.json
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_VERSION" \
+            "$VEX_PATH" \
+            --clobber -R "$REPOSITORY"

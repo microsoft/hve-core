@@ -1,0 +1,35 @@
+{
+  "name": "hve-delivery",
+  "description": "Manage Git workflows, pull and merge requests, multi-platform backlogs (Azure DevOps, GitHub, Jira), documentation, and incident investigation and RCA.",
+  "version": "3.3.101",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "delivery",
+    "git",
+    "backlog",
+    "documentation",
+    "investigation",
+    "root-cause-analysis"
+  ],
+  "agents": [
+    "agents/evidence-collector.agent.md"
+  ],
+  "rules": [
+    "instructions/backlog-guardrails.instructions.md",
+    "instructions/markdown.instructions.md",
+    "instructions/writing-style.instructions.md"
+  ],
+  "skills": [
+    "skills/backlog",
+    "skills/documentation",
+    "skills/git-workflow",
+    "skills/investigation"
+  ]
+}

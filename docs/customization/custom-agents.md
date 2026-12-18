@@ -1,311 +1,193 @@
----
-title: Creating Custom Agents
-description: Build specialized agents with tool restrictions, subagent delegation, and mode-based workflows for your team
-author: Microsoft
-ms.date: 2026-02-24
-ms.topic: how-to
-keywords:
-  - agents
-  - custom agents
-  - subagents
-  - copilot
-estimated_reading_time: 7
----
+# Creating Custom Agents
+
+Define custom agents and guard-isolated subagents (`.agent.md`) when a workflow needs explicit tool restrictions, preloaded skills, or an isolated execution context.
 
 ## Agent Architecture
 
-Agents are specialized Copilot configurations that define behavior, available tools, and domain-specific instructions for complex workflows. In the artifact hierarchy, agents sit between prompts (single-shot tasks) and skills (knowledge packages):
+An agent file (`.agent.md`) pairs YAML frontmatter with a Markdown body that specifies a role, tool allowlist, preloaded skills, and operating protocol. Prefer skills for user-facing workflows and reserve `.agent.md` files for roles that require isolation, restricted tools, or distinct persona boundaries.
 
-* Prompts invoke agents for one-shot execution
-* Agents orchestrate multi-turn conversations or autonomous task execution
-* Instructions provide scoped guidance that agents inherit automatically
-* Skills supply domain knowledge that agents reference on demand
+In HVE Core itself, published agents declare `user-invocable: false` and act as narrowly delegated subagents (for example, `evidence-collector` reads logs and telemetry for `/investigation`, `outlook-drafter` creates an approved HTML Outlook draft through a constrained boundary, and trust-and-safety assessors run read-only reviews).
 
-An agent file (`.agent.md`) contains YAML frontmatter and a Markdown body. The frontmatter declares metadata, optional tool restrictions, subagent dependencies, and handoff configurations. The body defines the agent's protocol: its purpose, steps or phases, and response format.
-
-A minimal agent requires only `name` and `description` in frontmatter:
+A minimal agent declares `name` and `description`:
 
 ```yaml
 ---
 name: Code Review Assistant
-description: "Reviews pull request changes for style, correctness, and security concerns - Brought to you by contoso/engineering"
+description: "Reviews pull request changes for style, correctness, and security concerns"
 ---
 ```
 
-More complex agents add `tools`, `agents`, `handoffs`, and `disable-model-invocation` fields. See the [Frontmatter Reference](#frontmatter-reference) section for the complete field set.
-
-Agent files live in `.github/agents/{collection-id}/`. Subagents go in a `subagents/` subdirectory within their collection folder:
+In a consumer repository, place agent files under `.github/agents/`. Copilot discovers `.github/agents` at any depth without extra settings. (Inside `microsoft/hve-core`, distributable subagents live in flat package directories under `plugins/<pkg>/agents/`, while repository-maintainer-only agents live directly under `.github/agents/`.)
 
 ```text
 .github/agents/
-├── contoso/
-│   ├── code-reviewer.agent.md
-│   └── subagents/
-│       └── security-checker.agent.md
+├── code-reviewer.agent.md
+└── security-checker.agent.md
 ```
 
-## Creating Your First Agent
+## Loading Skills and Instructions
 
-Walk through creating a code review agent for Contoso's engineering team using Prompt Builder.
+The Copilot harness does not load `#file:` directives, so an agent reaches skills and instructions by name:
 
-**Step 1:** Create the agent file at `.github/agents/contoso/code-reviewer.agent.md` with minimal frontmatter:
+* List skills under `skills:` in frontmatter when the agent needs their `SKILL.md` bodies at startup. Supporting files linked by a skill load only when read.
+* Activate other skills by name during execution by including `skill` in `tools:`.
+* Read path-scoped instruction files explicitly by name if the agent needs their rules before touching a matching file.
 
-```yaml
+```markdown
 ---
-name: Contoso Code Reviewer
-description: "Reviews code changes for Contoso's TypeScript API standards - Brought to you by contoso/engineering"
----
-```
-
-**Step 2:** Use `/prompt-build` to generate the agent body. Provide existing agents as reference context with `files` and specify the target file with `promptFiles`:
-
-```text
-/prompt-build files=.github/agents/hve-core/implementation-validator.agent.md promptFiles=.github/agents/contoso/code-reviewer.agent.md
-```
-
-Prompt Builder analyzes the reference agents, generates the protocol body with purpose, steps, and response format, and validates the result against repository conventions.
-
-**Step 3:** Evaluate the generated agent with `/prompt-analyze`:
-
-```text
-/prompt-analyze promptFiles=.github/agents/contoso/code-reviewer.agent.md
-```
-
-This produces a structured report covering purpose, capabilities, issues organized by severity, and an overall quality assessment. Address any critical or major findings before committing.
-
-**Step 4:** Iterate with `/prompt-build` to apply fixes identified by the analysis:
-
-```text
-/prompt-build files=.github/agents/contoso/code-reviewer.agent.md promptFiles=.github/agents/contoso/code-reviewer.agent.md
-```
-
-When `promptFiles` points to an existing file, Prompt Builder refines it rather than starting from scratch.
-
-> [!TIP]
-> Run `/prompt-analyze` first to identify quality issues, then use `/prompt-build` to apply fixes. This two-step pattern produces consistent, well-structured agents.
-
-**Step 5:** Invoke the agent in Copilot Chat by selecting it from the agent picker or referencing it by name.
-
-### Consolidating Agents
-
-Use `/prompt-refactor` to merge overlapping agents or clean up related agent files:
-
-```text
-/prompt-refactor promptFiles=.github/agents/contoso/*.agent.md requirements="merge overlapping review agents into a single orchestrator"
-```
-
-## Subagent Patterns
-
-Subagents handle specialized subtasks that a parent agent delegates. The parent declares subagent dependencies in its `agents:` frontmatter using human-readable names. Orchestrator agents that only delegate work set `disable-model-invocation: true`:
-
-```yaml
----
-name: Full Stack Reviewer
-description: "Orchestrates frontend and backend code review - Brought to you by contoso/engineering"
-disable-model-invocation: true
-agents:
-  - Contoso Security Checker
-  - Contoso Style Validator
----
-```
-
-Agents that perform direct work alongside subagent delegation omit `disable-model-invocation` and optionally restrict their own tools:
-
-```yaml
----
-name: Full Stack Reviewer
-description: "Orchestrates frontend and backend code review - Brought to you by contoso/engineering"
-agents:
-  - Contoso Security Checker
-  - Contoso Style Validator
+name: Contoso Release Planner
+description: "Plans Contoso service releases against the release checklist"
 tools:
   - read
   - search
-  - web
+  - edit
+  - skill
+  - ask_user
+skills:
+  - contoso-release-conventions
+---
+
+# Contoso Release Planner
+
+Before editing a release plan, read `contoso-release.instructions.md` and
+activate `contoso-risk-register` when risk scoring is requested.
+```
+
+## Authoring and Improving with HVE Builder
+
+Use `/hve-builder` to author, improve, review, or refactor `.agent.md` files while preserving capability-bearing frontmatter and tool boundaries:
+
+```text
+/hve-builder mode=improve targets=plugins/trust-and-safety/agents/security-assessor.agent.md requirements="Preserve its read-only tool scope and structured findings contract"
+```
+
+Run a read-only quality review before committing:
+
+```text
+/hve-builder mode=review targets=.github/agents/security-checker.agent.md
+```
+
+Consolidate overlapping agents without changing supported behavior:
+
+```text
+/hve-builder mode=refactor targets=.github/agents/contoso-*.agent.md requirements="Merge overlapping review agents into one orchestrator"
+```
+
+> [!TIP]
+> Use `mode=review` when you want a read-only check. Reserve `mode=improve` and `mode=refactor` for approved edits.
+
+## Subagent Patterns
+
+Parent skills and agents dispatch subagents through the `task` tool using each subagent's `name` value. A parent with an explicit `tools:` list must include `agent` to dispatch subagents.
+
+Set `disable-model-invocation: true` on a user-selected orchestrator so other agents cannot invoke it as a subagent. That setting still allows the orchestrator to dispatch its own subagents:
+
+```yaml
+---
+name: Full Stack Reviewer
+description: "Orchestrates frontend and backend code review"
+disable-model-invocation: true
+tools:
+  - read
+  - search
+  - agent
+  - ask_user
 ---
 ```
 
-The parent references subagents using glob paths so resolution works regardless of nesting depth:
-
-```markdown
-Delegate security analysis to the security checker subagent
-at `.github/agents/**/security-checker.agent.md`.
-```
-
-Subagent files include `user-invocable: false` in frontmatter to prevent direct user invocation:
+Set `user-invocable: false` on subagent files to keep them out of the user-facing picker:
 
 ```yaml
 ---
 name: Contoso Security Checker
-description: "Scans code for common security vulnerabilities - Brought to you by contoso/engineering"
+description: "Scans code for common security vulnerabilities"
 user-invocable: false
 tools:
-  - read_file
-  - grep_search
+  - read
+  - search
+  - skill
+skills:
+  - contoso-security-rules
 ---
 ```
 
-### When to use subagents vs. inline logic
+Subagents receive no repository custom instructions automatically. Provide their rules through the subagent body, preloaded `skills:`, or the parent's dispatch prompt. Subagents never receive `ask_user`, so instruct them to return open questions to the parent.
 
-* Use subagents when the subtask has its own distinct tool requirements or produces a structured output that the parent consumes.
-* Keep logic inline when the task is a simple step within the parent's protocol and does not benefit from isolation.
-* Subagents cannot invoke their own subagents. Only the parent agent orchestrates subagent calls.
+### Choosing Subagents vs. Inline Execution
+
+* Delegate to a dedicated `.agent.md` subagent when isolation requires consistent cross-caller rules, strict tool scoping, or preloaded hidden skills.
+* Dispatch a standard `general-purpose` subagent when you need fresh context without custom tool restrictions.
+* Keep logic inline in the skill or parent agent when the step is brief and does not benefit from isolation.
+* Omit `agent` from a subagent's `tools:` list when it must not dispatch further subagents.
 
 ## Tool Restrictions
 
-The `tools:` frontmatter field limits which tools an agent can access. Omitting `tools:` grants access to all available tools. Specifying a list restricts the agent to only those tools.
+The `tools:` frontmatter field is an allowlist. Omitting `tools:` or passing an empty list grants every available tool. Listing specific entries restricts the agent to those tools alone:
 
 ```yaml
 tools:
-  - read_file
-  - grep_search
-  - semantic_search
+  - read
+  - search
+  - skill
 ```
 
-Tool restrictions serve two purposes:
+Recognized tool aliases in the Copilot harness:
 
-* Agents with read-only roles cannot modify files, run terminal commands, or access external services
-* Restricting irrelevant tools reduces noise. A documentation agent does not need terminal access.
+| Name                      | Grants                                               |
+|---------------------------|------------------------------------------------------|
+| `read`                    | Reading files                                        |
+| `edit`                    | Creating and editing files                           |
+| `search`                  | Searching the workspace                              |
+| `execute`                 | Running shell commands                               |
+| `web`                     | Web access                                           |
+| `agent`                   | Dispatching subagents through the `task` tool        |
+| `skill`                   | Activating skills by name                            |
+| `ask_user`                | Asking the user questions (unavailable to subagents) |
+| `server/tool`, `server/*` | One MCP tool or every tool from an MCP server        |
+
+Copilot ignores unrecognized tool names. Legacy names from older VS Code harnesses (such as `read_file` or `runSubagent`) grant nothing and should be replaced with the names above.
 
 > [!IMPORTANT]
-> Agents that modify files or run commands require explicit tool grants. Read-only agents should omit tools like `run_in_terminal`, `replace_string_in_file`, and `create_file` to enforce safe operation.
+> Leave `edit` and `execute` out of read-only assessors so they cannot modify files or run commands, and omit `agent` when an agent must not delegate further.
 
-## Mode-Based Workflows
+## Workflow Structure and Next Steps
 
-Agents support both conversational and autonomous modes. The mode is conveyed through protocol structure rather than a dedicated frontmatter field.
+Agents express conversational or autonomous workflows through body structure rather than a dedicated mode field. Conversational agents organize multi-turn checkpoints with `ask_user`, while bounded autonomous subagents follow deterministic steps and return a structured payload to their caller.
 
-**Conversational agents** use phase-based protocols for multi-turn interactions. Users guide the conversation through distinct stages:
-
-```markdown
-## Phases
-
-### Phase 1: Requirements Gathering
-
-Ask the user about project constraints, target audience,
-and success criteria.
-
-### Phase 2: Design Proposal
-
-Present architecture options based on gathered requirements.
-Wait for user feedback before proceeding.
-
-### Phase 3: Implementation Plan
-
-Generate a step-by-step plan incorporating user decisions.
-```
-
-**Autonomous agents** use step-based protocols for bounded task execution. The agent receives instructions and completes the work with minimal interaction:
+Because Copilot has no handoff buttons, state the next skill or agent explicitly in your completion instructions:
 
 ```markdown
-## Required Steps
+## Completion
 
-### Step 1: Analyze Input
-
-Read the provided files and extract requirements.
-
-### Step 2: Generate Output
-
-Create the requested artifacts based on analysis.
-
-### Step 3: Validate
-
-Run validation commands and report results.
+When the design is approved, run `/rpi phase=plan` to build an implementation
+plan or `/release-notes` after changes ship.
 ```
-
-HVE Core includes several mode-based agents you can study as patterns: task planners for research-plan-implement workflows, PR analyzers for autonomous review, and design thinking coaches for facilitated multi-turn sessions.
-
-## Role Scenarios
-
-**Northwind Traders' architect** creates a design-review agent that evaluates proposed system changes against their microservices architecture standards. The agent reads architecture decision records, checks for service boundary violations, and produces a compatibility assessment. It restricts tools to read-only operations since it should never modify source code.
-
-**Woodgrove Bank's security lead** builds an authentication audit agent that scans OAuth configurations, token handling patterns, and session management code. The agent delegates credential scanning to a subagent and produces a consolidated report with severity ratings.
-
-**Tailspin Toys' engineering manager** authors a PR triage agent that categorizes incoming pull requests by area (frontend, backend, infrastructure), estimates review complexity, and suggests appropriate reviewers based on file ownership patterns.
-
-For full frontmatter schema, naming conventions, and contribution requirements, see [Contributing: Custom Agents](../contributing/custom-agents.md).
 
 ## Frontmatter Reference
 
-Agent frontmatter supports these fields:
+| Field                      | Type    | Required | Purpose                                                             |
+|----------------------------|---------|----------|---------------------------------------------------------------------|
+| `name`                     | string  | Yes      | Human-readable name shown in pickers and used for `task` dispatch   |
+| `description`              | string  | Yes      | Single-sentence summary of what the agent does and when to use it   |
+| `tools`                    | array   | No       | Allowed tool names. Omit to allow all available tools               |
+| `skills`                   | array   | No       | Skill folder names whose `SKILL.md` bodies preload at startup       |
+| `model`                    | string  | No       | Single preferred model string. Omit to inherit or route at dispatch |
+| `reasoning-effort`         | string  | No       | `low`, `medium`, `high`, `xhigh`, or `max`                          |
+| `user-invocable`           | boolean | No       | Set `false` for subagents excluded from user-facing pickers         |
+| `disable-model-invocation` | boolean | No       | Set `true` to prevent other agents from dispatching this agent      |
+| `target`                   | string  | No       | Host execution target (`vscode` or `github-copilot`)                |
 
-| Field                      | Type    | Required | Purpose                                                      |
-|----------------------------|---------|----------|--------------------------------------------------------------|
-| `name`                     | string  | Yes      | Human-readable name shown in the agent picker                |
-| `description`              | string  | Yes      | One-line purpose with attribution suffix                     |
-| `tools`                    | array   | No       | Restrict available tools; omit for full access               |
-| `agents`                   | array   | No       | Human-readable names of subagent dependencies                |
-| `handoffs`                 | array   | No       | Structured transitions to other agents                       |
-| `disable-model-invocation` | boolean | No       | Set `true` for orchestrators that only delegate to subagents |
-| `user-invocable`           | boolean | No       | Set `false` for subagents not meant for direct invocation    |
+Agents also accept `hooks` and `mcp-servers` (note that VS Code does not forward `mcp-servers` from agent frontmatter to Copilot sessions). The Copilot harness does not support `handoffs`, `agents`, or `argument-hint` on agents, and `npm run lint:frontmatter` rejects them.
 
-### description
+### model and reasoning-effort
 
-Include attribution to identify the source organization or repository:
+`model` takes a single string, matching the [custom agents configuration reference](https://docs.github.com/en/copilot/reference/custom-agents-configuration). Omit static `model` on reusable `.agent.md` subagents so callers route dynamically using host restrictions, live subagent tool options, and task complexity. Omit `reasoning-effort` unless a dedicated agent requires a fixed level.
 
-```yaml
-description: "Reviews code for API standards - Brought to you by contoso/engineering"
-```
+### tools and skills
 
-### tools
+Use the tool names under [Tool Restrictions](#tool-restrictions) plus MCP entries such as `ado/wit_get_work_item` or `workiq/*`. Preload under `skills:` only the lowercase kebab-case skill folder names the agent needs on every run, and activate optional skills on demand with `skill` in `tools:`.
 
-Tool values support four naming patterns:
-
-| Pattern           | Example                                       |
-|-------------------|-----------------------------------------------|
-| Individual tools  | `read_file`, `grep_search`, `semantic_search` |
-| Category          | `read`, `search`, `edit`, `web`, `agent`      |
-| Category-specific | `edit/createFile`, `execute/runInTerminal`    |
-| Wildcard          | `github/*`, `ado/*`                           |
-
-### agents
-
-Declares subagent dependencies using their human-readable `name` values. Reference subagents in the body using glob paths so resolution works regardless of nesting depth:
-
-```yaml
-agents:
-  - Researcher Subagent
-  - Phase Implementor
-```
-
-```markdown
-Delegate research to the researcher subagent
-at `.github/agents/**/researcher-subagent.agent.md`.
-```
-
-### handoffs
-
-Defines structured transitions between agents. Each entry specifies a label (shown to the user), the target agent name, an optional prompt template, and whether to send the prompt automatically:
-
-```yaml
-handoffs:
-  - label: "Research Topic"
-    agent: "Researcher Subagent"
-    prompt: "Research the following topic"
-    send: true
-  - label: "Review Changes"
-    agent: "Implementation Validator"
-    prompt: "Validate the implementation against the plan"
-    send: true
-```
-
-### disable-model-invocation
-
-Set to `true` for orchestrator agents that coordinate subagents without performing direct work themselves:
-
-```yaml
-disable-model-invocation: true
-agents:
-  - Researcher Subagent
-  - Phase Implementor
-```
-
-### user-invocable
-
-Set to `false` for subagents intended only for programmatic invocation by parent agents. These agents do not appear in the user-facing agent picker:
-
-```yaml
-user-invocable: false
-```
+For full schema rules and contributor requirements, see [Contributing: Custom Agents](../contributing/custom-agents).
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

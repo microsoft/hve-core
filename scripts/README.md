@@ -1,17 +1,4 @@
----
-title: Scripts
-description: PowerShell scripts for linting, validation, and security automation
-author: HVE Core Team
-ms.date: 2026-03-17
-ms.topic: reference
-keywords:
-  - powershell
-  - scripts
-  - automation
-  - linting
-  - security
-estimated_reading_time: 5
----
+# Scripts
 
 This directory contains PowerShell scripts for automating linting, validation, and security checks in the `hve-core` repository.
 
@@ -19,12 +6,17 @@ This directory contains PowerShell scripts for automating linting, validation, a
 
 ```text
 scripts/
-├── collections/     Collection validation and shared helpers
+├── agentic-workflows/ Runtime support for compiled Agentic Workflows
+├── lib/             Shared artifact and CI helpers
+├── ci/              Workflow helper scripts for CI jobs
+├── release/         Release version normalization and assurance helpers
+├── devcontainer/    Devcontainer lockfile and change log validation
+├── docs/            Asset documentation generator, helper modules, and templates
 ├── extension/       VS Code extension packaging utilities
 ├── lib/             Shared utility modules
 ├── linting/         PowerShell linting and validation scripts
-├── plugins/         Copilot CLI plugin generation
-└── security/        Security scanning and dependency pinning scripts
+├── plugins/         Copilot CLI plugin manifest synchronization
+├── security/        Security scanning and dependency pinning scripts
 └── tests/           Pester test organization
 ```
 
@@ -45,68 +37,204 @@ Shared utility modules used across scripts.
 |----------------------------|--------------------------------------|
 | `Get-VerifiedDownload.ps1` | Download files with SHA verification |
 
+## Agentic Workflows
+
+The `agentic-workflows/` directory contains trusted runtime support invoked by
+compiled Agentic Workflows. Backlog grooming uses these scripts to reconstruct
+candidate-addressed scalar calls, produce canonical shard results, and validate
+unchanged v2 artifacts before deterministic fan-in.
+
+| Script                                                    | Purpose                                                        |
+|-----------------------------------------------------------|----------------------------------------------------------------|
+| `backlog-grooming/Invoke-BacklogGroomResultCollector.ps1` | Collect scalar candidate calls into one canonical shard result |
+| `backlog-grooming/Invoke-BacklogGroomWaveValidator.ps1`   | Validate shard artifacts and produce an ordered wave aggregate |
+| `backlog-grooming/Modules/BacklogGrooming.psm1`           | Reconstruct, validate, normalize, and digest shard results     |
+
+The agent supplies semantic fields and up to five contiguous categorized
+evidence citations. After parsing and binding the call to a planned issue, the
+collector owns its structural encoding:
+
+* Derive evidence cardinality from complete contiguous category-text pairs
+* Include every evidence citation in repository evidence
+* Partition original-delivery and replacement-or-removal lineage by category
+* Construct an empty deferral reason for `Assessed` and require a non-empty reason for `Deferred`
+* Construct canonical rows, counts, cursors, provenance, timestamps, envelopes, and digests
+
+The defensive superseded-similarity conversion remains an explicit `{ issue,
+code }` record in `normalizations`, but the worker contract does not advertise
+that invalid similarity value. Malformed JSON, missing semantic fields,
+incomplete or noncontiguous evidence pairs, unsupported enum values, duplicate
+candidate calls, and missing deferred reasons remain candidate-local contract
+errors.
+
+## CI
+
+The `ci/` directory contains helper scripts that GitHub Actions workflows call directly.
+
+| Script                            | Purpose                                                                            |
+|-----------------------------------|------------------------------------------------------------------------------------|
+| `Resolve-WorkflowChangeRange.ps1` | Resolve a verified immutable change range, or select full validation               |
+| `install-skill-node-deps.sh`      | Install committed Node lockfiles under a skill directory without lifecycle scripts |
+
+`Resolve-WorkflowChangeRange.ps1` is called by the `pr-validation.yml` change-range job.
+It derives the range base from commit structure for the triggering event and checks it
+before any lane trusts it:
+
+* `pull_request`: the base is the first parent of the checked-out test-merge commit, which
+  must have exactly two parents with the second equal to the pull request head.
+* `merge_group`: the base and head come from the merge-group payload.
+* `workflow_dispatch`: the base is the merge base of the checked-out commit and
+  `origin/<default branch>`.
+
+An unknown event or any failed check returns `full` mode with empty commit IDs. The script
+writes `mode`, `base-sha`, and `head-sha` as GitHub Actions step outputs.
+
+| Parameter             | Purpose                                                         |
+|-----------------------|-----------------------------------------------------------------|
+| `-EventName`          | GitHub Actions event that triggered the calling workflow        |
+| `-BaseSha`            | Candidate base commit ID, used for `merge_group` events         |
+| `-HeadSha`            | Candidate head commit ID, which must equal the checked-out HEAD |
+| `-PullRequestHeadSha` | Pull request head commit ID, used for `pull_request` events     |
+| `-DefaultBranch`      | Repository default branch name, used for `workflow_dispatch`    |
+| `-RepoRoot`           | Repository directory containing the checked-out head commit     |
+
+`install-skill-node-deps.sh` reads `SEARCH_ROOT` from the environment, runs `npm ci --ignore-scripts --omit=optional`
+for each `package-lock.json` beneath it, and refuses to run more than `MAX_INSTALLS` (default 5) installs. Set `INCLUDE_OPTIONAL=1` to keep optional dependencies.
+It runs in reusable workflows that grant `id-token: write`, so it never executes dependency lifecycle scripts.
+
+## Release
+
+The `release/` directory contains version normalization, promotion resolution, release-asset reconciliation, and provenance verification helpers used by release workflows.
+
+| Script                                | Purpose                                                    |
+|---------------------------------------|------------------------------------------------------------|
+| `Set-RepositoryVersion.ps1`           | Normalize the repository-owned version targets             |
+| `Resolve-ReleasePromotionVersion.ps1` | Calculate the next branch-owned channel version            |
+| `Assert-ReleaseAssetSet.ps1`          | Reconcile one VSIX, sidecars, and channel singleton assets |
+| `Invoke-ProvenanceVerification.ps1`   | Verify release provenance through the GitHub CLI           |
+
 ## Linting Scripts
 
 The `linting/` directory contains scripts for validating code quality and documentation:
 
-| Script                             | Purpose                                            |
-|------------------------------------|----------------------------------------------------|
-| `Invoke-PSScriptAnalyzer.ps1`      | Static analysis for PowerShell files               |
-| `Validate-MarkdownFrontmatter.ps1` | Validate YAML frontmatter in markdown files        |
-| `Validate-SkillStructure.ps1`      | Validate skill directory structure and frontmatter |
-| `Invoke-LinkLanguageCheck.ps1`     | Detect en-us language paths in URLs                |
-| `Link-Lang-Check.ps1`              | Link language checking entry point                 |
-| `Markdown-Link-Check.ps1`          | Validate markdown links                            |
-| `Invoke-YamlLint.ps1`              | YAML file validation                               |
-| `Test-CopyrightHeaders.ps1`        | Validate copyright headers in source files         |
-| `Invoke-MsDateFreshnessCheck.ps1`  | Check ms.date frontmatter freshness                |
-| `Invoke-PythonLint.ps1`            | Python linting via ruff                            |
-| `Invoke-PythonTests.ps1`           | Python tests via pytest                            |
+| Script                             | Purpose                                                       |
+|------------------------------------|---------------------------------------------------------------|
+| `Invoke-PSScriptAnalyzer.ps1`      | Static analysis for PowerShell files                          |
+| `Validate-MarkdownFrontmatter.ps1` | Validate typed-artifact YAML frontmatter and Markdown footers |
+| `Validate-SkillStructure.ps1`      | Validate skill directory structure and frontmatter            |
+| `Invoke-LinkLanguageCheck.ps1`     | Detect en-us language paths in URLs                           |
+| `Link-Lang-Check.ps1`              | Link language checking entry point                            |
+| `Markdown-Link-Check.ps1`          | Validate markdown links                                       |
+| `workflow-validator/`              | Validate workflows and composite actions                      |
+| `Test-CopyrightHeaders.ps1`        | Validate copyright headers in source files                    |
+| `Invoke-PythonLint.ps1`            | Python linting via ruff                                       |
+| `Invoke-PythonTests.ps1`           | Python tests via pytest                                       |
+| `Validate-AdrConsistency.ps1`      | Validate ADR structure and Govern-phase consistency rules     |
+| `Validate-AssetDocs.ps1`           | Validate asset documentation coverage and sync                |
+| `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests                        |
 
 See [linting/README.md](linting/README.md) for detailed documentation.
+
+## Devcontainer Scripts
+
+The `devcontainer/` directory contains scripts for devcontainer infrastructure validation:
+
+| Script                            | Purpose                                                  |
+|-----------------------------------|----------------------------------------------------------|
+| `Test-DevcontainerLockfile.ps1`   | Validate lockfile existence, SHA-256 integrity, coverage |
+| `Write-DevcontainerChangeLog.ps1` | Classify changed files and generate markdown summary     |
+
+Run locally:
+
+```bash
+npm run validate:devcontainer-lockfile
+npm run validate:devcontainer-changelog
+```
+
+## Docs
+
+The `docs/` directory contains the asset documentation generator, shared helper modules, and templates.
+
+| Script                     | Purpose                                                                                                                                                                                         |
+|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Generate-AssetDocs.ps1`   | Deterministic generator that creates and refreshes reference pages, safely removes untouched orphan scaffolds, preserves authored or ambiguous orphans, and supports `-WhatIf` drift reporting. |
+| `Modules/DocsHelpers.psm1` | Shared helper module for asset enumeration, path resolution, and generated-region marker split/merge.                                                                                           |
+
+Run locally:
+
+```bash
+npm run docs:generate
+npm run docs:generate:check
+npm run lint:asset-docs
+```
+
+The generator removes an orphan only when its generated markers are intact and
+its human-section tail still matches a canonical scaffold exactly. Other
+orphans are preserved and reported for manual disposition. The asset-doc lint
+fails on orphan pages, missing current pages, and generated-region drift.
 
 ## Security Scripts
 
 The `security/` directory contains scripts for security scanning and dependency management:
 
-| Script                              | Purpose                                   |
-|-------------------------------------|-------------------------------------------|
-| `Test-DependencyPinning.ps1`        | Validate dependency pinning compliance    |
-| `Test-SHAStaleness.ps1`             | Check for outdated SHA pins               |
-| `Update-ActionSHAPinning.ps1`       | Automate updating GitHub Actions SHA pins |
-| `Test-ActionVersionConsistency.ps1` | Validate action version consistency       |
+| Script                                | Purpose                                                              |
+|---------------------------------------|----------------------------------------------------------------------|
+| `Install-PSModules.ps1`               | Install pinned PowerShell modules for local and CI environments      |
+| `Invoke-PipAudit.ps1`                 | Audit Python dependencies for known vulnerabilities                  |
+| `Invoke-RustUnitTestNetworkTrace.ps1` | Run a prepared Rust crate under network-denied containment           |
+| `Sign-PlannerArtifacts.ps1`           | Generate a SHA-256 manifest for planner artifacts and sign it        |
+| `Test-ActionVersionConsistency.ps1`   | Validate action version consistency                                  |
+| `Test-DangerousWorkflow.ps1`          | Detect template-injection patterns in GitHub Actions workflows       |
+| `Test-DependencyPinning.ps1`          | Validate dependency pinning compliance                               |
+| `Test-PrValidationGate.ps1`           | Validate that the PR-validation gate job depends on every other job  |
+| `Test-PSModulePins.ps1`               | Validate PowerShell module version pins against the canonical config |
+| `Test-PublicDependencyFeeds.ps1`      | Validate that committed dependency metadata uses public feeds        |
+| `Test-SHAStaleness.ps1`               | Check for outdated SHA pins                                          |
+| `Test-WorkflowPermissions.ps1`        | Validate least-privilege permissions in workflows                    |
+| `Update-ActionSHAPinning.ps1`         | Automate updating GitHub Actions SHA pins                            |
+
+Run locally:
+
+```bash
+npm run lint:dangerous-workflow
+npm run lint:pr-gate
+npm run lint:ps-module-pins
+npm run lint:public-dependency-feeds
+npm run security:sign
+```
+
+`Install-PSModules.ps1`, `Test-SHAStaleness.ps1`, and `Update-ActionSHAPinning.ps1` have no
+package-script wrapper and are invoked directly by CI: `Install-PSModules.ps1` by the
+`setup-ps-modules` composite action and `copilot-setup-steps.yml`, `Test-SHAStaleness.ps1`
+by `sha-staleness-check.yml`, and `Update-ActionSHAPinning.ps1` by
+`weekly-security-maintenance.yml`. Run them ad hoc with `pwsh -NoProfile -File`.
+
+See [security/README.md](security/README.md) for detailed documentation.
 
 ## Plugins
 
-Copilot CLI plugin generation and validation.
+Copilot CLI plugin manifest synchronization and validation.
 
-| Script                     | Purpose                                   |
-|----------------------------|-------------------------------------------|
-| `Generate-Plugins.ps1`     | Generate plugin packages from collections |
-| `Validate-Marketplace.ps1` | Validate marketplace metadata             |
-
-## Collections
-
-Collection validation and shared helpers.
-
-| Script                     | Purpose                                    |
-|----------------------------|--------------------------------------------|
-| `Validate-Collections.ps1` | Validate collection metadata and structure |
+| Script                    | Purpose                                                            |
+|---------------------------|--------------------------------------------------------------------|
+| `Sync-PluginManifest.ps1` | Write deterministic membership or check manifest and locator drift |
 
 ## Tests
 
 Pester test organization matching the scripts structure.
 
-| Directory      | Tests For                 |
-|----------------|---------------------------|
-| `collections/` | Collection helpers tests  |
-| `extension/`   | Extension packaging tests |
-| `lib/`         | Library utility tests     |
-| `linting/`     | Linting script tests      |
-| `security/`    | Security validation tests |
-| `plugins/`     | Plugin generation tests   |
-| `Fixtures/`    | Shared test fixtures      |
-| `Mocks/`       | Shared mock data          |
+| Directory            | Tests For                                 |
+|----------------------|-------------------------------------------|
+| `agentic-workflows/` | Compiled Agentic Workflow runtime support |
+| `ci/`                | CI helper tests                           |
+| `lib/`               | Shared helper tests                       |
+| `devcontainer/`      | Devcontainer validation tests             |
+| `extension/`         | Extension packaging tests                 |
+| `plugins/`           | Plugin manifest sync tests                |
+| `linting/`           | Linting script tests                      |
+| `security/`          | Security validation tests                 |
+| `Fixtures/`          | Shared test fixtures                      |
+| `Mocks/`             | Shared mock data                          |
 
 Run all tests:
 
@@ -124,7 +252,7 @@ All scripts are designed to run both locally and in GitHub Actions workflows. Th
 # Test PSScriptAnalyzer on changed files
 ./scripts/linting/Invoke-PSScriptAnalyzer.ps1 -ChangedFilesOnly -Verbose
 
-# Validate markdown frontmatter
+# Validate typed-artifact frontmatter and Markdown footers
 ./scripts/linting/Validate-MarkdownFrontmatter.ps1 -Verbose
 
 # Check for language paths in URLs
@@ -149,7 +277,12 @@ When adding new scripts:
 
 ### Entry Point Guard Pattern
 
-All production scripts use a dot-source guard that enables Pester tests to import functions without executing main logic. Extract main logic into an `Invoke-*` orchestrator function and wrap direct execution in a guard block:
+All production scripts use a dot-source guard that enables Pester tests to import
+functions without executing main logic. Extract main logic into an `Invoke-*`
+orchestrator function and wrap direct execution in a guard block.
+
+Use the simple variant when the orchestrator has no meaningful result beyond success or
+failure:
 
 ```powershell
 #region Functions
@@ -177,20 +310,49 @@ if ($MyInvocation.InvocationName -ne '.') {
 #endregion Main Execution
 ```
 
+Use an `Invoke-*Core` name when the function is a stable in-process test surface. When
+the core returns a result object, keep exit codes and command-line output in the guarded
+main block:
+
+```powershell
+function Invoke-ScriptCore {
+    [CmdletBinding()]
+    param( <# script params #> )
+
+    return [PSCustomObject]@{
+        Outcome = 'Wrote'
+        OutputPath = 'output/example.yml'
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    try {
+        $result = Invoke-ScriptCore @PSBoundParameters
+        if ($result.Outcome -eq 'Drift') { exit 1 }
+        if ($result.Outcome -in 'Wrote', 'Skipped') { $result.OutputPath }
+        exit 0
+    }
+    catch {
+        Write-Error -ErrorAction Continue "ScriptName failed: $($_.Exception.Message)"
+        exit 1
+    }
+}
+```
+
 Key rules:
 
 * The `if` guard wraps `try`/`catch` (not the reverse)
-* Name the orchestrator `Invoke-*` matching the script noun
+* Name the orchestrator `Invoke-*` matching the script noun; use the `Core` suffix for a function designed for direct dot-sourced tests
+* Keep `exit` calls in the guarded main block so a dot-sourced core can return structured results to Pester
 * Use `#region Functions` and `#region Main Execution` markers
-* See [Package-Extension.ps1](extension/Package-Extension.ps1) for a canonical example
+* See [Package-Extension.ps1](extension/Package-Extension.ps1) for the established result-object pattern
 
 ## Related Documentation
 
-* [Collection Scripts Documentation](collections/README.md)
+* [Plugin Scripts Documentation](plugins/README.md)
 * [Extension Packaging Documentation](extension/README.md)
 * [Library Utilities Documentation](lib/README.md)
 * [Linting Scripts Documentation](linting/README.md)
-* [Plugin Generation Documentation](plugins/README.md)
 * [Security Scripts Documentation](security/README.md)
 * [Test Organization Documentation](tests/README.md)
 * [GitHub Workflows Documentation](../.github/workflows/README.md)

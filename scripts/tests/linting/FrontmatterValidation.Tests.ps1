@@ -1,4 +1,4 @@
-﻿# Copyright (c) Microsoft Corporation.
+﻿# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 <#
@@ -80,7 +80,7 @@ Describe 'ValidationIssue Class' -Tag 'Unit' {
         }
 
         It 'Accepts Warning type' {
-            $issue = [ValidationIssue]::new('Warning', 'ms.date', 'Invalid format', 'README.md')
+            $issue = [ValidationIssue]::new('Warning', 'description', 'Missing description', '.github/agents/test.agent.md')
 
             $issue.Type | Should -Be 'Warning'
         }
@@ -430,292 +430,6 @@ Describe 'Test-RequiredField' -Tag 'Unit' {
 
 #endregion
 
-#region Test-DateFormat Tests
-
-Describe 'Test-DateFormat' -Tag 'Unit' {
-    Context 'Valid date formats' {
-        It 'Returns no issues for ISO 8601 date (YYYY-MM-DD)' {
-            $frontmatter = @{ 'ms.date' = '2025-01-16' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 0
-        }
-
-        It 'Returns no issues for placeholder format (YYYY-MM-dd)' {
-            $frontmatter = @{ 'ms.date' = '(YYYY-MM-dd)' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 0
-        }
-
-        It 'Returns no issues when field is missing' {
-            $frontmatter = @{ title = 'Test' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 0
-        }
-    }
-
-    Context 'Invalid date formats' {
-        It 'Returns warning for slash-separated date' {
-            $frontmatter = @{ 'ms.date' = '2025/01/16' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Type | Should -Be 'Warning'
-            $issues[0].Message | Should -Match 'Invalid date format'
-        }
-
-        It 'Returns warning for MM-DD-YYYY format' {
-            $frontmatter = @{ 'ms.date' = '01-16-2025' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Type | Should -Be 'Warning'
-        }
-
-        It 'Returns warning for text date' {
-            $frontmatter = @{ 'ms.date' = 'January 16, 2025' }
-
-            $issues = Test-DateFormat -Frontmatter $frontmatter -FieldName 'ms.date' -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Type | Should -Be 'Warning'
-        }
-    }
-}
-
-#endregion
-
-#region Test-SuggestedFields Tests
-
-Describe 'Test-SuggestedFields' -Tag 'Unit' {
-    Context 'All suggested fields present' {
-        It 'Returns no issues when all fields exist' {
-            $frontmatter = @{
-                author = 'test-author'
-                'ms.date' = '2025-01-16'
-            }
-            $fieldNames = @('author', 'ms.date')
-
-            $issues = Test-SuggestedFields -Frontmatter $frontmatter -FieldNames $fieldNames -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 0
-        }
-    }
-
-    Context 'Missing suggested fields' {
-        It 'Returns warning for each missing field' {
-            $frontmatter = @{ title = 'Test' }
-            $fieldNames = @('author', 'ms.date', 'ms.topic')
-
-            $issues = Test-SuggestedFields -Frontmatter $frontmatter -FieldNames $fieldNames -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 3
-            $issues | ForEach-Object { $_.Type | Should -Be 'Warning' }
-        }
-
-        It 'Returns warning with field name in message' {
-            $frontmatter = @{}
-            $fieldNames = @('author')
-
-            $issues = Test-SuggestedFields -Frontmatter $frontmatter -FieldNames $fieldNames -RelativePath 'test.md'
-
-            $issues[0].Field | Should -Be 'author'
-            $issues[0].Message | Should -Match 'author'
-        }
-    }
-
-    Context 'Partial fields present' {
-        It 'Returns warnings only for missing fields' {
-            $frontmatter = @{
-                author = 'test'
-                'ms.topic' = 'overview'
-            }
-            $fieldNames = @('author', 'ms.date', 'ms.topic')
-
-            $issues = Test-SuggestedFields -Frontmatter $frontmatter -FieldNames $fieldNames -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Field | Should -Be 'ms.date'
-        }
-    }
-}
-
-#endregion
-
-#region Test-RootCommunityFileFields Tests
-
-Describe 'Test-RootCommunityFileFields' -Tag 'Unit' {
-    Context 'Valid frontmatter' {
-        It 'Returns only warnings for complete frontmatter with all fields' {
-            $frontmatter = @{
-                title = 'Contributing Guide'
-                description = 'How to contribute to this project'
-                author = 'maintainer'
-                'ms.date' = '2025-01-16'
-            }
-
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath 'CONTRIBUTING.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' }
-            $errors.Count | Should -Be 0
-        }
-    }
-
-    Context 'Missing required fields' {
-        It 'Returns error for missing title' {
-            $frontmatter = @{ description = 'Valid description' }
-
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath 'README.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' -and $_.Field -eq 'title' }
-            $errors.Count | Should -Be 1
-        }
-
-        It 'Returns error for missing description' {
-            $frontmatter = @{ title = 'Valid title' }
-
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath 'README.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' -and $_.Field -eq 'description' }
-            $errors.Count | Should -Be 1
-        }
-    }
-
-    Context 'Missing suggested fields' {
-        It 'Returns warnings for missing author and ms.date' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test desc'
-            }
-
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath 'SECURITY.md'
-
-            $warnings = $issues | Where-Object { $_.Type -eq 'Warning' }
-            $warnings.Count | Should -BeGreaterOrEqual 2
-        }
-    }
-
-    Context 'Invalid date format' {
-        It 'Returns warning for invalid ms.date format' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test'
-                author = 'test'
-                'ms.date' = '2025/01/16'
-            }
-
-            $issues = Test-RootCommunityFileFields -Frontmatter $frontmatter -RelativePath 'CODE_OF_CONDUCT.md'
-
-            $dateWarnings = $issues | Where-Object { $_.Field -eq 'ms.date' -and $_.Type -eq 'Warning' }
-            $dateWarnings.Count | Should -Be 1
-        }
-    }
-}
-
-#endregion
-
-#region Test-DevContainerFileFields Tests
-
-Describe 'Test-DevContainerFileFields' -Tag 'Unit' {
-    Context 'Valid frontmatter' {
-        It 'Returns no issues for complete frontmatter' {
-            $frontmatter = @{
-                title = 'Dev Container Setup'
-                description = 'Development container configuration'
-            }
-
-            $issues = Test-DevContainerFileFields -Frontmatter $frontmatter -RelativePath '.devcontainer/README.md'
-
-            $issues.Count | Should -Be 0
-        }
-    }
-
-    Context 'Missing required fields' {
-        It 'Returns error for missing title' {
-            $frontmatter = @{ description = 'Valid' }
-
-            $issues = Test-DevContainerFileFields -Frontmatter $frontmatter -RelativePath '.devcontainer/README.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Field | Should -Be 'title'
-            $issues[0].Type | Should -Be 'Error'
-        }
-
-        It 'Returns error for missing description' {
-            $frontmatter = @{ title = 'Valid' }
-
-            $issues = Test-DevContainerFileFields -Frontmatter $frontmatter -RelativePath '.devcontainer/README.md'
-
-            $issues.Count | Should -Be 1
-            $issues[0].Field | Should -Be 'description'
-        }
-
-        It 'Returns two errors when both fields missing' {
-            $frontmatter = @{}
-
-            $issues = Test-DevContainerFileFields -Frontmatter $frontmatter -RelativePath '.devcontainer/README.md'
-
-            $issues.Count | Should -Be 2
-        }
-    }
-}
-
-#endregion
-
-#region Test-VSCodeReadmeFileFields Tests
-
-Describe 'Test-VSCodeReadmeFileFields' -Tag 'Unit' {
-    Context 'Valid frontmatter' {
-        It 'Returns no issues for complete frontmatter' {
-            $frontmatter = @{
-                title = 'Extension README'
-                description = 'VS Code extension documentation'
-            }
-
-            $issues = Test-VSCodeReadmeFileFields -Frontmatter $frontmatter -RelativePath 'extension/README.md'
-
-            $issues.Count | Should -Be 0
-        }
-    }
-
-    Context 'Missing required fields' {
-        It 'Returns error for missing title' {
-            $frontmatter = @{ description = 'Valid' }
-
-            $issues = Test-VSCodeReadmeFileFields -Frontmatter $frontmatter -RelativePath '.vscode/README.md'
-
-            $errors = $issues | Where-Object { $_.Field -eq 'title' }
-            $errors.Count | Should -Be 1
-        }
-
-        It 'Returns error for missing description' {
-            $frontmatter = @{ title = 'Valid' }
-
-            $issues = Test-VSCodeReadmeFileFields -Frontmatter $frontmatter -RelativePath '.vscode/README.md'
-
-            $errors = $issues | Where-Object { $_.Field -eq 'description' }
-            $errors.Count | Should -Be 1
-        }
-
-        It 'Returns two errors when both fields missing' {
-            $frontmatter = @{}
-
-            $issues = Test-VSCodeReadmeFileFields -Frontmatter $frontmatter -RelativePath '.vscode/README.md'
-
-            $issues.Count | Should -Be 2
-        }
-    }
-}
-
-#endregion
-
 #region Test-FooterPresence Tests
 
 Describe 'Test-FooterPresence' -Tag 'Unit' {
@@ -810,111 +524,6 @@ Describe 'Test-GitHubResourceFileFields' -Tag 'Unit' {
 
 #endregion
 
-#region Test-DocsFileFields Tests
-
-Describe 'Test-DocsFileFields' -Tag 'Unit' {
-    Context 'Valid frontmatter' {
-        It 'Returns only warnings for complete frontmatter' {
-            $frontmatter = @{
-                title = 'Getting Started'
-                description = 'How to get started with the project'
-                author = 'docs-team'
-                'ms.date' = '2025-01-16'
-                'ms.topic' = 'overview'
-            }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/getting-started.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' }
-            $errors.Count | Should -Be 0
-        }
-    }
-
-    Context 'Missing required fields' {
-        It 'Returns error for missing title' {
-            $frontmatter = @{ description = 'Valid' }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' -and $_.Field -eq 'title' }
-            $errors.Count | Should -Be 1
-        }
-
-        It 'Returns error for missing description' {
-            $frontmatter = @{ title = 'Valid' }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-            $errors = $issues | Where-Object { $_.Type -eq 'Error' -and $_.Field -eq 'description' }
-            $errors.Count | Should -Be 1
-        }
-    }
-
-    Context 'Missing suggested fields' {
-        It 'Returns warnings for missing author, ms.date, ms.topic' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test'
-            }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-            $warnings = $issues | Where-Object { $_.Type -eq 'Warning' }
-            $warnings.Count | Should -BeGreaterOrEqual 3
-        }
-    }
-
-    Context 'Invalid ms.topic value' {
-        It 'Returns warning for unknown topic type' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test'
-                'ms.topic' = 'invalid-topic'
-            }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-            $topicWarnings = $issues | Where-Object { $_.Field -eq 'ms.topic' }
-            $topicWarnings.Count | Should -Be 1
-            $topicWarnings[0].Message | Should -Match 'Unknown topic type'
-        }
-
-        It 'Returns no warning for valid topic types' {
-            $validTopics = @('overview', 'concept', 'tutorial', 'reference', 'how-to', 'troubleshooting')
-
-            foreach ($topic in $validTopics) {
-                $frontmatter = @{
-                    title = 'Test'
-                    description = 'Test'
-                    'ms.topic' = $topic
-                }
-
-                $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-                $topicWarnings = $issues | Where-Object { $_.Field -eq 'ms.topic' -and $_.Message -match 'Unknown' }
-                $topicWarnings.Count | Should -Be 0 -Because "Topic '$topic' should be valid"
-            }
-        }
-    }
-
-    Context 'Invalid date format' {
-        It 'Returns warning for invalid ms.date format' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test'
-                'ms.date' = 'Jan 16, 2025'
-            }
-
-            $issues = Test-DocsFileFields -Frontmatter $frontmatter -RelativePath 'docs/test.md'
-
-            $dateWarnings = $issues | Where-Object { $_.Field -eq 'ms.date' -and $_.Message -match 'Invalid date' }
-            $dateWarnings.Count | Should -Be 1
-        }
-    }
-}
-
-#endregion
-
 #region Main Script Function Tests
 
 # Tests for functions in Validate-MarkdownFrontmatter.ps1
@@ -995,117 +604,11 @@ Content without footer.
             $script:SchemaDir = Join-Path $PSScriptRoot '..\..\linting\schemas'
         }
 
-        It 'Returns docs schema for docs/ files' {
-            $result = Get-SchemaForFile -FilePath 'docs/getting-started.md' -SchemaDirectory $script:SchemaDir
-
-            $result | Should -Not -BeNullOrEmpty
-            $result | Should -Match 'docs-frontmatter'
-        }
-
         It 'Returns instruction schema for .instructions.md files' {
             $result = Get-SchemaForFile -FilePath '.github/instructions/test.instructions.md' -SchemaDirectory $script:SchemaDir
 
             $result | Should -Not -BeNullOrEmpty
             $result | Should -Match 'instruction'
-        }
-
-        It 'Returns default schema for unmapped files' {
-            $result = Get-SchemaForFile -FilePath 'random/file.md' -SchemaDirectory $script:SchemaDir
-
-            # Function returns defaultSchema from mapping, not null
-            $result | Should -Not -BeNullOrEmpty
-            $result | Should -Match 'base-frontmatter'
-        }
-    }
-}
-
-#endregion
-
-#region Test-CommonFields Tests
-
-Describe 'Test-CommonFields' -Tag 'Unit' {
-    Context 'Keywords validation' {
-        It 'Returns no issues when keywords is an array' {
-            $frontmatter = @{
-                keywords = @('powershell', 'validation', 'frontmatter')
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $keywordIssues = $issues | Where-Object { $_.Field -eq 'keywords' }
-            $keywordIssues.Count | Should -Be 0
-        }
-
-        It 'Returns no issues when keywords contains comma (treated as list)' {
-            $frontmatter = @{
-                keywords = 'powershell, validation, frontmatter'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $keywordIssues = $issues | Where-Object { $_.Field -eq 'keywords' }
-            $keywordIssues.Count | Should -Be 0
-        }
-
-        It 'Returns warning when keywords is single string without comma' {
-            $frontmatter = @{
-                keywords = 'single-keyword'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $keywordIssues = $issues | Where-Object { $_.Field -eq 'keywords' }
-            $keywordIssues.Count | Should -Be 1
-            $keywordIssues[0].Type | Should -Be 'Warning'
-        }
-    }
-
-    Context 'Estimated reading time validation' {
-        It 'Returns no issues for valid integer reading time' {
-            $frontmatter = @{
-                estimated_reading_time = '5'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $readingTimeIssues = $issues | Where-Object { $_.Field -eq 'estimated_reading_time' }
-            $readingTimeIssues.Count | Should -Be 0
-        }
-
-        It 'Returns warning for non-integer reading time' {
-            $frontmatter = @{
-                estimated_reading_time = '5 minutes'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $readingTimeIssues = $issues | Where-Object { $_.Field -eq 'estimated_reading_time' }
-            $readingTimeIssues.Count | Should -Be 1
-            $readingTimeIssues[0].Type | Should -Be 'Warning'
-        }
-
-        It 'Returns warning for decimal reading time' {
-            $frontmatter = @{
-                estimated_reading_time = '5.5'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $readingTimeIssues = $issues | Where-Object { $_.Field -eq 'estimated_reading_time' }
-            $readingTimeIssues.Count | Should -Be 1
-        }
-    }
-
-    Context 'No optional fields' {
-        It 'Returns no issues when optional fields are missing' {
-            $frontmatter = @{
-                title = 'Test'
-                description = 'Test'
-            }
-
-            $issues = Test-CommonFields -Frontmatter $frontmatter -RelativePath 'test.md'
-
-            $issues.Count | Should -Be 0
         }
     }
 }
@@ -1191,58 +694,16 @@ Describe 'Test-SingleFileFrontmatter' -Tag 'Unit' {
         New-Item -ItemType Directory -Path $script:TestRepoRoot -Force | Out-Null
     }
 
-    Context 'Valid docs file' {
-        It 'Returns result with no errors for valid frontmatter' {
-            $mockContent = @"
----
-title: Test Document
-description: A test file description
-ms.date: 01/15/2025
-author: testuser
-ms.topic: concept
----
-
-# Content
-
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.
-"@
-            $testFile = Join-Path $script:TestRepoRoot 'docs' 'test.md'
-            $result = Test-SingleFileFrontmatter `
-                -FilePath $testFile `
-                -RepoRoot $script:TestRepoRoot `
-                -FileReader { $mockContent }.GetNewClosure()
-
-            $result | Should -Not -BeNull
-            $result.HasFrontmatter | Should -BeTrue
-            $result.Frontmatter.title | Should -Be 'Test Document'
-            $result.IsValid() | Should -BeTrue
-        }
-    }
-
-    Context 'Missing frontmatter' {
-        It 'Returns warning for file without frontmatter' {
-            $testFile = Join-Path $script:TestRepoRoot 'docs' 'test.md'
-            $result = Test-SingleFileFrontmatter `
-                -FilePath $testFile `
-                -RepoRoot $script:TestRepoRoot `
-                -FileReader { '# Just a heading' }
-
-            $result.HasFrontmatter | Should -BeFalse
-            $result.HasWarnings() | Should -BeTrue
-            $result.Issues[0].Message | Should -BeLike '*No frontmatter*'
-        }
-    }
-
     Context 'Invalid YAML' {
         It 'Returns error for malformed YAML' {
             $mockContent = @"
 ---
-title: Test
+description: Test
 bad yaml: [unclosed
 ---
 # Content
 "@
-            $testFile = Join-Path $script:TestRepoRoot 'docs' 'test.md'
+            $testFile = Join-Path $script:TestRepoRoot '.github' 'instructions' 'test.instructions.md'
             $result = Test-SingleFileFrontmatter `
                 -FilePath $testFile `
                 -RepoRoot $script:TestRepoRoot `
@@ -1267,24 +728,6 @@ bad yaml: [unclosed
     }
 
     Context 'File type detection' {
-        It 'Detects docs file correctly' {
-            $mockContent = @"
----
-title: Test
-description: Test desc
----
-# Content
-"@
-            $testFile = Join-Path $script:TestRepoRoot 'docs' 'guide.md'
-            $result = Test-SingleFileFrontmatter `
-                -FilePath $testFile `
-                -RepoRoot $script:TestRepoRoot `
-                -FileReader { $mockContent }.GetNewClosure()
-
-            $result.FileType | Should -Not -BeNull
-            $result.FileType.IsDocsFile | Should -BeTrue
-        }
-
         It 'Detects instructions file correctly' {
             $mockContent = @"
 ---
@@ -1390,6 +833,77 @@ No footer
             $footerIssues | Should -BeNullOrEmpty
         }
     }
+
+    Context 'Agentic GHCP asset footers' {
+        It 'Does not require footer for agentic GHCP asset <RelativePath>' -ForEach @(
+            @{ RelativePath = '.github/workflows/workflow-notes.md' }
+            @{ RelativePath = '.github/skills/example/references/reference.md' }
+            @{ RelativePath = '.github/skills/example/SKILL.md' }
+            @{ RelativePath = 'plugins/base/skills/sample/assets/agent-template.md' }
+        ) {
+            $mockContent = @"
+---
+title: Agentic Asset
+description: Test asset
+---
+
+# Agentic Asset
+
+No Copilot footer here
+"@
+            $testFile = Join-Path $script:TestRepoRoot $RelativePath
+            $result = Test-SingleFileFrontmatter `
+                -FilePath $testFile `
+                -RepoRoot $script:TestRepoRoot `
+                -FileReader { $mockContent }.GetNewClosure()
+
+            $footerIssues = $result.Issues | Where-Object { $_.Field -eq 'footer' }
+            $footerIssues | Should -BeNullOrEmpty
+        }
+
+        It 'Rejects standard Copilot footer for agentic GHCP asset <RelativePath>' -ForEach @(
+            @{
+                RelativePath = '.github/workflows/workflow-notes.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
+            }
+            @{
+                RelativePath = '.github/workflows/README.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.'
+            }
+            @{
+                RelativePath = '.github/skills/example/references/reference.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
+            }
+            @{
+                RelativePath = '.github/skills/example/SKILL.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
+            }
+            @{
+                RelativePath = 'plugins/base/skills/sample/assets/agent-template.md'
+                FooterText   = '🤖 Crafted with precision by ✨Copilot following brilliant human instruction, carefully refined by our team of discerning human reviewers.'
+            }
+        ) {
+            $mockContent = @"
+---
+title: Agentic Asset
+description: Test asset
+---
+
+# Agentic Asset
+
+$FooterText
+"@
+            $testFile = Join-Path $script:TestRepoRoot $RelativePath
+            $result = Test-SingleFileFrontmatter `
+                -FilePath $testFile `
+                -RepoRoot $script:TestRepoRoot `
+                -FileReader { $mockContent }.GetNewClosure()
+
+            $footerIssues = $result.Issues | Where-Object { $_.Field -eq 'footer' }
+            $footerIssues | Should -Not -BeNullOrEmpty
+            $footerIssues[0].Message | Should -Be 'Standard Copilot footer is not allowed on agentic GHCP assets'
+        }
+    }
 }
 
 Describe 'Invoke-FrontmatterValidation' -Tag 'Unit' {
@@ -1448,7 +962,7 @@ Describe 'Invoke-FrontmatterValidation' -Tag 'Unit' {
                     param($path)
                     $r = [FileValidationResult]::new($path)
                     $r.HasFrontmatter = $false
-                    $r.AddWarning('No frontmatter found', 'frontmatter')
+                    $r.AddWarning('Missing standard Copilot footer', 'footer')
                     return $r
                 } $FilePath
             }
@@ -1603,7 +1117,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('Test error', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -BeLike '::error file=test.md*::Test error'
     }
 
@@ -1613,7 +1127,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddWarning('Test warning', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -BeLike '::warning file=test.md*::Test warning'
     }
 
@@ -1624,7 +1138,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('Error at line', 'field', 42)
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -BeLike '::error file=test.md,line=42::Error at line'
     }
 
@@ -1634,7 +1148,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.HasFrontmatter = $true
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -BeNullOrEmpty
     }
 
@@ -1644,7 +1158,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('50% complete', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match '50%25 complete'
     }
 
@@ -1654,7 +1168,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError("line1`rline2", 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'line1%0Dline2'
     }
 
@@ -1664,7 +1178,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError("line1`nline2", 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'line1%0Aline2'
     }
 
@@ -1674,7 +1188,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('scope::value', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'scope%3A%3Avalue'
     }
 
@@ -1684,7 +1198,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('Test error', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'file=path%3Afile\.md'
     }
 
@@ -1694,7 +1208,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('Test error', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'file=file%2Cbackup\.md'
     }
 
@@ -1704,7 +1218,7 @@ Describe 'Write-CIAnnotations' -Tag 'Unit' {
         $result.AddError('Test error', 'field')
         $summary.AddResult($result)
 
-        $output = Write-CIAnnotations -Summary $summary
+        $output = Write-CIAnnotations -Summary $summary 6>&1 | ForEach-Object { [string]$_ }
         $output | Should -Match 'file=file%2520name\.md'
     }
 

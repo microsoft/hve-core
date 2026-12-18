@@ -1,0 +1,41 @@
+{
+  "name": "hve-trust-and-safety",
+  "description": "Plan and assess application security, software supply chain security (SSSC/VEX), privacy, Responsible AI, and accessibility using read-only guard-isolated subagents.",
+  "version": "3.3.101",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "homepage": "https://github.com/microsoft/hve-core",
+  "repository": "https://github.com/microsoft/hve-core",
+  "license": "MIT",
+  "keywords": [
+    "hve",
+    "trust-and-safety",
+    "security",
+    "security-review",
+    "sssc",
+    "supply-chain",
+    "vex",
+    "privacy",
+    "responsible-ai",
+    "accessibility"
+  ],
+  "agents": [
+    "agents/cve-reachability-assessor.agent.md",
+    "agents/privacy-control-assessor.agent.md",
+    "agents/rai-governance-assessor.agent.md",
+    "agents/security-assessor.agent.md",
+    "agents/security-verifier.agent.md"
+  ],
+  "rules": [
+    "instructions/vex-standards.instructions.md"
+  ],
+  "skills": [
+    "skills/accessibility",
+    "skills/privacy",
+    "skills/responsible-ai",
+    "skills/security",
+    "skills/supply-chain"
+  ]
+}

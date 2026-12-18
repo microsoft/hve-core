@@ -1,80 +1,58 @@
----
-title: "Stage 1: Setup"
-description: Install and configure HVE Core tooling for your project with guided onboarding
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-03-10
-ms.topic: how-to
-keywords:
-  - ai-assisted project lifecycle
-  - setup
-  - installation
-  - configuration
-  - onboarding
-estimated_reading_time: 6
----
+# Stage 1: Setup
 
 ## Overview
 
-Setup is the entry point for every HVE Core engagement. This stage covers installing HVE Core collections, configuring your development environment, and establishing preferences that persist across sessions. All roles begin here before advancing to Discovery.
+Install HVE Core, configure your development environment, and record repository conventions before moving to Discovery.
 
 ## When You Enter This Stage
 
 You enter Setup when starting a new project or joining an existing engagement that uses HVE Core tooling.
 
 > [!NOTE]
-> Prerequisites: VS Code with GitHub Copilot Chat enabled. See [Getting Started](../../getting-started/install.md) for detailed installation instructions.
+> Prerequisites: VS Code with GitHub Copilot Chat enabled, GitHub Copilot app, or GitHub Copilot CLI installed. See [Getting Started](../../getting-started/install) for installation instructions.
 
 ## Available Tools
 
-| Tool              | Type        | How to Invoke                                            | Purpose                                         |
-|-------------------|-------------|----------------------------------------------------------|-------------------------------------------------|
-| installer         | Skill       | Ask any agent: "help me customize hve-core installation" | Install and configure HVE Core for your project |
-| memory            | Agent       | Select **memory** agent                                  | Store persistent preferences and conventions    |
-| checkpoint        | Prompt      | `/checkpoint`                                            | Save current environment state                  |
-| git-setup         | Prompt      | `/git-setup`                                             | Configure Git settings for the project          |
-| writing-style     | Instruction | Auto-activated on `**/*.md`                              | Enforces voice and tone conventions             |
-| markdown          | Instruction | Auto-activated on `**/*.md`                              | Enforces Markdown formatting rules              |
-| prompt-builder    | Instruction | Auto-activated on AI artifacts                           | Enforces authoring standards                    |
-| hve-core-location | Instruction | Auto-activated on `**`                                   | Resolves missing references to hve-core paths   |
+| Tool          | Type        | How to Invoke                                                            | Purpose                                          |
+|---------------|-------------|--------------------------------------------------------------------------|--------------------------------------------------|
+| hve-setup     | Skill       | `/hve-setup` (`/hve-core:hve-setup` or `/hve-base:hve-setup` in VS Code) | Install, configure, adopt, and validate HVE Core |
+| git-workflow  | Skill       | `/git-workflow mode=setup`                                               | Configure Git settings for the project           |
+| writing-style | Instruction | Auto-activated on `**/*.md`                                              | Enforces voice and tone conventions              |
+| markdown      | Instruction | Auto-activated on `**/*.md`                                              | Enforces Markdown formatting rules               |
+| hve-builder   | Instruction | Auto-activated on AI artifacts                                           | Enforces authoring standards                     |
 
 ## Role-Specific Guidance
 
-All roles pass through Setup as their first step. Engineers and new contributors spend the most time here configuring language-specific tooling. TPMs and Tech Leads typically complete Setup quickly and advance to [Stage 2: Discovery](discovery.md).
+All roles start with Setup. Engineers and new contributors also add their team's language rules in the repository under `.github/instructions/` with `/hve-builder`. TPMs and Tech Leads complete Setup and advance to [Stage 2: Discovery](discovery).
 
 For role-specific onboarding paths, see the [Role Guides](../roles/).
 
 ## Starter Prompts
 
-Install the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core), or use a [clone-based method](../../getting-started/install.md):
+Install the [HVE Core plugin](../../getting-started/methods/cli-plugins), or choose another route in the [installation guide](../../getting-started/install).
 
-For customization, install the [HVE Core Installer extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-installer) and ask any agent "help me customize hve-core installation".
+To copy HVE Core into your repository, configure `.gitignore`, or set up MCP servers, invoke `/hve-setup`:
 
 ```text
-Set up HVE Core for my Python microservices project. Install the rpi and
-coding-standards collections. Configure .copilot-tracking/ in .gitignore
-and verify agents appear in the Copilot Chat picker.
+/hve-setup Set up HVE Core for my Python microservices project. Configure
+.copilot-tracking/ in .gitignore, add curated MCP servers if needed, and
+verify skills appear in Copilot Chat.
 ```
 
 ```text
-/checkpoint mode=save description=python-microservices-setup
+/git-workflow mode=setup
 ```
 
-```text
-/git-setup
-```
-
-Select **memory** agent:
+Add your team's language rules in `.github/copilot-instructions.md` or `.github/instructions/` with `/hve-builder`:
 
 ```text
-Store my coding conventions: use 4-space indentation for Python, enforce
-type hints on all public functions, and prefer pytest over unittest for
-test files under tests/.
+/hve-builder mode=create Add scoped Python test conventions: 4-space
+indentation, type hints on public functions, and pytest for files under tests/.
 ```
 
 ## Stage Outputs and Next Stage
 
-Setup produces a configured development environment with HVE Core collections installed and user preferences stored. Transition to [Stage 2: Discovery](discovery.md) when installation is complete.
+Setup produces a configured development environment with HVE Core plugins or repository copies installed and repository conventions recorded in project guidance. Transition to [Stage 2: Discovery](discovery) when installation is complete.
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

@@ -1,0 +1,81 @@
+/* Copyright (c) 2026 Microsoft Corporation. All rights reserved. */
+/* SPDX-License-Identifier: MIT */
+
+.skipLink {
+  position: absolute;
+  top: -3rem;
+  left: 1rem;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--fg);
+  border: 1px solid var(--hve-control-border);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skipLink:focus {
+  top: 1rem;
+}
+
+.main {
+  width: min(90%, 820px);
+  margin: 0 auto;
+  padding: 32px 0 48px;
+}
+
+.hero {
+  padding: 16px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.summary {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--dim);
+  max-width: 60ch;
+}
+
+.reviewNote {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--fg);
+  max-width: 69ch;
+}
+
+.section {
+  margin-top: 32px;
+  padding-top: 16px;
+}
+
+.section h2 {
+  margin-bottom: 12px;
+}
+
+.section p,
+.section li {
+  max-width: 69ch;
+  line-height: 1.6;
+}
+
+@media (max-width: 30rem) {
+  .section table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

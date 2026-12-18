@@ -1,123 +1,66 @@
-import React from 'react';
-import {
-  GettingStartedIcon,
-  AgentsPromptsIcon,
-  InstructionsSkillsIcon,
-  WorkflowsIcon,
-  DesignThinkingIcon,
-  TemplatesExamplesIcon,
-  VsCodeExtensionIcon
-} from '../components/Icons';
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+import { labelRegistry } from '../data/labelRegistry.ts';
 
-export interface IconCardData {
-  icon: React.ReactNode;
+export interface TaskEntryData {
   supertitle: string;
   title: string;
   href: string;
   description: string;
 }
 
-export interface BoxCardData {
-  title: string;
-  description: string;
-  links: { label: string; href: string }[];
-  icon?: string;
+export interface SecondaryLinkData {
+  label: string;
+  href: string;
 }
 
-export const iconCards: IconCardData[] = [
+export const taskEntries: TaskEntryData[] = [
   {
-    icon: <GettingStartedIcon />,
-    supertitle: 'Getting Started',
-    title: 'Set up HVE Core',
-    href: '/docs/getting-started/',
-    description: 'Install, configure, and run your first AI-assisted workflow',
-  },
-
-  { 
-    icon:<VsCodeExtensionIcon/>,
-    supertitle : 'Install',
-    title :'VS Code Extension',
-    href : 'https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core',
-    description: 'Install the HVE Core extension from the VS Code Marketplace',
-
-  },
-
-  {
-    icon: <DesignThinkingIcon />,
-    supertitle: 'HVE Guide',
-    title: 'Project lifecycle',
-    href: '/docs/hve-guide/',
-    description: 'Explore the HVE project lifecycle stages and role-specific guides',
+    supertitle: labelRegistry.plan,
+    title: labelRegistry.planAChange,
+    href: '/docs/getting-started/first-workflow',
+    description:
+      'Inspect your project layout, settle open questions, and save a reviewable plan before editing files.',
   },
   {
-    icon: <WorkflowsIcon />,
-    supertitle: 'RPI Workflow',
-    title: 'Research-Plan-Implement',
+    supertitle: labelRegistry.review,
+    title: labelRegistry.takeChangeThroughReview,
     href: '/docs/rpi/',
-    description: 'The Research-Plan-Implement loop for structured AI-assisted development',
+    description:
+      'Implement the approved plan, then review the changes in a fresh session.',
   },
   {
-    icon: <AgentsPromptsIcon />,
-    supertitle: 'Agents',
-    title: 'Custom AI agents',
-    href: '/docs/agents/',
-    description: 'Build and configure specialized agents for your development tasks',
-  },
-  {
-    icon: <InstructionsSkillsIcon />,
-    supertitle: 'Architecture',
-    title: 'System design',
-    href: '/docs/architecture/',
-    description: 'Architecture decisions, design patterns, and system design references',
-  },
-  {
-    icon: <TemplatesExamplesIcon />,
-    supertitle: 'Templates',
-    title: 'Reusable patterns',
-    href: '/docs/templates/',
-    description: 'Ready-to-use templates for ADRs, BRDs, agents, and instructions',
+    supertitle: labelRegistry.teamAdoption,
+    title: labelRegistry.shareTeamStandards,
+    href: '/docs/customization/team-adoption',
+    description:
+      'Set shared repository plugin defaults, decide which rules to own, and onboard your team.',
   },
 ];
 
-export const boxCards: BoxCardData[] = [
+export const secondaryLinks: SecondaryLinkData[] = [
   {
-    icon: '/img/icons/i_quickstart.svg',
-    title: 'Quick Start',
-    description: 'Get up and running in minutes',
-    links: [
-      { label: 'Installation guide', href: '/docs/getting-started/' },
-      { label: 'Your first workflow', href: '/docs/rpi/' },
-      { label: 'Browse templates', href: '/docs/templates/' },
-    ],
+    label: 'Compare install routes',
+    href: '/docs/getting-started/install#choose-an-install-route',
   },
   {
-    icon: '/img/icons/i_build-ai.svg',
-    title: 'Build with AI',
-    description: 'Leverage AI across the development lifecycle',
-    links: [
-      { label: 'Configure agents', href: '/docs/agents/' },
-      { label: 'Write instructions', href: '/docs/customization/' },
-      { label: 'Architecture', href: '/docs/architecture/' },
-    ],
+    label: 'Research a repository',
+    href: '/docs/getting-started/first-research',
   },
   {
-    icon: '/img/icons/i_plan-architect.svg',
-    title: 'Plan & Architect',
-    description: 'Structure work before coding',
-    links: [
-      { label: 'Explore and specify', href: '/docs/hve-guide/' },
-      { label: 'RPI workflow', href: '/docs/rpi/' },
-      { label: 'Architecture patterns', href: '/docs/architecture/' },
-    ],
+    label: labelRegistry.domainWorkflows,
+    href: '/docs/agents/',
   },
   {
-    icon: '/img/icons/i_customize.svg',
-    title: 'Customize & Extend',
-    description: 'Tailor HVE Core to your team',
-    links: [
-      { label: 'Custom agents', href: '/docs/agents/' },
-      { label: 'Skill packages', href: '/docs/customization/' },
-      { label: 'Template library', href: '/docs/templates/' },
-    ],
+    label: 'Instructions',
+    href: '/docs/reference/instructions/',
+  },
+  {
+    label: 'Skills',
+    href: '/docs/reference/skills/',
+  },
+  {
+    label: 'Contribute',
+    href: '/docs/contributing/',
   },
 ];

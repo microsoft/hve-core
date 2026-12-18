@@ -8,75 +8,55 @@
   "search.followSymlinks": false,
   "markdown.mermaid.theme": "default",
   "yaml.schemas": {
-    "./scripts/linting/schemas/root-community-frontmatter.schema.json": [
-      "README.md",
-      "CONTRIBUTING.md",
-      "CODE_OF_CONDUCT.md",
-      "SECURITY.md",
-      "SUPPORT.md",
-      "ANNOUNCEMENT.md"
+    "./plugins/planning/skills/architecture/assets/schemas/adr-config.schema.json": [
+      "**/.adr-config.yml",
+      "**/.adr-config.yaml"
     ],
-    "./scripts/linting/schemas/docs-frontmatter.schema.json": [
-      "docs/**/*.md"
+    "./plugins/planning/skills/architecture/assets/schemas/adr-frontmatter.schema.json": [
+      "docs/planning/adrs/[0-9][0-9][0-9][0-9]-*.md"
     ]
   },
   "json.schemas": [
     {
       "fileMatch": [".copilot-tracking/rai-plans/*/state.json"],
-      "url": "./scripts/linting/schemas/rai-state.schema.json"
+      "url": "./plugins/trust-and-safety/skills/responsible-ai/assets/schemas/rai-state.schema.json"
+    },
+    {
+      "fileMatch": [".copilot-tracking/security-plans/*/state.json"],
+      "url": "./plugins/trust-and-safety/skills/security/assets/schemas/security-state.schema.json"
+    },
+    {
+      "fileMatch": [".copilot-tracking/sssc-plans/*/state.json"],
+      "url": "./plugins/trust-and-safety/skills/supply-chain/assets/schemas/sssc-state.schema.json"
+    },
+    {
+      "fileMatch": [".copilot-tracking/accessibility/*/state.json"],
+      "url": "./scripts/linting/schemas/accessibility-state.schema.json"
     }
   ],
-  "chat.instructionsFilesLocations": {
-    ".github/instructions/ado": true,
-    ".github/instructions/coding-standards": true,
-    ".github/instructions/design-thinking": true,
-    ".github/instructions/experimental": true,
-    ".github/instructions/github": true,
-    ".github/instructions/hve-core": true,
-    ".github/instructions/jira": true,
-    ".github/instructions/rai-planning": true,
-    ".github/instructions/security": true,
-    ".github/instructions/shared": true
-  },
   "chat.agentFilesLocations": {
-    ".github/agents/ado": true,
-    ".github/agents/coding-standards": true,
-    ".github/agents/data-science": true,
-    ".github/agents/design-thinking": true,
-    ".github/agents/experimental": true,
-    ".github/agents/experimental/subagents": true,
-    ".github/agents/github": true,
-    ".github/agents/hve-core": true,
-    ".github/agents/hve-core/subagents": true,
-    ".github/agents/jira": true,
-    ".github/agents/project-planning": true,
-    ".github/agents/rai-planning": true,
-    ".github/agents/security": true,
-    ".github/agents/security/subagents": true
+    ".github/agents": true,
+    "plugins/delivery/agents": true,
+    "plugins/planning/agents": true,
+    "plugins/trust-and-safety/agents": true
   },
-  "chat.promptFilesLocations": {
-    ".github/prompts/ado": true,
-    ".github/prompts/coding-standards": true,
-    ".github/prompts/design-thinking": true,
-    ".github/prompts/experimental": true,
-    ".github/prompts/github": true,
-    ".github/prompts/hve-core": true,
-    ".github/prompts/jira": true,
-    ".github/prompts/rai-planning": true,
-    ".github/prompts/security": true
+  "chat.instructionsFilesLocations": {
+    ".github/instructions": true,
+    "plugins/base/instructions": true,
+    "plugins/delivery/instructions": true,
+    "plugins/planning/instructions": true,
+    "plugins/trust-and-safety/instructions": true
   },
   "chat.agentSkillsLocations": {
-    ".github/skills": true,
-    ".github/skills/shared": true,
-    ".github/skills/coding-standards": true,
-    ".github/skills/experimental": true,
-    ".github/skills/security": true,
-    ".github/skills/jira": true,
-    ".github/skills/gitlab": true
+    "plugins/base/skills": true,
+    "plugins/delivery/skills": true,
+    "plugins/planning/skills": true,
+    "plugins/trust-and-safety/skills": true,
+    ".github/skills": true
   },
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
-      "file": ".github/instructions/hve-core/commit-message.instructions.md"
+      "file": "plugins/delivery/skills/git-workflow/references/commit-message.md"
     }
-  ],
+  ]
 }

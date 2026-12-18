@@ -1,149 +1,91 @@
----
-title: Utility Reference
-description: Cross-cutting HVE Core utilities for memory, documentation, media, Git workflows, and diagnostic operations
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-02-18
-ms.topic: reference
-keywords:
-  - utility
-  - memory
-  - documentation
-  - Git workflows
-  - cross-cutting
-estimated_reading_time: 8
----
+# Utility Reference
 
-Use these cross-cutting utilities when your workflow spans multiple roles or lifecycle stages. HVE Core provides 13 addressable assets for cross-cutting utility workflows. These tools handle memory persistence, documentation maintenance, media processing, Git workflows, and installation management. Use them alongside your role-specific agents and prompts.
+Use these cross-cutting skills when your workflow spans multiple roles or lifecycle stages. They handle documentation maintenance, presentation and media production, Git workflows, installation management, and CI/CD diagnostics. Each stateful workflow resumes from its own durable artifacts rather than a general memory or checkpoint capability.
 
 ## Utility Categories
 
-| Category      | Assets | Purpose                                                  |
-|---------------|--------|----------------------------------------------------------|
-| Memory        | 1      | Session context and preference persistence               |
-| Documentation | 2      | Documentation operations and session context persistence |
-| Media         | 1      | Video-to-GIF conversion with FFmpeg optimization         |
-| Git           | 3      | Commit messages, merge workflows, PR creation            |
-| Installation  | 1      | Collection installation and environment setup            |
-| Diagnostics   | 1      | Build information retrieval and CI/CD status checks      |
+| Category       | Purpose                                                                      |
+|----------------|------------------------------------------------------------------------------|
+| Continuity     | Resume from each workflow's durable artifacts under `.copilot-tracking/`     |
+| Documentation  | Documentation audit, drift detection, authoring, validation, and spell-check |
+| Media          | Slide decks, screen capture, Azure Speech voice-overs, MP4 videos, and GIFs  |
+| Git            | Conventional commits, merges, PRs/MRs, and pipeline build diagnostics        |
+| Installation   | Setup, repository adoption, `.gitignore`, and MCP server configuration       |
+| Customizations | Authoring, review, validation, and Vally conformance tests for AI artifacts  |
 
 ## Usage Patterns
 
-### Memory Persistence
+### Workflow Continuity
 
-The **memory** agent stores preferences, context, and notes that persist across sessions. Use it to save coding preferences, project-specific conventions, or working state that should carry forward.
-
-Select **memory** agent:
+Resume a workflow from the state and evidence files it owns. For RPI, invoke `/rpi phase=full` and reference the dated research, task-centered plan, changes, and review artifacts with the same stable task ID. Backlog and planning skills use their own domain-specific state files and handoff records.
 
 ```text
-Save my preference for commit messages: always use conventional commits
-format with scope (e.g., feat(api): add pagination endpoint). Enforce
-lowercase type and scope. Include the work item ID in the footer.
-```
-
-```text
-What do you know about our authentication middleware? Summarize which
-files implement auth logic, what token formats are supported, how
-role-based access control is enforced, and any known limitations
-documented in code comments.
+/rpi phase=full Continue task authentication-refactor from the latest dated
+plan, changes record, and review evidence. Resume the next incomplete task
+without repeating completed research.
 ```
 
 ### Documentation Operations
 
-The **doc-ops** agent handles documentation updates, link validation, and content maintenance. The `/checkpoint` prompt saves and restores conversation context across sessions using memory files.
-
-Select **doc-ops** agent:
+The `/documentation` skill handles audit, drift detection, authoring, validation, and spell-check configuration through dedicated modes. Resume a documentation session from its durable session artifacts when available.
 
 ```text
-Update documentation for the notification service. The v2.3 release added
-WebSocket support for real-time notifications. Update the API reference in
-docs/api/notifications.md and add a WebSocket connection example to the
-getting started guide.
+/documentation mode=author Update documentation for the notification service.
+The v2.3 release added WebSocket support for real-time notifications. Update
+the API reference in docs/api/notifications.md and add a WebSocket connection
+example to the getting started guide.
 ```
 
 ```text
-/doc-ops-update Sync docs with recent changes
-```
-
-```text
-/checkpoint Save my current session working on the authentication
-refactor. I've identified the token validation files and mapped the
-middleware chain but haven't started implementation yet.
-```
-
-```text
-/checkpoint continue authentication refactor
+/documentation mode=drift Sync docs with recent changes.
 ```
 
 ### Media Processing
 
-The video-to-gif skill converts video files to optimized GIF format using FFmpeg two-pass encoding. This skill activates through the **memory** agent or general chat context.
+The `/presentation-media-production` skill covers standalone reveal.js slide decks (`mode=slides`), VS Code or Playwright screen capture (`mode=capture`), Azure Speech voice-overs (`mode=voiceover`), MP4 demo video assembly (`mode=video`), FFmpeg two-pass video-to-GIF conversion (`mode=gif`), and L100-L400 demo material (`mode=demo-material`).
 
-Refer to the [video-to-gif skill](https://github.com/microsoft/hve-core/blob/main/.github/skills/experimental/video-to-gif/SKILL.md) for detailed usage, parameters, and optimization options.
+Refer to the [presentation-media-production skill](https://github.com/microsoft/hve-core/blob/main/plugins/planning/skills/presentation-media-production/SKILL.md) for detailed usage, parameters, and optimization options.
 
 ### Git Workflows
 
-Git utilities manage commit messages, merge operations, and pull request creation across all roles.
+The `/git-workflow` skill manages commits, merges, pull and merge requests, and build diagnostics across all roles.
 
-| Prompt             | Purpose                                 | Invoke                |
-|--------------------|-----------------------------------------|-----------------------|
-| git-commit         | Conventional commit message generation  | `/git-commit`         |
-| git-commit-message | Commit message from staged changes      | `/git-commit-message` |
-| git-merge          | Merge, rebase, and conflict resolution  | `/git-merge`          |
-| pull-request       | Pull request creation with templates    | `/pull-request`       |
-| git-setup          | Git configuration and environment setup | `/git-setup`          |
-
-### Asset Resolution
-
-When you reference a prompt, instruction, agent, or skill that does not exist in the current project directory, Copilot falls back to the hve-core repository location. This resolution follows the `hve-core-location.instructions.md` pattern, walking up the directory tree until the asset is found.
-
-This fallback activates automatically. No manual configuration is needed.
+| Mode           | Purpose                                                         | Invoke                            |
+|----------------|-----------------------------------------------------------------|-----------------------------------|
+| `setup`        | Git configuration and environment setup                         | `/git-workflow mode=setup`        |
+| `commit`       | Stage selected paths and commit with Conventional Commits       | `/git-workflow mode=commit`       |
+| `merge`        | Merge, rebase, and conflict resolution                          | `/git-workflow mode=merge`        |
+| `pr-github`    | GitHub pull request creation with repository templates          | `/git-workflow mode=pr-github`    |
+| `pr-ado`       | Azure Repos pull request creation with work items and reviewers | `/git-workflow mode=pr-ado`       |
+| `build-ado`    | Azure Pipelines build status, logs, and failure diagnostics     | `/git-workflow mode=build-ado`    |
+| `gitlab`       | GitLab merge requests and pipeline inspection                   | `/git-workflow mode=gitlab`       |
+| `pr-reference` | Generate PR XML reference summaries                             | `/git-workflow mode=pr-reference` |
 
 ## Full Asset Reference
 
-### Agents
-
-| Agent       | Category      | Description                                |
-|-------------|---------------|--------------------------------------------|
-| **memory**  | Memory        | Session context and preference persistence |
-| **doc-ops** | Documentation | Documentation operations and maintenance   |
-
-### Prompts
-
-| Prompt             | Category      | Invoke                | Description                                           |
-|--------------------|---------------|-----------------------|-------------------------------------------------------|
-| git-commit         | Git           | `/git-commit`         | Conventional commit message generation                |
-| git-commit-message | Git           | `/git-commit-message` | Commit message from staged changes                    |
-| git-merge          | Git           | `/git-merge`          | Merge, rebase, and conflict resolution workflows      |
-| pull-request       | Git           | `/pull-request`       | Pull request creation with template support           |
-| git-setup          | Git           | `/git-setup`          | Git configuration and environment setup               |
-| checkpoint         | Documentation | `/checkpoint`         | Save and restore conversation context across sessions |
-| doc-ops-update     | Documentation | `/doc-ops-update`     | Documentation sync and update operations              |
-| ado-get-build-info | Diagnostics   | `/ado-get-build-info` | Azure DevOps build status and log retrieval           |
-
-### Skills
-
-| Skill        | Category     | Description                             |
-|--------------|--------------|-----------------------------------------|
-| installer    | Installation | HVE Core customized installation        |
-| video-to-gif | Media        | FFmpeg two-pass video-to-GIF conversion |
+| Skill                           | Category       | Invoke                                                                                        | Description                                                              |
+|---------------------------------|----------------|-----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `documentation`                 | Documentation  | `/documentation mode=audit\|drift\|validate\|author\|spell-check`                             | Documentation audit, drift detection, authoring, validation, spell-check |
+| `git-workflow`                  | Git            | `/git-workflow mode=setup\|commit\|merge\|pr-github\|pr-ado\|build-ado\|gitlab\|pr-reference` | Commits, merges, PRs/MRs, and pipeline diagnostics                       |
+| `hve-setup`                     | Installation   | `/hve-setup`                                                                                  | HVE Core plugin, team default, repository copy, and MCP setup            |
+| `hve-builder`                   | Customizations | `/hve-builder mode=create\|improve\|refactor\|replace\|review\|validate\|conformance-tests`   | Author, review, validate, and test Copilot customizations                |
+| `presentation-media-production` | Media          | `/presentation-media-production mode=slides\|capture\|voiceover\|video\|gif\|demo-material`   | Slides, screen capture, voice-overs, MP4s, and GIFs                      |
 
 ## Tips
 
-| Do                                                                         | Don't                                                      |
-|----------------------------------------------------------------------------|------------------------------------------------------------|
-| Use the **memory** agent to save preferences early in a session            | Repeat the same context setup in every conversation        |
-| Use `/checkpoint` during long, multi-step workflows                        | Lose progress context in extended sessions                 |
-| Use `/git-commit` for all commits to maintain conventions                  | Write ad-hoc commit messages that skip conventional format |
-| Ask any agent "help me customize hve-core installation" to configure setup | Install `hve-core-all` when you only need one collection   |
-| Refer to the skill docs for media processing parameters                    | Guess at FFmpeg options without consulting the skill file  |
+| Do                                                                   | Don't                                                      |
+|----------------------------------------------------------------------|------------------------------------------------------------|
+| Resume from the durable artifacts owned by each workflow             | Rely on a conversation transcript as authoritative state   |
+| Use `/git-workflow mode=commit` to maintain Conventional Commits     | Write ad-hoc commit messages that skip conventional format |
+| Invoke `/hve-setup` to copy HVE Core into your repository            | Copy components without reviewing paths and collisions     |
+| Check `presentation-media-production` options before rendering media | Guess at FFmpeg or capture options without checking syntax |
 
 ## Next Steps
 
 > [!TIP]
 > Find your role-specific guide: [Role Guides Overview](./)
-> Explore collection options: [Role Overview](./#role-overview)
-> Get started with installation: [Install Guide](../../getting-started/install.md)
+> Explore role-specific tools: [Role Overview](./#role-overview)
+> Get started with installation: [Install Guide](../../getting-started/install)
 
 ---
 

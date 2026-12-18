@@ -1,5 +1,5 @@
 #Requires -Modules Pester
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 BeforeAll {
@@ -13,7 +13,7 @@ BeforeAll {
     Save-CIEnvironment
 
     # Fixture paths
-    $script:FixturesPath = Join-Path $PSScriptRoot '../Fixtures/Workflows'
+    $script:FixturesPath = Join-Path $PSScriptRoot '../fixtures/Workflows'
 
     # Mock response helpers
     function script:New-MockGitHubGraphQLResponse {
@@ -89,6 +89,10 @@ Describe 'Get-ActionReference' -Tag 'Unit' {
 }
 
 Describe 'Get-SHAForAction' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -120,9 +124,37 @@ Describe 'Get-SHAForAction' -Tag 'Unit' {
             $result | Should -BeNullOrEmpty
         }
     }
+
+    Context 'Stale pin updates' {
+        It 'Returns the latest SHA for an already pinned action when UpdateStale is enabled' {
+            Mock Get-LatestCommitSHA { return 'fedcba9876543210fedcba9876543210fedcba98' }
+
+            $result = Get-SHAForAction -ActionRef 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd' -UpdateStale
+
+            $result | Should -Be 'actions/checkout@fedcba9876543210fedcba9876543210fedcba98'
+        }
+
+        It 'Keeps the existing SHA when stale update lookup fails' {
+            Mock Get-LatestCommitSHA { return $null }
+
+            $result = Get-SHAForAction -ActionRef 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd' -UpdateStale
+
+            $result | Should -Be 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        }
+
+        It 'Leaves an already pinned action unchanged when UpdateStale is not set' {
+            $result = Get-SHAForAction -ActionRef 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+
+            $result | Should -Be 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd'
+        }
+    }
 }
 
 Describe 'Update-WorkflowFile' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -184,9 +216,30 @@ Describe 'Update-WorkflowFile' -Tag 'Unit' {
             $newContent | Should -Be $originalContent
         }
     }
+
+    Context 'Manual review handling' {
+        It 'Records skipped actions when no SHA mapping is available' {
+            $manualReviewSource = Join-Path $script:FixturesPath 'unpinned-workflow.yml'
+            $manualReviewTest = Join-Path $TestDrive 'manual-review-test.yml'
+            Copy-Item $manualReviewSource $manualReviewTest
+
+            Mock Get-SHAForAction { return $null }
+
+            $result = Update-WorkflowFile -FilePath $manualReviewTest
+
+            # unpinned-workflow.yml fixture contains 3 unpinned actions; all are skipped when no mapping resolves
+            $result.ActionsSkipped | Should -Be 3
+            $result.Changes[0].ChangeType | Should -Be 'Requires-Manual-Review'
+            $result.ContentChanged | Should -BeFalse
+        }
+    }
 }
 
 Describe 'Update-WorkflowFile -WhatIf' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'
@@ -260,7 +313,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 return @{ data = 'success after retry' }
             }
 
-            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 5
+            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 5 -WarningAction SilentlyContinue
 
             $result.data | Should -Be 'success after retry'
             $script:AttemptCount | Should -Be 3
@@ -268,6 +321,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
         }
 
         It 'Returns null after exceeding MaxRetries' {
+            Mock Write-Error {} -ModuleName SecurityHelpers
             Mock Invoke-RestMethod -ModuleName SecurityHelpers {
                 $script:AttemptCount++
                 $response = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::Forbidden)
@@ -275,7 +329,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 throw $exception
             }
 
-            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 2
+            $result = Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -MaxRetries 2 -WarningAction SilentlyContinue
             $result | Should -BeNullOrEmpty
             $script:AttemptCount | Should -Be 2
         }
@@ -293,7 +347,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
                 return @{ data = 'success' }
             }
 
-            Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -InitialDelaySeconds 2
+            Invoke-GitHubAPIWithRetry -Uri 'https://api.github.com/test' -Method 'GET' -Headers @{ Authorization = 'token test' } -InitialDelaySeconds 2 -WarningAction SilentlyContinue
 
             # Verify exponential backoff pattern
             $script:delays[0] | Should -Be 2   # First delay
@@ -303,6 +357,7 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
 
     Context 'Non-retryable errors' {
         It 'Returns null on non-rate-limit error' {
+            Mock Write-Error {} -ModuleName SecurityHelpers
             Mock Invoke-RestMethod -ModuleName SecurityHelpers {
                 $script:AttemptCount++
                 throw [System.Net.WebException]::new('Not Found')
@@ -333,6 +388,10 @@ Describe 'Invoke-GitHubAPIWithRetry' -Tag 'Unit' {
 }
 
 Describe 'Get-LatestCommitSHA' -Tag 'Unit' {
+    BeforeAll {
+        Mock Write-SecurityLog {}
+    }
+
     BeforeEach {
         Initialize-MockCIEnvironment
         $env:GITHUB_TOKEN = 'ghp_test123456789'

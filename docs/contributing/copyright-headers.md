@@ -1,18 +1,4 @@
----
-title: Copyright Header Guidelines
-description: Standards for copyright and license headers in source files to meet OpenSSF Best Practices badge criteria
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-01-31
-ms.topic: reference
-keywords:
-  - copyright
-  - license
-  - SPDX
-  - headers
-  - OpenSSF
-estimated_reading_time: 2
----
+# Copyright Header Guidelines
 
 This document defines the copyright and license header format required for source files in the hve-core repository. Following these guidelines ensures compliance with [OpenSSF Best Practices](https://www.bestpractices.dev/en/criteria/2) Gold badge criteria for `copyright_per_file` and `license_per_file`.
 
@@ -25,33 +11,62 @@ All source files in this repository must include a copyright and license header.
 ### PowerShell Files
 
 ```text
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 ```
 
-Applies to: `.ps1` files
+Applies to: `.ps1`, `.psm1`, and `.psd1` files
 
 ### Python Files
 
 ```text
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 ```
 
 Applies to: `.py` files
 
+### Shell Files
+
+```text
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+```
+
+Applies to: `.sh` files
+
+### JavaScript and TypeScript Files
+
+```text
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+```
+
+Applies to: `.mjs`, `.mts`, `.cjs`, `.ts`, `.tsx`, and `.jsx` files
+
 ## Placement Rules
 
 The header placement depends on any required directives in the file:
 
-### With #Requires Statements
+### With a Shebang
 
-Place the header **after** any `#Requires` statements:
+In a file that starts with a shebang, place the header directly after it. In a PowerShell script, that puts the header **before** any `#Requires` statements:
 
 ```powershell
-#Requires -Version 7.0
+#!/usr/bin/env pwsh
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+# SPDX-License-Identifier: MIT
+#Requires -Version 7.4
+```
+
+### With #Requires Statements
+
+In files without a shebang, such as Pester tests, place the header **after** any `#Requires` statements:
+
+```powershell
+#Requires -Version 7.4
 #Requires -Modules @{ ModuleName="Pester"; ModuleVersion="5.0" }
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 # Script content starts here
@@ -59,10 +74,10 @@ Place the header **after** any `#Requires` statements:
 
 ### Without #Requires Statements
 
-If no `#Requires` statements exist, place the header at the first line:
+If there is no shebang and no `#Requires` statement, place the header at the first line:
 
 ```powershell
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 
 param(
@@ -76,7 +91,7 @@ Place the header **after** any shebang line and **before** PEP 723 inline metada
 
 ```python
 #!/usr/bin/env python3
-# Copyright (c) Microsoft Corporation.
+# Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 # SPDX-License-Identifier: MIT
 ```
 

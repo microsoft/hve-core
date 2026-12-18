@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Microsoft Corporation. All rights reserved.
+// SPDX-License-Identifier: MIT
+import { labelRegistry } from './labelRegistry';
+
+export type PackageMaturity =
+  | typeof labelRegistry.preview
+  | typeof labelRegistry.experimental;
+
+export type PackageContentKind =
+  | 'agents'
+  | 'instructions'
+  | 'skills'
+  | 'canvases';
+
+export interface PackageContentSummary {
+  kind: PackageContentKind;
+  label: string;
+  href: string;
+}
+
+export interface PackageCardData {
+  name: string;
+  title: string;
+  description: string;
+  contents: PackageContentSummary[];
+  maturity?: PackageMaturity;
+  href: string;
+}
