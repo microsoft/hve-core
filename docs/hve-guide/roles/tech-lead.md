@@ -1,17 +1,4 @@
----
-title: Tech Lead Guide
-description: HVE Core support for tech leads and architects driving architecture, code quality, and prompt engineering standards
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - tech lead
-  - architect
-  - code review
-  - prompt engineering
-estimated_reading_time: 10
----
+# Tech Lead Guide
 
 This guide is for you if you make architecture decisions, set coding standards, review designs and code, or curate AI customization practices. Tech leads span both engineering and planning across architecture, standards, code review, and customization governance.
 
@@ -102,7 +89,7 @@ Author Vally conformance test stimuli following current hve-builder guidance.
 | `documentation` | `/documentation mode=audit\|drift\|validate\|author\|spell-check`                  | Documentation audit, drift detection, and validation          | [Documentation](../../reference/skills/documentation) |
 | `git-workflow`  | `/git-workflow mode=commit\|pr-github\|pr-ado\|gitlab`                             | Commits, PRs, MRs, and pipeline checks                        | [Git Workflow](../../reference/skills/git-workflow)   |
 
-HVE Core ships eight workflow and governance instructions (`markdown`, `writing-style`, `hve-builder`, `copilot-tracking`, `copilot-tracking-location`, `backlog-guardrails`, `telemetry-overlay`, and `vex-standards`). Author project-specific language instructions under `.github/instructions/` with `/hve-builder` when your codebase needs local conventions.
+HVE Core ships workflow and governance instructions (`markdown`, `writing-style`, `hve-builder`, `copilot-tracking`, `copilot-tracking-location`, `backlog-guardrails`, `telemetry-overlay`, and `vex-standards`). Author project-specific language instructions under `.github/instructions/` with `/hve-builder` when your codebase needs local conventions.
 
 ## Tips
 

@@ -1,14 +1,14 @@
 ---
-description: The 27 combined supply chain capabilities across hve-core unique, physical-ai-toolchain unique, and shared sets, with the detect/classify/document/verify assessment protocol
+description: Combined supply chain capabilities across hve-core unique, physical-ai-toolchain unique, and shared sets, with the detect/classify/document/verify assessment protocol
 ---
 
-# 27 Combined Capabilities Inventory
+# Combined Capabilities Inventory
 
 Assess a target repository's supply chain security posture against the combined capabilities inventory from hve-core and physical-ai-toolchain.
 
-> **Scope:** This file defines the full set of 27 combined capabilities. They are a distinct taxonomy from the 20 OpenSSF Scorecard checks, which are a separate standard catalog with substantial conceptual overlap (the inventory treats the whole Scorecard scan as a single capability, #22). For the per-check crosswalk between the 20 Scorecard checks and these capabilities, see [scorecard-check-mapping.md](scorecard-check-mapping.md). The inventory also draws on capabilities sourced from SLSA build levels, the OpenSSF Best Practices Badge, Sigstore (cosign), and NTIA SBOM minimum elements — see their respective reference files for those standards.
+> **Scope:** This file defines the combined capabilities inventory. It is a distinct taxonomy from OpenSSF Scorecard checks, which are a separate standard catalog with substantial conceptual overlap (the inventory treats the whole Scorecard scan as a single capability, #22). For the per-check crosswalk between Scorecard checks and these capabilities, see [scorecard-check-mapping.md](scorecard-check-mapping.md). The inventory also draws on capabilities sourced from SLSA build levels, the OpenSSF Best Practices Badge, Sigstore (cosign), and NTIA SBOM minimum elements. See their respective reference files for those standards.
 
-## hve-core Unique (6)
+## hve-core Unique
 
 | # | Capability                           | Implementation                                                                              |
 |---|--------------------------------------|---------------------------------------------------------------------------------------------|
@@ -21,7 +21,7 @@ Assess a target repository's supply chain security posture against the combined 
 
 **Critical incident prompt:** Recall the most recent near-miss or incident in this repository involving an unpinned or stale GitHub Action, an unverified external tool download, or a Python dependency CVE — which of the controls in this batch would have detected or prevented it, and which gap let it through?
 
-## physical-ai-toolchain Unique (10)
+## physical-ai-toolchain Unique
 
 | #  | Capability                            | Implementation                                                                               |
 |----|---------------------------------------|----------------------------------------------------------------------------------------------|
@@ -38,7 +38,7 @@ Assess a target repository's supply chain security posture against the combined 
 
 **Critical incident prompt:** Describe the most recent time a downstream consumer, auditor, or release reviewer questioned a release's provenance, signature, SBOM contents, threat model coverage, or vulnerability-remediation timeline — which of the controls in this batch would have provided sufficient evidence or shortened the response?
 
-## Shared (11)
+## Shared
 
 | #  | Capability           | Implementation                                                           |
 |----|----------------------|--------------------------------------------------------------------------|
@@ -58,7 +58,7 @@ Assess a target repository's supply chain security posture against the combined 
 
 ## Assessment Protocol
 
-For each of the 27 capabilities, evaluate the target repository:
+For each capability in the inventory, evaluate the target repository:
 
 1. **Detect**: Search the repository for evidence of the capability (workflow files, scripts, configuration, documentation).
 2. **Classify**: Assign a coverage status:

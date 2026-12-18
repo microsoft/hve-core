@@ -1,10 +1,10 @@
 ---
-description: Full 20-check Scorecard reference mapping with hve-core and physical-ai-toolchain implementations, default adoption types, default efforts, and gap prioritization rules
+description: Scorecard check reference mapping with hve-core and physical-ai-toolchain implementations, default adoption types, default efforts, and gap prioritization rules
 ---
 
-# Full 20-Check Reference Mapping
+# Scorecard Check Reference Mapping
 
-This file is the crosswalk home between the 20 OpenSSF Scorecard checks and the 27 combined capabilities defined in [capabilities-inventory.md](capabilities-inventory.md). The 20 Scorecard checks are one standard catalog; the inventory additionally covers capabilities sourced from SLSA build levels ([slsa-levels.md](slsa-levels.md)), the OpenSSF Best Practices Badge ([best-practices-badge.md](best-practices-badge.md)), Sigstore/cosign maturity ([sigstore-maturity.md](sigstore-maturity.md)), and NTIA SBOM minimum elements ([sbom-elements.md](sbom-elements.md)). The two sets overlap conceptually but are not a strict subset of one another.
+This file is the crosswalk between the OpenSSF Scorecard checks and the combined capabilities defined in [capabilities-inventory.md](capabilities-inventory.md). Scorecard checks form one standard catalog, while the inventory additionally covers capabilities sourced from SLSA build levels ([slsa-levels.md](slsa-levels.md)), the OpenSSF Best Practices Badge ([best-practices-badge.md](best-practices-badge.md)), Sigstore/cosign maturity ([sigstore-maturity.md](sigstore-maturity.md)), and NTIA SBOM minimum elements ([sbom-elements.md](sbom-elements.md)). These sets overlap conceptually but neither is a strict subset of the other.
 
 Use this reference table when mapping gaps. It provides the known implementation sources for each Scorecard check:
 
@@ -17,7 +17,7 @@ Use this reference table when mapping gaps. It provides the known implementation
 | 5  | Code-Review            | High     | CODEOWNERS enforcement                                  | CODEOWNERS                       | Platform config       | S              |
 | 6  | Contributors           | Low      | Multi-contributor                                       | Same                             | N/A (organic)         | —              |
 | 7  | Dangerous-Workflow     | Critical | Clean patterns; CodeQL                                  | Same                             | Script adoption       | S              |
-| 8  | Dependency-Update-Tool | High     | dependabot.yml                                          | dependabot.yml (12 ecosystems)   | Workflow copy/modify  | S              |
+| 8  | Dependency-Update-Tool | High     | dependabot.yml                                          | dependabot.yml (multi-ecosystem) | Workflow copy/modify  | S              |
 | 9  | Fuzzing                | Medium   | ❌ Gap                                                  | ❌ Gap                           | New capability        | L              |
 | 10 | License                | Low      | LICENSE (MIT)                                           | LICENSE                          | Platform config       | S              |
 | 11 | Maintained             | High     | Active dev                                              | Active dev                       | N/A (organic)         | —              |

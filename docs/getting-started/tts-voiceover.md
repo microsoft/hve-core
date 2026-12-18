@@ -1,18 +1,4 @@
----
-title: TTS Voice-Over Skill
-description: Generate per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices
-sidebar_position: 9
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - tts
-  - voice-over
-  - azure speech
-  - ssml
-  - narration
-estimated_reading_time: 5
----
+# TTS Voice-Over Skill
 
 The voice-over workflow in `/presentation-media-production mode=voiceover` generates per-slide WAV voice-over files from YAML speaker notes using Azure AI Speech neural voices with SSML pronunciation control for technical acronyms.
 
@@ -149,4 +135,7 @@ content/
 
 ---
 
-🤖 Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

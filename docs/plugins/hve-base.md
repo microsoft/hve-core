@@ -1,32 +1,38 @@
----
-title: Base workflow, builder, setup, code review, and canvases
-description: Run the RPI lifecycle, build Copilot customizations with HVE Builder, set up HVE Core with HVE Setup, review code, and open the RPI Workflow, Session Log, and Code Review canvases.
-sidebar_position: 2
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - Copilot plugin
-  - hve-base
-  - rpi
-  - hve-builder
-  - hve-setup
-  - code-review
----
+# Base Workflow, Builder, Setup, Code Review, and Canvases
 
-Start with `/rpi` for a single phase (research, plan, challenge, critique, implement, review, refine, or walkthrough) or a full resumable RPI lifecycle, `/hve-builder` to author, review, or test an agent, instruction, or skill, `/hve-setup` to install or configure HVE Core, or `/code-review` to review a captured change. The plugin also ships the RPI Workflow, Session Log, and Code Review canvases.
+The `hve-base` plugin delivers core planning, review, authoring, and setup workflows along with interactive canvases. Use `/rpi` for a single phase (research, plan, challenge, critique, implement, review, refine, or walkthrough) or a full resumable RPI lifecycle, `/code-review` to review a captured change, `/hve-builder` to author, review, or test an artifact, and `/hve-setup` to install or configure HVE Core.
 
 ## Install
 
-Register the `microsoft/hve-core` marketplace once, then run:
+Register `microsoft/hve-core` (on `main` for the current flat catalog, or inspect a `#ref` catalog before installing focused plugins by name), then install `hve-base`:
 
 ```bash
+copilot plugin marketplace add microsoft/hve-core
 copilot plugin install hve-base@hve-core
 ```
 
-In VS Code, choose `hve-base` in the same marketplace. Pair with [`hve-delivery`](hve-delivery) for Git workflows, pull and merge requests, multi-platform backlogs, documentation, and investigation if useful (no companion install is required). If you already use [All](hve-core), it contains this topic.
+In GitHub Copilot App (**Customize**) or VS Code (**Chat: Open Customizations**), add `microsoft/hve-core` and choose `hve-base`. See [Copilot Plugin](../getting-started/methods/cli-plugins) for branch and tag refs in Copilot CLI and source switching.
 
-See [RPI](../reference/skills/rpi), [HVE Builder](../reference/skills/hve-builder), or [Code Review](../reference/skills/code-review) for an entry point.
+Do not combine `hve-base` with [All (`hve-core`)](hve-core), because All already includes every component in `hve-base`.
+
+## Compose with Other Focused Plugins
+
+| Companion plugin                               | Why pair it with `hve-base`                                                                                  |
+|------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| [`hve-delivery`](hve-delivery)                 | Add `/git-workflow`, `/backlog`, `/documentation`, and `/investigation` for end-to-end delivery              |
+| [`hve-planning`](hve-planning)                 | Add `/requirements`, `/architecture`, `/design-thinking`, `/ux-design`, data, reporting, and media workflows |
+| [`hve-trust-and-safety`](hve-trust-and-safety) | Add `/security`, `/supply-chain`, `/privacy`, `/responsible-ai`, and `/accessibility` checks                 |
+| [`hve-experimentation`](hve-experimentation)   | Add opt-in experimental skills alongside either `hve-base` or All                                            |
+
+No companion plugin is required to use `hve-base`.
+
+## Included Components
+
+* Skills: [RPI](../reference/skills/rpi), [Code Review](../reference/skills/code-review), [HVE Builder](../reference/skills/hve-builder), and [HVE Setup](../reference/skills/hve-setup)
+* Instructions: `copilot-tracking`, `copilot-tracking-location`, and `hve-builder`
+* Canvases: RPI Workflow (`hve-core-rpi-workflow`), Code Review (`hve-core-code-review`), and Session Log (`hve-core-session-log`)
+
+---
 
 <!-- markdownlint-disable MD036 -->
 *🤖 Crafted with precision by ✨Copilot following brilliant human instruction,

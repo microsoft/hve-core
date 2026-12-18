@@ -26,6 +26,7 @@ module.exports = {
     '/node_modules/',
     '/build/',
     '/e2e/',
+    '/plugins/__tests__/',
     '/scripts/validate-mermaid-accessibility.test.mjs',
   ],
   collectCoverageFrom: [
@@ -37,6 +38,8 @@ module.exports = {
     // Static content pages (no logic); rendering is validated by the e2e suite.
     '!src/pages/accessibility.tsx',
     '!src/pages/accessibility/vpat.tsx',
+    // Theme swizzle validated by docs:build and Playwright e2e tests rather than Jest unit tests.
+    '!src/theme/MDXComponents.tsx',
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['lcov', 'text-summary'],

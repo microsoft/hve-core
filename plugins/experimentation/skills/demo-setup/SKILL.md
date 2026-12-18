@@ -75,7 +75,7 @@ When not to use:
 * Verify `.copilot-tracking/` exists before writing artifacts.
 * Name every target file path before writing, and require explicit confirmation before overwriting an existing `.copilot-tracking/dt/{project-slug}/` session or existing prototype directory.
 
-## Six-Step Workflow Routing
+## Workflow Routing
 
 Execute the workflow in order, loading each step's reference on demand:
 

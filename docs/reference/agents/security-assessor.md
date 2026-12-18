@@ -1,14 +1,4 @@
----
-title: Security Framework Assessor
-description: "Explicit-dispatch only (invoked by the security or code-review skill; do not invoke autonomously): read-only defensive security checklist evaluation for one assigned framework against source, diff, or design plans. Complexity: medium to high (use medium reasoning for single-checklist diff scans; high reasoning with long_context for full-repo audits)."
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - agent
-  - security-assessor
----
+# Security Framework Assessor
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                    |
@@ -31,7 +21,7 @@ You do not invoke this subagent directly. The [`security`](../skills/security) s
 
 ## Example usage
 
-Invoke `/security` in review mode on a target directory or diff; the skill dispatches `Security Framework Assessor` per applicable checklist:
+Invoke `/security` in review mode on a target directory or diff, and the skill dispatches `Security Framework Assessor` per applicable checklist:
 
 ```text
 /security mode=review scope=src/auth review authentication and session handling against OWASP ASVS

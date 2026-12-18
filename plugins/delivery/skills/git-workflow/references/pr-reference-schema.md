@@ -1,15 +1,4 @@
----
-title: PR Reference Schema and Script Reference
-description: PR reference XML schema, script flags, usage scenarios, output path variations, and troubleshooting
-author: Microsoft
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - pr-reference
-  - xml
-  - git
-estimated_reading_time: 5
----
+# PR Reference Schema and Script Reference
 
 ## Prerequisites
 

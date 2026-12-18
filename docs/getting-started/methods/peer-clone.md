@@ -1,41 +1,26 @@
----
-title: Peer Directory Clone Installation
-description: Clone HVE Core next to your project and load it via a live directory marketplace or as a plugin from source
-sidebar_position: 4
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - peer directory
-  - installation
-  - github copilot
-  - local development
-  - directory marketplace
-  - plugin from source
-estimated_reading_time: 5
----
+# Peer Directory Clone Installation
 
 Peer Directory Clone keeps HVE Core in a sibling folder next to your project, and you connect that clone as a live directory marketplace (recommended for active edits and focused plugins) or install it in VS Code as a plugin from source. It is a simple setup for developers who use local VS Code without devcontainers.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
-* You are using local VS Code (no devcontainer)
-* You are working solo on a project
+* You use local VS Code without devcontainers
+* You work solo on a project
 * You want a copy of HVE Core on disk that you update or pin with Git
-* You are developing or testing HVE Core itself
+* You develop or test HVE Core itself
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You use devcontainers → [Git-Ignored Folder](git-ignored) or [Mounted Directory](mounted)
-* You use Codespaces → [GitHub Codespaces](codespaces)
-* Your team needs version control → [Submodule](submodule)
-* You maintain your organization's fork of HVE Core → [Multi-Root Workspace](multi-root)
+* You use devcontainers: [Git-Ignored Folder](git-ignored) or [Mounted Directory](mounted)
+* You use Codespaces: [GitHub Codespaces](codespaces)
+* Your team needs version control: [Git Submodule](submodule)
+* You maintain an organization fork of HVE Core: [Multi-Root Workspace](multi-root)
 
 ## How It Works
 
-HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and five focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
+HVE Core keeps its marketplace catalog at `.github/plugin/marketplace.json`, root `plugin.json` for All, and focused plugin manifests under `plugins/` (`base`, `delivery`, `planning`, `trust-and-safety`, and opt-in `experimentation`).
 
 Registering the clone as a live directory marketplace lets VS Code, VS Code Agents App, GitHub Copilot App, and Copilot CLI load edits directly from disk without copying files. Alternatively, you can install the clone root (or a focused `plugins/<topic>` folder) as a plugin from source in VS Code.
 
@@ -89,7 +74,7 @@ Choose one connection route:
 
 A live directory marketplace loads All (`hve-core`) or individual focused plugins directly from your clone without copying files into `~/.copilot/installed-plugins/`:
 
-* **If no published `hve-core` marketplace is registered**, run:
+* When no published `hve-core` marketplace is registered, run:
 
   ```bash
   copilot plugin marketplace add /path/to/projects/hve-core
@@ -97,7 +82,7 @@ A live directory marketplace loads All (`hve-core`) or individual focused plugin
   # Or install a focused plugin instead, such as hve-base@hve-core
   ```
 
-* **If the published `hve-core` marketplace is already registered**, or when contributing to `hve-core`, run `/setup-local-dev` inside `../hve-core` or use `npm run plugin:local:install -- hve-base --scope repo --target /path/to/projects/my-project` to register under a collision-free `hve-core-local` alias. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for all options and host caveats.
+* When the published `hve-core` marketplace is already registered, or when contributing to `hve-core`, run `/setup-local-dev` inside `../hve-core` or use `npm run plugin:local:install -- hve-base --scope repo --target /path/to/projects/my-project` to register under a collision-free `hve-core-local` alias. See [Live Directory Marketplace](cli-plugins#live-directory-marketplace) for options and host caveats.
 
 #### Option B: Install as a Plugin from Source in VS Code
 

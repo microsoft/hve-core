@@ -1,37 +1,21 @@
----
-title: GitHub Codespaces Installation
-description: Set up HVE Core in GitHub Codespaces with committed plugin defaults or a cloned copy
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - codespaces
-  - installation
-  - github copilot
-  - postCreateCommand
-  - cloud development
-  - copilot settings
-  - plugins
-estimated_reading_time: 8
----
+# GitHub Codespaces Installation
 
 GitHub Codespaces runs your repository in a cloud container with no access to your local file system, so setups that depend on a peer directory or a host bind mount do not work there. Start by committing `.github/copilot/settings.json` with the HVE Core plugin defaults. That needs no clone, and Copilot offers HVE Core to everyone who opens the repository in a codespace. If you need a pinned or customized copy, use the [clone option](#clone-option) instead.
 
 ## When to Use This Method
 
-✅ **Use this when:**
+Use this method when:
 
 * Your project runs in GitHub Codespaces
 * You want the repository to offer HVE Core to every contributor
 * You want onboarding without a clone or per-user settings
 * You need a pinned or customized copy inside the codespace (clone option)
 
-❌ **Consider alternatives when:**
+Consider alternatives when:
 
-* You also need local devcontainer support → [Multi-Root Workspace](multi-root)
-* Your team needs version control → [Submodule](submodule)
-* You are using local VS Code only → [Peer Clone](peer-clone)
+* You also want an organization fork open beside your project: [Multi-Root Workspace](multi-root)
+* Your team needs commit-pinned version control: [Git Submodule](submodule)
+* You work in local VS Code only: [Peer Clone](peer-clone)
 
 ## Why Other Methods Don't Work in Codespaces
 
@@ -239,7 +223,8 @@ To always get the latest version on rebuild:
 }
 ```
 
-**Warning:** This removes any local changes on every rebuild.
+> [!WARNING]
+> This removes any local edits inside `.hve-core` on every rebuild.
 
 ## Troubleshooting
 
@@ -266,9 +251,7 @@ Look at the codespace creation log for clone output or errors.
 
 ### Clone Failed During Creation
 
-**Network issues:** Try rebuilding the codespace.
-
-**GitHub rate limiting:** Ensure you are authenticated:
+For transient network issues, rebuild the codespace. For GitHub rate limiting, verify authentication:
 
 ```bash
 gh auth status

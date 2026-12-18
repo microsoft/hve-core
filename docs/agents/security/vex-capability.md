@@ -1,119 +1,99 @@
----
-title: VEX Capability
-description: HVE Core's VEX capability - triage dependency vulnerabilities and draft OpenVEX documents via the SSSC Reviewer, SSSC Planner, and the vex skill
-sidebar_position: 10
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: concept
-keywords:
-  - VEX
-  - OpenVEX
-  - vulnerability triage
-  - exploitability
-  - CVE
-  - reachability
-  - security agent
-tags:
-  - agents
-  - security
-estimated_reading_time: 7
----
+# VEX Capability
 
-HVE Core delivers VEX (Vulnerability Exploitability eXchange) through the consolidated
-[`supply-chain` skill](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/SKILL.md)
-(`mode=vex`, dispatching `CVE Reachability Assessor` and `Security Finding Verifier`) and the
-`vex-detect` and `vex-draft` workflows (automated detection and drafting). Together they turn scanner
-noise into accountable answers: scanning dependencies for known vulnerabilities, enriching each from
-public advisory sources, analyzing whether the vulnerable code is reachable in HVE Core, and drafting
-an [OpenVEX](https://openvex.dev/) document plus a human-readable triage report. The tooling drafts,
-and a human reviews and merges. The merge-commit author is the accountable author of record, never the AI.
+HVE Core delivers Vulnerability Exploitability eXchange (VEX) through `/supply-chain mode=vex` (`hve-trust-and-safety` or `hve-core`) and the automated `vex-detect` and `vex-draft` workflows. In VS Code with a plugin installed, invoke `/hve-core:supply-chain mode=vex` or `/hve-trust-and-safety:supply-chain mode=vex`.
+
+The workflow scans dependencies or ingests an existing vulnerability report, enriches each advisory from public sources, dispatches the read-only `CVE Reachability Assessor` (`cve-reachability-assessor`) per CVE to analyze component presence and code-path reachability, and drafts an [OpenVEX](https://openvex.dev/) v0.2.0 document plus a human-readable triage report. A human reviewer validates and merges every update, making the merge-commit author the accountable author of record.
 
 > [!CAUTION]
-> This capability is an assistive tool. It drafts VEX status determinations for human review and does not replace professional security assessment, penetration testing, or qualified human judgment. Every status it drafts, especially `not_affected`, must be independently validated by a CODEOWNERS-required reviewer before the OpenVEX document is merged or published.
+> This capability is an assistive tool that drafts VEX status determinations for human review and does not replace professional security assessment, penetration testing, or qualified human judgment. Every drafted status, especially `not_affected`, must be independently verified by a CODEOWNERS-required reviewer before merging or publishing an OpenVEX document.
 
 ## Prerequisites
 
-| Requirement                        | Notes                                                                                                                                                                                  |
-|------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Trivy CLI v0.63.0+                 | Required for Mode 1 (full scan). Mode 2 can run from an existing scan report instead.                                                                                                  |
-| Network access to advisory sources | OSV.dev, NVD API 2.0, and the GitHub Advisory Database. In a sandboxed workflow these hosts must be in the `network:` allowlist; the GitHub Advisory Database is reachable by default. |
-| An OpenVEX document                | `security/vex/hve-core.openvex.json`. A foundation document with an empty `statements` array is a valid starting point.                                                                |
+| Requirement                        | Notes                                                                                                                                                                    |
+|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Trivy CLI v0.63.0+                 | Required for Mode 1 (full scan). Mode 2 runs from an existing scan report instead.                                                                                       |
+| Python 3.11+ and `uv`              | Required for `scripts/vex_gate.py` deterministic pre-activation gating and tests.                                                                                        |
+| Network access to advisory sources | OSV.dev, NVD API 2.0, and the GitHub Advisory Database. Sandboxed workflows must allowlist these hosts in `network:` (GitHub Advisory Database is reachable by default). |
+| An OpenVEX document                | `security/vex/hve-core.openvex.json`. A foundation document with an empty `statements` array is a valid starting point.                                                  |
 
 ## How It Works
 
-The `vex-draft` workflow (and `/supply-chain mode=vex`) runs a four-phase pipeline and delegates per-CVE exploitability analysis to the read-only `CVE Reachability Assessor` subagent:
+`/supply-chain mode=vex` (and `vex-draft`) separates advisory enrichment in the parent session from isolated per-CVE code reachability analysis in [CVE Reachability Assessor](../../reference/agents/cve-reachability-assessor), which declares `user-invocable: false` and intentionally has no `web` tool:
 
 ```mermaid
 flowchart LR
   accTitle: VEX Triage and OpenVEX Generation
-  accDescr: The workflow scans dependencies, enriches vulnerabilities, analyzes reachability, drafts OpenVEX and triage outputs, and ends with accountable human review and merge.
-    A[Scan dependencies] --> B[Enrich each CVE]
-    B --> C[Analyze reachability]
-    C --> D[Draft OpenVEX + report]
-    D --> E([Human reviews and merges])
+  accDescr: The supply-chain skill scans dependencies or reads a report, enriches advisories in the parent session, dispatches the read-only CVE Reachability Assessor per CVE, drafts OpenVEX v0.2.0 and triage reports, and ends with human review and merge.
+    A["Scan or ingest<br/>vulnerability report"] --> B["Parent enriches<br/>advisories (OSV/NVD/GHSA)"]
+    B --> C["CVE Reachability Assessor<br/>(read-only, no web tool)"]
+    C --> D["Draft OpenVEX v0.2.0<br/>+ triage report"]
+    D --> E(["Human reviews<br/>and merges"])
 ```
 
-1. **Scan** the dependency set with Trivy (Mode 1) or read an existing scan report (Mode 2).
-2. **Enrich** each finding from public sources. Because each source is keyed by a different identifier, the workflow collects every alias and queries each source by the id it uses: the GitHub Advisory Database and OSV.dev by the `GHSA-` or `PYSEC-` id, and NVD by the `CVE-` id. It falls back across aliases until a source resolves.
-3. **Analyze** reachability for each CVE through the `CVE Reachability Assessor` subagent, tracing the import path, confirming dead code, or identifying a mitigation, with file and line citations as evidence.
-4. **Draft** the OpenVEX document and a triage report, applying the document mutation contract (version bump, timestamps, preserve unrelated statements).
+1. Scan dependencies with Trivy (Mode 1) or ingest an existing scan report (Mode 2).
+2. Enrich each finding in the parent session by collecting aliases and querying each public source with its native identifier (`GHSA-` or `PYSEC-` for GitHub Advisory Database and OSV.dev, and `CVE-` for NVD), falling back across aliases until resolved.
+3. Supply a bounded advisory profile (package PURL, version range, CVSS/CWE, advisory URL, and vulnerable symbol when known) to one parallel `CVE Reachability Assessor` invocation per CVE so it verifies component presence, build inclusion, and call-path reachability with workspace-relative file and line citations.
+4. Draft the OpenVEX v0.2.0 document and triage report using the document mutation contract (increment `version`, refresh UTC `timestamp`, regenerate `@id`, preserve `tooling` and unrelated statements) and run `scripts/vex_gate.py` for pre-activation checks.
 
 ## Usage
 
-Invoke `/supply-chain mode=vex` (or `/hve-core:supply-chain mode=vex` in VS Code) and describe one of two request shapes:
+Invoke `/supply-chain mode=vex` (or `/hve-core:supply-chain mode=vex` in VS Code) and specify your request shape.
 
-### Full pipeline scan (Mode 1)
+### Full Pipeline Scan (Mode 1)
 
-Runs the complete pipeline against the repository or a scoped subdirectory.
+Runs the full scan and reachability pipeline against the repository or a subdirectory:
 
 ```text
-Run the full VEX pipeline for this repository.
+/supply-chain mode=vex
 Run the full VEX pipeline for scripts/ with product pkg:npm/@microsoft/hve-core.
 ```
 
 | Input     | Required | Description                                                                 |
 |-----------|----------|-----------------------------------------------------------------------------|
-| `scope`   | No       | Directory or path focus to limit the scan. Defaults to the repository root. |
-| `product` | No       | Product identifier in PURL format. Inferred from the manifest when omitted. |
+| `scope`   | No       | Directory or path focus to limit the scan (defaults to the repository root) |
+| `product` | No       | Product identifier in PURL format (inferred from manifest when omitted)     |
 
-### Triage from a report (Mode 2)
+### Triage From a Report (Mode 2)
 
-Triages an existing Trivy or OSV-Scanner JSON report without re-scanning. Use this when a scanner has already run, for example from the VEX Detection workflow.
+Triages an existing Trivy or OSV-Scanner JSON report without re-scanning, such as artifacts produced by the VEX Detection workflow:
 
 ```text
-Triage the CVEs in osv-results.json and draft an OpenVEX document.
+/supply-chain mode=vex
+Triage the CVEs in osv-results.json and draft an OpenVEX v0.2.0 update.
 ```
 
-| Input    | Required | Description                                                |
-|----------|----------|------------------------------------------------------------|
-| `report` | Yes      | Path to a Trivy JSON, OSV-Scanner JSON, or SPDX-JSON file. |
+| Input    | Required | Description                                               |
+|----------|----------|-----------------------------------------------------------|
+| `report` | Yes      | Path to a Trivy JSON, OSV-Scanner JSON, or SPDX-JSON file |
 
-## Confidence Routing
+## Confidence Routing and Fail-Closed Guard
 
-The agent classifies each finding into a confidence band, and each band constrains the status it is allowed to draft. The non-negotiable rule: when reachability or exploitability cannot be determined, the only valid status is `under_investigation`. The agent is forbidden from drafting `not_affected` at low confidence.
+Each finding maps to a confidence band that constrains the status the workflow may draft. When component presence, code inclusion, or runtime reachability cannot be verified with concrete repository evidence, the only valid OpenVEX status is `under_investigation`. Drafting `not_affected` at low confidence or from missing analysis is prohibited.
 
-| Confidence                     | Reachability evidence                    | Status the agent may draft                                  |
-|--------------------------------|------------------------------------------|-------------------------------------------------------------|
-| High                           | Vulnerable symbol provably unreachable   | `not_affected` with a justification code and code citations |
-| High                           | Vulnerable symbol on a reachable path    | `affected` with a remediation note                          |
-| Medium / Low / Vendor-disputed | Reachability ambiguous or undeterminable | `under_investigation` only                                  |
+| Confidence                     | Reachability evidence                    | Status the workflow may draft                             |
+|--------------------------------|------------------------------------------|-----------------------------------------------------------|
+| High                           | Vulnerable symbol provably unreachable   | `not_affected` with justification code and code citations |
+| High                           | Vulnerable symbol on a reachable path    | `affected` with a remediation note                        |
+| Medium / Low / Vendor-disputed | Reachability ambiguous or undeterminable | `under_investigation` only                                |
 
-The authoritative routing rules and forbidden-transition list live in the `supply-chain` skill. See the [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/references/vex/vex-generation.md).
+See the [Supply Chain skill reference](../../reference/skills/supply-chain) and [VEX generation rules](https://github.com/microsoft/hve-core/blob/main/plugins/trust-and-safety/skills/supply-chain/references/vex/vex-generation.md) for the authoritative decision tree and forbidden-transition rules.
 
 ## Output
 
-* The updated OpenVEX document at `security/vex/hve-core.openvex.json`, validated against the OpenVEX v0.2.0 schema.
-* A markdown triage report: executive summary, per-CVE technical findings, and the generated OpenVEX JSON.
-* For automated runs, a single pull request whose body follows the VEX triage template, listing each determination with its evidence, confidence band, and reviewer questions.
-
-Every `not_affected` and `affected` determination is surfaced for the human reviewer, along with structured questions for Medium and Low confidence findings.
+* Updated OpenVEX v0.2.0 document at `security/vex/hve-core.openvex.json` validated against the OpenVEX v0.2.0 schema.
+* Markdown triage report containing executive summary, per-CVE technical findings, and generated OpenVEX JSON.
+* For automated runs, a pull request scaffolded from `assets/pr-body-scaffold.yml` listing each determination, evidence citations, confidence band, and reviewer questions.
 
 ## Related Resources
 
-* [VEX Verification](../../security/vex-verification.md): How consumers download, verify, and interpret the published VEX document
-* [Security Model](../../security/security-model.md): VEX attestation control (SC-9)
-* [OpenVEX specification](https://github.com/openvex/spec): The OpenVEX v0.2.0 format reference
+* [Supply Chain Security Review](sssc-reviewer): Posture reviews via `/supply-chain mode=posture`.
+* [VEX Verification](../../security/vex-verification): How consumers download, verify, and interpret published VEX documents.
+* [Security Model](../../security/security-model): VEX attestation control (SC-9).
+* [OpenVEX specification](https://github.com/openvex/spec): The OpenVEX v0.2.0 format reference.
 
 ---
 
-🤖 *Crafted with precision by ✨Copilot following brilliant human instruction, then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-disable MD036 -->
+*🤖 Crafted with precision by ✨Copilot following brilliant human instruction,
+then carefully refined by our team of discerning human reviewers.*
+<!-- markdownlint-enable MD036 -->

@@ -1,21 +1,21 @@
 ---
-description: 'Markdown style, frontmatter, table formatting, and markdownlint invariants for all .md files'
+description: 'Markdown style, heading, table formatting, and typed-artifact frontmatter invariants for .md files'
 applyTo: '**/*.md'
 ---
 
 # Markdown Instructions
 
-Markdown style and formatting rules enforced by `.markdownlint.json` and repository frontmatter validators across `.md` files (excluding files with `<!-- markdownlint-disable-file -->`).
+Markdown style and formatting rules enforced by `.markdownlint.json` and repository validators across `.md` files (excluding files with `<!-- markdownlint-disable-file -->`).
 
 ## YAML Frontmatter and Headings
 
-* Wrap YAML frontmatter in leading `---` delimiters at line 1.
-* **No H1 when frontmatter has `title:`:** When YAML frontmatter defines `title:`, start body content at `##` (H2) or below to satisfy MD025/MD041. Files without a frontmatter `title:` start with a single `#` H1.
-* Required frontmatter fields by file type:
-  * Docs (`docs/**/*.md`) and root community files (`README.md`, `CONTRIBUTING.md`): `title`, `description` (plus `author`, `ms.date`, `ms.topic`, `keywords` for Docusaurus docs).
+* Ordinary documentation and prose Markdown files do not use YAML frontmatter. Start them with a single `#` H1 heading.
+* Only typed artifacts and structured records carry YAML frontmatter, wrapped in leading `---` delimiters at line 1:
   * Instruction files (`*.instructions.md`): `description`, `applyTo`.
-  * Agent / prompt files (`*.agent.md`, `*.prompt.md`): `description`.
-* `ms.date` MUST use ISO 8601 `YYYY-MM-DD` format and be updated whenever the file is edited.
+  * Agent and prompt files (`*.agent.md`, `*.prompt.md`): `description`.
+  * Skill entrypoints (`SKILL.md`): `name`, `description`.
+  * Structured records (such as ADRs under `docs/planning/adrs/` and BRD or PRD records with `brd_id` or `prd_id`): follow their domain schemas.
+* **No H1 when frontmatter has `title:`:** When a typed record defines `title:` in YAML frontmatter, start body content at `##` (H2) or below to satisfy MD025/MD041. Files without a frontmatter `title:` start with a single `#` H1.
 * Use ATX headings (`#`, `##`, `###`) starting at column 1 with one space after `#`, never skip heading levels, never end headings with trailing punctuation (`. , ; : !`), avoid duplicate sibling headings, and keep headings under 80 characters.
 
 ## Lists, Code, Links, and Spacing

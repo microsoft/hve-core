@@ -1,14 +1,4 @@
----
-title: git-workflow
-description: "Manage Git configuration, Conventional Commits, merges/rebases, GitHub and Azure Repos PRs, Azure Pipelines builds, GitLab MRs/pipelines, and PR XML references. Invoke only when the user clearly asks for Git setup, commits, merges, PRs/MRs, or pipeline inspection; do not load for routine code edits or read-only git status."
-sidebar_position: 14
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - git-workflow
----
+# git-workflow
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                          |

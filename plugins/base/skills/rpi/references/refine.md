@@ -1,5 +1,5 @@
 ---
-description: "Optional Refine phase protocol: subtractive simplification across four lenses, fresh-context isolation, targeted subagent lookups, depth tiers, RF-xxx findings, and FD-xxx decisions."
+description: "Optional Refine phase protocol: subtractive simplification lenses, fresh-context isolation, targeted subagent lookups, depth tiers, RF-xxx findings, and FD-xxx decisions."
 ---
 
 # RPI Refine Reference
@@ -20,11 +20,11 @@ Focus on what can be deleted, simplified, consolidated, or redesigned across cod
    * Continue an interrupted `started` record from disk; reuse a finished record unless the user requests another pass or a repeat loop needs `surface` depth (`{{task_slug}}-refinement-2.md`, etc.).
 2. **Initialize the refinement record:**
    * Create the skeleton from [../templates/refinement-log.md](../templates/refinement-log.md) with `Review execution: started`, `Scope and Evidence`, `Opening Refinement State`, and an initial `FD-xxx` participation event in `## Parent Decision Record`. Record `artifact_paths.refinement` in parent state before writing so the canvas displays it alongside Review, then send the concise opening below.
-3. **Run subtractive assessment across all four lenses:**
-   * **Fresh-context isolation by default during Review:** when invoked as part of an RPI session's Review phase (especially after implementation in the same session), run the refinement pass in fresh isolated context (a fresh session or an isolated `general-purpose` subagent instructed to read ONLY `references/refine.md`, `templates/refinement-log.md`, `.copilot-tracking/` artifacts, `git diff`, and `git status` / untracked new files without author reasoning) when available and `subagents` permits it. The reviewing/main agent owns synthesis and subtractive judgment across all four lenses.
-   * **`subagents=none` / unavailable dispatch fallback:** when `subagents=none` or no dispatch tool is available, assess all four subtractive lenses directly in the parent/main-agent context without failing or skipping any lens.
-   * **Targeted parallel lookup helpers:** when searching untouched directories for duplicate helpers, call sites, test overlaps, or misplaced docs pays off and `subagents` permits it, dispatch parallel `general-purpose` subagents with self-contained read-only prompts—or custom subagents explicitly designated for RPI refinement via their `description`, `AGENTS.md`, or loaded skill instructions—with explicit tool-driven `model`, `reasoning_effort`, and `context_tier` per `SKILL.md` (user, repository, and `effort=` overrides take precedence). Verify every cited file before recording a finding.
-   * Apply the four lenses and active depth boundary below (activating domain review skills when relevant, excluding RPI lifecycle entrypoints).
+3. **Run subtractive assessment across every lens:**
+   * **Fresh-context isolation by default during Review:** when invoked as part of an RPI session's Review phase (especially after implementation in the same session), run the refinement pass in fresh isolated context (a fresh session or an isolated `general-purpose` subagent instructed to read ONLY `references/refine.md`, `templates/refinement-log.md`, `.copilot-tracking/` artifacts, `git diff`, and `git status` / untracked new files without author reasoning) when available and `subagents` permits it. The reviewing/main agent owns synthesis and subtractive judgment across every lens.
+   * **`subagents=none` / unavailable dispatch fallback:** when `subagents=none` or no dispatch tool is available, assess every subtractive lens directly in the parent/main-agent context without failing or skipping any lens.
+   * **Targeted parallel lookup helpers:** when searching untouched directories for duplicate helpers, call sites, test overlaps, or misplaced docs pays off and `subagents` permits it, dispatch parallel `general-purpose` subagents with self-contained read-only prompts (or custom subagents explicitly designated for RPI refinement via their `description`, `AGENTS.md`, or loaded skill instructions) with explicit tool-driven `model`, `reasoning_effort`, and `context_tier` per `SKILL.md` (user, repository, and `effort=` overrides take precedence). Verify every cited file before recording a finding.
+   * Apply the subtractive lenses and active depth boundary below (activating domain review skills when relevant, excluding RPI lifecycle entrypoints).
 4. **Write findings and finalize assessment:**
    * Record each verified `RF-xxx` finding progressively (`Dimension`, current state with workspace-relative paths/symbols, what to remove or rework, impact, resolution condition, and proposed destination).
    * Write assessed execution status (`Complete`, `Partial`, or `Blocked`), assessed outcome (`Clean`, `Refinements identified`, `Redesign needed`, `Residual cleanup`, or `Not accepted`), validation coverage, lens coverage/kept-as-is summary, limitations, and self-check, then move execution out of `started`.
@@ -46,15 +46,15 @@ Focus on what can be deleted, simplified, consolidated, or redesigned across cod
 
 Refine complements acceptance Review. While Review checks whether the implementation met its planned requirements and acceptance criteria, Refine asks what can be removed, simplified, consolidated, or reworked across everything the session touched so the codebase, docs, tests, domain model, and configuration settle into a cleaner state.
 
-Apply three governing checks to every candidate finding:
+Apply these governing checks to every candidate finding:
 
 1. Prefer subtraction over addition. Look first for code, branches, wrappers, tests, documents, prose, dependencies, and configuration that can be deleted, merged, or moved to their canonical home.
 2. Trace backward from outcomes to inputs. Deep conditional trees, compensating flags, and layered helpers often collapse into a short linear path when read from the required output back to the caller.
 3. Protect real trust boundaries while cutting speculative internal guards. Never recommend removing input validation, path or workspace containment, authentication, authorization, secret redaction, or untrusted-content checks. Inside trusted internal call paths, flag redundant defensive checks and swallowed exceptions where letting an unexpected state fail fast (without corrupting durable state or causing unintended downstream changes) or handling errors higher up the stack makes behavior clearer. Any refinement that touches a security or trust boundary routes to `plan` with its security rationale, never directly to `implement`.
 
-## Four subtractive lenses
+## Subtractive lenses
 
-Assess every area the session worked in across these four lenses:
+Assess every area the session worked in across these lenses:
 
 ### Lens 1: Logic, branching, error boundaries, and performance
 
@@ -109,7 +109,7 @@ When dispatching an isolated refinement pass or targeted lookup subagents, dispa
 | Depth      | When used                                                                                  | Boundary                                                                                                                                                  |
 |------------|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `surface`  | Repeated RPI loop in the same session that introduced significant changes, or user request | Inspect only files and contracts changed in the latest loop for leftover scaffolding, dead branches, misplaced edits, AI slop, and unneeded local guards. |
-| `standard` | Default for standalone `/rpi phase=refine` and initial session Review                      | Assess all touched code, tests, docs, domain language, dependencies, and config across all four lenses once, focusing on material net simplifications.    |
+| `standard` | Default for standalone `/rpi phase=refine` and initial session Review                      | Assess all touched code, tests, docs, domain language, dependencies, and config across every lens once, focusing on material net simplifications.         |
 | `deep`     | Explicit user request only                                                                 | Trace backward across call graphs, module boundaries, test suites, runtime version features, and config layers more broadly within the task's scope.      |
 
 ## Separate execution from outcome
@@ -172,7 +172,7 @@ After persisting `### Scope and Evidence` and `### Opening Refinement State` wit
 
 * Scope and touched surfaces: [code, tests, docs, domain, config, or bounded Pxx/Pxx-Txx]
 * Review depth: [surface, standard default, or explicit-user deep]
-* Execution and targeted helpers: [fresh-context isolated pass or inline fallback across all four lenses, plus any targeted lookup subagents]
+* Execution and targeted helpers: [fresh-context isolated pass or inline fallback across every lens, plus any targeted lookup subagents]
 * Current blockers: [active blockers]
 * Relevant links: [Markdown links when available]
 

@@ -1,10 +1,4 @@
----
-title: C4 Modelling instructions
-description: C4 Modelling instructions
-author: Microsoft
-ms.date: 2026-11-21
-ms.topic: reference
----
+# C4 Modelling instructions
 
 This file lists extended modelling rules to apply when creating a C4 model.
 

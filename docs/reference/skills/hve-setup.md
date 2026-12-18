@@ -1,14 +1,4 @@
----
-title: hve-setup
-description: "Install, configure, upgrade, or validate HVE-Core in VS Code and Copilot CLI (plugins, team defaults, repository copy, extension, clone, gitignore, MCP). Invoke only when the user clearly asks to install, configure, upgrade, eject, or validate HVE-Core; do not load for ordinary coding or unrelated workspace setup."
-sidebar_position: 16
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - hve-setup
----
+# hve-setup
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                       |

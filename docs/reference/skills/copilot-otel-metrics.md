@@ -1,14 +1,4 @@
----
-title: copilot-otel-metrics
-description: "Set up GitHub Copilot OpenTelemetry capture: configure the VS Code export settings, generate a local Grafana stack and dashboard, or generate the Azure collector, infrastructure, and dashboard for an organization."
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - copilot-otel-metrics
----
+# copilot-otel-metrics
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                               |
@@ -31,7 +21,7 @@ Reach for this skill when you want to measure your own Copilot usage rather than
 
 Unlike most skills here, this one runs only when you ask for it. It is user-invocable with model invocation disabled, so no agent loads it on your behalf. Invoke it as `/copilot-otel-metrics`.
 
-It has four independent modes. Name one directly, or describe the outcome you want and let the skill choose and tell you what it chose.
+Name an independent mode directly, or describe the outcome you want and let the skill choose and tell you what it chose.
 
 | Mode               | Use it when you want to                                              |
 |--------------------|----------------------------------------------------------------------|

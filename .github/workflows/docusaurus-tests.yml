@@ -76,16 +76,17 @@ jobs:
             if ($env:INPUT_CHANGE_MODE -ne 'range' -or -not $env:INPUT_BASE_SHA -or -not $env:INPUT_HEAD_SHA) {
               throw 'Range mode requires immutable base and head commit IDs.'
             }
-            # Trigger on any change under docs/: the whole-site build compiles all of
-            # docs/** (docusaurus.config.js sets the docs plugin path to '../', excluding
-            # only docusaurus/** and announcements/**), so watching docs/ matches the
-            # build's real input set. This catches broken links in markdown content
-            # pages on the PR instead of only on the post-merge deploy build.
-            # Marketplace package metadata is under .github/, which is already
-            # checked by the repository validation lanes. The workflow files are
+            # Trigger on any change under docs/ or the plugin manifests that
+            # loadPackageCards reads during build (docusaurus.config.js compiles
+            # docs/** excluding docusaurus/** and announcements/**, and builds
+            # homepage package cards from .github/plugin/marketplace.json,
+            # plugin.json, and plugins/*/plugin.json). Workflow files are
             # included so test/config changes still trigger a run.
-            $changed = @(git diff --name-only --diff-filter=ACMR "$env:INPUT_BASE_SHA..$env:INPUT_HEAD_SHA" -- `
+            $changed = @(git diff --name-only --diff-filter=ACMRD "$env:INPUT_BASE_SHA..$env:INPUT_HEAD_SHA" -- `
               docs `
+              .github/plugin/marketplace.json `
+              plugin.json `
+              'plugins/*/plugin.json' `
               .github/workflows/docusaurus-tests.yml `
               .github/workflows/deploy-docs.yml)
             if ($LASTEXITCODE -ne 0) { throw 'Unable to compute the immutable workflow range.' }

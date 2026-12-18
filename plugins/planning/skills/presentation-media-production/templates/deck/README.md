@@ -1,7 +1,4 @@
----
-title: HTML slide deck starter
-description: Create, edit, build and share a local presentation-first HTML deck.
----
+# HTML slide deck starter
 
 ## Build and view
 
@@ -31,9 +28,10 @@ matches source without rewriting it. The template exports `checkBundle()` for th
 Pull request validation runs this deck's tests when any of its files change. When
 Dependabot updates reveal.js here, rebuild and commit the bundle on that branch.
 
-The default four slides are neutral layout examples, not researched HVE product claims.
+The starter slides ("Welcome", "A point beside its evidence", "An ordered workflow",
+and "Walk through one example") are neutral layout examples, not researched HVE product claims.
 Change them before presenting. The walkthrough is scripted and all chat controls inside
-it are display-only; only the presenter controls perform local actions.
+it are display-only, so only the presenter controls perform local actions.
 
 ## Source owners
 

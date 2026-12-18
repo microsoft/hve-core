@@ -52,7 +52,7 @@ Retrieve backlog items assigned to no container. These candidates feed the groom
 
 ### Phase 2: Analyze
 
-Evaluate the container across four dimensions: coverage, capacity, gaps, and dependencies.
+Evaluate the container across coverage, capacity, gaps, and dependencies.
 
 #### Step 1: Triage prerequisite check
 

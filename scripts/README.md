@@ -1,17 +1,4 @@
----
-title: Scripts
-description: PowerShell scripts for linting, validation, and security automation
-author: HVE Core Team
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - powershell
-  - scripts
-  - automation
-  - linting
-  - security
-estimated_reading_time: 5
----
+# Scripts
 
 This directory contains PowerShell scripts for automating linting, validation, and security checks in the `hve-core` repository.
 
@@ -121,7 +108,7 @@ The `release/` directory contains version normalization, promotion resolution, r
 
 | Script                                | Purpose                                                    |
 |---------------------------------------|------------------------------------------------------------|
-| `Set-RepositoryVersion.ps1`           | Normalize the five repository-owned version targets        |
+| `Set-RepositoryVersion.ps1`           | Normalize the repository-owned version targets             |
 | `Resolve-ReleasePromotionVersion.ps1` | Calculate the next branch-owned channel version            |
 | `Assert-ReleaseAssetSet.ps1`          | Reconcile one VSIX, sidecars, and channel singleton assets |
 | `Invoke-ProvenanceVerification.ps1`   | Verify release provenance through the GitHub CLI           |
@@ -130,22 +117,21 @@ The `release/` directory contains version normalization, promotion resolution, r
 
 The `linting/` directory contains scripts for validating code quality and documentation:
 
-| Script                             | Purpose                                                   |
-|------------------------------------|-----------------------------------------------------------|
-| `Invoke-PSScriptAnalyzer.ps1`      | Static analysis for PowerShell files                      |
-| `Validate-MarkdownFrontmatter.ps1` | Validate YAML frontmatter in markdown files               |
-| `Validate-SkillStructure.ps1`      | Validate skill directory structure and frontmatter        |
-| `Invoke-LinkLanguageCheck.ps1`     | Detect en-us language paths in URLs                       |
-| `Link-Lang-Check.ps1`              | Link language checking entry point                        |
-| `Markdown-Link-Check.ps1`          | Validate markdown links                                   |
-| `workflow-validator/`              | Validate workflows and composite actions                  |
-| `Test-CopyrightHeaders.ps1`        | Validate copyright headers in source files                |
-| `Invoke-MsDateFreshnessCheck.ps1`  | Check ms.date frontmatter freshness                       |
-| `Invoke-PythonLint.ps1`            | Python linting via ruff                                   |
-| `Invoke-PythonTests.ps1`           | Python tests via pytest                                   |
-| `Validate-AdrConsistency.ps1`      | Validate ADR structure and Govern-phase consistency rules |
-| `Validate-AssetDocs.ps1`           | Validate asset documentation coverage and sync            |
-| `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests                    |
+| Script                             | Purpose                                                       |
+|------------------------------------|---------------------------------------------------------------|
+| `Invoke-PSScriptAnalyzer.ps1`      | Static analysis for PowerShell files                          |
+| `Validate-MarkdownFrontmatter.ps1` | Validate typed-artifact YAML frontmatter and Markdown footers |
+| `Validate-SkillStructure.ps1`      | Validate skill directory structure and frontmatter            |
+| `Invoke-LinkLanguageCheck.ps1`     | Detect en-us language paths in URLs                           |
+| `Link-Lang-Check.ps1`              | Link language checking entry point                            |
+| `Markdown-Link-Check.ps1`          | Validate markdown links                                       |
+| `workflow-validator/`              | Validate workflows and composite actions                      |
+| `Test-CopyrightHeaders.ps1`        | Validate copyright headers in source files                    |
+| `Invoke-PythonLint.ps1`            | Python linting via ruff                                       |
+| `Invoke-PythonTests.ps1`           | Python tests via pytest                                       |
+| `Validate-AdrConsistency.ps1`      | Validate ADR structure and Govern-phase consistency rules     |
+| `Validate-AssetDocs.ps1`           | Validate asset documentation coverage and sync                |
+| `Validate-HookManifests.ps1`       | Validate package-scoped hook manifests                        |
 
 See [linting/README.md](linting/README.md) for detailed documentation.
 
@@ -266,7 +252,7 @@ All scripts are designed to run both locally and in GitHub Actions workflows. Th
 # Test PSScriptAnalyzer on changed files
 ./scripts/linting/Invoke-PSScriptAnalyzer.ps1 -ChangedFilesOnly -Verbose
 
-# Validate markdown frontmatter
+# Validate typed-artifact frontmatter and Markdown footers
 ./scripts/linting/Validate-MarkdownFrontmatter.ps1 -Verbose
 
 # Check for language paths in URLs

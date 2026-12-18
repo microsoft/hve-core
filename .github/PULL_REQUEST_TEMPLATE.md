@@ -76,7 +76,7 @@ For detailed contribution requirements, see:
 
 * Common Standards: [docs/contributing/ai-artifacts-common.md](../docs/contributing/ai-artifacts-common.md) - Shared standards for XML blocks, markdown quality, RFC 2119, validation, and testing
 * Agents: [docs/contributing/custom-agents.md](../docs/contributing/custom-agents.md) - Agent configurations with tools and behavior patterns
-* Slash commands: [docs/contributing/prompts.md](../docs/contributing/prompts.md) - Why reusable slash commands are contributed as skills
+* Slash commands: [docs/contributing/skills.md#reusable-slash-commands](../docs/contributing/skills.md#reusable-slash-commands) - Why reusable slash commands are contributed as skills
 * Instructions: [docs/contributing/instructions.md](../docs/contributing/instructions.md) - Technology-specific standards with glob patterns
 * Skills: [docs/contributing/skills.md](../docs/contributing/skills.md) - Task execution utilities with cross-platform scripts
 

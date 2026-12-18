@@ -1,9 +1,9 @@
 ---
-title: Six-Phase Planner Scaffold
-description: Shared state-file, six-step turn protocol, resume/recovery sequence, question cadence, disclaimer cadence, and error-handling conventions for security planning.
+title: Security Planner Scaffold
+description: Shared state-file, turn protocol, resume/recovery sequence, question cadence, disclaimer cadence, and error-handling conventions for security planning.
 ---
 
-# Six-Phase Planner Scaffold
+# Security Planner Scaffold
 
 ## State File Convention
 
@@ -13,7 +13,7 @@ description: Shared state-file, six-step turn protocol, resume/recovery sequence
 * Append every displayed disclaimer, sanitization event, handoff disclaimer, or exit reminder to `noticeLog` (`noticeType`, `shownAt`, `source`, optional `details`).
 * Write `state.json` before every user-facing response.
 
-## Six-Step State Protocol (Every Turn)
+## State Protocol (Every Turn)
 
 1. **READ** `state.json` from the project directory.
 2. **VALIDATE** against the skill's JSON schema; follow Error Handling if invalid.

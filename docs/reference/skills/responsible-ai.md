@@ -1,14 +1,4 @@
----
-title: responsible-ai
-description: "Responsible AI planning, NIST AI RMF 1.0 governance, EU AI Act technical screening, AI threat-overlay review, impact assessment, and backlog handoff. Invoke only when the user clearly requests Responsible AI planning or an AI governance review; do not load during routine AI coding, prompting, or debugging."
-sidebar_position: 22
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - responsible-ai
----
+# responsible-ai
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                            |
@@ -27,7 +17,7 @@ Responsible AI planning, NIST AI RMF 1.0 governance, EU AI Act technical screeni
 
 ## When to use it
 
-Use `/responsible-ai` to run six-phase Responsible AI planning (`mode=planning`), dispatch [`RAI Governance Assessor`](../agents/rai-governance-assessor) and [`Security Finding Verifier`](../agents/security-verifier) for NIST AI RMF 1.0, EU AI Act, and AI STRIDE reviews (`mode=review`), or facilitate collaborative Mural governance workshops (`mode=mural`).
+Use `/responsible-ai` to run phase-gated Responsible AI planning (`mode=planning`), dispatch [`RAI Governance Assessor`](../agents/rai-governance-assessor) and [`Security Finding Verifier`](../agents/security-verifier) for NIST AI RMF 1.0, EU AI Act, and AI STRIDE reviews (`mode=review`), or facilitate collaborative Mural governance workshops (`mode=mural`).
 
 Framework, prohibited-practice, and AI threat assessments execute through read-only isolated subagents.
 

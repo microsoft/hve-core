@@ -1,12 +1,12 @@
 ---
-description: "How an organization distributes Copilot OTel settings to a fleet through managed settings, covering the three delivery channels, their precedence, and the agent-host split"
+description: "How an organization distributes Copilot OTel settings to a fleet through managed settings, covering the delivery channels, their precedence, and the agent-host split"
 ---
 
 # Organization distribution: managed settings
 
 ## Intended Use
 
-Read this when the user wants OTel configuration applied across a fleet rather than on one machine. It carries the three managed-settings delivery channels and their precedence, the `telemetry` block shape, the extension-versus-agent-host split that silently drops headers, and how a developer diagnoses whether a policy applies to them.
+Read this when the user wants OTel configuration applied across a fleet rather than on one machine. It carries the managed-settings delivery channels and their precedence, the `telemetry` block shape, the extension-versus-agent-host split that silently drops headers, and how a developer diagnoses whether a policy applies to them.
 
 ## Nothing in this mode is applied by the agent
 
@@ -42,9 +42,9 @@ Deploy and verify the relay on every workstation **before** distributing this bl
 
 `resourceAttributes` is where fleet-wide dimensions belong. Anything put here lands on every span from every developer, so keep it to team and org structure. Do not put anything that identifies an individual in it.
 
-## The three channels
+## Managed-settings delivery channels
 
-Exactly one channel applies. The highest-precedence channel that supplies **any** managed settings wins outright; channels do not merge. An organization that sets one value by MDM and expects the rest to come from a file will get only the MDM value.
+Exactly one channel applies. The highest-precedence channel that supplies **any** managed settings wins outright, and channels do not merge. An organization that sets one value by MDM and expects the rest to come from a file will get only the MDM value.
 
 | Precedence | Channel        | Location                                                                                                                                                                                  |
 |------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -54,7 +54,7 @@ Exactly one channel applies. The highest-precedence channel that supplies **any*
 
 Channel precedence enforcement begins in VS Code 1.128. Below that version the behavior differs, so state the fleet's minimum version before promising precedence.
 
-## Four things that decide a rollout
+## Rollout behavior and constraints
 
 * **A managed value beats environment variables and user settings.** Once set, developers cannot redirect telemetry to their own collector. That is usually the point, and it is also why a wrong endpoint in a managed block is a fleet-wide outage rather than one person's problem. With the relay topology, an unhealthy relay is the same kind of outage, scoped to one workstation.
 * **Managed `telemetry.headers` reach the extension exporter and not the agent host.** They are applied directly rather than through environment variables, which is deliberate: it stops an auth token leaking into spawned tool subprocesses. The consequence is a silent split, where extension telemetry authenticates and agent-host telemetry does not. Against a receiver that requires authentication this is data loss, not degraded data: the rejection is a non-retryable HTTP 401 or gRPC `UNAUTHENTICATED`, so the export is dropped rather than queued. Sending both emitters to the loopback relay is what closes it, which is why the block above sets no headers at all.

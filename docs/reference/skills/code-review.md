@@ -1,14 +1,4 @@
----
-title: code-review
-description: "Prioritize functional code review for a PR, branch comparison, commit, local changes, or selected code using one immutable snapshot, parallel general-purpose tasks, vector-tagged findings, strictly opt-in non-functional vectors, and an optional Code Review canvas."
-sidebar_position: 6
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - code-review
----
+# code-review
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                         |
@@ -27,7 +17,7 @@ Prioritize functional code review for a PR, branch comparison, commit, local cha
 
 ## When to use it
 
-Use this skill to review a PR or MR, a named branch comparison, a commit, staged or unstaged local changes, or selected code. Run it as `/code-review` or through the Code Review agent.
+Use `/code-review` to review a PR or MR, a named branch comparison, a commit, staged or unstaged local changes, or selected code.
 A clear request runs as a sweep: Code Review shows a compact scope summary and continues. Add `mode=guided` to choose areas, vectors, or depth at each decision point.
 
 Code Review runs functional review by default, covering codebase requirements, code quality and standards, unintended behaviors and side effects, refactored code paths, missed APIs/SDKs, missed abstractions, and unneeded edge-case branches. Non-functional vectors (`security`, `rai`, `sssc`, `performance`, `privacy`, `accessibility`) and BRD/PRD/ADR alignment remain strictly unloaded unless you request them for specific areas or the whole review.

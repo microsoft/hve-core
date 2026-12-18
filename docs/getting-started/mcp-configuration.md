@@ -1,22 +1,4 @@
----
-title: MCP Server Configuration
-description: Optional configuration for Model Context Protocol servers used by HVE Core agents in Copilot sessions
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - mcp
-  - configuration
-  - mcp.json
-  - azure devops
-  - github
-  - context7
-  - figma
-  - figjam
-  - workiq
-estimated_reading_time: 8
----
+# MCP Server Configuration
 
 Some HVE Core skills use Model Context Protocol (MCP) servers to reach external services such as Azure DevOps, Microsoft Learn, or Figma. MCP configuration is optional: skills that depend on an MCP tool say so when the server is unavailable. Copilot sessions read MCP servers from `.mcp.json` at the root of your workspace and from your user file `~/.copilot/mcp-config.json`.
 
@@ -172,7 +154,7 @@ If you have servers in `.vscode/mcp.json` that use `${input:...}`, VS Code does 
 
 ## Troubleshooting
 
-### Agent Reports MCP Tool Unavailable
+### Skill Reports MCP Tool Unavailable
 
 1. Check that `.mcp.json` sits at the workspace root and uses a top-level `mcpServers` object. A `servers` object belongs in `.vscode/mcp.json`.
 2. Run **Chat: Open Customizations**, select **MCP Servers**, and confirm the server is listed and turned on. Start or restart it from its ellipsis (**...**) menu.

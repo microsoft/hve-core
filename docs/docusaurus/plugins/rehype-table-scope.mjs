@@ -147,14 +147,47 @@ function processTable(node, headingId, pageTitle) {
   }
 }
 
+function extractText(node) {
+  if (!node) {
+    return '';
+  }
+  if (node.type === 'text') {
+    return node.value ?? '';
+  }
+  if (Array.isArray(node.children)) {
+    return node.children.map(extractText).join('');
+  }
+  return '';
+}
+
+function findFirstH1Text(tree) {
+  let headingText = '';
+  visit(tree, 'element', (node) => {
+    if (headingText) {
+      return;
+    }
+    if (node.tagName === 'h1') {
+      const text = extractText(node).trim();
+      if (text) {
+        headingText = text;
+      }
+    }
+  });
+  return headingText;
+}
+
 export default function rehypeTableScope() {
   return (tree, file) => {
-    const pageTitle = typeof file?.data?.frontMatter?.title === 'string'
+    const frontMatterTitle = typeof file?.data?.frontMatter?.title === 'string'
       ? file.data.frontMatter.title.trim()
       : '';
+    const contentTitle = typeof file?.data?.contentTitle === 'string'
+      ? file.data.contentTitle.trim()
+      : '';
+    const pageTitle = frontMatterTitle || contentTitle || findFirstH1Text(tree);
     let lastHeadingId;
     visit(tree, 'element', (node) => {
-      if (/^h[1-6]$/.test(node.tagName) && node.properties?.id) {
+      if (/^h[2-6]$/.test(node.tagName) && node.properties?.id) {
         lastHeadingId = node.properties.id;
         return;
       }

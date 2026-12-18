@@ -1,17 +1,4 @@
----
-title: SRE / Operations Guide
-description: HVE Core support for SRE and operations engineers managing infrastructure, incidents, and deployment workflows
-sidebar_position: 8
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: how-to
-keywords:
-  - SRE
-  - operations
-  - infrastructure
-  - incident response
-estimated_reading_time: 10
----
+# SRE / Operations Guide
 
 This guide is for you if you manage infrastructure, handle incidents, deploy systems, maintain CI/CD pipelines, or ensure production reliability. SRE and operations engineers use consolidated HVE Core skills spanning infrastructure as code, formal incident investigation, supply chain security, and deployment automation.
 
@@ -25,18 +12,19 @@ This guide is for you if you manage infrastructure, handle incidents, deploy sys
 ## Recommended Installation
 
 > [!TIP]
-> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-delivery`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI.
+> Install the [HVE Core plugin](../../getting-started/methods/cli-plugins) (`hve-core` for All, or focused `hve-delivery`, `hve-planning`, `hve-trust-and-safety`, and `hve-base`) in VS Code or Copilot CLI. Focused installs need `hve-planning` for `/architecture` (SLOs, load tests, and telemetry foundations) and `telemetry-overlay`, `hve-trust-and-safety` for `/security` and `/supply-chain`, `hve-delivery` for `/investigation` and `/git-workflow`, and `hve-base` for `/rpi` and `/code-review`.
 >
 > To copy HVE Core into your repository, invoke `/hve-setup`. It copies the full non-experimental set declared by root `plugin.json`. See the [Installation Guide](../../getting-started/install).
 
 ## What HVE Core Does for You
 
-1. Activates infrastructure-as-code standards for Terraform, Bicep, Bash, and PowerShell automatically
-2. Runs formal incident triage, falsifiable root cause analysis, and postmortem reporting with `/investigation` (direct `/slash` only)
-3. Plans SLOs, load tests, and OpenTelemetry telemetry foundations with `/architecture`
-4. Validates dependency pinning, OpenSSF posture, and OpenVEX triage with `/supply-chain`
-5. Reviews infrastructure changes with `/code-review` and `/rpi phase=review`
-6. Manages Git workflows for infrastructure repositories with `/git-workflow`
+1. Use `/investigation` (direct `/slash` only) to triage incidents, run root cause analysis, and write postmortems
+2. Plan reliability targets (SLOs), load tests, and monitoring with `/architecture` and `telemetry-overlay`
+3. Check dependency pinning, OpenSSF posture, and OpenVEX triage with `/supply-chain` and `/security`
+4. Plan and review infrastructure changes with `/rpi` and `/code-review`
+5. Manage Git workflows for infrastructure repositories with `/git-workflow`
+
+Add Terraform, Bicep, Kubernetes, Bash, or PowerShell conventions under `.github/instructions/` when your team enforces repository-specific IaC rules.
 
 ## Your Lifecycle Stages
 

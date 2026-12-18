@@ -108,7 +108,7 @@ Workflow tags must respect the 25-character cap from [writing-style.md](writing-
 
 ## Participating Workflows
 
-Three agents and the UX artifact mapping package share these conventions. Each caller owns its own decomposition rules and cardinality contracts, then relies on this file for the cross-cutting patterns above.
+The participating agents and the UX artifact mapping package listed below share these conventions. Each caller owns its own decomposition rules and cardinality contracts, then relies on this file for the cross-cutting patterns above.
 
 Each consuming caller reads this reference on demand before shaping or seeding a board; it does not load automatically.
 

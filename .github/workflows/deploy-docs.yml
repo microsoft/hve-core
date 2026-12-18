@@ -12,6 +12,9 @@ on:
       - main
     paths:
       - 'docs/**'
+      - '.github/plugin/marketplace.json'
+      - 'plugin.json'
+      - 'plugins/*/plugin.json'
       - '.github/workflows/deploy-docs.yml'
   # Backlog Grooming Publisher and Demo Material Render dispatch this with their
   # run ID after they produce new content; a manual run leaves it empty.

@@ -1,14 +1,4 @@
----
-title: engagement-reporting
-description: "Draft source-grounded internal or external weekly engagement status reports with WorkIQ/board research, review, Council validation, and Outlook draft creation. Invoke only when the user clearly asks to author, review, or distribute an engagement status report; do not load for routine engineering summaries or ad-hoc emails."
-sidebar_position: 13
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - skill
-  - engagement-reporting
----
+# engagement-reporting
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                                  |

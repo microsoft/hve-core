@@ -1,9 +1,4 @@
----
-title: Engagement Reporting Research
-description: Source discovery, WorkIQ retrieval, board normalization, and coverage gates for engagement reporting.
-ms.date: 2026-12-13
-ms.topic: reference
----
+# Engagement Reporting Research
 
 ## Research outcome
 

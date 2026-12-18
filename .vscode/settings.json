@@ -8,17 +8,6 @@
   "search.followSymlinks": false,
   "markdown.mermaid.theme": "default",
   "yaml.schemas": {
-    "./scripts/linting/schemas/root-community-frontmatter.schema.json": [
-      "README.md",
-      "CONTRIBUTING.md",
-      "CODE_OF_CONDUCT.md",
-      "SECURITY.md",
-      "SUPPORT.md",
-      "ANNOUNCEMENT.md"
-    ],
-    "./scripts/linting/schemas/docs-frontmatter.schema.json": [
-      "docs/**/*.md"
-    ],
     "./plugins/planning/skills/architecture/assets/schemas/adr-config.schema.json": [
       "**/.adr-config.yml",
       "**/.adr-config.yaml"

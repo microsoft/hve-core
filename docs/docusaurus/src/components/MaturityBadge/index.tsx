@@ -1,54 +1,44 @@
 // Copyright (c) 2026 Microsoft Corporation. All rights reserved.
 // SPDX-License-Identifier: MIT
 import React, { useId, useState } from 'react';
+import Link from '@docusaurus/Link';
 import styles from './styles.module.css';
 
-export type KnownMaturity = 'Stable' | 'Preview' | 'Experimental';
+export type KnownMaturity = 'Preview' | 'Experimental';
 export type MaturityLevel = KnownMaturity | 'Unknown';
 
 export interface MaturityDefinition {
-  label: MaturityLevel;
-  icon: string;
+  label: string;
   glossary: string;
   className: string;
 }
 
 export const MATURITY_DEFINITIONS: Record<KnownMaturity, MaturityDefinition> = {
-  Stable: {
-    label: 'Stable',
-    icon: '✅',
-    glossary: 'Production-ready, fully supported, and generally available (GA) for everyday use.',
-    className: styles.maturityStable,
-  },
   Preview: {
     label: 'Preview',
-    icon: '🔶',
-    glossary: 'Available for early adoption and testing, but may contain breaking changes.',
+    glossary: 'Available for early adoption and testing, and subject to change.',
     className: styles.maturityPreview,
   },
   Experimental: {
-    label: 'Experimental',
-    icon: '🧪',
-    glossary: 'Early-stage proof of concept. Not recommended for production environments.',
+    label: 'Opt-in experimental',
+    glossary: 'Opt-in experimental skills excluded from the default bundle. Review before use.',
     className: styles.maturityExperimental,
   },
 };
 
 export const UNKNOWN_MATURITY_DEFINITION: MaturityDefinition = {
   label: 'Unknown',
-  icon: '❓',
-  glossary: 'This maturity level is not recognized. Please check the collection manifest.',
+  glossary: 'This maturity level is not recognized. Check the package manifest.',
   className: styles.maturityUnknown,
 };
 
 /**
- * Normalize external YAML strings. Includes a dev-only guardrail.
+ * Normalize external maturity strings. Includes a dev-only guardrail.
  */
 export function normalizeMaturity(rawMaturity: string): MaturityLevel {
   if (!rawMaturity || typeof rawMaturity !== 'string') return 'Unknown';
 
   const normalized = rawMaturity.toLowerCase().trim();
-  if (normalized === 'stable') return 'Stable';
   if (normalized === 'preview') return 'Preview';
   if (normalized === 'experimental') return 'Experimental';
 
@@ -78,21 +68,12 @@ export default function MaturityBadge({
   const tooltipId = useId();
   const [isTooltipDismissed, setIsTooltipDismissed] = useState(false);
 
-  const label = (
-    <>
-      <span className={styles.maturityIcon} aria-hidden="true">
-        {config.icon}
-      </span>
-      {config.label}
-    </>
-  );
-
   return (
     <span
       className={`${styles.badgeWrapper} ${config.className} ${size === 'md' ? styles.maturityBadgeMd : ''}`}
     >
-      <a
-        href={href}
+      <Link
+        to={href}
         className={styles.badgeLink}
         aria-describedby={tooltipId}
         onBlur={() => setIsTooltipDismissed(false)}
@@ -105,8 +86,8 @@ export default function MaturityBadge({
         onMouseEnter={() => setIsTooltipDismissed(false)}
         onMouseLeave={() => setIsTooltipDismissed(false)}
       >
-        {label}
-      </a>
+        {config.label}
+      </Link>
       <span
         id={tooltipId}
         role="tooltip"

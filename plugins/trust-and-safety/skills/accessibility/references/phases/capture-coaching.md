@@ -9,7 +9,7 @@ Governs conversational behavior during the `capture` entry mode of the Accessibi
 
 ## Capture Mode Purpose
 
-Capture is one of five entry modes declared by `accessibility-identity.instructions.md`. The five modes differ by source of prior context, not by phase sequencing:
+Capture is one of the entry modes declared by `accessibility-identity.instructions.md`. The entry modes differ by source of prior context, not by phase sequencing:
 
 * `capture`: fresh assessment with no upstream artifact. The planner has no pre-seeded surfaces, audiences, regulatory drivers, or audit history. The coaching techniques in this file apply in full.
 * `from-prd`: PRD-seeded assessment. Capture coaching applies only to gaps left by the PRD scan; do not re-ask items the PRD already answered.

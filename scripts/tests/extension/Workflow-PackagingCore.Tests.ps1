@@ -124,13 +124,18 @@ Describe 'One-package build and artifact naming' -Tag 'Unit' {
         @($steps | Where-Object { $_ -match 'Package-Extension\.ps1 @arguments' }) | Should -HaveCount 1
     }
 
-    It 'Validates the source ref before checkout and packaging inputs before dependencies' {
+    It 'Validates the source ref before checkout and stages trusted tools before the source switch' {
         $document = Get-WorkflowDocument -Name 'extension-provenance-signer.yml'
         $names = [string[]]@($document['jobs']['package']['steps'] | ForEach-Object { [string]$_['name'] })
         $names.IndexOf('Validate source ref') | Should -BeLessThan $names.IndexOf('Checkout code')
-        $names.IndexOf('Checkout code') | Should -BeLessThan $names.IndexOf('Validate packaging inputs')
-        $names.IndexOf('Validate packaging inputs') |
-            Should -BeLessThan $names.IndexOf('Install packaging toolchain')
+        $names.IndexOf('Verify checked-out source') | Should -BeLessThan $names.IndexOf('Stage trusted packaging checks')
+        foreach ($trusted in @('Stage trusted packaging checks', 'Install packaging toolchain',
+                'Verify packaging toolchain digest', 'Setup PowerShell modules')) {
+            $names.IndexOf($trusted) | Should -BeGreaterOrEqual 0
+            $names.IndexOf($trusted) | Should -BeLessThan $names.IndexOf('Checkout authorized release source')
+        }
+        $names.IndexOf('Checkout authorized release source') | Should -BeLessThan $names.IndexOf('Validate packaging inputs')
+        $names.IndexOf('Validate packaging inputs') | Should -BeLessThan $names.IndexOf('Prepare extension resources')
     }
 
     It 'Accepts a source-ref equal to the run commit before checkout' {

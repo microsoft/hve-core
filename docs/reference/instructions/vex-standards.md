@@ -1,14 +1,4 @@
----
-title: Vex Standards
-description: "Guardrail pointer for OpenVEX document edits under security/vex/ directing agents to the supply-chain skill's canonical VEX standards and fail-closed status logic."
-sidebar_position: 7
-author: Microsoft
-ms.date: 2026-12-14
-ms.topic: reference
-keywords:
-  - instruction
-  - vex-standards
----
+# Vex Standards
 
 <!-- BEGIN AUTO-GENERATED: metadata -->
 | Field       | Value                                                                               |
@@ -28,11 +18,17 @@ Guardrail pointer for OpenVEX document edits under security/vex/ directing agent
 ## When to use it
 
 Apply these standards whenever files under `security/vex/` or its tracking root
-create, change, or review OpenVEX statements. Follow the canonical `vex` skill
-logic, source licensing, and human author-of-record contract; statement changes
-must also refresh rolling-document metadata and provenance.
+create, change, or review OpenVEX statements. Follow the canonical
+[`supply-chain`](../skills/supply-chain) (`mode=vex`) logic, source licensing,
+and human author-of-record contract. Statement changes must also refresh
+rolling-document metadata and provenance.
 
 ## Example usage
 
-<!-- asset-docs:stub -->
-Provide a concrete example that shows the asset in action, including representative input and the resulting output.
+When updating a vulnerability statement under `security/vex/` after CVE reachability triage:
+
+```text
+Update security/vex/hve-core.openvex.json with the verified status for CVE-2025-12345.
+```
+
+With `vex-standards.instructions.md` applied automatically, Copilot follows the fail-closed `under_investigation` guardrail and refreshes rolling-document metadata rather than asserting `not_affected` without verified reachability evidence.

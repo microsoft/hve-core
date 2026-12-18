@@ -73,8 +73,8 @@ When the caller specifies a preset mode, proceed immediately with that mode. Whe
 ### `author`
 
 1. Read the `author` references and choose `templates/guide.md` or `templates/reference.md`.
-2. Draft or update documentation following `references/conventions.md` (including updating `ms.date` to today's ISO 8601 date on files that carry `ms.date`).
-3. Verify inline accessibility, content-sensitivity, and RAI guardrails before finalizing, then run applicable local-safe validators (markdownlint, frontmatter, links, spell-check).
+2. Draft or update documentation following `references/conventions.md`.
+3. Verify inline accessibility, content-sensitivity, and RAI guardrails before finalizing, then run applicable local-safe validators (markdownlint, links, spell-check).
 
 ### `spell-check`
 

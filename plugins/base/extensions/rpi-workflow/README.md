@@ -1,16 +1,4 @@
----
-title: RPI Workflow Canvas
-description: Canvas extension for following and steering RPI sessions through planning, implementation, review, follow-up, and optional skills
-author: Microsoft
-ms.date: 2026-12-13
-ms.topic: reference
-keywords:
-  - canvas
-  - rpi
-  - research plan implement review
-  - decisions
-  - feedback
----
+# RPI Workflow Canvas
 
 <!-- cspell:ignore pypirc netrc -->
 
