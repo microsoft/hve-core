@@ -165,7 +165,7 @@ description: 'Video-to-GIF conversion skill with FFmpeg two-pass optimization'
 |----------|-------------------------------------------------------------------------------------------|
 | Purpose  | Runtime requirements or prerequisites for the skill                                       |
 | Use case | Skills that depend on interpreters, CLI tools, credentials, or other runtime dependencies |
-| Example  | `"Requires Python 3.11+, uv package manager, and network access for API calls"`           |
+| Example  | `"Requires Python 3.12+, uv package manager, and network access for API calls"`           |
 
 **`metadata`** (object, optional)
 
@@ -539,7 +539,7 @@ Skills may include scripts in any of these supported languages. Each language ha
 | Bash       | `.sh`               | N/A            | shellcheck                                  | Lint only          |
 | Node.js    | `.mjs`/`.cjs`/`.js` | `node:test`    | `validate:skills` (`Test-NodeSkillConfig`)  | Test + coverage    |
 | PowerShell | `.ps1`              | Pester 6.x     | PSScriptAnalyzer                            | Full (lint + test) |
-| Python     | `.py`               | pytest         | ruff (line-length=88, target-version=py311) | Full (lint + test) |
+| Python     | `.py`               | pytest         | ruff (line-length=88, target-version=py312) | Full (lint + test) |
 
 ### Requesting New Language Support
 

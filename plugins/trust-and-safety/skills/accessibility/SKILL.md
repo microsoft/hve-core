@@ -3,7 +3,7 @@ name: accessibility
 description: "Accessibility planning, WCAG 2.2 / ARIA APG / COGA / Section 508 / EN 301 549 reviews, coverage matrices, runtime probes, and design-intent verification."
 argument-hint: "[mode=planning|review|coverage|probe|verify-intent] [scope=...]"
 license: MIT
-compatibility: "Requires Python 3.11+ and uv. Runtime scanning and probes additionally require Node.js >=22.12.0, a one-time locked install with npm ci --ignore-scripts, system Chrome, ChromeDriver on PATH for scan.py, and optional Windows NVDA setup."
+compatibility: "Requires Python 3.12+ and uv. Runtime scanning and probes additionally require Node.js >=22.12.0, a one-time locked install with npm ci --ignore-scripts, system Chrome, ChromeDriver on PATH for scan.py, and optional Windows NVDA setup."
 user-invocable: true
 disable-model-invocation: false
 metadata:

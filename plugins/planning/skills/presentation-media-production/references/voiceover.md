@@ -11,7 +11,7 @@ Synthesize per-slide WAV voice-over files from `slide-NNN/content.yaml` `speaker
 
 ## Prerequisites & Authentication
 
-* **Python 3.11+** with `uv` (`scripts/voiceover/pyproject.toml`, `uv.lock`).
+* **Python 3.12+** with `uv` (`scripts/voiceover/pyproject.toml`, `uv.lock`).
 * **`SPEECH_REGION`** (required for synthesis; no default; check Azure Speech regions for HD voices like `en-US-Andrew:DragonHDLatestNeural` or `en-US-Jenny:DragonHDLatestNeural`).
 * **Authentication (never log or persist secrets):**
   * **Recommended — Microsoft Entra ID:** `export SPEECH_RESOURCE_ID="/subscriptions/.../Microsoft.CognitiveServices/accounts/<name>"` (requires custom domain + `Cognitive Services Speech User` role; resolved via `DefaultAzureCredential`).

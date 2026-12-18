@@ -1,7 +1,7 @@
 [project]
 name = "architecture-diagrams-skill"
 version = "0.0.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "pyyaml>=6.0",
 ]
@@ -24,7 +24,7 @@ python_files = ["test_*.py", "fuzz_harness.py"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]

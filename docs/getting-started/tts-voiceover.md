@@ -11,7 +11,7 @@ This workflow reads `content.yaml` files, extracts `speaker_notes`, applies SSML
 | Requirement           | Details                                                                                                        |
 |:----------------------|:---------------------------------------------------------------------------------------------------------------|
 | Azure Speech resource | See [Azure AI Speech pricing](https://azure.microsoft.com/pricing/details/speech/) for the free-tier allowance |
-| Python 3.11+          | With [uv](https://docs.astral.sh/uv/) for environment management                                               |
+| Python 3.12+          | With [uv](https://docs.astral.sh/uv/) for environment management                                               |
 | Authentication        | Microsoft Entra ID (`SPEECH_RESOURCE_ID`, recommended) or a resource key (`SPEECH_KEY`)                        |
 | Region                | `SPEECH_REGION`, required, with no default                                                                     |
 

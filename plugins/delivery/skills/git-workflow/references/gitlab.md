@@ -12,7 +12,7 @@ GitLab uses project-scoped MR IIDs such as `!42`; pass the numeric IID (`42`), n
 
 ## Prerequisites
 
-Requires Python 3.11 or later. Set environment variables before running any command:
+Requires Python 3.12 or later. Set environment variables before running any command:
 
 | Variable                 | Required    | Example              | Purpose                                                                         |
 |--------------------------|-------------|----------------------|---------------------------------------------------------------------------------|
@@ -128,4 +128,4 @@ python scripts/gitlab/scripts/gitlab.py job-log 67890
 | `HTTP 401` or `HTTP 403`                                  | Credential is invalid or lacks access                                    | Re-login for OAuth; rotate the PAT in explicit legacy mode                |
 | `HTTP 404`                                                | Wrong project, MR IID, pipeline ID, or job ID                            | Verify `GITLAB_PROJECT` and confirm the numeric identifiers               |
 | `expected numeric ID`                                     | Non-numeric value passed to an ID argument                               | Use project MR IID values and numeric pipeline or job IDs                 |
-| `python3 is required` or syntax errors on launch          | Unsupported interpreter                                                  | Run the script with Python 3.11 or later                                  |
+| `python3 is required` or syntax errors on launch          | Unsupported interpreter                                                  | Run the script with Python 3.12 or later                                  |

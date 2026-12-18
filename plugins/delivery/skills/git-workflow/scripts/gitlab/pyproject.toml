@@ -1,7 +1,7 @@
 [project]
 name = "gitlab-skill"
 version = "0.0.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
@@ -28,7 +28,7 @@ source = ["scripts"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
@@ -36,6 +36,6 @@ select = ["E", "F", "I", "W"]
 [tool.pyright]
 include = ["tests", "scripts"]
 extraPaths = ["scripts"]
-pythonVersion = "3.11"
+pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"

@@ -5,7 +5,7 @@ argument-hint: '[mode=catalog|dataops|testing|observability|synth-data] [subject
 license: CC-BY-4.0 AND MIT
 user-invocable: true
 disable-model-invocation: false
-compatibility: 'Python 3.11+ with uv for catalog and synthetic-data operation validators; optional Jupyter notebook tools for mode=synth-data'
+compatibility: 'Python 3.12+ with uv for catalog and synthetic-data operation validators; optional Jupyter notebook tools for mode=synth-data'
 metadata:
   authors: "Microsoft (Code With Engineering Playbook and planning synthesis)"
   spec_version: "1.0"

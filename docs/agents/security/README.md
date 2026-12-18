@@ -114,7 +114,7 @@ Work items generated in Phase 5 carry an autonomy tier controlling human oversig
 
 * HVE Core installed through `hve-core` or `hve-trust-and-safety` plugins ([Install the Plugin](../../getting-started/install#install-the-plugin)), the [HVE Core extension](https://marketplace.visualstudio.com/items?itemName=ise-hve-essentials.hve-core), or a repository copy ([Copy HVE Core Into Your Repository](../../getting-started/install#copy-hve-core-into-your-repository)).
 * For `from-prd` mode: PRD or BRD artifacts present under `.copilot-tracking/`.
-* For `mode=tm7`: Python 3.11+ and `uv` (plus Windows with Microsoft Threat Modeling Tool 7.3.51110.1 for native visual validation).
+* For `mode=tm7`: Python 3.12+ and `uv` (plus Windows with Microsoft Threat Modeling Tool 7.3.51110.1 for native visual validation).
 * For `mode=code-scanning`: PowerShell 7+ and authenticated `gh` CLI (or Bash with `jq`).
 
 ## Next Steps

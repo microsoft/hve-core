@@ -18,7 +18,7 @@ Keeping this layer separate means:
 
 ## Prerequisites
 
-* Python 3.11+
+* Python 3.12+
 * `uv` package manager, installed with a package manager that verifies the download against a published hash:
 
   ```bash
@@ -137,7 +137,7 @@ For complete mapping details, see [mapping-spec.md](mapping-spec.md).
 | Issue                  | Cause                                   | Solution                                                                               |
 |------------------------|-----------------------------------------|----------------------------------------------------------------------------------------|
 | `uv` not found         | uv not installed                        | Run `winget install --id astral-sh.uv -e` (Windows) or `brew install uv` (macOS/Linux) |
-| Python not found by uv | No Python 3.11+ on PATH                 | Run `uv python install 3.11`                                                           |
+| Python not found by uv | No Python 3.12+ on PATH                 | Run `uv python install 3.12`                                                           |
 | Template not found     | `--canonical-dir` contains unknown type | Check frontmatter `type:` field against supported artifact types                       |
 | Empty output directory | No canonical markdown files found       | Confirm `--canonical-dir` path and that files have `---` frontmatter                   |
 
